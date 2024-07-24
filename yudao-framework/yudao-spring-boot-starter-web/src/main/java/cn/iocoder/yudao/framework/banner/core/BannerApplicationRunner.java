@@ -58,6 +58,10 @@ public class BannerApplicationRunner implements ApplicationRunner {
             if (isNotPresent("cn.iocoder.yudao.module.pay.framework.pay.config.PayConfiguration")) {
                 System.out.println("[支付系统 yudao-module-pay - 已禁用][参考 https://doc.iocoder.cn/pay/build/ 开启]");
             }
+            // 项目管理
+            if (isNotPresent("com.jyc.module.pms.framework.web.config.PmsWebConfiguration")) {
+                System.out.println("[项目管理系统 jyc-module-pms - 已禁用]");
+            }
         });
     }
 

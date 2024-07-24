@@ -58,5 +58,10 @@ public class DefaultController {
         return CommonResult.error(NOT_IMPLEMENTED.getCode(),
                 "[支付模块 yudao-module-pay - 已禁用][参考 https://doc.iocoder.cn/pay/build/ 开启]");
     }
+    @RequestMapping(value = {"/admin-api/pms/**"})
+    public CommonResult<Boolean> pms404() {
+        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
+                "[项目管理模块 jyc-module-pms - 已禁用]");
+    }
 
 }

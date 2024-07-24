@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <groupId>cn.iocoder.boot</groupId>
+        <artifactId>yudao</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <modules>
+        <module>jyc-module-pms-api</module>
+        <module>jyc-module-pms-biz</module>
+    </modules>
+    <groupId>com.jyc.boot</groupId>
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>jyc-module-pms</artifactId>
+    <packaging>pom</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>
+        pms 包下，项目管理（Project Manage System）。
+        登记项目交付过程中的事项
+    </description>
+
+</project>
