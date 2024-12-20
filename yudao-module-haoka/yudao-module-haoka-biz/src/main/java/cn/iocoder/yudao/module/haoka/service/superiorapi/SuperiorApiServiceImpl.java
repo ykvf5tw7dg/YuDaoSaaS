@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.service.superiorapi;
 
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -31,7 +32,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class SuperiorApiServiceImpl implements SuperiorApiService {
+public class SuperiorApiServiceImpl  extends ServiceImpl<SuperiorApiMapper,SuperiorApiDO> implements SuperiorApiService {
 
     @Resource
     private SuperiorApiMapper superiorApiMapper;

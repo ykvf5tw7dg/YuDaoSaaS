@@ -1,11 +1,13 @@
 package cn.iocoder.yudao.module.haoka.service.superiorproductconfig;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -24,7 +26,9 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class SuperiorProductConfigServiceImpl implements SuperiorProductConfigService {
+public class SuperiorProductConfigServiceImpl
+        extends ServiceImpl<SuperiorProductConfigMapper, SuperiorProductConfigDO>
+        implements SuperiorProductConfigService {
 
     @Resource
     private SuperiorProductConfigMapper superiorProductConfigMapper;

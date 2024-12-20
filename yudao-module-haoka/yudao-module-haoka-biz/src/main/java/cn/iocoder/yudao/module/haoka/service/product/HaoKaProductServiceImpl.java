@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.service.product;
 
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -26,7 +27,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class HaoKaProductServiceImpl implements HaoKaProductService {
+public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper,HaoKaProductDO> implements HaoKaProductService {
 
     @Resource
     private HaoKaProductMapper haoKaProductMapper;
@@ -82,11 +83,6 @@ public class HaoKaProductServiceImpl implements HaoKaProductService {
     // ==================== 子表（产品对接上游配置） ====================
 
     @Override
-    public PageResult<SuperiorProductConfigDO> getSuperiorProductConfigPage(PageParam pageReqVO, Long haokaProductId) {
-        return superiorProductConfigMapper.selectPageByHaokaProductId(pageReqVO, haokaProductId);
-    }
-
-    @Override
     public Long createSuperiorProductConfig(SuperiorProductConfigDO superiorProductConfig) {
         superiorProductConfigMapper.insert(superiorProductConfig);
         return superiorProductConfig.getId();
@@ -109,10 +105,7 @@ public class HaoKaProductServiceImpl implements HaoKaProductService {
         superiorProductConfigMapper.deleteById(id);
     }
 
-    @Override
-    public SuperiorProductConfigDO getSuperiorProductConfig(Long id) {
-        return superiorProductConfigMapper.selectById(id);
-    }
+
 
     private void validateSuperiorProductConfigExists(Long id) {
         if (superiorProductConfigMapper.selectById(id) == null) {

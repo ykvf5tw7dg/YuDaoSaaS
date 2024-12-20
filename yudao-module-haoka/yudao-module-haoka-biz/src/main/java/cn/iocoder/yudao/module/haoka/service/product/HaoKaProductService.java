@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.product;
 
 import java.util.*;
+
+import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
@@ -13,7 +15,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  *
  * @author 芋道源码
  */
-public interface HaoKaProductService {
+public interface HaoKaProductService extends IService<HaoKaProductDO> {
 
     /**
      * 创建产品/渠道
@@ -56,15 +58,6 @@ public interface HaoKaProductService {
     // ==================== 子表（产品对接上游配置） ====================
 
     /**
-     * 获得产品对接上游配置分页
-     *
-     * @param pageReqVO 分页查询
-     * @param haokaProductId 产品ID
-     * @return 产品对接上游配置分页
-     */
-    PageResult<SuperiorProductConfigDO> getSuperiorProductConfigPage(PageParam pageReqVO, Long haokaProductId);
-
-    /**
      * 创建产品对接上游配置
      *
      * @param superiorProductConfig 创建信息
@@ -86,12 +79,6 @@ public interface HaoKaProductService {
      */
     void deleteSuperiorProductConfig(Long id);
 
-	/**
-	 * 获得产品对接上游配置
-	 *
-	 * @param id 编号
-     * @return 产品对接上游配置
-	 */
-    SuperiorProductConfigDO getSuperiorProductConfig(Long id);
+
 
 }

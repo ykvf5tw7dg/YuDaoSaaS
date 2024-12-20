@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.superiorapi;
 
 import java.util.*;
+
+import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
@@ -15,7 +17,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  *
  * @author 芋道源码
  */
-public interface SuperiorApiService {
+public interface SuperiorApiService extends IService<SuperiorApiDO> {
 
     /**
      * 创建上游API接口

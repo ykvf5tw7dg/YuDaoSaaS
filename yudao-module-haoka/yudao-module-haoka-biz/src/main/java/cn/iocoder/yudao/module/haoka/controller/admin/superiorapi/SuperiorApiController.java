@@ -193,14 +193,6 @@ public class SuperiorApiController {
 
     // ==================== 子表（产品对接上游配置） ====================
 
-    @GetMapping("/superior-product-config/page")
-    @Operation(summary = "获得产品对接上游配置分页")
-    @Parameter(name = "haokaSuperiorApiId", description = "ID")
-    @PreAuthorize("@ss.hasPermission('haoka:superior-api:query')")
-    public CommonResult<PageResult<SuperiorProductConfigDO>> getSuperiorProductConfigPage(PageParam pageReqVO,
-                                                                                        @RequestParam("haokaSuperiorApiId") Long haokaSuperiorApiId) {
-        return success(superiorApiService.getSuperiorProductConfigPage(pageReqVO, haokaSuperiorApiId));
-    }
 
     @PostMapping("/superior-product-config/create")
     @Operation(summary = "创建产品对接上游配置")
@@ -225,13 +217,5 @@ public class SuperiorApiController {
         superiorApiService.deleteSuperiorProductConfig(id);
         return success(true);
     }
-
-	@GetMapping("/superior-product-config/get")
-	@Operation(summary = "获得产品对接上游配置")
-	@Parameter(name = "id", description = "编号", required = true)
-    @PreAuthorize("@ss.hasPermission('haoka:superior-api:query')")
-	public CommonResult<SuperiorProductConfigDO> getSuperiorProductConfig(@RequestParam("id") Long id) {
-	    return success(superiorApiService.getSuperiorProductConfig(id));
-	}
 
 }

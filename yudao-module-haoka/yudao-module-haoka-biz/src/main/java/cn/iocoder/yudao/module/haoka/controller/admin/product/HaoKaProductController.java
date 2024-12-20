@@ -95,14 +95,6 @@ public class HaoKaProductController {
 
     // ==================== 子表（产品对接上游配置） ====================
 
-    @GetMapping("/superior-product-config/page")
-    @Operation(summary = "获得产品对接上游配置分页")
-    @Parameter(name = "haokaProductId", description = "产品ID")
-    @PreAuthorize("@ss.hasPermission('haoka:hao-ka-product:query')")
-    public CommonResult<PageResult<SuperiorProductConfigDO>> getSuperiorProductConfigPage(PageParam pageReqVO,
-                                                                                        @RequestParam("haokaProductId") Long haokaProductId) {
-        return success(haoKaProductService.getSuperiorProductConfigPage(pageReqVO, haokaProductId));
-    }
 
     @PostMapping("/superior-product-config/create")
     @Operation(summary = "创建产品对接上游配置")
@@ -127,13 +119,5 @@ public class HaoKaProductController {
         haoKaProductService.deleteSuperiorProductConfig(id);
         return success(true);
     }
-
-	@GetMapping("/superior-product-config/get")
-	@Operation(summary = "获得产品对接上游配置")
-	@Parameter(name = "id", description = "编号", required = true)
-    @PreAuthorize("@ss.hasPermission('haoka:hao-ka-product:query')")
-	public CommonResult<SuperiorProductConfigDO> getSuperiorProductConfig(@RequestParam("id") Long id) {
-	    return success(haoKaProductService.getSuperiorProductConfig(id));
-	}
 
 }
