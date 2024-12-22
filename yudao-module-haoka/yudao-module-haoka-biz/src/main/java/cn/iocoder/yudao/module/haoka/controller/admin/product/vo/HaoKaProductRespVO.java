@@ -89,6 +89,11 @@ public class HaoKaProductRespVO {
     @ExcelProperty("预估收益")
     private String estimatedRevenue;
 
+    @Schema(description = "生产方式", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty(value = "生产方式", converter = DictConvert.class)
+    @DictFormat("haoka_auto_type")
+    private Integer autoType;
+
     @Schema(description = "上架")
     @ExcelProperty("上架")
     private Boolean onSale;

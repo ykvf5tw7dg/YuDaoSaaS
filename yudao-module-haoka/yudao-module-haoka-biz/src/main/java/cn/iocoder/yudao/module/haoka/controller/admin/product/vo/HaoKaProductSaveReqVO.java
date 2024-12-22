@@ -78,4 +78,6 @@ public class HaoKaProductSaveReqVO {
     @Schema(description = "是否顶置")
     private Boolean isTop;
 
+    @Schema(description = "生产方式")
+    private Integer autoType;
 }

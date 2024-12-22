@@ -114,4 +114,10 @@ public class HaoKaProductDO extends BaseDO {
      */
     private Long deptId;
 
+    /**
+     * 生产方式
+     *
+     * 枚举
+     */
+    private Integer autoType;
 }

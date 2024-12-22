@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.service.product;
 
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
@@ -7,6 +8,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
@@ -27,7 +29,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper,HaoKaProductDO> implements HaoKaProductService {
+public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, HaoKaProductDO> implements HaoKaProductService {
 
     @Resource
     private HaoKaProductMapper haoKaProductMapper;
@@ -49,6 +51,18 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper,HaoK
         validateHaoKaProductExists(updateReqVO.getId());
         // 更新
         HaoKaProductDO updateObj = BeanUtils.toBean(updateReqVO, HaoKaProductDO.class);
+
+        // 校验生产方式
+        if (updateObj.getAutoType() != null && updateObj.getAutoType() == 2) {
+            List<SuperiorProductConfigDO> superiorProductConfigDOS =
+                    superiorProductConfigMapper.selectList(
+                            new LambdaQueryWrapperX<SuperiorProductConfigDO>()
+                                    .eqIfPresent(SuperiorProductConfigDO::getHaokaProductId,
+                                            updateReqVO.getId()));
+            if (superiorProductConfigDOS.isEmpty()) {
+                throw new IllegalArgumentException("该产品未配置自动生产模块，请先配置自动生产！");
+            }
+        }
         haoKaProductMapper.updateById(updateObj);
     }
 
@@ -104,7 +118,6 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper,HaoK
         // 删除
         superiorProductConfigMapper.deleteById(id);
     }
-
 
 
     private void validateSuperiorProductConfigExists(Long id) {
