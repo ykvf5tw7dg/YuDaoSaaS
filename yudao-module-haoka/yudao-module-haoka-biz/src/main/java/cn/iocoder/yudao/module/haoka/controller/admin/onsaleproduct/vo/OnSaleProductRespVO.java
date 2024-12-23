@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo;
 
+import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
@@ -21,6 +22,11 @@ public class OnSaleProductRespVO {
     @Schema(description = "产品", requiredMode = Schema.RequiredMode.REQUIRED, example = "17875")
     @ExcelProperty("产品")
     private Long parentProductId;
+
+
+    @ExcelIgnore
+    @Schema(description = "产品", requiredMode = Schema.RequiredMode.REQUIRED)
+    private HaoKaProductRespVO parentProduct;
 
     @Schema(description = "商品名称", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("商品名称")

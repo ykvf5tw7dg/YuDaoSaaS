@@ -1,7 +1,13 @@
 package cn.iocoder.yudao.module.haoka.service.product;
 
+import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.haoka.enums.LogRecordConstants;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -13,7 +19,6 @@ import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.haoka.dal.mysql.product.HaoKaProductMapper;
@@ -29,6 +34,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
+@Slf4j
 public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, HaoKaProductDO> implements HaoKaProductService {
 
     @Resource
@@ -37,15 +43,25 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
     private SuperiorProductConfigMapper superiorProductConfigMapper;
 
     @Override
+    @LogRecord(type = LogRecordConstants.HAOKA_PRODUCT,
+            subType = LogRecordConstants.HAOKA_CREATE,
+            bizNo = "{{#haoKaProduct.id}}",
+            success = LogRecordConstants.HAOKA_PRODUCT_CREATE_SUCCESS)
     public Long createHaoKaProduct(HaoKaProductSaveReqVO createReqVO) {
         // 插入
         HaoKaProductDO haoKaProduct = BeanUtils.toBean(createReqVO, HaoKaProductDO.class);
+        haoKaProduct.setId(SnowflakeId.generate());
         haoKaProductMapper.insert(haoKaProduct);
-        // 返回
+        // 日志
+        LogRecordContext.putVariable("haoKaProduct",haoKaProduct);
         return haoKaProduct.getId();
     }
 
     @Override
+    @LogRecord(type = LogRecordConstants.HAOKA_PRODUCT,
+            subType = LogRecordConstants.HAOKA_UPDATE,
+            bizNo = "{{#updateReqVO.id}}",
+            success = LogRecordConstants.HAOKA_PRODUCT_UPDATE_SUCCESS)
     public void updateHaoKaProduct(HaoKaProductSaveReqVO updateReqVO) {
         // 校验存在
         validateHaoKaProductExists(updateReqVO.getId());
@@ -63,7 +79,11 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
                 throw new IllegalArgumentException("该产品未配置自动生产模块，请先配置自动生产！");
             }
         }
+        HaoKaProductDO old = haoKaProductMapper.selectById(updateReqVO.getId());
         haoKaProductMapper.updateById(updateObj);
+
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(old, HaoKaProductSaveReqVO.class));
+        LogRecordContext.putVariable("old", old);
     }
 
     @Override

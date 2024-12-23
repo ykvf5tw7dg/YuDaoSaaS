@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.product.vo;
 
+import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
@@ -15,14 +16,17 @@ public class HaoKaProductSaveReqVO {
 
     @Schema(description = "运营商", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "运营商不能为空")
+    @DiffLogField(name = "运营商")
     private Integer operator;
 
     @Schema(description = "产品编码", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "产品编码不能为空")
+    @DiffLogField(name = "产品编码")
     private String sku;
 
     @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "赵六")
     @NotEmpty(message = "产品名称不能为空")
+    @DiffLogField(name = "产品名称")
     private String name;
 
     @Schema(description = "产品类型", example = "21014")
@@ -58,6 +62,7 @@ public class HaoKaProductSaveReqVO {
     private Boolean enableStockLimit;
 
     @Schema(description = "库存数量")
+    @DiffLogField(name = "库存数量")
     private Integer stockNum;
 
     @Schema(description = "库存报警数量")
@@ -73,6 +78,7 @@ public class HaoKaProductSaveReqVO {
     private String estimatedRevenue;
 
     @Schema(description = "上架")
+    @DiffLogField(name = "上架")
     private Boolean onSale;
 
     @Schema(description = "是否顶置")

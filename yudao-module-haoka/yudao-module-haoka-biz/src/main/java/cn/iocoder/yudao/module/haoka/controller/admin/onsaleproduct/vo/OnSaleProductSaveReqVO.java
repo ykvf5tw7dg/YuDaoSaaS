@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo;
 
+import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
@@ -14,14 +15,17 @@ public class OnSaleProductSaveReqVO {
 
     @Schema(description = "产品", requiredMode = Schema.RequiredMode.REQUIRED, example = "17875")
     @NotNull(message = "产品不能为空")
+    @DiffLogField(name = "产品ID")
     private Long parentProductId;
 
     @Schema(description = "商品名称", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "商品名称不能为空")
+    @DiffLogField(name = "商品名称")
     private String name;
 
     @Schema(description = "商家编码", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "商家编码不能为空")
+    @DiffLogField(name = "商家编码")
     private String sku;
 
     @Schema(description = "商品注意点")
@@ -34,6 +38,7 @@ public class OnSaleProductSaveReqVO {
     private String acceptanceRules;
 
     @Schema(description = "结算要求")
+    @DiffLogField(name = "结算要求")
     private String settlementRequirement;
 
     @Schema(description = "佣金结算规则（内部）")
@@ -44,6 +49,7 @@ public class OnSaleProductSaveReqVO {
     private Boolean needSaleUploadImage;
 
     @Schema(description = "产品主图")
+    @DiffLogField(name = "产品主图")
     private String mainImg;
 
     @Schema(description = "商品分享图")
@@ -81,6 +87,7 @@ public class OnSaleProductSaveReqVO {
 
     @Schema(description = "上架", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "上架不能为空")
+    @DiffLogField(name = "上架")
     private Boolean onSale;
 
     @Schema(description = "是否顶置")

@@ -25,7 +25,7 @@ public class HaoKaProductDO extends BaseDO {
     /**
      * 产品ID
      */
-    @TableId(type = IdType.ASSIGN_ID)
+    @TableId
     private Long id;
     /**
      * 运营商

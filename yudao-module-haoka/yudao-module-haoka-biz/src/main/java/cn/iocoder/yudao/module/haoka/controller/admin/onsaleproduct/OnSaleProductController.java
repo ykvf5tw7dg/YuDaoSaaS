@@ -1,5 +1,9 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct;
 
+import cn.hutool.core.collection.CollectionUtil;
+import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
+import cn.iocoder.yudao.module.haoka.service.product.HaoKaProductService;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -11,18 +15,22 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
+
 import java.util.*;
 import java.io.IOException;
+import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
+
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.*;
@@ -37,6 +45,9 @@ public class OnSaleProductController {
 
     @Resource
     private OnSaleProductService onSaleProductService;
+
+    @Resource
+    private HaoKaProductService haoKaProductService;
 
     @PostMapping("/create")
     @Operation(summary = "创建在售产品")
@@ -76,7 +87,20 @@ public class OnSaleProductController {
     @PreAuthorize("@ss.hasPermission('haoka:on-sale-product:query')")
     public CommonResult<PageResult<OnSaleProductRespVO>> getOnSaleProductPage(@Valid OnSaleProductPageReqVO pageReqVO) {
         PageResult<OnSaleProductDO> pageResult = onSaleProductService.getOnSaleProductPage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, OnSaleProductRespVO.class));
+        PageResult<OnSaleProductRespVO> bean = BeanUtils.toBean(pageResult, OnSaleProductRespVO.class);
+        if (CollectionUtil.isNotEmpty(bean.getList())) {
+            List<Long> collect = bean.getList().stream().map(OnSaleProductRespVO::getParentProductId)
+                    .toList();
+            List<HaoKaProductDO> haoKaProductDOS = haoKaProductService.listByIds(collect);
+            Map<Long, HaoKaProductDO> map = haoKaProductDOS.stream().collect(Collectors.toMap(HaoKaProductDO::getId, it -> it));
+            bean.getList().forEach(it -> {
+                HaoKaProductDO haoKaProductDO = map.get(it.getParentProductId());
+                it.setParentProduct(BeanUtils.toBean(haoKaProductDO, HaoKaProductRespVO.class));
+            });
+        }
+
+
+        return success(bean);
     }
 
     @GetMapping("/export-excel")
@@ -84,12 +108,12 @@ public class OnSaleProductController {
     @PreAuthorize("@ss.hasPermission('haoka:on-sale-product:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportOnSaleProductExcel(@Valid OnSaleProductPageReqVO pageReqVO,
-              HttpServletResponse response) throws IOException {
+                                         HttpServletResponse response) throws IOException {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<OnSaleProductDO> list = onSaleProductService.getOnSaleProductPage(pageReqVO).getList();
         // 导出 Excel
         ExcelUtils.write(response, "在售产品.xls", "数据", OnSaleProductRespVO.class,
-                        BeanUtils.toBean(list, OnSaleProductRespVO.class));
+                BeanUtils.toBean(list, OnSaleProductRespVO.class));
     }
 
 }
