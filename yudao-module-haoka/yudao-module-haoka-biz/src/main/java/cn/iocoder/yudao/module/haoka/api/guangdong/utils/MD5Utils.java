@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.haoka.api.guangdong;
+package cn.iocoder.yudao.module.haoka.api.guangdong.utils;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

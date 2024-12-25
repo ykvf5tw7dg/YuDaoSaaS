@@ -1,8 +1,8 @@
-package cn.iocoder.yudao.module.haoka.api.guangdong;
+package cn.iocoder.yudao.module.haoka.api.guangdong.inner;
 
 import java.util.List;
 
-public class OrderDataCN {
+public class GdOrderCreateRequestParamCn {
     /**
      * 代理商账号
      * 是否必填：N
@@ -240,6 +240,12 @@ public class OrderDataCN {
              * 是否必填：Y
              */
             public String 费用项金额;
+
+            /**
+             * 缴费方式
+             * 是否必填：N
+             */
+            public String 费用项类型;
         }
     }
 
@@ -273,6 +279,11 @@ public class OrderDataCN {
          * 说明：同德仓发货/代理商自行发货/面对面交付/京东仓发货/京东上门实名，默认：面对面交付
          */
         public String 发货类型;
+
+        public String 受理类型;
+
+        public String 回收资料;
+
 
         /**
          * 配送公司

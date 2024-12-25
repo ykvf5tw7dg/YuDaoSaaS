@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.haoka.api.guangdong;
+package cn.iocoder.yudao.module.haoka.api.guangdong.utils;
 
 import javax.crypto.Cipher;
 import java.security.*;
@@ -8,7 +8,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
-class RSAUtils {
+public class RSAUtils {
     private static final String KEY_ALGORITHM = "RSA";
     private static final String SIGNATURE_ALGORITHM = "MD5withRSA";
     private static final String PUBLIC_KEY = "RSAPublicKey";

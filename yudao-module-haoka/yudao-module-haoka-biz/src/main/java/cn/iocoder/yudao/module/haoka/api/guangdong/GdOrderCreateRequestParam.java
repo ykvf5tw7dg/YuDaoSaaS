@@ -1,8 +1,11 @@
 package cn.iocoder.yudao.module.haoka.api.guangdong;
 
+import lombok.Data;
+
 import java.util.List;
 
-public class OrderDataEN {
+@Data
+public class GdOrderCreateRequestParam {
     /**
      * 代理商账号
      * 是否必填：N
@@ -25,7 +28,9 @@ public class OrderDataEN {
      * 业务类型
      * 是否必填：Y
      * 说明：固定传值，现支持业务类型有:
-     * 融合业务, 单宽业务, 移动业务, 老用户更换套餐业务, 杂项甩单业务, 政企模板甩单业务, 政企融合业务, 政企移动业务, 政企建档业务, 增值业务, 预付费派卡业务, 后付费派卡业务, 老用户续约业务, 预付费礼包业务, 礼品配送业务, 登录业务, 赋能产品业务, 一户一案业务, 政企一户一案业务
+     * 融合业务, 单宽业务, 移动业务, 老用户更换套餐业务, 杂项甩单业务, 政企模板甩单业务, 政企融合业务, 政企移动业务,
+     * 政企建档业务, 增值业务, 预付费派卡业务, 后付费派卡业务, 老用户续约业务, 预付费礼包业务,
+     * 礼品配送业务, 登录业务, 赋能产品业务, 一户一案业务, 政企一户一案业务
      */
     public String businessType;
 
@@ -124,6 +129,7 @@ public class OrderDataEN {
 
     // 嵌套类定义
 
+    @Data
     public static class InvoiceInfo {
         /**
          * 发票投递方式
@@ -147,6 +153,7 @@ public class OrderDataEN {
         public String email;
     }
 
+    @Data
     public static class CustomerInfo {
         /**
          * 客户类型
@@ -201,6 +208,7 @@ public class OrderDataEN {
         public String mailingAddress;
     }
 
+    @Data
     public static class LiftingInfo {
         /**
          * 揽装工号
@@ -214,6 +222,7 @@ public class OrderDataEN {
          */
         public String assistantStaffNumber;
     }
+    @Data
 
     public static class OneTimeFee {
         /**
@@ -222,6 +231,7 @@ public class OrderDataEN {
          */
         public List<FeeItem> feeItemList;
 
+        @Data
         public static class FeeItem {
             /**
              * 缴费方式
@@ -243,6 +253,7 @@ public class OrderDataEN {
         }
     }
 
+    @Data
     public static class MonthlyFee {
         /**
          * 缴费方式
@@ -257,6 +268,7 @@ public class OrderDataEN {
          */
         public List<FeeItem> feeItemList;
 
+        @Data
         public static class FeeItem {
             /**
              * 费用项名称
@@ -266,6 +278,7 @@ public class OrderDataEN {
         }
     }
 
+    @Data
     public static class LogisticsInfo {
         /**
          * 发货类型
@@ -273,6 +286,12 @@ public class OrderDataEN {
          * 说明：同德仓发货/代理商自行发货/面对面交付/京东仓发货/京东上门实名，默认：面对面交付
          */
         public String shippingType;
+
+//        public String 发货类型;
+//
+//        public String 受理类型;
+//
+//        public String 回收资料;
 
         /**
          * 配送公司
@@ -296,6 +315,7 @@ public class OrderDataEN {
         public String returnOnDeliveryFailure;
     }
 
+    @Data
     public static class MobileAccess {
         /**
          * 移动接入号
@@ -325,6 +345,7 @@ public class OrderDataEN {
         public String orderType;
     }
 
+    @Data
     public static class OrderProduct {
         /**
          * 产品名称
@@ -352,6 +373,7 @@ public class OrderDataEN {
          */
         public List<ProductProperty> propertyList;
 
+        @Data
         public static class ProductProperty {
             /**
              * 属性名
@@ -369,6 +391,7 @@ public class OrderDataEN {
         }
     }
 
+    @Data
     public static class DeliveryInfo {
         /**
          * 省
@@ -413,6 +436,7 @@ public class OrderDataEN {
          */
         public List<DeliveryProduct> deliveryProduct;
 
+        @Data
         public static class DeliveryProduct {
             /**
              * 产品名称
