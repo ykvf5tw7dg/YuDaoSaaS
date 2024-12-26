@@ -1,18 +1,18 @@
 package cn.iocoder.yudao.module.haoka.service.superiorapi;
 
-import java.util.*;
-import jakarta.validation.*;
-import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.*;
-import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDevConfigDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiDevConfigPageReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiDevConfigSaveReqVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDevConfigDO;
+import com.baomidou.mybatisplus.extension.service.IService;
+import jakarta.validation.Valid;
 
 /**
  * 上游API接口开发配置 Service 接口
  *
  * @author 芋道源码
  */
-public interface SuperiorApiDevConfigService {
+public interface SuperiorApiDevConfigService extends IService<SuperiorApiDevConfigDO> {
 
     /**
      * 创建上游API接口开发配置

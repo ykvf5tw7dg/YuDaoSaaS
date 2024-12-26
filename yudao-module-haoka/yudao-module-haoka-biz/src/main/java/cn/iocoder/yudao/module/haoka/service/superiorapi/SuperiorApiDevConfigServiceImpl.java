@@ -1,21 +1,18 @@
 package cn.iocoder.yudao.module.haoka.service.superiorapi;
 
-import org.springframework.stereotype.Service;
-import jakarta.annotation.Resource;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
-import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.*;
-import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDevConfigDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiDevConfigPageReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiDevConfigSaveReqVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDevConfigDO;
 import cn.iocoder.yudao.module.haoka.dal.mysql.superiorapi.SuperiorApiDevConfigMapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.SUPERIOR_API_DEV_CONFIG_NOT_EXISTS;
 
 /**
  * 上游API接口开发配置 Service 实现类
@@ -24,7 +21,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class SuperiorApiDevConfigServiceImpl implements SuperiorApiDevConfigService {
+public class SuperiorApiDevConfigServiceImpl extends ServiceImpl<SuperiorApiDevConfigMapper, SuperiorApiDevConfigDO> implements SuperiorApiDevConfigService {
 
     @Resource
     private SuperiorApiDevConfigMapper superiorApiDevConfigMapper;
