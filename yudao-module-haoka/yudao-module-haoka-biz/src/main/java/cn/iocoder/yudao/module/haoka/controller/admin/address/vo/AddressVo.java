@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.address.vo;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,6 +35,14 @@ public class AddressVo {
     @Schema(description = "级别:省，市，县区，镇街道乡，乡村")
     private Level level;
 
-    @Schema(description = "名字")
+    @Schema(description = "子地区")
     private List<AddressVo> addressList;
+
+    private String streetCode;
+
+    private String provinceCode;
+
+    private String cityCode;
+
+    private String areaCode;
 }
