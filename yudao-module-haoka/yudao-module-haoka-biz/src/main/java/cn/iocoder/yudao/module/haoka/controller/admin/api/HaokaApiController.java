@@ -1,37 +1,18 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.api;
 
-import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
-import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.haoka.api.HaokaAllSuperiorApiService;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.ZopResponse;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.request.KingNumSelectRequest;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingNumSelectResponse;
-import cn.iocoder.yudao.module.haoka.controller.admin.demo.vo.HaokaDemoPageReqVO;
-import cn.iocoder.yudao.module.haoka.controller.admin.demo.vo.HaokaDemoRespVO;
-import cn.iocoder.yudao.module.haoka.controller.admin.demo.vo.HaokaDemoSaveReqVO;
-import cn.iocoder.yudao.module.haoka.dal.dataobject.demo.HaokaDemoDO;
-import cn.iocoder.yudao.module.haoka.service.demo.HaokaDemoService;
+import cn.iocoder.yudao.module.haoka.api.liantong.model.request.*;
+import cn.iocoder.yudao.module.haoka.api.liantong.model.response.*;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import java.io.IOException;
-import java.util.List;
-
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
-@Tag(name = "上游接口")
+@Tag(name = "API----上游接口")
 @RestController
 @RequestMapping("/haoka/api")
 @Validated
@@ -47,4 +28,59 @@ public class HaokaApiController {
         return success(zopResponse);
     }
 
+    @PostMapping("/lian-tong/zhan-hao")
+    @Operation(summary = "联通占号接口")
+    public CommonResult<KingNumStateChangeResponse> lianTongZhanHao(@RequestBody KingNumStateChangeRequest request) {
+        KingNumStateChangeResponse response = haokaAllSuperiorApiService.lianTongZhanHao(request);
+        return success(response);
+    }
+
+    @PostMapping("/lian-tong/submit-user-info")
+    @Operation(summary = "联通资料提交接口")
+    public CommonResult<KingIdentityCustV2Response> lianTongSubmitUserInfo(@RequestBody KingIdentityCustV2Request request) {
+        KingIdentityCustV2Response response = haokaAllSuperiorApiService.lianTongSubmitUserInfo(request);
+        return success(response);
+    }
+
+    @PostMapping("/lian-tong/order-sync-v2")
+    @Operation(summary = "联通订单同步接口")
+    public CommonResult<KingOrderSyncResponse> lianTongOrderSyncV2(@RequestBody KingOrderSyncV2Request request) {
+        KingOrderSyncResponse response = haokaAllSuperiorApiService.lianTongOrderSyncV2(request);
+        return success(response);
+    }
+
+    @GetMapping("/lian-tong/message-get")
+    @Operation(summary = "联通消息获取接口")
+    public CommonResult<KingMessageGetResponse> lianTongMessageGet(@RequestParam String type) {
+        KingMessageGetResponse response = haokaAllSuperiorApiService.lianTongMessageGet(type);
+        return success(response);
+    }
+
+    @PostMapping("/lian-tong/message-del")
+    @Operation(summary = "联通消息删除接口")
+    public CommonResult<KingMessageDelResponse> lianTongMessageDel(@RequestParam String type, @RequestParam String megIds) {
+        KingMessageDelResponse response = haokaAllSuperiorApiService.lianTongMessageDel(type, megIds);
+        return success(response);
+    }
+
+    @PostMapping("/lian-tong/pre-order-sync")
+    @Operation(summary = "联通意向单同步接口")
+    public CommonResult<KingPreOrderSyncResponse> lianTongPreOrderSync(@RequestBody KingPreOrderSyncRequest request) {
+        KingPreOrderSyncResponse response = haokaAllSuperiorApiService.lianTongPreOrderSync(request);
+        return success(response);
+    }
+
+    @PostMapping("/lian-tong/post-info-query")
+    @Operation(summary = "联通收货地址和号码信息查询接口")
+    public CommonResult<KingPostInfoResponse> lianTongPostInfoQuery(@RequestBody KingPostInfoRequest request) {
+        KingPostInfoResponse response = haokaAllSuperiorApiService.lianTongPostInfoQuery(request);
+        return success(response);
+    }
+
+    @PostMapping("/lian-tong/token-select-number")
+    @Operation(summary = "联通token选号接口")
+    public CommonResult<KingNumSelectResponse> lianTongTokenSelectNumber(@RequestBody KingNumTokenSelectRequest request) {
+        KingNumSelectResponse response = haokaAllSuperiorApiService.lianTongTokenSelectNumber(request);
+        return success(response);
+    }
 }

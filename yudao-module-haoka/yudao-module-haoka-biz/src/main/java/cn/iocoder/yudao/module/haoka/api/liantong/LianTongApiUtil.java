@@ -11,12 +11,16 @@ public class LianTongApiUtil {
     public static final String KEY_hmac = "hmac";
     public static final String KEY_aes = "aes";
 
-    public static ZopClient getClient( String appCode ,String hmac,String aes){
+    public static final String KEY_reqUrl = "reqUrl";
+
+    public static final String KEY_msgChannel = "msgChannel";
+
+    public static ZopClient getClient( String reqUrl,String appCode ,String hmac,String aes){
 //        String appCode = "1A2715D230724895AFB318FE8919244A";
 //        String hmac = "wi/iBAuOWhfn63nEw8/yi2g1kypvdc1X7qt901z1G+uZN2JzdW0SwsxBwYDGYBDW+etr2i4V/rLpXp5yQb9BBg==";
 //        String aes = "uH6eH0iGoFsgsfOHOF/kUw==";
 
-       return new ZopHttpClient(appCode, hmac, aes);
+       return new ZopHttpClient(reqUrl,appCode, hmac, aes);
     }
     public static void main(String[] args) {
 
