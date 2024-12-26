@@ -32,4 +32,14 @@ public interface ErrorCodeConstants {
     ErrorCode ORDER_SOURCE_NOT_EXISTS = new ErrorCode(1_805_002_001, "订单来源配置不存在");
     ErrorCode ORDER_SOURCE_LIVE_NOT_EXISTS = new ErrorCode(1_805_003_001, "订单来源-直播间配置不存在");
 
+
+    ErrorCode ADDRESS_VILLAGE_NOT_EXISTS = new ErrorCode(1_825_003_001, "乡村不存在");
+    ErrorCode ADDRESS_PROVINCE_NOT_EXISTS = new ErrorCode(1_825_003_002, "省不存在");
+
+    ErrorCode ADDRESS_STREET_NOT_EXISTS = new ErrorCode(1_825_003_003, "街道/镇不存在");
+
+    ErrorCode ADDRESS_CITY_NOT_EXISTS = new ErrorCode(1_825_003_004, "市不存在");
+
+    ErrorCode ADDRESS_AREA_NOT_EXISTS = new ErrorCode(1_825_003_005, "区县不存在");
+
 }
