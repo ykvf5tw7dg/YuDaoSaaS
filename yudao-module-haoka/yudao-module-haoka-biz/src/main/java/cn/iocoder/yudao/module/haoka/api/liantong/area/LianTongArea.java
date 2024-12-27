@@ -20,21 +20,21 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString(exclude = {"parent"}) // 参见 https://gitee.com/yudaocode/yudao-cloud-mini/pulls/2 原因
-public class Area {
+public class LianTongArea {
 
     /**
      * 编号 - 全球，即根目录
      */
-    public static final Integer ID_GLOBAL = 0;
+    public static final String ID_GLOBAL = "0";
     /**
      * 编号 - 中国
      */
-    public static final Integer ID_CHINA = 1;
+    public static final String ID_CHINA = "1";
 
     /**
      * 编号
      */
-    private Integer id;
+    private String id;
     /**
      * 名字
      */
@@ -47,14 +47,47 @@ public class Area {
     private Integer type;
 
     /**
+     * 收货地址省份编码
+     */
+    private String provinceCode;
+    /**
+     * 收货地址省份名称
+     */
+    private String provinceName;
+    /**
+     * 收货地址地市编码
+     */
+    private String cityCode;
+    /**
+     * 收货地址地市名称
+     */
+    private String cityName;
+    /**
+     * 收货地址区县编码
+     */
+    private String districtCode;
+    /**
+     * 收货地址区县名称
+     */
+    private String districtName;
+    /**
+     * 对应号码归属省份编码
+     */
+    private String phoneProvinceCode;
+    /**
+     * 对应号码归属地市编码
+     */
+    private String phoneCityCode;
+
+    /**
      * 父节点
      */
     @JsonManagedReference
-    private Area parent;
+    private LianTongArea parent;
     /**
      * 子节点
      */
     @JsonBackReference
-    private List<Area> children;
+    private List<LianTongArea> children;
 
 }

@@ -3,8 +3,8 @@ package cn.iocoder.yudao.module.haoka.api.liantong.area;
 public class TestMain {
     public static void main(String[] args) {
 
-        Area area = AreaUtils.getArea(0);
+        LianTongArea area = LianTongAreaUtils.getArea("1");
 
-        System.out.println("----");
+        System.out.println("----"+ LianTongAreaUtils.format("120221"));
     }
 }
