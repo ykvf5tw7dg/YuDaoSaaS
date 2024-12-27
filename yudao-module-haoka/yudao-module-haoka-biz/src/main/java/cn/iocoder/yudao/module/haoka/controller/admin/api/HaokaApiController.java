@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.api;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.module.haoka.api.HaokaAllSuperiorApiService;
+import cn.iocoder.yudao.module.haoka.api.ApiLianTongService;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.request.*;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,7 +19,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 public class HaokaApiController {
 
     @Resource
-    private HaokaAllSuperiorApiService haokaAllSuperiorApiService;
+    private ApiLianTongService haokaAllSuperiorApiService;
 
     @PostMapping("/lian-tong/select-number")
     @Operation(summary = "联通选号接口")
