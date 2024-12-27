@@ -37,6 +37,19 @@ public class LianTongAreaUtils {
      */
     private static Map<String, LianTongArea> areas;
 
+    public static LianTongArea getLianTongAreaByHaokaAddressCode(String code){
+        if (code.length()==6){
+            return areas.get(code);
+        }
+        if (code.length()==4){
+            return areas.get(code+"00");
+        }
+        if (code.length()==2){
+            return areas.get(code+"0000");
+        }
+        return areas.get(code);
+    }
+
     private LianTongAreaUtils() {
         areas = new HashMap<>();
 

@@ -1,7 +1,11 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.api;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.haoka.api.ApiLianTongService;
+import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
+import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
+import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaVo;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.request.*;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,6 +13,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -82,5 +88,12 @@ public class HaokaApiController {
     public CommonResult<KingNumSelectResponse> lianTongTokenSelectNumber(@RequestBody KingNumTokenSelectRequest request) {
         KingNumSelectResponse response = haokaAllSuperiorApiService.lianTongTokenSelectNumber(request);
         return success(response);
+    }
+
+    @PostMapping("/lian-tong/select-area")
+    @Operation(summary = "联通-地址-归属地查询")
+    public CommonResult<List<LianTongAreaVo>> lianTongAreaInfo(@RequestParam(required = false, defaultValue = "1") String code) {
+        LianTongArea area = LianTongAreaUtils.getArea(code);
+        return success(BeanUtils.toBean(area.getChildren(), LianTongAreaVo.class));
     }
 }

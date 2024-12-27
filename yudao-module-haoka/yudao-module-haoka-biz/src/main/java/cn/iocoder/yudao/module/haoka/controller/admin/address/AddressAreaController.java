@@ -31,7 +31,7 @@ public class AddressAreaController {
     @Operation(summary = "获得区县")
     @Parameter(name = "code", description = "编号", required = true, example = "1024")
     @Parameter(name = "level", description = "编号", required = true, example = "1024")
-    public CommonResult<List<AddressVo>> getSubAddressList(@RequestParam("code") String code, @RequestParam AddressVo.Level level) {
+    public CommonResult<List<AddressVo>> getSubAddressList(@RequestParam(required = false) String code, @RequestParam AddressVo.Level level) {
         return success(haoKaAddressService.getSubAddressList(code, level));
     }
 
