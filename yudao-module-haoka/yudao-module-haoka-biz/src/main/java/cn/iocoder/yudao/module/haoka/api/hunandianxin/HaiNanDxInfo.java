@@ -17,6 +17,7 @@ public class HaiNanDxInfo {
 
     @Data
     public static class ResponseInfo<T> {
+        private String code;
         private String res_code;    // 返回状态码
         private String res_message; // 返回消息
         private JSONObject result;  // 返回结果数据
@@ -125,7 +126,6 @@ public class HaiNanDxInfo {
         private String retErrorInfo; // 返回信息
         private String retFlag;      // 结果是否成功（0 成功，1 失败）
     }
-
     // 接口7、号码查询：qry.nmall.phoneNumberlList
     @Data
     public static class QueryPhoneNumberParam {
@@ -139,6 +139,16 @@ public class HaiNanDxInfo {
         private String numPreDeposit; // 预存款
         private String regionRange; // 全省设置
         private String areaCode;    // 地市编码
+    }
+
+    // 接口7、号码查询：qry.nmall.phoneNumberlList
+    @Data
+    public static class NeedSignQueryParam<T> {
+        private String apiName;
+        private String channel;
+        private String sign;
+        private String timestamp;
+        private T data;
     }
 
     @Data

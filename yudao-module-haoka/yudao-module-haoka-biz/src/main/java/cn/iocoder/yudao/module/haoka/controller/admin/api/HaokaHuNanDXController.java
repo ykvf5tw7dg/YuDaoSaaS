@@ -61,14 +61,14 @@ public class HaokaHuNanDXController {
     @PostMapping("/queryPhoneNumber")
     @Operation(summary = "湖南电信-查询号码")
     public CommonResult<HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryPhoneNumberResp>>
-    queryPhoneNumber(@RequestBody HaiNanDxInfo.QueryPhoneNumberParam param) throws Exception {
+    queryPhoneNumber(@RequestBody HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.QueryPhoneNumberParam> param) throws Exception {
         return success(apiHuNanDXService.queryPhoneNumber(param));
     }
 
     @PostMapping("/possessPhoneNumber")
     @Operation(summary = "湖南电信-占用号码")
     public CommonResult<HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp>>
-    possessPhoneNumber(@RequestBody HaiNanDxInfo.PossessPhoneNumberParam param) throws Exception {
+    possessPhoneNumber(@RequestBody HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.PossessPhoneNumberParam>  param) throws Exception {
         return success(apiHuNanDXService.possessPhoneNumber(param));
     }
 

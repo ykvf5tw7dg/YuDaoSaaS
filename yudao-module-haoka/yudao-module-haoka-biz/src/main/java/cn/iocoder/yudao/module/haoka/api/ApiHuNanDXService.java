@@ -100,7 +100,7 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryPhoneNumberResp>
-    queryPhoneNumber(HaiNanDxInfo.QueryPhoneNumberParam param) throws Exception {
+    queryPhoneNumber( HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.QueryPhoneNumberParam> param) throws Exception {
         return HuNanDXApi.queryPhoneNumber(getConfig(), param);
     }
 
@@ -112,7 +112,7 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp>
-    possessPhoneNumber(HaiNanDxInfo.PossessPhoneNumberParam param) throws Exception {
+    possessPhoneNumber(HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.PossessPhoneNumberParam>  param) throws Exception {
         return HuNanDXApi.possessPhoneNumber(getConfig(), param);
     }
 
