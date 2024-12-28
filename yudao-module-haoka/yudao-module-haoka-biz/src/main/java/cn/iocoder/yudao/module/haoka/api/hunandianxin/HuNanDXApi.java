@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.haoka.api.hunandianxin;
 
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,24 +15,58 @@ import java.util.TreeMap;
 public class HuNanDXApi {
 
 
-    // 校验互联网卡下单资格接口
-    public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp>
+    // 接口1、校验互联网卡下单资格_新(BPS)：chk.ordercheck.InternetCardQualifica
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp>
     checkInternetCardQualification(HaiNanDxInfo.ConfigInfo config,
                                    HaiNanDxInfo.InternetCardQualificationParam param) throws Exception {
-        String method = "chk.ordercheck.InternetCardQualifica";
-        String apiName = null;
-        return HuNanDXApi.doExecute(config,
-                method,
-                apiName,
-                param,
-                HaiNanDxInfo.InternetCardQualificationResp.class);
+        return doExecute(config, "chk.ordercheck.InternetCardQualifica", null, param, HaiNanDxInfo.InternetCardQualificationResp.class);
     }
 
+    // 接口2、同步订单信息给BPS：syn.orderinfo.SynJdServiceOrder
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SyncOrderResp>
+    syncOrder(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.SyncOrderParam param) throws Exception {
+        return doExecute(config, "syn.orderinfo.SynJdServiceOrder", null, param, HaiNanDxInfo.SyncOrderResp.class);
+    }
+
+    // 接口3、查询BPS业务订单详情：qry.order.QryBpsOrderInfo
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp>
+    queryOrder(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.QueryOrderParam param) throws Exception {
+        return doExecute(config, "qry.order.QryBpsOrderInfo", null, param, HaiNanDxInfo.QueryOrderResp.class);
+    }
+
+    // 接口5、短信渠道短信验证码发送：push.sms.sendsmsCode
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SendSmsCodeResp>
+    sendSmsCode(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.SendSmsCodeParam param) throws Exception {
+        return doExecute(config, "push.sms.sendsmsCode", null, param, HaiNanDxInfo.SendSmsCodeResp.class);
+    }
+
+    // 接口6、短信渠道下发短信验证码是否验证通过：push.sms.sendsmsCodeYz
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.VerifySmsCodeResp>
+    verifySmsCode(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.VerifySmsCodeParam param) throws Exception {
+        return doExecute(config, "push.sms.sendsmsCodeYz", null, param, HaiNanDxInfo.VerifySmsCodeResp.class);
+    }
+
+    // 接口7、号码查询：qry.nmall.phoneNumberlList
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryPhoneNumberResp>
+    queryPhoneNumber(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.QueryPhoneNumberParam param) throws Exception {
+        return doExecute(config, "qry.nmall.phoneNumberlList", "num.query.normalList", param, HaiNanDxInfo.QueryPhoneNumberResp.class);
+    }
+
+    // 接口8、占用号码：qry.nmall.possessPhoneNumber
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp>
+    possessPhoneNumber(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.PossessPhoneNumberParam param) throws Exception {
+        return doExecute(config, "qry.nmall.possessPhoneNumber", param.getApiName(), param, HaiNanDxInfo.PossessPhoneNumberResp.class);
+    }
+
+    // 接口9、联系电话黑名单接口：getBlackDataByPhone
+    public static HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.BlackListCheckResp>
+    checkBlackList(HaiNanDxInfo.ConfigInfo config, HaiNanDxInfo.BlackListCheckParam param) throws Exception {
+        return doExecute(config, "getBlackDataByPhone", null, param, HaiNanDxInfo.BlackListCheckResp.class);
+    }
+
+    // 通用 API 调用方法
     private static <T, R> HaiNanDxInfo.ResponseInfo<R>
-    doExecute(HaiNanDxInfo.ConfigInfo config,
-              String method,
-              String apiName,
-              T data, Class<R> rClass) throws Exception {
+    doExecute(HaiNanDxInfo.ConfigInfo config, String method, String apiName, T data, Class<R> rClass) throws Exception {
         JSONObject jsonObject = (JSONObject) JSON.toJSON(data);
         String calledApi = callApi(config, method, apiName, jsonObject);
         HaiNanDxInfo.ResponseInfo responseInfo = JSON.parseObject(calledApi, HaiNanDxInfo.ResponseInfo.class);
@@ -47,7 +80,6 @@ public class HuNanDXApi {
         }
         return objectResponseInfo;
     }
-
 
     // 通用 API 调用方法
     private static String callApi(HaiNanDxInfo.ConfigInfo config, String method, String apiName, JSONObject data) throws Exception {
@@ -74,7 +106,7 @@ public class HuNanDXApi {
         }
     }
 
-
+    // 生成签名
     private static String genSignFromMap(JSONObject data, String seckey) throws Exception {
 
         ObjectMapper mapper = new ObjectMapper();
@@ -83,7 +115,7 @@ public class HuNanDXApi {
 
         Map<String, String> map = new TreeMap<String, String>();
         for (Map.Entry<String, String> entry : params.entrySet()) {
-            if (entry.getValue() == null || entry.getValue().equals("")) {
+            if (entry.getValue() == null || entry.getValue().isEmpty()) {
                 continue;
             }
             if (!entry.getKey().equals("sign")) {
@@ -103,8 +135,7 @@ public class HuNanDXApi {
             index++;
         }
 
-        sb.append("&key=" + seckey);
-        String md5 = MD5Utils.md5Digest(sb.toString()).toLowerCase();
-        return md5;
+        sb.append("&key=").append(seckey);
+        return MD5Utils.md5Digest(sb.toString()).toLowerCase();
     }
 }
