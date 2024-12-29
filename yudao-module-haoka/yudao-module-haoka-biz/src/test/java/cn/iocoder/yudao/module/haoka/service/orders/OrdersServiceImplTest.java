@@ -110,65 +110,52 @@ public class OrdersServiceImplTest extends BaseDbUnitTest {
     public void testGetOrdersPage() {
        // mock 数据
        OrdersDO dbOrders = randomPojo(OrdersDO.class, o -> { // 等会查询到
-           o.setSupplierProductName(null);
+           o.setId(null);
            o.setSupplierProductSku(null);
-           o.setSourceId(null);
-           o.setProductSku(null);
-           o.setSourceSku(null);
-           o.setIdCardNum(null);
-           o.setAddressMobile(null);
-           o.setTrackingNumber(null);
-           o.setStatus(null);
-           o.setFlag(null);
            o.setSource(null);
            o.setOrderedAt(null);
            o.setProducedAt(null);
-           o.setDeliveredAt(null);
+           o.setPlanMobileProduced(null);
            o.setActivatedAt(null);
+           o.setIdCardNum(null);
            o.setRechargedAt(null);
+           o.setMemo(null);
+           o.setAmount(null);
            o.setStatusUpdatedAt(null);
            o.setRefundStatus(null);
            o.setActiveStatus(null);
            o.setIccid(null);
            o.setRealSourceId(null);
+           o.setAddressMobile(null);
+           o.setTrackingNumber(null);
            o.setMerchantName(null);
-           o.setUpStatus(null);
-           o.setUpstreamOrderId(null);
-           o.setStatusName(null);
+           o.setStatus(null);
+           o.setFlag(null);
+           o.setCreateTime(null);
        });
        ordersMapper.insert(dbOrders);
-       // 测试 supplierProductName 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setSupplierProductName(null)));
+       // 测试 id 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setId(null)));
        // 测试 supplierProductSku 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setSupplierProductSku(null)));
-       // 测试 sourceId 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setSourceId(null)));
-       // 测试 productSku 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setProductSku(null)));
-       // 测试 sourceSku 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setSourceSku(null)));
-       // 测试 idCardNum 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setIdCardNum(null)));
-       // 测试 addressMobile 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setAddressMobile(null)));
-       // 测试 trackingNumber 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setTrackingNumber(null)));
-       // 测试 status 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setStatus(null)));
-       // 测试 flag 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setFlag(null)));
        // 测试 source 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setSource(null)));
        // 测试 orderedAt 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setOrderedAt(null)));
        // 测试 producedAt 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setProducedAt(null)));
-       // 测试 deliveredAt 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setDeliveredAt(null)));
+       // 测试 planMobileProduced 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setPlanMobileProduced(null)));
        // 测试 activatedAt 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setActivatedAt(null)));
+       // 测试 idCardNum 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setIdCardNum(null)));
        // 测试 rechargedAt 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setRechargedAt(null)));
+       // 测试 memo 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setMemo(null)));
+       // 测试 amount 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setAmount(null)));
        // 测试 statusUpdatedAt 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setStatusUpdatedAt(null)));
        // 测试 refundStatus 不匹配
@@ -179,41 +166,42 @@ public class OrdersServiceImplTest extends BaseDbUnitTest {
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setIccid(null)));
        // 测试 realSourceId 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setRealSourceId(null)));
+       // 测试 addressMobile 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setAddressMobile(null)));
+       // 测试 trackingNumber 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setTrackingNumber(null)));
        // 测试 merchantName 不匹配
        ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setMerchantName(null)));
-       // 测试 upStatus 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setUpStatus(null)));
-       // 测试 upstreamOrderId 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setUpstreamOrderId(null)));
-       // 测试 statusName 不匹配
-       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setStatusName(null)));
+       // 测试 status 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setStatus(null)));
+       // 测试 flag 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setFlag(null)));
+       // 测试 createTime 不匹配
+       ordersMapper.insert(cloneIgnoreId(dbOrders, o -> o.setCreateTime(null)));
        // 准备参数
        OrdersPageReqVO reqVO = new OrdersPageReqVO();
-       reqVO.setSupplierProductName(null);
+       reqVO.setId(null);
        reqVO.setSupplierProductSku(null);
-       reqVO.setSourceId(null);
-       reqVO.setProductSku(null);
-       reqVO.setSourceSku(null);
-       reqVO.setIdCardNum(null);
-       reqVO.setAddressMobile(null);
-       reqVO.setTrackingNumber(null);
-       reqVO.setStatus(null);
-       reqVO.setFlag(null);
        reqVO.setSource(null);
-       reqVO.setOrderedAt(null);
-       reqVO.setProducedAt(null);
-       reqVO.setDeliveredAt(null);
-       reqVO.setActivatedAt(null);
-       reqVO.setRechargedAt(null);
-       reqVO.setStatusUpdatedAt(null);
+       reqVO.setOrderedAt(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
+       reqVO.setProducedAt(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
+       reqVO.setPlanMobileProduced(null);
+       reqVO.setActivatedAt(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
+       reqVO.setIdCardNum(null);
+       reqVO.setRechargedAt(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
+       reqVO.setMemo(null);
+       reqVO.setAmount(null);
+       reqVO.setStatusUpdatedAt(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
        reqVO.setRefundStatus(null);
        reqVO.setActiveStatus(null);
        reqVO.setIccid(null);
        reqVO.setRealSourceId(null);
+       reqVO.setAddressMobile(null);
+       reqVO.setTrackingNumber(null);
        reqVO.setMerchantName(null);
-       reqVO.setUpStatus(null);
-       reqVO.setUpstreamOrderId(null);
-       reqVO.setStatusName(null);
+       reqVO.setStatus(null);
+       reqVO.setFlag(null);
+       reqVO.setCreateTime(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
 
        // 调用
        PageResult<OrdersDO> pageResult = ordersService.getOrdersPage(reqVO);

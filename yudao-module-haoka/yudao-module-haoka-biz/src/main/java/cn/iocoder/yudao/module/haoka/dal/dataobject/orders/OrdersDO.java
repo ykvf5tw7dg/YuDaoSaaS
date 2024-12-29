@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
+import java.time.LocalDateTime;
+import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
@@ -36,15 +38,11 @@ public class OrdersDO extends BaseDO {
      */
     private Long producerId;
     /**
-     * 产品ID
-     */
-    private Long productId;
-    /**
-     * 供应商-商品名称
+     * 商品名称
      */
     private String supplierProductName;
     /**
-     * 供应商-商品编码SKU
+     * 商品编码
      */
     private String supplierProductSku;
     /**
@@ -52,201 +50,215 @@ public class OrdersDO extends BaseDO {
      */
     private String sourceId;
     /**
+     * 外部SKU
+     */
+    private String sourceSku;
+    /**
      * 分享ID
      */
     private Long shareId;
+    /**
+     * 订单来源
+     *
+     * 枚举 {@link TODO haoka_order_channel 对应的类}
+     */
+    private String source;
     /**
      * 用户ID
      */
     private Long userId;
     /**
-     * 产品SKU
+     * 产品ID
+     */
+    private Long productId;
+    /**
+     * 产品编码
      */
     private String productSku;
-    /**
-     * 外部SKU
-     */
-    private String sourceSku;
-    /**
-     * 计划手机号
-     */
-    private String planMobile;
-    /**
-     * 生产手机号
-     */
-    private String planMobileProduced;
-    /**
-     * 证件姓名
-     */
-    private String idCardName;
-    /**
-     * 证件号码
-     */
-    private String idCardNum;
-    /**
-     * 地址省编码
-     */
-    private String addressProvinceCode;
-    /**
-     * 地址市编码
-     */
-    private String addressCityCode;
-    /**
-     * 地址区编码
-     */
-    private String addressDistrictCode;
-    /**
-     * 地址省
-     */
-    private String addressProvince;
-    /**
-     * 地址市
-     */
-    private String addressCity;
-    /**
-     * 地址区
-     */
-    private String addressDistrict;
-    /**
-     * 详细地址
-     */
-    private String address;
-    /**
-     * 收件人电话
-     */
-    private String addressMobile;
-    /**
-     * 收件人姓名
-     */
-    private String addressName;
-    /**
-     * 物流公司ID
-     */
-    private Long trackingCompanyId;
-    /**
-     * 物流单号
-     */
-    private String trackingNumber;
-    /**
-     * 买家备注
-     */
-    private String buyerMemo;
-    /**
-     * 卖家备注
-     */
-    private String sellerMemo;
-    /**
-     * 生产备注
-     */
-    private String producerMemo;
-    /**
-     * 订单状态码
-     */
-    private Long status;
-    /**
-     * 标志
-     */
-    private Long flag;
-    /**
-     * 预警区域
-     */
-    private String warnArea;
-    /**
-     * 原因
-     */
-    private String reason;
-    /**
-     * 订单来源
-     */
-    private String source;
     /**
      * 用户下单时间
      */
     private LocalDateTime orderedAt;
     /**
+     * 购买号码
+     */
+    private String planMobile;
+    /**
      * 生产时间
      */
     private LocalDateTime producedAt;
+    /**
+     * 生产号码
+     */
+    private String planMobileProduced;
     /**
      * 发货时间
      */
     private LocalDateTime deliveredAt;
     /**
+     * 证件姓名
+     */
+    private String idCardName;
+    /**
      * 激活时间
      */
     private LocalDateTime activatedAt;
+    /**
+     * 身份证号
+     */
+    private String idCardNum;
     /**
      * 充值时间
      */
     private LocalDateTime rechargedAt;
     /**
+     * 地址省编码
+     */
+    private String addressProvinceCode;
+    /**
      * 卖家备注
      */
     private String memo;
+    /**
+     * 地址市编码
+     */
+    private String addressCityCode;
     /**
      * 数量
      */
     private String amount;
     /**
+     * 地址区编码
+     */
+    private String addressDistrictCode;
+    /**
      * 状态变更时间
      */
     private LocalDateTime statusUpdatedAt;
     /**
-     * 退款状态
+     * 地址省
+     */
+    private String addressProvince;
+    /**
+     * 交易状态
+     *
+     * 枚举 {@link TODO pay_refund_status 对应的类}
      */
     private String refundStatus;
     /**
+     * 地址市
+     */
+    private String addressCity;
+    /**
      * 激活状态
+     *
+     * 枚举 {@link TODO haoka_order_active_status 对应的类}
      */
     private String activeStatus;
+    /**
+     * 地址区
+     */
+    private String addressDistrict;
     /**
      * ICCID
      */
     private String iccid;
     /**
-     * 真实外部订单编号
+     * 详细地址
+     */
+    private String address;
+    /**
+     * 外部订单编号
      */
     private String realSourceId;
+    /**
+     * 收件人电话
+     */
+    private String addressMobile;
     /**
      * 图片大小
      */
     private Long picSize;
     /**
+     * 收件人姓名
+     */
+    private String addressName;
+    /**
      * 归属地省
      */
     private String regionP;
+    /**
+     * 物流公司ID
+     */
+    private Long trackingCompanyId;
     /**
      * 归属地市
      */
     private String regionC;
     /**
-     * 分销商名称
+     * 物流单号
+     */
+    private String trackingNumber;
+    /**
+     * 供应商
      */
     private String merchantName;
+    /**
+     * 买家备注
+     */
+    private String buyerMemo;
     /**
      * 上游状态
      */
     private String upStatus;
     /**
+     * 卖家备注
+     */
+    private String sellerMemo;
+    /**
      * 上游订单号
      */
     private String upstreamOrderId;
+    /**
+     * 生产备注
+     */
+    private String producerMemo;
     /**
      * 镇/乡
      */
     private String town;
     /**
+     * 订单状态
+     *
+     * 枚举 {@link TODO haoka_order_status 对应的类}
+     */
+    private Long status;
+    /**
      * 物流公司名称
      */
     private String trackingCompany;
+    /**
+     * 标旗
+     *
+     * 枚举 {@link TODO haoka_order_flag 对应的类}
+     */
+    private Long flag;
     /**
      * 订单状态名称
      */
     private String statusName;
     /**
+     * 预警区域
+     */
+    private String warnArea;
+    /**
      * 加密收货电话
      */
     private String encryptAddressMobile;
+    /**
+     * 原因
+     */
+    private String reason;
     /**
      * 加密收货人姓名
      */
