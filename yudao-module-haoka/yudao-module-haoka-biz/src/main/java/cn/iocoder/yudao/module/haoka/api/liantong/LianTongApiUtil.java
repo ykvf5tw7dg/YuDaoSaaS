@@ -15,6 +15,8 @@ public class LianTongApiUtil {
 
     public static final String KEY_msgChannel = "msgChannel";
 
+    public static final String KEY_channel = "channel";
+
     public static ZopClient getClient( String reqUrl,String appCode ,String hmac,String aes){
 //        String appCode = "1A2715D230724895AFB318FE8919244A";
 //        String hmac = "wi/iBAuOWhfn63nEw8/yi2g1kypvdc1X7qt901z1G+uZN2JzdW0SwsxBwYDGYBDW+etr2i4V/rLpXp5yQb9BBg==";

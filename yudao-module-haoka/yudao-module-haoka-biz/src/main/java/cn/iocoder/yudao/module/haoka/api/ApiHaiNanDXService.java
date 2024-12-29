@@ -17,7 +17,7 @@ public class ApiHaiNanDXService extends ApiConfigService {
     public static final String Key_privateKey = "privateKey";
 
     private HaiNanDianXinApi.HaiNanDianXinApiConfig getConfig() {
-        Map<String, String> devConfig = this.getDevConfig(ApiFrom.HaiNanDX);
+        Map<String, String> devConfig = this.getDevConfig();
 
         String url = devConfig.get(Key_url);
         String appCode = devConfig.get(Key_appCode);
@@ -58,5 +58,10 @@ public class ApiHaiNanDXService extends ApiConfigService {
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse>
     synOrderInfo(HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
         return HaiNanDianXinApi.synOrderInfo(this.getConfig(), param);
+    }
+
+    @Override
+    public ApiFrom getApiFrom() {
+        return ApiFrom.HaiNanDX;
     }
 }

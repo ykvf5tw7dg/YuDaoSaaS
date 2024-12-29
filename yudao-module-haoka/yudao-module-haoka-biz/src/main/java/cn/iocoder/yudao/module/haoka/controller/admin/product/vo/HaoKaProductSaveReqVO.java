@@ -34,7 +34,7 @@ public class HaoKaProductSaveReqVO {
 
     @Schema(description = "归属地", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "归属地不能为空")
-    private Integer belongAreaCode;
+    private String belongAreaCode;
 
     @Schema(description = "产品渠道", example = "6850")
     private Long haokaProductChannelId;

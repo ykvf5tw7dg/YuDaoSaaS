@@ -1,18 +1,22 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.address;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
+import cn.iocoder.yudao.module.haoka.service.api.ApiDealResp;
+import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateParam;
+import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateResp;
+import cn.iocoder.yudao.module.haoka.service.api.strategy.LianTongApiDealStrategy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.PermitAll;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -46,4 +50,14 @@ public class AddressAreaController {
         return success(haoKaAddressService.getAllAddress());
     }
 
+    @Autowired
+    @Qualifier(ApiFrom.LianTongApiDealStrategy)
+    private LianTongApiDealStrategy lianTongApiDealStrategy;
+
+    @Operation(summary = "联通订单全部流程接口")
+    @PostMapping("/preOrder")
+    public CommonResult<ApiDealResp<OrderApiCreateResp>> proOrder(@RequestBody OrderApiCreateParam param) {
+        ApiDealResp<OrderApiCreateResp> order = lianTongApiDealStrategy.createOrder(param);
+        return success(order);
+    }
 }

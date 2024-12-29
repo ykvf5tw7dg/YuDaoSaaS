@@ -23,7 +23,7 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @return 配置信息对象 {@link HaiNanDxInfo.ConfigInfo}
      */
     private HaiNanDxInfo.ConfigInfo getConfig() {
-        Map<String, String> devConfig = getDevConfig(ApiFrom.HuNanDX);
+        Map<String, String> devConfig = getDevConfig();
         return new HaiNanDxInfo.ConfigInfo(
                 devConfig.get(Key_accessToken),
                 devConfig.get(Key_secret),
@@ -126,5 +126,10 @@ public class ApiHuNanDXService extends ApiConfigService {
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.BlackListCheckResp>
     checkBlackList(HaiNanDxInfo.BlackListCheckParam param) throws Exception {
         return HuNanDXApi.checkBlackList(getConfig(), param);
+    }
+
+    @Override
+    public ApiFrom getApiFrom() {
+        return ApiFrom.HuNanDX;
     }
 }

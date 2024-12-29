@@ -6,13 +6,20 @@ import lombok.Getter;
 @AllArgsConstructor
 @Getter
 public enum ApiFrom {
-    Unknown(0L, "未知道接口"),
-    LianTong(1L, "联通Api"),
-    GuangZhouDX(2L, "广州电信Api"),
-    HaiNanDX(3L, "海南电信Api"),
-    HuNanDX(4L, "湖南电信Api");
+    Unknown(0L, "未知道接口", "Unknown"),
+    LianTong(1L, "联通Api", ApiFrom.LianTongApiDealStrategy),
+    GuangZhouDX(2L, "广州电信Api", ApiFrom.GuangZhouDXApiDealStrategy),
+    HaiNanDX(3L, "海南电信Api", ApiFrom.HaiNanDXApiDealStrategy),
+    HuNanDX(4L, "湖南电信Api", ApiFrom.HuNanDXApiDealStrategy);
     private final Long id;
     private final String name;
+    private final String apiDealStrategy;
+
+
+    public static final String LianTongApiDealStrategy = "LianTongApiDealStrategy";
+    public static final String GuangZhouDXApiDealStrategy = "GuangZhouDXApiDealStrategy";
+    public static final String HaiNanDXApiDealStrategy = "HaiNanDXApiDealStrategy";
+    public static final String HuNanDXApiDealStrategy = "HuNanDXApiDealStrategy";
 
     public static ApiFrom fromId(Long id) {
         ApiFrom[] values = values();

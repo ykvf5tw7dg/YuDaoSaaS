@@ -37,7 +37,7 @@ public class HaoKaProductRespVO {
 
     @Schema(description = "归属地", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("归属地")
-    private Integer belongAreaCode;
+    private String belongAreaCode;
 
     @Schema(description = "产品渠道", example = "6850")
     @ExcelProperty("产品渠道")

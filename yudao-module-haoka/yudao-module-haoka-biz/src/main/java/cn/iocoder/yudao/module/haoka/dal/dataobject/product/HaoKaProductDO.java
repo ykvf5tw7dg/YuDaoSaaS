@@ -48,7 +48,7 @@ public class HaoKaProductDO extends BaseDO {
     /**
      * 归属地
      */
-    private Integer belongAreaCode;
+    private String belongAreaCode;
     /**
      * 产品渠道
      */

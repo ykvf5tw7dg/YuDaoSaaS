@@ -18,7 +18,10 @@ public abstract class ApiConfigService {
     @Resource
     protected SuperiorApiDevConfigService superiorApiDevConfigService;
 
-    protected Map<String, String> getDevConfig(ApiFrom apiFrom) {
+    abstract public ApiFrom getApiFrom();
+
+    public Map<String, String> getDevConfig() {
+        ApiFrom apiFrom = getApiFrom();
         List<SuperiorApiDevConfigDO> list = superiorApiDevConfigService.list(
                 new LambdaQueryWrapperX<SuperiorApiDevConfigDO>()
                         .eqIfPresent(SuperiorApiDevConfigDO::getHaokaSuperiorApiId, apiFrom.getId())
@@ -27,6 +30,9 @@ public abstract class ApiConfigService {
         return list.stream().collect(Collectors.toMap(SuperiorApiDevConfigDO::getCode, SuperiorApiDevConfigDO::getValue));
     }
 
+    public String getConfigValue(String key) {
+        return getDevConfig().get(key);
+    }
 
 
 }

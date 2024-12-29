@@ -28,7 +28,7 @@ public class HaoKaProductPageReqVO extends PageParam {
     private Long haokaProductTypeId;
 
     @Schema(description = "归属地")
-    private Integer belongAreaCode;
+    private String belongAreaCode;
 
     @Schema(description = "产品渠道", example = "6850")
     private Long haokaProductChannelId;

@@ -18,7 +18,7 @@ public class ApiGuangZhouDXService extends ApiConfigService {
 
 
     public String createOrder(GdOrderCreateRequestParam param) {
-        Map<String, String> devConfig = getDevConfig(ApiFrom.GuangZhouDX);
+        Map<String, String> devConfig = getDevConfig();
         String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
         try {
@@ -32,7 +32,7 @@ public class ApiGuangZhouDXService extends ApiConfigService {
 
 
     public String queryOrder(GdOrderQueryRequestParam param) {
-        Map<String, String> devConfig = getDevConfig(ApiFrom.GuangZhouDX);
+        Map<String, String> devConfig = getDevConfig();
         String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
         try {
@@ -42,5 +42,10 @@ public class ApiGuangZhouDXService extends ApiConfigService {
 
         }
         return "";
+    }
+
+    @Override
+    public ApiFrom getApiFrom() {
+        return ApiFrom.GuangZhouDX;
     }
 }
