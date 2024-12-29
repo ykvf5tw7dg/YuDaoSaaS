@@ -7,6 +7,7 @@ import com.mashape.unirest.http.exceptions.UnirestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +22,7 @@ public class HaokaApiHaiNanDXController {
     @Resource
     private ApiHaiNanDXService apiHaiNanDXService;
 
+    @PermitAll
     @PostMapping("/qryNbrList")
     @Operation(summary = "海南电信-选号接口")
     public CommonResult<HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryNbrListResponse>>

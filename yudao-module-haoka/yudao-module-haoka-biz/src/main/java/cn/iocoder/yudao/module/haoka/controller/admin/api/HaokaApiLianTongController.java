@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.haoka.api.liantong.model.response.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,6 +28,7 @@ public class HaokaApiLianTongController {
     @Resource
     private ApiLianTongService haokaAllSuperiorApiService;
 
+    @PermitAll
     @PostMapping("/select-number")
     @Operation(summary = "联通选号接口")
     public CommonResult<KingNumSelectResponse> lianTongSelectNumber(@RequestBody KingNumSelectRequest kingNumSelectRequest) {
@@ -76,6 +78,7 @@ public class HaokaApiLianTongController {
         return success(response);
     }
 
+    @PermitAll
     @PostMapping("/post-info-query")
     @Operation(summary = "联通收货地址和号码信息查询接口")
     public CommonResult<KingPostInfoResponse> lianTongPostInfoQuery(@RequestBody KingPostInfoRequest request) {
@@ -90,6 +93,7 @@ public class HaokaApiLianTongController {
         return success(response);
     }
 
+    @PermitAll
     @PostMapping("/select-area")
     @Operation(summary = "联通-地址-归属地查询")
     public CommonResult<List<LianTongAreaVo>> lianTongAreaInfo(@RequestParam(required = false, defaultValue = "1") String code) {

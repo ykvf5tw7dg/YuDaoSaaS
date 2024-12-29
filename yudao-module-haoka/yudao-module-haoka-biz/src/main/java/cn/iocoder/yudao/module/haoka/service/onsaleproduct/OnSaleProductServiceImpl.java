@@ -1,7 +1,15 @@
 package cn.iocoder.yudao.module.haoka.service.onsaleproduct;
 
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.haoka.api.ApiFrom;
+import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductSaveReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.module.haoka.enums.LogRecordConstants;
+import cn.iocoder.yudao.module.haoka.service.product.HaoKaProductService;
+import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProductConfigService;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
@@ -12,6 +20,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.onsaleproduct.OnSaleProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -35,6 +44,12 @@ public class OnSaleProductServiceImpl implements OnSaleProductService {
     @Resource
     private OnSaleProductMapper onSaleProductMapper;
 
+    @Resource
+    private HaoKaProductService haoKaProductService;
+
+    @Resource
+    private SuperiorProductConfigService superiorProductConfigService;
+
     @Override
     @LogRecord(type = LogRecordConstants.HAOKA_SALE_PRODUCT,
             subType = LogRecordConstants.HAOKA_UPDATE,
@@ -47,7 +62,7 @@ public class OnSaleProductServiceImpl implements OnSaleProductService {
         onSaleProduct.setId(SnowflakeId.generate());
 
         // 日志
-        LogRecordContext.putVariable("create",onSaleProduct);
+        LogRecordContext.putVariable("create", onSaleProduct);
 
         // 返回
         return onSaleProduct.getId();
@@ -91,6 +106,28 @@ public class OnSaleProductServiceImpl implements OnSaleProductService {
     @Override
     public PageResult<OnSaleProductDO> getOnSaleProductPage(OnSaleProductPageReqVO pageReqVO) {
         return onSaleProductMapper.selectPage(pageReqVO);
+    }
+
+    @Override
+    public OnSaleProductPreOrderRespVO getOnSaleProductPreOrder(Long saleProductId) {
+        OnSaleProductDO onSaleProduct = this.getOnSaleProduct(saleProductId);
+        if (onSaleProduct == null || onSaleProduct.getParentProductId() == null) {
+            return null;
+        }
+        HaoKaProductDO productServiceById = haoKaProductService.getById(onSaleProduct.getParentProductId());
+        OnSaleProductPreOrderRespVO bean = BeanUtils.toBean(onSaleProduct, OnSaleProductPreOrderRespVO.class);
+        bean.setParentProduct(BeanUtils.toBean(productServiceById, HaoKaProductRespVO.class));
+
+        List<SuperiorProductConfigDO> list = superiorProductConfigService.list(new LambdaQueryWrapperX<SuperiorProductConfigDO>()
+                .eqIfPresent(SuperiorProductConfigDO::getHaokaProductId, bean.getParentProductId()));
+        if (!list.isEmpty()) {
+            SuperiorProductConfigDO first = list.get(0);
+            Long haokaSuperiorApiId = first.getHaokaSuperiorApiId();
+            ApiFrom apiFrom = ApiFrom.fromId(haokaSuperiorApiId);
+            bean.setApiFrom(apiFrom);
+            bean.setSuperiorProductConfigRespVO(BeanUtils.toBean(first, SuperiorProductConfigRespVO.class));
+        }
+        return bean;
     }
 
 }

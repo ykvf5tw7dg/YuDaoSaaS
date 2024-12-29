@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +28,7 @@ public class AddressAreaController {
     private HaoKaAddressService haoKaAddressService;
 
 
+    @PermitAll
     @GetMapping("/get")
     @Operation(summary = "获得区县")
     @Parameter(name = "code", description = "编号", required = true, example = "1024")
@@ -36,6 +38,7 @@ public class AddressAreaController {
     }
 
 
+    @PermitAll
     @GetMapping("/getAllAddress")
     @Operation(summary = "获得省市县")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")

@@ -1,9 +1,16 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.module.haoka.service.product.HaoKaProductService;
+import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProductConfigService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import jakarta.annotation.security.PermitAll;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -49,6 +56,9 @@ public class OnSaleProductController {
     @Resource
     private HaoKaProductService haoKaProductService;
 
+    @Resource
+    private SuperiorProductConfigService superiorProductConfigService;
+
     @PostMapping("/create")
     @Operation(summary = "创建在售产品")
     @PreAuthorize("@ss.hasPermission('haoka:on-sale-product:create')")
@@ -79,7 +89,25 @@ public class OnSaleProductController {
     @PreAuthorize("@ss.hasPermission('haoka:on-sale-product:query')")
     public CommonResult<OnSaleProductRespVO> getOnSaleProduct(@RequestParam("id") Long id) {
         OnSaleProductDO onSaleProduct = onSaleProductService.getOnSaleProduct(id);
-        return success(BeanUtils.toBean(onSaleProduct, OnSaleProductRespVO.class));
+        if (onSaleProduct == null || onSaleProduct.getParentProductId() == null) {
+            return success(null);
+        }
+        HaoKaProductDO productServiceById = haoKaProductService.getById(onSaleProduct.getParentProductId());
+        OnSaleProductRespVO bean = BeanUtils.toBean(onSaleProduct, OnSaleProductRespVO.class);
+        bean.setParentProduct(BeanUtils.toBean(productServiceById, HaoKaProductRespVO.class));
+        return success(bean);
+    }
+
+    @PermitAll
+    @GetMapping("/sale-product")
+    @Operation(summary = "获得在售产品")
+    @Parameter(name = "productId", description = "编号", required = true, example = "1024")
+    public CommonResult<OnSaleProductPreOrderRespVO>
+    getOnSaleProductPreOrder(
+            @RequestParam("saleProductId") Long saleProductId
+    ) {
+        OnSaleProductPreOrderRespVO onSaleProduct = onSaleProductService.getOnSaleProductPreOrder(saleProductId);
+        return success(onSaleProduct);
     }
 
     @GetMapping("/page")
@@ -102,6 +130,7 @@ public class OnSaleProductController {
 
         return success(bean);
     }
+
 
     @GetMapping("/export-excel")
     @Operation(summary = "导出在售产品 Excel")

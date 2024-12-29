@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.service.onsaleproduct;
 
 import java.util.*;
+
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.onsaleproduct.OnSaleProductDO;
@@ -52,4 +53,5 @@ public interface OnSaleProductService {
      */
     PageResult<OnSaleProductDO> getOnSaleProductPage(OnSaleProductPageReqVO pageReqVO);
 
+    OnSaleProductPreOrderRespVO getOnSaleProductPreOrder(Long saleProductId);
 }

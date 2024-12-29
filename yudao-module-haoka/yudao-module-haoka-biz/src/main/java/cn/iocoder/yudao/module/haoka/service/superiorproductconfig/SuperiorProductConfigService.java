@@ -1,6 +1,10 @@
 package cn.iocoder.yudao.module.haoka.service.superiorproductconfig;
 
 import java.util.*;
+
+import cn.iocoder.yudao.module.haoka.dal.mysql.superiorproductconfig.SuperiorProductConfigMapper;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
@@ -12,7 +16,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  *
  * @author 芋道源码
  */
-public interface SuperiorProductConfigService {
+public interface SuperiorProductConfigService extends IService<SuperiorProductConfigDO> {
 
     /**
      * 创建产品对接上游配置
