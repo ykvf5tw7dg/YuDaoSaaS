@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.haoka.api.hunan;
+package cn.iocoder.yudao.module.haoka.api.hunandianxin;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
