@@ -16,6 +16,7 @@ public enum ApiFrom {
     private final String apiDealStrategy;
 
 
+    public static final String ApiDealStrategyImpl = "ApiDealStrategyImpl";
     public static final String LianTongApiDealStrategy = "LianTongApiDealStrategy";
     public static final String GuangZhouDXApiDealStrategy = "GuangZhouDXApiDealStrategy";
     public static final String HaiNanDXApiDealStrategy = "HaiNanDXApiDealStrategy";

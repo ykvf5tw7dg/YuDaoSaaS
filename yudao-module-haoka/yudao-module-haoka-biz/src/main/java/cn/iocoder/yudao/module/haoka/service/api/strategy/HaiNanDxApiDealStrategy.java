@@ -76,7 +76,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
     }
 
     @Override
-    public ApiDealResp<OrderApiQueryResp> queryOrder(OrderApiCreateParam param) {
+    public ApiDealResp<OrderApiQueryResp> queryOrder( OrderApiQueryParam param) {
         ApiDealResp<OrderApiQueryResp> result = new ApiDealResp<>();
         try {
 

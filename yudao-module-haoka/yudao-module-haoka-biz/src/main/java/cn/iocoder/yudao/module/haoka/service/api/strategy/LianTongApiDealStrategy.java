@@ -140,7 +140,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
     }
 
     @Override
-    public ApiDealResp<OrderApiQueryResp> queryOrder(OrderApiCreateParam param) {
+    public ApiDealResp<OrderApiQueryResp> queryOrder(OrderApiQueryParam param) {
         return null;
     }
 }

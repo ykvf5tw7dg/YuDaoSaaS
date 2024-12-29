@@ -12,6 +12,8 @@ import lombok.*;
 @AllArgsConstructor
 public class OrderApiQueryParam {
 
+    private String outerOrderId;
+
     /**
      * 订单ID AAA
      */

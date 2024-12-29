@@ -4,11 +4,12 @@ import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import jakarta.annotation.Resource;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
-@Service
+@Component(ApiFrom.ApiDealStrategyImpl)
 public class ApiDealServiceImpl implements ApiDealStrategyService {
 
     @Resource
@@ -40,7 +41,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     }
 
     @Override
-    public ApiDealResp<OrderApiQueryResp> queryOrder(OrderApiCreateParam param) {
+    public ApiDealResp<OrderApiQueryResp> queryOrder(OrderApiQueryParam param) {
         ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(param.getProductId());
         if (apiDealStrategy == null) {
             return new ApiDealResp<>(false, "NoneService", null);

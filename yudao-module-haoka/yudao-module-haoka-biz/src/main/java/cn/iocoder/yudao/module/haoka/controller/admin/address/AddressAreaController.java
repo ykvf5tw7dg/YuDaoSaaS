@@ -4,9 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
-import cn.iocoder.yudao.module.haoka.service.api.ApiDealResp;
-import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateParam;
-import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateResp;
+import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.api.strategy.LianTongApiDealStrategy;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -22,7 +20,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
-@Tag(name = "管理后台 - 地址")
+@Tag(name = "管理后台 -好卡---- 地址")
 @RestController
 @RequestMapping("/haoka/address")
 @Validated
@@ -51,13 +49,20 @@ public class AddressAreaController {
     }
 
     @Autowired
-    @Qualifier(ApiFrom.LianTongApiDealStrategy)
-    private LianTongApiDealStrategy lianTongApiDealStrategy;
+    @Qualifier(ApiFrom.ApiDealStrategyImpl)
+    private ApiDealStrategyService apiDealStrategyService;
 
-    @Operation(summary = "联通订单全部流程接口")
-    @PostMapping("/preOrder")
-    public CommonResult<ApiDealResp<OrderApiCreateResp>> proOrder(@RequestBody OrderApiCreateParam param) {
-        ApiDealResp<OrderApiCreateResp> order = lianTongApiDealStrategy.createOrder(param);
+    @Operation(summary = "创建订单")
+    @PostMapping("/createOrder")
+    public CommonResult<ApiDealResp<OrderApiCreateResp>> createOrder(@RequestBody OrderApiCreateParam param) {
+        ApiDealResp<OrderApiCreateResp> order = apiDealStrategyService.createOrder(param);
+        return success(order);
+    }
+
+    @Operation(summary = "查询订单")
+    @PostMapping("/queryOrder")
+    public CommonResult<ApiDealResp<OrderApiQueryResp>> queryOrder(@RequestBody OrderApiQueryParam   param) {
+        ApiDealResp<OrderApiQueryResp> order = apiDealStrategyService.queryOrder(param);
         return success(order);
     }
 }
