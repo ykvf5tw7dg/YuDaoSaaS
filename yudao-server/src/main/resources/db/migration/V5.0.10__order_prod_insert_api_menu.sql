@@ -19,13 +19,15 @@ VALUES (
     '订单审核', '', 2, 0, @parentId,
     'orders', '', 'haoka/orderAudit/index', 0, 'orderAudit'
 );
+
+SELECT @parentId1 := LAST_INSERT_ID();
 -- 按钮 SQL
 INSERT INTO system_menu(
     name, permission, type, sort, parent_id,
     path, icon, component, status
 )
 VALUES (
-    '订单查询', 'haoka:orderAudit:query', 3, 1, @parentId,
+    '订单查询', 'haoka:orderAudit:query', 3, 1, @parentId1,
     '', '', '', 0
 );
 INSERT INTO system_menu(
@@ -33,7 +35,7 @@ INSERT INTO system_menu(
     path, icon, component, status
 )
 VALUES (
-    '订单更新', 'haoka:orderAudit:update', 3, 2, @parentId,
+    '订单更新', 'haoka:orderAudit:update', 3, 2, @parentId1,
     '', '', '', 0
 );
 INSERT INTO system_menu(
@@ -41,6 +43,6 @@ INSERT INTO system_menu(
     path, icon, component, status
 )
 VALUES (
-    '订单导出', 'haoka:orderAudit:export', 3, 3, @parentId,
+    '订单导出', 'haoka:orderAudit:export', 3, 3, @parentId1,
     '', '', '', 0
 );
