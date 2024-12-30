@@ -275,5 +275,21 @@ public class OrdersDO extends BaseDO {
      * 加密详细地址
      */
     private String encryptAddress;
+    /**
+     * 订单联系状态码 1未联系 2未接通 3同意 4不同意 5后续跟进 6 有资源再联系
+     */
+    private Long callStatus;
+    /**
+     * 身份证人像面
+     */
+    private String font;
+    /**
+     * 身份证国徽面
+     */
+    private String backend;
+    /**
+     * 身份证人脸
+     */
+    private String face;
 
 }
