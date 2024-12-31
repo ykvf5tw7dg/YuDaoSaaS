@@ -187,5 +187,13 @@ public class OrdersSaveReqVO {
 
     @Schema(description = "加密详细地址")
     private String encryptAddress;
+    @Schema(description = "身份证人像面")
+    private String font;
+    @Schema(description = "身份证国徽面")
+    private String backend;
+    @Schema(description = "身份证人脸")
+    private String face;
+    @Schema(description = "订单联系状态码")
+    private Long callStatus;
 
 }
