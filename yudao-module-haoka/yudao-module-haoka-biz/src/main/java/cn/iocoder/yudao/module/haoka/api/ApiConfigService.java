@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDevConfigDO;
 import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiDevConfigService;
 import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
+import cn.iocoder.yudao.module.haoka.service.superiorapilog.SuperiorApiLogService;
 import jakarta.annotation.Resource;
 
 import java.util.List;
