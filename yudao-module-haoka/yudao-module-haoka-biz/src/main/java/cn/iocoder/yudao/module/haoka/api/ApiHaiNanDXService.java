@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.api;
 
 import cn.iocoder.yudao.module.haoka.api.hainandianxin.HaiNanDianXinApi;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import com.mashape.unirest.http.exceptions.UnirestException;
 import org.springframework.stereotype.Service;
 
@@ -36,28 +37,28 @@ public class ApiHaiNanDXService extends ApiConfigService {
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryNbrListResponse>
-    qryNbrList(HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
-        return HaiNanDianXinApi.qryNbrList(this.getConfig(), param);
+    qryNbrList(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
+        return HaiNanDianXinApi.qryNbrList(  logVO,this.getConfig(), param);
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.FraudCheckResponse>
-    fraudCheck(HaiNanDianXinApi.FraudCheckRequest param) throws UnirestException {
-        return HaiNanDianXinApi.fraudCheck(this.getConfig(), param);
+    fraudCheck(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.FraudCheckRequest param) throws UnirestException {
+        return HaiNanDianXinApi.fraudCheck(  logVO,this.getConfig(), param);
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse>
-    queryOrderInfo(HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
-        return HaiNanDianXinApi.queryOrderInfo(this.getConfig(), param);
+    queryOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
+        return HaiNanDianXinApi.queryOrderInfo(  logVO,this.getConfig(), param);
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.GetLogisticsTrajectoryResponse>
-    getLogisticsTrajectory(HaiNanDianXinApi.GetLogisticsTrajectoryRequest param) throws UnirestException {
-        return HaiNanDianXinApi.getLogisticsTrajectory(this.getConfig(), param);
+    getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.GetLogisticsTrajectoryRequest param) throws UnirestException {
+        return HaiNanDianXinApi.getLogisticsTrajectory(  logVO,this.getConfig(), param);
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse>
-    synOrderInfo(HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
-        return HaiNanDianXinApi.synOrderInfo(this.getConfig(), param);
+    synOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
+        return HaiNanDianXinApi.synOrderInfo(  logVO,this.getConfig(), param);
     }
 
     @Override

@@ -37,6 +37,8 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
         logVO.setApiType(1);
+        logVO.setHaokaOrderId(param.getId());
+        logVO.setHaokaProductId(param.getProductId());
         try {
             ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(param.getProductId());
             if (apiDealStrategy == null) {
@@ -45,7 +47,16 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(noneService);
                 return ApiDealResp.failed(noneService);
             }
-            return apiDealStrategy.createOrder(param);
+            ApiDealResp<OrderApiCreateResp> respApiDealResp = apiDealStrategy.createOrder(param);
+            if (!respApiDealResp.getIsSupport()){
+                logVO.setSuccess(false);
+                logVO.setInnerNote(respApiDealResp.getMsg());
+            }
+            if (!respApiDealResp.getSuccess()){
+                logVO.setSuccess(false);
+                logVO.setInnerNote(respApiDealResp.getMsg());
+            }
+            return respApiDealResp;
         } catch (Exception e) {
             logVO.setSuccess(false);
             logVO.setErrorInfo(e.getMessage());
@@ -59,6 +70,8 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
         logVO.setApiType(2);
+        logVO.setHaokaOrderId(param.getId());
+        logVO.setHaokaProductId(param.getProductId());
         try {
             ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(param.getProductId());
             if (apiDealStrategy == null) {
@@ -67,7 +80,16 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(noneService);
                 return ApiDealResp.failed(noneService);
             }
-            return apiDealStrategy.queryOrder(param);
+            ApiDealResp<OrderApiQueryResp> respApiDealResp = apiDealStrategy.queryOrder(param);
+            if (!respApiDealResp.getIsSupport()){
+                logVO.setSuccess(false);
+                logVO.setInnerNote(respApiDealResp.getMsg());
+            }
+            if (!respApiDealResp.getSuccess()){
+                logVO.setSuccess(false);
+                logVO.setInnerNote(respApiDealResp.getMsg());
+            }
+            return respApiDealResp;
         } catch (Exception e) {
             logVO.setSuccess(false);
             logVO.setErrorInfo(e.getMessage());

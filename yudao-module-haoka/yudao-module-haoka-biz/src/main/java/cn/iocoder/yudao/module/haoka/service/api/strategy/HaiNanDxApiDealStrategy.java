@@ -51,7 +51,8 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
         HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
         try {
-            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo = apiHaiNanDXService.synOrderInfo(createParam);
+            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo
+                    = apiHaiNanDXService.synOrderInfo(logVO, createParam);
             HaiNanDianXinApi.SynOrderInfoResponse data = responseInfo.getData();
             if (data == null) {
                 return ApiDealResp.failed(responseInfo.getErrMsg());
@@ -72,7 +73,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         try {
 
             HaiNanDianXinApi.QueryOrderInfoRequest queryParam = new HaiNanDianXinApi.QueryOrderInfoRequest();
-            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse> responseInfo = apiHaiNanDXService.queryOrderInfo(queryParam);
+            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse> responseInfo = apiHaiNanDXService.queryOrderInfo(logVO, queryParam);
 
             if (responseInfo.getData() == null) {
                 return ApiDealResp.failed(responseInfo.getErrMsg());

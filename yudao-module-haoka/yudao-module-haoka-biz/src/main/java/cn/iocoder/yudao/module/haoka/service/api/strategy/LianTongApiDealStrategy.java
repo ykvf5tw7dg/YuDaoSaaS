@@ -53,11 +53,6 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
 
         // 0、占用号码 lianTongZhanHao
-        // 1、提交资料 lianTongSubmitUserInfo
-        // 2、提交预订单 得到token  lianTongPreOrderSync
-        // 3、用 token提交正式订单  lianTongOrderSyncV2
-
-        // 0、占用号码 lianTongZhanHao
         KingNumStateChangeRequest stateChangeRequest = new KingNumStateChangeRequest();
         stateChangeRequest.setCityCode(numAddress.getPhoneCityCode());
         stateChangeRequest.setProvinceCode(numAddress.getPhoneProvinceCode());
@@ -65,8 +60,10 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         stateChangeRequest.setOccupiedFlag("S");
         stateChangeRequest.setCertCode(param.getIdCardNum());
         stateChangeRequest.setOccupiedTimeTag("S1");
-        KingNumStateChangeResponse stateChangeResponse = apiLianTongService.lianTongZhanHao(stateChangeRequest);
 
+        logVO.setParam(JSON.toJSONString(stateChangeRequest));
+        KingNumStateChangeResponse stateChangeResponse = apiLianTongService.lianTongZhanHao(stateChangeRequest);
+        logVO.setResponse(JSON.toJSONString(stateChangeResponse));
         if (!"0".equals(stateChangeResponse.getRspCode())) {
             return ApiDealResp.failed(stateChangeResponse.getRspCode());
         }
@@ -77,8 +74,12 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         ziLiao.setCity(numAddress.getPhoneCityCode());
         ziLiao.setCertName(param.getIdCardName());
         ziLiao.setCertNum(param.getIdCardNum());
+
+        logVO.setParam(JSON.toJSONString(ziLiao));
         KingIdentityCustV2Response ziLiaoResponse
                 = apiLianTongService.lianTongSubmitUserInfo(ziLiao);
+        logVO.setResponse(JSON.toJSONString(ziLiaoResponse));
+
         String rspCode = ziLiaoResponse.getaDesc();
 
         if (!"成功".equals(rspCode)) {
@@ -95,12 +96,18 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         preOrder.setPostCityCode(receiveAddress.getCityCode());
         preOrder.setPostDistrictCode(receiveAddress.getDistrictCode());
         preOrder.setPostAddr(param.getAddress());
+
         String channel = apiLianTongService.getConfigValue(LianTongApiUtil.KEY_channel);
         preOrder.setChannel(channel);
         preOrder.setCreateTime(format);
         preOrder.setUpdateTime(format);
         preOrder.setContactNum(param.getAddressMobile());
+
+
+        logVO.setParam(JSON.toJSONString(preOrder));
         KingPreOrderSyncResponse preOrderResponse = apiLianTongService.lianTongPreOrderSync(preOrder);
+        logVO.setResponse(JSON.toJSONString(preOrderResponse));
+
         if (!"0000".equals(preOrderResponse.getRspCode())) {
             return ApiDealResp.failed(stateChangeResponse.getRspDesc());
         }
@@ -117,13 +124,16 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         syncV2.setCreateTime(format);
         syncV2.setPhoneNum(param.getPlanMobile());
         syncV2.setGoodsId(preProduct.getSuperiorProductConfigRespVO().getSuperiorCode());
-        syncV2.setToken("tokentokentokentoken");
-        KingOrderSyncResponse syncV2Response = apiLianTongService.lianTongOrderSyncV2(syncV2);
-        if (!"0000".equals(syncV2Response.getRspCode())) {
+
+        syncV2.setToken(preOrderResponse.getBody());
+
+        logVO.setParam(JSON.toJSONString(syncV2));
+        KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(syncV2);
+        logVO.setResponse(JSON.toJSONString(response));
+        if (!"0000".equals(response.getRspCode())) {
             return ApiDealResp.failed(stateChangeResponse.getRspDesc());
         }
 
-        KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(syncV2);
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
         orderApiCreateResp.setData(response);
         return ApiDealResp.ok(orderApiCreateResp);

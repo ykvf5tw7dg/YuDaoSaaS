@@ -35,6 +35,7 @@ public class GdDxApi {
 
         logVO.setParam(jsonString);
         logVO.setUrl(url);
+
         HttpResponse<String> string = Unirest.post(url)
                 .header("Content-Type", "application/json")
                 .header("X-Sign", sign)
