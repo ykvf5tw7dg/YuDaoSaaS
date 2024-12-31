@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.haoka.dal.mysql.orders;
 
 import java.util.*;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
@@ -18,9 +19,11 @@ import cn.iocoder.yudao.module.haoka.controller.admin.orders.vo.*;
 public interface OrdersMapper extends BaseMapperX<OrdersDO> {
 
     default PageResult<OrdersDO> selectPage(OrdersPageReqVO reqVO) {
-        return selectPage(reqVO, new LambdaQueryWrapperX<OrdersDO>()
+        List<Long> status = reqVO.getStatus();
+        LambdaQueryWrapperX<OrdersDO> lambdaQueryWrapperX = new LambdaQueryWrapperX<OrdersDO>()
                 .eqIfPresent(OrdersDO::getId, reqVO.getId())
                 .likeIfPresent(OrdersDO::getSupplierProductSku, reqVO.getSupplierProductSku())
+                .likeIfPresent(OrdersDO::getSupplierProductName, reqVO.getSupplierProductName())
                 .eqIfPresent(OrdersDO::getSource, reqVO.getSource())
                 .betweenIfPresent(OrdersDO::getOrderedAt, reqVO.getOrderedAt())
                 .betweenIfPresent(OrdersDO::getProducedAt, reqVO.getProducedAt())
@@ -38,10 +41,14 @@ public interface OrdersMapper extends BaseMapperX<OrdersDO> {
                 .eqIfPresent(OrdersDO::getAddressMobile, reqVO.getAddressMobile())
                 .eqIfPresent(OrdersDO::getTrackingNumber, reqVO.getTrackingNumber())
                 .likeIfPresent(OrdersDO::getMerchantName, reqVO.getMerchantName())
-                .eqIfPresent(OrdersDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(OrdersDO::getFlag, reqVO.getFlag())
                 .betweenIfPresent(OrdersDO::getCreateTime, reqVO.getCreateTime())
-                .orderByDesc(OrdersDO::getId));
+                .orderByDesc(OrdersDO::getId);
+        if(CollectionUtil.isNotEmpty(status)){
+            lambdaQueryWrapperX.in(OrdersDO::getStatus, status);
+        }
+
+        return selectPage(reqVO, lambdaQueryWrapperX);
     }
 
 }
