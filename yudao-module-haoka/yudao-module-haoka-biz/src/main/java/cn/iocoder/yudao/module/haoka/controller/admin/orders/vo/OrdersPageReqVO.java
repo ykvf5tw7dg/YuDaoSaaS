@@ -21,6 +21,9 @@ public class OrdersPageReqVO extends PageParam {
     @Schema(description = "商品编码")
     private String supplierProductSku;
 
+    @Schema(description = "商品名称")
+    private String supplierProductName;
+
     @Schema(description = "订单来源")
     private String source;
 
@@ -78,7 +81,7 @@ public class OrdersPageReqVO extends PageParam {
     private String merchantName;
 
     @Schema(description = "订单状态", example = "1")
-    private Long status;
+    private List<Long> status;
 
     @Schema(description = "标旗")
     private Long flag;
