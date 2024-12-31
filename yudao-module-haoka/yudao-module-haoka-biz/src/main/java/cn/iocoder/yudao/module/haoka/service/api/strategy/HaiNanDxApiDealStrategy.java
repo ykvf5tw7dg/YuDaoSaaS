@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import com.mashape.unirest.http.exceptions.UnirestException;
@@ -22,7 +23,7 @@ import java.util.Date;
 public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Resource
-    private ApiHaiNanDXService   apiHaiNanDXService;
+    private ApiHaiNanDXService apiHaiNanDXService;
 
     @Resource
     private OnSaleProductService onSaleProductService;
@@ -32,7 +33,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
     }
 
     @Override
-    public ApiDealResp<OrderApiCreateResp> createOrder(OrderApiCreateParam param) {
+    public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
 
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
@@ -43,7 +44,6 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         LianTongArea numAddress = getAddress(preProduct.getParentProduct().getBelongAreaCode());
 
 
-        ApiDealResp<OrderApiCreateResp> result = new ApiDealResp<>();
         // 0、占用号码 lianTongZhanHao
         // 1、提交资料 lianTongSubmitUserInfo
         // 2、提交预订单 得到token  lianTongPreOrderSync
@@ -51,56 +51,41 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
         HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
         try {
-            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo = apiHaiNanDXService.synOrderInfo(createParam);
+            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo
+                    = apiHaiNanDXService.synOrderInfo(logVO, createParam);
             HaiNanDianXinApi.SynOrderInfoResponse data = responseInfo.getData();
-            if (data==null){
-                result.setSuccess(false);
-                result.setMsg(responseInfo.getErrMsg());
-                return result;
+            if (data == null) {
+                return ApiDealResp.failed(responseInfo.getErrMsg());
             }
 
             OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
             orderApiCreateResp.setData(responseInfo);
-
-            result.setData(orderApiCreateResp);
-            result.setSuccess(true);
-            result.setMsg(responseInfo.getErrMsg());
-            return result;
-
+            return ApiDealResp.ok(orderApiCreateResp);
         } catch (UnirestException e) {
-            result.setSuccess(false);
-            result.setMsg(e.getMessage());
-            return result;
+            return ApiDealResp.failed(e.getMessage());
         }
 
     }
 
     @Override
-    public ApiDealResp<OrderApiQueryResp> queryOrder( OrderApiQueryParam param) {
-        ApiDealResp<OrderApiQueryResp> result = new ApiDealResp<>();
+    public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
+
         try {
 
             HaiNanDianXinApi.QueryOrderInfoRequest queryParam = new HaiNanDianXinApi.QueryOrderInfoRequest();
-            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse> responseInfo = apiHaiNanDXService.queryOrderInfo(queryParam);
+            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse> responseInfo = apiHaiNanDXService.queryOrderInfo(logVO, queryParam);
 
             if (responseInfo.getData() == null) {
-                result.setSuccess(false);
-                result.setMsg(responseInfo.getErrMsg());
-                return result;
+                return ApiDealResp.failed(responseInfo.getErrMsg());
             }
 
             OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
             orderApiQueryResp.setData(responseInfo);
 
-            result.setData(orderApiQueryResp);
-            result.setSuccess(true);
-            result.setMsg(responseInfo.getErrMsg());
-            return result;
+            return ApiDealResp.ok(orderApiQueryResp);
 
         } catch (UnirestException e) {
-            result.setSuccess(false);
-            result.setMsg(e.getMessage());
-            return result;
+            return ApiDealResp.failed(e.getMessage());
         }
     }
 }

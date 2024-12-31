@@ -26,13 +26,13 @@ public class HaokaGuangZhouDXController {
 
     @PostMapping("/createOrder")
     @Operation(summary = "广州电信-创建订单接口")
-    public CommonResult<String> createOrder(@RequestBody GdOrderCreateRequestParam param) {
-        return success(apiGuangZhouDXService.createOrder(param));
+    public CommonResult<String> createOrder(@RequestBody GdOrderCreateRequestParam param) throws Exception {
+        return success(apiGuangZhouDXService.createOrder(null, param));
     }
 
     @PostMapping("/queryOrder")
     @Operation(summary = "广州电信-查询订单接口")
-    public CommonResult<String> queryOrder(@RequestBody GdOrderQueryRequestParam param) {
-        return success(apiGuangZhouDXService.queryOrder(param));
+    public CommonResult<String> queryOrder(@RequestBody GdOrderQueryRequestParam param) throws Exception {
+        return success(apiGuangZhouDXService.queryOrder(null,param));
     }
 }

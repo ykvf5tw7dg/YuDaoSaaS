@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.api.hainandianxin;
 
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.TypeReference;
 import com.mashape.unirest.http.HttpResponse;
@@ -60,8 +61,8 @@ public class HaiNanDianXinApi {
      * @return 防诈校验返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<FraudCheckResponse> fraudCheck(HaiNanDianXinApiConfig config, FraudCheckRequest request) throws UnirestException {
-        return doPost(config, "fraudCheck", request, FraudCheckResponse.class);
+    public static HaiNanResponseInfo<FraudCheckResponse> fraudCheck(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, FraudCheckRequest request) throws UnirestException {
+        return doPost(  logVO,config, "fraudCheck", request, FraudCheckResponse.class);
     }
 
     /**
@@ -71,8 +72,8 @@ public class HaiNanDianXinApi {
      * @return 号码查询列表返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<QryNbrListResponse> qryNbrList(HaiNanDianXinApiConfig config, QryNbrListRequest request) throws UnirestException {
-        return doPost(config, "qryNbrList", request, QryNbrListResponse.class);
+    public static HaiNanResponseInfo<QryNbrListResponse> qryNbrList(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, QryNbrListRequest request) throws UnirestException {
+        return doPost( logVO,config, "qryNbrList", request, QryNbrListResponse.class);
     }
 
     /**
@@ -82,8 +83,8 @@ public class HaiNanDianXinApi {
      * @return 订单信息查询返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<QueryOrderInfoResponse> queryOrderInfo(HaiNanDianXinApiConfig config, QueryOrderInfoRequest request) throws UnirestException {
-        return doPost(config, "queryOrderInfo", request, QueryOrderInfoResponse.class);
+    public static HaiNanResponseInfo<QueryOrderInfoResponse> queryOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, QueryOrderInfoRequest request) throws UnirestException {
+        return doPost( logVO,config, "queryOrderInfo", request, QueryOrderInfoResponse.class);
     }
 
     /**
@@ -93,8 +94,9 @@ public class HaiNanDianXinApi {
      * @return 物流轨迹查询返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<GetLogisticsTrajectoryResponse> getLogisticsTrajectory(HaiNanDianXinApiConfig config, GetLogisticsTrajectoryRequest request) throws UnirestException {
-        return doPost(config, "getLogisticsTrajectory", request, GetLogisticsTrajectoryResponse.class);
+    public static HaiNanResponseInfo<GetLogisticsTrajectoryResponse> getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO,
+                                                                                            HaiNanDianXinApiConfig config, GetLogisticsTrajectoryRequest request) throws UnirestException {
+        return doPost( logVO,config, "getLogisticsTrajectory", request, GetLogisticsTrajectoryResponse.class);
     }
 
     /**
@@ -104,8 +106,8 @@ public class HaiNanDianXinApi {
      * @return 号卡订单收敛返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<SynOrderInfoResponse> synOrderInfo(HaiNanDianXinApiConfig config, SynOrderInfoRequest request) throws UnirestException {
-        return doPost(config, "synOrderInfo", request, SynOrderInfoResponse.class);
+    public static HaiNanResponseInfo<SynOrderInfoResponse> synOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, SynOrderInfoRequest request) throws UnirestException {
+        return doPost(logVO,config, "synOrderInfo", request, SynOrderInfoResponse.class);
     }
 
     /**
@@ -119,15 +121,17 @@ public class HaiNanDianXinApi {
      * @return 返回结果
      * @throws UnirestException 请求异常
      */
-    private static <R, P> HaiNanResponseInfo<R> doPost(HaiNanDianXinApiConfig config, String method, P param, Class<R> rClass) throws UnirestException {
+    private static <R, P> HaiNanResponseInfo<R> doPost(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, String method, P param, Class<R> rClass) throws UnirestException {
         String jsonString = JSON.toJSONString(param);
         String encryptedBody = UopRSAUtils.encryptByPublicKey(jsonString, config.publicKey);
+        logVO.setParam(encryptedBody);
         String xAuthHeader = generateXAuthHeader(config, method, jsonString);
         HttpResponse<String> response = Unirest.post(config.url)
                 .header("Content-Type", "application/json")
                 .header("x-auth", xAuthHeader)
                 .body(encryptedBody)
                 .asString();
+        logVO.setResponse(response.getBody());
         return dealResponse(response, rClass);
     }
 

@@ -3,6 +3,8 @@ package cn.iocoder.yudao.module.haoka.api;
 import cn.iocoder.yudao.module.haoka.api.guangdong.GdOrderCreateRequestParam;
 import cn.iocoder.yudao.module.haoka.api.guangdong.inner.GdDxApi;
 import cn.iocoder.yudao.module.haoka.api.guangdong.inner.GdOrderQueryRequestParam;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
+import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.mashape.unirest.http.HttpResponse;
 import org.springframework.stereotype.Service;
 
@@ -17,31 +19,27 @@ public class ApiGuangZhouDXService extends ApiConfigService {
     public static final String Path_createOrder = "";
 
 
-    public String createOrder(GdOrderCreateRequestParam param) {
+    public String createOrder( final SuperiorApiLogSaveReqVO logVO , GdOrderCreateRequestParam param) throws Exception {
+        logVO.setHaokaSuperiorApiId(getApiFrom().getId());
+
         Map<String, String> devConfig = getDevConfig();
         String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
-        try {
-            HttpResponse<String> order = GdDxApi.createOrder(urlPrefix + Path_createOrder, publicKey, param);
-            return order.getBody();
-        } catch (Exception ignored) {
-
-        }
-        return "";
+        String url = urlPrefix + Path_createOrder;
+        HttpResponse<String> order = GdDxApi.createOrder(logVO, url, publicKey, param);
+        return order.getBody();
     }
 
 
-    public String queryOrder(GdOrderQueryRequestParam param) {
+    public String queryOrder(final SuperiorApiLogSaveReqVO logVO, GdOrderQueryRequestParam param) throws Exception {
+        logVO.setHaokaSuperiorApiId(getApiFrom().getId());
         Map<String, String> devConfig = getDevConfig();
         String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
-        try {
-            HttpResponse<String> order = GdDxApi.queryOrder(urlPrefix + Path_createOrder, publicKey, param);
-            return order.getBody();
-        } catch (Exception ignored) {
 
-        }
-        return "";
+        HttpResponse<String> order = GdDxApi.queryOrder(logVO, urlPrefix + Path_createOrder, publicKey, param);
+        return order.getBody();
+
     }
 
     @Override

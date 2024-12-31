@@ -4,6 +4,7 @@ package cn.iocoder.yudao.module.haoka.api.guangdong.inner;
 import java.util.*;
 
 import cn.iocoder.yudao.module.haoka.api.guangdong.GdOrderCreateRequestParam;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import com.alibaba.fastjson.JSON;
 import com.mashape.unirest.http.HttpResponse;
 import com.mashape.unirest.http.Unirest;
@@ -22,7 +23,8 @@ public class GdDxApi {
                     "OrcAVMN/vpXTN2dCLGZXQrsTK9sAWASzIWTiQRzmnwxsQY7y4u2h+k41n8Z5tw03" +
                     "wwIDAQAB";
 
-    public static HttpResponse<String> createOrder(String url, String publicKey, GdOrderCreateRequestParam param) throws Exception {
+    public static HttpResponse<String> createOrder(final SuperiorApiLogSaveReqVO logVO,
+                                                   String url, String publicKey, GdOrderCreateRequestParam param) throws Exception {
         GdOrderCreateRequestParamCn gdOrderCreateRequestParamCn = OrderDataConverter.convertToCN(param);
         Map<String, GdOrderCreateRequestParamCn> map = new HashMap<>(1);
 
@@ -30,40 +32,33 @@ public class GdDxApi {
 
         String jsonString = JSON.toJSONString(map);
         String sign = GdDxApiSign.sign(jsonString, publicKey);
-        return Unirest.post(url)
+
+        logVO.setParam(jsonString);
+        logVO.setUrl(url);
+
+        HttpResponse<String> string = Unirest.post(url)
                 .header("Content-Type", "application/json")
                 .header("X-Sign", sign)
                 .body(jsonString)
                 .asString();
+        logVO.setResponse(string.getBody());
+        return string;
     }
 
-    public static HttpResponse<String> queryOrder(String url, String publicKey, GdOrderQueryRequestParam param) throws Exception {
+    public static HttpResponse<String> queryOrder(final SuperiorApiLogSaveReqVO logVO,String url, String publicKey, GdOrderQueryRequestParam param) throws Exception {
         String beforeSignStr = param.toBeforeSignStr();
         String sign = param.getSign(publicKey);
-        return Unirest.get(url + beforeSignStr)
+        logVO.setParam(beforeSignStr);
+        String url1 = url + beforeSignStr;
+        logVO.setUrl(url);
+        HttpResponse<String> string = Unirest.get(url1)
                 .header("Content-Type", "application/json")
                 .header("X-Sign", sign)
                 .asString();
+        logVO.setResponse(string.getBody());
+        return string;
     }
 
-
-    public static void main(String[] args) throws Exception {
-        String data = "{\"order_data\":{\"代理商账号\":\"代理商账号\",\"使用人姓名\":\"使用人姓名\",\"使用人证件号\":\"370102199003072994\",\"业务类型\":\"移动业务\",\"办理类型\":\"新装主卡\",\"发票信息\":{\"发票投递方式\":\"不需要\",\"发票抬头\":\"\",\"电子邮箱\":\"\"},\"客户信息\":{\"客户类型\":\"普通客户\",\"客户证件号码\":\"445121199609133***\",\"客户证件姓名\":\"曾锦鑫\",\"客户证件类型\":\"身份证\",\"联系人\":\"曾锦鑫\",\"联系电话\":\"17807688***\"},\"接口下单分发账号\":\"\",\"接口下单分发账号名称\":\"\",\"接口下单账号\":\"pcesurf\",\"揽装信息\":{\"协销工号\":\"\",\"揽装工号\":\"30296079\"},\"一次性费用项\":{\"费用项列表\":[{\"缴费方式\":\"穗易付\",\"费用项名称\":\"预存50得100\",\"费用项类型\":\"\",\"费用项金额\":\"50\"}]},\"月租费用项\":{\"缴费方式\":\"现金支付\",\"费用项列表\":[{\"费用项名称\":\"(AI受理)19元星卡+3G+9元通行证\"}]},\"物流信息\":{\"发货类型\":\"同德仓发货\",\"受理类型\":\"后置受理\",\"回收资料\":\"\",\"配送公司\":\"EMS\",\"配送失败是否需要回退\":\"否\",\"配送类型\":\"高值服务\"},\"移动接入\":[{\"UIM实物串号\":\"\",\"号码类型\":\"主卡\",\"移动接入号\":\"随机\",\"订购类型\":\"新装\"}],\"订单备注\":\"\",\"订单来源单号\":\"\",\"订购产品\":{\"AI编码\":\"DE58674702734165B55F3BFE402813C5\",\"产品名称\":\"19元星卡+3G+9元通行证\",\"付费类型\":\"预付费\",\"属性列表\":[{\"属性值\":\"\",\"属性名\":\"\"}]},\"配送信息\":{\"区\":\"潮安县\",\"市\":\"潮州市\",\"省\":\"广东省\",\"联系人\":\"曾锦鑫\",\"联系电话\":\"17807688***\",\"详细地址\":\"凤塘镇南门村老农机对面惠信手机\",\"配送产品\":[{\"产品名称\":\"实名卡套YXS471\",\"产品数量\":\"1\",\"产品类型\":\"礼品\"}]}}}";
-        System.out.println(data);
-        System.out.println(data);
-//        GdOrderCreateRequestParamCn create = JSON.parseObject(data, GdOrderCreateRequestParamCn.class);
-
-
-        GdOrderCreateRequestParam param = getParam();
-        HttpResponse<String> order = createOrder("https://applet.mini189.cn/pgprod/generate?turbo=1", publicKey,param);
-
-//        HttpResponse<String> order = queryOrder("https://applet.mini189.cn/pgprod/query/query-order-info?", publicKey ,new GdOrderQueryRequestParam() );
-//        System.out.println(publicKey);
-
-        System.out.println("getStatus" + order.getStatus());
-        System.out.println("getBody" + order.getBody());
-        System.out.println("getStatusText" + order.getStatusText());
-    }
 
     public static GdOrderCreateRequestParam getParam() {
         // 创建 OrderDataEN 对象
