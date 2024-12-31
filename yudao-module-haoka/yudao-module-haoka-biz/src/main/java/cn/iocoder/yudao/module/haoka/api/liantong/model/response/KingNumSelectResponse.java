@@ -56,7 +56,7 @@ public class KingNumSelectResponse extends ZopResponse {
 
         @Schema(description = "（默认为0）顶级高亮位数")
         private String topHighLightNums;
-        // 将List<String> numArray转换为List<Info>
+
     }
 
 
