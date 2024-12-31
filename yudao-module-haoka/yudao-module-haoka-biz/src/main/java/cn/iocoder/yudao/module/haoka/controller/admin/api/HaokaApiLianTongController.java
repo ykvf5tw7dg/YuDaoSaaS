@@ -19,7 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
-@Tag(name = "API----------上游接口-------联通-集团")
+@Tag(name = "API---上游接口---联通-集团")
 @RestController
 @RequestMapping("/haoka/api/lian-tong")
 @Validated

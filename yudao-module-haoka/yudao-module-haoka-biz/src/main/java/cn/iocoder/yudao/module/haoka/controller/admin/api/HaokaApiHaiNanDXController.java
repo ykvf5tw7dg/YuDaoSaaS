@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
-@Tag(name = "API----------上游接口-------海南电信")
+@Tag(name = "API---上游接口---海南电信")
 @RestController
 @RequestMapping("/haoka/api/hainan-dx")
 @Validated

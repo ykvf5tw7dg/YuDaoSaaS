@@ -65,7 +65,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         KingNumStateChangeResponse stateChangeResponse = apiLianTongService.lianTongZhanHao(stateChangeRequest);
         logVO.setResponse(JSON.toJSONString(stateChangeResponse));
         if (!"0".equals(stateChangeResponse.getRspCode())) {
-            return ApiDealResp.failed(stateChangeResponse.getRspCode());
+            return ApiDealResp.failed(stateChangeResponse.getRspDesc());
         }
 
         // 1、提交资料 lianTongSubmitUserInfo

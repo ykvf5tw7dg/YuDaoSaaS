@@ -22,17 +22,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     @Resource
     protected SuperiorApiLogService superiorApiLogService;
 
-    private ApiDealStrategy getApiDealStrategy(Long productId) {
-        OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(productId);
-        if (onSaleProductPreOrder == null) {
-            return null;
-        }
-        ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
-        if (apiFrom == null) {
-            return null;
-        }
-        return this.getApiDealStrategy(apiFrom);
-    }
+
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
@@ -40,12 +30,28 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
         try {
-            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(param.getProductId());
-            if (apiDealStrategy == null) {
-                String noneService = "NoneService";
+            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+            if (onSaleProductPreOrder == null) {
+                String msg = "关联上级产品不存在";
                 logVO.setSuccess(false);
-                logVO.setErrorInfo(noneService);
-                return ApiDealResp.failed(noneService);
+                logVO.setErrorInfo(msg);
+                return ApiDealResp.failed(msg);
+            }
+            ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
+            if (apiFrom == null) {
+                String msg = "产品上游接口不存在";
+                logVO.setSuccess(false);
+                logVO.setErrorInfo(msg);
+                return ApiDealResp.failed(msg);
+            }
+
+
+            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(apiFrom);
+            if (apiDealStrategy == null) {
+                String msg = "NoneService";
+                logVO.setSuccess(false);
+                logVO.setErrorInfo(msg);
+                return ApiDealResp.failed(msg);
             }
             ApiDealResp<OrderApiCreateResp> respApiDealResp = apiDealStrategy.createOrder(param);
             if (!respApiDealResp.getIsSupport()){
@@ -73,7 +79,21 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
         try {
-            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(param.getProductId());
+            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+            if (onSaleProductPreOrder == null) {
+                String msg = "关联上级产品不存在";
+                logVO.setSuccess(false);
+                logVO.setErrorInfo(msg);
+                return ApiDealResp.failed(msg);
+            }
+            ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
+            if (apiFrom == null) {
+                String msg = "产品上游接口不存在";
+                logVO.setSuccess(false);
+                logVO.setErrorInfo(msg);
+                return ApiDealResp.failed(msg);
+            }
+            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(apiFrom);
             if (apiDealStrategy == null) {
                 logVO.setSuccess(false);
                 String noneService = "NoneService";
