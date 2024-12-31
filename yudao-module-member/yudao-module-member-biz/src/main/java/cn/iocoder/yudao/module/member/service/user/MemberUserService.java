@@ -187,4 +187,13 @@ public interface MemberUserService {
      */
     boolean updateUserPoint(Long userId, Integer point);
 
+    /**
+     * 更新用户的积分
+     *
+     * @param userId 用户编号
+     * @param gift  积分数量
+     * @return 更新结果
+     */
+    boolean updateUserGift(Long userId, Integer gift);
+
 }

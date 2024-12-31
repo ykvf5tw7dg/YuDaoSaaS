@@ -34,6 +34,7 @@ import cn.iocoder.yudao.module.trade.enums.order.TradeOrderItemAfterSaleStatusEn
 import cn.iocoder.yudao.module.trade.framework.delivery.core.client.dto.ExpressTrackRespDTO;
 import cn.iocoder.yudao.module.trade.framework.order.config.TradeOrderProperties;
 import cn.iocoder.yudao.module.trade.service.brokerage.bo.BrokerageAddReqBO;
+import cn.iocoder.yudao.module.trade.service.delivery.DeliveryExpressService;
 import cn.iocoder.yudao.module.trade.service.price.bo.TradePriceCalculateReqBO;
 import cn.iocoder.yudao.module.trade.service.price.bo.TradePriceCalculateRespBO;
 import org.mapstruct.Mapper;
@@ -42,7 +43,9 @@ import org.mapstruct.Mappings;
 import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
+import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -132,9 +135,89 @@ public interface TradeOrderConvert {
         return new PageResult<>(orderVOs, pageResult.getTotal());
     }
 
+    default List<TradeOrderExcelRespVO> convertPage2(PageResult<TradeOrderDO> pageResult,
+                                                             List<TradeOrderItemDO> orderItems,
+                                                             Map<Long, MemberUserRespDTO> memberUserMap) {
+        Map<Long, List<TradeOrderItemDO>> orderItemMap = convertMultiMap(orderItems, TradeOrderItemDO::getOrderId);
+        // 转化 List
+//        return CollectionUtils.convertList(pageResult.getList(), order -> {
+//            List<TradeOrderItemDO> xOrderItems = orderItemMap.get(order.getId());
+//            return convertExcel(order, xOrderItems);
+//        });
+        List<TradeOrderExcelRespVO> allList = new ArrayList<>();
+        for(TradeOrderDO order : pageResult.getList()) {
+            List<TradeOrderItemDO> xOrderItems = orderItemMap.get(order.getId());
+            allList.addAll(convertExcel(order, xOrderItems));
+        }
+        return allList;
+//        return CollectionUtils.convertList(pageResult.getList(), order -> {
+//            return convertExcel(order, xOrderItems);
+//        });
+    }
+
     MemberUserRespVO convertUser(MemberUserRespDTO memberUserRespDTO);
 
     TradeOrderPageItemRespVO convert(TradeOrderDO order, List<TradeOrderItemDO> items);
+
+    default List<TradeOrderExcelRespVO> convertExcel(TradeOrderDO order, List<TradeOrderItemDO> items){
+        if ( order == null && items == null ) {
+            return null;
+        }
+        List<TradeOrderExcelRespVO> listResp = new ArrayList<>();
+
+        if ( order != null ) {
+            for ( TradeOrderItemDO tradeOrderItemDO : items ) {
+                TradeOrderExcelRespVO tradeOrderExcelRespVO = new TradeOrderExcelRespVO();
+                tradeOrderExcelRespVO.setNo( order.getNo() );
+                tradeOrderExcelRespVO.setReceiverAreaName(AreaUtils.format(order.getReceiverAreaId()));
+                tradeOrderExcelRespVO.setCreateTime( order.getCreateTime() );
+                //tradeOrderExcelRespVO.setType( order.getType() );
+                //tradeOrderExcelRespVO.setTerminal( order.getTerminal() );
+                tradeOrderExcelRespVO.setUserId( order.getUserId() );
+                //tradeOrderExcelRespVO.setUserIp( order.getUserIp() );
+                tradeOrderExcelRespVO.setUserRemark( order.getUserRemark() );
+                tradeOrderExcelRespVO.setStatus( order.getStatus() );
+                tradeOrderExcelRespVO.setProductCount( order.getProductCount() );
+                tradeOrderExcelRespVO.setFinishTime( order.getFinishTime() );
+                tradeOrderExcelRespVO.setCancelTime( order.getCancelTime() );
+                tradeOrderExcelRespVO.setCancelType( order.getCancelType() );
+                tradeOrderExcelRespVO.setRemark( order.getRemark() );
+                tradeOrderExcelRespVO.setPayOrderId( order.getPayOrderId() );
+                tradeOrderExcelRespVO.setPayStatus( order.getPayStatus() );
+                tradeOrderExcelRespVO.setPayTime( order.getPayTime() );
+                tradeOrderExcelRespVO.setPayChannelCode( order.getPayChannelCode() );
+                tradeOrderExcelRespVO.setTotalPrice( order.getTotalPrice() );
+                tradeOrderExcelRespVO.setDiscountPrice( order.getDiscountPrice() );
+                tradeOrderExcelRespVO.setDeliveryPrice( order.getDeliveryPrice() );
+                tradeOrderExcelRespVO.setAdjustPrice( order.getAdjustPrice() );
+                tradeOrderExcelRespVO.setPayPrice( order.getPayPrice() );
+                //tradeOrderExcelRespVO.setDeliveryType( order.getDeliveryType() );
+                //tradeOrderExcelRespVO.setPickUpStoreId( order.getPickUpStoreId() );
+                tradeOrderExcelRespVO.setLogisticsId( order.getLogisticsId() );
+                tradeOrderExcelRespVO.setLogisticsNo( order.getLogisticsNo() );
+                tradeOrderExcelRespVO.setDeliveryTime( order.getDeliveryTime() );
+                tradeOrderExcelRespVO.setReceiveTime( order.getReceiveTime() );
+                tradeOrderExcelRespVO.setReceiverName( order.getReceiverName() );
+                tradeOrderExcelRespVO.setReceiverMobile( order.getReceiverMobile() );
+                tradeOrderExcelRespVO.setReceiverAreaId( order.getReceiverAreaId() );
+                tradeOrderExcelRespVO.setReceiverDetailAddress( order.getReceiverDetailAddress() );
+                tradeOrderExcelRespVO.setRefundPrice( order.getRefundPrice() );
+                tradeOrderExcelRespVO.setCouponId( order.getCouponId() );
+                tradeOrderExcelRespVO.setCouponPrice( order.getCouponPrice() );
+                tradeOrderExcelRespVO.setPointPrice( order.getPointPrice() );
+                tradeOrderExcelRespVO.setVipPrice( order.getVipPrice() );
+                //tradeOrderExcelRespVO.setBrokerageUserId( order.getBrokerageUserId() );
+                //tradeOrderExcelRespVO.setId( order.getId() );
+                tradeOrderExcelRespVO.setSpuName(tradeOrderItemDO.getSpuName());
+                tradeOrderExcelRespVO.setSpuBarCode(tradeOrderItemDO.getBarCode());
+                tradeOrderExcelRespVO.setSpuCount(tradeOrderItemDO.getCount().toString());
+
+                listResp.add( tradeOrderExcelRespVO );
+            }
+        }
+
+        return listResp;
+    }
 
     ProductPropertyValueDetailRespVO convert(ProductPropertyValueDetailRespDTO bean);
 

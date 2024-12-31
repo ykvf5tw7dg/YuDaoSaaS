@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum;
 import cn.iocoder.yudao.module.pay.service.order.PayOrderService;
 import cn.iocoder.yudao.module.pay.service.refund.PayRefundService;
 import cn.iocoder.yudao.module.pay.service.wallet.bo.WalletTransactionCreateReqBO;
+import cn.iocoder.yudao.module.member.api.gift.MemberGiftApi;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -42,6 +43,8 @@ public class PayWalletServiceImpl implements PayWalletService {
      */
     public static final long UPDATE_TIMEOUT_MILLIS = 120 * DateUtils.SECOND_MILLIS;
 
+    @Resource
+    private MemberGiftApi memberGiftApi;
     @Resource
     private PayWalletMapper walletMapper;
     @Resource
@@ -194,9 +197,11 @@ public class PayWalletServiceImpl implements PayWalletService {
                     break;
                 }
                 case RECHARGE: { // 充值更新
-                    walletMapper.updateWhenRecharge(payWallet.getId(), price);
+                    //walletMapper.updateWhenRecharge(payWallet.getId(), price);
+                    memberGiftApi.addGiftCard(payWallet.getUserId(), price);
                     break;
                 }
+                case CARD_RECHARGE: // 更新余额
                 case UPDATE_BALANCE: // 更新余额
                 case BROKERAGE_WITHDRAW: // 分佣提现
                     walletMapper.updateWhenAdd(payWallet.getId(), price);

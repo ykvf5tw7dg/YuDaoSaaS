@@ -20,7 +20,8 @@ public enum PayWalletBizTypeEnum implements IntArrayValuable {
     PAYMENT(3, "支付"),
     PAYMENT_REFUND(4, "支付退款"),
     UPDATE_BALANCE(5, "更新余额"),
-    BROKERAGE_WITHDRAW(6, "分佣提现");
+    BROKERAGE_WITHDRAW(6, "分佣提现"),
+    CARD_RECHARGE(11, "卡充值");
 
     /**
      * 业务分类

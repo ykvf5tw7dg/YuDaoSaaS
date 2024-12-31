@@ -313,5 +313,14 @@ public class MemberUserServiceImpl implements MemberUserService {
         }
         return true;
     }
+    @Override
+    public boolean updateUserGift(Long id, Integer gift) {
+        if (gift > 0) {
+            memberUserMapper.updateGiftIncr(id, gift);
+        } else if (gift < 0) {
+            return memberUserMapper.updateGiftDecr(id, gift) > 0;
+        }
+        return true;
+    }
 
 }

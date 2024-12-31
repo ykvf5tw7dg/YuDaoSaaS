@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.trade.controller.admin.order.vo;
 
 import cn.iocoder.yudao.module.trade.controller.admin.base.member.user.MemberUserRespVO;
 import cn.iocoder.yudao.module.trade.controller.admin.base.product.property.ProductPropertyValueDetailRespVO;
+import com.alibaba.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -15,6 +16,7 @@ public class TradeOrderDetailRespVO extends TradeOrderBaseVO {
     /**
      * 订单项列表
      */
+    @ExcelProperty("物品")
     private List<Item> items;
 
     /**
@@ -39,6 +41,7 @@ public class TradeOrderDetailRespVO extends TradeOrderBaseVO {
     public static class OrderLog {
 
         @Schema(description = "操作详情", requiredMode = Schema.RequiredMode.REQUIRED, example = "订单发货")
+        @ExcelProperty("操作详情")
         private String content;
 
         @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED, example = "2023-06-01 10:50:20")

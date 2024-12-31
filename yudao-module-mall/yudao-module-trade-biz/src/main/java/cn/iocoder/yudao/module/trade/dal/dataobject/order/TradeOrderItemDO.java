@@ -78,6 +78,10 @@ public class TradeOrderItemDO extends BaseDO {
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<Property> properties;
     /**
+     * 条形码
+     */
+    private String barCode;
+    /**
      * 商品图片
      */
     private String picUrl;

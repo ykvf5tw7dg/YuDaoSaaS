@@ -25,15 +25,15 @@ public class ProductSpuRespVO {
     @ExcelProperty("商品名称")
     private String name;
 
-    @Schema(description = "关键字", requiredMode = Schema.RequiredMode.REQUIRED, example = "清凉丝滑不出汗")
+    @Schema(description = "关键字", example = "清凉丝滑不出汗")
     @ExcelProperty("关键字")
     private String keyword;
 
-    @Schema(description = "商品简介", requiredMode = Schema.RequiredMode.REQUIRED, example = "清凉小短袖简介")
+    @Schema(description = "商品简介", example = "清凉小短袖简介")
     @ExcelProperty("商品简介")
     private String introduction;
 
-    @Schema(description = "商品详情", requiredMode = Schema.RequiredMode.REQUIRED, example = "清凉小短袖详情")
+    @Schema(description = "商品详情", example = "清凉小短袖详情")
     @ExcelProperty("商品详情")
     private String description;
 
@@ -45,11 +45,11 @@ public class ProductSpuRespVO {
     @ExcelProperty("商品品牌编号")
     private Long brandId;
 
-    @Schema(description = "商品封面图", requiredMode = Schema.RequiredMode.REQUIRED, example = "https://www.iocoder.cn/xx.png")
+    @Schema(description = "商品封面图", example = "https://www.iocoder.cn/xx.png")
     @ExcelProperty("商品封面图")
     private String picUrl;
 
-    @Schema(description = "商品轮播图", requiredMode = Schema.RequiredMode.REQUIRED, example = "[https://www.iocoder.cn/xx.png, https://www.iocoder.cn/xxx.png]")
+    @Schema(description = "商品轮播图", example = "[https://www.iocoder.cn/xx.png, https://www.iocoder.cn/xxx.png]")
     private List<String> sliderPicUrls;
 
     @Schema(description = "排序字段", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")

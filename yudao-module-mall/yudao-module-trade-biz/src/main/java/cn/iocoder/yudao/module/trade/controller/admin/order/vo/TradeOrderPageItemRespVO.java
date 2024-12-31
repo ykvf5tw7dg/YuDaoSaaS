@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.trade.controller.admin.order.vo;
 
 import cn.iocoder.yudao.module.trade.controller.admin.base.member.user.MemberUserRespVO;
 import cn.iocoder.yudao.module.trade.controller.admin.base.product.property.ProductPropertyValueDetailRespVO;
+import com.alibaba.excel.annotation.ExcelIgnoreUnannotated;
+import com.alibaba.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -9,18 +11,23 @@ import java.util.List;
 
 @Schema(description = "管理后台 - 交易订单的分页项 Response VO")
 @Data
+@ExcelIgnoreUnannotated
 public class TradeOrderPageItemRespVO extends TradeOrderBaseVO {
 
     @Schema(description = "收件人地区名字", requiredMode = Schema.RequiredMode.REQUIRED, example = "上海 上海市 普陀区")
+    @ExcelProperty("收件人地区名字")
     private String receiverAreaName;
 
     @Schema(description = "订单项列表", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty("订单项列表")
     private List<Item> items;
 
     @Schema(description = "用户信息", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty("用户信息")
     private MemberUserRespVO user;
 
     @Schema(description = "推广人信息")
+    @ExcelProperty("推广人信息")
     private MemberUserRespVO brokerageUser;
 
     @Schema(description = "管理后台 - 交易订单的分页项的订单项目")
