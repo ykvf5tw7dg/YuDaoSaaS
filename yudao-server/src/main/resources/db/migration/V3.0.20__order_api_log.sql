@@ -4,7 +4,7 @@ INSERT INTO system_menu(
     path, icon, component, status, component_name
 )
 VALUES (
-           '订单接口记录管理', '', 2, 0, ${table.parentMenuId},
+           '订单接口记录管理', '', 2, 0, 2912,
            'superior-api-log', '', 'haoka/superiorapilog/index', 0, 'SuperiorApiLog'
        );
 
