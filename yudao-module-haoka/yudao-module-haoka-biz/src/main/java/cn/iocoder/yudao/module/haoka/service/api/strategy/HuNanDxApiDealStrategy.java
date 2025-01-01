@@ -34,6 +34,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
+        logVO.setHaokaSuperiorApiId(apiHuNanDXService.getApiFrom().getId());
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
 
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
@@ -72,6 +73,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
+        logVO.setHaokaSuperiorApiId(apiHuNanDXService.getApiFrom().getId());
         try {
             HaiNanDxInfo.QueryOrderParam queryParam = new HaiNanDxInfo.QueryOrderParam();
             queryParam.setOutId(param.getOuterOrderId());

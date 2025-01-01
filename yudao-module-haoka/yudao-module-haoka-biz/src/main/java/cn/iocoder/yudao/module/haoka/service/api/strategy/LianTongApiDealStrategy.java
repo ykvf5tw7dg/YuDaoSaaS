@@ -141,6 +141,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
+        logVO.setHaokaSuperiorApiId(apiLianTongService.getApiFrom().getId());
         return ApiDealResp.ontSupport("联通不支持查询订单接口，须参照回调接口");
     }
 }

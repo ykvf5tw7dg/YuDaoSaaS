@@ -44,6 +44,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) throws Exception {
+        logVO.setHaokaSuperiorApiId(apiGuangZhouDXService.getApiFrom().getId());
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
@@ -102,6 +103,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) throws Exception {
+        logVO.setHaokaSuperiorApiId(apiGuangZhouDXService.getApiFrom().getId());
         GdOrderQueryRequestParam queryParam = new GdOrderQueryRequestParam();
         String responseInfo = apiGuangZhouDXService.queryOrder(logVO, queryParam);
 

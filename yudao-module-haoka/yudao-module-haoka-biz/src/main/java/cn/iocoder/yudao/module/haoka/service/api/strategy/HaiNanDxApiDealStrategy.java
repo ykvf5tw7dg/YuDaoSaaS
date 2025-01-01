@@ -38,6 +38,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
+        logVO.setHaokaSuperiorApiId(apiHaiNanDXService.getApiFrom().getId());
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
@@ -91,7 +92,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
-
+        logVO.setHaokaSuperiorApiId(apiHaiNanDXService.getApiFrom().getId());
         try {
 
             HaiNanDianXinApi.QueryOrderInfoRequest queryParam = new HaiNanDianXinApi.QueryOrderInfoRequest();
