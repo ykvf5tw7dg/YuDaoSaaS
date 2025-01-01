@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.orders;
 
+import jakarta.annotation.security.PermitAll;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -38,9 +39,10 @@ public class OrdersController {
     @Resource
     private OrdersService ordersService;
 
+    @PermitAll
     @PostMapping("/create")
     @Operation(summary = "创建订单")
-    @PreAuthorize("@ss.hasPermission('haoka:orders:create')")
+    //@PreAuthorize("@ss.hasPermission('haoka:orders:create')")
     public CommonResult<Long> createOrders(@Valid @RequestBody OrdersSaveReqVO createReqVO) {
         return success(ordersService.createOrders(createReqVO));
     }

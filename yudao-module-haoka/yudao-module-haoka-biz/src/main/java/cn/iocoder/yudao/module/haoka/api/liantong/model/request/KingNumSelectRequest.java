@@ -52,6 +52,7 @@ public class KingNumSelectRequest implements ZopRequest<KingNumSelectResponse> {
      */
     @FieldValidate(notNull = true, fixLen = 1, matches = "^\\d{1}$")
     private String searchCategory;
+
     /**
      * 尾号查询 02: 匹配最后四位
      */
@@ -60,6 +61,7 @@ public class KingNumSelectRequest implements ZopRequest<KingNumSelectResponse> {
      * 尾号查询关键字：2-4位数字（和searchType配对出现，searchType有值的话，searchValue不可为空）
      */
     private String searchValue;
+
     /**
      * 支持10 ，100 默认为100
      */

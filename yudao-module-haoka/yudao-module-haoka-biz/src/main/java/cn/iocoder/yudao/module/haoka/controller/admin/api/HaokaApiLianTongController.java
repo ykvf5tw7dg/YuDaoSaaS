@@ -19,6 +19,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
+@PermitAll
 @Tag(name = "API---上游接口---联通-集团")
 @RestController
 @RequestMapping("/haoka/api/lian-tong")
@@ -36,6 +37,8 @@ public class HaokaApiLianTongController {
         return success(zopResponse);
     }
 
+    @PermitAll
+
     @PostMapping("/zhan-hao")
     @Operation(summary = "联通占号接口")
     public CommonResult<KingNumStateChangeResponse> lianTongZhanHao(@RequestBody KingNumStateChangeRequest request) {
@@ -43,6 +46,7 @@ public class HaokaApiLianTongController {
         return success(response);
     }
 
+    @PermitAll
     @PostMapping("/submit-user-info")
     @Operation(summary = "联通资料提交接口")
     public CommonResult<KingIdentityCustV2Response> lianTongSubmitUserInfo(@RequestBody KingIdentityCustV2Request request) {
@@ -86,6 +90,7 @@ public class HaokaApiLianTongController {
         return success(response);
     }
 
+    @PermitAll
     @PostMapping("/token-select-number")
     @Operation(summary = "联通token选号接口")
     public CommonResult<KingNumSelectResponse> lianTongTokenSelectNumber(@RequestBody KingNumTokenSelectRequest request) {

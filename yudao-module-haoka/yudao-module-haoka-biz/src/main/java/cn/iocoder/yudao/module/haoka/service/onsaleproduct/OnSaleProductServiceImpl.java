@@ -4,11 +4,14 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductSaveReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.module.haoka.enums.LogRecordConstants;
 import cn.iocoder.yudao.module.haoka.service.product.HaoKaProductService;
+import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
 import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProductConfigService;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.mzt.logapi.context.LogRecordContext;
@@ -49,6 +52,9 @@ public class OnSaleProductServiceImpl implements OnSaleProductService {
 
     @Resource
     private SuperiorProductConfigService superiorProductConfigService;
+
+    @Resource
+    private SuperiorApiService superiorApiService;
 
     @Override
     @LogRecord(type = LogRecordConstants.HAOKA_SALE_PRODUCT,
@@ -120,12 +126,19 @@ public class OnSaleProductServiceImpl implements OnSaleProductService {
 
         List<SuperiorProductConfigDO> list = superiorProductConfigService.list(new LambdaQueryWrapperX<SuperiorProductConfigDO>()
                 .eqIfPresent(SuperiorProductConfigDO::getHaokaProductId, bean.getParentProductId()));
+
+
+
         if (!list.isEmpty()) {
             SuperiorProductConfigDO first = list.get(0);
             Long haokaSuperiorApiId = first.getHaokaSuperiorApiId();
             ApiFrom apiFrom = ApiFrom.fromId(haokaSuperiorApiId);
             bean.setApiFrom(apiFrom);
             bean.setSuperiorProductConfigRespVO(BeanUtils.toBean(first, SuperiorProductConfigRespVO.class));
+
+            SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(first.getHaokaSuperiorApiId());
+
+            bean.setSuperiorApiRespVO(BeanUtils.toBean(superiorApi, SuperiorApiRespVO.class));
         }
         return bean;
     }
