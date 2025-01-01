@@ -1,9 +1,11 @@
 package cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi;
 
 import lombok.*;
+
 import java.util.*;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
+
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
@@ -41,7 +43,7 @@ public class SuperiorApiSkuConfigDO extends BaseDO {
     private String name;
     /**
      * 是否必填
-     *
+     * <p>
      * 枚举 {@link TODO infra_boolean_string 对应的类}
      */
     private Boolean required;
@@ -51,7 +53,7 @@ public class SuperiorApiSkuConfigDO extends BaseDO {
     private String remarks;
     /**
      * 输入类型
-     *
+     * <p>
      * 枚举 {@link TODO haoka_superior_api_input_type 对应的类}
      */
     private Integer inputType;
@@ -63,5 +65,9 @@ public class SuperiorApiSkuConfigDO extends BaseDO {
      * 部门ID
      */
     private Long deptId;
+
+    private Integer indexInfo;
+    private Boolean needConfig;
+    private String defaultValue;
 
 }

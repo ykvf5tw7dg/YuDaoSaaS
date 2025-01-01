@@ -8,10 +8,14 @@ import cn.iocoder.yudao.module.haoka.api.hunandianxin.HaiNanDxInfo;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
+import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.mashape.unirest.http.exceptions.UnirestException;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
@@ -35,8 +39,26 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
-
+        if (preProduct == null) {
+            return ApiDealResp.failed("商品下架或者不存在");
+        }
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+        final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
+
+        HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
+        createParam.setOrderDate(format);
+        createParam.setOrderArea("460");
+        createParam.setOrderType("28");
+        HaiNanDianXinApi.OrderBusiInfo orderBusiInfo = new HaiNanDianXinApi.OrderBusiInfo();
+//        orderBusiInfo.setAccNbr()
+//        createParam.setOrderBusiInfo(orderBusiInfo);
+//        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+//            String config = skuConfigVO.getConfig();
+//            JSONObject configs = JSON.parseObject(config);
+//            createParam.set
+//        }
+
+
 
 
         LianTongArea receiveAddress = getAddress(param.getAddressDistrict());
@@ -49,7 +71,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         // 2、提交预订单 得到token  lianTongPreOrderSync
         // 3、用 token提交正式订单  lianTongOrderSyncV2
 
-        HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
+
         try {
             HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo
                     = apiHaiNanDXService.synOrderInfo(logVO, createParam);

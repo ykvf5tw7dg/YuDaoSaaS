@@ -37,28 +37,45 @@ public class ApiHaiNanDXService extends ApiConfigService {
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryNbrListResponse>
-    qryNbrList(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
-        return HaiNanDianXinApi.qryNbrList(  logVO,this.getConfig(), param);
+    qryNbrList(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
+        return HaiNanDianXinApi.qryNbrList(logVO, this.getConfig(), param);
     }
 
+    /**
+     * 防诈校验接口查询
+     */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.FraudCheckResponse>
     fraudCheck(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.FraudCheckRequest param) throws UnirestException {
-        return HaiNanDianXinApi.fraudCheck(  logVO,this.getConfig(), param);
+        return HaiNanDianXinApi.fraudCheck(logVO, this.getConfig(), param);
     }
 
+    /**
+     * 订单信息查询
+     */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse>
-    queryOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
-        return HaiNanDianXinApi.queryOrderInfo(  logVO,this.getConfig(), param);
+    queryOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
+        return HaiNanDianXinApi.queryOrderInfo(logVO, this.getConfig(), param);
     }
 
+    /**
+     * 物流轨迹查询
+     * @return 物流轨迹查询返回结果
+     * @throws UnirestException 请求异常
+     */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.GetLogisticsTrajectoryResponse>
-    getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.GetLogisticsTrajectoryRequest param) throws UnirestException {
-        return HaiNanDianXinApi.getLogisticsTrajectory(  logVO,this.getConfig(), param);
+    getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.GetLogisticsTrajectoryRequest param) throws UnirestException {
+        return HaiNanDianXinApi.getLogisticsTrajectory(logVO, this.getConfig(), param);
     }
 
+    /**
+     * 号卡订单收敛
+     *
+     * @return 号卡订单收敛返回结果
+     * @throws UnirestException 请求异常
+     */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse>
-    synOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
-        return HaiNanDianXinApi.synOrderInfo(  logVO,this.getConfig(), param);
+    synOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
+        return HaiNanDianXinApi.synOrderInfo(logVO, this.getConfig(), param);
     }
 
     @Override

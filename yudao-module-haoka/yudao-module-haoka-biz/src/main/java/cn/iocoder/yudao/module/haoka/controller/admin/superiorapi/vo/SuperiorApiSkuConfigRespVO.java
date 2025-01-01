@@ -52,4 +52,8 @@ public class SuperiorApiSkuConfigRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
+    private Integer indexInfo;
+    private Boolean needConfig;
+    private String defaultValue;
+
 }

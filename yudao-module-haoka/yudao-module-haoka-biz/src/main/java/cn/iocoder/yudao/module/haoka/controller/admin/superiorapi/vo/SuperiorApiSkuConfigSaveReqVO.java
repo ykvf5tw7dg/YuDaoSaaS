@@ -37,4 +37,8 @@ public class SuperiorApiSkuConfigSaveReqVO {
     @Schema(description = "选项(逗号,分割)")
     private String inputSelectValues;
 
+    private Integer indexInfo;
+    private Boolean needConfig;
+    private String defaultValue;
+
 }
