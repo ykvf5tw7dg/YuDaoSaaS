@@ -11,6 +11,7 @@ import lombok.Data;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 
@@ -28,8 +29,11 @@ public class HaiNanDianXinApi {
         private String md5Key = "your_md5_key"; // 平台分配的密钥
         private String publicKey = "your_rsa_public_key"; // RSA加密公钥
         private String privateKey = ""; // RSA 私钥
+        private String xAppId = "";
+        private String xAppKey = "";
     }
 
+    // {"message":"JTEOP: Missing APP ID found in request","reason":"APPID not found","code":"10001","referenceError":"","status":401}
     @Data
     public static class HaiNanResponseInfo<T> {
         private T data;
@@ -37,6 +41,10 @@ public class HaiNanDianXinApi {
         private String code;
         private String errMsg;
         private String resTime;
+        private String message;
+        private String reason;
+        private String referenceError;
+        private String status;
     }
 
     /**
@@ -55,14 +63,56 @@ public class HaiNanDianXinApi {
     }
 
     /**
+     * 收货地址查询
+     *
+     * @param request 收货地址查询请求参数
+     * @return 收货地址查询返回结果
+     * @throws UnirestException 请求异常
+     */
+    public static HaiNanResponseInfo<QryReceiveAddrResponse> qryReceiveAddr(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, QryReceiveAddrRequest request) throws UnirestException {
+        return doPost(logVO, config, "qryReceiveAddr", request, QryReceiveAddrResponse.class);
+    }
+
+    /**
+     * 收货地址查询请求参数类
+     */
+    @Data
+    public static class QryReceiveAddrRequest {
+        private String addrLevel; // 查询地址等级 （1：省；2：市；3：区县；4：镇/街道）
+        private String parentName; // 上级地址名称（查省级地址时不传值）
+        private String parentCode; // 上级地址编码（查省级地址时不传值）
+    }
+
+    /**
+     * 收货地址查询返回结果类
+     */
+    @Data
+    public static class QryReceiveAddrResponse {
+        private String code; // 状态编码：0：成功；-1：失败
+        private String errMsg; // 失败原因
+        private List<AddrInfo> addrList; // 收货地址列表
+        private String resTime; // 请求返回时间
+    }
+
+    /**
+     * 收货地址信息类
+     */
+    @Data
+    public static class AddrInfo {
+        private String addrName; // 地址名称
+        private String addrCode; // 地址编码
+        private String addrLevel; // 地址等级
+    }
+
+    /**
      * 防诈校验接口查询
      *
      * @param request 防诈校验请求参数
      * @return 防诈校验返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<FraudCheckResponse> fraudCheck(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, FraudCheckRequest request) throws UnirestException {
-        return doPost(  logVO,config, "fraudCheck", request, FraudCheckResponse.class);
+    public static HaiNanResponseInfo<FraudCheckResponse> fraudCheck(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, FraudCheckRequest request) throws UnirestException {
+        return doPost(logVO, config, "fraudCheck", request, FraudCheckResponse.class);
     }
 
     /**
@@ -72,8 +122,8 @@ public class HaiNanDianXinApi {
      * @return 号码查询列表返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<QryNbrListResponse> qryNbrList(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, QryNbrListRequest request) throws UnirestException {
-        return doPost( logVO,config, "qryNbrList", request, QryNbrListResponse.class);
+    public static HaiNanResponseInfo<QryNbrListResponse> qryNbrList(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, QryNbrListRequest request) throws UnirestException {
+        return doPost(logVO, config, "qryNbrList", request, QryNbrListResponse.class);
     }
 
     /**
@@ -83,8 +133,8 @@ public class HaiNanDianXinApi {
      * @return 订单信息查询返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<QueryOrderInfoResponse> queryOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, QueryOrderInfoRequest request) throws UnirestException {
-        return doPost( logVO,config, "queryOrderInfo", request, QueryOrderInfoResponse.class);
+    public static HaiNanResponseInfo<QueryOrderInfoResponse> queryOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, QueryOrderInfoRequest request) throws UnirestException {
+        return doPost(logVO, config, "queryOrderInfo", request, QueryOrderInfoResponse.class);
     }
 
     /**
@@ -96,7 +146,7 @@ public class HaiNanDianXinApi {
      */
     public static HaiNanResponseInfo<GetLogisticsTrajectoryResponse> getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO,
                                                                                             HaiNanDianXinApiConfig config, GetLogisticsTrajectoryRequest request) throws UnirestException {
-        return doPost( logVO,config, "getLogisticsTrajectory", request, GetLogisticsTrajectoryResponse.class);
+        return doPost(logVO, config, "getLogisticsTrajectory", request, GetLogisticsTrajectoryResponse.class);
     }
 
     /**
@@ -106,8 +156,8 @@ public class HaiNanDianXinApi {
      * @return 号卡订单收敛返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<SynOrderInfoResponse> synOrderInfo(final SuperiorApiLogSaveReqVO logVO,HaiNanDianXinApiConfig config, SynOrderInfoRequest request) throws UnirestException {
-        return doPost(logVO,config, "synOrderInfo", request, SynOrderInfoResponse.class);
+    public static HaiNanResponseInfo<SynOrderInfoResponse> synOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, SynOrderInfoRequest request) throws UnirestException {
+        return doPost(logVO, config, "synOrderInfo", request, SynOrderInfoResponse.class);
     }
 
     /**
@@ -129,10 +179,12 @@ public class HaiNanDianXinApi {
         HttpResponse<String> response = Unirest.post(config.url)
                 .header("Content-Type", "application/json")
                 .header("x-auth", xAuthHeader)
+                .header("X-APP-ID", config.xAppId)
+                .header("X-APP-KEY", config.xAppKey)
                 .body(encryptedBody)
                 .asString();
         logVO.setResponse(response.getBody());
-        return dealResponse(response, rClass);
+        return dealResponse(config, response, rClass);
     }
 
     /**
@@ -143,7 +195,7 @@ public class HaiNanDianXinApi {
      * @param <T>      返回结果泛型
      * @return 返回结果
      */
-    private static <T> HaiNanResponseInfo<T> dealResponse(HttpResponse<String> response, Class<T> tClass) {
+    private static <T> HaiNanResponseInfo<T> dealResponse(HaiNanDianXinApiConfig config, HttpResponse<String> response, Class<T> tClass) {
 //        int status = response.getStatus();
 //        if (status != 200) {
 //            return null;
@@ -154,9 +206,9 @@ public class HaiNanDianXinApi {
         });
         String biz = haiNanResponseInfo.getBiz();
         if (StringUtils.isNotEmpty(biz)) {
-            String bizDecrypt = UopRSAUtils.decryptByPrivateKey(body, biz);
+            String bizDecrypt = UopRSAUtils.decryptByPrivateKey(biz, config.getPrivateKey());
             // T t = JSON.parseObject(bizDecrypt, tClass);
-            T t = JSON.parseObject(body, new TypeReference<T>() {
+            T t = JSON.parseObject(bizDecrypt, new TypeReference<T>() {
             });
             haiNanResponseInfo.setData(t);
         }

@@ -16,6 +16,8 @@ public class ApiHaiNanDXService extends ApiConfigService {
     public static final String Key_md5Key = "md5Key";
     public static final String Key_publicKey = "publicKey";
     public static final String Key_privateKey = "privateKey";
+    public static final String Key_xAppId="xAppId";
+    public static final String Key_xAppKey="xAppKey";
 
     private HaiNanDianXinApi.HaiNanDianXinApiConfig getConfig() {
         Map<String, String> devConfig = this.getDevConfig();
@@ -26,7 +28,11 @@ public class ApiHaiNanDXService extends ApiConfigService {
         String md5Key = devConfig.get(Key_md5Key);
         String publicKey = devConfig.get(Key_publicKey);
         String privateKey = devConfig.get(Key_privateKey);
+        String xAppId = devConfig.get(Key_xAppId);
+        String xAppKey = devConfig.get(Key_xAppKey);
         HaiNanDianXinApi.HaiNanDianXinApiConfig config = new HaiNanDianXinApi.HaiNanDianXinApiConfig();
+        config.setXAppId(xAppId);
+        config.setXAppKey(xAppKey);
         config.setUrl(url);
         config.setAppCode(appCode);
         config.setAbilityCode(abilityCode);
@@ -39,6 +45,19 @@ public class ApiHaiNanDXService extends ApiConfigService {
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryNbrListResponse>
     qryNbrList(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
         return HaiNanDianXinApi.qryNbrList(logVO, this.getConfig(), param);
+    }
+
+    /**
+     * 收货地址查询
+     *
+     * @param logVO 日志记录对象
+     * @param param 收货地址查询请求参数
+     * @return 收货地址查询返回结果
+     * @throws UnirestException 请求异常
+     */
+    public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryReceiveAddrResponse>
+    qryReceiveAddr(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QryReceiveAddrRequest param) throws UnirestException {
+        return HaiNanDianXinApi.qryReceiveAddr(logVO, this.getConfig(), param);
     }
 
     /**
