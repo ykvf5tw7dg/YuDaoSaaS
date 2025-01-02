@@ -1,5 +1,12 @@
 package cn.iocoder.yudao.module.haoka.service.orders;
 
+import cn.hutool.core.util.ObjectUtil;
+import cn.iocoder.yudao.module.haoka.api.ApiFrom;
+import cn.iocoder.yudao.module.haoka.service.api.ApiDealResp;
+import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
+import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateResp;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +35,9 @@ public class OrdersServiceImpl implements OrdersService {
 
     @Resource
     private OrdersMapper ordersMapper;
+    @Autowired
+    @Qualifier(ApiFrom.ApiDealStrategyImpl)
+    private ApiDealStrategyService apiDealStrategyService;
 
     @Override
     public Long createOrders(OrdersSaveReqVO createReqVO) {
@@ -45,6 +55,28 @@ public class OrdersServiceImpl implements OrdersService {
         // 更新
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
         ordersMapper.updateById(updateObj);
+    }
+    @Override
+    public void auditOrders(OrdersSaveReqVO updateReqVO) {
+        // 校验存在
+        validateOrdersExists(updateReqVO.getId());
+        // 更新
+        OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
+        ordersMapper.updateById(updateObj);
+        createOrder(updateObj);
+    }
+
+    /**
+     *
+     *
+     * @param ordersDO
+     */
+    private void createOrder(OrdersDO ordersDO) {
+        Long status = ordersDO.getStatus();
+        if(ObjectUtil.equals(status,450)){
+            // 进入审核流程且下单
+            ApiDealResp<OrderApiCreateResp> order = apiDealStrategyService.createOrder(null);
+        }
     }
 
     @Override

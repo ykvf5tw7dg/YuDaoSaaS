@@ -52,4 +52,5 @@ public interface OrdersService {
      */
     PageResult<OrdersDO> getOrdersPage(OrdersPageReqVO pageReqVO);
 
+    void auditOrders(OrdersSaveReqVO updateReqVO);
 }

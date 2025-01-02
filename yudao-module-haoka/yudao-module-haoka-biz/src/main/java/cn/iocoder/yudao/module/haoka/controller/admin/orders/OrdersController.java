@@ -54,6 +54,13 @@ public class OrdersController {
         ordersService.updateOrders(updateReqVO);
         return success(true);
     }
+    @PutMapping("/audit")
+    @Operation(summary = "审核订单")
+    @PreAuthorize("@ss.hasPermission('haoka:orders:audit')")
+    public CommonResult<Boolean> auditOrders(@Valid @RequestBody OrdersSaveReqVO updateReqVO) {
+        ordersService.auditOrders(updateReqVO);
+        return success(true);
+    }
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除订单")
