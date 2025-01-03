@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.service.address;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.lang.Assert;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.address.*;
 import cn.iocoder.yudao.module.haoka.dal.mysql.address.*;
@@ -121,25 +122,22 @@ public class HaokaAddressServiceImpl implements HaoKaAddressService {
                 .collect(Collectors.groupingBy(AddressAreaDO::getCityCode));
 
 
-
-
         Map<String, List<AddressCityDO>> provCtysMap = addressCityDOS.stream().collect(Collectors.groupingBy(AddressCityDO::getProvinceCode));
-
 
 
         // 是到 省
         List<AddressVo> provinceList = new ArrayList<>();
-        addressProvinceDOS.forEach(p->{
+        addressProvinceDOS.forEach(p -> {
 
-            AddressVo newP= BeanUtils.toBean(p,AddressVo.class);
+            AddressVo newP = BeanUtils.toBean(p, AddressVo.class);
             newP.setLevel(AddressVo.Level.Province);
 
             List<AddressCityDO> subCts = provCtysMap.get(p.getCode());
-            if (CollectionUtil.isNotEmpty(subCts) ){
+            if (CollectionUtil.isNotEmpty(subCts)) {
 
                 List<AddressVo> cities = new ArrayList<>();
                 subCts.forEach(one -> {
-                    AddressVo areaVo =   BeanUtils.toBean(one, AddressVo.class);
+                    AddressVo areaVo = BeanUtils.toBean(one, AddressVo.class);
                     areaVo.setLevel(AddressVo.Level.City);
                     List<AddressAreaDO> subArea = areacMap.get(one.getCode());
                     if (CollectionUtil.isNotEmpty(subArea)) {
@@ -162,5 +160,49 @@ public class HaokaAddressServiceImpl implements HaoKaAddressService {
 
 
         return provinceList;
+    }
+
+    @Override
+    public AddressVo getAddress(String code) {
+        Assert.notNull(code);
+        AddressVo addressVo = new AddressVo();
+        if (code.length() == 2) {
+            AddressProvinceDO addressProvinceDOS = addressProvinceMapper.selectOne(
+                    new LambdaQueryWrapperX<AddressProvinceDO>()
+                            .eqIfPresent(AddressProvinceDO::getCode,code)
+                            .orderByAsc(AddressProvinceDO::getCode)
+            );
+            addressVo = BeanUtils.toBean(addressProvinceDOS, AddressVo.class);
+        } else if (code.length() == 4) {
+            AddressCityDO addressList = addressCityMapper.selectOne(
+                    new LambdaQueryWrapperX<AddressCityDO>()
+                            .eqIfPresent(AddressCityDO::getCode, code)
+                            .orderByAsc(AddressCityDO::getCode)
+            );
+            addressVo = BeanUtils.toBean(addressList, AddressVo.class);
+        } else if (code.length() == 6) {
+            AddressAreaDO address = addressAreaMapper.selectOne(
+                    new LambdaQueryWrapperX<AddressAreaDO>()
+                            .eqIfPresent(AddressAreaDO::getCode, code)
+                            .orderByAsc(AddressAreaDO::getCode)
+            );
+            addressVo = BeanUtils.toBean(address, AddressVo.class);
+        } else if (code.length() == 8) {
+            AddressStreetDO address = addressStreetMapper.selectOne(
+                    new LambdaQueryWrapperX<AddressStreetDO>()
+                            .eqIfPresent(AddressStreetDO::getCode, code)
+                            .orderByAsc(AddressStreetDO::getCode)
+            );
+            addressVo = BeanUtils.toBean(address, AddressVo.class);
+        } else {
+            AddressVillageDO address = addressVillageMapper.selectOne(
+                    new LambdaQueryWrapperX<AddressVillageDO>()
+                            .eqIfPresent(AddressVillageDO::getCode, code)
+                            .orderByAsc(AddressVillageDO::getCode)
+            );
+            addressVo = BeanUtils.toBean(address, AddressVo.class);
+
+        }
+        return addressVo;
     }
 }

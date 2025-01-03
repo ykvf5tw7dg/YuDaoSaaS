@@ -19,4 +19,5 @@ public interface HaoKaAddressService {
 
     List<AddressVo> getAllAddress();
 
+    AddressVo getAddress(String code);
 }

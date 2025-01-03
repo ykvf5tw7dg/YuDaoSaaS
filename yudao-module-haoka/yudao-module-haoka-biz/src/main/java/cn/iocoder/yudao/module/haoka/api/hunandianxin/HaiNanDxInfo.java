@@ -20,6 +20,7 @@ public class HaiNanDxInfo {
         private String code;
         private String res_code;    // 返回状态码
         private String res_message; // 返回消息
+        private String error_msg;
         private JSONObject result;  // 返回结果数据
         private T data;             // 返回的业务数据
     }
@@ -77,6 +78,27 @@ public class HaiNanDxInfo {
         private String serviceOrderSalesNumber;// 入网所选套餐ID
         private String serviceOrderCpsRefereePeople; // CPS1
         private String serviceOrderRefereePeople;    // CPS2
+        private String serviceOrderReceiverName;
+        private String serviceOrderReceiverProvCode;
+        private String serviceOrderReceiverCityCode;
+        private String serviceOrderReceiverDistrictCode;
+        private String serviceOrderReceiverAddress;
+
+        private String serviceOrderSource;
+
+        // serviceOrderCardPic1	否	string	入网身份图片信息
+        private String  serviceOrderPayStatus; // 	否	string	支付状态:1 已支付, -1 未支付
+        private String  serviceOrderPayPrice; // 	否	string	支付金额（X元预存）
+        private String  serviceOrderPayTranid; // 	否	string	短信验证流水号
+        private String  serviceOrderPayOrderid; // 	否	string	支付订单号（号百流水号）
+        private String  serviceOrderCardPic1; // 	否	string	入网身份图片信息
+        private String  serviceOrderActivationReferee; // 	否	string	推荐人工号
+        private String  fingerNum; // 	否	string	指纹编码，由js前端获取
+        private String  installAddress; // 	否	string	装机地址
+        private String  serviceOrderPhoneCellCode; // 	否	string	号码归属地   如：0731
+        private String  tbBusOppBroadBusAcc; // 	否	string	预受理单号 （或销售员编码，校园编码）
+        private String  serviceOrderRemark; // 	否	string	专属优惠
+
     }
 
     @Data

@@ -9,9 +9,11 @@ import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
+import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
+import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import com.alibaba.fastjson.JSON;
@@ -32,8 +34,13 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
     @Resource
     private OnSaleProductService onSaleProductService;
 
-    private LianTongArea getAddress(String code) {
-        return LianTongAreaUtils.getArea(code);
+    @Resource
+    private HaoKaAddressService haoKaAddressService;
+
+
+
+    private AddressVo getAddress(String code) {
+        return haoKaAddressService.getAddress(code);
     }
 
     @Override
@@ -51,20 +58,39 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         createParam.setOrderArea("460");
         createParam.setOrderType("28");
         HaiNanDianXinApi.OrderBusiInfo orderBusiInfo = new HaiNanDianXinApi.OrderBusiInfo();
-//        orderBusiInfo.setAccNbr()
-//        createParam.setOrderBusiInfo(orderBusiInfo);
-//        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
-//            String config = skuConfigVO.getConfig();
-//            JSONObject configs = JSON.parseObject(config);
-//            createParam.set
-//        }
+        HaiNanDianXinApi.OrderLogisticInfo orderLogisticInfo = new HaiNanDianXinApi.OrderLogisticInfo();
+
+        AddressVo addressDistrict = getAddress(param.getAddressDistrictCode());
+        AddressVo addressProvince = getAddress(addressDistrict.getProvinceCode());
+        AddressVo addressCity = getAddress(addressDistrict.getCityCode());
+
+        orderLogisticInfo.setProvinceAddr(addressProvince.getName());
+        orderLogisticInfo.setCityAddr(addressCity.getName());
+        orderLogisticInfo.setAreaAddr(addressDistrict.getName());
+        orderLogisticInfo.setReceiverAddr(param.getAddress());
+        orderLogisticInfo.setReceiverPhone(param.getAddressMobile());
+        orderLogisticInfo.setReceiverName(param.getIdCardName());
+        createParam.setOpenNo(param.getId().toString());
+
+        createParam.setOrderLogisticInfo(orderLogisticInfo);
+        createParam.setOrderBusiInfo(orderBusiInfo);
+        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+            String config = skuConfigVO.getConfig();
+            JSONObject configs = JSON.parseObject(config);
+
+            createParam.setStatusCd(configs.getString("ApiPrefix_statusCd"));
+            createParam.setOrderAmount(configs.getString("ApiPrefix_orderAmount"));
+            createParam.setOrderType(configs.getString("ApiPrefix_orderType"));
+            HaiNanDianXinApi.OrderProdInst orderProdInst = new HaiNanDianXinApi.OrderProdInst();
+            orderProdInst.setProdName(configs.getString("ApiPrefix_prodNo"));
+            createParam.setOrderProdInst(orderProdInst);
 
 
+            orderLogisticInfo.setReceiverType(configs.getString("ApiPrefix_receiverType"));
+
+        }
 
 
-        LianTongArea receiveAddress = getAddress(param.getAddressDistrict());
-
-        LianTongArea numAddress = getAddress(preProduct.getParentProduct().getBelongAreaCode());
 
 
         // 0、占用号码 lianTongZhanHao
@@ -74,6 +100,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
 
         try {
+            logVO.setParam(JSON.toJSONString(createParam));
             HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo
                     = apiHaiNanDXService.synOrderInfo(logVO, createParam);
             HaiNanDianXinApi.SynOrderInfoResponse data = responseInfo.getData();

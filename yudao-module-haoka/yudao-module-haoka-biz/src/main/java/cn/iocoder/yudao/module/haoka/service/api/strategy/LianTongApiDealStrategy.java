@@ -47,7 +47,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
 
 
-        LianTongArea receiveAddress = getAddress(param.getAddressDistrict());
+        LianTongArea receiveAddress = getAddress(param.getAddressDistrictCode());
 
         LianTongArea numAddress = getAddress(preProduct.getParentProduct().getBelongAreaCode());
 

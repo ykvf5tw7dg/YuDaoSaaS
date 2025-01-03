@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.service.api;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -16,6 +17,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderApiCreateParam {
+
+    private String jsonParam;
 
     private String outerOrderId;
 
@@ -51,7 +54,7 @@ public class OrderApiCreateParam {
     /**
      * 地址区 AAA
      */
-    private String addressDistrict;
+    private String addressDistrictCode;
 
     /**
      * 详细地址 AAA

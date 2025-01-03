@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.api.hunandianxin;
 
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -95,7 +96,7 @@ public class HuNanDXApi {
 
         JSONObject result = responseInfo.getResult();
         HaiNanDxInfo.ResponseInfo<R> objectResponseInfo = new HaiNanDxInfo.ResponseInfo<>();
-
+        BeanUtils.copyProperties(responseInfo,objectResponseInfo);
         if (result != null) {
             R dataInfo = result.toJavaObject(rClass);
             objectResponseInfo.setData(dataInfo);

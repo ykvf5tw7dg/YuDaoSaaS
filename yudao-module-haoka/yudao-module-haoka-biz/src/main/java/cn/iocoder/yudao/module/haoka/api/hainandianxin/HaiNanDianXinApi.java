@@ -175,6 +175,7 @@ public class HaiNanDianXinApi {
         String jsonString = JSON.toJSONString(param);
         String encryptedBody = UopRSAUtils.encryptByPublicKey(jsonString, config.publicKey);
         logVO.setParam(encryptedBody);
+        logVO.setUrl(config.url);
         String xAuthHeader = generateXAuthHeader(config, method, jsonString);
         HttpResponse<String> response = Unirest.post(config.url)
                 .header("Content-Type", "application/json")

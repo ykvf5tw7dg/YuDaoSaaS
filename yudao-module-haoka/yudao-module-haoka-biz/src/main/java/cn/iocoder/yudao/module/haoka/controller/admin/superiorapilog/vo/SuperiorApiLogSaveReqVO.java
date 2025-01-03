@@ -57,11 +57,11 @@ public class SuperiorApiLogSaveReqVO {
 
     public void setParam(String param) {
 
-        this.param = this.param + param;
+        this.param = this.param +"\n "+ param;
     }
 
     public void setResponse(String response) {
-        this.response = this.response + response;
+        this.response = this.response +"\n "+ response;
     }
 
     public void setInnerNote(String innerNote) {

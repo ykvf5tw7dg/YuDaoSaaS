@@ -8,16 +8,23 @@ import cn.iocoder.yudao.module.haoka.api.hunandianxin.HaiNanDxInfo;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
+import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
+import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
+import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.mashape.unirest.http.exceptions.UnirestException;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Map;
 
 @Component(ApiFrom.HuNanDXApiDealStrategy)
 public class HuNanDxApiDealStrategy implements ApiDealStrategy {
@@ -28,21 +35,21 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
     @Resource
     private OnSaleProductService onSaleProductService;
 
-    private LianTongArea getAddress(String code) {
-        return LianTongAreaUtils.getArea(code);
+    @Resource
+    private HaoKaAddressService haoKaAddressService;
+
+    private AddressVo getAddress(String code) {
+        return haoKaAddressService.getAddress(code);
     }
 
     @Override
-    public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
-        logVO.setHaokaSuperiorApiId(apiHuNanDXService.getApiFrom().getId());
+    public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) throws Exception {
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
-
+        if (preProduct == null) {
+            return ApiDealResp.failed("商品下架或者不存在");
+        }
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
-
-
-        LianTongArea receiveAddress = getAddress(param.getAddressDistrict());
-
-        LianTongArea numAddress = getAddress(preProduct.getParentProduct().getBelongAreaCode());
+        final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
 
 
         // 0、占用号码 lianTongZhanHao
@@ -50,40 +57,180 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         // 2、提交预订单 得到token  lianTongPreOrderSync
         // 3、用 token提交正式订单  lianTongOrderSyncV2
 
-        HaiNanDxInfo.SyncOrderParam orderParam = new HaiNanDxInfo.SyncOrderParam();
 
         HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
-        try {
 
-            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SyncOrderResp> responseInfo = apiHuNanDXService.syncOrder(logVO,orderParam);
 
-            if (responseInfo.getData() == null) {
+        AddressVo addressDistrict = getAddress(param.getAddressDistrictCode());
+        AddressVo addressProvince = getAddress(addressDistrict.getProvinceCode());
+        AddressVo addressCity = getAddress(addressDistrict.getCityCode());
 
-                return ApiDealResp.failed(responseInfo.getRes_message());
+        // 校验互联网下单资格
+        HaiNanDxInfo.InternetCardQualificationParam cardQualificationParam = new HaiNanDxInfo.InternetCardQualificationParam();
+
+        cardQualificationParam.setReceiverProv(addressProvince.getName());
+        cardQualificationParam.setReceiverCity(addressCity.getName());
+        cardQualificationParam.setReceiverDistrict(addressDistrict.getName());
+        cardQualificationParam.setReceiverAdress(param.getAddress());
+
+        cardQualificationParam.setCartNo(param.getIdCardNum());
+        cardQualificationParam.setBuyerName(param.getIdCardName());
+        cardQualificationParam.setReceiverName(param.getIdCardName());
+        cardQualificationParam.setServiceOrderSalesNumber(skuConfigVO.getSuperiorCode());
+        cardQualificationParam.setMobilePhone(param.getAddressMobile());
+
+        // 占用号码参数
+        HaiNanDxInfo.PossessPhoneNumberParam possessParam = new HaiNanDxInfo.PossessPhoneNumberParam();
+        // 下单参数
+        HaiNanDxInfo.SyncOrderParam orderParam = new HaiNanDxInfo.SyncOrderParam();
+        orderParam.setServiceOrderOutOrderId(param.getId().toString());
+        orderParam.setServiceOrderSubmitTime(format);
+        orderParam.setServiceOrderCusName(param.getIdCardName());
+        orderParam.setServiceOrderCusCardNo(param.getIdCardNum());
+        orderParam.setServiceOrderCusAccPhone(param.getPlanMobile());
+        orderParam.setServiceOrderCusAccPhone(param.getAddressMobile());
+        orderParam.setServiceOrderSalesNumber(skuConfigVO.getSuperiorCode());
+        orderParam.setServiceOrderReceiverProvCode(addressProvince.getName());
+        orderParam.setServiceOrderReceiverCityCode(addressCity.getName());
+        orderParam.setServiceOrderReceiverDistrictCode(addressDistrict.getName());
+        orderParam.setServiceOrderReceiverAddress(param.getAddress());
+
+        if (StringUtils.isNotEmpty(param.getJsonParam())) {
+            JSONObject objectParam = JSON.parseObject(param.getJsonParam());
+            possessParam.setNumberId(objectParam.getString("numberId"));
+            possessParam.setPoolId(objectParam.getString("poolId"));
+        }
+
+        if (StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+            String config = skuConfigVO.getConfig();
+            JSONObject configs = JSON.parseObject(config);
+            cardQualificationParam.setServiceOrderSource(configs.getString("ApiPrefix_serviceOrderSource"));
+
+            orderParam.setServiceOrderSource(configs.getString("ApiPrefix_serviceOrderSource"));
+
+
+        }
+
+        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp> checked = apiHuNanDXService.checkInternetCardQualification(logVO, cardQualificationParam);
+
+        if (!"00000".equals(checked.getRes_code())) {
+            logVO.setResponse(JSON.toJSONString(checked));
+            return ApiDealResp.failed(checked.getRes_message());
+        } else if (checked.getResult() == null) {
+            logVO.setResponse(JSON.toJSONString(checked));
+            return ApiDealResp.failed(checked.getRes_message());
+        } else {
+            if ("1003".equals(checked.getResult().getString("code"))) {
+                logVO.setResponse(JSON.toJSONString(checked));
+                ApiDealResp<OrderApiCreateResp> message = ApiDealResp.failed(checked.getResult().getString("message"));
+                message.setIsBlack(true);
+                return message;
             }
 
-            OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-            orderApiCreateResp.setData(responseInfo);
-            return ApiDealResp.ok(orderApiCreateResp);
-
-        } catch (Exception e) {
-            return ApiDealResp.failed(e.getMessage());
+            if (!"0".equals(checked.getResult().getString("code"))) {
+                logVO.setResponse(JSON.toJSONString(checked));
+                return ApiDealResp.failed(checked.getResult().getString("message"));
+            }
         }
+
+
+        HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.PossessPhoneNumberParam> needSignQueryParam = new HaiNanDxInfo.NeedSignQueryParam<>();
+        // 预占 1
+        {
+            needSignQueryParam.setData(possessParam);
+            needSignQueryParam.setApiName("num.accept.possessNumber2To3");
+            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO, needSignQueryParam);
+            if (!"00000".equals(possessResponse.getRes_code())) {
+                logVO.setResponse(JSON.toJSONString(possessResponse));
+                return ApiDealResp.failed(checked.getRes_message());
+            }
+            JSONObject result = possessResponse.getResult();
+            if (result == null || result.getJSONObject("respData") == null) {
+                logVO.setResponse(JSON.toJSONString(possessResponse));
+                return ApiDealResp.failed(checked.getRes_message());
+            }
+            if (!"0000".equals(result.getJSONObject("respData").getString("respCode"))) {
+                logVO.setResponse(result.getJSONObject("respData").getString("respDesc"));
+                return ApiDealResp.failed(checked.getRes_message());
+            }
+        }
+
+        // 正式占用
+        {
+            needSignQueryParam.setData(possessParam);
+            needSignQueryParam.setApiName("num.accept.possessNumber3To5");
+            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO, needSignQueryParam);
+            if (!"00000".equals(possessResponse.getRes_code())) {
+                logVO.setResponse(JSON.toJSONString(possessResponse));
+                return ApiDealResp.failed(checked.getRes_message());
+            }
+            JSONObject result = possessResponse.getResult();
+            if (result == null || result.getJSONObject("respData") == null) {
+                logVO.setResponse(JSON.toJSONString(possessResponse));
+                return ApiDealResp.failed(checked.getRes_message());
+            }
+            if (!"0000".equals(result.getJSONObject("respData").getString("respCode"))) {
+                logVO.setResponse(result.getJSONObject("respData").getString("respDesc"));
+                return ApiDealResp.failed(checked.getRes_message());
+            }
+        }
+
+        // 下单
+
+
+        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SyncOrderResp> responseInfo = apiHuNanDXService.syncOrder(logVO, orderParam);
+
+        if (!"00000".equals(responseInfo.getRes_code())) {
+            logVO.setResponse(JSON.toJSONString(responseInfo));
+            return ApiDealResp.failed(checked.getRes_message());
+        }
+        JSONObject result = responseInfo.getResult();
+        if (result == null || result.getJSONObject("code") == null) {
+            logVO.setResponse(JSON.toJSONString(responseInfo));
+            return ApiDealResp.failed(checked.getRes_message());
+        }
+        if (!"0".equals(result.getString("code"))) {
+            logVO.setResponse(result.getString("message"));
+            return ApiDealResp.failed(checked.getRes_message());
+        }
+
+
+        OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
+        orderApiCreateResp.setData(responseInfo);
+        orderApiCreateResp.setSupplierOrderId(param.getId().toString());
+        return ApiDealResp.ok(orderApiCreateResp);
+
+
     }
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
-        logVO.setHaokaSuperiorApiId(apiHuNanDXService.getApiFrom().getId());
+
         try {
             HaiNanDxInfo.QueryOrderParam queryParam = new HaiNanDxInfo.QueryOrderParam();
-            queryParam.setOutId(param.getOuterOrderId());
-            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp> responseInfo = apiHuNanDXService.queryOrder(logVO,queryParam);
-
-            if (responseInfo.getData() == null) {
+            queryParam.setOutId(param.getId().toString());
+            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp> responseInfo = apiHuNanDXService.queryOrder(logVO, queryParam);
+            logVO.setResponse(JSON.toJSONString(responseInfo));
+            if (responseInfo.getResult() == null) {
                 return ApiDealResp.failed(responseInfo.getRes_message());
             }
+            if (responseInfo.getResult().getJSONObject("data") == null) {
+                return ApiDealResp.failed(responseInfo.getResult().getString("message"));
+            }
+            if (responseInfo.getResult().getJSONObject("data").getJSONObject("busOppOrder") == null) {
+                return ApiDealResp.failed("busOppOrder null");
+            }
+
+            String string = responseInfo.getResult().getJSONObject("data").getJSONObject("busOppOrder").getString("tbBusOppOrderThState");
+            if (string == null) {
+                return ApiDealResp.failed("tbBusOppOrderThState null");
+            }
+
+
+
             OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
             orderApiQueryResp.setData(responseInfo);
+            orderApiQueryResp.setSupplierOrderStatusDesc(string+"----说明:0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
             return ApiDealResp.ok(orderApiQueryResp);
         } catch (Exception e) {
             return ApiDealResp.failed(e.getMessage());

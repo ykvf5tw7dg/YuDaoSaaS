@@ -12,45 +12,14 @@ import lombok.*;
 @AllArgsConstructor
 public class OrderApiQueryParam {
 
-    private String outerOrderId;
-
     /**
-     * 订单ID AAA
+     * 好卡系统订单ID
      */
-    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
-    /**
-     * 产品ID AAA
-     */
     private Long productId;
-
-
     /**
-     * 购买号码 AAA
+     * 上游订单ID
      */
-    private String planMobile;
-
-    private String addressMobile;
-
-    /**
-     * 证件姓名 AAA
-     */
-    private String idCardName;
-
-    /**
-     * 身份证号 AAA
-     */
-    private String idCardNum;
-
-    /**
-     * 地址区 AAA
-     */
-    private String addressDistrict;
-
-    /**
-     * 详细地址 AAA
-     */
-    private String address;
-
+    private String supplierOrderId;
 }

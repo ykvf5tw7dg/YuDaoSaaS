@@ -34,8 +34,6 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
     @Resource
     private OnSaleProductService onSaleProductService;
 
-    @Resource
-    private SuperiorProductConfigService superiorProductConfigService;
 
 
     private LianTongArea getAddress(String code) {
@@ -60,11 +58,11 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
         final GdOrderCreateRequestParam.DeliveryInfo deliveryInfo = new GdOrderCreateRequestParam.DeliveryInfo();
         createParam.setDeliveryInfo(deliveryInfo);
-        final LianTongArea receiveAddress = getAddress(param.getAddressDistrict());
+        final LianTongArea receiveAddress = getAddress(param.getAddressDistrictCode());
         deliveryInfo.setProvince(receiveAddress.getProvinceName());
         deliveryInfo.setCity(receiveAddress.getCityName());
         deliveryInfo.setDistrict(receiveAddress.getDistrictName());
-        deliveryInfo.setDetailedAddress(LianTongAreaUtils.format(param.getAddressDistrict()) + param.getAddress());
+        deliveryInfo.setDetailedAddress(LianTongAreaUtils.format(param.getAddressDistrictCode()) + param.getAddress());
         deliveryInfo.setContactPhone(param.getAddressMobile());
 
         final GdOrderCreateRequestParam.LiftingInfo liftingInfo = new GdOrderCreateRequestParam.LiftingInfo();

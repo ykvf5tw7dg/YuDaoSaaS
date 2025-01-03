@@ -37,6 +37,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
+            logVO.setHaokaSuperiorApiId(onSaleProductPreOrder.getApiFrom().getId());
             ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
             if (apiFrom == null) {
                 String msg = "产品上游接口不存在";
@@ -53,7 +54,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
-            ApiDealResp<OrderApiCreateResp> respApiDealResp = apiDealStrategy.createOrder(param);
+            ApiDealResp<OrderApiCreateResp> respApiDealResp = apiDealStrategy.createOrder(logVO,param);
             if (!respApiDealResp.getIsSupport()){
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
@@ -86,6 +87,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
+            logVO.setHaokaSuperiorApiId(onSaleProductPreOrder.getApiFrom().getId());
             ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
             if (apiFrom == null) {
                 String msg = "产品上游接口不存在";

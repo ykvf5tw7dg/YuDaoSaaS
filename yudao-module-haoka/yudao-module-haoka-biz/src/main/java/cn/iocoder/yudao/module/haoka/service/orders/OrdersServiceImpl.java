@@ -4,7 +4,9 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
+import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateParam;
 import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateResp;
+import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -43,7 +45,12 @@ public class OrdersServiceImpl implements OrdersService {
     public Long createOrders(OrdersSaveReqVO createReqVO) {
         // 插入
         OrdersDO orders = BeanUtils.toBean(createReqVO, OrdersDO.class);
+        orders.setId(SnowflakeId.generate());
         ordersMapper.insert(orders);
+
+        OrderApiCreateParam param = new OrderApiCreateParam();
+        BeanUtils.copyProperties(orders,param);
+        apiDealStrategyService.createOrder(param);
         // 返回
         return orders.getId();
     }
@@ -76,6 +83,9 @@ public class OrdersServiceImpl implements OrdersService {
         if(ObjectUtil.equals(status,450)){
             // 进入审核流程且下单
             ApiDealResp<OrderApiCreateResp> order = apiDealStrategyService.createOrder(null);
+            OrderApiCreateParam param = new OrderApiCreateParam();
+            BeanUtils.copyProperties(ordersDO,param);
+            apiDealStrategyService.createOrder(param);
         }
     }
 
