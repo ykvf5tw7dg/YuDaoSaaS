@@ -8,7 +8,7 @@ import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateR
 import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.Collection;
 import java.util.List;
 
@@ -188,7 +188,7 @@ public interface MemberUserService {
     boolean updateUserPoint(Long userId, Integer point);
 
     /**
-     * 更新用户的积分
+     * 更新用户的礼品卡
      *
      * @param userId 用户编号
      * @param gift  积分数量

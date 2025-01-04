@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.member.controller.app.gift.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-import javax.validation.constraints.*;
+import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
 
 @Schema(description = "用户 APP - 礼品卡新增/修改 Request VO")

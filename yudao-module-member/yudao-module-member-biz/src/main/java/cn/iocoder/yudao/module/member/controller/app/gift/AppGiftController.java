@@ -4,15 +4,15 @@ import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.module.pay.api.wallet.dto.PayWalletAddBalanceReqDTO;
 import cn.iocoder.yudao.module.pay.enums.wallet.PayWalletBizTypeEnum;
 import org.springframework.web.bind.annotation.*;
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 
-import javax.validation.*;
-import javax.servlet.http.*;
+import jakarta.validation.*;
+import jakarta.servlet.http.*;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.io.IOException;
@@ -86,6 +86,17 @@ public class AppGiftController {
         return success(BeanUtils.toBean(gift, AppGiftRespVO.class));
     }
 
+    @GetMapping("/getActiveById")
+    @Operation(summary = "检测空礼品卡")
+    @Parameter(name = "id", description = "id", required = true, example = "ABCDABCDABCD")
+    public CommonResult<AppGiftRespVO> getGift(@RequestParam("id") Long id) {
+        GiftDO gift = giftService.getGiftById(id);
+        if(gift == null || gift.getStatus() != MemberGiftCardStatusEnum.CARD_GET.getType().intValue()) {
+            return success(null);
+        }
+        return success(BeanUtils.toBean(gift, AppGiftRespVO.class));
+    }
+
     @GetMapping("/page")
     @Operation(summary = "获得礼品卡分页")
     public CommonResult<PageResult<AppGiftRespVO>> getGiftPage(@Valid GiftPageReqVO pageReqVO) {
@@ -117,7 +128,7 @@ public class AppGiftController {
     @Operation(summary = "空礼品卡绑定+充值")
     public CommonResult<Boolean> updateGiftActiveUse(@RequestParam("key") String key) {
         GiftDO gift = giftService.getEmptyGiftByKey(key);
-        if(gift == null) {
+        if(gift == null || gift.getStatus() != MemberGiftCardStatusEnum.CARD_EMPTY.getType().intValue()) {
             return success(false);
         }
         gift.setActiveUserId(getLoginUserId());
@@ -142,7 +153,7 @@ public class AppGiftController {
     @Operation(summary = "空礼品卡绑定")
     public CommonResult<Boolean> updateGiftActive(@RequestParam("key") String key) {
         GiftDO gift = giftService.getEmptyGiftByKey(key);
-        if(gift == null) {
+        if(gift == null || gift.getStatus() != MemberGiftCardStatusEnum.CARD_EMPTY.getType().intValue()) {
             return success(false);
         }
         gift.setActiveUserId(getLoginUserId());
@@ -157,12 +168,14 @@ public class AppGiftController {
     @PutMapping("/update-gift-use")
     @Operation(summary = "我的礼品卡充值")
     public CommonResult<Boolean> updateGiftUse(@RequestParam("id") Long id) {
-        GiftDO gift = giftService.getGiftById( getLoginUserId() ,id);
+        GiftDO gift = giftService.getGiftById(id);
 
-        if(gift == null) {
+        if(gift == null || gift.getStatus() != MemberGiftCardStatusEnum.CARD_GET.getType().intValue()) {
             return success(false);
         }
         gift.setStatus(MemberGiftCardStatusEnum.CARD_USE.getType());
+        gift.setUseUserId(getLoginUserId());
+        gift.setUseTime(LocalDateTime.now());
         giftService.updateGiftUse(gift);
 
         payWalletApi.addWalletBalance(new PayWalletAddBalanceReqDTO()

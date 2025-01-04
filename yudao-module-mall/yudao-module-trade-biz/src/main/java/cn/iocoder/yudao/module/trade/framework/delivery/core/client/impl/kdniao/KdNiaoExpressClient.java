@@ -42,7 +42,7 @@ public class KdNiaoExpressClient implements ExpressClient {
     /**
      * 快递鸟即时查询免费版 RequestType
      */
-    private static final String REAL_TIME_FREE_REQ_TYPE = "8001";
+    private static final String REAL_TIME_FREE_REQ_TYPE = "8003";
 
     private final RestTemplate restTemplate;
     private final TradeExpressProperties.KdNiaoConfig config;

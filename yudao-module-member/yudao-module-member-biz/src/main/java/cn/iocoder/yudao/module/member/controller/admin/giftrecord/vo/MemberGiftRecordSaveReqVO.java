@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.member.controller.admin.giftrecord.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
-import javax.validation.constraints.*;
+import jakarta.validation.constraints.*;
 
 @Schema(description = "管理后台 - 礼品卡记录新增/修改 Request VO")
 @Data

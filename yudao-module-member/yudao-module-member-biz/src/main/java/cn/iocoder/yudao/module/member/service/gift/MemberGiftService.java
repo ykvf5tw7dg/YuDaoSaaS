@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.member.service.gift;
 
-import javax.validation.*;
+import jakarta.validation.*;
 
 import cn.iocoder.yudao.module.member.controller.admin.gift.vo.GiftPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.gift.vo.GiftRespVO;
@@ -49,6 +49,7 @@ public interface MemberGiftService {
 
     void updateGiftUse(GiftDO giftDO);
 
+    GiftDO getGiftById(Long giftId);
     /**
      * 获得礼品卡分页
      *

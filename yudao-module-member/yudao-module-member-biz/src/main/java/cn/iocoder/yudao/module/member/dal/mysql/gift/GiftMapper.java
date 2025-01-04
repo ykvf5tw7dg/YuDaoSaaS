@@ -28,6 +28,10 @@ public interface GiftMapper extends BaseMapperX<GiftDO> {
                 .eqIfPresent(GiftDO::getActiveUserId, activeId)
                 .eqIfPresent(GiftDO::getId, giftId));
     }
+    default GiftDO selectById(Long giftId) {
+        return selectOne(new LambdaQueryWrapperX<GiftDO>()
+            .eqIfPresent(GiftDO::getId, giftId));
+    }
     default GiftDO selectEmptyByKey(String key) {
         return selectOne(new LambdaQueryWrapperX<GiftDO>()
                 .eqIfPresent(GiftDO::getCardKey, key)

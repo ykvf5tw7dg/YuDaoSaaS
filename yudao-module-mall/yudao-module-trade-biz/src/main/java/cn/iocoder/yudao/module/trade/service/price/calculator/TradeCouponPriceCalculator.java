@@ -14,10 +14,10 @@ import cn.iocoder.yudao.module.promotion.enums.coupon.CouponStatusEnum;
 import cn.iocoder.yudao.module.trade.enums.order.TradeOrderTypeEnum;
 import cn.iocoder.yudao.module.trade.service.price.bo.TradePriceCalculateReqBO;
 import cn.iocoder.yudao.module.trade.service.price.bo.TradePriceCalculateRespBO;
+import jakarta.annotation.Resource;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -119,7 +119,7 @@ public class TradeCouponPriceCalculator implements TradePriceCalculator {
             }
             // 1.4 优惠金额超过订单金额
             Integer couponPrice = getCouponPrice(coupon, totalPayPrice);
-            if (couponPrice >= totalPayPrice) {
+            if (couponPrice > totalPayPrice) {
                 return matchCoupon.setMatch(false).setMismatchReason("优惠金额超过订单金额");
             }
 

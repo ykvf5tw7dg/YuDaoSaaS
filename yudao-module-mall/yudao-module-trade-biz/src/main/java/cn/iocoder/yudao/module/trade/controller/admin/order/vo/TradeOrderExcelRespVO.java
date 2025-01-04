@@ -8,7 +8,6 @@ import cn.iocoder.yudao.module.trade.controller.admin.base.member.user.MemberUse
 import cn.iocoder.yudao.module.trade.controller.admin.base.product.property.ProductPropertyValueDetailRespVO;
 import com.alibaba.excel.annotation.ExcelIgnoreUnannotated;
 import com.alibaba.excel.annotation.ExcelProperty;
-import com.sun.org.apache.xpath.internal.objects.XString;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

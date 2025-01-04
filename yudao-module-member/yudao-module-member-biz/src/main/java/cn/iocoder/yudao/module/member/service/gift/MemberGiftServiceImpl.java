@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.member.service.gift;
 import cn.iocoder.yudao.module.member.controller.admin.gift.vo.GiftPageReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.gift.vo.GiftRespVO;
 import org.springframework.stereotype.Service;
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 
 import cn.iocoder.yudao.module.member.controller.app.gift.vo.*;
@@ -73,6 +73,9 @@ public class MemberGiftServiceImpl implements MemberGiftService {
 
     public GiftDO getGiftById(Long userId, Long giftId) {
         return giftMapper.selectById(userId, giftId);
+    }
+    public GiftDO getGiftById(Long giftId) {
+        return giftMapper.selectById(giftId);
     }
 
     public GiftDO getEmptyGiftByKey(String key) {
