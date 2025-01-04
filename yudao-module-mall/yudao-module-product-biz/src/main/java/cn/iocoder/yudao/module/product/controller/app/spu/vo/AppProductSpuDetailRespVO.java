@@ -18,19 +18,19 @@ public class AppProductSpuDetailRespVO {
     @Schema(description = "商品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋道")
     private String name;
 
-    @Schema(description = "商品简介", requiredMode = Schema.RequiredMode.REQUIRED, example = "我是一个快乐简介")
+    @Schema(description = "商品简介", example = "我是一个快乐简介")
     private String introduction;
 
-    @Schema(description = "商品详情", requiredMode = Schema.RequiredMode.REQUIRED, example = "我是商品描述")
+    @Schema(description = "商品详情", example = "我是商品描述")
     private String description;
 
     @Schema(description = "商品分类编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Long categoryId;
 
-    @Schema(description = "商品封面图", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "商品封面图")
     private String picUrl;
 
-    @Schema(description = "商品轮播图", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "商品轮播图")
     private List<String> sliderPicUrls;
 
     // ========== 营销相关字段 =========
@@ -80,7 +80,10 @@ public class AppProductSpuDetailRespVO {
         @Schema(description = "VIP 价格，单位使用：分", requiredMode = Schema.RequiredMode.REQUIRED, example = "968") // 通过会员等级，计算出折扣后价格
         private Integer vipPrice;
 
-        @Schema(description = "图片地址", requiredMode = Schema.RequiredMode.REQUIRED, example = "https://www.iocoder.cn/xx.png")
+        @Schema(description = "条形码", example = "69XXXXXX")
+        private String barCode;
+
+        @Schema(description = "图片地址", example = "https://www.iocoder.cn/xx.png")
         private String picUrl;
 
         @Schema(description = "库存", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")

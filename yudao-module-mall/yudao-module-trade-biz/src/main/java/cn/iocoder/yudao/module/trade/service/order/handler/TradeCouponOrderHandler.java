@@ -67,6 +67,7 @@ public class TradeCouponOrderHandler implements TradeOrderHandler {
             couponApi.returnUsedCoupon(order.getCouponId());
         }
         // 情况二：收回赠送的优惠券
+        List<Long> test = order.getGiveCouponIds();
         if (CollUtil.isEmpty(order.getGiveCouponIds())) {
             return;
         }

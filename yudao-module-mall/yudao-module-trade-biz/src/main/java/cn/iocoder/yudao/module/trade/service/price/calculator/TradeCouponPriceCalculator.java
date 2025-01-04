@@ -119,7 +119,7 @@ public class TradeCouponPriceCalculator implements TradePriceCalculator {
             }
             // 1.4 优惠金额超过订单金额
             Integer couponPrice = getCouponPrice(coupon, totalPayPrice);
-            if (couponPrice >= totalPayPrice) {
+            if (couponPrice > totalPayPrice) {
                 return matchCoupon.setMatch(false).setMismatchReason("优惠金额超过订单金额");
             }
 

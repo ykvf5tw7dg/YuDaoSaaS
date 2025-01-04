@@ -38,7 +38,7 @@ public class AppTradeOrderSettlementRespVO {
     /**
      * 营销活动数组
      *
-     * 只对应 {@link TradePriceCalculateRespBO.Price#items} 商品匹配的活动
+     * 只对应 商品匹配的活动
      */
     private List<TradePriceCalculateRespBO.Promotion> promotions;
 
@@ -61,6 +61,8 @@ public class AppTradeOrderSettlementRespVO {
         private Integer skuId;
         @Schema(description = "价格，单位：分", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
         private Integer price;
+        @Schema(description = "条形码", example = "69XXXXXXXX")
+        private String barCode;
         @Schema(description = "图片地址", requiredMode = Schema.RequiredMode.REQUIRED, example = "https://www.iocoder.cn/1.png")
         private String picUrl;
 
@@ -97,6 +99,9 @@ public class AppTradeOrderSettlementRespVO {
 
         @Schema(description = "积分抵扣的金额，单位：分", requiredMode = Schema.RequiredMode.REQUIRED, example = "50")
         private Integer pointPrice;
+
+        @Schema(description = "礼品卡抵扣的金额，单位：分", requiredMode = Schema.RequiredMode.REQUIRED, example = "50")
+        private Integer giftPrice;
 
         @Schema(description = "VIP 减免金额，单位：分", requiredMode = Schema.RequiredMode.REQUIRED, example = "30")
         private Integer vipPrice;

@@ -126,7 +126,7 @@ public class ProductSpuController {
 
     @GetMapping("/export")
     @Operation(summary = "导出商品")
-    @PreAuthorize("@ss.hasPermission('product:spu:export')")
+//    @PreAuthorize("@ss.hasPermission('product:spu:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportSpuList(@Validated ProductSpuPageReqVO reqVO,
                                HttpServletResponse response) throws IOException {

@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.trade.controller.admin.base.product.property;
 
+import com.alibaba.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -8,15 +9,19 @@ import lombok.Data;
 public class ProductPropertyValueDetailRespVO {
 
     @Schema(description = "属性的编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @ExcelProperty("属性的编号")
     private Long propertyId;
 
     @Schema(description = "属性的名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "颜色")
+    @ExcelProperty("属性的名称")
     private String propertyName;
 
     @Schema(description = "属性值的编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @ExcelProperty("属性值的编号")
     private Long valueId;
 
     @Schema(description = "属性值的名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "红色")
+    @ExcelProperty("属性值的名称")
     private String valueName;
 
 }

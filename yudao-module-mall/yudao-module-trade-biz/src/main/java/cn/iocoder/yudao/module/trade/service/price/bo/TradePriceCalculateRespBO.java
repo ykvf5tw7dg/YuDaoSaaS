@@ -224,6 +224,11 @@ public class TradePriceCalculateRespBO {
          */
         private String spuName;
         /**
+         * 条形码
+         *
+         */
+        private String barCode;
+        /**
          * 商品图片
          *
          * 优先级：SKU.picUrl > SPU.picUrl
