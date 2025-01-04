@@ -160,6 +160,9 @@ public class CouponServiceImpl implements CouponService {
 
     @Override
     public void invalidateCouponsByAdmin(List<Long> giveCouponIds, Long userId) {
+        if(couponId == 0) {
+            return;
+        }
         // 循环收回
         for (Long couponId : giveCouponIds) {
             try {
