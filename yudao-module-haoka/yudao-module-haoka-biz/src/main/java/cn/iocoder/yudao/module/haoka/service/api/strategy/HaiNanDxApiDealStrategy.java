@@ -1,13 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.api.strategy;
 
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
-import cn.iocoder.yudao.module.haoka.api.ApiGuangZhouDXService;
 import cn.iocoder.yudao.module.haoka.api.ApiHaiNanDXService;
 import cn.iocoder.yudao.module.haoka.api.hainandianxin.HaiNanDianXinApi;
-import cn.iocoder.yudao.module.haoka.api.hunandianxin.HaiNanDxInfo;
-import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
-import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
@@ -15,8 +10,10 @@ import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.Superior
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.mashape.unirest.http.exceptions.UnirestException;
 import jakarta.annotation.Resource;
@@ -123,17 +120,49 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         try {
 
             HaiNanDianXinApi.QueryOrderInfoRequest queryParam = new HaiNanDianXinApi.QueryOrderInfoRequest();
-            HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse> responseInfo = apiHaiNanDXService.queryOrderInfo(logVO, queryParam);
+            queryParam.setQueryType("1");
+            queryParam.setOrderCode(param.getSupplierOrderId());
 
-            if (responseInfo.getData() == null) {
+            HaiNanDianXinApi.HaiNanResponseInfo<String> responseInfo = apiHaiNanDXService.queryOrderInfo(logVO, queryParam);
+
+           String data = responseInfo.getData();
+            if (data == null) {
+                logVO.setResponse(JSON.toJSONString(responseInfo));
                 return ApiDealResp.failed(responseInfo.getErrMsg());
             }
 
+            JSONArray jsonArray = JSON.parseArray(data);
+
+
+            if (null==jsonArray){
+                return ApiDealResp.failed("上游接口返回信息为空");
+            }
+
+            JSONObject jsonObject = jsonArray.getJSONObject(0);
+            if (null==jsonObject){
+                return ApiDealResp.failed("上游接口返回信息为空");
+            }
+
+
             OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
+            // todo
+            // orderApiQueryResp.setOrderStatusCode();
+            String statusCd = jsonObject.getString("statusCd");
+            String statusName = jsonObject.getString("statusName");
+            orderApiQueryResp.setSupplierOrderStatusDesc(statusName);
+
+            JSONObject orderLogisticInfo = jsonObject.getJSONObject("orderLogisticInfo");
+            if (orderLogisticInfo!=null){
+                // 物流编号 logisticNbr
+                String logisticNbr = orderLogisticInfo.getString("logisticNbr");
+                orderApiQueryResp.setTrackingNumber(logisticNbr);
+                // 物流公司
+                String logisticCompany = orderLogisticInfo.getString("logisticCompany");
+                orderApiQueryResp.setTrackingCompany(logisticCompany);
+            }
+
             orderApiQueryResp.setData(responseInfo);
-
             return ApiDealResp.ok(orderApiQueryResp);
-
         } catch (UnirestException e) {
             return ApiDealResp.failed(e.getMessage());
         }

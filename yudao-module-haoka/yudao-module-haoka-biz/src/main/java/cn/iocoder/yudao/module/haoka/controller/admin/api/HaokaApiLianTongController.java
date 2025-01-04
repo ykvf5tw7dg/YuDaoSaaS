@@ -37,6 +37,14 @@ public class HaokaApiLianTongController {
         return success(zopResponse);
     }
 
+
+    @PermitAll
+    @PostMapping("/upload-request")
+    @Operation(summary = "资源上传接口")
+    public CommonResult<KingResourceUploadResponse> lianTongUploadRequest(@RequestBody KingResourceUploadRequest request) {
+        return success(haokaAllSuperiorApiService.lianTongUploadRequest(request));
+    }
+
     @PermitAll
 
     @PostMapping("/zhan-hao")

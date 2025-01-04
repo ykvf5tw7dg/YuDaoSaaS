@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.orders;
 
 import java.util.*;
+
+import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.orders.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
@@ -12,7 +14,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  *
  * @author xiongxiong
  */
-public interface OrdersService {
+public interface OrdersService extends IService<OrdersDO> {
 
     /**
      * 创建订单

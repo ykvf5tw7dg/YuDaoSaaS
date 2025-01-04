@@ -2,20 +2,22 @@ package cn.iocoder.yudao.module.haoka.service.api.strategy;
 
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.api.ApiLianTongService;
+import cn.iocoder.yudao.module.haoka.api.hainandianxin.HaiNanDianXinApi;
 import cn.iocoder.yudao.module.haoka.api.liantong.LianTongApiUtil;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.request.KingIdentityCustV2Request;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.request.KingNumStateChangeRequest;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.request.KingOrderSyncV2Request;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.request.KingPreOrderSyncRequest;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingIdentityCustV2Response;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingNumStateChangeResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingPreOrderSyncResponse;
+import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -42,7 +44,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
 
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
-
+        final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
 
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
 
@@ -102,6 +104,18 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         preOrder.setCreateTime(format);
         preOrder.setUpdateTime(format);
         preOrder.setContactNum(param.getAddressMobile());
+        preOrder.setGoodsId(skuConfigVO.getSuperiorCode());
+
+        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+            String config = skuConfigVO.getConfig();
+            JSONObject configs = JSON.parseObject(config);
+            preOrder.setResourceId (configs.getString("ApiPrefix_resourceId"));
+            preOrder.setFirstMonthFee (configs.getString("ApiPrefix_firstMonthFee"));
+            preOrder.setPageUrl (configs.getString("ApiPrefix_pageUrl"));
+            preOrder.setReferrerCode(configs.getString("ApiPrefix_referrerCode"));
+            preOrder.setChannel(configs.getString("ApiPrefix_channel"));
+            preOrder.setOrderTotalFee("0");
+        }
 
 
         logVO.setParam(JSON.toJSONString(preOrder));

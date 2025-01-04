@@ -51,7 +51,7 @@ public class HaokaApiHaiNanDXController {
     @PermitAll
     @PostMapping("/queryOrderInfo")
     @Operation(summary = "海南电信-订单信息查询接口")
-    public CommonResult<HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse>>
+    public CommonResult<HaiNanDianXinApi.HaiNanResponseInfo<String>>
     queryOrderInfo(@RequestBody HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
         return success(apiHaiNanDXService.queryOrderInfo(new SuperiorApiLogSaveReqVO(), param));
     }

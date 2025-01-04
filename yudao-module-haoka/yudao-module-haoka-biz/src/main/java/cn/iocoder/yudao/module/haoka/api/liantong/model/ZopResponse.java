@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.haoka.api.liantong.model;
 
+import lombok.Data;
+
 import java.io.Serializable;
 
 /**
@@ -8,6 +10,7 @@ import java.io.Serializable;
  * @author yandq
  * @since 2022-03-28
  */
+@Data
 public abstract class ZopResponse implements Serializable {
     /**
      * 返回编码

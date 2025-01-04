@@ -102,7 +102,7 @@ public class ZopHttpClient implements ZopClient {
     @Override
     public <T extends ZopResponse> T execute(ZopRequest<T> request, String reqSecTag) {
         try {
-            FieldValidateUtils.validateAllField(request);
+            // FieldValidateUtils.validateAllField(request);
             StringBuilder sb = new StringBuilder(StringUtils.isEmpty(reqUrl) ? HttpConstant.DEFAULT_URL : reqUrl);
             sb.append(request.getPath());
             LOG.info("ZOP【" + request.getPathName() + "】请求地址URL=" + sb.toString());
@@ -157,6 +157,11 @@ public class ZopHttpClient implements ZopClient {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public static void main(String[] args) throws Exception {
+        String decode = SecurityUtils.decode("uH6eH0iGoFsgsfOHOF/kUw==", "7SOrSwQ3hNy9lKM6l0CyRUslkpsrDmYDccvGSnN7gQUmSN9zJYshobRChkLfBg4LIfVNfVdrtfXoPXvEUNP3qIE3zcAVFJwtHtpp2f7NE3+rz5d50ahbnP6BYVhSV3aekBgsyOfUPyOb4mMnbGMXKGImMUgEFJ+H2cPl/E71V+WBDyRlOSKalYGP30EvpKqxu2Q/5VANAhGeerP4mSR1xqeQRbTn1eRUeUATx2kZc7wUTdD1oC0l2xTbDC1bPtOJ6JvwPIOt/HHp1SpaHxb3gTEmQKds6o7Deawumlp+mdx/pLQl30sYQz5vY9NDGeOhjeSj8jE/VPFGPuFOzVEEJJakRbBVksLxNV4mpdeY2e/yChjKXWMdniaioUf1YzQRTGHpTGP8ua32buMOJwvt2f70eYXE6MskTglfP5XUhpFDNug5DD/XmlG4yT7S55/d6XRT79ZGCTtc9C1JkWBxtLPjsCDpHl2Ep7v7C1H9u3mXMjR01VyG/dwh3tb2HDUjLOKX6e9TyIIOV21no/P/8rPRpq1Nk/b5G/+/Zs/43DTc8eK+2kiUv/MnZo7zWna/nPXpf9QzRwhY0CUiemGDC9UHGa2veTYCVSO6PcDRfgpDmFQDYKoeoUfcJZ30wJds/yycQHC9tvF89rJRMRUPqA5uIBW97z+5cB5nc7DQ3INdhPSibiKOlrQS/7HQoPVvFSncZSV6cM3HoprnK4UHV49d0acELYnu+2VSEb1+sKo=");
+        System.out.println(decode);
     }
 
     private <T extends ZopResponse> void makeReqBean(String appCode, String hmac, ZopRequest<T> request, ReqBean<ZopRequest<T>> reqBean) throws Exception {

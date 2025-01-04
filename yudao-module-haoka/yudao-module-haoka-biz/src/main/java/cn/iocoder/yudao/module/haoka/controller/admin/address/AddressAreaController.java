@@ -5,7 +5,7 @@ import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
-import cn.iocoder.yudao.module.haoka.service.api.strategy.LianTongApiDealStrategy;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -61,7 +61,7 @@ public class AddressAreaController {
 
     @Operation(summary = "查询订单")
     @PostMapping("/queryOrder")
-    public CommonResult<ApiDealResp<OrderApiQueryResp>> queryOrder(@RequestBody OrderApiQueryParam   param) {
+    public CommonResult<ApiDealResp<OrderApiQueryResp>> queryOrder(@RequestBody OrderApiQueryParam param) {
         ApiDealResp<OrderApiQueryResp> order = apiDealStrategyService.queryOrder(param);
         return success(order);
     }

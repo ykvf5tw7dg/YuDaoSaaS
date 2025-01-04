@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.haoka.service.api;
+package cn.iocoder.yudao.module.haoka.service.api.models;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.alibaba.fastjson.JSONObject;

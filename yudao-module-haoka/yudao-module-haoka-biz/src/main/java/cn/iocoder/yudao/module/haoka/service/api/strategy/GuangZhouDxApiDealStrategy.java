@@ -11,19 +11,16 @@ import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSalePro
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
-import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProductConfigService;
-import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 @Component(ApiFrom.GuangZhouDXApiDealStrategy)
 public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
@@ -33,7 +30,6 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Resource
     private OnSaleProductService onSaleProductService;
-
 
 
     private LianTongArea getAddress(String code) {
@@ -107,11 +103,88 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
         if (responseInfo == null) {
             logVO.setSuccess(false);
-            logVO.setInnerNote("接口没有返回信息");
+            logVO.setInnerNote("apiGuangZhouDXService.queryOrder-接口没有返回信息");
             return ApiDealResp.failed("responseInfo is null");
         }
+        JSONObject body = JSON.parseObject(responseInfo);
+        if (body == null) {
+            logVO.setSuccess(false);
+            logVO.setInnerNote("apiGuangZhouDXService.queryOrder-接口没有返回信息");
+            return ApiDealResp.failed("responseInfo is null");
+        }
+        JSONObject dataData = body.getJSONObject("data");
+        if (dataData == null) {
+            logVO.setSuccess(false);
+            logVO.setInnerNote("apiGuangZhouDXService.queryOrder-接口没有返回信息");
+            return ApiDealResp.failed("dataData is null");
+        }
 
+        JSONArray dataQ = dataData.getJSONArray("q");
+        if (dataQ == null) {
+            logVO.setSuccess(false);
+            logVO.setInnerNote("apiGuangZhouDXService.queryOrder-接口没有返回信息");
+            return ApiDealResp.failed("dataData is null");
+        }
         OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
+        JSONObject dataOrderInfo = dataQ.getJSONObject(0);
+        if (dataOrderInfo == null) {
+            logVO.setInnerNote("apiGuangZhouDXService.queryOrder-dataOrderInfo-接口没有返回信息");
+        } else {
+            {
+                JSONObject dataOrderInfoStatus = dataOrderInfo.getJSONObject("订单当前状态");
+                if (dataOrderInfoStatus == null) {
+                    logVO.setInnerNote("apiGuangZhouDXService.queryOrder-dataOrderInfoStatus-接口没有返回信息");
+                } else {
+                    String string = dataOrderInfoStatus.getString("订单状态名称");
+                    if (StringUtils.isNotEmpty(string)) {
+                        orderApiQueryResp.setSupplierOrderStatusDesc(string);
+                    }
+                    String dataOrderInfoStatusID = dataOrderInfoStatus.getString("单状态ID");
+                    // todo 转换本地订单状态
+//                if (StringUtils.isNotEmpty(string)){
+//                    orderApiQueryResp.setSupplierOrderStatusDesc(string);
+//                }
+                }
+            }
+
+            //- 物流信息--配送公司
+            {
+                JSONObject jsonObject = dataOrderInfo.getJSONObject("订单配送方式");
+                if (jsonObject == null) {
+                    logVO.setInnerNote("apiGuangZhouDXService.queryOrder-jsonObject-接口没有返回信息");
+                } else {
+                    {
+                        String string = jsonObject.getString("配送公司");
+                        if (StringUtils.isNotEmpty(string)) {
+                            orderApiQueryResp.setTrackingCompany(string);
+                        }
+                    }
+                }
+            }
+            //- 物流信息--配送单号
+            {
+                JSONArray jsonArray = dataOrderInfo.getJSONArray("生成运单");
+                if (jsonArray == null) {
+                    logVO.setInnerNote("apiGuangZhouDXService.queryOrder-生成运单-接口没有返回信息");
+                } else {
+                    JSONObject jsonObject = jsonArray.getJSONObject(0);
+                    if (jsonObject == null) {
+                        logVO.setInnerNote("apiGuangZhouDXService.queryOrder-生成运单-接口没有返回信息");
+                    } else {
+                        {
+                            String string = jsonObject.getString("运单号");
+                            if (StringUtils.isNotEmpty(string)) {
+                                orderApiQueryResp.setTrackingNumber(string);
+                            }
+                        }
+                    }
+                }
+            }
+
+
+        }
+
+
         orderApiQueryResp.setData(responseInfo);
         return ApiDealResp.ok(orderApiQueryResp);
     }

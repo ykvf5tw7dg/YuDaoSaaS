@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.haoka.api.liantong.model.request.*;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.*;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -27,6 +29,11 @@ public class ApiLianTongService extends ApiConfigService {
     public KingNumSelectResponse lianTongSelectNumber(KingNumSelectRequest kingNumSelectRequest) {
         ZopClient zopClient = this.lianTongZopClient();
         return zopClient.execute(kingNumSelectRequest);
+    }
+
+    public KingResourceUploadResponse lianTongUploadRequest(KingResourceUploadRequest request){
+        ZopClient zopClient = this.lianTongZopClient();
+       return zopClient.execute(request);
     }
 
     /**

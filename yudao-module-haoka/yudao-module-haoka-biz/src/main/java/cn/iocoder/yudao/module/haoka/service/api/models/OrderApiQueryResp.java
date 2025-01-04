@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.haoka.service.api;
+package cn.iocoder.yudao.module.haoka.service.api.models;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.IdType;
@@ -26,10 +26,21 @@ public class OrderApiQueryResp extends BaseDO {
     private Object data;
 
 
-
     /**
      * 上游订单状态描述
      */
     private String supplierOrderStatusDesc;
+
+    private String orderStatusCode;
+
+    /**
+     * 物流单号
+     */
+    private String trackingNumber;
+
+    /**
+     * 物流公司名称
+     */
+    private String trackingCompany;
 
 }

@@ -1,8 +1,6 @@
-package cn.iocoder.yudao.module.haoka.service.api;
+package cn.iocoder.yudao.module.haoka.service.api.models;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 @Data
 public class ApiDealResp<T> {

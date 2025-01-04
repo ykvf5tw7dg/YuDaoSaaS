@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.api;
 
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 
 public interface ApiDealStrategy {
     default ApiDealResp<OrderApiCreateResp> createOrder(OrderApiCreateParam param) {
@@ -23,4 +25,8 @@ public interface ApiDealStrategy {
 
     ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO,
                                               OrderApiQueryParam param) throws Exception;
+
+    default void updateOrderInfo(final OrdersDO ordersDO) {
+
+    }
 }

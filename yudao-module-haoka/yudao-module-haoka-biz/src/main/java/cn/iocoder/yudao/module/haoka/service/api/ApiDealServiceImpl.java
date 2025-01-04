@@ -1,13 +1,15 @@
 package cn.iocoder.yudao.module.haoka.service.api;
 
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
+import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import cn.iocoder.yudao.module.haoka.service.superiorapilog.SuperiorApiLogService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
@@ -21,7 +23,6 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     private OnSaleProductService onSaleProductService;
     @Resource
     protected SuperiorApiLogService superiorApiLogService;
-
 
 
     @Override
@@ -54,12 +55,12 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
-            ApiDealResp<OrderApiCreateResp> respApiDealResp = apiDealStrategy.createOrder(logVO,param);
-            if (!respApiDealResp.getIsSupport()){
+            ApiDealResp<OrderApiCreateResp> respApiDealResp = apiDealStrategy.createOrder(logVO, param);
+            if (!respApiDealResp.getIsSupport()) {
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
             }
-            if (!respApiDealResp.getSuccess()){
+            if (!respApiDealResp.getSuccess()) {
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
             }
@@ -103,11 +104,11 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 return ApiDealResp.failed(noneService);
             }
             ApiDealResp<OrderApiQueryResp> respApiDealResp = apiDealStrategy.queryOrder(param);
-            if (!respApiDealResp.getIsSupport()){
+            if (!respApiDealResp.getIsSupport()) {
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
             }
-            if (!respApiDealResp.getSuccess()){
+            if (!respApiDealResp.getSuccess()) {
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
             }
@@ -118,6 +119,58 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
             return ApiDealResp.failed(e.getMessage());
         } finally {
             superiorApiLogService.createSuperiorApiLog(logVO);
+        }
+    }
+
+    @Override
+    public void updateOrderInfo(final OrdersDO ordersDO) {
+        OrderApiQueryParam param = new OrderApiQueryParam();
+
+        param.setId(ordersDO.getId());
+        param.setSupplierOrderId(ordersDO.getId().toString());
+        param.setProductId(ordersDO.getProductId());
+        param.setPlanMobileProduced(ordersDO.getPlanMobileProduced());
+
+        ApiDealResp<OrderApiQueryResp> resp = this.queryOrder(new SuperiorApiLogSaveReqVO(),param);
+
+        // 上游接口不支持根据订单ID查询
+        if (!resp.getIsSupport()) {
+            return;
+        }
+
+        // 查询接口是否调用成功
+        if (!resp.getSuccess()) {
+            return;
+        }
+
+        // 是否被上游拉黑
+        if (resp.getIsBlack()) {
+
+        }
+
+        OrderApiQueryResp data = resp.getData();
+        if (data == null) {
+            return;
+        }
+
+        // 上游对订单状态的描述
+        String orderStatusDesc = data.getSupplierOrderStatusDesc();
+        if (StringUtils.isNotEmpty(orderStatusDesc)) {
+            ordersDO.setUpStatus(orderStatusDesc);
+        }
+        // 对应好卡的订单状态：Todo
+        String orderStatusCode = data.getOrderStatusCode();
+        if (StringUtils.isNotEmpty(orderStatusCode)) {
+            // 对应好卡的订单状态：Todo
+        }
+        // 物流信息 头都
+        String trackingNumber = data.getTrackingNumber();
+        if (StringUtils.isNotEmpty(trackingNumber)) {
+            ordersDO.setTrackingNumber(trackingNumber);
+        }
+        String trackingCompany = data.getTrackingCompany();
+        if (StringUtils.isNotEmpty(trackingCompany)) {
+            ordersDO.setTrackingCompany(trackingCompany);
         }
     }
 

@@ -2,23 +2,21 @@ package cn.iocoder.yudao.module.haoka.service.orders;
 
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
-import cn.iocoder.yudao.module.haoka.service.api.ApiDealResp;
+import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
-import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateParam;
-import cn.iocoder.yudao.module.haoka.service.api.OrderApiCreateResp;
+import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateParam;
+import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateResp;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.orders.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.haoka.dal.mysql.orders.OrdersMapper;
@@ -33,8 +31,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class OrdersServiceImpl implements OrdersService {
-
+public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implements OrdersService {
     @Resource
     private OrdersMapper ordersMapper;
     @Autowired

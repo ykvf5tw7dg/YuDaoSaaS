@@ -71,7 +71,7 @@ public class ApiHaiNanDXService extends ApiConfigService {
     /**
      * 订单信息查询
      */
-    public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QueryOrderInfoResponse>
+    public HaiNanDianXinApi.HaiNanResponseInfo<String>
     queryOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
         return HaiNanDianXinApi.queryOrderInfo(logVO, this.getConfig(), param);
     }

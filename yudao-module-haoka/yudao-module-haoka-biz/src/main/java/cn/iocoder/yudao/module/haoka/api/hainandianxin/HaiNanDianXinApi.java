@@ -133,8 +133,8 @@ public class HaiNanDianXinApi {
      * @return 订单信息查询返回结果
      * @throws UnirestException 请求异常
      */
-    public static HaiNanResponseInfo<QueryOrderInfoResponse> queryOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, QueryOrderInfoRequest request) throws UnirestException {
-        return doPost(logVO, config, "queryOrderInfo", request, QueryOrderInfoResponse.class);
+    public static HaiNanResponseInfo<String> queryOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApiConfig config, QueryOrderInfoRequest request) throws UnirestException {
+        return doPost(logVO, config, "queryOrderInfo", request, String.class);
     }
 
     /**

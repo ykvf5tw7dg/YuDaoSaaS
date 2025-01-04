@@ -33,6 +33,8 @@ public class SuperiorApiLogServiceImpl implements SuperiorApiLogService {
     public Long createSuperiorApiLog(SuperiorApiLogSaveReqVO createReqVO) {
         // 插入
         SuperiorApiLogDO superiorApiLog = BeanUtils.toBean(createReqVO, SuperiorApiLogDO.class);
+        superiorApiLog.setCreator("1");
+        superiorApiLog.setUpdater("1");
         superiorApiLogMapper.insert(superiorApiLog);
         // 返回
         return superiorApiLog.getId();

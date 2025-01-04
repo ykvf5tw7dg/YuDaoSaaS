@@ -1,13 +1,9 @@
 package cn.iocoder.yudao.module.haoka.service.api.strategy;
 
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
-import cn.iocoder.yudao.module.haoka.api.ApiGuangZhouDXService;
 import cn.iocoder.yudao.module.haoka.api.ApiHuNanDXService;
 import cn.iocoder.yudao.module.haoka.api.hainandianxin.HaiNanDianXinApi;
 import cn.iocoder.yudao.module.haoka.api.hunandianxin.HaiNanDxInfo;
-import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
-import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
-import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
@@ -15,16 +11,15 @@ import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.Superior
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
+import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.mashape.unirest.http.exceptions.UnirestException;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Map;
 
 @Component(ApiFrom.HuNanDXApiDealStrategy)
 public class HuNanDxApiDealStrategy implements ApiDealStrategy {
