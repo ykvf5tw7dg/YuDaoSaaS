@@ -10,7 +10,7 @@ public class ApiDealResp<T> {
     private T data;
     private Boolean isBlack =false;
 
-    private ApiDealResp(Boolean success, String msg, Boolean isSupport, T data) {
+    public ApiDealResp(Boolean success, String msg, Boolean isSupport, T data) {
         this.success = success;
         this.msg = msg;
         this.isSupport = isSupport;

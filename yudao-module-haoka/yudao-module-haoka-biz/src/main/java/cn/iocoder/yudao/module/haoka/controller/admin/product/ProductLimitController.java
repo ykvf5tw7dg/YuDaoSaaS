@@ -69,7 +69,7 @@ public class ProductLimitController {
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('haoka:product-limit:query')")
     public CommonResult<ProductLimitRespVO> getProductLimit(@RequestParam("id") Long id) {
-        ProductLimitDO productLimit = productLimitService.getProductLimit(id);
+        ProductLimitRespVO productLimit = productLimitService.getProductLimit(id);
         return success(BeanUtils.toBean(productLimit, ProductLimitRespVO.class));
     }
 

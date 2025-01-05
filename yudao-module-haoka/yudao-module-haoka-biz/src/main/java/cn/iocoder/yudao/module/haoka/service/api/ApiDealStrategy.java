@@ -26,7 +26,7 @@ public interface ApiDealStrategy {
     ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO,
                                               OrderApiQueryParam param) throws Exception;
 
-    default void updateOrderInfo(final OrdersDO ordersDO) {
-
+    default   ApiDealResp<OrderApiQueryResp> getUpdateOrderInfo(final OrdersDO ordersDO) {
+            return ApiDealResp.failed("未处理");
     }
 }

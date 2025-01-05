@@ -57,4 +57,6 @@ public class ProductLimitRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
+    private List<ProductLimitAreaRespVO> productLimitAreaVos;
+    private List<ProductLimitCardRespVO> productLimitCardRespVO;
 }

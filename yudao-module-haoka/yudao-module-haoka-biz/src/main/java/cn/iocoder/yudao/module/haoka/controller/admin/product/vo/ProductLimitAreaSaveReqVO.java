@@ -18,7 +18,7 @@ public class ProductLimitAreaSaveReqVO {
 
     @Schema(description = "地区", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "地区不能为空")
-    private Integer addressCode;
+    private String addressCode;
 
     @Schema(description = "地区", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")
     @NotEmpty(message = "地区不能为空")

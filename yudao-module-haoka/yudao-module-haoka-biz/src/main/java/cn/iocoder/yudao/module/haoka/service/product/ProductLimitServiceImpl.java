@@ -1,11 +1,13 @@
 package cn.iocoder.yudao.module.haoka.service.product;
 
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.ProductLimitDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.ProductLimitAreaDO;
@@ -85,8 +87,26 @@ public class ProductLimitServiceImpl implements ProductLimitService {
     }
 
     @Override
-    public ProductLimitDO getProductLimit(Long id) {
-        return productLimitMapper.selectById(id);
+    public ProductLimitRespVO getProductLimit(Long id) {
+        ProductLimitDO productLimitDO = productLimitMapper.selectById(id);
+
+        if (productLimitDO == null) {
+            return null;
+        }
+        ProductLimitRespVO bean = BeanUtils.toBean(productLimitDO, ProductLimitRespVO.class);
+        List<ProductLimitAreaDO> productLimitAreaDOS = productLimitAreaMapper.selectList(new LambdaQueryWrapperX<ProductLimitAreaDO>()
+                .eqIfPresent(ProductLimitAreaDO::getHaokaProductLimitId, id)
+        );
+        bean.setProductLimitAreaVos(BeanUtils.toBean(productLimitAreaDOS,ProductLimitAreaRespVO.class));
+
+
+        List<ProductLimitCardDO> productLimitCard  = productLimitCardMapper.selectList(new LambdaQueryWrapperX<ProductLimitCardDO>()
+                .eqIfPresent(ProductLimitCardDO::getHaokaProductLimitId, id)
+        );
+        bean.setProductLimitCardRespVO(BeanUtils.toBean(productLimitCard,ProductLimitCardRespVO.class));
+
+
+        return bean;
     }
 
     @Override
@@ -108,7 +128,7 @@ public class ProductLimitServiceImpl implements ProductLimitService {
 
     private void updateProductLimitAreaList(Long haokaProductLimitId, List<ProductLimitAreaDO> list) {
         deleteProductLimitAreaByHaokaProductLimitId(haokaProductLimitId);
-		list.forEach(o -> o.setId(null).setUpdater(null).setUpdateTime(null)); // 解决更新情况下：1）id 冲突；2）updateTime 不更新
+        list.forEach(o -> o.setId(null).setUpdater(null).setUpdateTime(null)); // 解决更新情况下：1）id 冲突；2）updateTime 不更新
         createProductLimitAreaList(haokaProductLimitId, list);
     }
 
@@ -130,7 +150,7 @@ public class ProductLimitServiceImpl implements ProductLimitService {
 
     private void updateProductLimitCardList(Long haokaProductLimitId, List<ProductLimitCardDO> list) {
         deleteProductLimitCardByHaokaProductLimitId(haokaProductLimitId);
-		list.forEach(o -> o.setId(null).setUpdater(null).setUpdateTime(null)); // 解决更新情况下：1）id 冲突；2）updateTime 不更新
+        list.forEach(o -> o.setId(null).setUpdater(null).setUpdateTime(null)); // 解决更新情况下：1）id 冲突；2）updateTime 不更新
         createProductLimitCardList(haokaProductLimitId, list);
     }
 

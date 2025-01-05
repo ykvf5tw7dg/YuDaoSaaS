@@ -70,4 +70,5 @@ public class ProductLimitDO extends BaseDO {
      */
     private Long deptId;
 
+
 }

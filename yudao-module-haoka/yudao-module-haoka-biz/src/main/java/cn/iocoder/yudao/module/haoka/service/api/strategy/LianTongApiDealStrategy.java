@@ -190,7 +190,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         }
 
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-        orderApiCreateResp.setData(response);
+        orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(response));
         return ApiDealResp.ok(orderApiCreateResp);
     }
 

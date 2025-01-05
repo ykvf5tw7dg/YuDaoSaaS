@@ -19,7 +19,7 @@ public class ProductLimitAreaPageReqVO extends PageParam {
     private Long haokaProductLimitId;
 
     @Schema(description = "地区")
-    private Integer addressCode;
+    private String addressCode;
 
     @Schema(description = "地区", example = "张三")
     private String addressName;

@@ -90,7 +90,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
         orderApiCreateResp.setSupplierOrderId(supplierOrderId);
-        orderApiCreateResp.setData(supplierOrderId);
+        orderApiCreateResp.setOrderCreateResponse(supplierOrderId);
 
         return ApiDealResp.ok(orderApiCreateResp);
     }

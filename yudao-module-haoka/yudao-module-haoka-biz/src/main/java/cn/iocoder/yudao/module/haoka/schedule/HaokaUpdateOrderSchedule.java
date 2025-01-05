@@ -9,8 +9,11 @@ import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.orders.vo.OrdersPageReqVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
+import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
+import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiQueryResp;
 import cn.iocoder.yudao.module.haoka.service.orders.OrdersService;
 import com.alibaba.fastjson.JSON;
+import com.google.common.collect.Lists;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +51,10 @@ public class HaokaUpdateOrderSchedule {
                 pageNo += 1;
                 pageReqVO.setPageNo(pageNo);
                 pageReqVO.setPageSize(pageSize);
+
+                // 需要更新的订单过滤 todo
+                // pageReqVO.setStatus(Lists.asList(1));
+
                 PageResult<OrdersDO> ordersPage = ordersService.getOrdersPage(pageReqVO);
                 total = ordersPage.getTotal();
                 for (OrdersDO ordersDO : ordersPage.getList()) {
@@ -61,7 +68,8 @@ public class HaokaUpdateOrderSchedule {
 
     private void updateOrderInfo(final OrdersDO ordersDO) {
         log.info("更新前--：{}", JSON.toJSONString(ordersDO));
-        apiDealStrategyService.updateOrderInfo(ordersDO);
+        ApiDealResp<OrderApiQueryResp> updateOrderInfo = apiDealStrategyService.getUpdateOrderInfo(ordersDO);
+        // todo 上游更新
         ordersService.updateById(ordersDO);
         log.info("更新后--：{}", JSON.toJSONString(ordersDO));
     }

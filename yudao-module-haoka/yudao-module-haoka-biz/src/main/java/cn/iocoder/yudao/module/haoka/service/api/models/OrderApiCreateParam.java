@@ -18,9 +18,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class OrderApiCreateParam {
 
-    private String jsonParam;
-
-    private String outerOrderId;
+    private String orderCreateParam;
 
     /**
      * 订单ID AAA
@@ -29,7 +27,7 @@ public class OrderApiCreateParam {
     private Long id;
 
     /**
-     * 产品ID AAA
+     * 产品ID SKU AAA
      */
     private Long productId;
 
@@ -39,6 +37,9 @@ public class OrderApiCreateParam {
      */
     private String planMobile;
 
+    /**
+     * 收获地址
+     */
     private String addressMobile;
 
     /**

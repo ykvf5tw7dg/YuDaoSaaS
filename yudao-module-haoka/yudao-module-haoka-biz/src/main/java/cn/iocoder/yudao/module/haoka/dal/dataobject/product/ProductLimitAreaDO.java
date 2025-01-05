@@ -34,7 +34,7 @@ public class ProductLimitAreaDO extends BaseDO {
     /**
      * 地区
      */
-    private Integer addressCode;
+    private String addressCode;
     /**
      * 地区
      */

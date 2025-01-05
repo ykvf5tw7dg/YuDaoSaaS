@@ -44,7 +44,7 @@ public interface ProductLimitService {
      * @param id 编号
      * @return 产品限制条件
      */
-    ProductLimitDO getProductLimit(Long id);
+    ProductLimitRespVO getProductLimit(Long id);
 
     /**
      * 获得产品限制条件分页

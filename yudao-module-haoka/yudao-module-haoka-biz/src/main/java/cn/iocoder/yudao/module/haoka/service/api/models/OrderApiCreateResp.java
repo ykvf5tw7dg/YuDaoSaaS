@@ -24,7 +24,7 @@ public class OrderApiCreateResp extends BaseDO {
     /**
      * 接口数据对象
      */
-    private Object data;
+    private String orderCreateResponse;
 
     /**
      * 上游订单ID

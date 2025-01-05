@@ -24,7 +24,7 @@ public class ProductLimitAreaRespVO {
 
     @Schema(description = "地区", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("地区")
-    private Integer addressCode;
+    private String addressCode;
 
     @Schema(description = "地区", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")
     @ExcelProperty("地区")

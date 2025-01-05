@@ -90,8 +90,8 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         orderParam.setServiceOrderReceiverDistrictCode(addressDistrict.getName());
         orderParam.setServiceOrderReceiverAddress(param.getAddress());
 
-        if (StringUtils.isNotEmpty(param.getJsonParam())) {
-            JSONObject objectParam = JSON.parseObject(param.getJsonParam());
+        if (StringUtils.isNotEmpty(param.getOrderCreateParam())) {
+            JSONObject objectParam = JSON.parseObject(param.getOrderCreateParam());
             possessParam.setNumberId(objectParam.getString("numberId"));
             possessParam.setPoolId(objectParam.getString("poolId"));
         }
@@ -191,7 +191,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
 
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-        orderApiCreateResp.setData(responseInfo);
+        orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(responseInfo));
         orderApiCreateResp.setSupplierOrderId(param.getId().toString());
         return ApiDealResp.ok(orderApiCreateResp);
 

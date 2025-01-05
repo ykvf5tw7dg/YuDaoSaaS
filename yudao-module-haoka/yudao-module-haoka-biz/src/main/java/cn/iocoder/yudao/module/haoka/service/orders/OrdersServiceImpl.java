@@ -38,8 +38,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implem
     @Qualifier(ApiFrom.ApiDealStrategyImpl)
     private ApiDealStrategyService apiDealStrategyService;
 
+    // 19547688    -> 电信  19547688  湖南电信，：号码+号码ID
     @Override
     public Long createOrders(OrdersSaveReqVO createReqVO) {
+        // orderCreateParam='{号码ID:1666666}'
+        // createReqVO.getOrderCreateParam();
         // 插入
         OrdersDO orders = BeanUtils.toBean(createReqVO, OrdersDO.class);
         orders.setId(SnowflakeId.generate());
@@ -82,7 +85,22 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implem
             ApiDealResp<OrderApiCreateResp> order = apiDealStrategyService.createOrder(null);
             OrderApiCreateParam param = new OrderApiCreateParam();
             BeanUtils.copyProperties(ordersDO,param);
-            apiDealStrategyService.createOrder(param);
+            ApiDealResp<OrderApiCreateResp> orderResponse = apiDealStrategyService.createOrder(param);
+            // 是否是是上游黑名单  如果是 存本地黑名单
+            Boolean isBlack = orderResponse.getIsBlack();
+            // 上游是否支持这个接口
+            // Boolean isSupport = orderResponse.getIsSupport(); 都支持创建订单的   查询不一定
+            // 成功？
+            Boolean success = orderResponse.getSuccess();
+            // 响应信息
+            String msg = orderResponse.getMsg();
+            // 订单创结果
+            OrderApiCreateResp orderData = orderResponse.getData();
+            // 上游订单ID
+            orderData.getSupplierOrderId();
+
+            // ordersDO 记录 create param 和 响应信息
+
         }
     }
 

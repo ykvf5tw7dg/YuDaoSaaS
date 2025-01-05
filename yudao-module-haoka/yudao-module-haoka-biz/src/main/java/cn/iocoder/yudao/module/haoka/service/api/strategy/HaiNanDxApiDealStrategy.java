@@ -107,7 +107,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
             }
 
             OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-            orderApiCreateResp.setData(responseInfo);
+            orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(responseInfo));
             return ApiDealResp.ok(orderApiCreateResp);
         } catch (UnirestException e) {
             return ApiDealResp.failed(e.getMessage());
