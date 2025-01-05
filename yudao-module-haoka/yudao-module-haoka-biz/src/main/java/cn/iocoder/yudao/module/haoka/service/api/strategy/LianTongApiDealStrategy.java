@@ -76,6 +76,23 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         ziLiao.setCity(numAddress.getPhoneCityCode());
         ziLiao.setCertName(param.getIdCardName());
         ziLiao.setCertNum(param.getIdCardNum());
+        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+            String config = skuConfigVO.getConfig();
+            JSONObject configs = JSON.parseObject(config);
+            {
+                String string = configs.getString("ApiPrefix_provinceCode");
+                if (StringUtils.isNotEmpty(string)){
+                    ziLiao.setProvince(string);
+                }
+            }
+            {
+                String string = configs.getString("ApiPrefix_cityCode");
+                if (StringUtils.isNotEmpty(string)){
+                    ziLiao.setCity(configs.getString("ApiPrefix_cityCode"));
+                }
+            }
+
+        }
 
         logVO.setParam(JSON.toJSONString(ziLiao));
         KingIdentityCustV2Response ziLiaoResponse
@@ -139,7 +156,31 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         syncV2.setPhoneNum(param.getPlanMobile());
         syncV2.setGoodsId(preProduct.getSuperiorProductConfigRespVO().getSuperiorCode());
 
-        syncV2.setToken(preOrderResponse.getBody());
+        String body = preOrderResponse.getBody();
+        if (StringUtils.isNotEmpty(body)){
+            JSONObject jsonObject = JSON.parseObject(body);
+            syncV2.setToken(jsonObject.getString("token"));
+        }
+
+        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+            String config = skuConfigVO.getConfig();
+            JSONObject configs = JSON.parseObject(config);
+            {
+                String string = configs.getString("ApiPrefix_provinceCode");
+                if (StringUtils.isNotEmpty(string)){
+                    syncV2.setProvinceCode(string);
+
+                }
+            }
+            {
+                String string = configs.getString("ApiPrefix_cityCode");
+                if (StringUtils.isNotEmpty(string)){
+                    syncV2.setCityCode(string);
+                }
+            }
+
+        }
+
 
         logVO.setParam(JSON.toJSONString(syncV2));
         KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(syncV2);

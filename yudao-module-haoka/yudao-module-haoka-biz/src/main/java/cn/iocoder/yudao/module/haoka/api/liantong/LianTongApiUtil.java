@@ -44,16 +44,17 @@ public class LianTongApiUtil {
         String appCode = "1A2715D230724895AFB318FE8919244A";
         String hmac = "wi/iBAuOWhfn63nEw8/yi2g1kypvdc1X7qt901z1G+uZN2JzdW0SwsxBwYDGYBDW+etr2i4V/rLpXp5yQb9BBg==";
         String aes = "uH6eH0iGoFsgsfOHOF/kUw==";
-
-        ZopClient zopClient = new ZopHttpClient(appCode, hmac, aes);
-
+String reqUrl = "http://cd.10010.com/zop/";
+//        ZopClient zopClient = new ZopHttpClient(appCode, hmac, aes);
+        ZopClient zopClient = LianTongApiUtil.getClient(reqUrl, appCode, hmac, aes);
 
         KingNumSelectRequest request = new KingNumSelectRequest();
-        request.setProvinceCode("11");
-        request.setCityCode("110");
+
+        request.setProvinceCode("36");
+        request.setCityCode("470");
         request.setQryType("02");
         request.setSearchCategory("1");
-        request.setGoodsId("982112279603");
+        request.setGoodsId("363212082744");
         request.setAmounts("10");
         KingNumSelectResponse response = zopClient.execute(request);
         System.out.println("response=" + JSONObject.toJSONString(response));
