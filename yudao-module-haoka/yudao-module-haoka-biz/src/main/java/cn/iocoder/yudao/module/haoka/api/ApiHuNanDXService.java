@@ -23,8 +23,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      *
      * @return 配置信息对象 {@link HaiNanDxInfo.ConfigInfo}
      */
-    private HaiNanDxInfo.ConfigInfo getConfig() {
-        Map<String, String> devConfig = getDevConfig();
+    private HaiNanDxInfo.ConfigInfo getConfig(Long haokaSuperiorApiId) {
+        Map<String, String> devConfig = getDevConfig(haokaSuperiorApiId);
         return new HaiNanDxInfo.ConfigInfo(
                 devConfig.get(Key_accessToken),
                 devConfig.get(Key_secret),
@@ -41,8 +41,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp>
-    checkInternetCardQualification(final SuperiorApiLogSaveReqVO logVO, HaiNanDxInfo.InternetCardQualificationParam param) throws Exception {
-        return HuNanDXApi.checkInternetCardQualification(logVO,getConfig(), param);
+    checkInternetCardQualification(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId, HaiNanDxInfo.InternetCardQualificationParam param) throws Exception {
+        return HuNanDXApi.checkInternetCardQualification(logVO,getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -53,8 +53,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SyncOrderResp>
-    syncOrder(final SuperiorApiLogSaveReqVO logVO,HaiNanDxInfo.SyncOrderParam param) throws Exception {
-        return HuNanDXApi.syncOrder(  logVO,getConfig(), param);
+    syncOrder(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId,HaiNanDxInfo.SyncOrderParam param) throws Exception {
+        return HuNanDXApi.syncOrder(  logVO,getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -65,8 +65,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp>
-    queryOrder(final SuperiorApiLogSaveReqVO logVO,HaiNanDxInfo.QueryOrderParam param) throws Exception {
-        return HuNanDXApi.queryOrder( logVO,getConfig(), param);
+    queryOrder(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId,HaiNanDxInfo.QueryOrderParam param) throws Exception {
+        return HuNanDXApi.queryOrder( logVO,getConfig(  haokaSuperiorApiId ), param);
     }
 
     /**
@@ -77,8 +77,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SendSmsCodeResp>
-    sendSmsCode(final SuperiorApiLogSaveReqVO logVO,HaiNanDxInfo.SendSmsCodeParam param) throws Exception {
-        return HuNanDXApi.sendSmsCode(  logVO,getConfig(), param);
+    sendSmsCode(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId,HaiNanDxInfo.SendSmsCodeParam param) throws Exception {
+        return HuNanDXApi.sendSmsCode(  logVO,getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -89,8 +89,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.VerifySmsCodeResp>
-    verifySmsCode(final SuperiorApiLogSaveReqVO logVO,HaiNanDxInfo.VerifySmsCodeParam param) throws Exception {
-        return HuNanDXApi.verifySmsCode( logVO,getConfig(), param);
+    verifySmsCode(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId,HaiNanDxInfo.VerifySmsCodeParam param) throws Exception {
+        return HuNanDXApi.verifySmsCode( logVO,getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -101,8 +101,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryPhoneNumberResp>
-    queryPhoneNumber(final SuperiorApiLogSaveReqVO logVO, HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.QueryPhoneNumberParam> param) throws Exception {
-        return HuNanDXApi.queryPhoneNumber( logVO, getConfig(), param);
+    queryPhoneNumber(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId, HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.QueryPhoneNumberParam> param) throws Exception {
+        return HuNanDXApi.queryPhoneNumber( logVO, getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -113,8 +113,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp>
-    possessPhoneNumber(final SuperiorApiLogSaveReqVO logVO,HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.PossessPhoneNumberParam>  param) throws Exception {
-        return HuNanDXApi.possessPhoneNumber(  logVO,getConfig(), param);
+    possessPhoneNumber(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId,HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.PossessPhoneNumberParam>  param) throws Exception {
+        return HuNanDXApi.possessPhoneNumber(  logVO,getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -125,12 +125,8 @@ public class ApiHuNanDXService extends ApiConfigService {
      * @throws Exception 如果调用接口时发生异常
      */
     public HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.BlackListCheckResp>
-    checkBlackList(final SuperiorApiLogSaveReqVO logVO,HaiNanDxInfo.BlackListCheckParam param) throws Exception {
-        return HuNanDXApi.checkBlackList( logVO, getConfig(), param);
+    checkBlackList(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId,HaiNanDxInfo.BlackListCheckParam param) throws Exception {
+        return HuNanDXApi.checkBlackList( logVO, getConfig(haokaSuperiorApiId), param);
     }
 
-    @Override
-    public ApiFrom getApiFrom() {
-        return ApiFrom.HuNanDX;
-    }
 }

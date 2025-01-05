@@ -42,8 +42,14 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
-
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+        if (preProduct == null) {
+            return ApiDealResp.failed("商品下架或者不存在");
+        }
+        Long haokaSuperiorApiId = preProduct.getSuperiorApiRespVO().getId();
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+
+
         final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
 
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
@@ -81,13 +87,13 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             JSONObject configs = JSON.parseObject(config);
             {
                 String string = configs.getString("ApiPrefix_provinceCode");
-                if (StringUtils.isNotEmpty(string)){
+                if (StringUtils.isNotEmpty(string)) {
                     ziLiao.setProvince(string);
                 }
             }
             {
                 String string = configs.getString("ApiPrefix_cityCode");
-                if (StringUtils.isNotEmpty(string)){
+                if (StringUtils.isNotEmpty(string)) {
                     ziLiao.setCity(configs.getString("ApiPrefix_cityCode"));
                 }
             }
@@ -96,7 +102,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
         logVO.setParam(JSON.toJSONString(ziLiao));
         KingIdentityCustV2Response ziLiaoResponse
-                = apiLianTongService.lianTongSubmitUserInfo(ziLiao);
+                = apiLianTongService.lianTongSubmitUserInfo(haokaSuperiorApiId, ziLiao);
         logVO.setResponse(JSON.toJSONString(ziLiaoResponse));
 
         String rspCode = ziLiaoResponse.getaDesc();
@@ -116,7 +122,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         preOrder.setPostDistrictCode(receiveAddress.getDistrictCode());
         preOrder.setPostAddr(param.getAddress());
 
-        String channel = apiLianTongService.getConfigValue(LianTongApiUtil.KEY_channel);
+        String channel = apiLianTongService.getConfigValue(haokaSuperiorApiId, LianTongApiUtil.KEY_channel);
         preOrder.setChannel(channel);
         preOrder.setCreateTime(format);
         preOrder.setUpdateTime(format);
@@ -126,9 +132,9 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
             String config = skuConfigVO.getConfig();
             JSONObject configs = JSON.parseObject(config);
-            preOrder.setResourceId (configs.getString("ApiPrefix_resourceId"));
-            preOrder.setFirstMonthFee (configs.getString("ApiPrefix_firstMonthFee"));
-            preOrder.setPageUrl (configs.getString("ApiPrefix_pageUrl"));
+            preOrder.setResourceId(configs.getString("ApiPrefix_resourceId"));
+            preOrder.setFirstMonthFee(configs.getString("ApiPrefix_firstMonthFee"));
+            preOrder.setPageUrl(configs.getString("ApiPrefix_pageUrl"));
             preOrder.setReferrerCode(configs.getString("ApiPrefix_referrerCode"));
             preOrder.setChannel(configs.getString("ApiPrefix_channel"));
             preOrder.setOrderTotalFee("0");
@@ -136,7 +142,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
 
         logVO.setParam(JSON.toJSONString(preOrder));
-        KingPreOrderSyncResponse preOrderResponse = apiLianTongService.lianTongPreOrderSync(preOrder);
+        KingPreOrderSyncResponse preOrderResponse = apiLianTongService.lianTongPreOrderSync(haokaSuperiorApiId, preOrder);
         logVO.setResponse(JSON.toJSONString(preOrderResponse));
 
         if (!"0000".equals(preOrderResponse.getRspCode())) {
@@ -157,7 +163,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         syncV2.setGoodsId(preProduct.getSuperiorProductConfigRespVO().getSuperiorCode());
 
         String body = preOrderResponse.getBody();
-        if (StringUtils.isNotEmpty(body)){
+        if (StringUtils.isNotEmpty(body)) {
             JSONObject jsonObject = JSON.parseObject(body);
             syncV2.setToken(jsonObject.getString("token"));
         }
@@ -167,14 +173,14 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             JSONObject configs = JSON.parseObject(config);
             {
                 String string = configs.getString("ApiPrefix_provinceCode");
-                if (StringUtils.isNotEmpty(string)){
+                if (StringUtils.isNotEmpty(string)) {
                     syncV2.setProvinceCode(string);
 
                 }
             }
             {
                 String string = configs.getString("ApiPrefix_cityCode");
-                if (StringUtils.isNotEmpty(string)){
+                if (StringUtils.isNotEmpty(string)) {
                     syncV2.setCityCode(string);
                 }
             }
@@ -183,7 +189,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
 
         logVO.setParam(JSON.toJSONString(syncV2));
-        KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(syncV2);
+        KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(haokaSuperiorApiId, syncV2);
         logVO.setResponse(JSON.toJSONString(response));
         if (!"0000".equals(response.getRspCode())) {
             return ApiDealResp.failed(response.getRspDesc());
@@ -196,7 +202,13 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
-        logVO.setHaokaSuperiorApiId(apiLianTongService.getApiFrom().getId());
+        OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+        if (preProduct == null) {
+            return ApiDealResp.failed("商品下架或者不存在");
+        }
+        Long haokaSuperiorApiId = preProduct.getSuperiorApiRespVO().getId();
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+
         return ApiDealResp.ontSupport("联通不支持查询订单接口，须参照回调接口");
     }
 }

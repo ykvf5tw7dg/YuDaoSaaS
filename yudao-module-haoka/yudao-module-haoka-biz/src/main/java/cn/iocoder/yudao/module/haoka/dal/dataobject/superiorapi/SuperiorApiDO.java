@@ -75,4 +75,5 @@ public class SuperiorApiDO extends BaseDO {
      */
     private Long deptId;
 
+    private Long apiFrom;
 }

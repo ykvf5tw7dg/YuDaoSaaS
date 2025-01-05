@@ -36,6 +36,8 @@ public class KingResourceUploadRequest implements ZopRequest<KingResourceUploadR
      */
     @FieldValidate(notNull = true, fixLen = 12, matches = "^\\d{12}$")
     private String goodsId;
+
+    Long haokaSuperiorApiId;
     /**
      * 触点编码：联通业务需求方指定分配,17位固定格式，如 08-1234-av23-89o6
      */

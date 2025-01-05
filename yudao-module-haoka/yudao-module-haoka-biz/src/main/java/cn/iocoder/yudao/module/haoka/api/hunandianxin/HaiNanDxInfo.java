@@ -151,6 +151,7 @@ public class HaiNanDxInfo {
     // 接口7、号码查询：qry.nmall.phoneNumberlList
     @Data
     public static class QueryPhoneNumberParam {
+        private Long haokaSuperiorApiId;
         private String poolId;      // 号池ID
         private String pageSize;    // 每页记录数
         private String isMain;      // 主副卡标识

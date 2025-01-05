@@ -19,8 +19,8 @@ public class ApiHaiNanDXService extends ApiConfigService {
     public static final String Key_xAppId="xAppId";
     public static final String Key_xAppKey="xAppKey";
 
-    private HaiNanDianXinApi.HaiNanDianXinApiConfig getConfig() {
-        Map<String, String> devConfig = this.getDevConfig();
+    private HaiNanDianXinApi.HaiNanDianXinApiConfig getConfig(Long haokaSuperiorApiId) {
+        Map<String, String> devConfig = this.getDevConfig(haokaSuperiorApiId);
 
         String url = devConfig.get(Key_url);
         String appCode = devConfig.get(Key_appCode);
@@ -43,8 +43,8 @@ public class ApiHaiNanDXService extends ApiConfigService {
     }
 
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryNbrListResponse>
-    qryNbrList(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
-        return HaiNanDianXinApi.qryNbrList(logVO, this.getConfig(), param);
+    qryNbrList(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId, HaiNanDianXinApi.QryNbrListRequest param) throws UnirestException {
+        return HaiNanDianXinApi.qryNbrList(logVO, this.getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -56,24 +56,24 @@ public class ApiHaiNanDXService extends ApiConfigService {
      * @throws UnirestException 请求异常
      */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.QryReceiveAddrResponse>
-    qryReceiveAddr(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QryReceiveAddrRequest param) throws UnirestException {
-        return HaiNanDianXinApi.qryReceiveAddr(logVO, this.getConfig(), param);
+    qryReceiveAddr(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId, HaiNanDianXinApi.QryReceiveAddrRequest param) throws UnirestException {
+        return HaiNanDianXinApi.qryReceiveAddr(logVO, this.getConfig(haokaSuperiorApiId), param);
     }
 
     /**
      * 防诈校验接口查询
      */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.FraudCheckResponse>
-    fraudCheck(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.FraudCheckRequest param) throws UnirestException {
-        return HaiNanDianXinApi.fraudCheck(logVO, this.getConfig(), param);
+    fraudCheck(final SuperiorApiLogSaveReqVO logVO, Long haokaSuperiorApiId,HaiNanDianXinApi.FraudCheckRequest param) throws UnirestException {
+        return HaiNanDianXinApi.fraudCheck(logVO, this.getConfig(haokaSuperiorApiId), param);
     }
 
     /**
      * 订单信息查询
      */
     public HaiNanDianXinApi.HaiNanResponseInfo<String>
-    queryOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
-        return HaiNanDianXinApi.queryOrderInfo(logVO, this.getConfig(), param);
+    queryOrderInfo(final SuperiorApiLogSaveReqVO logVO,  Long haokaSuperiorApiId,HaiNanDianXinApi.QueryOrderInfoRequest param) throws UnirestException {
+        return HaiNanDianXinApi.queryOrderInfo(logVO, this.getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -82,8 +82,8 @@ public class ApiHaiNanDXService extends ApiConfigService {
      * @throws UnirestException 请求异常
      */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.GetLogisticsTrajectoryResponse>
-    getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.GetLogisticsTrajectoryRequest param) throws UnirestException {
-        return HaiNanDianXinApi.getLogisticsTrajectory(logVO, this.getConfig(), param);
+    getLogisticsTrajectory(final SuperiorApiLogSaveReqVO logVO, Long haokaSuperiorApiId, HaiNanDianXinApi.GetLogisticsTrajectoryRequest param) throws UnirestException {
+        return HaiNanDianXinApi.getLogisticsTrajectory(logVO, this.getConfig(haokaSuperiorApiId), param);
     }
 
     /**
@@ -93,12 +93,7 @@ public class ApiHaiNanDXService extends ApiConfigService {
      * @throws UnirestException 请求异常
      */
     public HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse>
-    synOrderInfo(final SuperiorApiLogSaveReqVO logVO, HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
-        return HaiNanDianXinApi.synOrderInfo(logVO, this.getConfig(), param);
-    }
-
-    @Override
-    public ApiFrom getApiFrom() {
-        return ApiFrom.HaiNanDX;
+    synOrderInfo(final SuperiorApiLogSaveReqVO logVO,Long haokaSuperiorApiId, HaiNanDianXinApi.SynOrderInfoRequest param) throws UnirestException {
+        return HaiNanDianXinApi.synOrderInfo(logVO, this.getConfig(haokaSuperiorApiId), param);
     }
 }

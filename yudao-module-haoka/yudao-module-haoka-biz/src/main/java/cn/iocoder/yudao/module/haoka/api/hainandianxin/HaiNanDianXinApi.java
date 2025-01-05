@@ -252,6 +252,7 @@ public class HaiNanDianXinApi {
     @Data
     public static class QryNbrListRequest {
         private String goodsId; // 商品编码
+        private Long haokaSuperiorApiId;
     }
 
     /**

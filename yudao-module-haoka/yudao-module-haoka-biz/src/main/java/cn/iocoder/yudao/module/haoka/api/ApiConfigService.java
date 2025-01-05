@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.api;
 
+import cn.hutool.core.lang.Assert;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDevConfigDO;
 import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiDevConfigService;
@@ -18,20 +19,18 @@ public abstract class ApiConfigService {
     @Resource
     protected SuperiorApiDevConfigService superiorApiDevConfigService;
 
-    abstract public ApiFrom getApiFrom();
-
-    public Map<String, String> getDevConfig() {
-        ApiFrom apiFrom = getApiFrom();
+    public Map<String, String> getDevConfig(Long haokaSuperiorApiId) {
+        Assert.notNull(haokaSuperiorApiId);
         List<SuperiorApiDevConfigDO> list = superiorApiDevConfigService.list(
                 new LambdaQueryWrapperX<SuperiorApiDevConfigDO>()
-                        .eqIfPresent(SuperiorApiDevConfigDO::getHaokaSuperiorApiId, apiFrom.getId())
+                        .eqIfPresent(SuperiorApiDevConfigDO::getHaokaSuperiorApiId, haokaSuperiorApiId)
 
         );
         return list.stream().collect(Collectors.toMap(SuperiorApiDevConfigDO::getCode, SuperiorApiDevConfigDO::getValue));
     }
 
-    public String getConfigValue(String key) {
-        return getDevConfig().get(key);
+    public String getConfigValue(Long haokaSuperiorApiId, String key) {
+        return getDevConfig(haokaSuperiorApiId).get(key);
     }
 
 

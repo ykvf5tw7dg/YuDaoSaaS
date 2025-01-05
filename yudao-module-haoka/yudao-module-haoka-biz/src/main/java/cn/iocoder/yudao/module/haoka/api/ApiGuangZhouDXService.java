@@ -19,10 +19,10 @@ public class ApiGuangZhouDXService extends ApiConfigService {
     public static final String Path_createOrder = "";
 
 
-    public String createOrder( final SuperiorApiLogSaveReqVO logVO , GdOrderCreateRequestParam param) throws Exception {
-        logVO.setHaokaSuperiorApiId(getApiFrom().getId());
+    public String createOrder( final SuperiorApiLogSaveReqVO logVO , Long haokaSuperiorApiId ,GdOrderCreateRequestParam param) throws Exception {
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
 
-        Map<String, String> devConfig = getDevConfig();
+        Map<String, String> devConfig = getDevConfig(haokaSuperiorApiId);
         String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
         String url = urlPrefix + Path_createOrder;
@@ -31,19 +31,14 @@ public class ApiGuangZhouDXService extends ApiConfigService {
     }
 
 
-    public String queryOrder(final SuperiorApiLogSaveReqVO logVO, GdOrderQueryRequestParam param) throws Exception {
-        logVO.setHaokaSuperiorApiId(getApiFrom().getId());
-        Map<String, String> devConfig = getDevConfig();
+    public String queryOrder(final SuperiorApiLogSaveReqVO logVO, Long haokaSuperiorApiId , GdOrderQueryRequestParam param) throws Exception {
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+        Map<String, String> devConfig = getDevConfig(haokaSuperiorApiId);
         String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
 
         HttpResponse<String> order = GdDxApi.queryOrder(logVO, urlPrefix + Path_createOrder, publicKey, param);
         return order.getBody();
 
-    }
-
-    @Override
-    public ApiFrom getApiFrom() {
-        return ApiFrom.GuangZhouDX;
     }
 }

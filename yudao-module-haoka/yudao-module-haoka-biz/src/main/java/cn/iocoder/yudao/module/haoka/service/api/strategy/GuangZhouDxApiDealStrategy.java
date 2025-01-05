@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongArea;
 import cn.iocoder.yudao.module.haoka.api.liantong.area.LianTongAreaUtils;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
@@ -38,11 +39,13 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) throws Exception {
-        logVO.setHaokaSuperiorApiId(apiGuangZhouDXService.getApiFrom().getId());
+
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
+        Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
         final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
         final GdOrderCreateRequestParam createParam = new GdOrderCreateRequestParam();
 
@@ -86,7 +89,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
             liftingInfo.setLiftingStaffNumber(configs.getString("ApiPrefix_liftingStaffNumber"));
         }
 
-        String supplierOrderId = apiGuangZhouDXService.createOrder(logVO, createParam);
+        String supplierOrderId = apiGuangZhouDXService.createOrder(logVO, haokaSuperiorApiId,createParam);
 
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
         orderApiCreateResp.setSupplierOrderId(supplierOrderId);
@@ -97,9 +100,14 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) throws Exception {
-        logVO.setHaokaSuperiorApiId(apiGuangZhouDXService.getApiFrom().getId());
+        OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+        if (preProduct == null) {
+            return ApiDealResp.failed("商品下架或者不存在");
+        }
+        Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
         GdOrderQueryRequestParam queryParam = new GdOrderQueryRequestParam();
-        String responseInfo = apiGuangZhouDXService.queryOrder(logVO, queryParam);
+        String responseInfo = apiGuangZhouDXService.queryOrder(logVO,haokaSuperiorApiId, queryParam);
 
         if (responseInfo == null) {
             logVO.setSuccess(false);

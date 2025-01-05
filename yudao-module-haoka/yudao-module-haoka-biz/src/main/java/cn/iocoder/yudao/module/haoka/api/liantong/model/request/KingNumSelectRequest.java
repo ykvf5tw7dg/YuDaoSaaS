@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.haoka.api.liantong.model.request;
 import cn.iocoder.yudao.module.haoka.api.liantong.base.annotation.FieldValidate;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.ZopRequest;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingNumSelectResponse;
+import lombok.Data;
 
 /**
  * 选号服务精简版本接口请求类
@@ -10,6 +11,7 @@ import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingNumSelectRe
  * @author yandq
  * @since 2022-04-06
  */
+@Data
 public class KingNumSelectRequest implements ZopRequest<KingNumSelectResponse> {
 
     @Override
@@ -32,6 +34,9 @@ public class KingNumSelectRequest implements ZopRequest<KingNumSelectResponse> {
      */
     @FieldValidate(notNull = true, fixLen = 12, matches = "^\\d{12}$")
     private String goodsId;
+
+    private Long haokaSuperiorApiId;
+
     /**
      * 省份编码 ，如 北京：11
      */

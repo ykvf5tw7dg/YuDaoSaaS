@@ -131,14 +131,17 @@ public class OnSaleProductServiceImpl implements OnSaleProductService {
 
         if (!list.isEmpty()) {
             SuperiorProductConfigDO first = list.get(0);
-            Long haokaSuperiorApiId = first.getHaokaSuperiorApiId();
-            ApiFrom apiFrom = ApiFrom.fromId(haokaSuperiorApiId);
-            bean.setApiFrom(apiFrom);
+
             bean.setSuperiorProductConfigRespVO(BeanUtils.toBean(first, SuperiorProductConfigRespVO.class));
 
             SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(first.getHaokaSuperiorApiId());
 
             bean.setSuperiorApiRespVO(BeanUtils.toBean(superiorApi, SuperiorApiRespVO.class));
+
+
+
+            ApiFrom apiFrom = ApiFrom.fromId(superiorApi.getApiFrom());
+            bean.setApiFrom(apiFrom);
         }
         return bean;
     }

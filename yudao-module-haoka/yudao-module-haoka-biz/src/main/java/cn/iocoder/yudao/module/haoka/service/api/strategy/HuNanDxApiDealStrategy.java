@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.haoka.api.hunandianxin.HaiNanDxInfo;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
@@ -40,6 +41,8 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) throws Exception {
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+        Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
+
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
@@ -51,9 +54,9 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         // 1、提交资料 lianTongSubmitUserInfo
         // 2、提交预订单 得到token  lianTongPreOrderSync
         // 3、用 token提交正式订单  lianTongOrderSyncV2
-
-
-        HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
+//
+//
+//        HaiNanDianXinApi.SynOrderInfoRequest createParam = new HaiNanDianXinApi.SynOrderInfoRequest();
 
 
         AddressVo addressDistrict = getAddress(param.getAddressDistrictCode());
@@ -106,7 +109,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
         }
 
-        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp> checked = apiHuNanDXService.checkInternetCardQualification(logVO, cardQualificationParam);
+        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp> checked = apiHuNanDXService.checkInternetCardQualification(logVO, haokaSuperiorApiId,cardQualificationParam);
 
         if (!"00000".equals(checked.getRes_code())) {
             logVO.setResponse(JSON.toJSONString(checked));
@@ -134,7 +137,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         {
             needSignQueryParam.setData(possessParam);
             needSignQueryParam.setApiName("num.accept.possessNumber2To3");
-            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO, needSignQueryParam);
+            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO,haokaSuperiorApiId, needSignQueryParam);
             if (!"00000".equals(possessResponse.getRes_code())) {
                 logVO.setResponse(JSON.toJSONString(possessResponse));
                 return ApiDealResp.failed(checked.getRes_message());
@@ -154,7 +157,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         {
             needSignQueryParam.setData(possessParam);
             needSignQueryParam.setApiName("num.accept.possessNumber3To5");
-            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO, needSignQueryParam);
+            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO, haokaSuperiorApiId,needSignQueryParam);
             if (!"00000".equals(possessResponse.getRes_code())) {
                 logVO.setResponse(JSON.toJSONString(possessResponse));
                 return ApiDealResp.failed(checked.getRes_message());
@@ -173,7 +176,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         // 下单
 
 
-        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SyncOrderResp> responseInfo = apiHuNanDXService.syncOrder(logVO, orderParam);
+        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.SyncOrderResp> responseInfo = apiHuNanDXService.syncOrder(logVO,haokaSuperiorApiId, orderParam);
 
         if (!"00000".equals(responseInfo.getRes_code())) {
             logVO.setResponse(JSON.toJSONString(responseInfo));
@@ -200,11 +203,12 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
-
+        OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+        Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
         try {
             HaiNanDxInfo.QueryOrderParam queryParam = new HaiNanDxInfo.QueryOrderParam();
             queryParam.setOutId(param.getId().toString());
-            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp> responseInfo = apiHuNanDXService.queryOrder(logVO, queryParam);
+            HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp> responseInfo = apiHuNanDXService.queryOrder(logVO,haokaSuperiorApiId, queryParam);
             logVO.setResponse(JSON.toJSONString(responseInfo));
             if (responseInfo.getResult() == null) {
                 return ApiDealResp.failed(responseInfo.getRes_message());

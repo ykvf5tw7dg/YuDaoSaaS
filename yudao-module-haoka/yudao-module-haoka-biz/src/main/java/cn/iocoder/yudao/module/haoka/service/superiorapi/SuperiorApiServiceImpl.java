@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.service.superiorapi;
 
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
@@ -44,10 +45,34 @@ public class SuperiorApiServiceImpl  extends ServiceImpl<SuperiorApiMapper,Super
     private SuperiorProductConfigMapper superiorProductConfigMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createSuperiorApi(SuperiorApiSaveReqVO createReqVO) {
         // 插入
         SuperiorApiDO superiorApi = BeanUtils.toBean(createReqVO, SuperiorApiDO.class);
+        superiorApi.setApiFrom(createReqVO.getApiFromInfo().getId());
+        superiorApi.setId(SnowflakeId.generate());
         superiorApiMapper.insert(superiorApi);
+
+
+        List<SuperiorApiDevConfigDO> superiorApiDevConfigDOS = superiorApiDevConfigMapper
+                .selectList(new LambdaQueryWrapperX<SuperiorApiDevConfigDO>()
+                        .eqIfPresent(SuperiorApiDevConfigDO::getHaokaSuperiorApiId, superiorApi.getApiFrom()));
+        for (SuperiorApiDevConfigDO devConfigDO : superiorApiDevConfigDOS) {
+            devConfigDO.setId(SnowflakeId.generate());
+            devConfigDO.setHaokaSuperiorApiId(superiorApi.getId());
+            superiorApiDevConfigMapper.insert(devConfigDO);
+        }
+
+        List<SuperiorApiSkuConfigDO> skuConfigDOS = superiorApiSkuConfigMapper
+                .selectList(new LambdaQueryWrapperX<SuperiorApiSkuConfigDO>()
+                        .eqIfPresent(SuperiorApiSkuConfigDO::getHaokaSuperiorApiId, superiorApi.getApiFrom()));
+        for (SuperiorApiSkuConfigDO skuConfigDO : skuConfigDOS) {
+            skuConfigDO.setId(SnowflakeId.generate());
+            skuConfigDO.setHaokaSuperiorApiId(superiorApi.getId());
+            superiorApiSkuConfigMapper.insert(skuConfigDO);
+        }
+
+
         // 返回
         return superiorApi.getId();
     }

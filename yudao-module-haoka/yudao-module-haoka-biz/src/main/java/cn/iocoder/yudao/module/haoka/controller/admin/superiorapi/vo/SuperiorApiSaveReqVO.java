@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo;
 
+import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
@@ -44,5 +45,5 @@ public class SuperiorApiSaveReqVO {
 
     @Schema(description = "是否已配置产品")
     private Boolean isSkuConfined;
-
+    private ApiFrom apiFromInfo;
 }

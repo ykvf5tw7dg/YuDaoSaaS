@@ -48,7 +48,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
             }
 
 
-            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(apiFrom);
+            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom());
             if (apiDealStrategy == null) {
                 String msg = "NoneService";
                 logVO.setSuccess(false);
@@ -96,7 +96,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
-            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(apiFrom);
+            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom());
             if (apiDealStrategy == null) {
                 logVO.setSuccess(false);
                 String noneService = "NoneService";
@@ -180,7 +180,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     }
 
     @Override
-    public ApiDealStrategy getApiDealStrategy(ApiFrom apiFrom) {
-        return strategyMap.get(apiFrom.getApiDealStrategy());
+    public ApiDealStrategy getApiDealStrategy(Long apiFrom) {
+        return strategyMap.get(ApiFrom.fromId(apiFrom));
     }
 }

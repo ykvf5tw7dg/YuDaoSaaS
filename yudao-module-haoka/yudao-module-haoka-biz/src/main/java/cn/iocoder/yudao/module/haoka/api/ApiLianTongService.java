@@ -13,8 +13,8 @@ import java.util.Map;
 @Service
 public class ApiLianTongService extends ApiConfigService {
 
-    public ZopClient lianTongZopClient() {
-        Map<String, String> devConfig = this.getDevConfig();
+    public ZopClient lianTongZopClient(Long haokaSuperiorApiId) {
+        Map<String, String> devConfig = this.getDevConfig(haokaSuperiorApiId);
         return this.lianTongZopClient(devConfig);
     }
 
@@ -26,13 +26,13 @@ public class ApiLianTongService extends ApiConfigService {
         return LianTongApiUtil.getClient(reqUrl, appCode, hmac, aes);
     }
 
-    public KingNumSelectResponse lianTongSelectNumber(KingNumSelectRequest kingNumSelectRequest) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingNumSelectResponse lianTongSelectNumber(Long haokaSuperiorApiId,KingNumSelectRequest kingNumSelectRequest) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(kingNumSelectRequest);
     }
 
-    public KingResourceUploadResponse lianTongUploadRequest(KingResourceUploadRequest request){
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingResourceUploadResponse lianTongUploadRequest(Long haokaSuperiorApiId,KingResourceUploadRequest request){
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
        return zopClient.execute(request);
     }
 
@@ -42,8 +42,8 @@ public class ApiLianTongService extends ApiConfigService {
      * @param request request
      * @return KingNumStateChangeResponse
      */
-    public KingNumStateChangeResponse lianTongZhanHao(KingNumStateChangeRequest request) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingNumStateChangeResponse lianTongZhanHao(Long haokaSuperiorApiId,KingNumStateChangeRequest request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(request);
     }
 
@@ -55,8 +55,8 @@ public class ApiLianTongService extends ApiConfigService {
      * @param request 请求参数
      * @return KingPostInfoResponse
      */
-    public KingPostInfoResponse lianTongPostInfoQuery(KingPostInfoRequest request) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingPostInfoResponse lianTongPostInfoQuery(Long haokaSuperiorApiId,KingPostInfoRequest request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(request);
     }
 
@@ -66,8 +66,8 @@ public class ApiLianTongService extends ApiConfigService {
      * @param request request
      * @return KingIdentityCustV2Response
      */
-    public KingIdentityCustV2Response lianTongSubmitUserInfo(KingIdentityCustV2Request request) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingIdentityCustV2Response lianTongSubmitUserInfo(Long haokaSuperiorApiId,KingIdentityCustV2Request request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(request);
     }
 
@@ -80,8 +80,8 @@ public class ApiLianTongService extends ApiConfigService {
      * @param request 请求参数
      * @return KingPreOrderSyncResponse
      */
-    public KingPreOrderSyncResponse lianTongPreOrderSync(KingPreOrderSyncRequest request) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingPreOrderSyncResponse lianTongPreOrderSync(Long haokaSuperiorApiId,KingPreOrderSyncRequest request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(request);
     }
 
@@ -107,8 +107,8 @@ public class ApiLianTongService extends ApiConfigService {
      * uuid	Y	String	V256	流水号
      * body	N	JSONString	V500	{\"mallOrderId\":\"369705189376\",\"orderNo\":\"7019042323299970\",\"preNumber\":\"17600271211\",\"shortUrl\":\"https://url.cn/5t6aZM\"}（shortUrl：非必返回参数，证件信息大于十六岁会返回该参数。）
      */
-    public KingOrderSyncResponse lianTongOrderSyncV2(KingOrderSyncV2Request request) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingOrderSyncResponse lianTongOrderSyncV2(Long haokaSuperiorApiId,KingOrderSyncV2Request request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         // request.setGoodsId(GOODS_ID);
         // request.setProvinceCode(PROVINCE_CODE);
         // request.setCityCode(CITY_CODE);
@@ -122,8 +122,8 @@ public class ApiLianTongService extends ApiConfigService {
     /**
      * @param type 消息类型：3-下单消息；4-订单状态变更消息
      */
-    public KingMessageGetResponse lianTongMessageGet(String type) {
-        Map<String, String> devConfig = this.getDevConfig();
+    public KingMessageGetResponse lianTongMessageGet(Long haokaSuperiorApiId,String type) {
+        Map<String, String> devConfig = this.getDevConfig(haokaSuperiorApiId);
         String msgChannel = devConfig.get(LianTongApiUtil.KEY_msgChannel);
 
         KingMessageGetRequest request = new KingMessageGetRequest();
@@ -138,11 +138,11 @@ public class ApiLianTongService extends ApiConfigService {
      * @param megIds 消息id,支持传多个，逗号分隔，如：5418052422792399,3018052422792357,1518061322813443
      * @param type   消息类型：3-下单消息；4-订单状态变更消息
      */
-    public KingMessageDelResponse lianTongMessageDel(String type, String megIds) {
+    public KingMessageDelResponse lianTongMessageDel(Long haokaSuperiorApiId,String type, String megIds) {
         KingMessageDelRequest request = new KingMessageDelRequest();
         request.setType(type);
         request.setMsgId(megIds);
-        ZopClient zopClient = this.lianTongZopClient();
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(request);
     }
 
@@ -154,13 +154,10 @@ public class ApiLianTongService extends ApiConfigService {
      * @param request 请求参数
      * @return KingNumSelectResponse
      */
-    public KingNumSelectResponse lianTongTokenSelectNumber(KingNumTokenSelectRequest request) {
-        ZopClient zopClient = this.lianTongZopClient();
+    public KingNumSelectResponse lianTongTokenSelectNumber(Long haokaSuperiorApiId,KingNumTokenSelectRequest request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
         return zopClient.execute(request);
     }
 
-    @Override
-    public ApiFrom getApiFrom() {
-        return ApiFrom.LianTong;
-    }
+
 }

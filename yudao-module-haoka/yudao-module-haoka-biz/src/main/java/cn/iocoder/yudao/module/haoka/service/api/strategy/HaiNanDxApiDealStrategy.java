@@ -42,8 +42,12 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
-        logVO.setHaokaSuperiorApiId(apiHaiNanDXService.getApiFrom().getId());
+
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+
+        Long haokaSuperiorApiId = preProduct.getSuperiorApiRespVO().getId();
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
@@ -100,7 +104,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         try {
             logVO.setParam(JSON.toJSONString(createParam));
             HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo
-                    = apiHaiNanDXService.synOrderInfo(logVO, createParam);
+                    = apiHaiNanDXService.synOrderInfo(logVO, haokaSuperiorApiId,createParam);
             HaiNanDianXinApi.SynOrderInfoResponse data = responseInfo.getData();
             if (data == null) {
                 return ApiDealResp.failed(responseInfo.getErrMsg());
@@ -117,14 +121,16 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiQueryResp> queryOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiQueryParam param) {
-        logVO.setHaokaSuperiorApiId(apiHaiNanDXService.getApiFrom().getId());
-        try {
+        OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
 
+        Long haokaSuperiorApiId = preProduct.getSuperiorApiRespVO().getId();
+        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+        try {
             HaiNanDianXinApi.QueryOrderInfoRequest queryParam = new HaiNanDianXinApi.QueryOrderInfoRequest();
             queryParam.setQueryType("1");
             queryParam.setOrderCode(param.getSupplierOrderId());
 
-            HaiNanDianXinApi.HaiNanResponseInfo<String> responseInfo = apiHaiNanDXService.queryOrderInfo(logVO, queryParam);
+            HaiNanDianXinApi.HaiNanResponseInfo<String> responseInfo = apiHaiNanDXService.queryOrderInfo(logVO, haokaSuperiorApiId,queryParam);
 
            String data = responseInfo.getData();
             if (data == null) {
