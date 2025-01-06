@@ -291,5 +291,17 @@ public class OrdersDO extends BaseDO {
      * 身份证人脸
      */
     private String face;
+    /**
+     * 生产方式 1 手动生产  2自动生产
+     */
+    private Integer autoType;
+    /**
+     * 请求参数
+     */
+    private String orderCreateRequest;
+    /**
+     * 返回参数
+     */
+    private String orderCreateResponse;
 
 }
