@@ -13,32 +13,34 @@ import java.util.Map;
 @Service
 public class ApiGuangZhouDXService extends ApiConfigService {
 
-    public static final String Key_urlPrefix = "urlPrefix";
     public static final String Key_publicKey = "publicKey";
 
-    public static final String Path_createOrder = "";
+    public static final String Key_createOrderUrl = "createOrderUrl";
+    public static final String Key_queryOrderUrl = "queryOrderUrl";
 
 
-    public String createOrder( final SuperiorApiLogSaveReqVO logVO , Long haokaSuperiorApiId ,GdOrderCreateRequestParam param) throws Exception {
+    public String createOrder(final SuperiorApiLogSaveReqVO logVO, Long haokaSuperiorApiId, GdOrderCreateRequestParam param) throws Exception {
         logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
-
         Map<String, String> devConfig = getDevConfig(haokaSuperiorApiId);
-        String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
-        String url = urlPrefix + Path_createOrder;
+        String url = devConfig.get(Key_createOrderUrl);
+        param.setUserIDNumber(devConfig.get("userIDNumber"));
+        param.setUserName(devConfig.get("userName"));
+        param.setAgentAccount(devConfig.get("agentAccount"));
         HttpResponse<String> order = GdDxApi.createOrder(logVO, url, publicKey, param);
         return order.getBody();
     }
 
 
-    public String queryOrder(final SuperiorApiLogSaveReqVO logVO, Long haokaSuperiorApiId , GdOrderQueryRequestParam param) throws Exception {
+    public String queryOrder(final SuperiorApiLogSaveReqVO logVO, Long haokaSuperiorApiId, GdOrderQueryRequestParam param) throws Exception {
         logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
         Map<String, String> devConfig = getDevConfig(haokaSuperiorApiId);
-        String urlPrefix = devConfig.get(Key_urlPrefix);
         String publicKey = devConfig.get(Key_publicKey);
-
-        HttpResponse<String> order = GdDxApi.queryOrder(logVO, urlPrefix + Path_createOrder, publicKey, param);
+        String url = devConfig.get(Key_queryOrderUrl);
+        param.setUserIDNumber(devConfig.get("userIDNumber"));
+        param.setUserName(devConfig.get("userName"));
+        param.setAgentAccount(devConfig.get("agentAccount"));
+        HttpResponse<String> order = GdDxApi.queryOrder(logVO, url, publicKey, param);
         return order.getBody();
-
     }
 }

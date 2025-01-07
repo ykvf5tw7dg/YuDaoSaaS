@@ -152,7 +152,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
 
             OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
-            // todo
+            // todo 转换本地订单状态
             // orderApiQueryResp.setOrderStatusCode();
             String statusCd = jsonObject.getString("statusCd");
             String statusName = jsonObject.getString("statusName");

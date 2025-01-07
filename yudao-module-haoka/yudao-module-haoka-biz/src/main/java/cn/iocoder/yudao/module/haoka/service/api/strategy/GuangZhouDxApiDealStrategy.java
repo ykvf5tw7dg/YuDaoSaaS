@@ -90,6 +90,9 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
         }
 
         String supplierOrderId = apiGuangZhouDXService.createOrder(logVO, haokaSuperiorApiId,createParam);
+        if (StringUtils.isEmpty(supplierOrderId)){
+            return ApiDealResp.failed("广州电信同步订单接口：没有返回订单信息");
+        }
 
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
         orderApiCreateResp.setSupplierOrderId(supplierOrderId);
@@ -107,6 +110,8 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
         Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
         logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
         GdOrderQueryRequestParam queryParam = new GdOrderQueryRequestParam();
+
+        queryParam.setOrderCode(param.getSupplierOrderId());
         String responseInfo = apiGuangZhouDXService.queryOrder(logVO,haokaSuperiorApiId, queryParam);
 
         if (responseInfo == null) {

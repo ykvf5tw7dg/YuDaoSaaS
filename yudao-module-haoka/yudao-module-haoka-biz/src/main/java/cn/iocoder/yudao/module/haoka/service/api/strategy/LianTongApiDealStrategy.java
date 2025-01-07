@@ -194,9 +194,23 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         if (!"0000".equals(response.getRspCode())) {
             return ApiDealResp.failed(response.getRspDesc());
         }
+        //     /**
+        //     * 返回体，JSON字符串，包含字段
+        //     * 订单号：orderNo
+        //     * 上传三照短链：shortUrl
+        //     * 商城订单编码：mallOrderId【部分流程返回】
+        //     * 预占号码：preNumber
+        //     * 例：{\"mallOrderId\":\"363067187203\",\"orderNo\":\"1962041937730469\",\"preNumber\":\"13104876751\",\"shortUrl\":\"https://uc.gtimg.cn/AjIxeJEl\"}
+        //     */
+        //    private String body;
 
         OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-        orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(response));
+        String body1 = response.getBody();
+        orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(body1));
+        JSONObject jsonObject = JSON.parseObject(body1);
+
+        orderApiCreateResp.setSupplierOrderId(jsonObject.getString("orderNo"));
+
         return ApiDealResp.ok(orderApiCreateResp);
     }
 

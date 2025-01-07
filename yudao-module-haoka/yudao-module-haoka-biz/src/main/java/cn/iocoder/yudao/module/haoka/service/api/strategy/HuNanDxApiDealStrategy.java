@@ -229,6 +229,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
             OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
             orderApiQueryResp.setData(responseInfo);
+            orderApiQueryResp.setOrderStatusCode(string);
             orderApiQueryResp.setSupplierOrderStatusDesc(string+"----说明:0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
             return ApiDealResp.ok(orderApiQueryResp);
         } catch (Exception e) {

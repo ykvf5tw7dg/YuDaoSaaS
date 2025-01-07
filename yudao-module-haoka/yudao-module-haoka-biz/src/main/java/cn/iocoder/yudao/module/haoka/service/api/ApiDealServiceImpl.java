@@ -80,6 +80,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setApiType(2);
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
+        Boolean isSupport = true;
         try {
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
             if (onSaleProductPreOrder == null) {
@@ -104,7 +105,8 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 return ApiDealResp.failed(noneService);
             }
             ApiDealResp<OrderApiQueryResp> respApiDealResp = apiDealStrategy.queryOrder(param);
-            if (!respApiDealResp.getIsSupport()) {
+            isSupport = respApiDealResp.getIsSupport();
+            if (!isSupport) {
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
             }
@@ -112,13 +114,16 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setSuccess(false);
                 logVO.setInnerNote(respApiDealResp.getMsg());
             }
+
             return respApiDealResp;
         } catch (Exception e) {
             logVO.setSuccess(false);
             logVO.setErrorInfo(e.getMessage());
             return ApiDealResp.failed(e.getMessage());
         } finally {
-            superiorApiLogService.createSuperiorApiLog(logVO);
+            if (isSupport) {
+                superiorApiLogService.createSuperiorApiLog(logVO);
+            }
         }
     }
 
@@ -136,7 +141,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         param.setProductId(ordersDO.getProductId());
         param.setPlanMobileProduced(ordersDO.getPlanMobileProduced());
 
-       return this.queryOrder(new SuperiorApiLogSaveReqVO(),param);
+        return this.queryOrder(new SuperiorApiLogSaveReqVO(), param);
 
 //        // 上游接口不支持根据订单ID查询
 //        if (!resp.getIsSupport()) {
@@ -181,6 +186,6 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
 
     @Override
     public ApiDealStrategy getApiDealStrategy(Long apiFrom) {
-        return strategyMap.get(ApiFrom.fromId(apiFrom));
+        return strategyMap.get(ApiFrom.fromId(apiFrom).getApiDealStrategy());
     }
 }
