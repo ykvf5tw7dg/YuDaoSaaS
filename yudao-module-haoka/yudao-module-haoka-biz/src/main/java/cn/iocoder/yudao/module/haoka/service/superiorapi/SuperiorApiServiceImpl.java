@@ -244,7 +244,7 @@ public class SuperiorApiServiceImpl  extends ServiceImpl<SuperiorApiMapper,Super
     @Override
     public List<SuperiorApiSkuConfigDO> getAllSuperiorApiSkuConfig(Long superiorApiId) {
         return superiorApiSkuConfigMapper.selectList(new LambdaQueryWrapperX<SuperiorApiSkuConfigDO>()
-                .eqIfPresent(SuperiorApiSkuConfigDO::getHaokaSuperiorApiId, superiorApiId));
+                .eqIfPresent(SuperiorApiSkuConfigDO::getHaokaSuperiorApiId, superiorApiId).orderByAsc(SuperiorApiSkuConfigDO::getIndexInfo));
     }
 
     private void validateSuperiorProductConfigExists(Long id) {

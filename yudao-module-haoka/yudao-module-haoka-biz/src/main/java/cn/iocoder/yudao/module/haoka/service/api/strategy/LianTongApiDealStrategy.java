@@ -85,6 +85,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
             String config = skuConfigVO.getConfig();
             JSONObject configs = JSON.parseObject(config);
+
             {
                 String string = configs.getString("ApiPrefix_provinceCode");
                 if (StringUtils.isNotEmpty(string)) {
@@ -137,7 +138,19 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             preOrder.setPageUrl(configs.getString("ApiPrefix_pageUrl"));
             preOrder.setReferrerCode(configs.getString("ApiPrefix_referrerCode"));
             preOrder.setChannel(configs.getString("ApiPrefix_channel"));
-            preOrder.setOrderTotalFee("0");
+
+            // 填充 preOrder 的其他字段
+
+            preOrder.setOrderTotalFee(configs.getString("ApiPrefix_orderTotalFee"));
+            preOrder.setIsOpenCF(configs.getString("ApiPrefix_isOpenCF"));
+            preOrder.setFinanceFlag(configs.getString("ApiPrefix_financeFlag"));
+            preOrder.setFinanceChannelCode(configs.getString("ApiPrefix_financeChannelCode"));
+            preOrder.setContractId(configs.getString("ApiPrefix_contractId"));
+            preOrder.setActId(configs.getString("ApiPrefix_actId"));
+            preOrder.setUnicomMallUid(configs.getString("ApiPrefix_unicomMallUid"));
+            preOrder.setCustIp(configs.getString("ApiPrefix_custIp"));
+            preOrder.setBroadbandIntentionFlag(configs.getString("ApiPrefix_broadbandIntentionFlag"));
+            preOrder.setLaunchPlatform(configs.getString("ApiPrefix_launchPlatform"));
         }
 
 
@@ -184,6 +197,10 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
                     syncV2.setCityCode(string);
                 }
             }
+
+            // 填充 syncV2 的其他字段
+            syncV2.setIsOpenCF(configs.getString("ApiPrefix_isOpenCF"));
+            syncV2.setActId(configs.getString("ApiPrefix_actId"));
 
         }
 
