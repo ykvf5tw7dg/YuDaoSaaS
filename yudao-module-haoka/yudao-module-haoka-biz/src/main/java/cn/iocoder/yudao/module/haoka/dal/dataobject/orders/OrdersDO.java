@@ -302,7 +302,7 @@ public class OrdersDO extends BaseDO {
     /**
      * 返回参数
      */
-    private String orderCreateResPosnse;
+    private String orderCreateResposnse;
     /**
      * 是否加急 0或空 不加急  1 加急
      */
