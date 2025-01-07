@@ -37,6 +37,7 @@ public interface OrdersMapper extends BaseMapperX<OrdersDO> {
                 .eqIfPresent(OrdersDO::getRefundStatus, reqVO.getRefundStatus())
                 .eqIfPresent(OrdersDO::getActiveStatus, reqVO.getActiveStatus())
                 .eqIfPresent(OrdersDO::getIccid, reqVO.getIccid())
+                .eqIfPresent(OrdersDO::getIsUrgent, reqVO.getIsUrgent())
                 .eqIfPresent(OrdersDO::getRealSourceId, reqVO.getRealSourceId())
                 .eqIfPresent(OrdersDO::getAddressMobile, reqVO.getAddressMobile())
                 .eqIfPresent(OrdersDO::getTrackingNumber, reqVO.getTrackingNumber())
