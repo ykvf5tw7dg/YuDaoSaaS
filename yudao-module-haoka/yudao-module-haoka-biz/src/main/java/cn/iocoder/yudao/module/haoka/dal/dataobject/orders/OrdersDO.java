@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.haoka.dal.dataobject.orders;
 
 import lombok.*;
+
 import java.util.*;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
@@ -10,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
+
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
@@ -59,7 +61,7 @@ public class OrdersDO extends BaseDO {
     private Long shareId;
     /**
      * 订单来源
-     *
+     * <p>
      * 枚举 {@link TODO haoka_order_channel 对应的类}
      */
     private String source;
@@ -71,6 +73,18 @@ public class OrdersDO extends BaseDO {
      * 产品ID
      */
     private Long productId;
+    /**
+     * 在售商品ID
+     */
+    private Long onSaleProductId;
+    /**
+     * 上游接口ID
+     */
+    private Long superiorApiId;
+    /**
+     * 产品上游接口配置ID
+     */
+    private Long superiorProductConfigId;
     /**
      * 产品编码
      */
@@ -141,7 +155,7 @@ public class OrdersDO extends BaseDO {
     private String addressProvince;
     /**
      * 交易状态
-     *
+     * <p>
      * 枚举 {@link TODO pay_refund_status 对应的类}
      */
     private String refundStatus;
@@ -151,7 +165,7 @@ public class OrdersDO extends BaseDO {
     private String addressCity;
     /**
      * 激活状态
-     *
+     * <p>
      * 枚举 {@link TODO haoka_order_active_status 对应的类}
      */
     private String activeStatus;
@@ -229,7 +243,7 @@ public class OrdersDO extends BaseDO {
     private String town;
     /**
      * 订单状态
-     *
+     * <p>
      * 枚举 {@link TODO haoka_order_status 对应的类}
      */
     private Long status;
@@ -239,7 +253,7 @@ public class OrdersDO extends BaseDO {
     private String trackingCompany;
     /**
      * 标旗
-     *
+     * <p>
      * 枚举 {@link TODO haoka_order_flag 对应的类}
      */
     private Long flag;

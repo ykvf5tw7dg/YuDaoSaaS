@@ -16,9 +16,13 @@ import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
+import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProductConfigService;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import jakarta.annotation.Resource;
@@ -36,6 +40,11 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
     @Resource
     private OnSaleProductService onSaleProductService;
 
+    @Resource
+    private SuperiorApiService superiorApiService;
+    @Resource
+    private SuperiorProductConfigService superiorProductConfigService;
+
     private LianTongArea getAddress(String code) {
         return LianTongAreaUtils.getArea(code);
     }
@@ -46,11 +55,13 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
-        Long haokaSuperiorApiId = preProduct.getSuperiorApiRespVO().getId();
-        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+        SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
+        final SuperiorProductConfigDO skuConfigVO =   superiorProductConfigService.getById(param.getSuperiorProductConfigId());
+        if (skuConfigVO == null) {
+            return ApiDealResp.failed("商品对接上游配置不存在");
+        }
 
-
-        final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
+        Long haokaSuperiorApiId = superiorApi.getId();
 
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
 
@@ -114,7 +125,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
         // 2、提交预订单 得到token  lianTongPreOrderSync
         KingPreOrderSyncRequest preOrder = new KingPreOrderSyncRequest();
-        preOrder.setGoodsId(preProduct.getSuperiorProductConfigRespVO().getSuperiorCode());
+        preOrder.setGoodsId(skuConfigVO.getSuperiorCode());
         preOrder.setOrderId(param.getId().toString());
         preOrder.setCertName(param.getIdCardName());
         preOrder.setCertNo(param.getIdCardNum());
@@ -173,7 +184,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         syncV2.setCityCode(numAddress.getPhoneCityCode());
         syncV2.setCreateTime(format);
         syncV2.setPhoneNum(param.getPlanMobile());
-        syncV2.setGoodsId(preProduct.getSuperiorProductConfigRespVO().getSuperiorCode());
+        syncV2.setGoodsId(skuConfigVO.getSuperiorCode());
 
         String body = preOrderResponse.getBody();
         if (StringUtils.isNotEmpty(body)) {
@@ -181,7 +192,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             syncV2.setToken(jsonObject.getString("token"));
         }
 
-        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+        if (StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
             String config = skuConfigVO.getConfig();
             JSONObject configs = JSON.parseObject(config);
             {
@@ -237,7 +248,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
-        Long haokaSuperiorApiId = preProduct.getSuperiorApiRespVO().getId();
+        Long haokaSuperiorApiId = param.getSuperiorApiId();
         logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
 
         return ApiDealResp.ontSupport("联通不支持查询订单接口，须参照回调接口");

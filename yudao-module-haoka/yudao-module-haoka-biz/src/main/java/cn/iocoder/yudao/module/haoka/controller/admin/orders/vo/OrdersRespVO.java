@@ -55,6 +55,18 @@ public class OrdersRespVO {
     @ExcelProperty("产品ID")
     private Long productId;
 
+    @Schema(description = "在售商品ID")
+    @ExcelProperty("在售商品ID")
+    private Long onSaleProductId;
+
+    @Schema(description = "上游接口ID")
+    @ExcelProperty("上游接口ID")
+    private Long superiorApiId;
+
+    @Schema(description = "产品上游接口配置ID")
+    @ExcelProperty("产品上游接口配置ID")
+    private Long superiorProductConfigId;
+
     @Schema(description = "产品编码")
     @ExcelProperty("产品编码")
     private String productSku;

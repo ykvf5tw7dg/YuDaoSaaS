@@ -27,11 +27,11 @@ public class OnSaleProductPreOrderRespVO {
     @ExcelProperty("产品")
     private Long parentProductId;
 
-    private SuperiorProductConfigRespVO superiorProductConfigRespVO;
+     private SuperiorProductConfigRespVO superiorProductConfigRespVO;
 
-    private SuperiorApiRespVO superiorApiRespVO;
+     private SuperiorApiRespVO superiorApiRespVO;
 
-    private ApiFrom apiFrom;
+     private ApiFrom apiFrom;
 
     @ExcelIgnore
     @Schema(description = "产品", requiredMode = Schema.RequiredMode.REQUIRED)

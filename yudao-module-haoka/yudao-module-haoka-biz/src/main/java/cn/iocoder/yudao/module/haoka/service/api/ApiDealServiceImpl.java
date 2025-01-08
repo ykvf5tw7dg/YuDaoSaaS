@@ -5,8 +5,10 @@ import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
 import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
 import cn.iocoder.yudao.module.haoka.service.superiorapilog.SuperiorApiLogService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
@@ -24,12 +26,14 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     @Resource
     protected SuperiorApiLogService superiorApiLogService;
 
-
+    @Resource
+    private SuperiorApiService superiorApiService;
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
         logVO.setApiType(1);
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
+        logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
         try {
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
             if (onSaleProductPreOrder == null) {
@@ -38,17 +42,15 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
-            logVO.setHaokaSuperiorApiId(onSaleProductPreOrder.getApiFrom().getId());
-            ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
-            if (apiFrom == null) {
-                String msg = "产品上游接口不存在";
+            SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
+            if (superiorApi == null) {
+                String msg = "关联上游接口不存在";
                 logVO.setSuccess(false);
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
 
-
-            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom());
+            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(superiorApi.getApiFrom());
             if (apiDealStrategy == null) {
                 String msg = "NoneService";
                 logVO.setSuccess(false);
@@ -80,6 +82,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setApiType(2);
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
+        logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
         Boolean isSupport = true;
         try {
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
@@ -89,15 +92,15 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
-            logVO.setHaokaSuperiorApiId(onSaleProductPreOrder.getApiFrom().getId());
-            ApiFrom apiFrom = onSaleProductPreOrder.getApiFrom();
-            if (apiFrom == null) {
-                String msg = "产品上游接口不存在";
+
+            SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
+            if (superiorApi == null) {
+                String msg = "关联上游接口不存在";
                 logVO.setSuccess(false);
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
-            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom());
+            ApiDealStrategy apiDealStrategy = this.getApiDealStrategy(superiorApi.getApiFrom());
             if (apiDealStrategy == null) {
                 logVO.setSuccess(false);
                 String noneService = "NoneService";

@@ -62,4 +62,17 @@ public class OrderApiCreateParam {
      */
     private String address;
 
+    /**
+     * 在售商品ID
+     */
+    private Long onSaleProductId;
+    /**
+     * 上游接口ID
+     */
+    private Long superiorApiId;
+    /**
+     * 产品上游接口配置ID
+     */
+    private Long superiorProductConfigId;
+
 }

@@ -11,9 +11,13 @@ import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSalePro
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
+import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProductConfigService;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -31,7 +35,10 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Resource
     private OnSaleProductService onSaleProductService;
-
+    @Resource
+    private SuperiorApiService superiorApiService;
+    @Resource
+    private SuperiorProductConfigService superiorProductConfigService;
 
     private LianTongArea getAddress(String code) {
         return LianTongAreaUtils.getArea(code);
@@ -39,14 +46,18 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) throws Exception {
-
         OnSaleProductPreOrderRespVO preProduct = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
-        Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
-        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
-        final SuperiorProductConfigRespVO skuConfigVO = preProduct.getSuperiorProductConfigRespVO();
+        SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
+        final SuperiorProductConfigDO skuConfigVO =   superiorProductConfigService.getById(param.getSuperiorProductConfigId());
+        if (skuConfigVO == null) {
+            return ApiDealResp.failed("商品对接上游配置不存在");
+        }
+
+        Long haokaSuperiorApiId = superiorApi.getId();
+
         final GdOrderCreateRequestParam createParam = new GdOrderCreateRequestParam();
 
         createParam.setUserName(param.getIdCardName());
@@ -107,8 +118,13 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
-        Long haokaSuperiorApiId  = preProduct.getSuperiorApiRespVO().getId();
-        logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
+        SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
+        final SuperiorProductConfigDO skuConfigVO =   superiorProductConfigService.getById(param.getSuperiorProductConfigId());
+        if (skuConfigVO == null) {
+            return ApiDealResp.failed("商品对接上游配置不存在");
+        }
+
+        Long haokaSuperiorApiId = superiorApi.getId();
         GdOrderQueryRequestParam queryParam = new GdOrderQueryRequestParam();
 
         queryParam.setOrderCode(param.getSupplierOrderId());
@@ -193,11 +209,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
                     }
                 }
             }
-
-
         }
-
-
         orderApiQueryResp.setData(responseInfo);
         return ApiDealResp.ok(orderApiQueryResp);
     }

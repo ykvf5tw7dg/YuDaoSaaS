@@ -33,7 +33,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implements OrdersService {
+public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> implements OrdersService {
     @Resource
     private OrdersMapper ordersMapper;
     @Resource
@@ -50,14 +50,17 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implem
         // 插入
         OrdersDO orders = BeanUtils.toBean(createReqVO, OrdersDO.class);
         orders.setId(SnowflakeId.generate());
-        // 注入产品生产方式
-        Long productId = createReqVO.getProductId();
-        Integer autoType = onSaleProductService.getOnSaleProductPreOrder(productId).getParentProduct().getAutoType();
-        orders.setAutoType(autoType);
-        ordersMapper.insert(orders);
+        // 注入产品生产方式 记录初始产品+接口相关信息
+        OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(createReqVO.getOnSaleProductId());
+        orders.setAutoType(onSaleProductPreOrder.getParentProduct().getAutoType());
+        orders.setOnSaleProductId(onSaleProductPreOrder.getId());
+        orders.setProducerId(onSaleProductPreOrder.getParentProduct().getId());
+        orders.setSuperiorProductConfigId(onSaleProductPreOrder.getSuperiorProductConfigRespVO().getId());
+        orders.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
 
+        ordersMapper.insert(orders);
         OrderApiCreateParam param = new OrderApiCreateParam();
-        BeanUtils.copyProperties(orders,param);
+        BeanUtils.copyProperties(orders, param);
         apiDealStrategyService.createOrder(param);
         // 返回
         return orders.getId();
@@ -66,11 +69,22 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implem
     @Override
     public void updateOrders(OrdersSaveReqVO updateReqVO) {
         // 校验存在
-        validateOrdersExists(updateReqVO.getId());
         // 更新
+        OrdersDO oldOrderDo = ordersMapper.selectById(updateReqVO.getId());
+        if (oldOrderDo == null) {
+            throw exception(ORDERS_NOT_EXISTS);
+        }
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
+
+        // 保证下面字段信息不会变化
+        updateObj.setOnSaleProductId(oldOrderDo.getOnSaleProductId());
+        updateObj.setProducerId(oldOrderDo.getProducerId());
+        updateObj.setSuperiorProductConfigId(oldOrderDo.getSuperiorProductConfigId());
+        updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
+
         ordersMapper.updateById(updateObj);
     }
+
     @Override
     public void auditOrders(OrdersSaveReqVO updateReqVO) {
         // 校验存在
@@ -84,16 +98,16 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper,OrdersDO> implem
     }
 
     /**
-     *
      * 调用运营商产生订单
+     *
      * @param ordersDO
      */
     private void createOrder(OrdersDO ordersDO) {
         Long status = ordersDO.getStatus();
-        if(ObjectUtil.equals(status,450)){
+        if (ObjectUtil.equals(status, 450)) {
             // 进入审核流程且下单
             OrderApiCreateParam param = new OrderApiCreateParam();
-            BeanUtils.copyProperties(ordersDO,param);
+            BeanUtils.copyProperties(ordersDO, param);
             ApiDealResp<OrderApiCreateResp> orderResponse = apiDealStrategyService.createOrder(param);
             // 是否是是上游黑名单  如果是 存本地黑名单
             Boolean isBlack = orderResponse.getIsBlack();

@@ -1,10 +1,8 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.orders.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
-import java.util.*;
-import jakarta.validation.constraints.*;
-import org.springframework.format.annotation.DateTimeFormat;
+import lombok.Data;
+
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - 订单新增/修改 Request VO")
@@ -40,6 +38,15 @@ public class OrdersSaveReqVO {
 
     @Schema(description = "产品ID", example = "24383")
     private Long productId;
+
+    @Schema(description = "在售商品ID")
+    private Long onSaleProductId;
+
+    @Schema(description = "上游接口ID")
+    private Long superiorApiId;
+
+    @Schema(description = "产品上游接口配置ID")
+    private Long superiorProductConfigId;
 
     @Schema(description = "产品编码")
     private String productSku;
