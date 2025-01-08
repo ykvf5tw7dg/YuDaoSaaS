@@ -1,5 +1,10 @@
 package cn.iocoder.yudao.module.haoka.service.product;
 
+import cn.hutool.core.collection.CollectionUtil;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.onsaleproduct.OnSaleProductDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
+import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import cn.iocoder.yudao.module.haoka.service.orders.OrdersService;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.haoka.enums.LogRecordConstants;
@@ -8,12 +13,15 @@ import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
@@ -25,6 +33,7 @@ import cn.iocoder.yudao.module.haoka.dal.mysql.product.HaoKaProductMapper;
 import cn.iocoder.yudao.module.haoka.dal.mysql.superiorproductconfig.SuperiorProductConfigMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
 
 /**
@@ -42,6 +51,13 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
     @Resource
     private SuperiorProductConfigMapper superiorProductConfigMapper;
 
+    @Resource
+    private OrdersService ordersService;
+
+    @Lazy
+    @Resource
+    private OnSaleProductService onSaleProductService;
+
     @Override
     @LogRecord(type = LogRecordConstants.HAOKA_PRODUCT,
             subType = LogRecordConstants.HAOKA_CREATE,
@@ -53,7 +69,7 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
         haoKaProduct.setId(SnowflakeId.generate());
         haoKaProductMapper.insert(haoKaProduct);
         // 日志
-        LogRecordContext.putVariable("haoKaProduct",haoKaProduct);
+        LogRecordContext.putVariable("haoKaProduct", haoKaProduct);
         return haoKaProduct.getId();
     }
 
@@ -65,6 +81,24 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
     public void updateHaoKaProduct(HaoKaProductSaveReqVO updateReqVO) {
         // 校验存在
         validateHaoKaProductExists(updateReqVO.getId());
+
+        HaoKaProductDO old = haoKaProductMapper.selectById(updateReqVO.getId());
+        if (old == null) {
+            throw exception(HAO_KA_PRODUCT_NOT_EXISTS);
+        }
+
+        List<OnSaleProductDO> productDOList =
+                onSaleProductService.list(new LambdaQueryWrapperX<OnSaleProductDO>()
+                        .eq(OnSaleProductDO::getParentProductId, old.getId()));
+
+        if (CollectionUtil.isNotEmpty(productDOList)){
+            List<Long> productIds = productDOList.stream().map(OnSaleProductDO::getId).toList();
+            List<OrdersDO> list = ordersService.list(new LambdaQueryWrapperX<OrdersDO>().in(OrdersDO::getProductId, productIds));
+            if (CollectionUtil.isNotEmpty(list)) {
+                throw invalidParamException("存在关联订单！");
+            }
+        }
+
         // 更新
         HaoKaProductDO updateObj = BeanUtils.toBean(updateReqVO, HaoKaProductDO.class);
 
@@ -79,7 +113,7 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
                 throw new IllegalArgumentException("该产品未配置自动生产模块，请先配置自动生产！");
             }
         }
-        HaoKaProductDO old = haoKaProductMapper.selectById(updateReqVO.getId());
+
         haoKaProductMapper.updateById(updateObj);
 
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(old, HaoKaProductSaveReqVO.class));
@@ -91,6 +125,19 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
     public void deleteHaoKaProduct(Long id) {
         // 校验存在
         validateHaoKaProductExists(id);
+
+        List<OnSaleProductDO> productDOList =
+                onSaleProductService.list(new LambdaQueryWrapperX<OnSaleProductDO>()
+                        .eq(OnSaleProductDO::getParentProductId, id));
+
+        if (CollectionUtil.isNotEmpty(productDOList)){
+            List<Long> productIds = productDOList.stream().map(OnSaleProductDO::getId).toList();
+            List<OrdersDO> list = ordersService.list(new LambdaQueryWrapperX<OrdersDO>().in(OrdersDO::getProductId, productIds));
+            if (CollectionUtil.isNotEmpty(list)) {
+                throw invalidParamException("存在关联订单！");
+            }
+        }
+
         // 删除
         haoKaProductMapper.deleteById(id);
 

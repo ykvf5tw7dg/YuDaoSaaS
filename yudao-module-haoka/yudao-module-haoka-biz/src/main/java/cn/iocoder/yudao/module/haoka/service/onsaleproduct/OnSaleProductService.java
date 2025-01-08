@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.haoka.service.onsaleproduct;
 
 import java.util.*;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.onsaleproduct.OnSaleProductDO;
@@ -13,7 +14,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  *
  * @author 芋道源码
  */
-public interface OnSaleProductService {
+public interface OnSaleProductService extends IService<OnSaleProductDO> {
 
     /**
      * 创建在售产品

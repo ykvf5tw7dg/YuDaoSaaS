@@ -37,6 +37,6 @@ public interface SuperiorApiSkuConfigMapper extends BaseMapperX<SuperiorApiSkuCo
     default PageResult<SuperiorApiSkuConfigDO> selectPage(PageParam pageReqVO, Long haokaSuperiorApiId) {
         return selectPage(pageReqVO, new LambdaQueryWrapperX<SuperiorApiSkuConfigDO>()
                 .eqIfPresent(SuperiorApiSkuConfigDO::getHaokaSuperiorApiId, haokaSuperiorApiId)
-                .orderByDesc(SuperiorApiSkuConfigDO::getId));
+                .orderByAsc(SuperiorApiSkuConfigDO::getIndexInfo));
     }
 }
