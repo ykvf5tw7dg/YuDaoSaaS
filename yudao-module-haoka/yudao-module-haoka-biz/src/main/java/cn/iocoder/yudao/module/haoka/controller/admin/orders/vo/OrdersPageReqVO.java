@@ -85,6 +85,8 @@ public class OrdersPageReqVO extends PageParam {
 
     @Schema(description = "标旗")
     private Long flag;
+    @Schema(description = "是否加急")
+    private Long isUrgent;
 
     @Schema(description = "平台创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
