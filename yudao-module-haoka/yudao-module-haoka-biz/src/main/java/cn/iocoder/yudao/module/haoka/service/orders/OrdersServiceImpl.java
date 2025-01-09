@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateParam;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateResp;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import cn.iocoder.yudao.module.haoka.service.smstask.SmsTaskService;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     @Autowired
     @Qualifier(ApiFrom.ApiDealStrategyImpl)
     private ApiDealStrategyService apiDealStrategyService;
+
+    @Resource
+    private SmsTaskService smsTaskService;
 
     // 19547688    -> 电信  19547688  湖南电信，：号码+号码ID
     @Override
@@ -83,6 +87,17 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
 
         ordersMapper.updateById(updateObj);
+
+        smsTaskService.sendSMS(
+                updateObj.getStatus(),
+                updateObj.getId(),
+                updateObj.getSource(),
+                updateObj.getOnSaleProductId(),
+                updateObj.getRefundStatus(),
+                updateObj.getCallStatus(),
+                updateObj.getAddressMobile(),
+                updateObj
+        );
     }
 
     @Override

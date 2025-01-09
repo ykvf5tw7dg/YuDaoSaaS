@@ -40,7 +40,7 @@ public interface SmsSendService {
     Long sendSingleSmsToMember(String mobile, Long userId,
                                String templateCode, Map<String, Object> templateParams);
 
-    Long sendSingleSmsWithChannel(String mobile, Long userId, Integer userType, String taskName, Long orderId,
+    Long sendSingleSmsWithChannel(String mobile, String taskName, Long orderId,
                                   String templateCode, Map<String, Object> templateParams, Long channelId);
 
     /**

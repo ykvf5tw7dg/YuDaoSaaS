@@ -78,7 +78,7 @@ public class SmsSendServiceImpl implements SmsSendService {
     }
 
     @Override
-    public Long sendSingleSmsWithChannel(String mobile, Long userId, Integer userType,String taskName,Long orderId,
+    public Long sendSingleSmsWithChannel(String mobile, String taskName,Long orderId,
                               String templateCode, Map<String, Object> templateParams, Long channelId) {
         // 校验短信模板是否合法
         SmsTemplateDO template = validateSmsTemplate(templateCode);
@@ -94,7 +94,7 @@ public class SmsSendServiceImpl implements SmsSendService {
         Boolean isSend = CommonStatusEnum.ENABLE.getStatus().equals(template.getStatus())
                 && CommonStatusEnum.ENABLE.getStatus().equals(smsChannel.getStatus());
         String content = smsTemplateService.formatSmsTemplateContent(template.getContent(), templateParams);
-        Long sendLogId = smsLogService.createSmsLog(mobile, userId, userType, isSend, template, content, templateParams,taskName,orderId);
+        Long sendLogId = smsLogService.createSmsLog(mobile, 1L, 1, isSend, template, content, templateParams,taskName,orderId);
 
         // 发送 MQ 消息，异步执行发送短信
         if (isSend) {
