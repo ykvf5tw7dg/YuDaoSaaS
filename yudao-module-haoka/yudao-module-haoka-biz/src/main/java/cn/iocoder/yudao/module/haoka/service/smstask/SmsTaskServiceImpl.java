@@ -135,8 +135,10 @@ public class SmsTaskServiceImpl implements SmsTaskService {
                 }
                 // logisticsInformation
                 Map<String, Object> param = new HashMap<>();
+                param.put("name", ordersDO.getIdCardName());
                 param.put("phone", ordersDO.getPlanMobile());
-                param.put("logisticsInfo", ordersDO.getTrackingCompany() + ordersDO.getTrackingNumber());
+                param.put("expresscorp", ordersDO.getTrackingCompany()==null?"--":ordersDO.getTrackingCompany());
+                param.put("expressno", ordersDO.getTrackingNumber()==null?"--":ordersDO.getTrackingNumber());
                 param.put("imgUrl", getImageUrl(ordersDO));
                 smsSendApi.sendSingleSmsWithChannel(
                         sentToPhone,

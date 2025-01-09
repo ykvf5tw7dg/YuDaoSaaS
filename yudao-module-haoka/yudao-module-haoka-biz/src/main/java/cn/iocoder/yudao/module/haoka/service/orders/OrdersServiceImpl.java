@@ -65,7 +65,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         ordersMapper.insert(orders);
         OrderApiCreateParam param = new OrderApiCreateParam();
         BeanUtils.copyProperties(orders, param);
-        apiDealStrategyService.createOrder(param);
+        // apiDealStrategyService.createOrder(param);
 
         // 创建后需要发送短信
         OrdersDO ordersDO = ordersMapper.selectById(orders.getId());
