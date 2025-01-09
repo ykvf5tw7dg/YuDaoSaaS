@@ -78,6 +78,34 @@ public class SmsSendServiceImpl implements SmsSendService {
     }
 
     @Override
+    public Long sendSingleSmsWithChannel(String mobile, Long userId, Integer userType,String taskName,Long orderId,
+                              String templateCode, Map<String, Object> templateParams, Long channelId) {
+        // 校验短信模板是否合法
+        SmsTemplateDO template = validateSmsTemplate(templateCode);
+        // 校验短信渠道是否合法
+        SmsChannelDO smsChannel = validateSmsChannel(channelId);
+
+        // 校验手机号码是否存在
+        mobile = validateMobile(mobile);
+        // 构建有序的模板参数。为什么放在这个位置，是提前保证模板参数的正确性，而不是到了插入发送日志
+        List<KeyValue<String, Object>> newTemplateParams = buildTemplateParams(template, templateParams);
+
+        // 创建发送日志。如果模板被禁用，则不发送短信，只记录日志
+        Boolean isSend = CommonStatusEnum.ENABLE.getStatus().equals(template.getStatus())
+                && CommonStatusEnum.ENABLE.getStatus().equals(smsChannel.getStatus());
+        String content = smsTemplateService.formatSmsTemplateContent(template.getContent(), templateParams);
+        Long sendLogId = smsLogService.createSmsLog(mobile, userId, userType, isSend, template, content, templateParams,taskName,orderId);
+
+        // 发送 MQ 消息，异步执行发送短信
+        if (isSend) {
+            smsProducer.sendSmsSendMessage(sendLogId, mobile, channelId,
+                    template.getApiTemplateId(), newTemplateParams);
+        }
+        return sendLogId;
+    }
+
+
+    @Override
     public Long sendSingleSms(String mobile, Long userId, Integer userType,
                               String templateCode, Map<String, Object> templateParams) {
         // 校验短信模板是否合法
