@@ -55,4 +55,12 @@ public interface OrdersService extends IService<OrdersDO> {
     PageResult<OrdersDO> getOrdersPage(OrdersPageReqVO pageReqVO);
 
     void auditOrders(OrdersSaveReqVO updateReqVO);
+
+    /**
+     * 重新提交订单
+     *
+     * @param orderId orderId
+     * @return orderId
+     */
+    public Long reCreateOrder(Long orderId);
 }

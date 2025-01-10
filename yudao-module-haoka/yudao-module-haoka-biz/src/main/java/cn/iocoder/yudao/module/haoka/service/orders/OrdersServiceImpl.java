@@ -25,6 +25,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.haoka.dal.mysql.orders.OrdersMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
 import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
 
 /**
@@ -45,6 +46,56 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     @Resource
     private SmsTaskService smsTaskService;
+
+    /**
+     * 重新提交订单
+     * @param orderId
+     * @return
+     */
+    public Long reCreateOrder(Long orderId){
+        if (ObjectUtil.isEmpty(orderId)){
+           throw invalidParamException("参数orderId不能为空！");
+        }
+        OrdersDO ordersDO = ordersMapper.selectById(orderId);
+        Long statusOld = ordersDO.getStatus();
+        if (ObjectUtil.isEmpty(ordersDO)){
+            throw invalidParamException("订单不存在！");
+        }
+        //  调用上游接口下单，
+        //  并且根据上游下单结果处理ordersDO
+        // 最后把 处理后的ordersDO 更新存入数据库
+        ordersDO = handleOrderCreate(ordersDO);
+        ordersMapper.updateById(ordersDO);
+
+        // 判断是否需要发送短信
+        // 如果订单订单状态变更需要发送短信
+        if (statusOld!=null && statusOld.equals(ordersDO.getStatus())){
+            // 创建后需要发送短信
+            smsTaskService.sendSMS(
+                    ordersDO.getStatus(),
+                    ordersDO.getId(),
+                    ordersDO.getSource(),
+                    ordersDO.getOnSaleProductId(),
+                    ordersDO.getRefundStatus(),
+                    ordersDO.getCallStatus(),
+                    ordersDO.getAddressMobile(),
+                    ordersDO
+            );
+        }
+        return orderId;
+    }
+
+    private OrdersDO handleOrderCreate(final OrdersDO ordersDO){
+        OrderApiCreateParam param = new OrderApiCreateParam();
+        BeanUtils.copyProperties(ordersDO,param);
+        ApiDealResp<OrderApiCreateResp> strategyServiceOrder = apiDealStrategyService.createOrder(param);
+
+        // todo: 根据上游创建订单结果更新  ordersDO的信息 ：状态，上游订单id等等.....
+        //
+
+        return ordersDO;
+    }
+
 
     // 19547688    -> 电信  19547688  湖南电信，：号码+号码ID
     @Override

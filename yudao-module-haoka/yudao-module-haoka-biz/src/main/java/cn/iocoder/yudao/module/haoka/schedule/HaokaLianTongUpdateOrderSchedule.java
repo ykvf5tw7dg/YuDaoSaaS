@@ -46,17 +46,17 @@ public class HaokaLianTongUpdateOrderSchedule {
 
 
 
-    @Scheduled(cron = "0 */25 * * * ?")
-    public void updateOrder() {
-        String type = new String();
-
-        log.info("开始-----------联通--更新订单开始--------------------");
-        tenantFrameworkService.getTenantIds().forEach((tenantId) -> {
-            TenantContextHolder.setTenantId(tenantId);
-
-        });
-        log.info("结束-----------联通--更新订单结束--------------------");
-    }
+//    @Scheduled(cron = "0 */25 * * * ?")
+//    public void updateOrder() {
+//        String type = new String();
+//
+//        log.info("开始-----------联通--更新订单开始--------------------");
+//        tenantFrameworkService.getTenantIds().forEach((tenantId) -> {
+//            TenantContextHolder.setTenantId(tenantId);
+//
+//        });
+//        log.info("结束-----------联通--更新订单结束--------------------");
+//    }
 
 
 

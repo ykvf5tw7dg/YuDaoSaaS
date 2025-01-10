@@ -11,9 +11,12 @@ import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
 import cn.iocoder.yudao.module.haoka.service.superiorapilog.SuperiorApiLogService;
 import jakarta.annotation.Resource;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 @Component(ApiFrom.ApiDealStrategyImpl)
 public class ApiDealServiceImpl implements ApiDealStrategyService {
@@ -28,13 +31,21 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
 
     @Resource
     private SuperiorApiService superiorApiService;
+
+    @Resource
+    private RedissonClient redissonClient;
+
+
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
+        String redisKey="ApiDealServiceImpl::createOrder::"+param.getId();
+        RLock lock = redissonClient.getLock(redisKey);
         logVO.setApiType(1);
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
         logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
         try {
+            lock.lock(1, TimeUnit.SECONDS);
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
             if (onSaleProductPreOrder == null) {
                 String msg = "关联上级产品不存在";
@@ -72,6 +83,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
             logVO.setErrorInfo(e.getMessage());
             return ApiDealResp.failed(e.getMessage());
         } finally {
+            lock.unlock();
             superiorApiLogService.createSuperiorApiLog(logVO);
         }
     }
