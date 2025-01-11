@@ -207,6 +207,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 // 不在允许的地区编码
                 if (CollectionUtil.isNotEmpty(allowedAreaCode) && !allowedAreaCode.contains(addressProvinceCode)){
                     updateObj.setStatus(125L);
+                    OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
+                    logSaveReqVO.setOrderId(updateObj.getId());
+                    logSaveReqVO.setMsg("提交初审:敏感地区待审核");
+                    logSaveReqVO.setMsgType("1");
+                    logSaveReqVO.setMsgSource("0");
+                    orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                 }
 
                 List<String> notAllowedAreaCode = productLimitAreaVos
@@ -217,6 +223,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 // 在不发货的地区编码中
                 if (CollectionUtil.isNotEmpty(notAllowedAreaCode) && notAllowedAreaCode.contains(addressProvinceCode)){
                     updateObj.setStatus(125L);
+                    OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
+                    logSaveReqVO.setOrderId(updateObj.getId());
+                    logSaveReqVO.setMsg("提交初审:敏感地区待审核");
+                    logSaveReqVO.setMsgType("1");
+                    logSaveReqVO.setMsgSource("0");
                 }
 
             }
