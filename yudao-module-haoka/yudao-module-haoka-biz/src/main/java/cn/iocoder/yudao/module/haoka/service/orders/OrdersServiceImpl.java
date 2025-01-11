@@ -232,13 +232,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
             }
 
-
-
-
         }
-
-
-
 
         // 保证下面字段信息不会变化
         updateObj.setOnSaleProductId(oldOrderDo.getOnSaleProductId());
