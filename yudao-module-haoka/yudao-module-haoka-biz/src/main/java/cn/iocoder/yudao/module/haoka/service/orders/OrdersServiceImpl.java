@@ -304,9 +304,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         }
 
 
-
         // 状态变化：发送短信提醒
-        if (updateReqVO.getStatus() != null && updateReqVO.getStatus().equals(ordersOld.getStatus())) {
+        if (updateObj.getStatus() != null && !updateObj.getStatus().equals(ordersOld.getStatus())) {
             smsTaskService.sendSMS(
                     updateObj.getStatus(),
                     updateObj.getId(),
@@ -414,6 +413,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         }
         return ordersDO;
     }
+
     private void validateOrdersIfAudit(Long id) {
         OrdersDO ordersDO = ordersMapper.selectById(id);
         ArrayList<Long> longs = Lists.newArrayList(120L, 125L, 200L);
