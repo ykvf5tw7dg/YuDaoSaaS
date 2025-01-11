@@ -115,21 +115,21 @@ public class SmsTaskServiceImpl implements SmsTaskService {
                     continue;
                 }
 
-                if (smsTaskDO.getOrderSourceList() != null &&
+                if (smsTaskDO.getOrderSourceList() != null && source != null &&
                         !smsTaskDO.getOrderSourceList().contains(source)) {
                     continue;
                 }
 
-                if (smsTaskDO.getOrderOnSaleProductList() != null &&
+                if (smsTaskDO.getOrderOnSaleProductList() != null && onSaleProductId != null &&
                         !smsTaskDO.getOrderOnSaleProductList().contains(onSaleProductId.toString())) {
                     continue;
                 }
 
-                if (smsTaskDO.getRefundStatus() != null &&
+                if (smsTaskDO.getRefundStatus() != null && refundStatus != null &&
                         !smsTaskDO.getRefundStatus().contains(refundStatus)) {
                     continue;
                 }
-                if (smsTaskDO.getCallStatus() != null &&
+                if (smsTaskDO.getCallStatus() != null && callStatus != null &&
                         !smsTaskDO.getCallStatus().equals(callStatus.intValue())) {
                     continue;
                 }
