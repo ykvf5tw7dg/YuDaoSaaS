@@ -122,7 +122,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         orders.setProducerId(onSaleProductPreOrder.getParentProduct().getId());
         orders.setSuperiorProductConfigId(onSaleProductPreOrder.getSuperiorProductConfigRespVO().getId());
         orders.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
-
+        // 订单就绪
+        orders.setStatus(100L);
+        // 已支付
+        orders.setRefundStatus("800");
+        // 未激活
+        orders.setActiveStatus("0");
         ordersMapper.insert(orders);
 
 
