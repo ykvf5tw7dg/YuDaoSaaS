@@ -25,7 +25,7 @@ public class SuperiorProductConfigPageReqVO extends PageParam {
     @Schema(description = "产品ID", example = "320")
     private Long haokaProductId;
 
-    @Schema(description = "是否已配置")
+    @Schema(description = "是否自动生产")
     private Boolean isConfined;
 
     @Schema(description = "值")

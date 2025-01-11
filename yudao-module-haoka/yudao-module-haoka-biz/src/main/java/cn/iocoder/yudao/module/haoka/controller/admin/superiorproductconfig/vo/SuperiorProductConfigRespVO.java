@@ -38,8 +38,8 @@ public class SuperiorProductConfigRespVO {
     @ExcelIgnore
     private HaoKaProductRespVO haoKaProductRespVO;
 
-    @Schema(description = "是否已配置", requiredMode = Schema.RequiredMode.REQUIRED)
-    @ExcelProperty(value = "是否已配置", converter = DictConvert.class)
+    @Schema(description = "是否自动生产", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty(value = "是否自动生产", converter = DictConvert.class)
     @DictFormat("infra_boolean_string") // TODO 代码优化：建议设置到对应的 DictTypeConstants 枚举类中
     private Boolean isConfined;
 

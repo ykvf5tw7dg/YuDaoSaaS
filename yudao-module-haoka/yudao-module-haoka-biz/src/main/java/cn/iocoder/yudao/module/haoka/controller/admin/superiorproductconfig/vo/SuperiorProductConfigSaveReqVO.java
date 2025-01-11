@@ -24,8 +24,8 @@ public class SuperiorProductConfigSaveReqVO {
     @NotNull(message = "产品ID不能为空")
     private Long haokaProductId;
 
-    @Schema(description = "是否已配置", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "是否已配置不能为空")
+    @Schema(description = "是否自动生产", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "是否自动生产不能为空")
     private Boolean isConfined;
 
     @Schema(description = "值", requiredMode = Schema.RequiredMode.REQUIRED)
