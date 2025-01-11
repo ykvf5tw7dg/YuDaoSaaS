@@ -213,6 +213,9 @@ public class OrdersRespVO {
     @ExcelProperty("上游订单号")
     private String upstreamOrderId;
 
+    @Schema(description = "上游订单状态", example = "2")
+    private String upstreamOrderStatus;
+
     @Schema(description = "生产备注", example = "你猜")
     @ExcelProperty("生产备注")
     private String producerMemo;

@@ -62,7 +62,7 @@ public interface OrdersService extends IService<OrdersDO> {
      * @param orderId orderId
      * @return orderId
      */
-    public Long reCreateOrder(Long orderId);
+    Long reCreateOrder(Long orderId);
 
     /**
      * 提交订单
@@ -75,4 +75,6 @@ public interface OrdersService extends IService<OrdersDO> {
      * @param updateReqVO
      */
     void submitUpStreamStatus(OrdersSaveReqVO updateReqVO);
+
+    void changeStatus(OrdersSaveReqVO updateReqVO);
 }

@@ -47,9 +47,9 @@ public class OrdersController {
         return success(ordersService.createOrders(createReqVO));
     }
 
-    @PostMapping("/re-create-order/{orderId}")
+    @PostMapping("/reCreateOrder")
     @Operation(summary = "订单重提")
-    @PreAuthorize("@ss.hasPermission('haoka:orders:create')")
+    @PreAuthorize("@ss.hasPermission('haoka:orders:resubmit')")
     public CommonResult<Long> reCreateOrders(@NotNull  @PathVariable Long orderId) {
         return success(ordersService.reCreateOrder(orderId));
     }
@@ -61,6 +61,14 @@ public class OrdersController {
         ordersService.updateOrders(updateReqVO);
         return success(true);
     }
+    @PutMapping("/changeStatus")
+    @Operation(summary = "强制修改订单提交状态")
+    @PreAuthorize("@ss.hasPermission('haoka:orders:changeStatus')")
+    public CommonResult<Boolean> changeStatus(@Valid @RequestBody OrdersSaveReqVO updateReqVO) {
+        ordersService.changeStatus(updateReqVO);
+        return success(true);
+    }
+
     @PutMapping("/audit")
     @Operation(summary = "审核订单")
     @PreAuthorize("@ss.hasPermission('haoka:orders:audit')")

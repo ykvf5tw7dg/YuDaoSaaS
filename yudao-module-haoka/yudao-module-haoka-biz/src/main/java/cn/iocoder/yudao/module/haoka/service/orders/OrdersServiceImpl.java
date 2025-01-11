@@ -106,6 +106,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
     private OrdersDO handleOrderCreate(final OrdersDO ordersDO) {
+        OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
+        logSaveReqVO.setOrderId(ordersDO.getId());
+        logSaveReqVO.setMsg("再次提交上游");
+        logSaveReqVO.setMsgType("0");
+        logSaveReqVO.setMsgSource("0");
+        orderOperateLogService.createOrderOperateLog(logSaveReqVO);
         return createOrder(ordersDO);
     }
 
@@ -236,6 +242,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     logSaveReqVO.setMsg("提交初审:敏感地区待审核");
                     logSaveReqVO.setMsgType("1");
                     logSaveReqVO.setMsgSource("0");
+                    orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                 }
 
             }
@@ -334,6 +341,26 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     @Override
     public void submitUpStreamStatus(OrdersSaveReqVO updateReqVO) {
 
+    }
+
+    /**
+     * 强制修改订单提交状态
+     * @param updateReqVO
+     */
+    @Override
+    public void changeStatus(OrdersSaveReqVO updateReqVO) {
+        OrdersDO ordersDO = validateOrdersExists(updateReqVO.getId());
+        Long status = updateReqVO.getStatus();
+        if("1".equals(String.valueOf(status))){
+            // 提交成功
+            ordersDO.setStatus(470L);
+            ordersDO.setUpstreamOrderStatus(470);
+        }else {
+            // 提交失败
+            ordersDO.setStatus(-460L);
+            ordersDO.setUpstreamOrderStatus(-460);
+        }
+        ordersMapper.updateById(ordersDO);
     }
 
     /**
