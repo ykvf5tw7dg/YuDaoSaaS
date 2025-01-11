@@ -217,4 +217,10 @@ public class OrdersSaveReqVO {
      */
     @Schema(description = "是否加急")
     private Integer isUrgent;
+
+    /**
+     * 上游订单状态（生产异常 -430 开卡失败-460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+     */
+    @Schema(description = "上游订单状态")
+    private Integer upstreamOrderStatus;
 }

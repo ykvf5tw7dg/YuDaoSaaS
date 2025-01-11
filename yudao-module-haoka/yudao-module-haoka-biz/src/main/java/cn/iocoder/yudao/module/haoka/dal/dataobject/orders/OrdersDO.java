@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.dal.dataobject.orders;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
 import java.util.*;
@@ -233,6 +234,10 @@ public class OrdersDO extends BaseDO {
      * 上游订单号
      */
     private String upstreamOrderId;
+    /**
+     * 上游订单状态（-430 生产异常 -460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+     */
+    private Integer upstreamOrderStatus;
     /**
      * 生产备注
      */

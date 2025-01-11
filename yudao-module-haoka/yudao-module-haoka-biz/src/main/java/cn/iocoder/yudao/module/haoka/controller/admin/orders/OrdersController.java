@@ -76,6 +76,14 @@ public class OrdersController {
         return success(true);
     }
 
+    @PutMapping("/submitUpStreamStatus")
+    @Operation(summary = "强制修改订单提交状态")
+    @PreAuthorize("@ss.hasPermission('haoka:orders:submitUpStreamStatus')")
+    public CommonResult<Boolean> submitUpStreamStatus(@Valid @RequestBody OrdersSaveReqVO updateReqVO) {
+        ordersService.submitUpStreamStatus(updateReqVO);
+        return success(true);
+    }
+
     @DeleteMapping("/delete")
     @Operation(summary = "删除订单")
     @Parameter(name = "id", description = "编号", required = true)

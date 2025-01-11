@@ -197,6 +197,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         createOrder(updateObj);
     }
 
+    @Override
+    public void submitUpStreamStatus(OrdersSaveReqVO updateReqVO) {
+
+    }
+
     /**
      * 调用运营商产生订单
      *
@@ -211,18 +216,23 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         Boolean isBlack = orderResponse.getIsBlack();
         // 上游是否支持这个接口
         // Boolean isSupport = orderResponse.getIsSupport(); 都支持创建订单的   查询不一定
-        // 成功？
+        // 是否成功？
         Boolean success = orderResponse.getSuccess();
         // 响应信息
         String msg = orderResponse.getMsg();
-        // 订单创结果
-        OrderApiCreateResp orderData = orderResponse.getData();
-        // 上游订单ID
-        String supplierOrderId = orderData.getSupplierOrderId();
-
-        // ordersDO 记录 create param 和 响应信息
-        ordersDO.setOrderCreateResponse(orderData.getOrderCreateResponse());
-        ordersDO.setUpstreamOrderId(supplierOrderId);
+        if(success){
+            // 订单创结果
+            OrderApiCreateResp orderData = orderResponse.getData();
+            // ordersDO 记录 create param 和 响应信息
+            ordersDO.setOrderCreateResponse(orderData.getOrderCreateResponse());
+            // 上游订单ID
+            String supplierOrderId = orderData.getSupplierOrderId();
+            ordersDO.setUpstreamOrderId(supplierOrderId);
+            // 记录成功操作记录 todo
+        }else {
+            // 失败操作记录 todo
+        }
+        // 更新订单
         ordersMapper.updateById(ordersDO);
     }
 
