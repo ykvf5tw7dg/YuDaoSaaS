@@ -139,7 +139,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         if (skuConfigVO == null) {
             return ApiDealResp.failed("商品对接上游配置不存在");
         }
-
+        OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
         Long haokaSuperiorApiId = superiorApi.getId();
         try {
             HaiNanDianXinApi.QueryOrderInfoRequest queryParam = new HaiNanDianXinApi.QueryOrderInfoRequest();
@@ -156,9 +156,13 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
             JSONArray jsonArray = JSON.parseArray(data);
 
-
+            OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
             if (null==jsonArray){
-                return ApiDealResp.failed("上游接口返回信息为空");
+//                return ApiDealResp.failed("上游接口返回信息为空");
+
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc("上游接口返回信息为空");
+                return ApiDealResp.ok(orderApiQueryResp);
             }
 
             JSONObject jsonObject = jsonArray.getJSONObject(0);
@@ -167,7 +171,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
             }
 
 
-            OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
+
             // todo 转换本地订单状态
             // orderApiQueryResp.setOrderStatusCode();
             String statusCd = jsonObject.getString("statusCd");

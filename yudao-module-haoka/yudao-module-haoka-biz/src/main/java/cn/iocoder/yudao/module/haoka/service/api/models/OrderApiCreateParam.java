@@ -1,14 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.api.models;
 
-import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
-
-import java.time.LocalDateTime;
 
 
 @Data
@@ -17,6 +11,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderApiCreateParam {
+    private Boolean success;
 
     private String orderCreateParam;
 

@@ -118,9 +118,12 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         logVO.setResponse(JSON.toJSONString(ziLiaoResponse));
 
         String rspCode = ziLiaoResponse.getaDesc();
-
+        // 提交资料给上游
+        OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
         if (!"成功".equals(rspCode)) {
-            return ApiDealResp.failed(ziLiaoResponse.getRspDesc());
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(ziLiaoResponse.getRspDesc());
+            return ApiDealResp.ok(superApiResponse);
         }
 
         // 2、提交预订单 得到token  lianTongPreOrderSync
@@ -170,7 +173,11 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         logVO.setResponse(JSON.toJSONString(preOrderResponse));
 
         if (!"0000".equals(preOrderResponse.getRspCode())) {
-            return ApiDealResp.failed(preOrderResponse.getRspDesc());
+
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(preOrderResponse.getRspDesc());
+            return ApiDealResp.ok(superApiResponse);
+            //  return ApiDealResp.failed(preOrderResponse.getRspDesc());
         }
 //        String preOrderResponseBody = preOrderResponse.getBody();
 //        JSONObject preOrderJSONObject = JSON.parseObject(preOrderResponseBody);
@@ -220,7 +227,11 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(haokaSuperiorApiId, syncV2);
         logVO.setResponse(JSON.toJSONString(response));
         if (!"0000".equals(response.getRspCode())) {
-            return ApiDealResp.failed(response.getRspDesc());
+
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(preOrderResponse.getRspDesc());
+            return ApiDealResp.ok(superApiResponse);
+            // return ApiDealResp.failed(response.getRspDesc());
         }
         //     /**
         //     * 返回体，JSON字符串，包含字段
@@ -232,14 +243,14 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         //     */
         //    private String body;
 
-        OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
+
         String body1 = response.getBody();
-        orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(body1));
+        superApiResponse.setOrderCreateResponse(JSON.toJSONString(body1));
         JSONObject jsonObject = JSON.parseObject(body1);
+        superApiResponse.setOrderStatusCode("470");
+        superApiResponse.setSupplierOrderId(jsonObject.getString("orderNo"));
 
-        orderApiCreateResp.setSupplierOrderId(jsonObject.getString("orderNo"));
-
-        return ApiDealResp.ok(orderApiCreateResp);
+        return ApiDealResp.ok(superApiResponse);
     }
 
     @Override
@@ -250,7 +261,6 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         }
         Long haokaSuperiorApiId = param.getSuperiorApiId();
         logVO.setHaokaSuperiorApiId(haokaSuperiorApiId);
-
         return ApiDealResp.ontSupport("联通不支持查询订单接口，须参照回调接口");
     }
 }

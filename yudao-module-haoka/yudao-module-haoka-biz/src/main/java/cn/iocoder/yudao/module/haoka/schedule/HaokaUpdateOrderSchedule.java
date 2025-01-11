@@ -72,7 +72,27 @@ public class HaokaUpdateOrderSchedule {
                 Long total = 100L;
 
                 // 需要更新的订单过滤 todo：从本地查询出需要从上游同步状态的订单
-                // pageReqVO.setStatus(Lists.asList(1)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
+                // 1	订单未就绪	-100
+                //2	订单已就绪	100
+                //3	待解密	101
+                //4	刷单拦截	110
+                //5	初步审核	120
+                //6	订单欠费	122
+                //7	敏感地区待审核	125
+                //8	待完善证件信息	150
+                //9	照片待审核	200
+                //10	待开卡	450
+                //11	已领取	460
+                //12	开卡中	470
+                //13	待发货	500
+                //14	已发货	550
+                //15	已退货	-700
+                //16	发货后失败	-560
+                //17	初审失败	-451
+                //18	开卡失败	-460
+                //19	证件不合格待重传	-200
+                //20	订单终止	0
+                pageReqVO.setStatus(Lists.newArrayList(450L,460L,470L,500L,550L)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
 
                 while ((long) pageNo * pageSize < total) {
                     pageNo += 1;
@@ -84,6 +104,8 @@ public class HaokaUpdateOrderSchedule {
                         // 开始从上游同步订单状态，解析，并且更新本地订单状态
                         updateOrderInfo(ordersDO);
                     }
+
+                    Thread.sleep(1000*10);
                 }
 
             } catch (Exception e) {

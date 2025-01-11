@@ -41,4 +41,13 @@ public class OrderApiQueryParam {
      * 产品上游接口配置ID
      */
     private Long superiorProductConfigId;
+
+    /**
+     * 请求参数
+     */
+    private String orderCreateRequest;
+    /**
+     * 返回参数
+     */
+    private String orderCreateResponse;
 }

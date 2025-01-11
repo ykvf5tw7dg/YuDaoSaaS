@@ -38,7 +38,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
 
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
-        String redisKey="ApiDealServiceImpl::createOrder::"+param.getId();
+        String redisKey = "ApiDealServiceImpl::createOrder::" + param.getId();
         RLock lock = redissonClient.getLock(redisKey);
         logVO.setApiType(1);
         logVO.setHaokaOrderId(param.getId());
@@ -152,9 +152,13 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         //
 
         param.setId(ordersDO.getId());
-        param.setSupplierOrderId(ordersDO.getId().toString());
+        param.setOnSaleProductId(ordersDO.getOnSaleProductId());
+        param.setSuperiorProductConfigId(ordersDO.getSuperiorProductConfigId());
         param.setProductId(ordersDO.getProductId());
+        param.setSupplierOrderId(ordersDO.getUpstreamOrderId());
         param.setPlanMobileProduced(ordersDO.getPlanMobileProduced());
+        param.setOrderCreateRequest(ordersDO.getOrderCreateRequest());
+        param.setOrderCreateResponse(ordersDO.getOrderCreateResponse());
 
         return this.queryOrder(new SuperiorApiLogSaveReqVO(), param);
 

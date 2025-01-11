@@ -125,24 +125,39 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         }
 
         HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp> checked = apiHuNanDXService.checkInternetCardQualification(logVO, haokaSuperiorApiId,cardQualificationParam);
-
+        OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
         if (!"00000".equals(checked.getRes_code())) {
             logVO.setResponse(JSON.toJSONString(checked));
-            return ApiDealResp.failed(checked.getRes_message());
+
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+            return ApiDealResp.ok(superApiResponse);
+            // return ApiDealResp.failed(checked.getRes_message());
         } else if (checked.getResult() == null) {
             logVO.setResponse(JSON.toJSONString(checked));
-            return ApiDealResp.failed(checked.getRes_message());
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+            return ApiDealResp.ok(superApiResponse);
+            // return ApiDealResp.failed(checked.getRes_message());
         } else {
             if ("1003".equals(checked.getResult().getString("code"))) {
                 logVO.setResponse(JSON.toJSONString(checked));
-                ApiDealResp<OrderApiCreateResp> message = ApiDealResp.failed(checked.getResult().getString("message"));
-                message.setIsBlack(true);
-                return message;
+//                ApiDealResp<OrderApiCreateResp> message = ApiDealResp.failed(checked.getResult().getString("message"));
+//                message.setIsBlack(true);
+//                return message;
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getResult().getString("message"));
+                return ApiDealResp.ok(superApiResponse);
             }
 
             if (!"0".equals(checked.getResult().getString("code"))) {
                 logVO.setResponse(JSON.toJSONString(checked));
-                return ApiDealResp.failed(checked.getResult().getString("message"));
+//                return ApiDealResp.failed(checked.getResult().getString("message"));
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getResult().getString("message"));
+                return ApiDealResp.ok(superApiResponse);
             }
         }
 
@@ -155,16 +170,28 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
             HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO,haokaSuperiorApiId, needSignQueryParam);
             if (!"00000".equals(possessResponse.getRes_code())) {
                 logVO.setResponse(JSON.toJSONString(possessResponse));
-                return ApiDealResp.failed(checked.getRes_message());
+//                return ApiDealResp.failed(checked.getRes_message());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+                return ApiDealResp.ok(superApiResponse);
             }
             JSONObject result = possessResponse.getResult();
             if (result == null || result.getJSONObject("respData") == null) {
                 logVO.setResponse(JSON.toJSONString(possessResponse));
-                return ApiDealResp.failed(checked.getRes_message());
+//                return ApiDealResp.failed(checked.getRes_message());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+                return ApiDealResp.ok(superApiResponse);
             }
             if (!"0000".equals(result.getJSONObject("respData").getString("respCode"))) {
                 logVO.setResponse(result.getJSONObject("respData").getString("respDesc"));
-                return ApiDealResp.failed(checked.getRes_message());
+//                return ApiDealResp.failed(checked.getRes_message());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+                return ApiDealResp.ok(superApiResponse);
             }
         }
 
@@ -175,16 +202,28 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
             HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.PossessPhoneNumberResp> possessResponse = apiHuNanDXService.possessPhoneNumber(logVO, haokaSuperiorApiId,needSignQueryParam);
             if (!"00000".equals(possessResponse.getRes_code())) {
                 logVO.setResponse(JSON.toJSONString(possessResponse));
-                return ApiDealResp.failed(checked.getRes_message());
+//                return ApiDealResp.failed(checked.getRes_message());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+                return ApiDealResp.ok(superApiResponse);
             }
             JSONObject result = possessResponse.getResult();
             if (result == null || result.getJSONObject("respData") == null) {
                 logVO.setResponse(JSON.toJSONString(possessResponse));
-                return ApiDealResp.failed(checked.getRes_message());
+//                return ApiDealResp.failed(checked.getRes_message());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+                return ApiDealResp.ok(superApiResponse);
             }
             if (!"0000".equals(result.getJSONObject("respData").getString("respCode"))) {
                 logVO.setResponse(result.getJSONObject("respData").getString("respDesc"));
-                return ApiDealResp.failed(checked.getRes_message());
+//                return ApiDealResp.failed(checked.getRes_message());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(result.getJSONObject("respData").getString("respDesc"));
+                return ApiDealResp.ok(superApiResponse);
             }
         }
 
@@ -195,23 +234,33 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
         if (!"00000".equals(responseInfo.getRes_code())) {
             logVO.setResponse(JSON.toJSONString(responseInfo));
-            return ApiDealResp.failed(checked.getRes_message());
+//            return ApiDealResp.failed(checked.getRes_message());
+
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+            return ApiDealResp.ok(superApiResponse);
         }
         JSONObject result = responseInfo.getResult();
         if (result == null || result.getJSONObject("code") == null) {
             logVO.setResponse(JSON.toJSONString(responseInfo));
-            return ApiDealResp.failed(checked.getRes_message());
+//            return ApiDealResp.failed(checked.getRes_message());
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+            return ApiDealResp.ok(superApiResponse);
         }
         if (!"0".equals(result.getString("code"))) {
             logVO.setResponse(result.getString("message"));
-            return ApiDealResp.failed(checked.getRes_message());
+//            return ApiDealResp.failed(checked.getRes_message());
+            superApiResponse.setOrderStatusCode("0");
+            superApiResponse.setSupplierOrderStatusDesc(checked.getRes_message());
+            return ApiDealResp.ok(superApiResponse);
         }
 
 
-        OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-        orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(responseInfo));
-        orderApiCreateResp.setSupplierOrderId(param.getId().toString());
-        return ApiDealResp.ok(orderApiCreateResp);
+        superApiResponse.setOrderStatusCode("470");
+        superApiResponse.setOrderCreateResponse(JSON.toJSONString(responseInfo));
+        superApiResponse.setSupplierOrderId(param.getId().toString());
+        return ApiDealResp.ok(superApiResponse);
 
 
     }
@@ -236,27 +285,48 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
             queryParam.setOutId(param.getId().toString());
             HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryOrderResp> responseInfo = apiHuNanDXService.queryOrder(logVO,haokaSuperiorApiId, queryParam);
             logVO.setResponse(JSON.toJSONString(responseInfo));
+            OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
             if (responseInfo.getResult() == null) {
-                return ApiDealResp.failed(responseInfo.getRes_message());
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc(responseInfo.getRes_message());
+                return ApiDealResp.ok(orderApiQueryResp);
+//                return ApiDealResp.failed(responseInfo.getRes_message());
             }
             if (responseInfo.getResult().getJSONObject("data") == null) {
-                return ApiDealResp.failed(responseInfo.getResult().getString("message"));
+//                return ApiDealResp.failed(responseInfo.getResult().getString("message"));
+
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc(responseInfo.getResult().getString("message"));
+                return ApiDealResp.ok(orderApiQueryResp);
             }
             if (responseInfo.getResult().getJSONObject("data").getJSONObject("busOppOrder") == null) {
-                return ApiDealResp.failed("busOppOrder null");
+//                return ApiDealResp.failed("busOppOrder null");
+
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc("busOppOrder null");
+                return ApiDealResp.ok(orderApiQueryResp);
             }
 
             String string = responseInfo.getResult().getJSONObject("data").getJSONObject("busOppOrder").getString("tbBusOppOrderThState");
             if (string == null) {
-                return ApiDealResp.failed("tbBusOppOrderThState null");
+//                return ApiDealResp.failed("tbBusOppOrderThState null");
+
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc("tbBusOppOrderThState null");
+                return ApiDealResp.ok(orderApiQueryResp);
             }
 
+            if (!string.equals("1")) {
+//                return ApiDealResp.failed("tbBusOppOrderThState null");
 
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc("状态为："+string+",状态说明：0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
+                return ApiDealResp.ok(orderApiQueryResp);
+            }
 
-            OrderApiQueryResp orderApiQueryResp = new OrderApiQueryResp();
             orderApiQueryResp.setData(responseInfo);
-            orderApiQueryResp.setOrderStatusCode(string);
-            orderApiQueryResp.setSupplierOrderStatusDesc(string+"----说明:0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
+            orderApiQueryResp.setOrderStatusCode("470");
+            orderApiQueryResp.setSupplierOrderStatusDesc("状态为："+string+",状态说明：0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
             return ApiDealResp.ok(orderApiQueryResp);
         } catch (Exception e) {
             return ApiDealResp.failed(e.getMessage());

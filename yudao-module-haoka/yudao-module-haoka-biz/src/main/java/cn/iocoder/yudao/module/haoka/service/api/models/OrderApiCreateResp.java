@@ -21,6 +21,25 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class OrderApiCreateResp extends BaseDO {
 
+
+    /**
+     * 上游订单状态描述
+     */
+    private String supplierOrderStatusDesc;
+
+    /**
+     * 订单状态
+     * 1	生产异常	-430
+     * 2	开卡失败	-460
+     * 3	提交异常	0
+     * 4	开卡中	470
+     * 5	待发货	500
+     * 6	已发货	550
+     * 7	已激活	700
+     */
+    private String orderStatusCode;
+
+
     /**
      * 接口数据对象
      */
