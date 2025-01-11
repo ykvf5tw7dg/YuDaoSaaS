@@ -25,7 +25,7 @@ public class OrderOperateLogDO extends BaseDO {
     /**
      * id
      */
-    @TableId
+    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
     /**
      * 订单id
