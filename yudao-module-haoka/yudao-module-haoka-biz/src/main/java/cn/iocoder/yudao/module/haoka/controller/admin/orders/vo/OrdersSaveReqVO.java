@@ -202,5 +202,25 @@ public class OrdersSaveReqVO {
     private String face;
     @Schema(description = "订单联系状态码")
     private Long callStatus;
+    /**
+     * 请求参数
+     */
+    @Schema(description = "请求参数")
+    private String orderCreateRequest;
+    /**
+     * 返回参数
+     */
+    @Schema(description = "返回参数")
+    private String orderCreateResponse;
+    /**
+     * 是否加急 0或空 不加急  1 加急
+     */
+    @Schema(description = "是否加急")
+    private Integer isUrgent;
 
+    /**
+     * 上游订单状态（生产异常 -430 开卡失败-460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+     */
+    @Schema(description = "上游订单状态")
+    private Integer upstreamOrderStatus;
 }

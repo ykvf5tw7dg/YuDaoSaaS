@@ -175,10 +175,31 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         validateOrdersExists(updateReqVO.getId());
         // 更新
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
-        ordersMapper.updateById(updateObj);
         // 判断自动发货还是手动发货
+        Long productId = updateObj.getProductId();
         updateObj.setProducerId(1L);
+        ordersMapper.updateById(updateObj);
+        Long status = updateObj.getStatus();
+//        进入审核流程
+        if (ObjectUtil.equals(status, 450)) {
+            // 450 审核通过
+            createOrder(updateObj);
+        }
+    }
+
+    /**
+     * 提交订单
+     * @param updateReqVO
+     */
+    @Override
+    public void submitOrders(OrdersSaveReqVO updateReqVO) {
+        OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
         createOrder(updateObj);
+    }
+
+    @Override
+    public void submitUpStreamStatus(OrdersSaveReqVO updateReqVO) {
+
     }
 
     /**
@@ -187,28 +208,32 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
      * @param ordersDO
      */
     private void createOrder(OrdersDO ordersDO) {
-        Long status = ordersDO.getStatus();
-        if (ObjectUtil.equals(status, 450)) {
-            // 进入审核流程且下单
-            OrderApiCreateParam param = new OrderApiCreateParam();
-            BeanUtils.copyProperties(ordersDO, param);
-            ApiDealResp<OrderApiCreateResp> orderResponse = apiDealStrategyService.createOrder(param);
-            // 是否是是上游黑名单  如果是 存本地黑名单
-            Boolean isBlack = orderResponse.getIsBlack();
-            // 上游是否支持这个接口
-            // Boolean isSupport = orderResponse.getIsSupport(); 都支持创建订单的   查询不一定
-            // 成功？
-            Boolean success = orderResponse.getSuccess();
-            // 响应信息
-            String msg = orderResponse.getMsg();
+        // 向上游提交订单
+        OrderApiCreateParam param = new OrderApiCreateParam();
+        BeanUtils.copyProperties(ordersDO, param);
+        ApiDealResp<OrderApiCreateResp> orderResponse = apiDealStrategyService.createOrder(param);
+        // 是否是是上游黑名单  如果是 存本地黑名单 todo
+        Boolean isBlack = orderResponse.getIsBlack();
+        // 上游是否支持这个接口
+        // Boolean isSupport = orderResponse.getIsSupport(); 都支持创建订单的   查询不一定
+        // 是否成功？
+        Boolean success = orderResponse.getSuccess();
+        // 响应信息
+        String msg = orderResponse.getMsg();
+        if(success){
             // 订单创结果
             OrderApiCreateResp orderData = orderResponse.getData();
-            // 上游订单ID
-            orderData.getSupplierOrderId();
-
             // ordersDO 记录 create param 和 响应信息
-
+            ordersDO.setOrderCreateResponse(orderData.getOrderCreateResponse());
+            // 上游订单ID
+            String supplierOrderId = orderData.getSupplierOrderId();
+            ordersDO.setUpstreamOrderId(supplierOrderId);
+            // 记录成功操作记录 todo
+        }else {
+            // 失败操作记录 todo
         }
+        // 更新订单
+        ordersMapper.updateById(ordersDO);
     }
 
     @Override
