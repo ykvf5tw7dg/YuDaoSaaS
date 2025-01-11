@@ -101,15 +101,27 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
         }
 
         String supplierOrderId = apiGuangZhouDXService.createOrder(logVO, haokaSuperiorApiId,createParam);
+
+        OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
         if (StringUtils.isEmpty(supplierOrderId)){
-            return ApiDealResp.failed("广州电信同步订单接口：没有返回订单信息");
+            // return ApiDealResp.failed("广州电信同步订单接口：没有返回订单信息");
+            superApiResponse.setOrderStatusCode("470");
+            superApiResponse.setSupplierOrderStatusDesc("广州电信同步订单接口：没有返回订单信息");
+            return ApiDealResp.ok(superApiResponse);
         }
 
-        OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-        orderApiCreateResp.setSupplierOrderId(supplierOrderId);
-        orderApiCreateResp.setOrderCreateResponse(supplierOrderId);
+//        OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
+//        orderApiCreateResp.setSupplierOrderId(supplierOrderId);
+//        orderApiCreateResp.setOrderCreateResponse(supplierOrderId);
+//
+//        return ApiDealResp.ok(orderApiCreateResp);
+//
 
-        return ApiDealResp.ok(orderApiCreateResp);
+        superApiResponse.setOrderStatusCode("470");
+        superApiResponse.setSupplierOrderId(supplierOrderId);
+        // superApiResponse.setSupplierOrderStatusDesc(data.getCodeMessage());
+        superApiResponse.setOrderCreateResponse(supplierOrderId);
+        return ApiDealResp.ok(superApiResponse);
     }
 
     @Override
@@ -168,14 +180,12 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
                     if (StringUtils.isNotEmpty(string)) {
                         orderApiQueryResp.setSupplierOrderStatusDesc(string);
                     }
-                    String dataOrderInfoStatusID = dataOrderInfoStatus.getString("单状态ID");
-                    // todo 转换本地订单状态
-//                if (StringUtils.isNotEmpty(string)){
-//                    orderApiQueryResp.setSupplierOrderStatusDesc(string);
-//                }
+                    String dataOrderInfoStatusID = dataOrderInfoStatus.getString("订单状态ID");
+                    orderApiQueryResp.setSupplierOrderStatusDesc(dataOrderInfoStatusID);
                 }
             }
 
+            orderApiQueryResp.setOrderStatusCode("470");
             //- 物流信息--配送公司
             {
                 JSONObject jsonObject = dataOrderInfo.getJSONObject("订单配送方式");
@@ -185,6 +195,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
                     {
                         String string = jsonObject.getString("配送公司");
                         if (StringUtils.isNotEmpty(string)) {
+                            orderApiQueryResp.setOrderStatusCode("550");
                             orderApiQueryResp.setTrackingCompany(string);
                         }
                     }
@@ -203,6 +214,7 @@ public class GuangZhouDxApiDealStrategy implements ApiDealStrategy {
                         {
                             String string = jsonObject.getString("运单号");
                             if (StringUtils.isNotEmpty(string)) {
+                                orderApiQueryResp.setOrderStatusCode("550");
                                 orderApiQueryResp.setTrackingNumber(string);
                             }
                         }

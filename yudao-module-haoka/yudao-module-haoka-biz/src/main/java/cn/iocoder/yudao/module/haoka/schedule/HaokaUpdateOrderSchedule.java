@@ -92,7 +92,7 @@ public class HaokaUpdateOrderSchedule {
                 //18	开卡失败	-460
                 //19	证件不合格待重传	-200
                 //20	订单终止	0
-                pageReqVO.setStatus(Lists.newArrayList(450L,460L,470L,500L,550L)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
+                pageReqVO.setStatus(Lists.newArrayList(460L,470L,500L,550L)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
 
                 while ((long) pageNo * pageSize < total) {
                     pageNo += 1;
