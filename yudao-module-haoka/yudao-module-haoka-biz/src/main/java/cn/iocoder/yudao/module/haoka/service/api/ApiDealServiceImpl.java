@@ -39,13 +39,17 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
     @Override
     public ApiDealResp<OrderApiCreateResp> createOrder(final SuperiorApiLogSaveReqVO logVO, OrderApiCreateParam param) {
         String redisKey = "ApiDealServiceImpl::createOrder::" + param.getId();
-        RLock lock = redissonClient.getLock(redisKey);
         logVO.setApiType(1);
         logVO.setHaokaOrderId(param.getId());
         logVO.setHaokaProductId(param.getProductId());
         logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
+        // RLock lock = redissonClient.getLock(redisKey);
         try {
-            lock.lock(1, TimeUnit.SECONDS);
+//            boolean b = lock.tryLock(1, 20, TimeUnit.SECONDS);
+//            if (!b){
+//                logVO.setInnerNote("获取不到锁！");
+//                return ApiDealResp.failed("获取不到锁");
+//            }
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getOnSaleProductId());
             if (onSaleProductPreOrder == null) {
                 String msg = "关联上级产品不存在";
@@ -83,7 +87,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
             logVO.setErrorInfo(e.getMessage());
             return ApiDealResp.failed(e.getMessage());
         } finally {
-            lock.unlock();
+            // lock.unlock();
             superiorApiLogService.createSuperiorApiLog(logVO);
         }
     }

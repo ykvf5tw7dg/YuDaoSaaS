@@ -63,18 +63,20 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     private ProductLimitService productLimitService;
     @Resource
     private OrderOperateLogService orderOperateLogService;
+
     /**
      * 重新提交订单
+     *
      * @param orderId
      * @return
      */
-    public Long reCreateOrder(Long orderId){
-        if (ObjectUtil.isEmpty(orderId)){
-           throw invalidParamException("参数orderId不能为空！");
+    public Long reCreateOrder(Long orderId) {
+        if (ObjectUtil.isEmpty(orderId)) {
+            throw invalidParamException("参数orderId不能为空！");
         }
         OrdersDO ordersDO = ordersMapper.selectById(orderId);
         Long statusOld = ordersDO.getStatus();
-        if (ObjectUtil.isEmpty(ordersDO)){
+        if (ObjectUtil.isEmpty(ordersDO)) {
             throw invalidParamException("订单不存在！");
         }
         //  调用上游接口下单，
@@ -85,7 +87,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
         // 判断是否需要发送短信
         // 如果订单订单状态变更需要发送短信
-        if (statusOld!=null && statusOld.equals(ordersDO.getStatus())){
+        if (statusOld != null && statusOld.equals(ordersDO.getStatus())) {
             // 创建后需要发送短信
             smsTaskService.sendSMS(
                     ordersDO.getStatus(),
@@ -101,7 +103,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         return orderId;
     }
 
-    private OrdersDO handleOrderCreate(final OrdersDO ordersDO){
+    private OrdersDO handleOrderCreate(final OrdersDO ordersDO) {
         return createOrder(ordersDO);
     }
 
@@ -156,7 +158,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             throw exception(ORDERS_NOT_EXISTS);
         }
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
-        if("120".equals(updateReqVO.getStatus())){
+        if ("120".equals(updateReqVO.getStatus())) {
             // 提交初审时判断限制条件
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(oldOrderDo.getOnSaleProductId());
             ProductLimitRespVO productLimit = productLimitService.getProductLimit(onSaleProductPreOrder.getParentProduct().getHaokaProductLimitId());
@@ -169,7 +171,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             int age = IdCardAgeCalculator.calculateAge(oldOrderDo.getIdCardNum());
             Integer ageMax = productLimit.getAgeMax();
             Integer ageMin = productLimit.getAgeMin();
-            if(ObjectUtil.isNotEmpty(ageMax) && ObjectUtil.isNotEmpty(ageMin) && age<=ageMax && age>= ageMin){
+            if (ObjectUtil.isNotEmpty(ageMax) && ObjectUtil.isNotEmpty(ageMin) && age <= ageMax && age >= ageMin) {
                 // 年龄校验不通过 开卡失败
                 OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                 logSaveReqVO.setOrderId(updateObj.getId());
@@ -180,10 +182,10 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 updateObj.setStatus(-451L);
             }
             List<ProductLimitCardRespVO> productLimitCardRespVO = productLimit.getProductLimitCardRespVO();
-            if(ObjectUtil.isNotEmpty(productLimitCardRespVO)){
+            if (ObjectUtil.isNotEmpty(productLimitCardRespVO)) {
                 for (ProductLimitCardRespVO limitCardRespVO : productLimitCardRespVO) {
                     String cardNum = String.valueOf(limitCardRespVO.getCardNum());
-                    if(idCardNum.startsWith(cardNum)){
+                    if (idCardNum.startsWith(cardNum)) {
                         // 身份证号码校验不通过 开卡失败
                         OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                         logSaveReqVO.setOrderId(updateObj.getId());
@@ -199,9 +201,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             List<ProductLimitAreaRespVO> productLimitAreaVos = productLimit.getProductLimitAreaVos();
 
 
-
             // 地区限制检查
-            if (CollectionUtil.isNotEmpty(productLimitAreaVos)){
+            if (CollectionUtil.isNotEmpty(productLimitAreaVos)) {
 
                 // 允许的地区编码
                 List<String> allowedAreaCode = productLimitAreaVos
@@ -210,7 +211,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                         .map(ProductLimitAreaRespVO::getAddressCode)
                         .toList();
                 // 不在允许的地区编码
-                if (CollectionUtil.isNotEmpty(allowedAreaCode) && !allowedAreaCode.contains(addressProvinceCode)){
+                if (CollectionUtil.isNotEmpty(allowedAreaCode) && !allowedAreaCode.contains(addressProvinceCode)) {
                     updateObj.setStatus(125L);
                     OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                     logSaveReqVO.setOrderId(updateObj.getId());
@@ -222,11 +223,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
                 List<String> notAllowedAreaCode = productLimitAreaVos
                         .stream()
-                        .filter(o->!o.getAllowed())
+                        .filter(o -> !o.getAllowed())
                         .map(ProductLimitAreaRespVO::getAddressCode)
                         .toList();
                 // 在不发货的地区编码中
-                if (CollectionUtil.isNotEmpty(notAllowedAreaCode) && notAllowedAreaCode.contains(addressProvinceCode)){
+                if (CollectionUtil.isNotEmpty(notAllowedAreaCode) && notAllowedAreaCode.contains(addressProvinceCode)) {
                     updateObj.setStatus(125L);
                     OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                     logSaveReqVO.setOrderId(updateObj.getId());
@@ -248,7 +249,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         ordersMapper.updateById(updateObj);
 
         // 状态变化：发送短信提醒
-        if (updateReqVO.getStatus()!=null && updateReqVO.getStatus().equals(oldOrderDo.getStatus())){
+        if (updateReqVO.getStatus() != null && updateReqVO.getStatus().equals(oldOrderDo.getStatus())) {
 
             smsTaskService.sendSMS(
                     updateObj.getStatus(),
@@ -279,9 +280,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         ordersMapper.updateById(updateObj);
         Long status = updateObj.getStatus();
 //        进入审核流程
-        if (ObjectUtil.equals(status, 450)) {
+        if (status != null && status == 450L) {
             // 450 审核通过
-            if("2".equals(autoType)){
+            if ("2".equals(String.valueOf(autoType))) {
                 // 自动生产
                 OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                 logSaveReqVO.setOrderId(updateObj.getId());
@@ -290,7 +291,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsgSource("1");
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                 createOrder(updateObj);
-            }else {
+            } else {
 //                手动生产
                 updateObj.setStatus(450L);
                 ordersMapper.updateById(updateObj);
@@ -301,6 +302,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 提交订单
+     *
      * @param updateReqVO
      */
     @Override
@@ -337,7 +339,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         // 记录操作记录
         OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
         logSaveReqVO.setOrderId(ordersDO.getId());
-        if(success){
+        if (success) {
             // 订单调用接口返回结果
             logSaveReqVO.setMsgSource("1");
 
@@ -347,7 +349,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             // 上游订单状态
             ordersDO.setUpstreamOrderStatus(Integer.valueOf(orderStatusCode));
             // api记录成功操作记录
-            if("0".equals(orderStatusCode)){
+            if ("0".equals(orderStatusCode)) {
                 // 提交异常
                 logSaveReqVO.setMsgType("1");
                 ordersDO.setStatus(-460L);
@@ -363,7 +365,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 ordersDO.setStatus(470L);
                 logSaveReqVO.setMsg("提单成功");
             }
-        }else {
+        } else {
             // 系统失败操作记录
             logSaveReqVO.setMsg(msg);
             logSaveReqVO.setMsgSource("0");

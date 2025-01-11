@@ -89,11 +89,13 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
         // 1、提交资料 lianTongSubmitUserInfo
         KingIdentityCustV2Request ziLiao = new KingIdentityCustV2Request();
-        ziLiao.setProvince(numAddress.getPhoneProvinceCode());
-        ziLiao.setCity(numAddress.getPhoneCityCode());
+        if (numAddress!=null){
+            ziLiao.setProvince(numAddress.getPhoneProvinceCode());
+            ziLiao.setCity(numAddress.getPhoneCityCode());
+        }
         ziLiao.setCertName(param.getIdCardName());
         ziLiao.setCertNum(param.getIdCardNum());
-        if (skuConfigVO != null && StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
+        if (StringUtils.isNotEmpty(skuConfigVO.getConfig())) {
             String config = skuConfigVO.getConfig();
             JSONObject configs = JSON.parseObject(config);
 
@@ -187,8 +189,12 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
         // 3、用 token提交正式订单  lianTongOrderSyncV2
         KingOrderSyncV2Request syncV2 = new KingOrderSyncV2Request();
-        syncV2.setProvinceCode(numAddress.getPhoneProvinceCode());
-        syncV2.setCityCode(numAddress.getPhoneCityCode());
+
+        if (numAddress!=null){
+            syncV2.setProvinceCode(numAddress.getPhoneProvinceCode());
+            syncV2.setCityCode(numAddress.getPhoneCityCode());
+        }
+
         syncV2.setCreateTime(format);
         syncV2.setPhoneNum(param.getPlanMobile());
         syncV2.setGoodsId(skuConfigVO.getSuperiorCode());
