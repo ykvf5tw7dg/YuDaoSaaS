@@ -31,6 +31,9 @@ public class OrderApiQueryResp extends BaseDO {
      */
     private String supplierOrderStatusDesc;
 
+    /**
+     * 订单状态
+     */
     private String orderStatusCode;
 
     /**

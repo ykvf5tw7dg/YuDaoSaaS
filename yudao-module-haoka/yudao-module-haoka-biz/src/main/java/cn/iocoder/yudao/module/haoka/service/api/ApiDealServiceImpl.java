@@ -46,7 +46,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
         try {
             lock.lock(1, TimeUnit.SECONDS);
-            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getOnSaleProductId());
             if (onSaleProductPreOrder == null) {
                 String msg = "关联上级产品不存在";
                 logVO.setSuccess(false);
@@ -97,7 +97,7 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
         Boolean isSupport = true;
         try {
-            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getProductId());
+            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getOnSaleProductId());
             if (onSaleProductPreOrder == null) {
                 String msg = "关联上级产品不存在";
                 logVO.setSuccess(false);

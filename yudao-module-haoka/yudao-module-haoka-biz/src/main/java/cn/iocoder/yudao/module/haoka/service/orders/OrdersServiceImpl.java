@@ -114,21 +114,19 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         orders.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
 
         ordersMapper.insert(orders);
-        OrderApiCreateParam param = new OrderApiCreateParam();
-        BeanUtils.copyProperties(orders, param);
-        // apiDealStrategyService.createOrder(param);
+
 
         // 创建后需要发送短信
-        OrdersDO ordersDO = ordersMapper.selectById(orders.getId());
+        // OrdersDO ordersDO = ordersMapper.selectById(orders.getId());
         smsTaskService.sendSMS(
-                ordersDO.getStatus(),
-                ordersDO.getId(),
-                ordersDO.getSource(),
-                ordersDO.getOnSaleProductId(),
-                ordersDO.getRefundStatus(),
-                ordersDO.getCallStatus(),
-                ordersDO.getAddressMobile(),
-                ordersDO
+                orders.getStatus(),
+                orders.getId(),
+                orders.getSource(),
+                orders.getOnSaleProductId(),
+                orders.getRefundStatus(),
+                orders.getCallStatus(),
+                orders.getAddressMobile(),
+                orders
         );
         // 返回
         return orders.getId();

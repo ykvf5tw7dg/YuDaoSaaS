@@ -71,17 +71,17 @@ public class HaokaUpdateOrderSchedule {
                 int pageSize = 100;
                 Long total = 100L;
 
+                // 需要更新的订单过滤 todo：从本地查询出需要从上游同步状态的订单
+                // pageReqVO.setStatus(Lists.asList(1)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
+
                 while ((long) pageNo * pageSize < total) {
                     pageNo += 1;
                     pageReqVO.setPageNo(pageNo);
                     pageReqVO.setPageSize(pageSize);
-
-                    // 需要更新的订单过滤 todo
-                    // pageReqVO.setStatus(Lists.asList(1));
-
                     PageResult<OrdersDO> ordersPage = ordersService.getOrdersPage(pageReqVO);
                     total = ordersPage.getTotal();
                     for (OrdersDO ordersDO : ordersPage.getList()) {
+                        // 开始从上游同步订单状态，解析，并且更新本地订单状态
                         updateOrderInfo(ordersDO);
                     }
                 }
@@ -104,9 +104,34 @@ public class HaokaUpdateOrderSchedule {
     }
 
 
+    // 开始从上游同步订单状态，解析，并且更新本地订单状态
     private void updateOrderInfo(final OrdersDO ordersDO) {
         log.info("更新前--：{}", JSON.toJSONString(ordersDO));
+        // 查询上游的订单结果
         ApiDealResp<OrderApiQueryResp> updateOrderInfo = apiDealStrategyService.getUpdateOrderInfo(ordersDO);
+        // 上游是否支持查询接口 ：比如联通不支持查询接口，走消息队列
+        if (updateOrderInfo.getIsSupport()){
+            return;
+        }
+        // 上游黑名单
+        if (updateOrderInfo.getIsBlack()){
+
+        }
+        // 查询成功？
+        if (!updateOrderInfo.getSuccess()){
+            // 不成功原因
+            String msg = updateOrderInfo.getMsg();
+        }
+
+        // 查询结果
+        OrderApiQueryResp data = updateOrderInfo.getData();
+
+        // 订单状态
+        String orderStatusCode = data.getOrderStatusCode();
+
+        // 订单状态描述
+        String orderStatusDesc = data.getSupplierOrderStatusDesc();
+
         // todo 上游更新
         ordersService.updateById(ordersDO);
         log.info("更新后--：{}", JSON.toJSONString(ordersDO));
