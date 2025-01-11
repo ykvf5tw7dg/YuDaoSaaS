@@ -109,19 +109,33 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
         // 2、提交预订单 得到token  lianTongPreOrderSync
         // 3、用 token提交正式订单  lianTongOrderSyncV2
 
-
+        OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
         try {
             logVO.setParam(JSON.toJSONString(createParam));
             HaiNanDianXinApi.HaiNanResponseInfo<HaiNanDianXinApi.SynOrderInfoResponse> responseInfo
                     = apiHaiNanDXService.synOrderInfo(logVO, haokaSuperiorApiId,createParam);
             HaiNanDianXinApi.SynOrderInfoResponse data = responseInfo.getData();
             if (data == null) {
-                return ApiDealResp.failed(responseInfo.getErrMsg());
+//                return ApiDealResp.failed(responseInfo.getErrMsg());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc("上游接口返回信息为空");
+                return ApiDealResp.ok(superApiResponse);
+            }
+            if (!"1000".equals(data.getResultCode()) ) {
+//                return ApiDealResp.failed(responseInfo.getErrMsg());
+
+                superApiResponse.setOrderStatusCode("0");
+                superApiResponse.setSupplierOrderStatusDesc(data.getCodeMessage());
+                return ApiDealResp.ok(superApiResponse);
             }
 
-            OrderApiCreateResp orderApiCreateResp = new OrderApiCreateResp();
-            orderApiCreateResp.setOrderCreateResponse(JSON.toJSONString(responseInfo));
-            return ApiDealResp.ok(orderApiCreateResp);
+
+            superApiResponse.setOrderStatusCode("470");
+            superApiResponse.setSupplierOrderId(data.getOrderCode());
+            superApiResponse.setSupplierOrderStatusDesc(data.getCodeMessage());
+            superApiResponse.setOrderCreateResponse(JSON.toJSONString(responseInfo));
+            return ApiDealResp.ok(superApiResponse);
         } catch (UnirestException e) {
             return ApiDealResp.failed(e.getMessage());
         }
@@ -156,7 +170,6 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
             JSONArray jsonArray = JSON.parseArray(data);
 
-            OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
             if (null==jsonArray){
 //                return ApiDealResp.failed("上游接口返回信息为空");
 
@@ -167,16 +180,19 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
 
             JSONObject jsonObject = jsonArray.getJSONObject(0);
             if (null==jsonObject){
-                return ApiDealResp.failed("上游接口返回信息为空");
+//                return ApiDealResp.failed("上游接口返回信息为空");
+
+                orderApiQueryResp.setOrderStatusCode("0");
+                orderApiQueryResp.setSupplierOrderStatusDesc("上游接口返回信息为空");
+                return ApiDealResp.ok(orderApiQueryResp);
             }
 
-
-
-            // todo 转换本地订单状态
             // orderApiQueryResp.setOrderStatusCode();
             String statusCd = jsonObject.getString("statusCd");
             String statusName = jsonObject.getString("statusName");
             orderApiQueryResp.setSupplierOrderStatusDesc(statusName);
+
+            orderApiQueryResp.setOrderStatusCode("470");
 
             JSONObject orderLogisticInfo = jsonObject.getJSONObject("orderLogisticInfo");
             if (orderLogisticInfo!=null){
@@ -186,6 +202,7 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
                 // 物流公司
                 String logisticCompany = orderLogisticInfo.getString("logisticCompany");
                 orderApiQueryResp.setTrackingCompany(logisticCompany);
+                orderApiQueryResp.setOrderStatusCode("550");
             }
 
             orderApiQueryResp.setData(responseInfo);
