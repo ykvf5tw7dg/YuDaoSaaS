@@ -20,6 +20,7 @@ import cn.iocoder.yudao.module.haoka.service.smstask.SmsTaskService;
 import cn.iocoder.yudao.module.haoka.utils.IdCardAgeCalculator;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.google.common.collect.Lists;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.haoka.dal.mysql.orders.OrdersMapper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -269,6 +271,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     public void auditOrders(OrdersSaveReqVO updateReqVO) {
         // 校验存在
         validateOrdersExists(updateReqVO.getId());
+        // 校验是否可以审核
+        validateOrdersIfAudit(updateReqVO.getId());
         // 更新
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
         // 判断自动发货还是手动发货 根据在售产品查询产品配置中的发货类型
@@ -390,6 +394,13 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     private void validateOrdersExists(Long id) {
         if (ordersMapper.selectById(id) == null) {
             throw exception(ORDERS_NOT_EXISTS);
+        }
+    }
+    private void validateOrdersIfAudit(Long id) {
+        OrdersDO ordersDO = ordersMapper.selectById(id);
+        ArrayList<Long> longs = Lists.newArrayList(120L, 125L, 200L);
+        if (longs.contains(ordersDO.getStatus())) {
+            throw exception(ORDERS_NOT_AUDIT);
         }
     }
 
