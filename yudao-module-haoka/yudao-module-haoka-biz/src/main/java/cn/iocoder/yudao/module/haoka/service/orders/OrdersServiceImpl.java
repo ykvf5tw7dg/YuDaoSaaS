@@ -3,6 +3,9 @@ package cn.iocoder.yudao.module.haoka.service.orders;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.onsaleproduct.OnSaleProductDO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.product.HaoKaProductDO;
 import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateParam;
@@ -175,9 +178,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         validateOrdersExists(updateReqVO.getId());
         // 更新
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
-        // 判断自动发货还是手动发货
+        // 判断自动发货还是手动发货 根据在售产品查询产品配置中的发货类型
         Long productId = updateObj.getProductId();
-        updateObj.setProducerId(1L);
+        OnSaleProductPreOrderRespVO onSaleProduct = onSaleProductService.getOnSaleProductPreOrder(productId);
+        HaoKaProductRespVO haoKaProduct = onSaleProduct.getParentProduct();
+        updateObj.setAutoType(haoKaProduct.getAutoType());
+
         ordersMapper.updateById(updateObj);
         Long status = updateObj.getStatus();
 //        进入审核流程
@@ -193,8 +199,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
      */
     @Override
     public void submitOrders(OrdersSaveReqVO updateReqVO) {
-        OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
-        createOrder(updateObj);
+//        OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
+        OrdersDO ordersDO = ordersMapper.selectById(updateReqVO.getId());
+        createOrder(ordersDO);
     }
 
     @Override
@@ -232,6 +239,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         }else {
             // 失败操作记录 todo
         }
+        ordersDO.setOrderCreateResponse(msg);
         // 更新订单
         ordersMapper.updateById(ordersDO);
     }
