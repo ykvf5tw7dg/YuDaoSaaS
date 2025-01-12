@@ -110,7 +110,7 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
                                     .eqIfPresent(SuperiorProductConfigDO::getHaokaProductId,
                                             updateReqVO.getId()));
             if (superiorProductConfigDOS.isEmpty()) {
-                throw new IllegalArgumentException("该产品未配置自动生产模块，请先配置自动生产！");
+                throw invalidParamException("该产品未配置自动生产，请先配置自动生产！");
             }
         }
 
