@@ -102,7 +102,7 @@ public class ZopHttpClient implements ZopClient {
     @Override
     public <T extends ZopResponse> T execute(ZopRequest<T> request, String reqSecTag) {
         try {
-            FieldValidateUtils.validateAllField(request);
+            //FieldValidateUtils.validateAllField(request);
             StringBuilder sb = new StringBuilder(StringUtils.isEmpty(reqUrl) ? HttpConstant.DEFAULT_URL : reqUrl);
             sb.append(request.getPath());
             LOG.info("ZOP【" + request.getPathName() + "】请求地址URL=" + sb.toString());

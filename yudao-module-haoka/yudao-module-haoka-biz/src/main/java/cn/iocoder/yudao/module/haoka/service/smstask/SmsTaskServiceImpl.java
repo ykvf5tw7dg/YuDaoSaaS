@@ -156,6 +156,7 @@ public class SmsTaskServiceImpl implements SmsTaskService {
 
     private String getImageUrl(OrdersDO ordersDO) {
         String orderCreateResponse = ordersDO.getOrderCreateResponse();
+        // "{\"orderNo\":\"2965011263622670\",\"shortUrl\":\"https://uc.gtimg.cn/Dd0mWN07\"}"
         if (StringUtils.isEmpty(orderCreateResponse)) {
             return "";
         }

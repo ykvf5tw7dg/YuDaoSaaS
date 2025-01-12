@@ -305,6 +305,14 @@ yudao:
       - rep_demo_jianpiao
       - tmp_report_data_1
       - tmp_report_data_income
+#      - haoka_superior_api
+      - haoka_superior_api_dev_config
+      - haoka_superior_api_sku_config
+      - haoka_province
+      - haoka_city
+      - haoka_area
+      - haoka_street
+      - haoka_village
     ignore-caches:
       - user_role_ids
       - permission_menu_ids

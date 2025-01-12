@@ -85,23 +85,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         //  并且根据上游下单结果处理ordersDO
         // 最后把 处理后的ordersDO 更新存入数据库
         ordersDO = handleOrderCreate(ordersDO);
-        ordersMapper.updateById(ordersDO);
+        this.updateOrderById(ordersDO);
 
-        // 判断是否需要发送短信
-        // 如果订单订单状态变更需要发送短信
-        if (statusOld != null && statusOld.equals(ordersDO.getStatus())) {
-            // 创建后需要发送短信
-            smsTaskService.sendSMS(
-                    ordersDO.getStatus(),
-                    ordersDO.getId(),
-                    ordersDO.getSource(),
-                    ordersDO.getOnSaleProductId(),
-                    ordersDO.getRefundStatus(),
-                    ordersDO.getCallStatus(),
-                    ordersDO.getAddressMobile(),
-                    ordersDO
-            );
-        }
         return orderId;
     }
 
@@ -248,17 +233,22 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             }
 
         }
-
+        this.updateOrderById(updateObj);
+    }
+    
+    private void updateOrderById(OrdersDO updateObj){
+        OrdersDO oldOrderDo = ordersMapper.selectById(updateObj.getId());
+        if (oldOrderDo == null) {
+            throw exception(ORDERS_NOT_EXISTS);
+        }
         // 保证下面字段信息不会变化
         updateObj.setOnSaleProductId(oldOrderDo.getOnSaleProductId());
         updateObj.setProducerId(oldOrderDo.getProducerId());
         updateObj.setSuperiorProductConfigId(oldOrderDo.getSuperiorProductConfigId());
         updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
 
-        ordersMapper.updateById(updateObj);
-
         // 状态变化：发送短信提醒
-        if (updateReqVO.getStatus() != null && updateReqVO.getStatus().equals(oldOrderDo.getStatus())) {
+        if (updateObj.getStatus() != null && updateObj.getStatus().equals(oldOrderDo.getStatus())) {
 
             smsTaskService.sendSMS(
                     updateObj.getStatus(),
@@ -271,7 +261,6 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     updateObj
             );
         }
-
     }
 
     @Override
@@ -288,7 +277,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         Integer autoType = haoKaProduct.getAutoType();
         updateObj.setAutoType(autoType);
 
-        ordersMapper.updateById(updateObj);
+        this.updateOrderById(updateObj);
         Long status = updateObj.getStatus();
 //        进入审核流程
         if (status != null && status == 450L) {
@@ -305,7 +294,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             } else {
 //                手动生产
                 updateObj.setStatus(450L);
-                ordersMapper.updateById(updateObj);
+                this.updateOrderById(updateObj);
             }
 
         }
@@ -360,7 +349,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             ordersDO.setStatus(-460L);
             ordersDO.setUpstreamOrderStatus(-460);
         }
-        ordersMapper.updateById(ordersDO);
+        this.updateOrderById(ordersDO);
     }
 
     /**
@@ -421,7 +410,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         }
         orderOperateLogService.createOrderOperateLog(logSaveReqVO);
         // 更新订单
-        ordersMapper.updateById(ordersDO);
+        this.updateOrderById(ordersDO);
         return ordersDO;
     }
 
