@@ -151,7 +151,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             throw exception(ORDERS_NOT_EXISTS);
         }
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
-        if ("120".equals(updateReqVO.getStatus())) {
+        if ("120".equals(String.valueOf(updateReqVO.getStatus()))) {
             // 提交初审时判断限制条件
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(oldOrderDo.getOnSaleProductId());
             ProductLimitRespVO productLimit = productLimitService.getProductLimit(onSaleProductPreOrder.getParentProduct().getHaokaProductLimitId());
@@ -246,7 +246,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         updateObj.setProducerId(oldOrderDo.getProducerId());
         updateObj.setSuperiorProductConfigId(oldOrderDo.getSuperiorProductConfigId());
         updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
-
+        ordersMapper.updateById(updateObj);
         // 状态变化：发送短信提醒
         if (updateObj.getStatus() != null && updateObj.getStatus().equals(oldOrderDo.getStatus())) {
 
