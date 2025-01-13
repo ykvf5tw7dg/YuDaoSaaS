@@ -314,6 +314,7 @@ public class HaiNanDianXinApi {
      */
     @Data
     public static class OrderProdInst {
+        public String prodNo; // 产品编码
         public String prodName; // 产品名称
         public String prodInstAct; // 产品动作：ADD/DEL/EDIT
     }
