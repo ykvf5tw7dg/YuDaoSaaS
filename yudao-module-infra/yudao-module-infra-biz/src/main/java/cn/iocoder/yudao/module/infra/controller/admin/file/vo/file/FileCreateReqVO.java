@@ -8,6 +8,9 @@ import lombok.Data;
 @Data
 public class FileCreateReqVO {
 
+    @Schema(description = "父级文件编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11")
+    private Long parentId;
+
     @NotNull(message = "文件配置编号不能为空")
     @Schema(description = "文件配置编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11")
     private Long configId;

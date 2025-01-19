@@ -25,6 +25,11 @@ public class FileDO extends BaseDO {
      * 编号，数据库自增
      */
     private Long id;
+
+    /**
+     * 父级编号编号
+     */
+    private Long parentId;
     /**
      * 配置编号
      *

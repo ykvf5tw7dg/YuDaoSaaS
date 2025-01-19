@@ -12,6 +12,9 @@ public class FileRespVO {
     @Schema(description = "文件编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long id;
 
+    @Schema(description = "父级文件编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11")
+    private Long parentId;
+
     @Schema(description = "配置编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11")
     private Long configId;
 

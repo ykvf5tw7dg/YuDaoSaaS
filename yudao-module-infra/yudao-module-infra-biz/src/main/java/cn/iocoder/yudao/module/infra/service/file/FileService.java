@@ -29,7 +29,7 @@ public interface FileService {
      * @param content 文件内容
      * @return 文件路径
      */
-    String createFile(String name, String path, byte[] content);
+    String createFile(Long parentId, String name, String path, byte[] content);
 
     /**
      * 创建文件
