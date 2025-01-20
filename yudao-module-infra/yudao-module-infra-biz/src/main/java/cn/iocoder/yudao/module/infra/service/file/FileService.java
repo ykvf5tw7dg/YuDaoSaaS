@@ -2,9 +2,12 @@ package cn.iocoder.yudao.module.infra.service.file;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FileCreateReqVO;
+import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FileListReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FilePageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FilePresignedUrlRespVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
+
+import java.util.List;
 
 /**
  * 文件 Service 接口
@@ -20,6 +23,13 @@ public interface FileService {
      * @return 文件分页
      */
     PageResult<FileDO> getFilePage(FilePageReqVO pageReqVO);
+    /**
+     * 获得文件分页
+     *
+     * @param listReqVO 查询参数
+     * @return 文件列表
+     */
+    List<FileDO> getFileList(FileListReqVO listReqVO);
 
     /**
      * 保存文件，并返回文件的访问路径
@@ -29,7 +39,7 @@ public interface FileService {
      * @param content 文件内容
      * @return 文件路径
      */
-    String createFile(String name, String path, byte[] content);
+    String createFile(Long parentId, String name, String path, byte[] content);
 
     /**
      * 创建文件
@@ -62,5 +72,4 @@ public interface FileService {
      * @return 预签名地址信息
      */
     FilePresignedUrlRespVO getFilePresignedUrl(String path) throws Exception;
-
 }

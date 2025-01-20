@@ -1,14 +1,19 @@
 package cn.iocoder.yudao.module.infra.controller.app.file.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;
-
-import jakarta.validation.constraints.NotNull;
 
 @Schema(description = "用户 App - 上传文件 Request VO")
 @Data
 public class AppFileUploadReqVO {
+
+    @Schema(description = "父级文件编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11")
+    private Long parentId;
+
+    @Schema(description = "文件 MIME 类型", example = "application/octet-stream")
+    private String type;
 
     @Schema(description = "文件附件", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "文件附件不能为空")
