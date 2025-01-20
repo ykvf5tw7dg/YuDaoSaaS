@@ -34,7 +34,8 @@ public class AppFileController {
     public CommonResult<String> uploadFile(AppFileUploadReqVO uploadReqVO) throws Exception {
         MultipartFile file = uploadReqVO.getFile();
         String path = uploadReqVO.getPath();
-        return success(fileService.createFile(uploadReqVO.getParentId(), file.getOriginalFilename(), path, IoUtil.readBytes(file.getInputStream())));
+        Long parentId = uploadReqVO.getParentId();
+        return success(fileService.createFile(parentId, file.getOriginalFilename(), path, IoUtil.readBytes(file.getInputStream())));
     }
 
     @GetMapping("/presigned-url")

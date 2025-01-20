@@ -24,6 +24,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.module.infra.framework.file.core.utils.FileTypeUtils.writeAttachment;
 
@@ -42,7 +44,9 @@ public class FileController {
     public CommonResult<String> uploadFile(FileUploadReqVO uploadReqVO) throws Exception {
         MultipartFile file = uploadReqVO.getFile();
         String path = uploadReqVO.getPath();
-        return success(fileService.createFile(uploadReqVO.getParentId(), file.getOriginalFilename(), path, IoUtil.readBytes(file.getInputStream())));
+        Long parentId = uploadReqVO.getParentId();
+        System.out.println("父级编号：" + parentId + "，路径：" + path);
+        return success(fileService.createFile(parentId, file.getOriginalFilename(), path, IoUtil.readBytes(file.getInputStream())));
     }
 
     @GetMapping("/presigned-url")
@@ -97,6 +101,14 @@ public class FileController {
     public CommonResult<PageResult<FileRespVO>> getFilePage(@Valid FilePageReqVO pageVO) {
         PageResult<FileDO> pageResult = fileService.getFilePage(pageVO);
         return success(BeanUtils.toBean(pageResult, FileRespVO.class));
+    }
+
+    @GetMapping("/list")
+    @Operation(summary = "获得文件列表")
+    @PreAuthorize("@ss.hasPermission('infra:file:query')")
+    public CommonResult<List<FileRespVO>> getFileList(@Valid FileListReqVO listReqVO) {
+        List<FileDO> listResult = fileService.getFileList(listReqVO);
+        return success(BeanUtils.toBean(listResult, FileRespVO.class));
     }
 
 }
