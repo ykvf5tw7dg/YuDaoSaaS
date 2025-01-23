@@ -16,12 +16,15 @@ import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
+import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+import static java.util.Collections.singletonList;
 
 /**
  * 邮箱发送 Service 实现类
@@ -100,14 +103,112 @@ public class MailSendServiceImpl implements MailSendService {
         return sendLogId;
     }
 
+    /**
+     * 发送多条邮件给管理后台的用户
+     *
+     * @param tos            收件邮箱
+     * @param ccs            抄送邮箱
+     * @param bccs           密送邮箱
+     * @param userId         用户编码
+     * @param templateCode   邮件模版编码
+     * @param templateParams 邮件模版参数
+     * @return 发送日志编号
+     */
+    @Override
+    public Long sendMultipleMailToAdmin(List<String> tos, List<String> ccs, List<String> bccs, Long userId, String templateCode, Map<String, Object> templateParams) {
+        // 如果 mail 为空，则加载用户编号对应的邮箱
+        if (CollectionUtils.isEmpty(tos)) {
+            AdminUserDO user = adminUserService.getUser(userId);
+            if (user != null) {
+                tos = singletonList(user.getEmail());
+            }
+        }
+        // 执行发送
+        return sendMultipleMail(tos, ccs, bccs, userId, UserTypeEnum.ADMIN.getValue(), templateCode, templateParams);
+    }
+
+    /**
+     * 发送多条邮件给用户 APP 的用户
+     *
+     * @param tos            收件邮箱
+     * @param ccs            抄送邮箱
+     * @param bccs           密送邮箱
+     * @param userId         用户编码
+     * @param templateCode   邮件模版编码
+     * @param templateParams 邮件模版参数
+     * @return 发送日志编号
+     */
+    @Override
+    public Long sendMultipleMailToMember(List<String> tos, List<String> ccs, List<String> bccs, Long userId, String templateCode, Map<String, Object> templateParams) {
+        // 如果 mail 为空，则加载用户编号对应的邮箱
+        if (CollectionUtils.isEmpty(tos)) {
+            tos = singletonList(memberService.getMemberUserEmail(userId));
+        }
+        // 执行发送
+        return sendMultipleMail(tos, ccs, bccs, userId, UserTypeEnum.MEMBER.getValue(), templateCode, templateParams);
+    }
+
+    /**
+     * 发送多条邮件给用户
+     *
+     * @param tos            收件邮箱
+     * @param ccs            抄送邮箱
+     * @param bccs           密送邮箱
+     * @param userId         用户编码
+     * @param userType       用户类型
+     * @param templateCode   邮件模版编码
+     * @param templateParams 邮件模版参数
+     * @return 发送日志编号
+     */
+    @Override
+    public Long sendMultipleMail(List<String> tos, List<String> ccs, List<String> bccs, Long userId, Integer userType, String templateCode, Map<String, Object> templateParams) {
+        // 校验邮箱模版是否合法
+        MailTemplateDO template = validateMailTemplate(templateCode);
+        // 校验邮箱账号是否合法
+        MailAccountDO account = validateMailAccount(template.getAccountId());
+        // 校验邮件参数是否缺失
+        validateTemplateParams(template, templateParams);
+
+        if (CollectionUtils.isEmpty(tos)) {
+            throw exception(MAIL_SEND_MAIL_NOT_EXISTS);
+        }
+        // 校验邮箱是否存在
+        for (String mail : tos) {
+            validateMail(mail);
+        }
+        if (!CollectionUtils.isEmpty(ccs)) {
+            for (String mail : ccs) {
+                validateMail(mail);
+            }
+        }
+        if (!CollectionUtils.isEmpty(bccs)) {
+            for (String mail : bccs) {
+                validateMail(mail);
+            }
+        }
+
+        // 创建发送日志。如果模板被禁用，则不发送短信，只记录日志
+        Boolean isSend = CommonStatusEnum.ENABLE.getStatus().equals(template.getStatus());
+        String title = mailTemplateService.formatMailTemplateContent(template.getTitle(), templateParams);
+        String content = mailTemplateService.formatMailTemplateContent(template.getContent(), templateParams);
+        Long sendLogId = mailLogService.createMailLog(userId, userType, tos, ccs, bccs,
+                account, template, content, templateParams, isSend);
+        // 发送 MQ 消息，异步执行发送短信
+        if (isSend) {
+            mailProducer.sendMailSendMessage(sendLogId, tos, ccs, bccs, account.getId(),
+                    template.getNickname(), title, content);
+        }
+        return sendLogId;
+    }
+
     @Override
     public void doSendMail(MailSendMessage message) {
         // 1. 创建发送账号
         MailAccountDO account = validateMailAccount(message.getAccountId());
-        MailAccount mailAccount  = buildMailAccount(account, message.getNickname());
+        MailAccount mailAccount = buildMailAccount(account, message.getNickname());
         // 2. 发送邮件
         try {
-            String messageId = MailUtil.send(mailAccount, message.getMail(),
+            String messageId = MailUtil.send(mailAccount, message.getTos(), message.getCcs(), message.getBccs(),
                     message.getTitle(), message.getContent(), true);
             // 3. 更新结果（成功）
             mailLogService.updateMailSendResult(message.getLogId(), messageId, null);
@@ -152,11 +253,11 @@ public class MailSendServiceImpl implements MailSendService {
         if (StrUtil.isEmpty(mail)) {
             throw exception(MAIL_SEND_MAIL_NOT_EXISTS);
         }
-        return mail;
+        return mail.trim();
     }
 
     /**
-     * 校验邮件参数是否确实
+     * 校验邮件参数是否缺失
      *
      * @param template 邮箱模板
      * @param templateParams 参数列表
