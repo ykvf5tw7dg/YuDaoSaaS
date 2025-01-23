@@ -9,9 +9,11 @@ import cn.iocoder.yudao.module.system.dal.mysql.mail.MailLogMapper;
 import cn.iocoder.yudao.module.system.enums.mail.MailSendStatusEnum;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -50,6 +52,31 @@ public class MailLogServiceImpl implements MailLogService {
                 : MailSendStatusEnum.IGNORE.getStatus())
                 // 用户信息
                 .userId(userId).userType(userType).toMail(toMail)
+                .accountId(account.getId()).fromMail(account.getMail())
+                // 模板相关字段
+                .templateId(template.getId()).templateCode(template.getCode()).templateNickname(template.getNickname())
+                .templateTitle(template.getTitle()).templateContent(templateContent).templateParams(templateParams);
+
+        // 插入数据库
+        MailLogDO logDO = logDOBuilder.build();
+        mailLogMapper.insert(logDO);
+        return logDO.getId();
+    }
+
+    @Override
+    public Long createMailLog(Long userId, Integer userType, List<String> tos, List<String> ccs, List<String> bccs,
+                              MailAccountDO account, MailTemplateDO template,
+                              String templateContent, Map<String, Object> templateParams, Boolean isSend) {
+        String toMail = CollectionUtils.isEmpty(tos) ? "" : String.join(",", tos);
+        String ccMail = CollectionUtils.isEmpty(ccs) ? "" : String.join(",", ccs);
+        String bccMail = CollectionUtils.isEmpty(bccs) ? "" : String.join(",", bccs);
+
+        MailLogDO.MailLogDOBuilder logDOBuilder = MailLogDO.builder();
+        // 根据是否要发送，设置状态
+        logDOBuilder.sendStatus(Objects.equals(isSend, true) ? MailSendStatusEnum.INIT.getStatus()
+                        : MailSendStatusEnum.IGNORE.getStatus())
+                // 用户信息
+                .userId(userId).userType(userType).toMail(toMail).ccMail(ccMail).bccMail(bccMail)
                 .accountId(account.getId()).fromMail(account.getMail())
                 // 模板相关字段
                 .templateId(template.getId()).templateCode(template.getCode()).templateNickname(template.getNickname())

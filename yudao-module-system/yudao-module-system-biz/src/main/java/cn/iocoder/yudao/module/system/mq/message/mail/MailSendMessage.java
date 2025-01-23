@@ -5,6 +5,8 @@ import lombok.Data;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 
+import java.util.List;
+
 /**
  * 邮箱发送消息
  *
@@ -22,7 +24,15 @@ public class MailSendMessage {
      * 接收邮件地址
      */
     @NotNull(message = "接收邮件地址不能为空")
-    private String mail;
+    private List<String> tos;
+    /**
+     * 抄送邮件地址
+     */
+    private List<String> ccs;
+    /**
+     * 密送邮件地址
+     */
+    private List<String> bccs;
     /**
      * 邮件账号编号
      */
