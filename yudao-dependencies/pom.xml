@@ -72,6 +72,13 @@
         <justauth.version>2.0.5</justauth.version>
         <jimureport.version>1.8.1</jimureport.version>
         <weixin-java.version>4.6.0</weixin-java.version>
+<!--        qetesh 相关依赖-->
+        <feign-slf4j.version>11.9.1</feign-slf4j.version>
+        <feign-okhttp.version>11.9.1</feign-okhttp.version>
+        <feign-jackson.version>11.9.1</feign-jackson.version>
+        <feign-core.version>11.9.1</feign-core.version>
+        <commons-lang3.version>3.12.0</commons-lang3.version>
+
     </properties>
 
     <dependencyManagement>
@@ -592,6 +599,40 @@
                 <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
                 <version>${mqtt.version}</version>
             </dependency>
+
+<!--            qetesh-->
+
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-lang3</artifactId>
+                <version>${commons-lang3.version}</version>
+            </dependency>
+
+
+            <dependency>
+                <groupId>io.github.openfeign</groupId>
+                <artifactId>feign-core</artifactId>
+                <version>${feign-core.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>io.github.openfeign</groupId>
+                <artifactId>feign-jackson</artifactId>
+                <version>${feign-jackson.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>io.github.openfeign</groupId>
+                <artifactId>feign-okhttp</artifactId>
+                <version>${feign-okhttp.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>io.github.openfeign</groupId>
+                <artifactId>feign-slf4j</artifactId>
+                <version>${feign-slf4j.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
