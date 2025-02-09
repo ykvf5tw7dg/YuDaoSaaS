@@ -66,7 +66,11 @@ public class KeFuMessageServiceImpl implements KeFuMessageService {
         conversationService.updateConversationLastMessage(kefuMessage);
 
         // 3.1 发送消息给会员
-        getSelf().sendAsyncMessageToMember(conversation.getUserId(), KEFU_MESSAGE_TYPE, kefuMessage);
+        // haoyangyang 补充发送者头像 2025-02-10
+        KeFuMessageRespVO kefuMessageVo = BeanUtils.toBean(kefuMessage, KeFuMessageRespVO.class);
+        AdminUserRespDTO userDto = adminUserApi.getUser(WebFrameworkUtils.getLoginUserId());
+        kefuMessageVo.setSenderAvatar(userDto.getAvatar());
+        getSelf().sendAsyncMessageToMember(conversation.getUserId(), KEFU_MESSAGE_TYPE, kefuMessageVo);
         // 3.2 通知所有管理员更新对话
         getSelf().sendAsyncMessageToAdmin(KEFU_MESSAGE_TYPE, kefuMessage);
         return kefuMessage.getId();
