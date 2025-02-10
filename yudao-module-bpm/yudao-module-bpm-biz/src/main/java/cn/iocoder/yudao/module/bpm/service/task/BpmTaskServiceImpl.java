@@ -223,6 +223,14 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     }
 
     @Override
+    public List<HistoricTaskInstance> getTaskList(String modelId) {
+        HistoricTaskInstanceQuery taskQuery = historyService.createHistoricTaskInstanceQuery()
+                .includeTaskLocalVariables()
+                .taskTenantId(FlowableUtils.getTenantId());
+        return taskQuery.list();
+    }
+
+    @Override
     public List<Task> getTasksByProcessInstanceIds(List<String> processInstanceIds) {
         if (CollUtil.isEmpty(processInstanceIds)) {
             return Collections.emptyList();

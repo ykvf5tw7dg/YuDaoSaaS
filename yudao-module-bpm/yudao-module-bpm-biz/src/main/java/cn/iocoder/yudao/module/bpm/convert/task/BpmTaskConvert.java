@@ -24,6 +24,7 @@ import org.flowable.task.service.impl.persistence.entity.TaskEntityImpl;
 import org.mapstruct.Mapper;
 import org.mapstruct.factory.Mappers;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -86,6 +87,15 @@ public interface BpmTaskConvert {
             return taskVO;
         });
         return new PageResult<>(taskVOList, pageResult.getTotal());
+    }
+
+    default List<BpmTaskRespVO> buildTaskList(List<HistoricTaskInstance> taskList) {
+        List<BpmTaskRespVO> taskVOList = CollectionUtils.convertList(taskList, task -> {
+            BpmTaskRespVO taskVO = BeanUtils.toBean(task, BpmTaskRespVO.class);
+            taskVO.setStatus(FlowableUtils.getTaskStatus(task));
+            return taskVO;
+        });
+        return new ArrayList<>(taskVOList);
     }
 
     default List<BpmTaskRespVO> buildTaskListByProcessInstanceId(List<HistoricTaskInstance> taskList,

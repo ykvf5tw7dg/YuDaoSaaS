@@ -121,6 +121,14 @@ public class BpmTaskController {
         return success(BpmTaskConvert.INSTANCE.buildTaskPage(pageResult, processInstanceMap, userMap, deptMap, processDefinitionInfoMap));
     }
 
+    @GetMapping("manager-list")
+    @Operation(summary = "查询当前模型下是否存在申请中的单据", description = "用户创建流程新版本时判断该流程是否存在正在审批中的单据")
+//    @PreAuthorize("@ss.hasPermission('bpm:task:mananger-query')")
+    public CommonResult<List<BpmTaskRespVO>> getTaskManagerByModelId(@RequestParam String modelId) {
+        List<HistoricTaskInstance> taskList = taskService.getTaskList(modelId);
+        return success(BpmTaskConvert.INSTANCE.buildTaskList(taskList));
+    }
+
     @GetMapping("/list-by-process-instance-id")
     @Operation(summary = "获得指定流程实例的任务列表", description = "包括完成的、未完成的")
     @Parameter(name = "processInstanceId", description = "流程实例的编号", required = true)
