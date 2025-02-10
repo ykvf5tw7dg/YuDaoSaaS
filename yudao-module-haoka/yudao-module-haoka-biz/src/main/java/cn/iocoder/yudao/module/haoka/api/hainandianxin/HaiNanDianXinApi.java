@@ -31,6 +31,8 @@ public class HaiNanDianXinApi {
         private String privateKey = ""; // RSA 私钥
         private String xAppId = "";
         private String xAppKey = "";
+        private String devStaffCode ="";
+        private String devMobile ="";
     }
 
     // {"message":"JTEOP: Missing APP ID found in request","reason":"APPID not found","code":"10001","referenceError":"","status":401}

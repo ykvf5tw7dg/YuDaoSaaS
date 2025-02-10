@@ -92,10 +92,13 @@ public class HaiNanDxApiDealStrategy implements ApiDealStrategy {
             createParam.setOrderAmount(configs.getString("ApiPrefix_orderAmount"));
             createParam.setBusiScenarioCode(configs.getString("ApiPrefix_busiScenarioCode"));
             createParam.setOrderType(configs.getString("ApiPrefix_orderType"));
-            HaiNanDianXinApi.OrderProdInst orderProdInst = new HaiNanDianXinApi.OrderProdInst();
-            String string = configs.getString("ApiPrefix_prodNo");
-            orderProdInst.setProdNo(string);
 
+            HaiNanDianXinApi.OrderProdInst orderProdInst = new HaiNanDianXinApi.OrderProdInst();
+            SuperiorProductConfigRespVO superiorProductConfigRespVO = preProduct.getSuperiorProductConfigRespVO();
+            if (superiorProductConfigRespVO!=null){
+                String string = superiorProductConfigRespVO.getSuperiorCode();
+                orderProdInst.setProdNo(string);
+            }
             orderProdInst.setProdName(configs.getString("ApiPrefix_prodName"));
             orderProdInst.setProdInstAct(configs.getString("ApiPrefix_prodInstAct"));
             createParam.setOrderProdInst(orderProdInst);
