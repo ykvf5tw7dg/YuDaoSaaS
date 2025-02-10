@@ -32,7 +32,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - ERP 仓库")
 @RestController
-@RequestMapping("/erp/warehouse")
+@RequestMapping("/erp/warehouseInfo")
 @Validated
 public class ErpWarehouseController {
 

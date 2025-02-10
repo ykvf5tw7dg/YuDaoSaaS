@@ -1,0 +1,112 @@
+package cn.iocoder.yudao.module.erp.service.bdorderprequote;
+
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo.*;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
+import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.BdOrderPreQuoteMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
+
+/**
+ * erp商务预报价 Service 实现类
+ *
+ * @author Panda Shen
+ */
+@Service
+@Validated
+public class BdOrderPreQuoteServiceImpl implements BdOrderPreQuoteService {
+
+    @Resource
+    private BdOrderPreQuoteMapper bdOrderPreQuoteMapper;
+    @Resource
+    private OrderFileMapper orderFileMapper;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String createBdOrderPreQuote(BdOrderPreQuoteSaveReqVO createReqVO) {
+        // 插入
+        BdOrderPreQuoteDO bdOrderPreQuote = BeanUtils.toBean(createReqVO, BdOrderPreQuoteDO.class);
+        bdOrderPreQuoteMapper.insert(bdOrderPreQuote);
+
+        // 插入子表
+        createOrderFileList(bdOrderPreQuote.getOrderId(), createReqVO.getOrderFiles());
+        // 返回
+        return bdOrderPreQuote.getOrderId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateBdOrderPreQuote(BdOrderPreQuoteSaveReqVO updateReqVO) {
+        // 校验存在
+        validateBdOrderPreQuoteExists(updateReqVO.getOrderId());
+        // 更新
+        BdOrderPreQuoteDO updateObj = BeanUtils.toBean(updateReqVO, BdOrderPreQuoteDO.class);
+        bdOrderPreQuoteMapper.updateById(updateObj);
+
+        // 更新子表
+        updateOrderFileList(updateReqVO.getOrderId(), updateReqVO.getOrderFiles());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteBdOrderPreQuote(String id) {
+        // 校验存在
+        validateBdOrderPreQuoteExists(id);
+        // 删除
+        bdOrderPreQuoteMapper.deleteById(id);
+
+        // 删除子表
+        deleteOrderFileByOrderId(id);
+    }
+
+    private void validateBdOrderPreQuoteExists(String id) {
+        if (bdOrderPreQuoteMapper.selectById(id) == null) {
+            throw exception(BD_ORDER_PRE_QUOTE_NOT_EXISTS);
+        }
+    }
+
+    @Override
+    public BdOrderPreQuoteDO getBdOrderPreQuote(String id) {
+        return bdOrderPreQuoteMapper.selectById(id);
+    }
+
+    @Override
+    public PageResult<BdOrderPreQuoteDO> getBdOrderPreQuotePage(BdOrderPreQuotePageReqVO pageReqVO) {
+        return bdOrderPreQuoteMapper.selectPage(pageReqVO);
+    }
+
+    // ==================== 子表（Erp单据文件） ====================
+
+    @Override
+    public List<OrderFileDO> getOrderFileListByOrderId(String orderId) {
+        return orderFileMapper.selectListByOrderId(orderId);
+    }
+
+    private void createOrderFileList(String orderId, List<OrderFileDO> list) {
+        list.forEach(o -> o.setOrderId(orderId));
+        orderFileMapper.insertBatch(list);
+    }
+
+    private void updateOrderFileList(String orderId, List<OrderFileDO> list) {
+        deleteOrderFileByOrderId(orderId);
+		list.forEach(o -> o.setId(null).setUpdater(null).setUpdateTime(null)); // 解决更新情况下：1）id 冲突；2）updateTime 不更新
+        createOrderFileList(orderId, list);
+    }
+
+    private void deleteOrderFileByOrderId(String orderId) {
+        orderFileMapper.deleteByOrderId(orderId);
+    }
+
+}
