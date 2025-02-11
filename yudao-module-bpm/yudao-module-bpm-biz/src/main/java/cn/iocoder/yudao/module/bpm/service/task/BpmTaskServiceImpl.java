@@ -35,11 +35,10 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.flowable.bpmn.model.*;
-import org.flowable.engine.HistoryService;
-import org.flowable.engine.ManagementService;
-import org.flowable.engine.RuntimeService;
-import org.flowable.engine.TaskService;
+import org.flowable.engine.*;
 import org.flowable.engine.history.HistoricActivityInstance;
+import org.flowable.engine.repository.Deployment;
+import org.flowable.engine.repository.Model;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.flowable.task.api.DelegationState;
@@ -82,7 +81,8 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     private RuntimeService runtimeService;
     @Resource
     private ManagementService managementService;
-
+    @Resource
+    private RepositoryService repositoryService;
     @Resource
     private BpmProcessInstanceService processInstanceService;
     @Resource
@@ -223,12 +223,22 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     }
 
     @Override
-    public Boolean getProcessInstanceByDefinitionId(String processDefinitionId) {
-        List<ProcessInstance> instances = runtimeService.createProcessInstanceQuery().
-                processDefinitionId(processDefinitionId)
-                .active()
-                .list();
-        return instances.size() > 0;
+    public Boolean getProcessInstanceByDefinitionId(String modelId) {
+        Model model = repositoryService.getModel(modelId);
+        if (null != model && null != model.getDeploymentId()) {
+            Deployment deployment = repositoryService.createDeploymentQuery()
+                    .deploymentId(model.getDeploymentId())
+                    .singleResult();
+            if (deployment != null) {
+                // 根据部署 ID 查询正在进行的流程实例
+                List<ProcessInstance> list = runtimeService.createProcessInstanceQuery()
+                        .deploymentId(deployment.getId())
+                        .active()
+                        .list();
+                return list.size() > 0;
+            }
+        }
+        return Boolean.FALSE;
     }
 
     @Override

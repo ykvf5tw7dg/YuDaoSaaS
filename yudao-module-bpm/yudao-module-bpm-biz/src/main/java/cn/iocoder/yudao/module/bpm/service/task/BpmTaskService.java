@@ -62,12 +62,12 @@ public interface BpmTaskService {
     PageResult<HistoricTaskInstance> getTaskPage(Long userId, BpmTaskPageReqVO pageReqVO);
 
     /**
-     * 根据 process_definition_id 查询所有审批中的流程实例
+     * 根据 modelId 查询所有审批中的流程实例
      *
-     * @param processDefinitionId 流程定义 ID
+     * @param modelId 模型 ID
      * @return 审批中的流程实例列表
      */
-    Boolean getProcessInstanceByDefinitionId(String processDefinitionId);
+    Boolean getProcessInstanceByDefinitionId(String modelId);
 
     /**
      * 获得流程任务 Map
