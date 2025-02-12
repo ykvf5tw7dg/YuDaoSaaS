@@ -37,7 +37,7 @@ public interface BpmTaskService {
     /**
      * 获得用户在指定流程下，首个需要处理（待办）的任务
      *
-     * @param userId 用户编号
+     * @param userId            用户编号
      * @param processInstanceId 流程实例编号
      * @return 待办任务
      */
@@ -136,7 +136,7 @@ public interface BpmTaskService {
      * 获取指定任务的子任务列表（多层）
      *
      * @param parentTaskId 父任务 ID
-     * @param tasks 任务列表
+     * @param tasks        任务列表
      * @return 子任务列表
      */
     <T extends TaskInfo> List<T> getAllChildrenTaskListByParentTaskId(String parentTaskId, List<T> tasks);
@@ -195,7 +195,7 @@ public interface BpmTaskService {
      * 将指定流程实例的、进行中的流程任务，移动到结束节点
      *
      * @param processInstanceId 流程编号
-     * @param reason 原因
+     * @param reason            原因
      */
     void moveTaskToEnd(String processInstanceId, String reason);
 
