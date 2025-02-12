@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.bpm.convert.task;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
-import cn.iocoder.yudao.framework.common.core.KeyValue;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
@@ -41,10 +40,7 @@ public interface BpmTaskConvert {
 
     BpmTaskConvert INSTANCE = Mappers.getMapper(BpmTaskConvert.class);
 
-    default PageResult<BpmTaskRespVO> buildTodoTaskPage(PageResult<Task> pageResult,
-                                                        Map<String, ProcessInstance> processInstanceMap,
-                                                        Map<Long, AdminUserRespDTO> userMap,
-                                                        Map<String, BpmProcessDefinitionInfoDO> processDefinitionInfoMap) {
+    default PageResult<BpmTaskRespVO> buildTodoTaskPage(PageResult<Task> pageResult, Map<String, ProcessInstance> processInstanceMap, Map<Long, AdminUserRespDTO> userMap, Map<String, BpmProcessDefinitionInfoDO> processDefinitionInfoMap) {
         return BeanUtils.toBean(pageResult, BpmTaskRespVO.class, taskVO -> {
             ProcessInstance processInstance = processInstanceMap.get(taskVO.getProcessInstanceId());
             if (processInstance == null) {
@@ -54,16 +50,11 @@ public interface BpmTaskConvert {
             AdminUserRespDTO startUser = userMap.get(NumberUtils.parseLong(processInstance.getStartUserId()));
             taskVO.getProcessInstance().setStartUser(BeanUtils.toBean(startUser, UserSimpleBaseVO.class));
             // 摘要
-            taskVO.getProcessInstance().setSummary(FlowableUtils.getSummary(processDefinitionInfoMap.get(processInstance.getProcessDefinitionId()),
-                    processInstance.getProcessVariables()));
+            taskVO.getProcessInstance().setSummary(FlowableUtils.getSummary(processDefinitionInfoMap.get(processInstance.getProcessDefinitionId()), processInstance.getProcessVariables()));
         });
     }
 
-    default PageResult<BpmTaskRespVO> buildTaskPage(PageResult<HistoricTaskInstance> pageResult,
-                                                    Map<String, HistoricProcessInstance> processInstanceMap,
-                                                    Map<Long, AdminUserRespDTO> userMap,
-                                                    Map<Long, DeptRespDTO> deptMap,
-                                                    Map<String, BpmProcessDefinitionInfoDO> processDefinitionInfoMap) {
+    default PageResult<BpmTaskRespVO> buildTaskPage(PageResult<HistoricTaskInstance> pageResult, Map<String, HistoricProcessInstance> processInstanceMap, Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap, Map<String, BpmProcessDefinitionInfoDO> processDefinitionInfoMap) {
         List<BpmTaskRespVO> taskVOList = CollectionUtils.convertList(pageResult.getList(), task -> {
             BpmTaskRespVO taskVO = BeanUtils.toBean(task, BpmTaskRespVO.class);
             taskVO.setStatus(FlowableUtils.getTaskStatus(task)).setReason(FlowableUtils.getTaskReason(task));
@@ -80,18 +71,14 @@ public interface BpmTaskConvert {
                 taskVO.setProcessInstance(BeanUtils.toBean(processInstance, BpmTaskRespVO.ProcessInstance.class));
                 taskVO.getProcessInstance().setStartUser(BeanUtils.toBean(startUser, UserSimpleBaseVO.class));
                 // 摘要
-                taskVO.getProcessInstance().setSummary(FlowableUtils.getSummary(processDefinitionInfoMap.get(processInstance.getProcessDefinitionId()),
-                        processInstance.getProcessVariables()));
+                taskVO.getProcessInstance().setSummary(FlowableUtils.getSummary(processDefinitionInfoMap.get(processInstance.getProcessDefinitionId()), processInstance.getProcessVariables()));
             }
             return taskVO;
         });
         return new PageResult<>(taskVOList, pageResult.getTotal());
     }
 
-    default List<BpmTaskRespVO> buildTaskListByProcessInstanceId(List<HistoricTaskInstance> taskList,
-                                                                 Map<Long, BpmFormDO> formMap,
-                                                                 Map<Long, AdminUserRespDTO> userMap,
-                                                                 Map<Long, DeptRespDTO> deptMap) {
+    default List<BpmTaskRespVO> buildTaskListByProcessInstanceId(List<HistoricTaskInstance> taskList, Map<Long, BpmFormDO> formMap, Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap) {
         return CollectionUtils.convertList(taskList, task -> {
             // 特殊：已取消的任务，不返回
             BpmTaskRespVO taskVO = BeanUtils.toBean(task, BpmTaskRespVO.class);
@@ -103,8 +90,7 @@ public interface BpmTaskConvert {
             // 表单信息
             BpmFormDO form = MapUtil.get(formMap, NumberUtils.parseLong(task.getFormKey()), BpmFormDO.class);
             if (form != null) {
-                taskVO.setFormId(form.getId()).setFormName(form.getName()).setFormConf(form.getConf())
-                        .setFormFields(form.getFields()).setFormVariables(FlowableUtils.getTaskFormVariable(task));
+                taskVO.setFormId(form.getId()).setFormName(form.getName()).setFormConf(form.getConf()).setFormFields(form.getFields()).setFormVariables(FlowableUtils.getTaskFormVariable(task));
             }
             // 用户信息
             buildTaskAssignee(taskVO, task.getAssignee(), userMap, deptMap);
@@ -113,9 +99,7 @@ public interface BpmTaskConvert {
         });
     }
 
-    default List<BpmTaskRespVO> buildTaskListByParentTaskId(List<Task> taskList,
-                                                            Map<Long, AdminUserRespDTO> userMap,
-                                                            Map<Long, DeptRespDTO> deptMap) {
+    default List<BpmTaskRespVO> buildTaskListByParentTaskId(List<Task> taskList, Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap) {
         return convertList(taskList, task -> BeanUtils.toBean(task, BpmTaskRespVO.class, taskVO -> {
             AdminUserRespDTO assignUser = userMap.get(NumberUtils.parseLong(task.getAssignee()));
             if (assignUser != null) {
@@ -133,34 +117,21 @@ public interface BpmTaskConvert {
         }));
     }
 
-    default BpmTaskRespVO buildTodoTask(Task todoTask, List<Task> childrenTasks,
-                                        Map<Integer, BpmTaskRespVO.OperationButtonSetting> buttonsSetting,
-                                        BpmFormDO form) {
-        BpmTaskRespVO bpmTaskRespVO = BeanUtils.toBean(todoTask, BpmTaskRespVO.class)
-                .setStatus(FlowableUtils.getTaskStatus(todoTask)).setReason(FlowableUtils.getTaskReason(todoTask))
-                .setButtonsSetting(buttonsSetting)
-                .setChildren(convertList(childrenTasks, childTask -> BeanUtils.toBean(childTask, BpmTaskRespVO.class)
-                        .setStatus(FlowableUtils.getTaskStatus(childTask))));
+    default BpmTaskRespVO buildTodoTask(Task todoTask, List<Task> childrenTasks, Map<Integer, BpmTaskRespVO.OperationButtonSetting> buttonsSetting, BpmFormDO form) {
+        BpmTaskRespVO bpmTaskRespVO = BeanUtils.toBean(todoTask, BpmTaskRespVO.class).setStatus(FlowableUtils.getTaskStatus(todoTask)).setReason(FlowableUtils.getTaskReason(todoTask)).setButtonsSetting(buttonsSetting).setChildren(convertList(childrenTasks, childTask -> BeanUtils.toBean(childTask, BpmTaskRespVO.class).setStatus(FlowableUtils.getTaskStatus(childTask))));
         if (form != null) {
-            bpmTaskRespVO.setFormId(form.getId()).setFormName(form.getName())
-                    .setFormConf(form.getConf()).setFormFields(form.getFields());
+            bpmTaskRespVO.setFormId(form.getId()).setFormName(form.getName()).setFormConf(form.getConf()).setFormFields(form.getFields());
         }
         return bpmTaskRespVO;
     }
 
-    default BpmMessageSendWhenTaskCreatedReqDTO convert(ProcessInstance processInstance, AdminUserRespDTO startUser,
-                                                        Task task) {
+    default BpmMessageSendWhenTaskCreatedReqDTO convert(ProcessInstance processInstance, AdminUserRespDTO startUser, Task task) {
         BpmMessageSendWhenTaskCreatedReqDTO reqDTO = new BpmMessageSendWhenTaskCreatedReqDTO();
-        reqDTO.setProcessInstanceId(processInstance.getProcessInstanceId())
-                .setProcessInstanceName(processInstance.getName()).setStartUserId(startUser.getId())
-                .setStartUserNickname(startUser.getNickname()).setTaskId(task.getId()).setTaskName(task.getName())
-                .setAssigneeUserId(NumberUtils.parseLong(task.getAssignee()));
+        reqDTO.setProcessInstanceId(processInstance.getProcessInstanceId()).setProcessInstanceName(processInstance.getName()).setStartUserId(startUser.getId()).setStartUserNickname(startUser.getNickname()).setTaskId(task.getId()).setTaskName(task.getName()).setAssigneeUserId(NumberUtils.parseLong(task.getAssignee()));
         return reqDTO;
     }
 
-    default void buildTaskOwner(BpmTaskRespVO task, String taskOwner,
-                                Map<Long, AdminUserRespDTO> userMap,
-                                Map<Long, DeptRespDTO> deptMap) {
+    default void buildTaskOwner(BpmTaskRespVO task, String taskOwner, Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap) {
         AdminUserRespDTO ownerUser = userMap.get(NumberUtils.parseLong(taskOwner));
         if (ownerUser != null) {
             task.setOwnerUser(BeanUtils.toBean(ownerUser, UserSimpleBaseVO.class));
@@ -168,25 +139,20 @@ public interface BpmTaskConvert {
         }
     }
 
-    default void buildTaskChildren(BpmTaskRespVO task, Map<String, List<Task>> childrenTaskMap,
-                                   Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap) {
+    default void buildTaskChildren(BpmTaskRespVO task, Map<String, List<Task>> childrenTaskMap, Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap) {
         List<Task> childTasks = childrenTaskMap.get(task.getId());
         if (CollUtil.isNotEmpty(childTasks)) {
-            task.setChildren(
-                    convertList(childTasks, childTask -> {
-                        BpmTaskRespVO childTaskVO = BeanUtils.toBean(childTask, BpmTaskRespVO.class);
-                        childTaskVO.setStatus(FlowableUtils.getTaskStatus(childTask));
-                        buildTaskOwner(childTaskVO, childTask.getOwner(), userMap, deptMap);
-                        buildTaskAssignee(childTaskVO, childTask.getAssignee(), userMap, deptMap);
-                        return childTaskVO;
-                    })
-            );
+            task.setChildren(convertList(childTasks, childTask -> {
+                BpmTaskRespVO childTaskVO = BeanUtils.toBean(childTask, BpmTaskRespVO.class);
+                childTaskVO.setStatus(FlowableUtils.getTaskStatus(childTask));
+                buildTaskOwner(childTaskVO, childTask.getOwner(), userMap, deptMap);
+                buildTaskAssignee(childTaskVO, childTask.getAssignee(), userMap, deptMap);
+                return childTaskVO;
+            }));
         }
     }
 
-    default void buildTaskAssignee(BpmTaskRespVO task, String taskAssignee,
-                                   Map<Long, AdminUserRespDTO> userMap,
-                                   Map<Long, DeptRespDTO> deptMap) {
+    default void buildTaskAssignee(BpmTaskRespVO task, String taskAssignee, Map<Long, AdminUserRespDTO> userMap, Map<Long, DeptRespDTO> deptMap) {
         AdminUserRespDTO assignUser = userMap.get(NumberUtils.parseLong(taskAssignee));
         if (assignUser != null) {
             task.setAssigneeUser(BeanUtils.toBean(assignUser, UserSimpleBaseVO.class));
