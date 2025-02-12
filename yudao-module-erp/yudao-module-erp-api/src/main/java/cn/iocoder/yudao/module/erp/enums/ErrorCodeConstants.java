@@ -174,4 +174,7 @@ public interface ErrorCodeConstants {
     // ========== ERP 产品分类属性 1-030-604-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_NOT_EXISTS = new ErrorCode(1_030_604_000, "ERP 产品分类属性不存在");
 
+    // ========== ERP 产品分类故障 1-030-605-000 ==========
+    ErrorCode PRODUCT_CATEGORY_FAULT_NOT_EXISTS = new ErrorCode(1_030_605_000, "ERP 产品分类故障不存在");
+
 }
