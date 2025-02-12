@@ -37,7 +37,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.flowable.bpmn.model.*;
 import org.flowable.engine.*;
 import org.flowable.engine.history.HistoricActivityInstance;
-import org.flowable.engine.repository.Deployment;
 import org.flowable.engine.repository.Model;
 import org.flowable.engine.runtime.Execution;
 import org.flowable.engine.runtime.ProcessInstance;
@@ -61,7 +60,8 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.module.bpm.enums.ErrorCodeConstants.*;
 import static cn.iocoder.yudao.module.bpm.framework.flowable.core.enums.BpmnVariableConstants.PROCESS_INSTANCE_VARIABLE_RETURN_FLAG;
-import static cn.iocoder.yudao.module.bpm.framework.flowable.core.util.BpmnModelUtils.*;
+import static cn.iocoder.yudao.module.bpm.framework.flowable.core.util.BpmnModelUtils.parseReasonRequire;
+import static cn.iocoder.yudao.module.bpm.framework.flowable.core.util.BpmnModelUtils.parseSignEnable;
 
 /**
  * 流程任务实例 Service 实现类
@@ -223,22 +223,16 @@ public class BpmTaskServiceImpl implements BpmTaskService {
     }
 
     @Override
-    public Boolean getProcessInstanceByDefinitionId(String modelId) {
+    public Boolean getProcessInstanceByModelId(String modelId) {
         Model model = repositoryService.getModel(modelId);
-        if (null != model && null != model.getDeploymentId()) {
-            Deployment deployment = repositoryService.createDeploymentQuery()
-                    .deploymentId(model.getDeploymentId())
-                    .singleResult();
-            if (deployment != null) {
-                // 根据部署 ID 查询正在进行的流程实例
-                List<ProcessInstance> list = runtimeService.createProcessInstanceQuery()
-                        .deploymentId(deployment.getId())
-                        .active()
-                        .list();
-                return list.size() > 0;
-            }
+        if (null == model || StrUtil.isBlank(model.getDeploymentId())) {
+            return Boolean.FALSE;
         }
-        return Boolean.FALSE;
+        List<ProcessInstance> list = runtimeService.createProcessInstanceQuery()
+                .deploymentId(model.getDeploymentId())
+                .active()
+                .list();
+        return list.size() > 0;
     }
 
     @Override
@@ -1204,7 +1198,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
                             .taskVariableValueEquals(BpmnVariableConstants.TASK_VARIABLE_STATUS, BpmTaskStatusEnum.APPROVE.getStatus())
                             .finished();
                     if (BpmAutoApproveTypeEnum.APPROVE_ALL.getType().equals(processDefinitionInfo.getAutoApprovalType())
-                        && sameAssigneeQuery.count() > 0) {
+                            && sameAssigneeQuery.count() > 0) {
                         getSelf().approveTask(Long.valueOf(task.getAssignee()), new BpmTaskApproveReqVO().setId(task.getId())
                                 .setReason(BpmAutoApproveTypeEnum.APPROVE_ALL.getName()));
                         return;
@@ -1216,7 +1210,7 @@ public class BpmTaskServiceImpl implements BpmTaskService {
                             return;
                         }
                         List<String> sourceTaskIds = convertList(BpmnModelUtils.getElementIncomingFlows( // 获取所有上一个节点
-                                BpmnModelUtils.getFlowElementById(bpmnModel, task.getTaskDefinitionKey())),
+                                        BpmnModelUtils.getFlowElementById(bpmnModel, task.getTaskDefinitionKey())),
                                 SequenceFlow::getSourceRef);
                         if (sameAssigneeQuery.taskDefinitionKeys(sourceTaskIds).count() > 0) {
                             getSelf().approveTask(Long.valueOf(task.getAssignee()), new BpmTaskApproveReqVO().setId(task.getId())

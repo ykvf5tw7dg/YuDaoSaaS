@@ -124,8 +124,8 @@ public class BpmTaskController {
     @GetMapping("manager-list")
     @Operation(summary = "查询当前模型下是否存在申请中的单据", description = "用户创建流程新版本时判断该流程是否存在正在审批中的单据")
     @PreAuthorize("@ss.hasPermission('bpm:task:mananger-query')")
-    public CommonResult<Boolean> getProcessInstanceByDefinitionId(@RequestParam String modelId) {
-        return success(taskService.getProcessInstanceByDefinitionId(modelId));
+    public CommonResult<Boolean> getProcessInstanceByModelId(@RequestParam String modelId) {
+        return success(taskService.getProcessInstanceByModelId(modelId));
     }
 
     @GetMapping("/list-by-process-instance-id")

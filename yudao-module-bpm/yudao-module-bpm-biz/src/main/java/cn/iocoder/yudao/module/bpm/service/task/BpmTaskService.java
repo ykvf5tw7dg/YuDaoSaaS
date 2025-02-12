@@ -67,7 +67,7 @@ public interface BpmTaskService {
      * @param modelId 模型 ID
      * @return 审批中的流程实例列表
      */
-    Boolean getProcessInstanceByDefinitionId(String modelId);
+    Boolean getProcessInstanceByModelId(String modelId);
 
     /**
      * 获得流程任务 Map
