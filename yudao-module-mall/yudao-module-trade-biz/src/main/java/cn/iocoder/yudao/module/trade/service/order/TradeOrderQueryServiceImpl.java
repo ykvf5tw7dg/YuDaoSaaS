@@ -91,8 +91,11 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
     public PageResult<TradeOrderDO> getOrderPage(TradeOrderPageReqVO reqVO) {
         // 根据用户查询条件构建用户编号列表
         Set<Long> userIds = buildQueryConditionUserIds(reqVO);
-        if (userIds != null && CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
-            return PageResult.empty();
+        if(StrUtil.isNotEmpty(reqVO.getUserMobile()) || StrUtil.isNotEmpty(reqVO.getUserNickname())) {
+            // 当聚合搜索条件有输入值时才生效
+            if (CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
+                return PageResult.empty();
+            }
         }
         // 分页查询
         return tradeOrderMapper.selectPage(reqVO, userIds);
@@ -105,7 +108,6 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
 //        Set<Long> userIds = new HashSet<>();
         if (StrUtil.isNotEmpty(reqVO.getUserMobile())) {
             MemberUserRespDTO user = memberUserApi.getUserByMobile(reqVO.getUserMobile());
-            // 没查询到用户，说明肯定也没他的订单
             if (user != null) {
                 return Set.of(user.getId());
             }
@@ -113,7 +115,7 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
         }
         if (StrUtil.isNotEmpty(reqVO.getUserNickname())) {
             List<MemberUserRespDTO> users = memberUserApi.getUserListByNickname(reqVO.getUserNickname());
-            if (CollUtil.isNotEmpty(users)) { // 没查询到用户，说明肯定也没他的订单
+            if (CollUtil.isNotEmpty(users)) {
                 return convertSet(users, MemberUserRespDTO::getId);
             }
 //            userIds.addAll(convertSet(users, MemberUserRespDTO::getId));
@@ -125,8 +127,11 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
     public TradeOrderSummaryRespVO getOrderSummary(TradeOrderPageReqVO reqVO) {
         // 根据用户查询条件构建用户编号列表
         Set<Long> userIds = buildQueryConditionUserIds(reqVO);
-        if (userIds != null && CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
-            return new TradeOrderSummaryRespVO();
+        if(StrUtil.isNotEmpty(reqVO.getUserMobile()) || StrUtil.isNotEmpty(reqVO.getUserNickname())) {
+            // 当聚合搜索条件有输入值时才生效
+            if (CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
+                return new TradeOrderSummaryRespVO();
+            }
         }
         // 查询每个售后状态对应的数量、金额
         List<Map<String, Object>> list = tradeOrderMapper.selectOrderSummaryGroupByRefundStatus(reqVO, null);
