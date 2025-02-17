@@ -133,6 +133,7 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
                 return new TradeOrderSummaryRespVO();
             }
         }
+
         // 查询每个售后状态对应的数量、金额
         List<Map<String, Object>> list = tradeOrderMapper.selectOrderSummaryGroupByRefundStatus(reqVO, null);
 
