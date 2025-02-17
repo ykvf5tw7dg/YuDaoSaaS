@@ -91,7 +91,7 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
     public PageResult<TradeOrderDO> getOrderPage(TradeOrderPageReqVO reqVO) {
         // 根据用户查询条件构建用户编号列表
         Set<Long> userIds = buildQueryConditionUserIds(reqVO);
-        if (userIds != null && CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
+        if (CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
             return PageResult.empty();
         }
         // 分页查询
@@ -100,32 +100,29 @@ public class TradeOrderQueryServiceImpl implements TradeOrderQueryService {
 
     private Set<Long> buildQueryConditionUserIds(TradeOrderPageReqVO reqVO) {
         // 获得 userId 相关的查询
-        // fix bug 当聚合搜索条件没有输入值时，会出现查询列表失败的问题，所以应该是有输入值时才返回不为空的集合
-        //
-//        Set<Long> userIds = new HashSet<>();
+        Set<Long> userIds = new HashSet<>();
         if (StrUtil.isNotEmpty(reqVO.getUserMobile())) {
             MemberUserRespDTO user = memberUserApi.getUserByMobile(reqVO.getUserMobile());
-            // 没查询到用户，说明肯定也没他的订单
-            if (user != null) {
-                return Set.of(user.getId());
+            if (user == null) { // 没查询到用户，说明肯定也没他的订单
+                return null;
             }
-//            userIds.add(user.getId());
+            userIds.add(user.getId());
         }
         if (StrUtil.isNotEmpty(reqVO.getUserNickname())) {
             List<MemberUserRespDTO> users = memberUserApi.getUserListByNickname(reqVO.getUserNickname());
-            if (CollUtil.isNotEmpty(users)) { // 没查询到用户，说明肯定也没他的订单
-                return convertSet(users, MemberUserRespDTO::getId);
+            if (CollUtil.isEmpty(users)) { // 没查询到用户，说明肯定也没他的订单
+                return null;
             }
-//            userIds.addAll(convertSet(users, MemberUserRespDTO::getId));
+            userIds.addAll(convertSet(users, MemberUserRespDTO::getId));
         }
-        return null;
+        return userIds;
     }
 
     @Override
     public TradeOrderSummaryRespVO getOrderSummary(TradeOrderPageReqVO reqVO) {
         // 根据用户查询条件构建用户编号列表
         Set<Long> userIds = buildQueryConditionUserIds(reqVO);
-        if (userIds != null && CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
+        if (CollUtil.isEmpty(userIds)) { // 没查询到用户，说明肯定也没他的订单
             return new TradeOrderSummaryRespVO();
         }
         // 查询每个售后状态对应的数量、金额
