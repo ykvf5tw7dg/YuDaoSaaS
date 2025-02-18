@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelCreateReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelListReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.level.vo.level.MemberLevelUpdateReqVO;
@@ -161,7 +162,9 @@ public class MemberLevelServiceImpl implements MemberLevelService {
 
     @Override
     public MemberLevelDO getLevel(Long id) {
-        return id != null && id > 0 ? memberLevelMapper.selectById(id) : null;
+        MemberLevelDO memberLevelDO = id != null && id > 0 ? memberLevelMapper.selectById(id) : null;
+        // 管理后台有可能修改为关闭状态
+        return (memberLevelDO != null && ObjectUtil.equal(memberLevelDO.getStatus(), CommonStatusEnum.ENABLE.getStatus())) ? memberLevelDO : null;
     }
 
     @Override
