@@ -114,7 +114,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(createReqVO.getOnSaleProductId());
         orders.setAutoType(onSaleProductPreOrder.getParentProduct().getAutoType());
         orders.setOnSaleProductId(onSaleProductPreOrder.getId());
-        orders.setProducerId(onSaleProductPreOrder.getParentProduct().getId());
+        orders.setProductId(onSaleProductPreOrder.getParentProduct().getId());
         orders.setSuperiorProductConfigId(onSaleProductPreOrder.getSuperiorProductConfigRespVO().getId());
         orders.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
         // 订单就绪
