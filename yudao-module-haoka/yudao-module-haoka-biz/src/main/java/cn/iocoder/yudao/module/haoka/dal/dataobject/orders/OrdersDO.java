@@ -326,5 +326,29 @@ public class OrdersDO extends BaseDO {
      * 是否加急 0或空 不加急  1 加急
      */
     private Integer isUrgent;
+    /**
+     * 店铺ID
+     */
+    private String shopId;
+    /**
+     * 店铺名称
+     */
+    private String shopName;
+    /**
+     * 直播间ID
+     */
+    private String roomId;
+    /**
+     * 直播间名称
+     */
+    private String roomName;
+    /**
+     * 销售归属
+     */
+    private String salesAttribution;
+    /**
+     * 销售归属名称
+     */
+    private String salesAttributionName;
 
 }

@@ -294,5 +294,34 @@ public class OrdersRespVO {
      */
     @Schema(description = "身份证人脸")
     private String face;
-
+    /**
+     * 店铺ID
+     */
+    @Schema(description = "店铺ID")
+    private String shopId;
+    /**
+     * 店铺名称
+     */
+    @Schema(description = "店铺名称")
+    private String shopName;
+    /**
+     * 直播间ID
+     */
+    @Schema(description = "直播间ID")
+    private String roomId;
+    /**
+     * 直播间名称
+     */
+    @Schema(description = "直播间名称")
+    private String roomName;
+    /**
+     * 销售归属
+     */
+    @Schema(description = "销售归属")
+    private String salesAttribution;
+    /**
+     * 销售归属名称
+     */
+    @Schema(description = "销售归属名称")
+    private String salesAttributionName;
 }

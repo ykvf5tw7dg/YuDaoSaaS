@@ -27,6 +27,10 @@ public class OrderSourceRespVO {
     @DictFormat("haoka_order_channel") // TODO 代码优化：建议设置到对应的 DictTypeConstants 枚举类中
     private Long channel;
 
+    @Schema(description = "店铺ID", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty(value = "店铺ID")
+    private Long shopId;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
