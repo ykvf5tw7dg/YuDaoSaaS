@@ -9,22 +9,23 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
-import cn.iocoder.yudao.module.member.api.user.MemberUserApi;
-import cn.iocoder.yudao.module.member.api.user.dto.MemberUserRespDTO;
+import cn.iocoder.yudao.framework.universal.feature.basic.vo.UserSimpleRespVO;
+import cn.iocoder.yudao.module.api.member.user.MemberUserApi;
+import cn.iocoder.yudao.module.api.promotion.coupon.enums.CouponStatusEnum;
+import cn.iocoder.yudao.module.api.promotion.coupon.enums.CouponTakeTypeEnum;
+import cn.iocoder.yudao.module.api.promotion.coupon.enums.CouponTemplateValidityTypeEnum;
 import cn.iocoder.yudao.module.promotion.controller.admin.coupon.vo.coupon.CouponPageReqVO;
 import cn.iocoder.yudao.module.promotion.convert.coupon.CouponConvert;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.coupon.CouponDO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.coupon.CouponTemplateDO;
 import cn.iocoder.yudao.module.promotion.dal.mysql.coupon.CouponMapper;
-import cn.iocoder.yudao.module.promotion.enums.coupon.CouponStatusEnum;
-import cn.iocoder.yudao.module.promotion.enums.coupon.CouponTakeTypeEnum;
-import cn.iocoder.yudao.module.promotion.enums.coupon.CouponTemplateValidityTypeEnum;
+import jakarta.annotation.Nullable;
+import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import javax.annotation.Resource;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -32,7 +33,7 @@ import java.util.stream.Collectors;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.framework.common.util.collection.MapUtils.findAndThen;
-import static cn.iocoder.yudao.module.promotion.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.api.promotion.ErrorCodeConstants.*;
 import static java.util.Arrays.asList;
 
 /**
@@ -128,6 +129,7 @@ public class CouponServiceImpl implements CouponService {
 
         // 3. 批量保存优惠劵
         List<CouponDO> couponList = convertList(userIds, userId -> CouponConvert.INSTANCE.convert(template, userId));
+        couponList.forEach(coupon -> coupon.setShopId(template.getShopId()));
         couponMapper.insertBatch(couponList);
 
         // 4. 增加优惠劵模板的领取数量
@@ -171,7 +173,7 @@ public class CouponServiceImpl implements CouponService {
     }
 
     /**
-     * 【管理员】收回优惠券
+     * 收回优惠券
      *
      * @param couponId 模版编号
      * @param userId   用户编号
@@ -292,7 +294,7 @@ public class CouponServiceImpl implements CouponService {
      * 过滤掉达到领取上线的用户
      *
      * @param userIds        用户编号数组
-     * @param couponTemplate 优惠劵模版
+     * @param couponTemplate 优惠劵模板
      */
     private void removeTakeLimitUser(Set<Long> userIds, CouponTemplateDO couponTemplate) {
         if (couponTemplate.getTakeLimitCount() <= 0) {
@@ -311,26 +313,30 @@ public class CouponServiceImpl implements CouponService {
     //======================= 查询相关 =======================
 
     @Override
-    public Long getUnusedCouponCount(Long userId) {
-        return couponMapper.selectCountByUserIdAndStatus(userId, CouponStatusEnum.UNUSED.getStatus());
+    public int getCouponCount(Long userId, @Nullable Integer status) {
+        Long aLong = couponMapper.selectCountByUserIdAndStatus(userId, status);
+        if (aLong == null) {
+            return 0;
+        }
+        return aLong.intValue();
     }
 
     @Override
     public PageResult<CouponDO> getCouponPage(CouponPageReqVO pageReqVO) {
         // 获得用户编号
         if (StrUtil.isNotEmpty(pageReqVO.getNickname())) {
-            List<MemberUserRespDTO> users = memberUserApi.getUserListByNickname(pageReqVO.getNickname());
+            List<UserSimpleRespVO> users = memberUserApi.getUserListByNickname(pageReqVO.getNickname());
             if (CollUtil.isEmpty(users)) {
                 return PageResult.empty();
             }
-            pageReqVO.setUserIds(convertSet(users, MemberUserRespDTO::getId));
+            pageReqVO.setUserIds(convertSet(users, UserSimpleRespVO::getId));
         }
         // 分页查询
         return couponMapper.selectPage(pageReqVO);
     }
 
     @Override
-    public List<CouponDO> getCouponList(Long userId, Integer status) {
+    public List<CouponDO> getCouponList(Long userId, @Nullable Integer status) {
         return couponMapper.selectListByUserIdAndStatus(userId, status);
     }
 
@@ -366,6 +372,17 @@ public class CouponServiceImpl implements CouponService {
     @Override
     public CouponDO getCoupon(Long userId, Long id) {
         return couponMapper.selectByIdAndUserId(id, userId);
+    }
+
+    @Override
+    public Map<Long, Boolean> getCouponReceivedStateMap(Long userId, Set<Long> templateIds) {
+        if (userId == null || userId <= 0 || CollUtil.isEmpty(templateIds)) {
+            return new HashMap<>();
+        }
+        Set<Long> ids = couponMapper.selectTemplateIdsByUserIdAndTemplateIds(userId, templateIds);
+        Map<Long, Boolean> map = new HashMap<>(templateIds.size());
+        templateIds.forEach(id -> map.put(id, ids.contains(id)));
+        return map;
     }
 
     private CouponDO validateCouponExists(Long id) {
