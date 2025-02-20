@@ -47,7 +47,8 @@ public interface CouponTemplateMapper extends BaseMapperX<CouponTemplateDO> {
     }
 
     default List<CouponTemplateDO> selectListByTakeType(Integer takeType) {
-        return selectList(CouponTemplateDO::getTakeType, takeType);
+        // TODO 此处建议将 status 作为入参或直接将 selectListByTakeType 改名为 selectListEnabledByTakeType
+        return selectList(CouponTemplateDO::getTakeType, takeType, CouponTemplateDO::getStatus, CommonStatusEnum.ENABLE.getStatus());
     }
 
     default List<CouponTemplateDO> selectList(List<Integer> canTakeTypes, Integer productScope, Long productScopeValue, Integer count) {
