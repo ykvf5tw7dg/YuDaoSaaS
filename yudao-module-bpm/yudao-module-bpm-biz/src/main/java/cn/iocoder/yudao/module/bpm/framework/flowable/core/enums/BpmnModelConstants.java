@@ -142,4 +142,8 @@ public interface BpmnModelConstants {
      */
     String USER_TASK_TIMEOUT_JUMP_TASK_ID = "timeoutReturnNodeId";
 
+    String USER_TASK_DELAY_HANDLER_TASK_ID = "delayHandlerTaskId";
+
+
+
 }

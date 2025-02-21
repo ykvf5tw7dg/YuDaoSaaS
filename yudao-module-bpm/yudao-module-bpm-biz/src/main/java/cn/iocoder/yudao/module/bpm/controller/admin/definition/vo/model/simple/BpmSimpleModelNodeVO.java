@@ -309,6 +309,11 @@ public class BpmSimpleModelNodeVO {
         @Schema(description = "延迟时间表达式", example = "PT1H,2025-01-01T00:00:00")
         @NotEmpty(message = "延迟时间表达式不能为空")
         private String delayTime;
+        @Schema(description = "是否自动跳转", example = "true")
+        private Boolean autoJumpEnable;
+
+        @Schema(description = "任务延迟驳回的节点 Id", example = "Activity_1")
+        private String returnNodeId;
     }
 
     @Schema(description = "路由分支")
