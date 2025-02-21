@@ -193,6 +193,9 @@ public class BpmSimpleModelNodeVO {
 
         @Schema(description = "最大提醒次数", example = "1")
         private Integer maxRemindCount;
+        //自动跳转-跳转节点
+        @Schema(description = "任务审批节点超时跳转Id", example = "Activity_1")
+        private String returnNodeId;
     }
 
     @Schema(description = "空处理策略")

@@ -438,6 +438,10 @@ public class SimpleModelUtils {
             //  设置审批任务的截止时间
             if (node.getTimeoutHandler() != null && node.getTimeoutHandler().getEnable()) {
                 userTask.setDueDate(node.getTimeoutHandler().getTimeDuration());
+                //设置超时后的处理方式 判断是否需要跳转  returnNodeId 是否为空 不为空则跳转到指定节点
+                if (StrUtil.isNotBlank(node.getTimeoutHandler().getReturnNodeId())) {
+                    addExtensionElement(userTask, USER_TASK_TIMEOUT_JUMP_TASK_ID, node.getTimeoutHandler().getReturnNodeId());
+                }
             }
             // 设置监听器
             addUserTaskListener(node, userTask);

@@ -137,5 +137,9 @@ public interface BpmnModelConstants {
      * 目前只有 {@link BpmModelTypeEnum#SIMPLE} 的 UserTask 节点会设置该属性，用于区分是审批节点、还是办理节点
      */
     String NODE_TYPE = "nodeType";
+    /**
+     * BPMN ExtensionElement 的扩展属性，用于标记用户任务超时返回的节点 Id
+     */
+    String USER_TASK_TIMEOUT_JUMP_TASK_ID = "timeoutReturnNodeId";
 
 }

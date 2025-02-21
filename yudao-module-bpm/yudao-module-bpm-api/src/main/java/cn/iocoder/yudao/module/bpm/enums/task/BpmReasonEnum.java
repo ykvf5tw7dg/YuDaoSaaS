@@ -33,7 +33,7 @@ public enum BpmReasonEnum {
     APPROVE_TYPE_AUTO_APPROVE("非人工审核，自动通过"),
     APPROVE_TYPE_AUTO_REJECT("非人工审核，自动不通过"),
     CANCEL_BY_PROCESS_CLEAN("进程清理自动取消"),
-    ;
+    TIMEOUT_JUMP("审批超时，系统自动自动跳转"),;
 
     private final String reason;
 

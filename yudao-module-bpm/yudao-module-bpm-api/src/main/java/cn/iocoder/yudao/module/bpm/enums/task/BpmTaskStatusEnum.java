@@ -32,8 +32,8 @@ public enum BpmTaskStatusEnum {
      * 1. 任务被向前【加签】时，它会变成 WAIT 状态，需要等待【加签】出来的任务被审批后，它才能继续变为 RUNNING 继续审批
      * 2. 任务被向后【加签】时，【加签】出来的任务处于 WAIT 状态，它们需要等待该任务被审批后，它们才能继续变为 RUNNING 继续审批
      */
-    WAIT(0, "待审批");
-
+    WAIT(0, "待审批"),
+    AUTO_JUMP(10,"超时跳转");
     /**
      * 状态
      * <p>
@@ -60,7 +60,7 @@ public enum BpmTaskStatusEnum {
     public static boolean isEndStatus(Integer status) {
         return ObjectUtils.equalsAny(status,
                 APPROVE.getStatus(), REJECT.getStatus(), CANCEL.getStatus(),
-                RETURN.getStatus(), APPROVING.getStatus());
+                RETURN.getStatus(), APPROVING.getStatus(),AUTO_JUMP.getStatus());
     }
 
     public static boolean isCancelStatus(Integer status) {
