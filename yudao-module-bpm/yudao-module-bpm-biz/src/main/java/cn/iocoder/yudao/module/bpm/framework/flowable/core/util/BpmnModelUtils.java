@@ -430,6 +430,18 @@ public class BpmnModelUtils {
         return NumberUtils.parseInt(parseExtensionElement(flowElement, BpmnModelConstants.NODE_TYPE));
     }
 
+    /**
+     * 解析任务超时跳转节点 ID
+     *
+     * @param flowElement 任务节点
+     * @return 任务超时跳转节点 ID
+     */
+    public static String parseTimeoutReturnNodeId(FlowElement flowElement) {
+        return parseExtensionElement(flowElement, USER_TASK_TIMEOUT_JUMP_TASK_ID);
+    }
+
+
+
     // ========== BPM 简单查找相关的方法 ==========
 
     /**

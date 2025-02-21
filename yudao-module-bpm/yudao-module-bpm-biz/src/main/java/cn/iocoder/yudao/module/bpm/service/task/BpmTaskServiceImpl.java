@@ -674,6 +674,35 @@ public class BpmTaskServiceImpl implements BpmTaskService {
         moveTaskToEnd(task.getProcessInstanceId(), BpmCommentTypeEnum.REJECT.formatComment(reqVO.getReason())); // 结束流程
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void timeoutTask(Long userId, @Valid BpmTaskRejectReqVO reqVO) {
+        // 1.1 校验任务存在
+        Task task = validateTask(userId, reqVO.getId());
+        // 1.2 校验流程实例存在
+        ProcessInstance instance = processInstanceService.getProcessInstance(task.getProcessInstanceId());
+        if (instance == null) {
+            throw exception(PROCESS_INSTANCE_NOT_EXISTS);
+        }
+        // 2.1 更新流程任务为自动通过
+        updateTaskStatusAndReason(task.getId(), BpmTaskStatusEnum.AUTO_JUMP.getStatus(), reqVO.getReason());
+        // 2.2 添加流程评论
+        taskService.addComment(task.getId(), task.getProcessInstanceId(), BpmCommentTypeEnum.TIMEOUT_JUMP.getType(),
+                BpmCommentTypeEnum.TIMEOUT_JUMP.formatComment(reqVO.getReason()));
+        // 1. 获取要跳转的目标节点
+        BpmnModel bpmnModel = modelService.getBpmnModelByDefinitionId(task.getProcessDefinitionId());
+        FlowElement userTaskElement = BpmnModelUtils.getFlowElementById(bpmnModel, task.getTaskDefinitionKey());
+        String targetTaskId = BpmnModelUtils.parseTimeoutReturnNodeId(userTaskElement);
+        if (StrUtil.isEmpty(targetTaskId)) {
+            log.error("[processTaskTimeout][taskId({}) 未配置超时跳转节点]", task.getId());
+            return;
+        }
+        // 2. 校验目标节点
+        Assert.notNull(targetTaskId, "超时跳转的节点不能为空");
+        FlowElement targetElement = BpmnModelUtils.getFlowElementById(bpmnModel, targetTaskId);
+        Assert.notNull(targetElement, String.format("超时跳转节点(%s)不存在", targetTaskId));
+        returnTask(userId, new BpmTaskReturnReqVO().setId(task.getId())
+                .setTargetTaskDefinitionKey(targetTaskId).setReason(reqVO.getReason()));
+    }
     /**
      * 更新流程任务的 status 状态
      *
@@ -1305,6 +1334,12 @@ public class BpmTaskServiceImpl implements BpmTaskService {
                 rejectTask(Long.parseLong(task.getAssignee()),
                         new BpmTaskRejectReqVO().setId(task.getId()).setReason(BpmReasonEnum.REJECT_TASK.getReason()));
             }
+            // 情况四：延迟跳转
+            if (Objects.equals(handlerType, BpmUserTaskTimeoutHandlerTypeEnum.JUMP.getType())) {
+                timeoutTask(Long.parseLong(task.getAssignee()),
+                        new BpmTaskRejectReqVO().setId(task.getId()).setReason(BpmReasonEnum.TIMEOUT_JUMP.getReason()));
+            }
+
         }));
     }
 

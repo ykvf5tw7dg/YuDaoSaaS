@@ -71,7 +71,7 @@ public class SimpleModelUtils {
         bpmnModel.addProcess(process);
 
         // 2.1 创建 StartNode 节点
-        // 原因是：目前前端的第一个节点是“发起人节点”，所以这里构建一个 StartNode，用于创建 Bpmn 的 StartEvent 节点
+        // 原因是：目前前端的第一个节点是"发起人节点"，所以这里构建一个 StartNode，用于创建 Bpmn 的 StartEvent 节点
         BpmSimpleModelNodeVO startNode = buildStartNode();
         startNode.setChildNode(simpleModelNode);
         // 2.2 将前端传递的 simpleModelNode 数据结构（json），转换成从 BPMN FlowNode 元素，并添加到 Main Process 中
@@ -119,7 +119,7 @@ public class SimpleModelUtils {
             node.getConditionNodes().forEach(item -> traverseNodeToBuildFlowNode(item.getChildNode(), process));
         }
 
-        // 3.2 情况二：如果有“子”节点，则递归处理子节点
+        // 3.2 情况二：如果有"子"节点，则递归处理子节点
         traverseNodeToBuildFlowNode(node.getChildNode(), process);
     }
 
@@ -161,13 +161,13 @@ public class SimpleModelUtils {
     private static void traverseNormalNodeToBuildSequenceFlow(Process process, BpmSimpleModelNodeVO node, String targetNodeId) {
         BpmSimpleModelNodeVO childNode = node.getChildNode();
         boolean isChildNodeValid = isValidNode(childNode);
-        // 情况一：有“子”节点，则建立连线
-        // 情况二：没有“子节点”，则直接跟 targetNodeId 建立连线。例如说，结束节点、条件分支（分支节点的孩子节点或聚合节点）的最后一个节点
+        // 情况一：有"子"节点，则建立连线到子节点
+        // 情况二：没有"子节点"，则直接跟 targetNodeId 建立连线
         String finalTargetNodeId = isChildNodeValid ? childNode.getId() : targetNodeId;
         SequenceFlow sequenceFlow = buildBpmnSequenceFlow(node.getId(), finalTargetNodeId);
         process.addFlowElement(sequenceFlow);
 
-        // 因为有子节点，递归调用后续子节点
+        // 递归处理子节点
         if (isChildNodeValid) {
             traverseNodeToBuildSequenceFlow(process, childNode, targetNodeId);
         }
@@ -438,7 +438,16 @@ public class SimpleModelUtils {
             //  设置审批任务的截止时间
             if (node.getTimeoutHandler() != null && node.getTimeoutHandler().getEnable()) {
                 userTask.setDueDate(node.getTimeoutHandler().getTimeDuration());
+                //设置超时后的处理方式 判断是否需要跳转  returnNodeId 是否为空 不为空则跳转到指定节点
+                if (StrUtil.isNotBlank(node.getTimeoutHandler().getReturnNodeId())) {
+                    addExtensionElement(userTask, USER_TASK_TIMEOUT_JUMP_TASK_ID, node.getTimeoutHandler().getReturnNodeId());
+                }
             }
+            if(node.getDelaySetting()!=null && !node.getDelaySetting().getAutoJumpEnable()){
+                addExtensionElement(userTask, USER_TASK_DELAY_HANDLER_TASK_ID, node.getDelaySetting().getReturnNodeId());
+            }
+            // 设置审批任务的超时提醒
+
             // 设置监听器
             addUserTaskListener(node, userTask);
             // 添加是否需要签名
@@ -686,7 +695,7 @@ public class SimpleModelUtils {
 
         @Override
         public List<FlowElement> convertList(BpmSimpleModelNodeVO node) {
-            List<FlowElement> flowElements = new ArrayList<>(2);
+            List<FlowElement> flowElements = new ArrayList<>(3); // 改为3，因为可能需要额外的SequenceFlow
             // 1. 构建接收任务，通过接收任务可卡住节点
             ReceiveTask receiveTask = new ReceiveTask();
             receiveTask.setId(node.getId());
@@ -698,8 +707,9 @@ public class SimpleModelUtils {
                 // 2.1 定时器边界事件
                 BoundaryEvent boundaryEvent = new BoundaryEvent();
                 boundaryEvent.setId("Event-" + IdUtil.fastUUID());
-                boundaryEvent.setCancelActivity(false);
+                boundaryEvent.setCancelActivity(true); // 修改为 true，表示触发后取消原任务
                 boundaryEvent.setAttachedToRef(receiveTask);
+                
                 // 2.2 定义超时时间
                 TimerEventDefinition eventDefinition = new TimerEventDefinition();
                 if (node.getDelaySetting().getDelayType().equals(BpmDelayTimerTypeEnum.FIXED_DATE_TIME.getType())) {
@@ -708,7 +718,17 @@ public class SimpleModelUtils {
                     eventDefinition.setTimeDate(node.getDelaySetting().getDelayTime());
                 }
                 boundaryEvent.addEventDefinition(eventDefinition);
+                
+                // 2.3 添加延迟器触发后的处理配置
                 addExtensionElement(boundaryEvent, BOUNDARY_EVENT_TYPE, BpmBoundaryEventTypeEnum.DELAY_TIMER_TIMEOUT.getType());
+                
+                // 2.4 如果配置了自动跳转，添加从边界事件到目标节点的序列流
+                if (node.getDelaySetting().getAutoJumpEnable()) {
+                    String targetNodeId = node.getDelaySetting().getReturnNodeId();
+                    SequenceFlow timerFlow = buildBpmnSequenceFlow(boundaryEvent.getId(), targetNodeId);
+                    flowElements.add(timerFlow);
+                }
+                
                 flowElements.add(boundaryEvent);
             }
             return flowElements;
