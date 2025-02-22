@@ -167,7 +167,10 @@ public class BpmProcessInstanceController {
     @SuppressWarnings("unchecked")
     public CommonResult<BpmApprovalDetailRespVO> getApprovalDetail(@Valid BpmApprovalDetailReqVO reqVO) {
         if (StrUtil.isNotEmpty(reqVO.getProcessVariablesStr())) {
-            reqVO.setProcessVariables(JsonUtils.parseObject(reqVO.getProcessVariablesStr(), Map.class));
+            String processVariablesStr = reqVO.getProcessVariablesStr()
+                    .replace("\\\"", "\"")
+                    .replaceAll("^\"|\"$", "");
+            reqVO.setProcessVariables(JsonUtils.parseObject(processVariablesStr, Map.class));
         }
         return success(processInstanceService.getApprovalDetail(getLoginUserId(), reqVO));
     }
