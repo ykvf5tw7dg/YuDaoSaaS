@@ -119,7 +119,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         orders.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
         orders.setProductSku(onSaleProductPreOrder.getParentProduct().getSku());
         // 订单就绪
-        orders.setStatus(ObjectUtil.isEmpty(orders.getStatus()) ? 100L : orders.getStatus());
+        orders.setStatus(orders.getStatus() == null ? 100L : orders.getStatus());
         // 已支付
         orders.setRefundStatus(ObjectUtil.isEmpty(orders.getRefundStatus()) ? "800" : orders.getRefundStatus());
         // 未激活
