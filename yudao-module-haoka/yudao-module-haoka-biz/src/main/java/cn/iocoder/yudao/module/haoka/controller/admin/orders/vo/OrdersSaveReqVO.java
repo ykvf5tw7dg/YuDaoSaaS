@@ -203,6 +203,11 @@ public class OrdersSaveReqVO {
     @Schema(description = "订单联系状态码")
     private Long callStatus;
     /**
+     * 生产方式 1 手动生产  2自动生产
+     */
+    @Schema(description = "生产方式")
+    private Integer autoType;
+    /**
      * 请求参数
      */
     @Schema(description = "请求参数")
@@ -253,4 +258,5 @@ public class OrdersSaveReqVO {
      */
     @Schema(description = "销售归属名称")
     private String salesAttributionName;
+
 }
