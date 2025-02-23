@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.orderCatch;
 
 
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.haoka.controller.admin.orderCatch.po.Message;
-import cn.iocoder.yudao.module.haoka.controller.admin.orderCatch.vo.OrderCatchRepVO;
 import cn.iocoder.yudao.module.haoka.service.orderCatch.OrderCatchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,6 +41,7 @@ public class OrderCatchController {
      */
     @Async
     public void execCatchOrders(List<Message> messages) {
+        TenantContextHolder.setTenantId(162L);
         orderCatchService.catchOrders(messages);
     }
 
