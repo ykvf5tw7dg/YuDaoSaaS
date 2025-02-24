@@ -44,7 +44,7 @@ public interface OrdersMapper extends BaseMapperX<OrdersDO> {
                 .likeIfPresent(OrdersDO::getMerchantName, reqVO.getMerchantName())
                 .eqIfPresent(OrdersDO::getFlag, reqVO.getFlag())
                 .betweenIfPresent(OrdersDO::getCreateTime, reqVO.getCreateTime())
-                .orderByDesc(OrdersDO::getId);
+                .orderByDesc(OrdersDO::getCreateTime);
         if(CollectionUtil.isNotEmpty(status)){
             lambdaQueryWrapperX.in(OrdersDO::getStatus, status);
         }

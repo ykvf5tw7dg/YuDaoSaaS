@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.controller.admin.orders;
 
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
@@ -44,6 +45,7 @@ public class OrdersController {
     @Operation(summary = "创建订单")
     //@PreAuthorize("@ss.hasPermission('haoka:orders:create')")
     public CommonResult<Long> createOrders(@Valid @RequestBody OrdersSaveReqVO createReqVO) {
+        TenantContextHolder.setTenantId(162L);
         return success(ordersService.createOrders(createReqVO));
     }
 

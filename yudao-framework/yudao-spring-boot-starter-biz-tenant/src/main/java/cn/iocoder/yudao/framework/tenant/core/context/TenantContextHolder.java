@@ -26,7 +26,8 @@ public class TenantContextHolder {
      * @return 租户编号
      */
     public static Long getTenantId() {
-        return TENANT_ID.get();
+        // return TENANT_ID.get();
+        return 162L;
     }
 
     /**
