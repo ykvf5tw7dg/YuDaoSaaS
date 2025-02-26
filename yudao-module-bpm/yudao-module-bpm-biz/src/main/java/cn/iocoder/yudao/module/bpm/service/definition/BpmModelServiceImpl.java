@@ -399,7 +399,7 @@ public class BpmModelServiceImpl implements BpmModelService {
             return;
         }
         ProcessDefinition oldDefinition = processDefinitionService.getProcessDefinitionByDeploymentId(deploymentId);
-        if (oldDefinition == null) {
+        if (oldDefinition == null || oldDefinition.isSuspended()) {
             return;
         }
         processDefinitionService.updateProcessDefinitionState(oldDefinition.getId(),
