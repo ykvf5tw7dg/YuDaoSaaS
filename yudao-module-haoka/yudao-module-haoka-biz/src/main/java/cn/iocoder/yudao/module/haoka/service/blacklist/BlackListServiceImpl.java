@@ -1,21 +1,18 @@
 package cn.iocoder.yudao.module.haoka.service.blacklist;
 
-import org.springframework.stereotype.Service;
-import jakarta.annotation.Resource;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.*;
-import cn.iocoder.yudao.module.haoka.controller.admin.blacklist.vo.*;
-import cn.iocoder.yudao.module.haoka.dal.dataobject.blacklist.BlackListDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-
+import cn.iocoder.yudao.module.haoka.controller.admin.blacklist.vo.BlackListPageReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.blacklist.vo.BlackListSaveReqVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.blacklist.BlackListDO;
 import cn.iocoder.yudao.module.haoka.dal.mysql.blacklist.BlackListMapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
+import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.BLACK_LIST_NOT_EXISTS;
 
 /**
  * 黑名单 Service 实现类
@@ -24,7 +21,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
-public class BlackListServiceImpl implements BlackListService {
+public class BlackListServiceImpl extends ServiceImpl<BlackListMapper, BlackListDO> implements BlackListService {
 
     @Resource
     private BlackListMapper blackListMapper;

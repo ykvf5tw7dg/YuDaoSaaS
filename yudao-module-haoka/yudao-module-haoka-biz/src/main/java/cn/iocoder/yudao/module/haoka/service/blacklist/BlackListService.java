@@ -1,18 +1,18 @@
 package cn.iocoder.yudao.module.haoka.service.blacklist;
 
-import java.util.*;
-import jakarta.validation.*;
-import cn.iocoder.yudao.module.haoka.controller.admin.blacklist.vo.*;
-import cn.iocoder.yudao.module.haoka.dal.dataobject.blacklist.BlackListDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.module.haoka.controller.admin.blacklist.vo.BlackListPageReqVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.blacklist.vo.BlackListSaveReqVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.blacklist.BlackListDO;
+import com.baomidou.mybatisplus.extension.service.IService;
+import jakarta.validation.Valid;
 
 /**
  * 黑名单 Service 接口
  *
  * @author 超级管理员
  */
-public interface BlackListService {
+public interface BlackListService extends IService<BlackListDO> {
 
     /**
      * 创建黑名单
