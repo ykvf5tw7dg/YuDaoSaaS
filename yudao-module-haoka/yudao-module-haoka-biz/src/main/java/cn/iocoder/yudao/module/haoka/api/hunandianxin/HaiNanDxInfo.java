@@ -10,7 +10,7 @@ public class HaiNanDxInfo {
     @AllArgsConstructor
     public static class ConfigInfo {
         private String accessToken; // access_token
-        private String secret;      // 密钥
+//        private String secret;      // 密钥
         private String channel;     // 渠道ID
         private String baseUrl;     // 接口基础URL
     }

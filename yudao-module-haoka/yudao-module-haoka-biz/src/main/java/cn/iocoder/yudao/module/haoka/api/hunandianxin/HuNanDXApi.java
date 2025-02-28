@@ -65,9 +65,26 @@ public class HuNanDXApi {
                      HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.QueryPhoneNumberParam> param) throws Exception {
         // 生成签名
         JSONObject jsonObject = (JSONObject) JSON.toJSON(param);
-        String sign = genSignFromMap(jsonObject, config.getSecret());
-        param.setSign(sign);
+        // String sign = genSignFromMap(jsonObject, config.getSecret());
+        // param.setSign(sign);
+        param.setChannel(config.getChannel());
+        // param.setTimestamp()
         return doExecute(logVO, config, "qry.nmall.phoneNumberlList", param, HaiNanDxInfo.QueryPhoneNumberResp.class);
+    }
+
+    public static void main(String[] args) throws Exception {
+        HaiNanDxInfo.ConfigInfo configInfo =  new HaiNanDxInfo.ConfigInfo(
+                "ZDNmMWQwZjMyMzUzZWE3OWNjYWE4NGZjMWMxY2M2OTA=","masqxmyyl","https://222.246.146.26:19443"
+        );
+        HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.QueryPhoneNumberParam> param = new HaiNanDxInfo.NeedSignQueryParam<>();
+        HaiNanDxInfo.QueryPhoneNumberParam numberParam = new HaiNanDxInfo.QueryPhoneNumberParam();
+        numberParam.setPageSize("10");
+        numberParam.setCurrentPage("1");
+        param.setData(numberParam);
+        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.QueryPhoneNumberResp> query =
+                HuNanDXApi.queryPhoneNumber(new SuperiorApiLogSaveReqVO(), configInfo, param);
+
+        System.out.println(JSON.toJSONString(query));
     }
 
     // 接口8、占用号码：qry.nmall.possessPhoneNumber
@@ -75,9 +92,9 @@ public class HuNanDXApi {
     possessPhoneNumber(final SuperiorApiLogSaveReqVO logVO, HaiNanDxInfo.ConfigInfo config,
                        HaiNanDxInfo.NeedSignQueryParam<HaiNanDxInfo.PossessPhoneNumberParam> param) throws Exception {
         // 生成签名
-        JSONObject jsonObject = (JSONObject) JSON.toJSON(param);
-        String sign = genSignFromMap(jsonObject, config.getSecret());
-        param.setSign(sign);
+//        JSONObject jsonObject = (JSONObject) JSON.toJSON(param);
+//        String sign = genSignFromMap(jsonObject, config.getSecret());
+//        param.setSign(sign);
         return doExecute(logVO, config, "qry.nmall.possessPhoneNumber", param, HaiNanDxInfo.PossessPhoneNumberResp.class);
     }
 

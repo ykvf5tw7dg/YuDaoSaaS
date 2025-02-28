@@ -27,7 +27,7 @@ public class ApiHuNanDXService extends ApiConfigService {
         Map<String, String> devConfig = getDevConfig(haokaSuperiorApiId);
         return new HaiNanDxInfo.ConfigInfo(
                 devConfig.get(Key_accessToken),
-                devConfig.get(Key_secret),
+                //devConfig.get(Key_secret),
                 devConfig.get(Key_channel),
                 devConfig.get(Key_baseUrl)
         );

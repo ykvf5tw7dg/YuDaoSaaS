@@ -45,7 +45,7 @@ public class OrdersController {
     @Operation(summary = "创建订单")
     //@PreAuthorize("@ss.hasPermission('haoka:orders:create')")
     public CommonResult<Long> createOrders(@Valid @RequestBody OrdersSaveReqVO createReqVO) {
-        //TenantContextHolder.setTenantId(162L);
+        TenantContextHolder.setTenantId(162L);
         return success(ordersService.createOrders(createReqVO));
     }
 
