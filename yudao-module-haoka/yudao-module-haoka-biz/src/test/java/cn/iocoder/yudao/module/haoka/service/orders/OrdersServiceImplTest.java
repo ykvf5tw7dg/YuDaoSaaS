@@ -194,7 +194,6 @@ public class OrdersServiceImplTest extends BaseDbUnitTest {
        reqVO.setStatusUpdatedAt(buildBetweenTime(2023, 2, 1, 2023, 2, 28));
        reqVO.setRefundStatus(null);
        reqVO.setActiveStatus(null);
-       reqVO.setIccid(null);
        reqVO.setRealSourceId(null);
        reqVO.setAddressMobile(null);
        reqVO.setTrackingNumber(null);

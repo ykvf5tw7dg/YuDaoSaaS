@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.haoka.controller.admin.orderCatch.po.Message;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.doudian.open.api.order_logisticsCompanyList.data.DataItem;
 import com.doudian.open.api.order_orderDetail.data.OrderOrderDetailData;
 import com.doudian.open.gson.Gson;
 import com.doudian.open.msg.refund_RefundCreated.param.RefundRefundCreatedParam;
@@ -49,6 +50,16 @@ String orderString = "[{\"tag\":\"xxx\",\"msgId\":\"0443477XXXXXXX48874::xxx:161
             RefundRefundCreatedParam refundRefundCreatedParam = gson.fromJson(message.getData()+"", RefundRefundCreatedParam.class);
             System.out.println();
         }
+    }
+
+    @Test
+    public void logisticsCompanyList() {
+        // 创建 DouDianOrderCatchServiceImpl 对象
+        DouDianOrderCatchServiceImpl service = new DouDianOrderCatchServiceImpl();
+
+        List<DataItem> dataItems = orderCatchService.logisticsCompanyList();
+        System.out.println(dataItems);
+
     }
 
 

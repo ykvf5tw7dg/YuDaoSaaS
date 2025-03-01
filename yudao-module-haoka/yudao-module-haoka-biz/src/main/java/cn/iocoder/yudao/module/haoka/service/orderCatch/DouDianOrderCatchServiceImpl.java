@@ -12,20 +12,36 @@ import cn.iocoder.yudao.module.haoka.dal.mysql.onsaleproduct.OnSaleProductMapper
 import cn.iocoder.yudao.module.haoka.dal.mysql.orders.OrdersMapper;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import cn.iocoder.yudao.module.haoka.service.orders.OrdersService;
-import cn.iocoder.yudao.module.haoka.service.ordersynclog.OrderSyncLogService;
 import cn.iocoder.yudao.module.haoka.utils.GroupListUtil;
+import cn.iocoder.yudao.module.haoka.utils.ConvertUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.doudian.open.api.order_addOrderRemark.OrderAddOrderRemarkRequest;
+import com.doudian.open.api.order_addOrderRemark.OrderAddOrderRemarkResponse;
+import com.doudian.open.api.order_addOrderRemark.param.OrderAddOrderRemarkParam;
 import com.doudian.open.api.order_batchDecrypt.OrderBatchDecryptRequest;
 import com.doudian.open.api.order_batchDecrypt.OrderBatchDecryptResponse;
 import com.doudian.open.api.order_batchDecrypt.data.DecryptInfosItem;
 import com.doudian.open.api.order_batchDecrypt.data.OrderBatchDecryptData;
 import com.doudian.open.api.order_batchDecrypt.param.CipherInfosItem;
 import com.doudian.open.api.order_batchDecrypt.param.OrderBatchDecryptParam;
+import com.doudian.open.api.order_logisticsAdd.OrderLogisticsAddRequest;
+import com.doudian.open.api.order_logisticsAdd.OrderLogisticsAddResponse;
+import com.doudian.open.api.order_logisticsAdd.param.OrderLogisticsAddParam;
+import com.doudian.open.api.order_logisticsCompanyList.OrderLogisticsCompanyListRequest;
+import com.doudian.open.api.order_logisticsCompanyList.OrderLogisticsCompanyListResponse;
+import com.doudian.open.api.order_logisticsCompanyList.data.DataItem;
+import com.doudian.open.api.order_logisticsCompanyList.param.OrderLogisticsCompanyListParam;
 import com.doudian.open.api.order_orderDetail.OrderOrderDetailRequest;
 import com.doudian.open.api.order_orderDetail.OrderOrderDetailResponse;
 import com.doudian.open.api.order_orderDetail.data.OrderOrderDetailData;
 import com.doudian.open.api.order_orderDetail.data.ShopOrderDetail;
 import com.doudian.open.api.order_orderDetail.param.OrderOrderDetailParam;
+import com.doudian.open.api.order_queryLogisticsCompanyList.OrderQueryLogisticsCompanyListRequest;
+import com.doudian.open.api.order_queryLogisticsCompanyList.OrderQueryLogisticsCompanyListResponse;
+import com.doudian.open.api.order_queryLogisticsCompanyList.param.OrderQueryLogisticsCompanyListParam;
+import com.doudian.open.api.order_review.OrderReviewRequest;
+import com.doudian.open.api.order_review.OrderReviewResponse;
+import com.doudian.open.api.order_review.param.OrderReviewParam;
 import com.doudian.open.api.order_searchList.OrderSearchListRequest;
 import com.doudian.open.api.order_searchList.OrderSearchListResponse;
 import com.doudian.open.api.order_searchList.data.*;
@@ -49,6 +65,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -107,6 +126,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     if(CollectionUtil.isNotEmpty(ordersDOS)){
                         OrdersDO ordersDO = ordersDOS.get(0);
                         ordersDO.setRefundStatus("200");
+                        ordersDO.setStatusUpdatedAt(LocalDateTime.now());
                         ordersMapper.updateById(ordersDO);
                     }
                 } else if("201".equals(tag)) {
@@ -118,6 +138,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     if(CollectionUtil.isNotEmpty(ordersDOS)){
                         OrdersDO ordersDO = ordersDOS.get(0);
                         ordersDO.setRefundStatus("300");
+                        ordersDO.setStatusUpdatedAt(LocalDateTime.now());
                         ordersMapper.updateById(ordersDO);
                     }
                 } else if("202".equals(tag)) {
@@ -129,6 +150,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     if(CollectionUtil.isNotEmpty(ordersDOS)){
                         OrdersDO ordersDO = ordersDOS.get(0);
                         ordersDO.setRefundStatus("300");
+                        ordersDO.setStatusUpdatedAt(LocalDateTime.now());
                         ordersMapper.updateById(ordersDO);
                     }
                 } else if("101".equals(tag)) {
@@ -149,6 +171,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     if(CollectionUtil.isNotEmpty(ordersDOS)){
                         OrdersDO ordersDO = ordersDOS.get(0);
                         ordersDO.setRefundStatus("300");
+                        ordersDO.setStatusUpdatedAt(LocalDateTime.now());
                         ordersMapper.updateById(ordersDO);
                     }
                 } else if("110".equals(tag)) {
@@ -179,6 +202,9 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
         // 店铺信息
         Long shopId = order.getShopId();
         String shopName = order.getShopName();
+        //下单时间信息
+        Long createTime = order.getCreateTime();
+        Long updateTime = order.getUpdateTime();
         // 物流信息
         List<com.doudian.open.api.order_orderDetail.data.LogisticsInfoItem> logisticsInfo = order.getLogisticsInfo();
         /**
@@ -242,6 +268,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                         ordersDO.setSuperiorProductConfigId(onSaleProductPreOrder.getSuperiorProductConfigRespVO().getId());
                         ordersDO.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
                         ordersDO.setProductSku(onSaleProductPreOrder.getParentProduct().getSku());
+                        ordersDO.setSupplierProductName(onSaleProductDO.getName());
                     }
                 }
                 // 在售商品
@@ -277,8 +304,6 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 }
                 ordersDO.setRefundStatus(String.valueOf(HaokaOrderRefundStatus));
                 // 获取计划手机号
-                String productName = skuOrderListItem.getProductName();
-                ordersDO.setSupplierProductName(productName);
                 for (com.doudian.open.api.order_orderDetail.data.SpecItem specItem : skuOrderListItem.getSpec()) {
                     String value = specItem.getValue();
                     String planMobile = getPlanMobile(value);
@@ -292,6 +317,8 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     // 更新订单
                     OrdersDO ordersDO1 = ordersDOS.get(0);
                     ordersDO.setId(ordersDO1.getId());
+                    // 时间戳转成时间
+                    ordersDO.setStatusUpdatedAt(ConvertUtil.timestampToLocalDateTime(updateTime));
                     ordersMapper.updateById(ordersDO);
                 }else {
                     // 新增订单
@@ -327,6 +354,18 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     // 详细地址
                     //            ordersDO.setAddress(detail);
                     ordersDO.setEncryptAddress(encryptDetail);
+                    // 取时间
+                    ordersDO.setOrderedAt(ConvertUtil.timestampToLocalDateTime(createTime));
+                    ordersDO.setStatusUpdatedAt(ConvertUtil.timestampToLocalDateTime(updateTime));
+                    // 取价格
+                    Long orderAmount = skuOrderListItem.getOrderAmount();
+                    Long payAmount = skuOrderListItem.getPayAmount();
+                    BigDecimal orderAmount1 = ConvertUtil.convertFenToYuan(orderAmount);
+                    BigDecimal payAmount1 = ConvertUtil.convertFenToYuan(payAmount);
+                    ordersDO.setOrderAmount(orderAmount1);
+                    ordersDO.setPayAmount(payAmount1);
+                    // 渠道 抖音
+                    ordersDO.setSource(SYNC_TYPE);
                     orderList.add(ordersDO);
                 }
 
@@ -339,7 +378,12 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
         for (OrdersDO ordersDO : orderList) {
             OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
             BeanUtils.copyProperties(ordersDO,ordersSaveReqVO);
+            ordersSaveReqVO.setSellerMemo("《已抓单》");
             ordersService.createOrders(ordersSaveReqVO);
+            OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
+            param.setOrderId(ordersDO.getUpstreamOrderId());
+            param.setRemark("《已抓单》");
+            addOrderRemark(param);
         }
 //        ordersMapper.insertBatch(orderList);
 
@@ -368,6 +412,8 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
 //                String orderId = order.getOrderId();
                 // 买家备注
                 String buyerWords = order.getBuyerWords();
+                Long createTime = order.getCreateTime();
+                Long updateTime = order.getUpdateTime();
                 // 店铺id
                 Long shopId = order.getShopId();
                 // 店铺名称
@@ -422,6 +468,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                                 ordersDO.setSuperiorProductConfigId(onSaleProductPreOrder.getSuperiorProductConfigRespVO().getId());
                                 ordersDO.setSuperiorApiId(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
                                 ordersDO.setProductSku(onSaleProductPreOrder.getParentProduct().getSku());
+                                ordersDO.setSupplierProductName(onSaleProductDO.getName());
                             }
                         }
                         // 在售商品
@@ -457,8 +504,6 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                         ordersDO.setRefundStatus(String.valueOf(HaokaOrderRefundStatus));
                         ordersDO.setStatusName(skuOrderListItem.getOrderStatusDesc());
                     // 获取计划手机号
-                    String productName = skuOrderListItem.getProductName();
-                    ordersDO.setSupplierProductName(productName);
                     for (SpecItem specItem : skuOrderListItem.getSpec()) {
                         String value = specItem.getValue();
                         String planMobile = getPlanMobile(value);
@@ -472,6 +517,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                         // 更新订单
                         OrdersDO ordersDO1 = ordersDOS.get(0);
                         ordersDO.setId(ordersDO1.getId());
+                        ordersDO.setStatusUpdatedAt(LocalDateTime.now());
                         ordersMapper.updateById(ordersDO);
                     }else {
                         // 新增订单
@@ -506,6 +552,18 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                         // 详细地址
     //            ordersDO.setAddress(detail);
                         ordersDO.setEncryptAddress(encryptDetail);
+                        // 取时间
+                        ordersDO.setOrderedAt(ConvertUtil.timestampToLocalDateTime(createTime));
+                        ordersDO.setStatusUpdatedAt(ConvertUtil.timestampToLocalDateTime(updateTime));
+                        // 取价格
+                        Long orderAmount = skuOrderListItem.getOrderAmount();
+                        Long payAmount = skuOrderListItem.getPayAmount();
+                        BigDecimal orderAmount1 = ConvertUtil.convertFenToYuan(orderAmount);
+                        BigDecimal payAmount1 = ConvertUtil.convertFenToYuan(payAmount);
+                        ordersDO.setOrderAmount(orderAmount1);
+                        ordersDO.setPayAmount(payAmount1);
+                        // 渠道 抖音
+                        ordersDO.setSource(SYNC_TYPE);
                         orderList.add(ordersDO);
                         }
 
@@ -520,7 +578,12 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
             for (OrdersDO ordersDO : orderList) {
                 OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
                 BeanUtils.copyProperties(ordersDO,ordersSaveReqVO);
+                ordersSaveReqVO.setSellerMemo("《已抓单》");
                 ordersService.createOrders(ordersSaveReqVO);
+                OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
+                param.setOrderId(ordersDO.getUpstreamOrderId());
+                param.setRemark("《已抓单》");
+                addOrderRemark(param);
             }
 //            ordersMapper.insertBatch(orderList);
         }
@@ -692,5 +755,95 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
         System.out.println(response);
     }
 
+    /**
+     * 给订单返回备注
+     */
+    public void addOrderRemark(OrderAddOrderRemarkParam param){
+        OrderAddOrderRemarkRequest request = new OrderAddOrderRemarkRequest();
+//        OrderAddOrderRemarkParam param = request.getParam();
+//        param.setOrderId("6496679971677798670");
+//        param.setRemark("这是具体的备注内容");
+//        param.setIsAddStar("true");
+//        param.setStar("2");
+        request.setParam(param);
+        GlobalConfig.initAppKey(SYNC_APP_KEY);
+        GlobalConfig.initAppSecret(SYNC_APP_SECRET);
+//入参为code
+        AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
+        OrderAddOrderRemarkResponse response = request.execute(accessToken);
+        if("10000".equals(response.getCode())){
+// 加入备注成功
+            log.error("加入备注成功,{}",response.getMsg());
+        }else {
+//            加入备注失败
+            log.error("加入备注失败,{}",response.getMsg());
+        }
+    }
+
+    /**
+     * 订单审核
+     * @param rejectCode
+     * @param objectId
+     */
+    public void reviewOrder(Long rejectCode,String objectId){
+        try {
+            OrderReviewRequest request = new OrderReviewRequest();
+            OrderReviewParam param = request.getParam();
+            param.setTaskType(3001L);
+            param.setRejectCode(rejectCode);
+            param.setObjectId(objectId);
+            request.setParam(param);
+            GlobalConfig.initAppKey(SYNC_APP_KEY);
+            GlobalConfig.initAppSecret(SYNC_APP_SECRET);
+//入参为code
+            AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
+            OrderReviewResponse response = request.execute(accessToken);
+        } catch (Exception e) {
+            log.error("订单审核失败,{}",e.getMessage());
+        }
+    }
+
+    /**
+     *获取快递公司列表
+     */
+    public static List<DataItem> logisticsCompanyList(){
+        OrderLogisticsCompanyListRequest request = new OrderLogisticsCompanyListRequest();
+        GlobalConfig.initAppKey(SYNC_APP_KEY);
+        GlobalConfig.initAppSecret(SYNC_APP_SECRET);
+//入参为code
+        AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
+        OrderLogisticsCompanyListResponse response = request.execute(accessToken);
+        String code = response.getCode();
+        if("10000".equals(code)){
+            return response.getData();
+        }
+        return null;
+    }
+    /**
+     * 订单发货
+     * @param OrderId 订单id
+     * @param company 快递公司
+     * @param companyCode 快递公司编码
+     * @param logisticsCode 物流单号
+     */
+    public void logisticsAdd(String OrderId,String company,String companyCode,String logisticsCode){
+        try {
+            OrderLogisticsAddRequest request = new OrderLogisticsAddRequest();
+            OrderLogisticsAddParam param = request.getParam();
+            param.setOrderId(OrderId);
+            param.setCompany(company);
+            param.setCompanyCode(companyCode);
+            param.setLogisticsCode(logisticsCode);
+            param.setIsRefundReject(false);
+            param.setIsRejectRefund(false);
+            GlobalConfig.initAppKey(SYNC_APP_KEY);
+            GlobalConfig.initAppSecret(SYNC_APP_SECRET);
+//入参为code
+            AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
+            OrderLogisticsAddResponse response = request.execute(accessToken);
+        } catch (Exception e) {
+            log.error("订单发货失败,{}",e.getMessage());
+        }
+    }
 
 }

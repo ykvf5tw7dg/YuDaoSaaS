@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.haoka.dal.dataobject.orders;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
@@ -350,5 +351,13 @@ public class OrdersDO extends BaseDO {
      * 销售归属名称
      */
     private String salesAttributionName;
+    /*
+     * 订单金额
+     */
+    private BigDecimal orderAmount;
+    /**
+     * 支付金额
+     */
+    private BigDecimal payAmount;
 
 }

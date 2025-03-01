@@ -65,8 +65,8 @@ public class OrdersPageReqVO extends PageParam {
     @Schema(description = "激活状态", example = "2")
     private String activeStatus;
 
-    @Schema(description = "ICCID", example = "3384")
-    private String iccid;
+    @Schema(description = "购买号码", example = "3384")
+    private String planMobile;
 
     @Schema(description = "外部订单编号", example = "3091")
     private String realSourceId;

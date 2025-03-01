@@ -2,7 +2,9 @@ package cn.iocoder.yudao.module.haoka.controller.admin.orderCatch.po;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-public class Message<T> {
+import java.io.Serializable;
+
+public class Message<T> implements Serializable {
     @JsonProperty("tag")
     private String tag;
 

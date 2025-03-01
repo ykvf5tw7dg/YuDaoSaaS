@@ -3,29 +3,37 @@ package cn.iocoder.yudao.module.haoka.service.orders;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
+import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.orderoperatelog.vo.OrderOperateLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.HaoKaProductRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.ProductLimitAreaRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.ProductLimitCardRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.ProductLimitRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.blacklist.BlackListDO;
 import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateParam;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateResp;
+import cn.iocoder.yudao.module.haoka.service.blacklist.BlackListService;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
+import cn.iocoder.yudao.module.haoka.service.orderCatch.DouDianOrderCatchServiceImpl;
 import cn.iocoder.yudao.module.haoka.service.orderoperatelog.OrderOperateLogService;
 import cn.iocoder.yudao.module.haoka.service.product.ProductLimitService;
 import cn.iocoder.yudao.module.haoka.service.smstask.SmsTaskService;
 import cn.iocoder.yudao.module.haoka.utils.IdCardAgeCalculator;
 import cn.iocoder.yudao.module.haoka.utils.SnowflakeId;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.doudian.open.api.order_addOrderRemark.param.OrderAddOrderRemarkParam;
 import com.google.common.collect.Lists;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationAdapter;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.annotation.Validated;
 
 import cn.iocoder.yudao.module.haoka.controller.admin.orders.vo.*;
@@ -37,6 +45,8 @@ import cn.iocoder.yudao.module.haoka.dal.mysql.orders.OrdersMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -65,6 +75,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     private ProductLimitService productLimitService;
     @Resource
     private OrderOperateLogService orderOperateLogService;
+
+    @Resource
+    private BlackListService blackListService;
 
     /**
      * 重新提交订单
@@ -97,9 +110,14 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         logSaveReqVO.setMsgType("0");
         logSaveReqVO.setMsgSource("0");
         orderOperateLogService.createOrderOperateLog(logSaveReqVO);
-        return createOrder(ordersDO);
+        return createOrderToOperators(ordersDO);
     }
 
+    /**
+     * 在号卡系统创建订单
+     * @param createReqVO 创建信息
+     * @return
+     */
 
     // 19547688    -> 电信  19547688  湖南电信，：号码+号码ID
     @Override
@@ -139,8 +157,33 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 ordersDO.getAddressMobile(),
                 ordersDO
         );
+        // 异步判断是否自动提交审核订单
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+            @Override
+            public void afterCommit() {
+                //异步操作
+                asyncSubmitAuditOrders(ordersDO);
+            }
+        });
         // 返回
         return orders.getId();
+    }
+
+    /**
+     * 异步判断是否自动提交审核订单
+     * @param ordersDO
+     */
+    @Async
+    public void asyncSubmitAuditOrders(OrdersDO ordersDO){
+        // 是否自动生产
+        Integer autoType = ordersDO.getAutoType();
+        if(2 == autoType){
+            // 自动生产 调用提交初审
+            OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
+            ordersSaveReqVO.setId(ordersDO.getId());
+            ordersSaveReqVO.setStatus(120L);
+            this.updateOrders(ordersSaveReqVO);
+        }
     }
 
     @Override
@@ -152,7 +195,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             throw exception(ORDERS_NOT_EXISTS);
         }
         OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
-        if ("120".equals(String.valueOf(updateReqVO.getStatus()))) {
+        // 是否审核通过
+        boolean canAudit = true;
+        // 是否提交初审
+        boolean submit = "120".equals(String.valueOf(updateReqVO.getStatus()));
+        if (submit) {
             // 提交初审时判断限制条件
             OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(oldOrderDo.getOnSaleProductId());
             ProductLimitRespVO productLimit = productLimitService.getProductLimit(onSaleProductPreOrder.getParentProduct().getHaokaProductLimitId());
@@ -174,6 +221,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsgSource("0");
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                 updateObj.setStatus(-451L);
+                updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:年龄限制校验不通过");
+                // 初审不通过
+                canAudit = false;
             }
             List<ProductLimitCardRespVO> productLimitCardRespVO = productLimit.getProductLimitCardRespVO();
             if (ObjectUtil.isNotEmpty(productLimitCardRespVO)) {
@@ -188,6 +238,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                         logSaveReqVO.setMsgSource("0");
                         orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                         updateObj.setStatus(-451L);
+                        // 初审不通过
+                        updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:身份证号码限制校验不通过");
+                        canAudit = false;
                         break;
                     }
                 }
@@ -213,6 +266,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     logSaveReqVO.setMsgType("1");
                     logSaveReqVO.setMsgSource("0");
                     orderOperateLogService.createOrderOperateLog(logSaveReqVO);
+                    // 初审不通过
+                    updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:敏感地区待审核");
+                    canAudit = false;
                 }
 
                 List<String> notAllowedAreaCode = productLimitAreaVos
@@ -229,14 +285,74 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     logSaveReqVO.setMsgType("1");
                     logSaveReqVO.setMsgSource("0");
                     orderOperateLogService.createOrderOperateLog(logSaveReqVO);
+                    // 初审不通过
+                    updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:敏感地区待审核");
+                    canAudit = false;
                 }
 
             }
 
+            // 黑名单判断
+            List<BlackListDO> list = blackListService.list();
+            boolean blacklisted = isBlacklisted(list, oldOrderDo.getAddressMobile(), idCardNum);
+            if(blacklisted){
+                updateObj.setStatus(-451L);
+                OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
+                logSaveReqVO.setOrderId(updateObj.getId());
+                logSaveReqVO.setMsg("提交初审:该订单身份证号码或手机号在系统黑名单中");
+                logSaveReqVO.setMsgType("1");
+                logSaveReqVO.setMsgSource("0");
+                orderOperateLogService.createOrderOperateLog(logSaveReqVO);
+                // 初审不通过
+                updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:该订单身份证号码或手机号在系统黑名单中");
+                canAudit = false;
+            }
         }
         this.updateOrderById(updateObj);
+        // 异步处理 审核成功是否自动进单
+        Integer autoType = oldOrderDo.getAutoType();
+        // 联合条件： 自动生产 && 审核通过 && 提交初审
+        if(2 == autoType && canAudit && submit){
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
+                @Override
+                public void afterCommit() {
+                    //异步操作
+                    OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
+                    ordersSaveReqVO.setId(updateObj.getId());
+                    auditOrders(ordersSaveReqVO);
+                }
+            });
+        }
     }
-    
+
+    /**
+     * 判断手机号和身份证是否在黑名单中
+     * @param list
+     * @param phoneNumber
+     * @param idcard
+     * @return
+     */
+    public static boolean isBlacklisted(List<BlackListDO> list, String phoneNumber, String idcard) {
+        if(CollectionUtil.isEmpty(list)){
+            return false;
+        }
+        Set<String> phoneSet = list.stream()
+                .map(BlackListDO::getAddressPhone)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Set<String> idcardSet = list.stream()
+                .map(BlackListDO::getPersonIdCard)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        boolean isPhoneBlacklisted = phoneSet.contains(phoneNumber);
+        boolean isIdcardBlacklisted = idcardSet.contains(idcard);
+        // 如果手机号或身份证号在黑名单中，返回 true
+        return isPhoneBlacklisted || isIdcardBlacklisted;
+    }
+
+
     private void updateOrderById(OrdersDO updateObj){
         OrdersDO oldOrderDo = ordersMapper.selectById(updateObj.getId());
         if (oldOrderDo == null) {
@@ -248,6 +364,30 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         updateObj.setSuperiorProductConfigId(oldOrderDo.getSuperiorProductConfigId());
         updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
         ordersMapper.updateById(updateObj);
+        // 抖音订单判断备注更新
+        if("2".equals(oldOrderDo.getSource())){
+            String sellerMemo = oldOrderDo.getSellerMemo();
+            String sellerMemo1 = updateObj.getSellerMemo();
+            if(StringUtils.isNotBlank(sellerMemo) && StringUtils.isNotBlank(sellerMemo1) && !sellerMemo.equals(sellerMemo1)){
+                OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
+                param.setOrderId(oldOrderDo.getUpstreamOrderId());
+                param.setRemark(sellerMemo1);
+                Long flag = updateObj.getFlag();
+                if(null != flag){
+                    param.setIsAddStar("true");
+                    param.setStar(String.valueOf(flag));
+                }
+                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+                douDianOrderCatchService.addOrderRemark(param);
+            }
+//            抖音判断发货
+            String trackingNumber = updateObj.getTrackingNumber();
+            if(StringUtils.isNotBlank(trackingNumber)){
+                Long trackingCompanyId = updateObj.getTrackingCompanyId();
+                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+                douDianOrderCatchService.logisticsAdd(updateObj.getRealSourceId(),"","",trackingNumber);
+            }
+        }
         // 状态变化：发送短信提醒
         if (updateObj.getStatus() != null && updateObj.getStatus().equals(oldOrderDo.getStatus())) {
 
@@ -291,7 +431,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsgType("0");
                 logSaveReqVO.setMsgSource("1");
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
-                createOrder(updateObj);
+                createOrderToOperators(updateObj);
             } else {
 //                手动生产
                 updateObj.setStatus(450L);
@@ -299,8 +439,20 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             }
 
         }
-
-
+        // 如果是抖音订单  则需要调用抖音接口 返回审核结果
+        String source = ordersOld.getSource();
+        if("2".equals(source)){
+            if(status != null && status == 450L){
+                //审核通过
+                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+                douDianOrderCatchService.reviewOrder(0L,updateObj.getRealSourceId());
+            }
+            if(status != null && status == -450L){
+                //审核不通过
+                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+                douDianOrderCatchService.reviewOrder(200005L,updateObj.getRealSourceId());
+            }
+        }
         // 状态变化：发送短信提醒
         if (updateObj.getStatus() != null && !updateObj.getStatus().equals(ordersOld.getStatus())) {
             smsTaskService.sendSMS(
@@ -325,7 +477,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     public void submitOrders(OrdersSaveReqVO updateReqVO) {
 //        OrdersDO updateObj = BeanUtils.toBean(updateReqVO, OrdersDO.class);
         OrdersDO ordersDO = ordersMapper.selectById(updateReqVO.getId());
-        createOrder(ordersDO);
+        createOrderToOperators(ordersDO);
     }
 
     @Override
@@ -354,11 +506,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
     /**
-     * 调用运营商产生订单
+     * 调用运营商产生订单(在运营商侧创建订单)
      *
      * @param ordersDO
      */
-    private OrdersDO createOrder(OrdersDO ordersDO) {
+    private OrdersDO createOrderToOperators(OrdersDO ordersDO) {
         // 向上游提交订单
         OrderApiCreateParam param = new OrderApiCreateParam();
         BeanUtils.copyProperties(ordersDO, param);

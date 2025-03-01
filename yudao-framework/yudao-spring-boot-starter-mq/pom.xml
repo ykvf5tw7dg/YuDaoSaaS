@@ -31,7 +31,8 @@
         <dependency>
             <groupId>org.springframework.amqp</groupId>
             <artifactId>spring-rabbit</artifactId>
-            <optional>true</optional>
+<!--            按照教程删除-->
+<!--            <optional>true</optional>-->
         </dependency>
         <dependency>
             <groupId>org.apache.rocketmq</groupId>

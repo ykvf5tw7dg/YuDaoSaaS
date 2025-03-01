@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.haoka.controller.admin.orders.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
+
+import java.math.BigDecimal;
 import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
@@ -324,4 +326,14 @@ public class OrdersRespVO {
      */
     @Schema(description = "销售归属名称")
     private String salesAttributionName;
+    /*
+     * 订单金额
+     */
+    @Schema(description = "订单金额")
+    private BigDecimal orderAmount;
+    /**
+     * 支付金额
+     */
+    @Schema(description = "支付金额")
+    private BigDecimal payAmount;
 }
