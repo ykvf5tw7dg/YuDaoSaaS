@@ -31,10 +31,6 @@ public class WebSearchServiceImpl implements WebSearchService {
      * bing url
      */
     private static final String BING_URL = "https://api.bing.microsoft.com/v7.0/search";
-    /**
-     * 腾讯搜索 url
-     */
-    private static final String TENCENT_URL = "tms.tencentcloudapi.com";
 
     @Value("${yudao.web-search.api-key:}")
     private String bingApiKey;
