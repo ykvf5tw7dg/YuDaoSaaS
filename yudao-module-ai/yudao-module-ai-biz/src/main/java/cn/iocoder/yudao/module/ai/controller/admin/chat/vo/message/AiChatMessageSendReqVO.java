@@ -22,4 +22,6 @@ public class AiChatMessageSendReqVO {
     @Schema(description = "是否携带上下文", example = "true")
     private Boolean useContext;
 
+    @Schema(description = "搜索enable", example = "true")
+    private Boolean searchEnable;
 }

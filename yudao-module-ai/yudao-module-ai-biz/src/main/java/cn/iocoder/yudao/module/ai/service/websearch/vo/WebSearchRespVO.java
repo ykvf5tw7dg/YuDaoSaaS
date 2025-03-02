@@ -22,4 +22,8 @@ public class WebSearchRespVO {
      * 摘要
      */
     private String snippet;
+    /**
+     * 网站内容
+     */
+    private String content;
 } 
