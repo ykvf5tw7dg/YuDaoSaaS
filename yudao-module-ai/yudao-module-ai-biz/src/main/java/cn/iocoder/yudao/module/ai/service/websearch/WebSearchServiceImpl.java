@@ -10,7 +10,6 @@ import cn.iocoder.yudao.module.ai.service.websearch.vo.WebSearchRespVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.jsoup.Jsoup;
 
 import java.util.ArrayList;
 import java.util.HashMap;
