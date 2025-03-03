@@ -319,6 +319,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     //异步操作
                     OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
                     ordersSaveReqVO.setId(updateObj.getId());
+                    ordersSaveReqVO.setStatus(450L);
                     auditOrders(ordersSaveReqVO);
                 }
             });
