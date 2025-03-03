@@ -348,7 +348,9 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                     ordersDO.setAddressCityCode(city.getId());
                     //            区
                     ordersDO.setAddressDistrict(town.getName());
-                    ordersDO.setAddressDistrictCode(town.getId());
+                    if(town.getId().length() >= 6){
+                        ordersDO.setAddressDistrictCode(town.getId().substring(0,6));
+                    }
                     //            街道/镇
                     ordersDO.setTown(street.getName());
                     // 详细地址
@@ -546,7 +548,9 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                         ordersDO.setAddressCityCode(city.getId());
     //            区
                         ordersDO.setAddressDistrict(town.getName());
-                        ordersDO.setAddressDistrictCode(town.getId());
+                        if(town.getId().length() >= 6){
+                            ordersDO.setAddressDistrictCode(town.getId().substring(0,6));
+                        }
     //            街道/镇
                         ordersDO.setTown(street.getName());
                         // 详细地址
