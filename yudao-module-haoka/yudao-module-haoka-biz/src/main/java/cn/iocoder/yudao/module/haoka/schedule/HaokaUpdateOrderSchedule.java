@@ -173,7 +173,7 @@ public class HaokaUpdateOrderSchedule {
         }
         for (SuperiorApiDO superiorApiDO : list) {
             if (superiorApiDO.getApiFrom() != 1) {
-                break;
+                continue;
             }
             // if (superiorApiDO.getId() < 100) {
             //     break;
@@ -233,7 +233,7 @@ public class HaokaUpdateOrderSchedule {
                         logForOrder.setSuccess(false);
                         logForOrder.setErrorInfo("OrdersDO 本地不存在该订单");
                         log.debug("OrdersDO 本地不存在该订单");
-                        break;
+                        continue;
                     }
 
                     /**

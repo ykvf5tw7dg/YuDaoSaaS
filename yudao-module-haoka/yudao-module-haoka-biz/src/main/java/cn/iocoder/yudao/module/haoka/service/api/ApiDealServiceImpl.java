@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.haoka.service.api;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
+import cn.iocoder.yudao.module.haoka.controller.admin.superiorapi.vo.SuperiorApiRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
@@ -108,8 +109,14 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                 logVO.setErrorInfo(msg);
                 return ApiDealResp.failed(msg);
             }
+            if (onSaleProductPreOrder.getSuperiorApiRespVO() == null) {
+                String msg = "关联上游接口不存在--onSaleProductPreOrder.getSuperiorApiRespVO";
+                logVO.setSuccess(false);
+                logVO.setErrorInfo(msg);
+                return ApiDealResp.failed(msg);
+            }
 
-            SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
+            SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(onSaleProductPreOrder.getSuperiorApiRespVO().getId());
             if (superiorApi == null) {
                 String msg = "关联上游接口不存在";
                 logVO.setSuccess(false);
