@@ -63,6 +63,7 @@ import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
 @Service
 @Validated
 @Slf4j
+@Transactional(rollbackFor = Exception.class)
 public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> implements OrdersService {
     @Resource
     private OrdersMapper ordersMapper;
@@ -190,6 +191,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateOrders(OrdersSaveReqVO updateReqVO) {
         // 校验存在
         // 更新
