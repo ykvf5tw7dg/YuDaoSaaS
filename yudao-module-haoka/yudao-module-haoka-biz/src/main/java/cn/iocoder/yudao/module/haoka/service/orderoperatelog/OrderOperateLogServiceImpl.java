@@ -33,6 +33,8 @@ public class OrderOperateLogServiceImpl implements OrderOperateLogService {
     public Long createOrderOperateLog(OrderOperateLogSaveReqVO createReqVO) {
         // 插入
         OrderOperateLogDO orderOperateLog = BeanUtils.toBean(createReqVO, OrderOperateLogDO.class);
+        orderOperateLog.setCreator("1");
+        orderOperateLog.setUpdater("1");
         orderOperateLogMapper.insert(orderOperateLog);
         // 返回
         return orderOperateLog.getId();

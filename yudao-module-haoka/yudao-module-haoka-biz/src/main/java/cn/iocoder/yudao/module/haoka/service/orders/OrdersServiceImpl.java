@@ -469,12 +469,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             if(status != null && status == 450L){
                 //审核通过
                 DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
-                douDianOrderCatchService.reviewOrder(0L,updateObj.getRealSourceId());
+                douDianOrderCatchService.reviewOrder(0L,ordersOld.getRealSourceId());
             }
             if(status != null && status == -450L){
                 //审核不通过
                 DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
-                douDianOrderCatchService.reviewOrder(200005L,updateObj.getRealSourceId());
+                douDianOrderCatchService.reviewOrder(200005L,ordersOld.getRealSourceId());
             }
         }
         // 状态变化：发送短信提醒
