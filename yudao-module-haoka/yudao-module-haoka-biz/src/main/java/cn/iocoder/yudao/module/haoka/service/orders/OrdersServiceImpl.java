@@ -317,13 +317,22 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 @Override
                 public void afterCommit() {
                     //异步操作
-                    OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
-                    ordersSaveReqVO.setId(updateObj.getId());
-                    ordersSaveReqVO.setStatus(450L);
-                    auditOrders(ordersSaveReqVO);
+                    asyncAuditOrders(updateObj);
                 }
             });
         }
+    }
+
+    /**
+     * 异步判断是否自动审核订单
+     * @param ordersDO
+     */
+    @Async
+    public void asyncAuditOrders(OrdersDO ordersDO){
+        // 自动生产 调用审核
+        OrdersSaveReqVO ordersSaveReqVO = BeanUtils.toBean(ordersDO, OrdersSaveReqVO.class);
+        ordersSaveReqVO.setStatus(450L);
+        this.auditOrders(ordersSaveReqVO);
     }
 
     /**
