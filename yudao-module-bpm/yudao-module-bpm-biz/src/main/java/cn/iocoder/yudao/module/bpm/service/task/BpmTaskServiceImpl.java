@@ -684,10 +684,10 @@ public class BpmTaskServiceImpl implements BpmTaskService {
             throw exception(PROCESS_INSTANCE_NOT_EXISTS);
         }
         // 2.1 更新流程任务为自动通过
-        updateTaskStatusAndReason(task.getId(), BpmTaskStatusEnum.AUTO_JUMP.getStatus(), reqVO.getReason());
+        updateTaskStatusAndReason(task.getId(), BpmTaskStatusEnum.RETURN.getStatus(), reqVO.getReason());
         // 2.2 添加流程评论
-        taskService.addComment(task.getId(), task.getProcessInstanceId(), BpmCommentTypeEnum.TIMEOUT_JUMP.getType(),
-                BpmCommentTypeEnum.TIMEOUT_JUMP.formatComment(reqVO.getReason()));
+        taskService.addComment(task.getId(), task.getProcessInstanceId(), BpmCommentTypeEnum.RETURN.getType(),
+                BpmCommentTypeEnum.RETURN.formatComment(reqVO.getReason()));
         // 1. 获取要跳转的目标节点
         BpmnModel bpmnModel = modelService.getBpmnModelByDefinitionId(task.getProcessDefinitionId());
         FlowElement userTaskElement = BpmnModelUtils.getFlowElementById(bpmnModel, task.getTaskDefinitionKey());
@@ -1335,9 +1335,9 @@ public class BpmTaskServiceImpl implements BpmTaskService {
                         new BpmTaskRejectReqVO().setId(task.getId()).setReason(BpmReasonEnum.REJECT_TASK.getReason()));
             }
             // 情况四：延迟跳转
-            if (Objects.equals(handlerType, BpmUserTaskTimeoutHandlerTypeEnum.JUMP.getType())) {
+            if (Objects.equals(handlerType, BpmUserTaskTimeoutHandlerTypeEnum.RETURN.getType())) {
                 timeoutTask(Long.parseLong(task.getAssignee()),
-                        new BpmTaskRejectReqVO().setId(task.getId()).setReason(BpmReasonEnum.TIMEOUT_JUMP.getReason()));
+                        new BpmTaskRejectReqVO().setId(task.getId()).setReason(BpmReasonEnum.RETURN.getReason()));
             }
 
         }));

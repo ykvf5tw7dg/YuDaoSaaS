@@ -18,7 +18,7 @@ public enum BpmUserTaskTimeoutHandlerTypeEnum implements ArrayValuable<Integer> 
     REMINDER(1,"自动提醒"),
     APPROVE(2, "自动同意"),
     REJECT(3, "自动拒绝"),
-    JUMP(4, "超时跳转");
+    RETURN(4, "超时跳转");
     private final Integer type;
     private final String name;
 

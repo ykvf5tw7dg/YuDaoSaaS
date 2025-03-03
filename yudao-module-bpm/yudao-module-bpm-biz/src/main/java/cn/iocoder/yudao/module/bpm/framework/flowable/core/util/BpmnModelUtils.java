@@ -437,10 +437,8 @@ public class BpmnModelUtils {
      * @return 任务超时跳转节点 ID
      */
     public static String parseTimeoutReturnNodeId(FlowElement flowElement) {
-        return parseExtensionElement(flowElement, USER_TASK_TIMEOUT_JUMP_TASK_ID);
+        return parseExtensionElement(flowElement, USER_TASK_RETURN_TASK_ID);
     }
-
-
 
     // ========== BPM 简单查找相关的方法 ==========
 

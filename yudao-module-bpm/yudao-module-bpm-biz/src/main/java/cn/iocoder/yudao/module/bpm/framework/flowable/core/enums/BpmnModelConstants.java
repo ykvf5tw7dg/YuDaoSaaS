@@ -140,9 +140,8 @@ public interface BpmnModelConstants {
     /**
      * BPMN ExtensionElement 的扩展属性，用于标记用户任务超时返回的节点 Id
      */
-    String USER_TASK_TIMEOUT_JUMP_TASK_ID = "timeoutReturnNodeId";
+    String USER_TASK_RETURN_TASK_ID = "timeoutReturnNodeId";
 
-    String USER_TASK_DELAY_HANDLER_TASK_ID = "delayHandlerTaskId";
 
 
 
