@@ -671,7 +671,14 @@ public class SimpleModelUtils {
                 List<String> list = CollectionUtils.convertList(item.getRules(), (rule) -> {
                     String rightSide = NumberUtil.isNumber(rule.getRightSide()) ? rule.getRightSide()
                             : "\"" + rule.getRightSide() + "\""; // 如果非数值类型加引号
-                    return String.format(" %s %s var:convertByType(%s,%s)", rule.getLeftSide(), rule.getOpCode(), rule.getLeftSide(), rightSide);
+                    System.out.println(rule.getOpCode());
+                    if ("contains".equals(rule.getOpCode())) {
+                        return String.format("var:contains(%s, %s)", rule.getLeftSide(), rightSide);
+                    } else if ("notContains".equals(rule.getOpCode())) {
+                        return String.format("!var:contains(%s, %s)", rule.getLeftSide(), rightSide);
+                    } else {
+                        return String.format(" %s %s var:convertByType(%s,%s)", rule.getLeftSide(), rule.getOpCode(), rule.getLeftSide(), rightSide);
+                    }
                 });
                 // 构造条件组的表达式
                 Boolean and = item.getAnd();
