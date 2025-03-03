@@ -381,7 +381,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
             ordersSaveReqVO.setSellerMemo("《已抓单》");
             ordersService.createOrders(ordersSaveReqVO);
             OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
-            param.setOrderId(ordersDO.getUpstreamOrderId());
+            param.setOrderId(ordersDO.getRealSourceId());
             param.setRemark("《已抓单》");
             addOrderRemark(param);
         }
@@ -581,7 +581,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 ordersSaveReqVO.setSellerMemo("《已抓单》");
                 ordersService.createOrders(ordersSaveReqVO);
                 OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
-                param.setOrderId(ordersDO.getUpstreamOrderId());
+                param.setOrderId(ordersDO.getRealSourceId());
                 param.setRemark("《已抓单》");
                 addOrderRemark(param);
             }
@@ -759,24 +759,28 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
      * 给订单返回备注
      */
     public void addOrderRemark(OrderAddOrderRemarkParam param){
-        OrderAddOrderRemarkRequest request = new OrderAddOrderRemarkRequest();
+        try {
+            OrderAddOrderRemarkRequest request = new OrderAddOrderRemarkRequest();
 //        OrderAddOrderRemarkParam param = request.getParam();
 //        param.setOrderId("6496679971677798670");
 //        param.setRemark("这是具体的备注内容");
 //        param.setIsAddStar("true");
 //        param.setStar("2");
-        request.setParam(param);
-        GlobalConfig.initAppKey(SYNC_APP_KEY);
-        GlobalConfig.initAppSecret(SYNC_APP_SECRET);
+            request.setParam(param);
+            GlobalConfig.initAppKey(SYNC_APP_KEY);
+            GlobalConfig.initAppSecret(SYNC_APP_SECRET);
 //入参为code
-        AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
-        OrderAddOrderRemarkResponse response = request.execute(accessToken);
-        if("10000".equals(response.getCode())){
-// 加入备注成功
-            log.error("加入备注成功,{}",response.getMsg());
-        }else {
-//            加入备注失败
-            log.error("加入备注失败,{}",response.getMsg());
+            AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
+            OrderAddOrderRemarkResponse response = request.execute(accessToken);
+            if("10000".equals(response.getCode())){
+    // 加入备注成功
+                log.error("加入备注成功,{}",response.getMsg());
+            }else {
+    //            加入备注失败
+                log.error("加入备注失败,{}",response.getMsg());
+            }
+        } catch (Exception e) {
+            log.error("执行加入备注失败,{}",e.getMessage());
         }
     }
 

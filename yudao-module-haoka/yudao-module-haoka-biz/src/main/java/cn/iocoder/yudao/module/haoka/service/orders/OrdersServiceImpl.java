@@ -370,7 +370,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             String sellerMemo1 = updateObj.getSellerMemo();
             if(StringUtils.isNotBlank(sellerMemo) && StringUtils.isNotBlank(sellerMemo1) && !sellerMemo.equals(sellerMemo1)){
                 OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
-                param.setOrderId(oldOrderDo.getUpstreamOrderId());
+                param.setOrderId(oldOrderDo.getRealSourceId());
                 param.setRemark(sellerMemo1);
                 Long flag = updateObj.getFlag();
                 if(null != flag){
