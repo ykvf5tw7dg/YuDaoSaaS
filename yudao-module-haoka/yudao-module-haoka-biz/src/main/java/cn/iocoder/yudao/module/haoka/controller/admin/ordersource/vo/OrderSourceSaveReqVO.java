@@ -19,5 +19,8 @@ public class OrderSourceSaveReqVO {
     @Schema(description = "渠道ID", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "渠道ID不能为空")
     private Long channel;
+    @Schema(description = "店铺ID", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "店铺ID不能为空")
+    private Long shopId;
 
 }
