@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.haoka.controller.admin.smstask.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.smstask.SmsTaskDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import org.springframework.scheduling.annotation.Async;
 
 /**
  * 短信任务 Service 接口
@@ -53,6 +54,7 @@ public interface SmsTaskService {
      * @return 短信任务分页
      */
     PageResult<SmsTaskDO> getSmsTaskPage(SmsTaskPageReqVO pageReqVO);
+
     /**
      * @param orderStatus
      * @param orderId
@@ -62,7 +64,8 @@ public interface SmsTaskService {
      * @param callStatus
      * @param sentToPhone
      */
-    public void sendSMS(Long orderStatus, Long orderId, String source, Long onSaleProductId,
-                        String refundStatus, Long callStatus, String sentToPhone, OrdersDO ordersDO);
+    @Async
+    void sendSMS(Long orderStatus, Long orderId, String source, Long onSaleProductId,
+                 String refundStatus, Long callStatus, String sentToPhone, OrdersDO ordersDO);
 
 }

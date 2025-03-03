@@ -26,6 +26,7 @@ import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProdu
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import jakarta.annotation.Resource;
+import lombok.val;
 import org.springframework.stereotype.Component;
 
 import java.text.SimpleDateFormat;
@@ -124,7 +125,11 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
         if (!"成功".equals(rspCode)) {
             superApiResponse.setOrderStatusCode("0");
-            superApiResponse.setSupplierOrderStatusDesc(ziLiaoResponse.getRspDesc());
+            String rspDesc = ziLiaoResponse.getRspDesc();
+            if (StringUtils.isEmpty(rspDesc)){
+                rspDesc=rspCode;
+            }
+            superApiResponse.setSupplierOrderStatusDesc(rspDesc);
             return ApiDealResp.ok(superApiResponse);
         }
 
@@ -233,9 +238,8 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         KingOrderSyncResponse response = apiLianTongService.lianTongOrderSyncV2(haokaSuperiorApiId, syncV2);
         logVO.setResponse(JSON.toJSONString(response));
         if (!"0000".equals(response.getRspCode())) {
-
             superApiResponse.setOrderStatusCode("0");
-            superApiResponse.setSupplierOrderStatusDesc(preOrderResponse.getRspDesc());
+            superApiResponse.setSupplierOrderStatusDesc(response.getRspDesc());
             return ApiDealResp.ok(superApiResponse);
             // return ApiDealResp.failed(response.getRspDesc());
         }
@@ -246,7 +250,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         //     * 商城订单编码：mallOrderId【部分流程返回】
         //     * 预占号码：preNumber
         //     * 例：{\"mallOrderId\":\"363067187203\",\"orderNo\":\"1962041937730469\",\"preNumber\":\"13104876751\",\"shortUrl\":\"https://uc.gtimg.cn/AjIxeJEl\"}
-        //     */
+        //     */  {"body":"","rspCode":"E.num.99","rspDesc":"只允许上架、预配、选占号码做选占","uuid":"05e2a454-a896-4055-a94c-cbd2b6c8d98c"}
         //    private String body;
 
 

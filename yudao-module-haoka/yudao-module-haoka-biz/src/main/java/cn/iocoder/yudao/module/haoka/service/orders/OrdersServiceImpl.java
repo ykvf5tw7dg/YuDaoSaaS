@@ -34,6 +34,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -341,7 +342,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         // 自动生产 调用审核
         OrdersSaveReqVO ordersSaveReqVO = BeanUtils.toBean(ordersDO, OrdersSaveReqVO.class);
         ordersSaveReqVO.setStatus(450L);
-        ordersService.auditOrders(ordersSaveReqVO);
+        ordersService.auditOrdersAsync(ordersSaveReqVO);
     }
 
     /**
@@ -384,6 +385,26 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
         ordersMapper.updateById(updateObj);
         // 抖音订单判断备注更新
+        ordersService.syncDouDian(oldOrderDo,updateObj);
+        // 状态变化：发送短信提醒
+        if (updateObj.getStatus() != null && updateObj.getStatus().equals(oldOrderDo.getStatus())) {
+
+            smsTaskService.sendSMS(
+                    updateObj.getStatus(),
+                    updateObj.getId(),
+                    updateObj.getSource(),
+                    updateObj.getOnSaleProductId(),
+                    updateObj.getRefundStatus(),
+                    updateObj.getCallStatus(),
+                    updateObj.getAddressMobile(),
+                    updateObj
+            );
+        }
+    }
+
+    @Async
+    public void syncDouDian(OrdersDO oldOrderDo,OrdersDO updateObj){
+        // 抖音订单判断备注更新
         if("2".equals(oldOrderDo.getSource())){
             String sellerMemo = oldOrderDo.getSellerMemo();
             String sellerMemo1 = updateObj.getSellerMemo();
@@ -407,20 +428,13 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 douDianOrderCatchService.logisticsAdd(updateObj.getRealSourceId(),"","",trackingNumber);
             }
         }
-        // 状态变化：发送短信提醒
-        if (updateObj.getStatus() != null && updateObj.getStatus().equals(oldOrderDo.getStatus())) {
+    }
 
-            smsTaskService.sendSMS(
-                    updateObj.getStatus(),
-                    updateObj.getId(),
-                    updateObj.getSource(),
-                    updateObj.getOnSaleProductId(),
-                    updateObj.getRefundStatus(),
-                    updateObj.getCallStatus(),
-                    updateObj.getAddressMobile(),
-                    updateObj
-            );
-        }
+
+    @Async
+    @Override
+    public void auditOrdersAsync(OrdersSaveReqVO updateReqVO){
+        auditOrders( updateReqVO);
     }
 
     @Override
@@ -532,9 +546,9 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     /**
      * 调用运营商产生订单(在运营商侧创建订单)
      *
-     * @param ordersDO
      */
-    private OrdersDO createOrderToOperators(OrdersDO ordersDO) {
+    private OrdersDO createOrderToOperators(OrdersDO ordersDOUnreleasable) {
+        var ordersDO = getOrders(ordersDOUnreleasable.getId());
         // 向上游提交订单
         OrderApiCreateParam param = new OrderApiCreateParam();
         BeanUtils.copyProperties(ordersDO, param);

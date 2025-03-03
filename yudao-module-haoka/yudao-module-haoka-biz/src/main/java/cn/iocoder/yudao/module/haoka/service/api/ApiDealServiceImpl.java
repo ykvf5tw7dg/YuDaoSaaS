@@ -101,8 +101,9 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
         logVO.setHaokaProductId(param.getProductId());
         logVO.setHaokaSuperiorApiId(param.getSuperiorApiId());
         Boolean isSupport = true;
+        OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getOnSaleProductId());
         try {
-            OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getOnSaleProductId());
+            // OnSaleProductPreOrderRespVO onSaleProductPreOrder = onSaleProductService.getOnSaleProductPreOrder(param.getOnSaleProductId());
             if (onSaleProductPreOrder == null) {
                 String msg = "关联上级产品不存在";
                 logVO.setSuccess(false);
@@ -148,7 +149,13 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
             return ApiDealResp.failed(e.getMessage());
         } finally {
             if (isSupport) {
-                superiorApiLogService.createSuperiorApiLog(logVO);
+                if (onSaleProductPreOrder != null
+                        && onSaleProductPreOrder.getSuperiorApiRespVO() != null
+                        && onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom() != null
+                        && ApiFrom.fromId(onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom()) == ApiFrom.LianTong) {
+                } else {
+                    superiorApiLogService.createSuperiorApiLog(logVO);
+                }
             }
         }
     }

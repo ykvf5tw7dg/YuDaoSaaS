@@ -54,6 +54,8 @@ public interface OrdersService extends IService<OrdersDO> {
      */
     PageResult<OrdersDO> getOrdersPage(OrdersPageReqVO pageReqVO);
 
+    void auditOrdersAsync(OrdersSaveReqVO updateReqVO);
+
     void auditOrders(OrdersSaveReqVO updateReqVO);
 
     /**
@@ -66,12 +68,14 @@ public interface OrdersService extends IService<OrdersDO> {
 
     /**
      * 提交订单
+     *
      * @param updateReqVO
      */
     void submitOrders(OrdersSaveReqVO updateReqVO);
 
     /**
      * 强制修改订单提交状态
+     *
      * @param updateReqVO
      */
     void submitUpStreamStatus(OrdersSaveReqVO updateReqVO);

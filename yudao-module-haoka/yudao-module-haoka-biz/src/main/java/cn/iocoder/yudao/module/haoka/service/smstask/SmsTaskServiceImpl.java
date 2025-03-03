@@ -12,6 +12,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -99,6 +100,7 @@ public class SmsTaskServiceImpl implements SmsTaskService {
      * @param callStatus
      * @param sentToPhone
      */
+    @Async
     public void sendSMS(Long orderStatus, Long orderId, String source, Long onSaleProductId,
                         String refundStatus, Long callStatus, String sentToPhone, OrdersDO ordersDO) {
         try {
