@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.haoka.service.orderCatch;
 
+import cn.hutool.json.JSONUtil;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.haoka.controller.admin.orderCatch.po.DouDianOrderMessage;
-import com.doudian.open.utils.JsonUtil;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.Queue;
@@ -21,11 +21,12 @@ public class OrderMessageConsumer {
     private OrderCatchService orderCatchService;
 
     @RabbitListener(queuesToDeclare = { @Queue(value = DouDianOrderMessage.QUEUE,durable = "true", autoDelete = "false") }, ackMode = "MANUAL")
-    public void onMessage(DouDianOrderMessage message, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
+    public void onMessage(String message, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
         try {
-            log.info("[onMessage][消息内容({})]", JsonUtil.toJson(message));
+            log.info("[onMessage][消息内容({})]", message);
             TenantContextHolder.setTenantId(162L);
-            orderCatchService.catchOrders(message.getMessages());
+            DouDianOrderMessage orderMessage = JSONUtil.toBean(message, DouDianOrderMessage.class);
+            orderCatchService.catchOrders(orderMessage.getMessages());
             // 手动确认消息
             channel.basicAck(deliveryTag, false);
         } catch (Exception e) {
