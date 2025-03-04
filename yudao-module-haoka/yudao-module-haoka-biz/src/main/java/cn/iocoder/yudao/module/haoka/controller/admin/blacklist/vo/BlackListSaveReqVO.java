@@ -9,21 +9,15 @@ import jakarta.validation.constraints.*;
 @Data
 public class BlackListSaveReqVO {
 
-    @Schema(description = "ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "19320")
-    private Long id;
+ private Long id;
 
-    @Schema(description = "运营商")
     private Integer operation;
 
-    @Schema(description = "收货地址电话", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "收货地址电话不能为空")
+
     private String addressPhone;
 
-    @Schema(description = "身份证", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "身份证不能为空")
-    private String personIdCard;
+ private String personIdCard;
 
-    @Schema(description = "部门ID", example = "21276")
-    private Long deptId;
+  private Long deptId;
 
 }

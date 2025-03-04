@@ -41,14 +41,14 @@ public class BlackListController {
     @PostMapping("/create")
     @Operation(summary = "创建黑名单")
     @PreAuthorize("@ss.hasPermission('haoka:black-list:create')")
-    public CommonResult<Long> createBlackList(@Valid @RequestBody BlackListSaveReqVO createReqVO) {
+    public CommonResult<Long> createBlackList( @RequestBody BlackListSaveReqVO createReqVO) {
         return success(blackListService.createBlackList(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新黑名单")
     @PreAuthorize("@ss.hasPermission('haoka:black-list:update')")
-    public CommonResult<Boolean> updateBlackList(@Valid @RequestBody BlackListSaveReqVO updateReqVO) {
+    public CommonResult<Boolean> updateBlackList( @RequestBody BlackListSaveReqVO updateReqVO) {
         blackListService.updateBlackList(updateReqVO);
         return success(true);
     }
