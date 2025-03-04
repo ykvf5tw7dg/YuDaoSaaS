@@ -152,14 +152,14 @@ public class HuNanDXApi {
         try (CloseableHttpClient httpClient = createHttpClientIgnoreSSL()) {
             String baseUrl = config.getBaseUrl();
             logVO.setUrl(baseUrl);
-            logVO.setParam(JSON.toJSONString(requestBody));
+            String jsonString = JSON.toJSONString(requestBody);
+            logVO.setParam(jsonString);
             HttpPost httpPost = new HttpPost(baseUrl);
             httpPost.setHeader("Content-Type", "application/json; charset=UTF-8");
-            httpPost.setEntity(new StringEntity(new ObjectMapper().writeValueAsString(requestBody)));
-
+            httpPost.setEntity(new StringEntity(jsonString,"utf-8"));
 
             CloseableHttpResponse response = httpClient.execute(httpPost);
-            String string = EntityUtils.toString(response.getEntity());
+            String string = EntityUtils.toString(response.getEntity(),"utf-8");
             logVO.setResponse(JSON.toJSONString(string));
             httpClient.close();
             return string;

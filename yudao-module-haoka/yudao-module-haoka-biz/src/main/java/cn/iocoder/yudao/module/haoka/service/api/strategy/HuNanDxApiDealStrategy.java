@@ -124,7 +124,8 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
         }
 
-        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp> checked = apiHuNanDXService.checkInternetCardQualification(logVO, haokaSuperiorApiId,cardQualificationParam);
+        HaiNanDxInfo.ResponseInfo<HaiNanDxInfo.InternetCardQualificationResp> checked =
+                apiHuNanDXService.checkInternetCardQualification(logVO, haokaSuperiorApiId,cardQualificationParam);
         OrderApiCreateResp superApiResponse = new OrderApiCreateResp();
         if (!"00000".equals(checked.getRes_code())) {
             logVO.setResponse(JSON.toJSONString(checked));
