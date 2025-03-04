@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.haoka.controller.admin.orderoperatelog.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orderoperatelog.OrderOperateLogDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import org.springframework.scheduling.annotation.Async;
 
 /**
  * 订单操作日志 Service 接口
@@ -20,6 +21,7 @@ public interface OrderOperateLogService {
      * @param createReqVO 创建信息
      * @return 编号
      */
+    @Async
     Long createOrderOperateLog(@Valid OrderOperateLogSaveReqVO createReqVO);
 
     /**

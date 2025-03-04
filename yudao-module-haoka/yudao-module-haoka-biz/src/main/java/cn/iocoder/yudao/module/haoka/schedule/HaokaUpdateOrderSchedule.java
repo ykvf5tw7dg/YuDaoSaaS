@@ -56,7 +56,7 @@ public class HaokaUpdateOrderSchedule {
     private ApiLianTongService apiLianTongService;
 
 
-    @Scheduled(cron = "0 */22 * * * ?")
+    //@Scheduled(cron = "0 */22 * * * ?")
     public void updateOrder() {
         log.info("开始-----------更新订单开始--------------------");
         tenantFrameworkService.getTenantIds().forEach((tenantId) -> {

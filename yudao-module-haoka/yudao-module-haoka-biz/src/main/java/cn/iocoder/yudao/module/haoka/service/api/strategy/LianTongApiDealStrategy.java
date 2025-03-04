@@ -13,11 +13,13 @@ import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingIdentityCus
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingPreOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
+import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
+import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
@@ -46,6 +48,9 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
     @Resource
     private SuperiorProductConfigService superiorProductConfigService;
 
+    @Resource
+    private HaoKaAddressService haoKaAddressService;
+
     private LianTongArea getAddress(String code) {
         return LianTongAreaUtils.getArea(code);
     }
@@ -67,7 +72,20 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
 
 
-        LianTongArea receiveAddress = getAddress(param.getAddressDistrictCode());
+        String addressDistrictCode = param.getAddressDistrictCode();
+        LianTongArea receiveAddress = getAddress(addressDistrictCode);
+        if (receiveAddress==null){
+            AddressVo address = haoKaAddressService.getAddress(addressDistrictCode);
+            String substring = addressDistrictCode.substring(0, 4)+"00";
+            receiveAddress = getAddress(substring);
+            if (address!=null){
+                receiveAddress=new LianTongArea();
+                receiveAddress.setName(address.getName());
+                receiveAddress.setProvinceCode(address.getProvinceCode());
+                receiveAddress.setCityCode(address.getCityCode());
+                receiveAddress.setDistrictCode(address.getAreaCode());
+            }
+        }
 
         LianTongArea numAddress = getAddress(preProduct.getParentProduct().getBelongAreaCode());
 

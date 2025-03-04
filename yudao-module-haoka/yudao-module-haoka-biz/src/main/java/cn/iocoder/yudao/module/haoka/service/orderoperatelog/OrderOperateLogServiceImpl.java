@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.service.orderoperatelog;
 
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -29,6 +30,7 @@ public class OrderOperateLogServiceImpl implements OrderOperateLogService {
     @Resource
     private OrderOperateLogMapper orderOperateLogMapper;
 
+    @Async
     @Override
     public Long createOrderOperateLog(OrderOperateLogSaveReqVO createReqVO) {
         // 插入
