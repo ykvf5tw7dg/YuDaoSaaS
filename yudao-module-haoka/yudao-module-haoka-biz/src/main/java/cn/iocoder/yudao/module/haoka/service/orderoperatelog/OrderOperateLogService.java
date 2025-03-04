@@ -1,11 +1,11 @@
 package cn.iocoder.yudao.module.haoka.service.orderoperatelog;
 
-import java.util.*;
+import java.util.concurrent.CompletableFuture;
+
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.haoka.controller.admin.orderoperatelog.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orderoperatelog.OrderOperateLogDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import org.springframework.scheduling.annotation.Async;
 
 /**
@@ -22,7 +22,7 @@ public interface OrderOperateLogService {
      * @return 编号
      */
     @Async
-    Long createOrderOperateLog(@Valid OrderOperateLogSaveReqVO createReqVO);
+    CompletableFuture<Long> createOrderOperateLog(@Valid OrderOperateLogSaveReqVO createReqVO);
 
     /**
      * 更新订单操作日志

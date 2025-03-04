@@ -4,13 +4,12 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.concurrent.CompletableFuture;
+
 import cn.iocoder.yudao.module.haoka.controller.admin.orderoperatelog.vo.*;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orderoperatelog.OrderOperateLogDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.haoka.dal.mysql.orderoperatelog.OrderOperateLogMapper;
@@ -32,14 +31,14 @@ public class OrderOperateLogServiceImpl implements OrderOperateLogService {
 
     @Async
     @Override
-    public Long createOrderOperateLog(OrderOperateLogSaveReqVO createReqVO) {
+    public CompletableFuture<Long> createOrderOperateLog(OrderOperateLogSaveReqVO createReqVO) {
         // 插入
         OrderOperateLogDO orderOperateLog = BeanUtils.toBean(createReqVO, OrderOperateLogDO.class);
         orderOperateLog.setCreator("1");
         orderOperateLog.setUpdater("1");
         orderOperateLogMapper.insert(orderOperateLog);
         // 返回
-        return orderOperateLog.getId();
+        return CompletableFuture.completedFuture(orderOperateLog.getId());
     }
 
     @Override

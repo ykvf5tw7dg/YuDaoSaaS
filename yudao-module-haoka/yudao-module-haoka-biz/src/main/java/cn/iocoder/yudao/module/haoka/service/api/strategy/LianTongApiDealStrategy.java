@@ -81,9 +81,10 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             if (address!=null){
                 receiveAddress=new LianTongArea();
                 receiveAddress.setName(address.getName());
-                receiveAddress.setProvinceCode(address.getProvinceCode());
-                receiveAddress.setCityCode(address.getCityCode());
-                receiveAddress.setDistrictCode(address.getAreaCode());
+                receiveAddress.setProvinceCode(address.getProvinceCode()+"0000");
+                receiveAddress.setCityCode(address.getCityCode()+"00");
+                receiveAddress.setDistrictCode(address.getCode());
+                receiveAddress.setDistrictName(address.getName());
             }
         }
 

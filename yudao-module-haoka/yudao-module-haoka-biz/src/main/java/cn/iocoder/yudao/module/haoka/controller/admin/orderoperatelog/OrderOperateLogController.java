@@ -13,6 +13,7 @@ import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
 import java.io.IOException;
+import java.util.concurrent.ExecutionException;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -41,8 +42,9 @@ public class OrderOperateLogController {
     @PostMapping("/create")
     @Operation(summary = "创建订单操作日志")
     @PreAuthorize("@ss.hasPermission('haoka:order-operate-log:create')")
-    public CommonResult<Long> createOrderOperateLog(@Valid @RequestBody OrderOperateLogSaveReqVO createReqVO) {
-        return success(orderOperateLogService.createOrderOperateLog(createReqVO));
+    public CommonResult<Long> createOrderOperateLog(@Valid @RequestBody OrderOperateLogSaveReqVO createReqVO) throws ExecutionException, InterruptedException {
+
+        return success( orderOperateLogService.createOrderOperateLog(createReqVO).get());
     }
 
     @PutMapping("/update")
