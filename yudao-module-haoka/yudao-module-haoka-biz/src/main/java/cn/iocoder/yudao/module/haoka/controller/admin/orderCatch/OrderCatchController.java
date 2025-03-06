@@ -30,7 +30,7 @@ public class OrderCatchController {
     @PermitAll
     @RequestMapping("/catch")
     @Operation(summary = "抓取订单")
-    public String catchOrders(@Valid @RequestBody List<Message> messages) {
+    public String catchOrders(@Valid @RequestBody List<Message<String>> messages) {
         // 异步处理订单数据
 //        execCatchOrders(messages);
         orderMessageProducer.sendSmsSendMessage(messages);
@@ -43,7 +43,7 @@ public class OrderCatchController {
      * @param messages
      */
     @Async
-    public void execCatchOrders(List<Message> messages) {
+    public void execCatchOrders(List<Message<String>> messages) {
         TenantContextHolder.setTenantId(162L);
         orderCatchService.catchOrders(messages);
     }

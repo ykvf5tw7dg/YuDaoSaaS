@@ -105,21 +105,21 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
      * @param catchRepVO
      */
     @Override
-    public void catchOrders(List<Message> catchRepVO) {
+    public void catchOrders(List<Message<String>> catchRepVO) {
         // 插入日志
         log.info("抖音消息推送订单，抓取/更新 订单");
         log.error("抖音订单推送:{}", JsonUtil.toJson(catchRepVO));
         try {
             Gson gson = new Gson();
-            for (Message message : catchRepVO) {
+            for (Message<String> message : catchRepVO) {
                 String tag = message.getTag();
                 String msgId = message.getMsgId();
-                Object data = message.getData();
+                String data = message.getData();
                 // 插入日志
                 if("200".equals(tag)){
 //                    200 doudian_refund_RefundCreated
                     // 买家发起售后申请消息
-                    RefundRefundCreatedParam refundRefundCreatedParam = gson.fromJson(message.getData()+"", RefundRefundCreatedParam.class);
+                    RefundRefundCreatedParam refundRefundCreatedParam = gson.fromJson(data, RefundRefundCreatedParam.class);
                     Long pId = refundRefundCreatedParam.getPId();
 //                    更新订单取消
                     List<OrdersDO> ordersDOS = ordersMapper.selectList(new LambdaQueryWrapperX<OrdersDO>().eq(OrdersDO::getRealSourceId, pId).eq(OrdersDO::getDeleted, 0));
@@ -132,7 +132,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 } else if("201".equals(tag)) {
 //                    201 doudian_refund_RefundAgreed
                     // 同意退款消息
-                    RefundRefundAgreedParam refundRefundAgreedParam = gson.fromJson(message.getData()+"", RefundRefundAgreedParam.class);
+                    RefundRefundAgreedParam refundRefundAgreedParam = gson.fromJson(data, RefundRefundAgreedParam.class);
                     Long pId = refundRefundAgreedParam.getPId();
                     List<OrdersDO> ordersDOS = ordersMapper.selectList(new LambdaQueryWrapperX<OrdersDO>().eq(OrdersDO::getRealSourceId, pId).eq(OrdersDO::getDeleted, 0));
                     if(CollectionUtil.isNotEmpty(ordersDOS)){
@@ -144,7 +144,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 } else if("202".equals(tag)) {
 //                    202 doudian_refund_ReturnApplyAgreed
                     // 同意退货申请消息
-                    RefundReturnApplyAgreedParam refundReturnApplyAgreedParam = gson.fromJson(message.getData()+"", RefundReturnApplyAgreedParam.class);
+                    RefundReturnApplyAgreedParam refundReturnApplyAgreedParam = gson.fromJson(data, RefundReturnApplyAgreedParam.class);
                     Long pId = refundReturnApplyAgreedParam.getPId();
                     List<OrdersDO> ordersDOS = ordersMapper.selectList(new LambdaQueryWrapperX<OrdersDO>().eq(OrdersDO::getRealSourceId, pId).eq(OrdersDO::getDeleted, 0));
                     if(CollectionUtil.isNotEmpty(ordersDOS)){
@@ -156,7 +156,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 } else if("101".equals(tag)) {
 //                    101 doudian_trade_TradePaid
                     // 订单支付/确认消息 抓取订单
-                    TradeTradePaidParam tradeTradePaidParam = gson.fromJson(message.getData()+"", TradeTradePaidParam.class);
+                    TradeTradePaidParam tradeTradePaidParam = gson.fromJson(data, TradeTradePaidParam.class);
                     // 订单id
                     for (Long sId : tradeTradePaidParam.getSIds()) {
                         orderToDataBase(sId);
@@ -164,7 +164,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 } else if("106".equals(tag)) {
 //                    106 doudian_trade_TradeCanceled
                     // 订单取消消息
-                    TradeTradeCanceledParam tradeTradeCanceledParam = gson.fromJson(message.getData()+"", TradeTradeCanceledParam.class);
+                    TradeTradeCanceledParam tradeTradeCanceledParam = gson.fromJson(data, TradeTradeCanceledParam.class);
                     Long pId = tradeTradeCanceledParam.getPId();
 //                    更新订单取消
                     List<OrdersDO> ordersDOS = ordersMapper.selectList(new LambdaQueryWrapperX<OrdersDO>().eq(OrdersDO::getRealSourceId, pId).eq(OrdersDO::getDeleted, 0));
@@ -177,7 +177,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
                 } else if("110".equals(tag)) {
 //                    110 doudian_trade_TradePending
                     // 订单已支付待处理
-                    TradeTradePendingParam tradeTradePendingParam = gson.fromJson(message.getData()+"", TradeTradePendingParam.class);
+                    TradeTradePendingParam tradeTradePendingParam = gson.fromJson(data, TradeTradePendingParam.class);
                     // 订单id
                     for (Long sId : tradeTradePendingParam.getSIds()) {
                         orderToDataBase(sId);
