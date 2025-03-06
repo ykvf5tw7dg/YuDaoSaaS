@@ -188,6 +188,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
             // 填充 preOrder 的其他字段
             String orderTotalFee = configs.getString("ApiPrefix_orderTotalFee");
+            preOrder.setOrderTotalFee(orderTotalFee);
             if (orderTotalFee==null){
                 preOrder.setOrderTotalFee("0");
             }
