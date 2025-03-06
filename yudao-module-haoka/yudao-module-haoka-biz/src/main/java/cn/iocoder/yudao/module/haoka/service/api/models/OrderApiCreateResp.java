@@ -59,4 +59,6 @@ public class OrderApiCreateResp extends BaseDO {
      * 生产商ID
      */
     private Long producerId;
+
+    private String planMobileProduced;
 }

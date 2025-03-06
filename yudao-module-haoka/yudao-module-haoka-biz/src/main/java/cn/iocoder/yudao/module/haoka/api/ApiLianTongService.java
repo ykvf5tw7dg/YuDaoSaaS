@@ -118,6 +118,11 @@ public class ApiLianTongService extends ApiConfigService {
         return zopClient.execute(request);
     }
 
+    public KingAutoNumSyncResponse lianTongOrderAutoNumSyn(Long haokaSuperiorApiId,KingAutoNumSyncRequest request) {
+        ZopClient zopClient = this.lianTongZopClient(haokaSuperiorApiId);
+        return zopClient.execute(request);
+    }
+
 
     /**
      * @param type 消息类型：3-下单消息；4-订单状态变更消息
