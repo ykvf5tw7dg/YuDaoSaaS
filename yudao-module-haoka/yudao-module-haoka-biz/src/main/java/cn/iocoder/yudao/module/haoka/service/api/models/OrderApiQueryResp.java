@@ -53,4 +53,7 @@ public class OrderApiQueryResp extends BaseDO {
      */
     private String trackingCompany;
 
+    private String supplierPhoneNumber;
+
+    private boolean needUpdateProducePhoneNum = false;
 }

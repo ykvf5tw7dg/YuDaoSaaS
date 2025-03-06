@@ -50,4 +50,7 @@ public interface ErrorCodeConstants {
     ErrorCode ORDER_OPERATE_LOG_NOT_EXISTS = new ErrorCode(1_826_001_001, "订单操作日志不存在");
 
     ErrorCode ORDER_SYNC_LOG_NOT_EXISTS = new ErrorCode(1_827_001_001, "抓单记录不存在");
+
+
+    ErrorCode PRODUCT_EXITS = new ErrorCode(1_827_001_021, "产品已经存在");
 }

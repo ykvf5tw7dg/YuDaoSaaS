@@ -4,6 +4,9 @@ import com.alibaba.fastjson.JSONObject;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
 @Data
 public class HaiNanDxInfo {
     @Data
@@ -70,34 +73,34 @@ public class HaiNanDxInfo {
     // 接口2、同步订单信息给BPS：syn.orderinfo.SynJdServiceOrder
     @Data
     public static class SyncOrderParam {
-        private String serviceOrderOutOrderId; // 提交订单ID
-        private String serviceOrderSubmitTime; // 提交时间
-        private String serviceOrderCusName;    // 客户入网姓名
-        private String serviceOrderCusCardNo;  // 客户入网身份证
-        private String serviceOrderCusAccPhone;// 客户预占号码
-        private String serviceOrderSalesNumber;// 入网所选套餐ID
-        private String serviceOrderCpsRefereePeople; // CPS1
-        private String serviceOrderRefereePeople;    // CPS2
-        private String serviceOrderReceiverName;
-        private String serviceOrderReceiverProvCode;
-        private String serviceOrderReceiverCityCode;
-        private String serviceOrderReceiverDistrictCode;
-        private String serviceOrderReceiverAddress;
-
-        private String serviceOrderSource;
-
-        // serviceOrderCardPic1	否	string	入网身份图片信息
-        private String  serviceOrderPayStatus; // 	否	string	支付状态:1 已支付, -1 未支付
-        private String  serviceOrderPayPrice; // 	否	string	支付金额（X元预存）
-        private String  serviceOrderPayTranid; // 	否	string	短信验证流水号
-        private String  serviceOrderPayOrderid; // 	否	string	支付订单号（号百流水号）
-        private String  serviceOrderCardPic1; // 	否	string	入网身份图片信息
-        private String  serviceOrderActivationReferee; // 	否	string	推荐人工号
-        private String  fingerNum; // 	否	string	指纹编码，由js前端获取
-        private String  installAddress; // 	否	string	装机地址
-        private String  serviceOrderPhoneCellCode; // 	否	string	号码归属地   如：0731
-        private String  tbBusOppBroadBusAcc; // 	否	string	预受理单号 （或销售员编码，校园编码）
-        private String  serviceOrderRemark; // 	否	string	专属优惠
+        private String serviceOrderOutOrderId = ""; // 提交订单ID
+        private String serviceOrderSubmitTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()); // 提交时间
+        private String serviceOrderCusName = ""; // 客户入网姓名
+        private String serviceOrderCusCardNo = ""; // 客户入网身份证
+        private String serviceOrderCusAccPhone = ""; // 客户预占号码
+        private String serviceOrderSalesNumber = ""; // 入网所选套餐ID
+        private String serviceOrderCusContactPhone = ""; // 客户联系电话
+        private String serviceOrderIccid = ""; // ICCID
+        private String serviceOrderPhoneCellcore = ""; // 号码归属地
+        private String serviceOrderReceiverName = ""; // 收货人姓名
+        private String serviceOrderReceiverProvCode = ""; // 收货人省份
+        private String serviceOrderReceiverCityCode = ""; // 收货人城市
+        private String serviceOrderReceiverDistrictCode = ""; // 收货人区县
+        private String serviceOrderReceiverAddress = ""; // 收货人详细地址
+        private String serviceOrderType = ""; // 订单类型
+        private String serviceOrderSource = ""; // 订单来源
+        private String serviceOrderCpsRefereePeople = ""; // CPS1
+        private String serviceOrderRefereePeople = ""; // CPS2
+        private String serviceOrderPayMethod = ""; // 支付方式
+        private String serviceOrderPayStatus = ""; // 支付状态:1 已支付, -1 未支付
+        private String serviceOrderPayTranid = ""; // 短信验证流水号
+        private String serviceOrderPayOrderid = ""; // 支付订单号（号百流水号）
+        private String serviceOrderCardPic1 = ""; // 入网身份图片信息
+        private String serviceOrderActivationReferee = ""; // 推荐人工号
+        private String fingerNum = ""; // 指纹编码，由js前端获取
+        private String installAddress = ""; // 装机地址
+        private String tbBusOppBroadBusAcc = ""; // 预受理单号 （或销售员编码，校园编码）
+        private String serviceOrderRemark = ""; // 专属优惠g	专属优惠
 
     }
 

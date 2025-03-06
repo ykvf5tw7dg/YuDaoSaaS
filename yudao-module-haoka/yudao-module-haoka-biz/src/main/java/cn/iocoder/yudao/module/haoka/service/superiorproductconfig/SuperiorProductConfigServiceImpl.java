@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.haoka.service.superiorproductconfig;
 
+import cn.iocoder.yudao.framework.common.exception.ErrorCode;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
@@ -35,6 +37,16 @@ public class SuperiorProductConfigServiceImpl
 
     @Override
     public Long createSuperiorProductConfig(SuperiorProductConfigSaveReqVO createReqVO) {
+        Long haokaProductId = createReqVO.getHaokaProductId();
+        Long haokaSuperiorApiId = createReqVO.getHaokaSuperiorApiId();
+        if (haokaProductId!=null&& haokaSuperiorApiId!=null){
+            SuperiorProductConfigDO superiorProductConfigDO = superiorProductConfigMapper.selectOne(new LambdaQueryWrapperX<SuperiorProductConfigDO>()
+                    .eq(SuperiorProductConfigDO::getHaokaProductId, haokaProductId)
+                    .eq(SuperiorProductConfigDO::getHaokaSuperiorApiId, haokaSuperiorApiId));
+            if (superiorProductConfigDO!=null){
+                throw exception(new ErrorCode(10012,"配置已经存在"));
+            }
+        }
         // 插入
         SuperiorProductConfigDO superiorProductConfig = BeanUtils.toBean(createReqVO, SuperiorProductConfigDO.class);
         superiorProductConfigMapper.insert(superiorProductConfig);

@@ -10,6 +10,7 @@ import cn.iocoder.yudao.framework.tenant.core.service.TenantFrameworkService;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.api.ApiLianTongService;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingMessageGetResponse;
+import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
 import cn.iocoder.yudao.module.haoka.controller.admin.orders.vo.OrdersPageReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.orders.OrdersDO;
@@ -56,7 +57,7 @@ public class HaokaUpdateOrderSchedule {
     private ApiLianTongService apiLianTongService;
 
 
-    @Scheduled(cron = "0 */22 * * * ?")
+    @Scheduled(cron = "0 */10 * * * ?")
     public void updateOrder() {
         log.info("开始-----------更新订单开始--------------------");
         tenantFrameworkService.getTenantIds().forEach((tenantId) -> {
@@ -130,29 +131,63 @@ public class HaokaUpdateOrderSchedule {
     private void updateOrderInfo(final OrdersDO ordersDO) {
         log.info("更新前--：{}", JSON.toJSONString(ordersDO));
         // 查询上游的订单结果
-        ApiDealResp<OrderApiQueryResp> updateOrderInfo = apiDealStrategyService.getUpdateOrderInfo(ordersDO);
+        ApiDealResp<OrderApiQueryResp> resp = apiDealStrategyService.getUpdateOrderInfo(ordersDO);
         // 上游是否支持查询接口 ：比如联通不支持查询接口，走消息队列
-        if (updateOrderInfo.getIsSupport()){
+        if (!resp.getIsSupport()){
             return;
         }
         // 上游黑名单
-        if (updateOrderInfo.getIsBlack()){
+        if (resp.getIsBlack()){
 
         }
         // 查询成功？
-        if (!updateOrderInfo.getSuccess()){
+        if (!resp.getSuccess()){
             // 不成功原因
-            String msg = updateOrderInfo.getMsg();
+            String msg = resp.getMsg();
         }
 
         // 查询结果
-        OrderApiQueryResp data = updateOrderInfo.getData();
+        OrderApiQueryResp data = resp.getData();
+
+        if (data == null) {
+            return;
+        }
 
         // 订单状态
         String orderStatusCode = data.getOrderStatusCode();
+        if (StringUtils.isNotEmpty(orderStatusCode)) {
+            try {
+                ordersDO.setUpstreamOrderStatus(Integer.valueOf(orderStatusCode));
+            }catch (Exception e){
+                log.error(e.getMessage());
+            }
 
-        // 订单状态描述
+        }
+
+
+
+
+        // 上游对订单状态的描述
         String orderStatusDesc = data.getSupplierOrderStatusDesc();
+        if (StringUtils.isNotEmpty(orderStatusDesc)) {
+            ordersDO.setUpStatus(orderStatusDesc);
+        }
+
+        // 物流信息 头都
+        String trackingNumber = data.getTrackingNumber();
+        if (StringUtils.isNotEmpty(trackingNumber)) {
+            ordersDO.setTrackingNumber(trackingNumber);
+        }
+        String trackingCompany = data.getTrackingCompany();
+        if (StringUtils.isNotEmpty(trackingCompany)) {
+            ordersDO.setTrackingCompany(trackingCompany);
+        }
+
+
+        if (data.isNeedUpdateProducePhoneNum()) {
+            ordersDO.setPlanMobileProduced(data.getSupplierPhoneNumber());
+        }
+
 
         // todo 上游更新
         ordersService.updateById(ordersDO);

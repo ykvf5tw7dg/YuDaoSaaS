@@ -13,11 +13,13 @@ import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingIdentityCus
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.model.response.KingPreOrderSyncResponse;
 import cn.iocoder.yudao.module.haoka.api.liantong.util.StringUtils;
+import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
+import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
@@ -26,12 +28,14 @@ import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProdu
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.springframework.stereotype.Component;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+@Slf4j
 @Component(ApiFrom.LianTongApiDealStrategy)
 public class LianTongApiDealStrategy implements ApiDealStrategy {
 
@@ -46,8 +50,16 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
     @Resource
     private SuperiorProductConfigService superiorProductConfigService;
 
+    @Resource
+    private HaoKaAddressService haoKaAddressService;
+
     private LianTongArea getAddress(String code) {
-        return LianTongAreaUtils.getArea(code);
+        try {
+            return LianTongAreaUtils.getArea(code);
+        } catch (Exception e) {
+            log.error("获取联通地址失败:{}--ErrL{}", code, e.getMessage());
+        }
+        return null;
     }
 
     @Override
@@ -57,7 +69,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             return ApiDealResp.failed("商品下架或者不存在");
         }
         SuperiorApiDO superiorApi = superiorApiService.getSuperiorApi(param.getSuperiorApiId());
-        final SuperiorProductConfigDO skuConfigVO =   superiorProductConfigService.getById(param.getSuperiorProductConfigId());
+        final SuperiorProductConfigDO skuConfigVO = superiorProductConfigService.getById(param.getSuperiorProductConfigId());
         if (skuConfigVO == null) {
             return ApiDealResp.failed("商品对接上游配置不存在");
         }
@@ -67,7 +79,21 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         String format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
 
 
-        LianTongArea receiveAddress = getAddress(param.getAddressDistrictCode());
+        String addressDistrictCode = param.getAddressDistrictCode();
+        LianTongArea receiveAddress = getAddress(addressDistrictCode);
+        if (receiveAddress == null) {
+            AddressVo address = haoKaAddressService.getAddress(addressDistrictCode);
+            String substring = addressDistrictCode.substring(0, 4) + "00";
+            receiveAddress = getAddress(substring);
+            if (address != null) {
+                receiveAddress = new LianTongArea();
+                receiveAddress.setName(address.getName());
+                receiveAddress.setProvinceCode(address.getProvinceCode() + "0000");
+                receiveAddress.setCityCode(address.getCityCode() + "00");
+                receiveAddress.setDistrictCode(address.getCode());
+                receiveAddress.setDistrictName(address.getName());
+            }
+        }
 
         LianTongArea numAddress = getAddress(preProduct.getParentProduct().getBelongAreaCode());
 
@@ -90,7 +116,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 
         // 1、提交资料 lianTongSubmitUserInfo
         KingIdentityCustV2Request ziLiao = new KingIdentityCustV2Request();
-        if (numAddress!=null){
+        if (numAddress != null) {
             ziLiao.setProvince(numAddress.getPhoneProvinceCode());
             ziLiao.setCity(numAddress.getPhoneCityCode());
         }
@@ -126,8 +152,8 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         if (!"成功".equals(rspCode)) {
             superApiResponse.setOrderStatusCode("0");
             String rspDesc = ziLiaoResponse.getRspDesc();
-            if (StringUtils.isEmpty(rspDesc)){
-                rspDesc=rspCode;
+            if (StringUtils.isEmpty(rspDesc)) {
+                rspDesc = rspCode;
             }
             superApiResponse.setSupplierOrderStatusDesc(rspDesc);
             return ApiDealResp.ok(superApiResponse);
@@ -161,8 +187,11 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             preOrder.setChannel(configs.getString("ApiPrefix_channel"));
 
             // 填充 preOrder 的其他字段
-
-            preOrder.setOrderTotalFee(configs.getString("ApiPrefix_orderTotalFee"));
+            String orderTotalFee = configs.getString("ApiPrefix_orderTotalFee");
+            preOrder.setOrderTotalFee(orderTotalFee);
+            if (orderTotalFee==null){
+                preOrder.setOrderTotalFee("0");
+            }
             preOrder.setIsOpenCF(configs.getString("ApiPrefix_isOpenCF"));
             preOrder.setFinanceFlag(configs.getString("ApiPrefix_financeFlag"));
             preOrder.setFinanceChannelCode(configs.getString("ApiPrefix_financeChannelCode"));
@@ -195,7 +224,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         // 3、用 token提交正式订单  lianTongOrderSyncV2
         KingOrderSyncV2Request syncV2 = new KingOrderSyncV2Request();
 
-        if (numAddress!=null){
+        if (numAddress != null) {
             syncV2.setProvinceCode(numAddress.getPhoneProvinceCode());
             syncV2.setCityCode(numAddress.getPhoneCityCode());
         }

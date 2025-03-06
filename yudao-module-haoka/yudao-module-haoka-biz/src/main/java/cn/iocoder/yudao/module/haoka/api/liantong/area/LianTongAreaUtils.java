@@ -58,7 +58,7 @@ public class LianTongAreaUtils {
 
 
         // 从 csv 中加载数据
-        List<CsvRow> rows = CsvUtil.getReader().read(ResourceUtil.getUtf8Reader("api/liantong/收货地址省市区编码20200427.csv")).getRows();
+        List<CsvRow> rows = CsvUtil.getReader().read(ResourceUtil.getUtf8Reader("api/liantong/LT.csv")).getRows();
         rows.remove(0); // 删除 header
         for (CsvRow row : rows) {
             LianTongArea area = new LianTongArea(

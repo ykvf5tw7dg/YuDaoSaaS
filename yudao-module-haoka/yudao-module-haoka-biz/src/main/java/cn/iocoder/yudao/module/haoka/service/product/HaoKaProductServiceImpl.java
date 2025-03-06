@@ -64,6 +64,14 @@ public class HaoKaProductServiceImpl extends ServiceImpl<HaoKaProductMapper, Hao
             bizNo = "{{#haoKaProduct.id}}",
             success = LogRecordConstants.HAOKA_PRODUCT_CREATE_SUCCESS)
     public Long createHaoKaProduct(HaoKaProductSaveReqVO createReqVO) {
+        if ( createReqVO.getSku()!=null){
+            HaoKaProductDO onSaleProductDO =
+                    haoKaProductMapper.selectOne(new LambdaQueryWrapperX<HaoKaProductDO>().eq(HaoKaProductDO::getSku, createReqVO.getSku()));
+            if (onSaleProductDO!=null){
+                throw exception(PRODUCT_EXITS);
+            }
+        }
+
         // 插入
         HaoKaProductDO haoKaProduct = BeanUtils.toBean(createReqVO, HaoKaProductDO.class);
         haoKaProduct.setId(SnowflakeId.generate());

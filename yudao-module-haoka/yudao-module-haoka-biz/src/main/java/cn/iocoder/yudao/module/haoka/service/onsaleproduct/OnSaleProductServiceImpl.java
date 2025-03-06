@@ -36,7 +36,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.invalidParamException;
-import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.ON_SALE_PRODUCT_NOT_EXISTS;
+import static cn.iocoder.yudao.module.haoka.enums.ErrorCodeConstants.*;
 
 /**
  * 在售产品 Service 实现类
@@ -75,6 +75,16 @@ public class OnSaleProductServiceImpl extends ServiceImpl<OnSaleProductMapper,On
     public Long createOnSaleProduct(OnSaleProductSaveReqVO createReqVO) {
         // 插入
         OnSaleProductDO onSaleProduct = BeanUtils.toBean(createReqVO, OnSaleProductDO.class);
+
+        if ( createReqVO.getSku()!=null){
+            OnSaleProductDO onSaleProductDO =
+                    onSaleProductMapper.selectOne(new LambdaQueryWrapperX<OnSaleProductDO>().eq(OnSaleProductDO::getSku, createReqVO.getSku()));
+            if (onSaleProductDO!=null){
+                throw exception(PRODUCT_EXITS);
+            }
+        }
+
+
         onSaleProductMapper.insert(onSaleProduct);
         onSaleProduct.setId(SnowflakeId.generate());
 
