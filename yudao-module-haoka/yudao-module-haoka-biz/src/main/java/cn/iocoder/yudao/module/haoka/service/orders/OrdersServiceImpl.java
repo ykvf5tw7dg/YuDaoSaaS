@@ -591,6 +591,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 ordersDO.setStatus(470L);
                 logSaveReqVO.setMsg("提单成功");
                 ordersDO.setPlanMobileProduced(ordersDO.getPlanMobile());
+                String planMobileProduced = orderData.getPlanMobileProduced();
+                if (StringUtils.isNotEmpty(planMobileProduced)){
+                    ordersDO.setPlanMobileProduced(planMobileProduced);
+                }
+
             }
         } else {
             // 系统失败操作记录
