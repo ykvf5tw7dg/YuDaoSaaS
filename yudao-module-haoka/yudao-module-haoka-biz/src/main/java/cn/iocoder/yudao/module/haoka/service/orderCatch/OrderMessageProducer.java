@@ -24,13 +24,13 @@ public class OrderMessageProducer {
      *
      * @param messages 消息内容
      */
-    public void sendSmsSendMessage(List<Message> messages) {
+    public void sendSmsSendMessage(List<Message<String>> messages) {
         DouDianOrderMessage message = new DouDianOrderMessage();
         message.setMessages(messages);
         // 为消息添加唯一ID
         CorrelationData correlationData = new CorrelationData(UUID.randomUUID().toString());
         String jsonStr = JSONUtil.toJsonStr(message);
         log.error("订单消息内容：{}", jsonStr);
-        rabbitTemplate.convertAndSend(DouDianOrderMessage.QUEUE, Optional.ofNullable(jsonStr), correlationData);
+        rabbitTemplate.convertAndSend(DouDianOrderMessage.QUEUE, (Object) jsonStr, correlationData);
     }
 }

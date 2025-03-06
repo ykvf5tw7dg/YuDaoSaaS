@@ -17,5 +17,5 @@ public class DouDianOrderMessage implements Serializable {
     /**
      * 消息内容
      */
-    private List<Message> messages;
+    private List<Message<String>> messages;
 }

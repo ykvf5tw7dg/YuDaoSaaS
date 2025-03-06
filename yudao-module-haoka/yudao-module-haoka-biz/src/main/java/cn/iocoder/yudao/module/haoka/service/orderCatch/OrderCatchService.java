@@ -11,5 +11,5 @@ public interface OrderCatchService {
      */
     void syncOrder(AccessToken accessToken, long createTimeStart, long createTimeEnd);
 
-    void catchOrders(List<Message> catchRepVO);
+    void catchOrders(List<Message<String>> catchRepVO);
 }
