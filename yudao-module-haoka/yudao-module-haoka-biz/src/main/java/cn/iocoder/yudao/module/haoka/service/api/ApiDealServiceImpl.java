@@ -85,7 +85,9 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
             return respApiDealResp;
         } catch (Exception e) {
             logVO.setSuccess(false);
+            logVO.setResponse(e.getMessage());
             logVO.setErrorInfo(e.getMessage());
+            logVO.setInnerNote(e.getMessage());
             return ApiDealResp.failed(e.getMessage());
         } finally {
             // lock.unlock();
