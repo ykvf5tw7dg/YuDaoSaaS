@@ -187,8 +187,10 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             preOrder.setChannel(configs.getString("ApiPrefix_channel"));
 
             // 填充 preOrder 的其他字段
-
-            preOrder.setOrderTotalFee(configs.getString("ApiPrefix_orderTotalFee"));
+            String orderTotalFee = configs.getString("ApiPrefix_orderTotalFee");
+            if (orderTotalFee==null){
+                preOrder.setOrderTotalFee("0");
+            }
             preOrder.setIsOpenCF(configs.getString("ApiPrefix_isOpenCF"));
             preOrder.setFinanceFlag(configs.getString("ApiPrefix_financeFlag"));
             preOrder.setFinanceChannelCode(configs.getString("ApiPrefix_financeChannelCode"));
