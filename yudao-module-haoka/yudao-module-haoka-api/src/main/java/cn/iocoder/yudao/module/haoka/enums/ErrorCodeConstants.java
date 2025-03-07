@@ -53,4 +53,8 @@ public interface ErrorCodeConstants {
 
 
     ErrorCode PRODUCT_EXITS = new ErrorCode(1_827_001_021, "产品已经存在");
+
+    ErrorCode ADDRESS_MAPPER_NOT_EXISTS = new ErrorCode(1_822_022_021, "地址关系不存在");
+
+    ErrorCode ADDRESS_MAPPER_NOT_CF = new ErrorCode(1_822_022_021, "地址关系重复");
 }

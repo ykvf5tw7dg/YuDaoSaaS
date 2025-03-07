@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.haoka.service.api.strategy;
 
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.haoka.api.ApiFrom;
 import cn.iocoder.yudao.module.haoka.api.ApiLianTongService;
 import cn.iocoder.yudao.module.haoka.api.hainandianxin.HaiNanDianXinApi;
@@ -19,9 +20,11 @@ import cn.iocoder.yudao.module.haoka.controller.admin.address.vo.AddressVo;
 import cn.iocoder.yudao.module.haoka.controller.admin.onsaleproduct.vo.OnSaleProductPreOrderRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorapilog.vo.SuperiorApiLogSaveReqVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.superiorproductconfig.vo.SuperiorProductConfigRespVO;
+import cn.iocoder.yudao.module.haoka.dal.dataobject.addressmapper.AddressMapperDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorapi.SuperiorApiDO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.superiorproductconfig.SuperiorProductConfigDO;
 import cn.iocoder.yudao.module.haoka.service.address.HaoKaAddressService;
+import cn.iocoder.yudao.module.haoka.service.addressmapper.AddressMapperService;
 import cn.iocoder.yudao.module.haoka.service.api.*;
 import cn.iocoder.yudao.module.haoka.service.api.models.*;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
@@ -55,9 +58,29 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
     @Resource
     private HaoKaAddressService haoKaAddressService;
 
-    private LianTongArea getAddress(String code) {
+    @Resource
+    private AddressMapperService addressMapperService;
+
+    private LianTongArea getAddress( String code) {
         try {
-            return LianTongAreaUtils.getArea(code);
+            LianTongArea area = LianTongAreaUtils.getArea(code);
+
+            if (area == null) {
+
+                AddressMapperDO mapperDO = addressMapperService.getOne(new LambdaQueryWrapperX<AddressMapperDO>()
+                        .eq(AddressMapperDO::getApiId, ApiFrom.LianTong.getId())
+                        .eq(AddressMapperDO::getCommonAddressCode, code));
+
+                if (mapperDO == null) {
+                    return null;
+                }
+                if (StringUtils.isEmpty(mapperDO.getApiAddressCode())) {
+                    return null;
+                }
+                return LianTongAreaUtils.getArea(mapperDO.getApiAddressCode());
+            }
+
+            return area;
         } catch (Exception e) {
             log.error("获取联通地址失败:{}--ErrL{}", code, e.getMessage());
         }
@@ -162,9 +185,6 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
         }
 
 
-
-
-
         // 自动选号接口----开始
         if (StringUtils.isEmpty(param.getPlanMobile())) {
             KingAutoNumSyncRequest autoNumSyncRequest = new KingAutoNumSyncRequest();
@@ -221,18 +241,6 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
 // 自动选号接口结束
 
 
-
-
-
-
-
-
-
-
-
-
-
-
         // 2、提交预订单 得到token  lianTongPreOrderSync
         KingPreOrderSyncRequest preOrder = new KingPreOrderSyncRequest();
         preOrder.setGoodsId(skuConfigVO.getSuperiorCode());
@@ -263,7 +271,7 @@ public class LianTongApiDealStrategy implements ApiDealStrategy {
             // 填充 preOrder 的其他字段
             String orderTotalFee = configs.getString("ApiPrefix_orderTotalFee");
             preOrder.setOrderTotalFee(orderTotalFee);
-            if (orderTotalFee==null){
+            if (orderTotalFee == null) {
                 preOrder.setOrderTotalFee("0");
             }
             preOrder.setIsOpenCF(configs.getString("ApiPrefix_isOpenCF"));
