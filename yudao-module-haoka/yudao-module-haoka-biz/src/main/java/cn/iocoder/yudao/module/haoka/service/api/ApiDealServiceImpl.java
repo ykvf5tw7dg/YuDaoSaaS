@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
 import cn.iocoder.yudao.module.haoka.service.superiorapilog.SuperiorApiLogService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Component(ApiFrom.ApiDealStrategyImpl)
 public class ApiDealServiceImpl implements ApiDealStrategyService {
 
@@ -156,7 +158,9 @@ public class ApiDealServiceImpl implements ApiDealStrategyService {
                         && onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom() != null
                         && ApiFrom.fromId(onSaleProductPreOrder.getSuperiorApiRespVO().getApiFrom()) == ApiFrom.LianTong) {
                 } else {
-                    superiorApiLogService.createSuperiorApiLog(logVO);
+                    if (!"OrdersDO 本地不存在该订单".equals(logVO.getErrorInfo())){
+                        superiorApiLogService.createSuperiorApiLog(logVO);
+                    }
                 }
             }
         }
