@@ -563,8 +563,12 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         Long status = updateReqVO.getStatus();
         if("1".equals(String.valueOf(status))){
             // 提交成功
-            ordersDO.setStatus(470L);
-            ordersDO.setUpstreamOrderStatus(470);
+            ordersDO.setStatus(500L);
+            ordersDO.setUpstreamOrderStatus(500);
+            String source = ordersDO.getSource();
+            String realSourceId = ordersDO.getRealSourceId();
+            // 如果是抖音订单  则需要调用抖音接口 返回审核结果 source判断了抖音
+            orderRevicer(source, realSourceId);
         }else {
             // 提交失败
             ordersDO.setStatus(-460L);
