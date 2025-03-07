@@ -81,4 +81,23 @@ public interface OrdersService extends IService<OrdersDO> {
     void submitUpStreamStatus(OrdersSaveReqVO updateReqVO);
 
     void changeStatus(OrdersSaveReqVO updateReqVO);
+
+    /**
+     * 异步执行
+     * @param ordersDO
+     */
+    void asyncSubmitAuditOrders(OrdersDO ordersDO);
+
+    /**
+     * 异步执行
+     * @param ordersDO
+     */
+    void asyncAuditOrders(OrdersDO ordersDO);
+
+    /**
+     * 异步执行
+     * @param oldOrderDo
+     * @param updateObj
+     */
+    void syncDouDian(OrdersDO oldOrderDo, OrdersDO updateObj);
 }
