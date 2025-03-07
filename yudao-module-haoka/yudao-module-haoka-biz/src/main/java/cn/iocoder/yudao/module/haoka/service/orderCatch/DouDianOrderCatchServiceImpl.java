@@ -834,7 +834,7 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
      * @param companyCode 快递公司编码
      * @param logisticsCode 物流单号
      */
-    public void logisticsAdd(String OrderId,String company,String companyCode,String logisticsCode){
+    public OrderLogisticsAddResponse logisticsAdd(String OrderId,String company,String companyCode,String logisticsCode){
         try {
             OrderLogisticsAddRequest request = new OrderLogisticsAddRequest();
             OrderLogisticsAddParam param = request.getParam();
@@ -849,9 +849,11 @@ public class DouDianOrderCatchServiceImpl implements OrderCatchService {
 //入参为code
             AccessToken accessToken= AccessTokenBuilder.build(SYNC_SHOP_ID);
             OrderLogisticsAddResponse response = request.execute(accessToken);
+            return response;
         } catch (Exception e) {
             log.error("订单发货失败,{}",e.getMessage());
         }
+        return null;
     }
 
 }
