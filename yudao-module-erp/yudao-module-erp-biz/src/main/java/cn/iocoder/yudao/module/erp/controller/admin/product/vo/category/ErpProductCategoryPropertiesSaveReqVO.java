@@ -32,7 +32,7 @@ public class ErpProductCategoryPropertiesSaveReqVO {
 
     @Schema(description = "产品属性分类", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "产品属性分类不能为空")
-    private Boolean productPropertiesCategory;
+    private Long productPropertiesCategory;
 
     @Schema(description = "是否允许记录sn", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "是否允许记录sn不能为空")

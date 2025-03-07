@@ -53,7 +53,7 @@ public class ErpProductCategoryPropertiesDO extends BaseDO {
      *
      * 枚举 {@link TODO infra_boolean_string 对应的类}
      */
-    private Boolean productPropertiesCategory;
+    private Long productPropertiesCategory;
     /**
      * 是否允许记录sn
      */

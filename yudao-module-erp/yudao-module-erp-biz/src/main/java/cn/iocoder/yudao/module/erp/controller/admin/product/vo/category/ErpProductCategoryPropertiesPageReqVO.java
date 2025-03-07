@@ -30,7 +30,7 @@ public class ErpProductCategoryPropertiesPageReqVO extends PageParam {
     private Boolean ifRequired;
 
     @Schema(description = "产品属性分类")
-    private Boolean productPropertiesCategory;
+    private Long productPropertiesCategory;
 
     @Schema(description = "是否允许记录sn")
     private Boolean ifSn;
