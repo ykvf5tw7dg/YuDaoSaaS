@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.ProductLimitAre
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.ProductLimitCardRespVO;
 import cn.iocoder.yudao.module.haoka.controller.admin.product.vo.ProductLimitRespVO;
 import cn.iocoder.yudao.module.haoka.dal.dataobject.blacklist.BlackListDO;
+import cn.iocoder.yudao.module.haoka.enums.LogisticsCompany;
 import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateParam;
@@ -427,8 +428,10 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             String trackingNumber = updateObj.getTrackingNumber();
             if(StringUtils.isNotBlank(trackingNumber)){
                 Long trackingCompanyId = updateObj.getTrackingCompanyId();
+                String otherSystemCode = LogisticsCompany.getOtherSystemCode(trackingCompanyId);
+                String otherSystemName = LogisticsCompany.getOtherSystemName(trackingCompanyId);
                 DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
-                douDianOrderCatchService.logisticsAdd(updateObj.getRealSourceId(),"","",trackingNumber);
+                douDianOrderCatchService.logisticsAdd(updateObj.getRealSourceId(),otherSystemName,otherSystemCode,trackingNumber);
             }
         }
     }
@@ -502,19 +505,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             updateOrderById(updateObj);
         }
         // 如果是抖音订单  则需要调用抖音接口 返回审核结果
-        String source = ordersOld.getSource();
-        if("2".equals(source)){
-            if(status != null && status == 450L){
-                //审核通过
-                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
-                douDianOrderCatchService.reviewOrder(0L,ordersOld.getRealSourceId());
-            }
-            if(status != null && status == -450L){
-                //审核不通过
-                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
-                douDianOrderCatchService.reviewOrder(200005L,ordersOld.getRealSourceId());
-            }
-        }
+//        orderRevicer(ordersOld.getSource(), ordersOld.getRealSourceId());
         // 状态变化：发送短信提醒
         if (updateObj.getStatus() != null && !updateObj.getStatus().equals(ordersOld.getStatus())) {
             smsTaskService.sendSMS(
@@ -527,6 +518,21 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     updateObj.getAddressMobile(),
                     updateObj
             );
+        }
+    }
+
+    private static void orderRevicer(String source, String realSourceId) {
+        if("2".equals(source)){
+//            if(status != null && status == 450L){
+                //审核通过
+                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+                douDianOrderCatchService.reviewOrder(0L, realSourceId);
+//            }
+//            if(status != null && status == -450L){
+//                //审核不通过
+//                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+//                douDianOrderCatchService.reviewOrder(200005L, realSourceId);
+//            }
         }
     }
 
@@ -624,7 +630,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 if (StringUtils.isNotEmpty(planMobileProduced)){
                     ordersDO.setPlanMobileProduced(planMobileProduced);
                 }
-
+                // 如果是抖音订单  则需要调用抖音接口 返回审核结果
+                orderRevicer(ordersDO.getSource(), ordersDO.getRealSourceId());
             }
         } else {
             // 系统失败操作记录
