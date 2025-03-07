@@ -27,7 +27,7 @@ public class ErpProductCategoryFaultDO extends BaseDO {
     /**
      * 类别故障编号
      */
-    @TableId
+    @TableId(type = IdType.ASSIGN_ID)
     private Long id;
     /**
      * 类别id
