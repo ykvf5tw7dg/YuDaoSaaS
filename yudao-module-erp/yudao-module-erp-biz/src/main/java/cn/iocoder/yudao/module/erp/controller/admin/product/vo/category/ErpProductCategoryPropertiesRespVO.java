@@ -39,10 +39,10 @@ public class ErpProductCategoryPropertiesRespVO {
     @DictFormat("infra_boolean_string") // TODO 代码优化：建议设置到对应的 DictTypeConstants 枚举类中
     private Boolean ifRequired;
 
-    @Schema(description = "是否配件", requiredMode = Schema.RequiredMode.REQUIRED)
-    @ExcelProperty(value = "是否配件", converter = DictConvert.class)
+    @Schema(description = "产品属性分类", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty(value = "产品属性分类", converter = DictConvert.class)
     @DictFormat("infra_boolean_string") // TODO 代码优化：建议设置到对应的 DictTypeConstants 枚举类中
-    private Boolean ifAttachment;
+    private Boolean productPropertiesCategory;
 
     @Schema(description = "是否允许记录sn", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("是否允许记录sn")

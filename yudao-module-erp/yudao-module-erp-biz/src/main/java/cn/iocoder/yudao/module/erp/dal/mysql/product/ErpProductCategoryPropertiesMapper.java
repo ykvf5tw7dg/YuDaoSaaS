@@ -22,7 +22,7 @@ public interface ErpProductCategoryPropertiesMapper extends BaseMapperX<ErpProdu
                 .eqIfPresent(ErpProductCategoryPropertiesDO::getProductPropertiesEn, reqVO.getProductPropertiesEn())
                 .eqIfPresent(ErpProductCategoryPropertiesDO::getProductPropertiesCn, reqVO.getProductPropertiesCn())
                 .eqIfPresent(ErpProductCategoryPropertiesDO::getIfRequired, reqVO.getIfRequired())
-                .eqIfPresent(ErpProductCategoryPropertiesDO::getIfAttachment, reqVO.getIfAttachment())
+                .eqIfPresent(ErpProductCategoryPropertiesDO::getProductPropertiesCategory, reqVO.getProductPropertiesCategory())
                 .eqIfPresent(ErpProductCategoryPropertiesDO::getIfSn, reqVO.getIfSn())
                 .betweenIfPresent(ErpProductCategoryPropertiesDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(ErpProductCategoryPropertiesDO::getId));

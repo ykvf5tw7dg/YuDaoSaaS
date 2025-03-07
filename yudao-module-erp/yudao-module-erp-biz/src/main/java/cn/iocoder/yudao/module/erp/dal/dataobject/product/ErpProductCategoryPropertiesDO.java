@@ -49,11 +49,11 @@ public class ErpProductCategoryPropertiesDO extends BaseDO {
      */
     private Boolean ifRequired;
     /**
-     * 是否配件
+     * 产品属性分类
      *
      * 枚举 {@link TODO infra_boolean_string 对应的类}
      */
-    private Boolean ifAttachment;
+    private Boolean productPropertiesCategory;
     /**
      * 是否允许记录sn
      */

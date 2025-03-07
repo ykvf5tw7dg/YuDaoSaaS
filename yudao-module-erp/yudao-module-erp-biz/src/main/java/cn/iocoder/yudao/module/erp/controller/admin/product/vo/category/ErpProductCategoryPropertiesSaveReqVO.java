@@ -30,9 +30,9 @@ public class ErpProductCategoryPropertiesSaveReqVO {
     @NotNull(message = "是否必填不能为空")
     private Boolean ifRequired;
 
-    @Schema(description = "是否配件", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "是否配件不能为空")
-    private Boolean ifAttachment;
+    @Schema(description = "产品属性分类", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "产品属性分类不能为空")
+    private Boolean productPropertiesCategory;
 
     @Schema(description = "是否允许记录sn", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "是否允许记录sn不能为空")

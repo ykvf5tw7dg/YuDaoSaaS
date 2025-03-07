@@ -29,8 +29,8 @@ public class ErpProductCategoryPropertiesPageReqVO extends PageParam {
     @Schema(description = "是否必填")
     private Boolean ifRequired;
 
-    @Schema(description = "是否配件")
-    private Boolean ifAttachment;
+    @Schema(description = "产品属性分类")
+    private Boolean productPropertiesCategory;
 
     @Schema(description = "是否允许记录sn")
     private Boolean ifSn;
