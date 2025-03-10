@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.erp.controller.admin.product;
 
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryFaultPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryFaultRespVO;
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryFaultSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.fault.ErpProductCategoryFaultPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.fault.ErpProductCategoryFaultRespVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.fault.ErpProductCategoryFaultSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryFaultDO;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductCategoryFaultService;
 import org.springframework.web.bind.annotation.*;
@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 
-import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
