@@ -86,6 +86,9 @@ public class ErpProductCategoryPropertiesCategoryMapController {
         PageResult<ErpProductCategoryPropertiesCategoryMapRespVO> mapRespVOPageResult = BeanUtils.toBean(pageResult, ErpProductCategoryPropertiesCategoryMapRespVO.class);
         //获取所有的分类id
         Set<Long> categoryIds = mapRespVOPageResult.getList().stream().map(ErpProductCategoryPropertiesCategoryMapRespVO::getProductCategoryId).collect(Collectors.toSet());
+        if (categoryIds.isEmpty()){
+            return success(new PageResult<>(Collections.emptyList(), pageResult.getTotal()));
+        }
         //通过分类id获取所有分类
         Map<Long, ErpProductCategoryDO> productCategoryMap = erpProductCategoryService.getProductCategoryMap(categoryIds);
         //设置分类名称
