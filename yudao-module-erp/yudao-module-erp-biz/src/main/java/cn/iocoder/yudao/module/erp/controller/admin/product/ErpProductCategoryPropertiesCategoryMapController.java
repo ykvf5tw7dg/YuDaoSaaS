@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
+
 import java.util.*;
 import java.io.IOException;
 import java.util.stream.Collectors;
@@ -23,11 +24,13 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
+
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryPropertiesCategoryMapDO;
@@ -94,7 +97,9 @@ public class ErpProductCategoryPropertiesCategoryMapController {
         //设置分类名称
         mapRespVOPageResult.getList().forEach(productCategoryPropertiesCategoryMap -> {
             ErpProductCategoryDO productCategory = productCategoryMap.get(productCategoryPropertiesCategoryMap.getProductCategoryId());
-            productCategoryPropertiesCategoryMap.setProductCategoryValue(productCategory.getName());
+            if (productCategory != null) {
+                productCategoryPropertiesCategoryMap.setProductCategoryValue(productCategory.getName());
+            }
         });
         return success(mapRespVOPageResult);
     }
@@ -104,12 +109,12 @@ public class ErpProductCategoryPropertiesCategoryMapController {
     @PreAuthorize("@ss.hasPermission('erp:product-category-properties-category-map:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportProductCategoryPropertiesCategoryMapExcel(@Valid ErpProductCategoryPropertiesCategoryMapPageReqVO pageReqVO,
-              HttpServletResponse response) throws IOException {
+                                                                HttpServletResponse response) throws IOException {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<ErpProductCategoryPropertiesCategoryMapDO> list = productCategoryPropertiesCategoryMapService.getProductCategoryPropertiesCategoryMapPage(pageReqVO).getList();
         // 导出 Excel
         ExcelUtils.write(response, "ERP 产品分类属性绑定.xls", "数据", ErpProductCategoryPropertiesCategoryMapRespVO.class,
-                        BeanUtils.toBean(list, ErpProductCategoryPropertiesCategoryMapRespVO.class));
+                BeanUtils.toBean(list, ErpProductCategoryPropertiesCategoryMapRespVO.class));
     }
 
 }
