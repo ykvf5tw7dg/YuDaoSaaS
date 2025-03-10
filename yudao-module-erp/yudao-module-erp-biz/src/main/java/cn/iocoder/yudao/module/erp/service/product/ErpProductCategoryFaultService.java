@@ -1,12 +1,10 @@
 package cn.iocoder.yudao.module.erp.service.product;
-import java.util.*;
 
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryFaultPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryFaultSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.fault.ErpProductCategoryFaultPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.fault.ErpProductCategoryFaultSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryFaultDO;
 import jakarta.validation.*;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 
 /**
  * ERP 产品分类故障 Service 接口

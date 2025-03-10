@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.erp.controller.admin.product;
 
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryPropertiesCategoryMapPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryPropertiesCategoryMapRespVO;
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryPropertiesCategoryMapSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapRespVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryDO;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductCategoryService;
 import org.springframework.web.bind.annotation.*;

@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.erp.service.propertiescategorymap;
 
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryPropertiesCategoryMapPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.product.vo.ErpProductCategoryPropertiesCategoryMapSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapSaveReqVO;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;

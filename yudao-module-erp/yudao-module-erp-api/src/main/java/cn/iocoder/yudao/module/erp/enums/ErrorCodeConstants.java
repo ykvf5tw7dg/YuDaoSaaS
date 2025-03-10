@@ -183,6 +183,9 @@ public interface ErrorCodeConstants {
     ErrorCode PRODUCT_CATEGORY_PART_EXISTS = new ErrorCode(1_030_606_001, "ERP 产品分类部位已存在");
 
     // ========== ERP 产品分类部位 1-030-607-000 ==========
-    ErrorCode PRODUCT_CATEGORY_PROPERTIES_CATEGORY_MAP_NOT_EXISTS = new ErrorCode(1_030_607_000, "ERP 产品分类属性值不存在");
+    ErrorCode PRODUCT_CATEGORY_PROPERTIES_CATEGORY_MAP_NOT_EXISTS = new ErrorCode(1_030_607_000, "ERP 产品分类属性映射不存在");
+
+    // ========== ERP 产品分类属性值 1-030-608-000 ==========
+    ErrorCode PRODUCT_CATEGORY_PROPERTIES_VALUE_NOT_EXISTS = new ErrorCode(1_030_608_000, "ERP 产品分类属性值不存在");
 
 }

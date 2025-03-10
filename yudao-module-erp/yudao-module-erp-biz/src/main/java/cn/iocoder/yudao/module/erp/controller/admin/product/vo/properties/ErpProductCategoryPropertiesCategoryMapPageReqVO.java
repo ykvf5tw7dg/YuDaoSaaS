@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.controller.admin.product.vo;
+package cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties;
 
 import lombok.*;
 import java.util.*;

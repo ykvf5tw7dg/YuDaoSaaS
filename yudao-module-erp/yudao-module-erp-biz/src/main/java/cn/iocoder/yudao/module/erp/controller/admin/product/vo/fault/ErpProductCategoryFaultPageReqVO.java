@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.controller.admin.product.vo;
+package cn.iocoder.yudao.module.erp.controller.admin.product.vo.fault;
 import lombok.*;
 import java.util.*;
 import io.swagger.v3.oas.annotations.media.Schema;
