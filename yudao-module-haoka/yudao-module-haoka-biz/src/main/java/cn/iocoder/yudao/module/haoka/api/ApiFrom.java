@@ -10,7 +10,8 @@ public enum ApiFrom {
     LianTong(1L, "联通Api", ApiFrom.LianTongApiDealStrategy),
     GuangZhouDX(2L, "广州电信Api", ApiFrom.GuangZhouDXApiDealStrategy),
     HaiNanDX(3L, "海南电信Api", ApiFrom.HaiNanDXApiDealStrategy),
-    HuNanDX(4L, "湖南电信Api", ApiFrom.HuNanDXApiDealStrategy);
+    HuNanDX(4L, "湖南电信Api", ApiFrom.HuNanDXApiDealStrategy),
+    LiangHao(5L,"靓号Api",ApiFrom.LiangHaoApiDealStrategy);
     private final Long id;
     private final String name;
     private final String apiDealStrategy;
@@ -21,6 +22,7 @@ public enum ApiFrom {
     public static final String GuangZhouDXApiDealStrategy = "GuangZhouDXApiDealStrategy";
     public static final String HaiNanDXApiDealStrategy = "HaiNanDXApiDealStrategy";
     public static final String HuNanDXApiDealStrategy = "HuNanDXApiDealStrategy";
+    public static final String LiangHaoApiDealStrategy = "LiangHaoApiDealStrategy";
 
     public static ApiFrom fromId(Long id) {
         ApiFrom[] values = values();
