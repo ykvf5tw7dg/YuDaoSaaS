@@ -141,6 +141,7 @@ public interface ErrorCodeConstants {
     ErrorCode PRODUCT_CATEGORY_PARENT_ERROR = new ErrorCode(1_030_501_003, "不能设置自己为父产品分类");
     ErrorCode PRODUCT_CATEGORY_NAME_DUPLICATE = new ErrorCode(1_030_501_004, "已经存在该分类名称的产品分类");
     ErrorCode PRODUCT_CATEGORY_PARENT_IS_CHILD = new ErrorCode(1_030_501_005, "不能设置自己的子分类为父分类");
+    ErrorCode PRODUCT_CATEGORY_IDS_NOT_NULL = new ErrorCode(1_030_501_006, "产品分类id不能为空");
     ErrorCode PRODUCT_CATEGORY_EXITS_PRODUCT = new ErrorCode(1_030_502_002, "存在产品使用该分类，无法删除");
 
     // ========== ERP 产品单位 1-030-502-000 ==========
@@ -187,5 +188,8 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 产品分类属性值 1-030-608-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_VALUE_NOT_EXISTS = new ErrorCode(1_030_608_000, "ERP 产品分类属性值不存在");
+
+    // ========== ERP 产品属性映射 1-030-609-000 ==========
+    ErrorCode PRODUCT_PROPERTIES_MAP_NOT_EXISTS = new ErrorCode(1_030_609_000, "ERP 产品属性映射不存在");
 
 }

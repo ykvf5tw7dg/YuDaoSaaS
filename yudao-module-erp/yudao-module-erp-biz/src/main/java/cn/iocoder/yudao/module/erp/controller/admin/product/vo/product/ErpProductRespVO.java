@@ -41,6 +41,10 @@ public class ErpProductRespVO {
     @ExcelProperty("产品状态")
     private Integer status;
 
+    @Schema(description = "一物一码", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @ExcelProperty("一物一码")
+    private Integer ifQr;
+
     @Schema(description = "产品规格", example = "红色")
     @ExcelProperty("产品规格")
     private String standard;

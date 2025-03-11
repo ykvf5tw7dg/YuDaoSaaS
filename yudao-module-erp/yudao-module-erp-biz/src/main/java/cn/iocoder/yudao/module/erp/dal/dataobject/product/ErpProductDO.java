@@ -55,6 +55,11 @@ public class ErpProductDO extends BaseDO {
      */
     private Integer status;
     /**
+     * 一物一码
+     *
+     */
+    private Integer ifQr;
+    /**
      * 产品规格
      */
     private String standard;

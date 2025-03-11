@@ -66,6 +66,8 @@ public interface ErpProductService {
      */
     List<ErpProductRespVO> getProductVOListByStatus(Integer status);
 
+    List<ErpProductRespVO> getProductVOListByCategoryIds(List<Long> categoryIds);
+
     /**
      * 获得产品 VO 列表
      *

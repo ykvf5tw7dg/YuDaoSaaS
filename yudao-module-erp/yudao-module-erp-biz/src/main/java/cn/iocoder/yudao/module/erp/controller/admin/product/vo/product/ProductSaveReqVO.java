@@ -34,6 +34,11 @@ public class ProductSaveReqVO {
     @NotNull(message = "产品状态不能为空")
     private Integer status;
 
+
+    @Schema(description = "一物一码", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
+    @NotNull(message = "一物一码不能为空")
+    private Integer ifQr;
+
     @Schema(description = "产品规格", example = "红色")
     private String standard;
 

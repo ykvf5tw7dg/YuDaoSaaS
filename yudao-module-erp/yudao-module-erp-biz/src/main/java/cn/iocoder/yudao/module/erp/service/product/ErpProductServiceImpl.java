@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductUnitDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -101,6 +103,18 @@ public class ErpProductServiceImpl implements ErpProductService {
     public List<ErpProductRespVO> getProductVOListByStatus(Integer status) {
         List<ErpProductDO> list = productMapper.selectListByStatus(status);
         return buildProductVOList(list);
+    }
+
+    @Override
+    public List<ErpProductRespVO> getProductVOListByCategoryIds(List<Long> categoryIds) {
+        //构建查询wrapper
+        LambdaQueryWrapper<ErpProductDO> erpProductDOLambdaQueryWrapper = Wrappers.lambdaQuery(ErpProductDO.class);
+        erpProductDOLambdaQueryWrapper.in(ErpProductDO::getCategoryId, categoryIds);
+        erpProductDOLambdaQueryWrapper.eq(ErpProductDO::getStatus, CommonStatusEnum.ENABLE.getStatus());
+        List<ErpProductDO> list = productMapper.selectList(erpProductDOLambdaQueryWrapper);
+
+        return buildProductVOList(list);
+
     }
 
     @Override
