@@ -1,8 +1,13 @@
 package cn.iocoder.yudao.module.erp.service.product;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProductCategoryPropertiesPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProductCategoryPropertiesSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryPartDO;
+import cn.iocoder.yudao.module.erp.enums.ErpProductCategoryPropertie.ErpProductCategoryPropertie;
+import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
+import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictDataDO;
+import cn.iocoder.yudao.module.system.service.dict.DictDataService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -15,6 +20,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductCategoryPropertiesMapper;
 
 import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
@@ -30,15 +36,22 @@ public class ErpProductCategoryPropertiesServiceImpl implements ErpProductCatego
 
     @Resource
     private ErpProductCategoryPropertiesMapper erpProductCategoryPropertiesMapper;
+    @Resource
+    private DictDataService dictDataService;
 
     @Override
     public Long createProductCategoryProperties(ErpProductCategoryPropertiesSaveReqVO createReqVO) {
+
+
+
+        //查询字典填充中文
+        ErpProductCategoryPropertiesSaveReqVO erpProductCategoryPropertiesSaveReqVO = selecetDictByProductPropertiesEn(createReqVO);
 
         // 校验类别属性数据库是否存在
         validateProductCategoryIdExists(createReqVO);
 
         // 插入
-        ErpProductCategoryPropertiesDO productCategoryProperties = BeanUtils.toBean(createReqVO, ErpProductCategoryPropertiesDO.class);
+        ErpProductCategoryPropertiesDO productCategoryProperties = BeanUtils.toBean(erpProductCategoryPropertiesSaveReqVO, ErpProductCategoryPropertiesDO.class);
         erpProductCategoryPropertiesMapper.insert(productCategoryProperties);
         // 返回
         return productCategoryProperties.getId();
@@ -48,10 +61,14 @@ public class ErpProductCategoryPropertiesServiceImpl implements ErpProductCatego
     public void updateProductCategoryProperties(ErpProductCategoryPropertiesSaveReqVO updateReqVO) {
         // 1.1校验主键存在
         validateProductCategoryPropertiesExists(updateReqVO.getId());
-        //1.2校验修改后的属性存在
-        validateProductCategoryIdExists(updateReqVO);
+
+        //2.1查询字典填充中文
+        ErpProductCategoryPropertiesSaveReqVO erpProductCategoryPropertiesSaveReqVO = selecetDictByProductPropertiesEn(updateReqVO);
+
+        //3.1校验修改后的属性存在
+        validateProductCategoryIdUpdateExists(updateReqVO);
         // 更新
-        ErpProductCategoryPropertiesDO updateObj = BeanUtils.toBean(updateReqVO, ErpProductCategoryPropertiesDO.class);
+        ErpProductCategoryPropertiesDO updateObj = BeanUtils.toBean(erpProductCategoryPropertiesSaveReqVO, ErpProductCategoryPropertiesDO.class);
         erpProductCategoryPropertiesMapper.updateById(updateObj);
     }
 
@@ -80,7 +97,49 @@ public class ErpProductCategoryPropertiesServiceImpl implements ErpProductCatego
             throw exception(PRODUCT_CATEGORY_PROPERTIES_EXISTS);
         }
     }
+    private ErpProductCategoryPropertiesSaveReqVO selecetDictByProductPropertiesEn(ErpProductCategoryPropertiesSaveReqVO createReqVO){
+        Long productPropertiesCategory = createReqVO.getProductPropertiesCategory();
+        String dictType = "";
+        //判断类型
+        // 0：普通
+        //1：配件
+        //2:手输
+        if (Objects.equals(productPropertiesCategory, ErpProductCategoryPropertie.ERP_PRODUCT_INPUT_PROPERTIES.getType())){
+            dictType=ErpProductCategoryPropertie.ERP_PRODUCT_INPUT_PROPERTIES.getName();
+        }
+        else if (Objects.equals(productPropertiesCategory, ErpProductCategoryPropertie.ERP_PRODUCT_COMMON_PROPERTIES.getType())){
+            dictType=ErpProductCategoryPropertie.ERP_PRODUCT_COMMON_PROPERTIES.getName();
+        }
+        else if (Objects.equals(productPropertiesCategory, ErpProductCategoryPropertie.ERP_PRODUCT_PROPERTIES.getType())){
+            dictType=ErpProductCategoryPropertie.ERP_PRODUCT_PROPERTIES.getName();
+        }else {
+            throw exception(PRODUCT_CATEGORY_PROPERTIES_UNKNOWNTYPE);
+        }
 
+        for (DictDataDO dictDataDO : dictDataService.getDictDataList(//赋值中文
+                CommonStatusEnum.ENABLE.getStatus(), dictType)) {
+            if(dictDataDO.getValue().equals(createReqVO.getProductPropertiesEn())){
+                createReqVO.setProductPropertiesCn(dictDataDO.getLabel());
+            }
+        }
+        return createReqVO;
+    }
+    private void validateProductCategoryIdUpdateExists(ErpProductCategoryPropertiesSaveReqVO vo) {
+        ErpProductCategoryPropertiesDO erpProductCategoryPropertiesDO = erpProductCategoryPropertiesMapper.selectById(vo.getId());
+        //不修改属性为普通修改
+        if(Objects.equals(erpProductCategoryPropertiesDO.getProductPropertiesEn(),vo.getProductPropertiesEn())){
+            return;
+        }
+
+        LambdaQueryWrapper<ErpProductCategoryPropertiesDO> lambdaQueryWrapper = new LambdaQueryWrapper<>();
+        lambdaQueryWrapper.eq(ErpProductCategoryPropertiesDO::getProductCategoryId, vo.getProductCategoryId());
+        lambdaQueryWrapper.eq(ErpProductCategoryPropertiesDO::getProductPropertiesCn, vo.getProductPropertiesCn());
+        lambdaQueryWrapper.eq(ErpProductCategoryPropertiesDO::getProductPropertiesEn, vo.getProductPropertiesEn());
+        List<ErpProductCategoryPropertiesDO> erpProductCategoryPartDOS = erpProductCategoryPropertiesMapper.selectList(lambdaQueryWrapper);
+        if (!erpProductCategoryPartDOS.isEmpty()) {
+            throw exception(PRODUCT_CATEGORY_PROPERTIES_EXISTS);
+        }
+    }
     @Override
     public ErpProductCategoryPropertiesDO getProductCategoryProperties(Long id) {
         return erpProductCategoryPropertiesMapper.selectById(id);

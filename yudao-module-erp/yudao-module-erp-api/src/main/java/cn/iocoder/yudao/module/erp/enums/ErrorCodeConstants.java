@@ -175,6 +175,7 @@ public interface ErrorCodeConstants {
     // ========== ERP 产品分类属性 1-030-604-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_NOT_EXISTS = new ErrorCode(1_030_604_000, "ERP 产品分类属性不存在");
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_EXISTS = new ErrorCode(1_030_604_001, "ERP 产品分类属性已存在");
+    ErrorCode PRODUCT_CATEGORY_PROPERTIES_UNKNOWNTYPE = new ErrorCode(1_030_604_002, "属性分类未知类型");
 
     // ========== ERP 产品分类故障 1-030-605-000 ==========
     ErrorCode PRODUCT_CATEGORY_FAULT_NOT_EXISTS = new ErrorCode(1_030_605_000, "ERP 产品分类故障不存在");
@@ -185,6 +186,7 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 产品分类部位 1-030-607-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_CATEGORY_MAP_NOT_EXISTS = new ErrorCode(1_030_607_000, "ERP 产品分类属性映射不存在");
+    ErrorCode PRODUCT_CATEGORY_PROPERTIES_CATEGORY_MAP_EXISTS = new ErrorCode(1_030_607_001, "ERP 产品分类属性映射已存在");
 
     // ========== ERP 产品分类属性值 1-030-608-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_VALUE_NOT_EXISTS = new ErrorCode(1_030_608_000, "ERP 产品分类属性值不存在");
