@@ -49,9 +49,9 @@ public class OrdersController {
         return success(ordersService.createOrders(createReqVO));
     }
 
-    @PostMapping("/reCreateOrder")
+    @PostMapping("/reCreateOrder/{orderId}")
     @Operation(summary = "订单重提")
-    @PreAuthorize("@ss.hasPermission('haoka:orders:resubmit')")
+    // @PreAuthorize("@ss.hasPermission('haoka:orders:resubmit')")
     public CommonResult<Long> reCreateOrders(@NotNull  @PathVariable Long orderId) {
         return success(ordersService.reCreateOrder(orderId));
     }
