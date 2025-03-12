@@ -58,7 +58,7 @@ public class HaokaUpdateOrderSchedule {
     private ApiLianTongService apiLianTongService;
 
 
-    @Scheduled(cron = "0 */1 * * * ?")
+    @Scheduled(cron = "0 */15 * * * ?")
     public void updateOrder() {
         log.info("开始-----------更新订单开始--------------------");
         tenantFrameworkService.getTenantIds().forEach((tenantId) -> {
@@ -103,9 +103,7 @@ public class HaokaUpdateOrderSchedule {
                     PageResult<OrdersDO> ordersPage = ordersService.getOrdersPage(pageReqVO);
                     total = ordersPage.getTotal();
                     for (OrdersDO ordersDO : ordersPage.getList()) {
-                        if (554892432475426816L != ordersDO.getId()) {
-                            continue;
-                        }
+
                         // 开始从上游同步订单状态，解析，并且更新本地订单状态
                         updateOrderInfo(ordersDO);
                     }
