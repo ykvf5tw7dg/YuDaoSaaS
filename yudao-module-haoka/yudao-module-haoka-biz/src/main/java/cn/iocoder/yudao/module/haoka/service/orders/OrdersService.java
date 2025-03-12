@@ -54,6 +54,14 @@ public interface OrdersService extends IService<OrdersDO> {
      */
     PageResult<OrdersDO> getOrdersPage(OrdersPageReqVO pageReqVO);
 
+    /**
+     * @param orderId                         订单ID
+     * @param upstreamOrderStatus             上游订单状态（-430 生产异常 -460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+     * @param upstreamOrderStatusDescOrReason 状态描述或者原因
+     */
+    void changeUpstreamOrderStatus(Long orderId, Integer upstreamOrderStatus,
+                                   String upstreamOrderStatusDescOrReason, UpstreamOrderStatusInfo upstreamOrderStatusInfo);
+
     void auditOrdersAsync(OrdersSaveReqVO updateReqVO);
 
     void auditOrders(OrdersSaveReqVO updateReqVO);
@@ -84,18 +92,21 @@ public interface OrdersService extends IService<OrdersDO> {
 
     /**
      * 异步执行
+     *
      * @param ordersDO
      */
     void asyncSubmitAuditOrders(OrdersDO ordersDO);
 
     /**
      * 异步执行
+     *
      * @param ordersDO
      */
     void asyncAuditOrders(OrdersDO ordersDO);
 
     /**
      * 异步执行
+     *
      * @param oldOrderDo
      * @param updateObj
      */

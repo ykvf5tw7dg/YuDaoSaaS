@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateParam;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiCreateResp;
+import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiQueryResp;
 import cn.iocoder.yudao.module.haoka.service.blacklist.BlackListService;
 import cn.iocoder.yudao.module.haoka.service.onsaleproduct.OnSaleProductService;
 import cn.iocoder.yudao.module.haoka.service.orderCatch.DouDianOrderCatchServiceImpl;
@@ -30,6 +31,7 @@ import com.doudian.open.api.order_addOrderRemark.param.OrderAddOrderRemarkParam;
 import com.doudian.open.api.order_logisticsAdd.OrderLogisticsAddResponse;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
+import lombok.val;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
@@ -123,6 +125,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 在号卡系统创建订单
+     *
      * @param createReqVO 创建信息
      * @return
      */
@@ -149,7 +152,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         // 已支付
         orders.setRefundStatus(ObjectUtil.isEmpty(orders.getRefundStatus()) ? "800" : orders.getRefundStatus());
         // 未激活
-        orders.setActiveStatus(ObjectUtil.isEmpty(orders.getActiveStatus())? "0" : orders.getActiveStatus());
+        orders.setActiveStatus(ObjectUtil.isEmpty(orders.getActiveStatus()) ? "0" : orders.getActiveStatus());
         log.error("系统入库订单数据：{}", JSON.toJSONString(orders));
         ordersMapper.insert(orders);
 
@@ -182,13 +185,14 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 异步判断是否自动提交审核订单
+     *
      * @param ordersDO
      */
     @Async
-    public void asyncSubmitAuditOrders(OrdersDO ordersDO){
+    public void asyncSubmitAuditOrders(OrdersDO ordersDO) {
         // 是否自动生产
         Integer autoType = ordersDO.getAutoType();
-        if(2 == autoType){
+        if (2 == autoType) {
             // 自动生产 调用提交初审
             OrdersSaveReqVO ordersSaveReqVO = new OrdersSaveReqVO();
             ordersSaveReqVO.setId(ordersDO.getId());
@@ -233,7 +237,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsgSource("0");
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                 updateObj.setStatus(-451L);
-                updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:年龄限制校验不通过");
+                updateObj.setReason(oldOrderDo.getReason() + "\n" + "提交初审:年龄限制校验不通过");
                 // 初审不通过
                 canAudit = false;
             }
@@ -251,7 +255,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                         orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                         updateObj.setStatus(-451L);
                         // 初审不通过
-                        updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:身份证号码限制校验不通过");
+                        updateObj.setReason(oldOrderDo.getReason() + "\n" + "提交初审:身份证号码限制校验不通过");
                         canAudit = false;
                         break;
                     }
@@ -279,7 +283,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     logSaveReqVO.setMsgSource("0");
                     orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                     // 初审不通过
-                    updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:敏感地区待审核");
+                    updateObj.setReason(oldOrderDo.getReason() + "\n" + "提交初审:敏感地区待审核");
                     canAudit = false;
                 }
 
@@ -298,7 +302,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                     logSaveReqVO.setMsgSource("0");
                     orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                     // 初审不通过
-                    updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:敏感地区待审核");
+                    updateObj.setReason(oldOrderDo.getReason() + "\n" + "提交初审:敏感地区待审核");
                     canAudit = false;
                 }
 
@@ -307,7 +311,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             // 黑名单判断
             List<BlackListDO> list = blackListService.list();
             boolean blacklisted = isBlacklisted(list, oldOrderDo.getAddressMobile(), idCardNum);
-            if(blacklisted){
+            if (blacklisted) {
                 updateObj.setStatus(-451L);
                 OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                 logSaveReqVO.setOrderId(updateObj.getId());
@@ -316,7 +320,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsgSource("0");
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                 // 初审不通过
-                updateObj.setReason(oldOrderDo.getReason() + "\n"+ "提交初审:该订单身份证号码或手机号在系统黑名单中");
+                updateObj.setReason(oldOrderDo.getReason() + "\n" + "提交初审:该订单身份证号码或手机号在系统黑名单中");
                 canAudit = false;
             }
             log.error("提交审核的订单数据：{}", JSON.toJSONString(updateObj));
@@ -326,7 +330,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         // 异步处理 审核成功是否自动进单
         Integer autoType = oldOrderDo.getAutoType();
         // 联合条件： 自动生产 && 审核通过 && 提交初审
-        if(2 == autoType && canAudit && submit){
+        if (2 == autoType && canAudit && submit) {
 //            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronizationAdapter() {
 //                @Override
 //                public void afterCommit() {
@@ -340,10 +344,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 异步判断是否自动审核订单
+     *
      * @param ordersDO
      */
     @Async
-    public void asyncAuditOrders(OrdersDO ordersDO){
+    public void asyncAuditOrders(OrdersDO ordersDO) {
         // 自动生产 调用审核
         OrdersSaveReqVO ordersSaveReqVO = BeanUtils.toBean(ordersDO, OrdersSaveReqVO.class);
         ordersSaveReqVO.setStatus(450L);
@@ -352,13 +357,14 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 判断手机号和身份证是否在黑名单中
+     *
      * @param list
      * @param phoneNumber
      * @param idcard
      * @return
      */
     public static boolean isBlacklisted(List<BlackListDO> list, String phoneNumber, String idcard) {
-        if(CollectionUtil.isEmpty(list)){
+        if (CollectionUtil.isEmpty(list)) {
             return false;
         }
         Set<String> phoneSet = list.stream()
@@ -378,7 +384,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
 
-    private void updateOrderById(OrdersDO updateObj){
+    private void updateOrderById(OrdersDO updateObj) {
         OrdersDO oldOrderDo = ordersMapper.selectById(updateObj.getId());
         if (oldOrderDo == null) {
             throw exception(ORDERS_NOT_EXISTS);
@@ -390,7 +396,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         updateObj.setSuperiorApiId(oldOrderDo.getSuperiorApiId());
         ordersMapper.updateById(updateObj);
         // 抖音订单判断备注更新
-        ordersService.syncDouDian(oldOrderDo,updateObj);
+        ordersService.syncDouDian(oldOrderDo, updateObj);
         // 状态变化：发送短信提醒
         if (updateObj.getStatus() != null && updateObj.getStatus().equals(oldOrderDo.getStatus())) {
 
@@ -408,17 +414,17 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
     @Async
-    public void syncDouDian(OrdersDO oldOrderDo,OrdersDO updateObj){
+    public void syncDouDian(OrdersDO oldOrderDo, OrdersDO updateObj) {
         // 抖音订单判断备注更新
-        if("2".equals(oldOrderDo.getSource())){
+        if ("2".equals(oldOrderDo.getSource())) {
             String sellerMemo = oldOrderDo.getSellerMemo();
             String sellerMemo1 = updateObj.getSellerMemo();
-            if(StringUtils.isNotBlank(sellerMemo) && StringUtils.isNotBlank(sellerMemo1) && !sellerMemo.equals(sellerMemo1)){
+            if (StringUtils.isNotBlank(sellerMemo) && StringUtils.isNotBlank(sellerMemo1) && !sellerMemo.equals(sellerMemo1)) {
                 OrderAddOrderRemarkParam param = new OrderAddOrderRemarkParam();
                 param.setOrderId(oldOrderDo.getRealSourceId());
                 param.setRemark(sellerMemo1);
                 Long flag = updateObj.getFlag();
-                if(null != flag){
+                if (null != flag) {
                     param.setIsAddStar("true");
                     param.setStar(String.valueOf(flag));
                 }
@@ -427,27 +433,27 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             }
 //            抖音判断发货
             String trackingNumber = updateObj.getTrackingNumber();
-            if(StringUtils.isNotBlank(trackingNumber)){
+            if (StringUtils.isNotBlank(trackingNumber)) {
                 Long trackingCompanyId = updateObj.getTrackingCompanyId();
                 String otherSystemCode = LogisticsCompany.getOtherSystemCode(trackingCompanyId);
                 String otherSystemName = LogisticsCompany.getOtherSystemName(trackingCompanyId);
                 DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
                 OrderLogisticsAddResponse response = douDianOrderCatchService.logisticsAdd(updateObj.getRealSourceId(), otherSystemName, otherSystemCode, trackingNumber);
-                if(response!= null){
-                    if("10000".equals(response.getCode())){
+                if (response != null) {
+                    if ("10000".equals(response.getCode())) {
 //             订单发货成功
                         updateObj.setStatus(550L);
                         updateObj.setUpstreamOrderStatus(550);
-                        updateObj.setSellerMemo(oldOrderDo+"\n"+"订单发货成功");
-                    }else {
+                        updateObj.setSellerMemo(oldOrderDo + "\n" + "订单发货成功");
+                    } else {
                         String subMsg = response.getSubMsg();
                         OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                         logSaveReqVO.setOrderId(updateObj.getId());
-                        logSaveReqVO.setMsg("订单发货失败:"+subMsg);
+                        logSaveReqVO.setMsg("订单发货失败:" + subMsg);
                         logSaveReqVO.setMsgType("0");
                         logSaveReqVO.setMsgSource("1");
-                        log.error("订单发货失败,{}",subMsg);
-                        updateObj.setReason(oldOrderDo.getReason() + "\n"+ "订单发货失败:"+subMsg);
+                        log.error("订单发货失败,{}", subMsg);
+                        updateObj.setReason(oldOrderDo.getReason() + "\n" + "订单发货失败:" + subMsg);
                         orderOperateLogService.createOrderOperateLog(logSaveReqVO);
                     }
                     updateOrderById(updateObj);
@@ -459,8 +465,8 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     @Async
     @Override
-    public void auditOrdersAsync(OrdersSaveReqVO updateReqVO){
-        auditOrders( updateReqVO);
+    public void auditOrdersAsync(OrdersSaveReqVO updateReqVO) {
+        auditOrders(updateReqVO);
     }
 
     @Override
@@ -481,7 +487,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
         updateOrderById(updateObj);
         Long status = updateObj.getStatus();
 //        进入审核流程
-        log.error("【审核订单开始】,订单状态：{}",status);
+        log.error("【审核订单开始】,订单状态：{}", status);
         if (status != null && status == 450L) {
             // 450 审核通过
             if ("2".equals(String.valueOf(autoType))) {
@@ -491,37 +497,37 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsg("已自动提交到上游");
                 logSaveReqVO.setMsgType("0");
                 logSaveReqVO.setMsgSource("1");
-                log.error("【审核订单自动生产】,操作日志数据：{}",JSON.toJSONString(logSaveReqVO));
+                log.error("【审核订单自动生产】,操作日志数据：{}", JSON.toJSONString(logSaveReqVO));
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
-                log.error("【审核订单自动提交上游】,订单数据：{}",JSON.toJSONString(updateObj));
+                log.error("【审核订单自动提交上游】,订单数据：{}", JSON.toJSONString(updateObj));
                 try {
                     createOrderToOperators(updateObj);
                 } catch (Exception e) {
-                    log.error("【审核订单自动提交上游异常】,订单数据：{},异常信息{},异常栈信息{}",JSON.toJSONString(updateObj),e.getMessage(),e);
+                    log.error("【审核订单自动提交上游异常】,订单数据：{},异常信息{},异常栈信息{}", JSON.toJSONString(updateObj), e.getMessage(), e);
                     updateObj.setStatus(-460L); // 开卡失败
-                    updateObj.setReason(ordersOld.getReason() + "\n"+ "自动提交上游异常:"+e.getMessage());
-                    log.error("【审核订单手动生产】,订单数据：{}",JSON.toJSONString(updateObj));
+                    updateObj.setReason(ordersOld.getReason() + "\n" + "自动提交上游异常:" + e.getMessage());
+                    log.error("【审核订单手动生产】,订单数据：{}", JSON.toJSONString(updateObj));
                     OrderOperateLogSaveReqVO logSaveReqVO1 = new OrderOperateLogSaveReqVO();
                     logSaveReqVO1.setOrderId(updateObj.getId());
-                    logSaveReqVO1.setMsg("自动提交上游异常:"+e.getMessage());
+                    logSaveReqVO1.setMsg("自动提交上游异常:" + e.getMessage());
                     logSaveReqVO1.setMsgType("1");
                     logSaveReqVO1.setMsgSource("0");
-                    log.error("【审核订单手动生产】,操作日志数据：{}",JSON.toJSONString(logSaveReqVO1));
+                    log.error("【审核订单手动生产】,操作日志数据：{}", JSON.toJSONString(logSaveReqVO1));
                     orderOperateLogService.createOrderOperateLog(logSaveReqVO1);
                 }
             } else {
 //                手动生产
-                log.error("【审核订单手动生产】,订单数据：{}",JSON.toJSONString(updateObj));
+                log.error("【审核订单手动生产】,订单数据：{}", JSON.toJSONString(updateObj));
                 updateObj.setStatus(450L);
                 OrderOperateLogSaveReqVO logSaveReqVO = new OrderOperateLogSaveReqVO();
                 logSaveReqVO.setOrderId(updateObj.getId());
                 logSaveReqVO.setMsg("进入手动生产订单流程");
                 logSaveReqVO.setMsgType("0");
                 logSaveReqVO.setMsgSource("0");
-                log.error("【审核订单手动生产】,操作日志数据：{}",JSON.toJSONString(logSaveReqVO));
+                log.error("【审核订单手动生产】,操作日志数据：{}", JSON.toJSONString(logSaveReqVO));
                 orderOperateLogService.createOrderOperateLog(logSaveReqVO);
             }
-            log.error("【审核订单完成】,订单数据：{}",JSON.toJSONString(updateObj));
+            log.error("【审核订单完成】,订单数据：{}", JSON.toJSONString(updateObj));
             updateOrderById(updateObj);
         }
         // 如果是抖音订单  则需要调用抖音接口 返回审核结果
@@ -542,11 +548,11 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
     private static void orderRevicer(String source, String realSourceId) {
-        if("2".equals(source)){
+        if ("2".equals(source)) {
 //            if(status != null && status == 450L){
-                //审核通过
-                DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
-                douDianOrderCatchService.reviewOrder(0L, realSourceId);
+            //审核通过
+            DouDianOrderCatchServiceImpl douDianOrderCatchService = new DouDianOrderCatchServiceImpl();
+            douDianOrderCatchService.reviewOrder(0L, realSourceId);
 //            }
 //            if(status != null && status == -450L){
 //                //审核不通过
@@ -575,13 +581,14 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 强制修改订单提交状态
+     *
      * @param updateReqVO
      */
     @Override
     public void changeStatus(OrdersSaveReqVO updateReqVO) {
         OrdersDO ordersDO = validateOrdersExists(updateReqVO.getId());
         Long status = updateReqVO.getStatus();
-        if("1".equals(String.valueOf(status))){
+        if ("1".equals(String.valueOf(status))) {
             // 提交成功
             ordersDO.setStatus(500L);
             ordersDO.setUpstreamOrderStatus(500);
@@ -589,7 +596,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             String realSourceId = ordersDO.getRealSourceId();
             // 如果是抖音订单  则需要调用抖音接口 返回审核结果 source判断了抖音
             orderRevicer(source, realSourceId);
-        }else {
+        } else {
             // 提交失败
             ordersDO.setStatus(-460L);
             ordersDO.setUpstreamOrderStatus(-460);
@@ -704,6 +711,69 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     @Override
     public PageResult<OrdersDO> getOrdersPage(OrdersPageReqVO pageReqVO) {
         return ordersMapper.selectPage(pageReqVO);
+    }
+
+
+    private Long switchUpstreamOrderStatus( Integer upstreamOrderStatus){
+        return switch (upstreamOrderStatus) {
+            case -430 -> 0L;
+            case -460 -> 2L;
+            case 0 -> 3L;
+            case 470 -> 4L;
+            case 500 -> 5L;
+            case 700 -> 6L;
+            default -> {
+                log.error("未知上游订单状态{}", upstreamOrderStatus);
+                yield 0L;
+            }
+        };
+    }
+
+
+    /**
+     * @param orderId                         订单ID
+     * @param upstreamOrderStatus             上游订单状态（-430 生产异常 -460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+     * @param upstreamOrderStatusDescOrReason 状态描述或者原因
+     */
+    public void changeUpstreamOrderStatus(Long orderId,
+                                          Integer upstreamOrderStatus,
+                                          String upstreamOrderStatusDescOrReason,
+                                          UpstreamOrderStatusInfo upstreamOrderStatusInfo) {
+        OrdersDO ordersDO = validateOrdersExists(orderId);
+        if (upstreamOrderStatusDescOrReason != null) {
+            String oldReason = ordersDO.getReason() == null ? "" : ordersDO.getReason();
+            ordersDO.setReason(upstreamOrderStatusDescOrReason + ";\n" + oldReason);
+        }
+
+        if (Objects.equals(upstreamOrderStatus, ordersDO.getUpstreamOrderStatus())) {
+            log.debug("上游订单状态没变化,订单ID:{}", orderId);
+            return;
+        }
+
+        // （-430 生产异常 -460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+        Long orderStatus = this.switchUpstreamOrderStatus(upstreamOrderStatus);
+        ordersDO.setStatus(orderStatus);
+
+        if (upstreamOrderStatusInfo != null) {
+            // 上游产生物流信息
+            String trackingNumber = upstreamOrderStatusInfo.getTrackingNumber();
+            if (trackingNumber != null) {
+                ordersDO.setPlanMobileProduced(trackingNumber);
+            }
+            String trackingCompany = upstreamOrderStatusInfo.getTrackingCompany();
+            if (trackingCompany != null) {
+                ordersDO.setPlanMobileProduced(trackingCompany);
+            }
+            // 上游生产号码
+            String planMobileProduced = upstreamOrderStatusInfo.getPlanMobileProduced();
+            if (planMobileProduced != null) {
+                ordersDO.setPlanMobileProduced(planMobileProduced);
+            }
+        }
+
+
+        // 更新订单
+        this.updateOrderById(ordersDO);
     }
 
 }

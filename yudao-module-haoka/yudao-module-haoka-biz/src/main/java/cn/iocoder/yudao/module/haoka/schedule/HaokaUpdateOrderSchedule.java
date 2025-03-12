@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.haoka.service.api.ApiDealStrategyService;
 import cn.iocoder.yudao.module.haoka.service.api.models.ApiDealResp;
 import cn.iocoder.yudao.module.haoka.service.api.models.OrderApiQueryResp;
 import cn.iocoder.yudao.module.haoka.service.orders.OrdersService;
+import cn.iocoder.yudao.module.haoka.service.orders.UpstreamOrderStatusInfo;
 import cn.iocoder.yudao.module.haoka.service.superiorapi.SuperiorApiService;
 import cn.iocoder.yudao.module.haoka.service.superiorapilog.SuperiorApiLogService;
 import com.alibaba.fastjson.JSON;
@@ -57,7 +58,7 @@ public class HaokaUpdateOrderSchedule {
     private ApiLianTongService apiLianTongService;
 
 
-    @Scheduled(cron = "0 */10 * * * ?")
+    @Scheduled(cron = "0 */1 * * * ?")
     public void updateOrder() {
         log.info("开始-----------更新订单开始--------------------");
         tenantFrameworkService.getTenantIds().forEach((tenantId) -> {
@@ -93,7 +94,7 @@ public class HaokaUpdateOrderSchedule {
                 //18	开卡失败	-460
                 //19	证件不合格待重传	-200
                 //20	订单终止	0
-                pageReqVO.setStatus(Lists.newArrayList(460L,470L,500L,550L)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
+                // pageReqVO.setStatus(Lists.newArrayList(460L,470L,500L,550L)); // 已经完成/取消/删除的订单，不需要再从上游同步，这里过滤掉
 
                 while ((long) pageNo * pageSize < total) {
                     pageNo += 1;
@@ -102,11 +103,14 @@ public class HaokaUpdateOrderSchedule {
                     PageResult<OrdersDO> ordersPage = ordersService.getOrdersPage(pageReqVO);
                     total = ordersPage.getTotal();
                     for (OrdersDO ordersDO : ordersPage.getList()) {
+                        if (554892432475426816L != ordersDO.getId()) {
+                            continue;
+                        }
                         // 开始从上游同步订单状态，解析，并且更新本地订单状态
                         updateOrderInfo(ordersDO);
                     }
 
-                    Thread.sleep(1000*10);
+                    Thread.sleep(1000 * 10);
                 }
 
             } catch (Exception e) {
@@ -133,15 +137,15 @@ public class HaokaUpdateOrderSchedule {
         // 查询上游的订单结果
         ApiDealResp<OrderApiQueryResp> resp = apiDealStrategyService.getUpdateOrderInfo(ordersDO);
         // 上游是否支持查询接口 ：比如联通不支持查询接口，走消息队列
-        if (!resp.getIsSupport()){
+        if (!resp.getIsSupport()) {
             return;
         }
         // 上游黑名单
-        if (resp.getIsBlack()){
+        if (resp.getIsBlack()) {
 
         }
         // 查询成功？
-        if (!resp.getSuccess()){
+        if (!resp.getSuccess()) {
             // 不成功原因
             String msg = resp.getMsg();
         }
@@ -158,13 +162,11 @@ public class HaokaUpdateOrderSchedule {
         if (StringUtils.isNotEmpty(orderStatusCode)) {
             try {
                 ordersDO.setUpstreamOrderStatus(Integer.valueOf(orderStatusCode));
-            }catch (Exception e){
+            } catch (Exception e) {
                 log.error(e.getMessage());
             }
 
         }
-
-
 
 
         // 上游对订单状态的描述
@@ -173,24 +175,27 @@ public class HaokaUpdateOrderSchedule {
             ordersDO.setUpStatus(orderStatusDesc);
         }
 
-        // 物流信息 头都
+
+        Long orderId = ordersDO.getId();
+        Integer upstreamOrderStatus = Integer.valueOf(orderStatusCode);
+        String upstreamOrderStatusDescOrReason = data.getSupplierOrderStatusDesc();
+
+        UpstreamOrderStatusInfo upstreamOrderStatusInfo = new UpstreamOrderStatusInfo();
+
         String trackingNumber = data.getTrackingNumber();
         if (StringUtils.isNotEmpty(trackingNumber)) {
-            ordersDO.setTrackingNumber(trackingNumber);
+            upstreamOrderStatusInfo.setTrackingNumber(trackingNumber);
         }
         String trackingCompany = data.getTrackingCompany();
         if (StringUtils.isNotEmpty(trackingCompany)) {
-            ordersDO.setTrackingCompany(trackingCompany);
+            upstreamOrderStatusInfo.setTrackingCompany(trackingCompany);
         }
-
-
         if (data.isNeedUpdateProducePhoneNum()) {
-            ordersDO.setPlanMobileProduced(data.getSupplierPhoneNumber());
+            upstreamOrderStatusInfo.setPlanMobileProduced(data.getSupplierPhoneNumber());
         }
 
-
-        // todo 上游更新
-        ordersService.updateById(ordersDO);
+        ordersService.changeUpstreamOrderStatus(orderId, upstreamOrderStatus, upstreamOrderStatusDescOrReason,
+                upstreamOrderStatusInfo);
         log.info("更新后--：{}", JSON.toJSONString(ordersDO));
     }
 
@@ -285,9 +290,9 @@ public class HaokaUpdateOrderSchedule {
                     // 上游状态 要转换为本地状态
                     String state = msg.getState();
                     //
-                    if (StringUtils.isNotEmpty(state)){
+                    if (StringUtils.isNotEmpty(state)) {
                         // E0：发货,
-                        if ("E0".equals(state)){
+                        if ("E0".equals(state)) {
                             String trackingNumber = msg.getTrackingNumber();
                             ordersDO.setTrackingNumber(trackingNumber);
                             ordersDO.setTrackingCompany("EMS");
@@ -295,12 +300,12 @@ public class HaokaUpdateOrderSchedule {
                             // ordersService.updateById(ordersDO);
                         }
                         // 1：激活
-                        if ("1".equals(state)){
+                        if ("1".equals(state)) {
                             // ordersService.updateById(ordersDO);
                         }
 
                         // 退单 2 4 SX AX
-                        if ("2,4,SX,AX".contains(state)){
+                        if ("2,4,SX,AX".contains(state)) {
                             // ordersService.updateById(ordersDO);
                         }
                     }

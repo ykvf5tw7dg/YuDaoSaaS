@@ -22,10 +22,13 @@ import cn.iocoder.yudao.module.haoka.service.superiorproductconfig.SuperiorProdu
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import jakarta.annotation.Resource;
+import lombok.val;
 import org.springframework.stereotype.Component;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 
 @Component(ApiFrom.HuNanDXApiDealStrategy)
 public class HuNanDxApiDealStrategy implements ApiDealStrategy {
@@ -131,7 +134,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
             orderParam.setServiceOrderSource(configs.getString("ApiPrefix_serviceOrderSource"));
             String string1 = configs.getString("ApiPrefix_serviceOrderType");
-            orderParam.setServiceOrderType(string1!=null?string1:configs.getString("ApiPrefix_serviceOrderSource"));
+            orderParam.setServiceOrderType(string1 != null ? string1 : configs.getString("ApiPrefix_serviceOrderSource"));
 
 // 补充其他字段，如果 configs.getString 返回 null，则填入 ""
 
@@ -301,7 +304,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
         if (preProduct == null) {
             return ApiDealResp.failed("商品下架或者不存在");
         }
-        SuperiorApiRespVO  superiorApi = preProduct.getSuperiorApiRespVO();
+        SuperiorApiRespVO superiorApi = preProduct.getSuperiorApiRespVO();
         final SuperiorProductConfigDO skuConfigVO = superiorProductConfigService.getById(param.getSuperiorProductConfigId());
         if (skuConfigVO == null) {
             return ApiDealResp.failed("商品对接上游配置不存在");
@@ -331,7 +334,7 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
                 return ApiDealResp.ok(orderApiQueryResp);
             }
             JSONObject serviceOrder = data.getJSONObject("serviceOrder");
-            if (serviceOrder!=null){
+            if (serviceOrder != null) {
                 // 订单状态 pending 待处理,processing 处理中,completed 处理完成,ORDER_CANCEL 业务订单作废
                 String serviceOrderState = serviceOrder.getString("serviceOrderState");
                 // RM状态
@@ -340,43 +343,40 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
                 String serviceOrderCrmStatus = serviceOrder.getString("serviceOrderCrmStatus");
 
 
-                if ("IS_COMPLETED".equals(serviceOrderCrmStatus)){
+                if ("IS_COMPLETED".equals(serviceOrderCrmStatus)) {
                     orderApiQueryResp.setOrderStatusCode("500");
                     orderApiQueryResp.setSupplierOrderStatusDesc("CrmStatus IS_COMPLETED 已竣工");
                     String serviceOrderCusAccPhone = serviceOrder.getString("serviceOrderCusAccPhone");
-                    if (serviceOrderCusAccPhone!=null){
+                    if (serviceOrderCusAccPhone != null) {
                         orderApiQueryResp.setNeedUpdateProducePhoneNum(true);
                         orderApiQueryResp.setSupplierPhoneNumber(serviceOrderCusAccPhone);
                     }
                     return ApiDealResp.ok(orderApiQueryResp);
                 }
 
-                if ("pending".equals(serviceOrderState)){
+                if ("pending".equals(serviceOrderState)) {
                     orderApiQueryResp.setOrderStatusCode("470");
                     orderApiQueryResp.setSupplierOrderStatusDesc("订单状态 pending 待处理");
                     return ApiDealResp.ok(orderApiQueryResp);
                 }
 
-                if ("completed".equals(serviceOrderState)){
+                if ("completed".equals(serviceOrderState)) {
                     orderApiQueryResp.setOrderStatusCode("500");
                     orderApiQueryResp.setSupplierOrderStatusDesc("订单状态 completed 待处理");
                     return ApiDealResp.ok(orderApiQueryResp);
                 }
 
-                if ("ORDER_CANCEL".equals(serviceOrderState)){
+                if ("ORDER_CANCEL".equals(serviceOrderState)) {
                     orderApiQueryResp.setOrderStatusCode("-460");
                     orderApiQueryResp.setSupplierOrderStatusDesc("订单状态 IS_COMPLETED 业务订单作废");
                     return ApiDealResp.ok(orderApiQueryResp);
                 }
 
 
-
                 orderApiQueryResp.setOrderStatusCode("0");
                 orderApiQueryResp.setSupplierOrderStatusDesc("busOppOrder null");
                 return ApiDealResp.ok(orderApiQueryResp);
             }
-
-
 
 
             JSONObject busOppOrder = data.getJSONObject("busOppOrder");
@@ -390,6 +390,11 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
 
             String tbBusOppOrderThState = busOppOrder.getString("tbBusOppOrderThState");
 
+            String stateReason = busOppOrder.getString("tbBusOppCancelReason");
+            if (stateReason==null){
+                stateReason = "";
+            }
+
             if (tbBusOppOrderThState == null) {
 //                return ApiDealResp.failed("tbBusOppOrderThState null");
 
@@ -398,17 +403,33 @@ public class HuNanDxApiDealStrategy implements ApiDealStrategy {
                 return ApiDealResp.ok(orderApiQueryResp);
             }
 
-            if (!tbBusOppOrderThState.equals("1")) {
-//                return ApiDealResp.failed("tbBusOppOrderThState null");
 
-                orderApiQueryResp.setOrderStatusCode("0");
-                orderApiQueryResp.setSupplierOrderStatusDesc("状态为：" + tbBusOppOrderThState + ",状态说明：0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
+            Map<String, String> tbStateDescMap = new HashMap<>();
+            tbStateDescMap.put("0", "0待确认");
+            tbStateDescMap.put("1", "1生产");
+            tbStateDescMap.put("2", "2作废");
+            tbStateDescMap.put("3", "3同步失败");
+            tbStateDescMap.put("4", "4待下单");
+            tbStateDescMap.put("5", "5待转业务单");
+            tbStateDescMap.put("8", "8业务单挂起状态");
+
+
+            // 状态说明：0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态
+            String supplierOrderStatusDesc = tbStateDescMap.getOrDefault(tbBusOppOrderThState,"")+stateReason;
+            if ("2,3,5,8".contains(tbBusOppOrderThState)) {
+                orderApiQueryResp.setOrderStatusCode("-460");
+                orderApiQueryResp.setSupplierOrderStatusDesc(supplierOrderStatusDesc);
                 return ApiDealResp.ok(orderApiQueryResp);
+
             }
 
-            orderApiQueryResp.setData(responseInfo);
-            orderApiQueryResp.setOrderStatusCode("470");
-            orderApiQueryResp.setSupplierOrderStatusDesc("状态为：" + tbBusOppOrderThState + ",状态说明：0待确认，1生产，2作废，3同步失败，4待下单，5待转业务单，8业务单挂起状态");
+            if (!tbBusOppOrderThState.equals("1")) {
+                orderApiQueryResp.setOrderStatusCode("470");
+            } else {
+                orderApiQueryResp.setData(responseInfo);
+                orderApiQueryResp.setOrderStatusCode("500");
+            }
+            orderApiQueryResp.setSupplierOrderStatusDesc(supplierOrderStatusDesc);
             return ApiDealResp.ok(orderApiQueryResp);
         } catch (Exception e) {
             return ApiDealResp.failed(e.getMessage());
