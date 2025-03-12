@@ -606,7 +606,6 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
 
     /**
      * 调用运营商产生订单(在运营商侧创建订单)
-     *
      */
     private OrdersDO createOrderToOperators(OrdersDO ordersDOUnreleasable) {
         var ordersDO = getOrders(ordersDOUnreleasable.getId());
@@ -644,7 +643,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 logSaveReqVO.setMsgType("1");
                 ordersDO.setStatus(-460L);
                 logSaveReqVO.setMsg(supplierOrderStatusDesc);
-                ordersDO.setReason(reason+"\n"+supplierOrderStatusDesc);
+                ordersDO.setReason(reason + "\n" + supplierOrderStatusDesc);
             } else {
                 // 成功 470
                 // ordersDO 记录 create param 和 响应信息
@@ -658,7 +657,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
                 ordersDO.setMemo("提单成功");
                 ordersDO.setPlanMobileProduced(ordersDO.getPlanMobile());
                 String planMobileProduced = orderData.getPlanMobileProduced();
-                if (StringUtils.isNotEmpty(planMobileProduced)){
+                if (StringUtils.isNotEmpty(planMobileProduced)) {
                     ordersDO.setPlanMobileProduced(planMobileProduced);
                 }
                 // 如果是抖音订单  则需要调用抖音接口 返回审核结果
@@ -671,7 +670,7 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
             logSaveReqVO.setMsgType("1");
             // 产品定义存在问题
             ordersDO.setStatus(450L);
-            ordersDO.setReason(reason+"\n"+msg);
+            ordersDO.setReason(reason + "\n" + msg);
         }
         orderOperateLogService.createOrderOperateLog(logSaveReqVO);
         // 更新订单
@@ -714,7 +713,13 @@ public class OrdersServiceImpl extends ServiceImpl<OrdersMapper, OrdersDO> imple
     }
 
 
-    private Long switchUpstreamOrderStatus( Integer upstreamOrderStatus){
+    /**
+     * 上游订单状态 转换为系统状态
+     *
+     * @param upstreamOrderStatus 上游订单状态（-430 生产异常 -460 提交异常 0 开卡中470  待发货500 已发货550 已激活700）
+     * @return 系统状态
+     */
+    private Long switchUpstreamOrderStatus(Integer upstreamOrderStatus) {
         return switch (upstreamOrderStatus) {
             case -430 -> 0L;
             case -460 -> 2L;
