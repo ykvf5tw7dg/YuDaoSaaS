@@ -23,6 +23,7 @@ public enum LogisticsCompany {
     KUAIJIE(122L, "快捷快递", "xiaoshidayun"),
     GUOTONG(124L, "国通快递", "xiaoshidayun"),
     NO_LOGISTICS(1000L, "无需物流", "xiaoshidayun"),
+    XIANXIA(1004L, "线下派送", "xiaoshidayun"),
     PROVINCE_SELF(1002L, "省公司自建物流", "xiaoshidayun"),
     PROVINCE_SELF2(10002L, "省公司自建物流", "xiaoshidayun");
 
