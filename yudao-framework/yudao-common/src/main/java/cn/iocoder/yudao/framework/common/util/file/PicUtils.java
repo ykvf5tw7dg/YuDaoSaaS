@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.framework.common.util.file;
 
-import lombok.extern.log4j.Log4j2;
+import lombok.extern.slf4j.Slf4j;
 import net.coobird.thumbnailator.Thumbnails;
 
 import java.io.ByteArrayInputStream;
@@ -11,7 +11,7 @@ import java.io.ByteArrayOutputStream;
  *
  * @author 范劲松
  */
-@Log4j2
+@Slf4j
 public class PicUtils {
 
     /**
