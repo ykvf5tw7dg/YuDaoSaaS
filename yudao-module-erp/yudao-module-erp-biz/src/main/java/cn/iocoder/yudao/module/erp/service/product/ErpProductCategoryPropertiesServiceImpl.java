@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.erp.service.product;
 
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProductCategoryPropertiesPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProductCategoryPropertiesRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.category.ErpProductCategoryPropertiesSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryPartDO;
 import cn.iocoder.yudao.module.erp.enums.ErpProductCategoryPropertie.ErpProductCategoryPropertie;
@@ -19,6 +20,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductCategoryPropertiesMapper;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -78,6 +80,12 @@ public class ErpProductCategoryPropertiesServiceImpl implements ErpProductCatego
         validateProductCategoryPropertiesExists(id);
         // 删除
         erpProductCategoryPropertiesMapper.deleteById(id);
+    }
+
+    @Override
+    public List<ErpProductCategoryPropertiesRespVO> getProductCategoryPropertiesVOList(Collection<Long> ids) {
+        List<ErpProductCategoryPropertiesDO> list = erpProductCategoryPropertiesMapper.selectBatchIds(ids);
+        return BeanUtils.toBean(list, ErpProductCategoryPropertiesRespVO.class);
     }
 
     private void validateProductCategoryPropertiesExists(Long id) {

@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.erp.controller.admin.product.vo.product;
 
+import com.alibaba.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -25,6 +27,15 @@ public class ProductSaveReqVO {
     @Schema(description = "产品分类编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11161")
     @NotNull(message = "产品分类编号不能为空")
     private Long categoryId;
+
+
+    @Schema(description = "产品品牌编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11161")
+    @NotNull(message = "产品品牌编号不能为空")
+    private Integer brandId;
+
+    @Schema(description = "产品型号", requiredMode = Schema.RequiredMode.REQUIRED, example = "iPhone13")
+    @NotBlank(message = "产品型号不能为空")
+    private String model;
 
     @Schema(description = "单位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "8869")
     @NotNull(message = "单位编号不能为空")

@@ -27,9 +27,20 @@ public class ErpProductRespVO {
 
     @Schema(description = "产品分类编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11161")
     private Long categoryId;
+
     @Schema(description = "产品分类", requiredMode = Schema.RequiredMode.REQUIRED, example = "水果")
     @ExcelProperty("产品分类")
     private String categoryName;
+
+    @Schema(description = "产品品牌编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11161")
+    private Integer brandId;
+
+    @Schema(description = "产品品牌", requiredMode = Schema.RequiredMode.REQUIRED, example = "苹果")
+    @ExcelProperty("产品品牌")
+    private String brandName;
+
+    @Schema(description = "产品型号", requiredMode = Schema.RequiredMode.REQUIRED, example = "iPhone13")
+    private String model;
 
     @Schema(description = "单位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "8869")
     private Long unitId;

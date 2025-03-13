@@ -16,16 +16,22 @@ public class ErpProductPropertiesMapRespVO {
     private Long id;
 
     @Schema(description = "产品id", example = "19354")
-    @ExcelProperty("产品id")
     private Long productId;
+
+    @Schema(description = "产品名称", example = "李四")
+    @ExcelProperty("产品名称")
+    private String productName;
 
     @Schema(description = "产品分类属性id", requiredMode = Schema.RequiredMode.REQUIRED, example = "21064")
     @ExcelProperty("产品分类属性id")
     private Long productCategoryPropertiesId;
 
     @Schema(description = "产品属性产品id", example = "24270")
-    @ExcelProperty("产品属性产品id")
     private Long productPropertiesProductId;
+
+    @Schema(description = "产品属性名称", example = "王五")
+    @ExcelProperty("产品属性名称")
+    private String productPropertiesName;
 
     @Schema(description = "产品分类属性值")
     @ExcelProperty("产品分类属性值")

@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.erp.controller.admin.product.vo.product;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -19,6 +21,13 @@ public class ErpProductPageReqVO extends PageParam {
 
     @Schema(description = "产品分类编号", example = "11161")
     private Long categoryId;
+
+    @Schema(description = "产品品牌编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11161")
+    private Integer brandId;
+
+    @Schema(description = "产品型号", requiredMode = Schema.RequiredMode.REQUIRED, example = "iPhone13")
+    private String model;
+
 
     @Schema(description = "创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)

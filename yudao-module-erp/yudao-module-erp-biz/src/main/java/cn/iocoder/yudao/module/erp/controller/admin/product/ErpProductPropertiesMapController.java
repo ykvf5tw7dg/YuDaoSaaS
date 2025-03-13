@@ -77,7 +77,10 @@ public class ErpProductPropertiesMapController {
     @PreAuthorize("@ss.hasPermission('erp:product-properties-map:query')")
     public CommonResult<PageResult<ErpProductPropertiesMapRespVO>> getProductPropertiesMapPage(@Valid ErpProductPropertiesMapPageReqVO pageReqVO) {
         PageResult<ErpProductPropertiesMapDO> pageResult = productPropertiesMapService.getProductPropertiesMapPage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, ErpProductPropertiesMapRespVO.class));
+        List<ErpProductPropertiesMapDO> pageResultList = pageResult.getList();
+        List<ErpProductPropertiesMapRespVO> erpProductPropertiesMapRespVOS = productPropertiesMapService.buildProductPropertiesMapVOList(pageResultList);
+        PageResult<ErpProductPropertiesMapRespVO> pageResultVO = new PageResult<>(erpProductPropertiesMapRespVOS, pageResult.getTotal());
+        return success(pageResultVO);
     }
 
     @GetMapping("/export-excel")

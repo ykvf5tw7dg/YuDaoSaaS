@@ -42,6 +42,17 @@ public class ErpProductDO extends BaseDO {
      * 关联 {@link ErpProductCategoryDO#getId()}
      */
     private Long categoryId;
+
+    /**
+     * 产品品牌编号
+     *
+     */
+    private Integer brandId;
+    /**
+     * 产品型号
+     */
+    private String model;
+
     /**
      * 单位编号
      *

@@ -1,10 +1,13 @@
 package cn.iocoder.yudao.module.erp.service.productpropertiesmap;
 
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.propertiesmap.ErpProductPropertiesMapPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.propertiesmap.ErpProductPropertiesMapRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.propertiesmap.ErpProductPropertiesMapSaveReqVO;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductPropertiesMapDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+
+import java.util.List;
 
 /**
  * ERP 产品属性映射 Service 接口
@@ -34,6 +37,8 @@ public interface ErpProductPropertiesMapService {
      * @param id 编号
      */
     void deleteProductPropertiesMap(Long id);
+
+    List<ErpProductPropertiesMapRespVO> buildProductPropertiesMapVOList(List<ErpProductPropertiesMapDO> list);
 
     /**
      * 获得ERP 产品属性映射
