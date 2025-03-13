@@ -31,6 +31,10 @@ public interface SmsLogService {
     Long createSmsLog(String mobile, Long userId, Integer userType, Boolean isSend,
                       SmsTemplateDO template, String templateContent, Map<String, Object> templateParams);
 
+    public Long createSmsLog(String mobile, Long userId, Integer userType, Boolean isSend,
+                             SmsTemplateDO template, String templateContent, Map<String, Object> templateParams,String taskName,
+                             Long orderId);
+
     /**
      * 更新日志的发送结果
      *

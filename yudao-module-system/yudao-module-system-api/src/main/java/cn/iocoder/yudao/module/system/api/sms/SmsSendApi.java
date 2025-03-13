@@ -4,6 +4,8 @@ import cn.iocoder.yudao.module.system.api.sms.dto.send.SmsSendSingleToUserReqDTO
 
 import jakarta.validation.Valid;
 
+import java.util.Map;
+
 /**
  * 短信发送 API 接口
  *
@@ -31,4 +33,6 @@ public interface SmsSendApi {
      */
     Long sendSingleSmsToMember(@Valid SmsSendSingleToUserReqDTO reqDTO);
 
+    Long sendSingleSmsWithChannel(String mobile,  String taskName, Long orderId,
+                                  String templateCode, Map<String, Object> templateParams, Long channelId);
 }

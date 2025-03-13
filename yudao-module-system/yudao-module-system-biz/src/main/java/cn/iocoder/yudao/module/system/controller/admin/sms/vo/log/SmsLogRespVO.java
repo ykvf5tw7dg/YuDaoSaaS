@@ -113,4 +113,6 @@ public class SmsLogRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
+    private String taskName;
+    private Long orderId;
 }

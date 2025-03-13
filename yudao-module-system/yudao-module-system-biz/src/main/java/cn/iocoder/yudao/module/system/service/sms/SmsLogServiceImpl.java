@@ -51,6 +51,32 @@ public class SmsLogServiceImpl implements SmsLogService {
         return logDO.getId();
     }
 
+    public Long createSmsLog(String mobile, Long userId, Integer userType, Boolean isSend,
+                             SmsTemplateDO template, String templateContent, Map<String, Object> templateParams,String taskName,
+    Long orderId) {
+        SmsLogDO.SmsLogDOBuilder logBuilder = SmsLogDO.builder();
+        // 根据是否要发送，设置状态
+        logBuilder.sendStatus(Objects.equals(isSend, true) ? SmsSendStatusEnum.INIT.getStatus()
+                : SmsSendStatusEnum.IGNORE.getStatus());
+        // 设置手机相关字段
+        logBuilder.mobile(mobile).userId(userId).userType(userType);
+        // 设置模板相关字段
+        logBuilder.templateId(template.getId()).templateCode(template.getCode()).templateType(template.getType());
+        logBuilder.templateContent(templateContent).templateParams(templateParams)
+                .apiTemplateId(template.getApiTemplateId());
+        // 设置渠道相关字段
+        logBuilder.channelId(template.getChannelId()).channelCode(template.getChannelCode());
+        // 设置接收相关字段
+        logBuilder.receiveStatus(SmsReceiveStatusEnum.INIT.getStatus());
+
+        // 插入数据库
+        SmsLogDO logDO = logBuilder.build();
+        logDO.setTaskName(taskName);
+        logDO.setOrderId(orderId);
+        smsLogMapper.insert(logDO);
+        return logDO.getId();
+    }
+
     @Override
     public void updateSmsSendResult(Long id, Boolean success,
                                     String apiSendCode, String apiSendMsg,

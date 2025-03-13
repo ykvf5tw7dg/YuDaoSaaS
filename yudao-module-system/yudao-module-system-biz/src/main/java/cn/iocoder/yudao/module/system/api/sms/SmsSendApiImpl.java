@@ -7,6 +7,8 @@ import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
 
+import java.util.Map;
+
 /**
  * 短信发送 API 接口
  *
@@ -31,4 +33,9 @@ public class SmsSendApiImpl implements SmsSendApi {
                 reqDTO.getTemplateCode(), reqDTO.getTemplateParams());
     }
 
+    public Long sendSingleSmsWithChannel(String mobile,  String taskName, Long orderId,
+                                         String templateCode, Map<String, Object> templateParams, Long channelId) {
+        return smsSendService.sendSingleSmsWithChannel(mobile,  taskName, orderId,
+                templateCode, templateParams, channelId);
+    }
 }

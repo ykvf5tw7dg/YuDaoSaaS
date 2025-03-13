@@ -158,4 +158,6 @@ public class SmsLogDO extends BaseDO {
      */
     private String apiReceiveMsg;
 
+    private String taskName;
+    private Long orderId;
 }
