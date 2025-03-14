@@ -1,0 +1,57 @@
+package cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.*;
+import java.util.*;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+
+@Schema(description = "管理后台 - ERP 采购入库设备二维码新增/修改 Request VO")
+@Data
+public class ErpPurchaseInItemsQrSaveReqVO {
+
+    @Schema(description = "主键", requiredMode = Schema.RequiredMode.REQUIRED, example = "12020")
+    private Long id;
+
+    @Schema(description = "二维码", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotEmpty(message = "二维码不能为空")
+    private String qr;
+
+    @Schema(description = "采购入库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "12662")
+    @NotNull(message = "采购入库编号不能为空")
+    private Long inId;
+
+    @Schema(description = "采购订单项编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "323")
+    @NotNull(message = "采购订单项编号不能为空")
+    private Long orderItemId;
+
+    @Schema(description = "采购入库单项编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "22104")
+    @NotNull(message = "采购入库单项编号不能为空")
+    private Long orderInItemId;
+
+    @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "7960")
+    @NotNull(message = "仓库编号不能为空")
+    private Long warehouseId;
+
+    @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17168")
+    @NotNull(message = "产品编号不能为空")
+    private Long productId;
+
+    @Schema(description = "产品单位id", requiredMode = Schema.RequiredMode.REQUIRED, example = "20201")
+    @NotNull(message = "产品单位id不能为空")
+    private Long productUnitId;
+
+    @Schema(description = "产品单价", requiredMode = Schema.RequiredMode.REQUIRED, example = "11220")
+    @NotNull(message = "产品单价不能为空")
+    private BigDecimal productPrice;
+
+    @Schema(description = "税率，百分比")
+    private BigDecimal taxPercent;
+
+    @Schema(description = "税额，单位：元", example = "4697")
+    private BigDecimal taxPrice;
+
+    @Schema(description = "备注", example = "你说的对")
+    private String remark;
+
+}

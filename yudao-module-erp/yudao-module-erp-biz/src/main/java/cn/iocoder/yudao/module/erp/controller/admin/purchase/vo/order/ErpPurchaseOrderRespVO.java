@@ -106,6 +106,9 @@ public class ErpPurchaseOrderRespVO {
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productId;
 
+        @Schema(description = "一物一码", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        private Integer ifQr;
+
         @Schema(description = "产品单位单位", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productUnitId;
 

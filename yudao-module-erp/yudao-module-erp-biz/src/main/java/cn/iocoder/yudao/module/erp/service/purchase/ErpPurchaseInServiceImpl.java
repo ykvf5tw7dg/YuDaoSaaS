@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.erp.service.purchase;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -10,8 +11,10 @@ import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseIn
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseOrderDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInMapper;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import cn.iocoder.yudao.module.erp.enums.ErpAuditStatus;
@@ -28,10 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -52,6 +52,8 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
     private ErpPurchaseInMapper purchaseInMapper;
     @Resource
     private ErpPurchaseInItemMapper purchaseInItemMapper;
+    @Resource
+    private ErpPurchaseInItemsQrMapper purchaseInItemsQrMapper;
 
     @Resource
     private ErpNoRedisDAO noRedisDAO;
@@ -76,6 +78,15 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         ErpPurchaseOrderDO purchaseOrder = purchaseOrderService.validatePurchaseOrder(createReqVO.getOrderId());
         // 1.2 校验入库项的有效性
         List<ErpPurchaseInItemDO> purchaseInItems = validatePurchaseInItems(createReqVO.getItems());
+        // 1.2.1 检验二维码数量与采购入库项数量是否一致
+        List<ErpPurchaseInSaveReqVO.Item> items = createReqVO.getItems();
+        for (int i = 0; i < items.size(); i++) {
+            //判断当前item是否一物一码
+            ErpPurchaseInSaveReqVO.Item item = items.get(i);
+            if(item.getIfQr()==0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()){
+                throw exception(PURCHASE_IN_ITEMS_QR_COUNT_NOT_EQUAL);
+            }
+        }
         // 1.3 校验结算账户
         accountService.validateAccount(createReqVO.getAccountId());
         // 1.4 生成入库单号，并校验唯一性
@@ -93,6 +104,26 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         // 2.2 插入入库项
         purchaseInItems.forEach(o -> o.setInId(purchaseIn.getId()));
         purchaseInItemMapper.insertBatch(purchaseInItems);
+        // 2.3 插入入库项二维码
+        List<ErpPurchaseInItemsQrDO> qrList = new ArrayList<>();
+        for (int i = 0; i < purchaseInItems.size(); i++) {
+            //判断当前item是否一物一码
+            ErpPurchaseInSaveReqVO.Item item = items.get(i);
+            if(item.getIfQr()==0){
+                String[] qrs = item.getQrcodes().split("\\n");
+                // 2.3.1 构建入库项二维码
+                for (String qr : qrs) {
+                    ErpPurchaseInItemsQrDO erpPurchaseInItemsQrDO = BeanUtil.toBean(purchaseInItems.get(i), ErpPurchaseInItemsQrDO.class);
+                    erpPurchaseInItemsQrDO.setInId(purchaseIn.getId());
+                    erpPurchaseInItemsQrDO.setQr(qr);
+                    erpPurchaseInItemsQrDO.setOrderInItemId(purchaseInItems.get(i).getId());
+                    erpPurchaseInItemsQrDO.setId(null);
+                    qrList.add(erpPurchaseInItemsQrDO);
+                }
+            }
+        }
+        purchaseInItemsQrMapper.insertBatch(qrList);
+
 
         // 3. 更新采购订单的入库数量
         updatePurchaseOrderInCount(createReqVO.getOrderId());

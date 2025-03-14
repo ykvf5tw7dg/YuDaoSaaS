@@ -34,7 +34,7 @@ import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryPropertiesCategoryMapDO;
-import cn.iocoder.yudao.module.erp.service.propertiescategorymap.ErpProductCategoryPropertiesCategoryMapService;
+import cn.iocoder.yudao.module.erp.service.product.ErpProductCategoryPropertiesCategoryMapService;
 
 @Tag(name = "管理后台 - ERP 产品分类属性绑定")
 @RestController

@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.service.productcategorypropertiesvalue;
+package cn.iocoder.yudao.module.erp.service.product;
 
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.value.ErpProductCategoryPropertiesValuePageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.value.ErpProductCategoryPropertiesValueSaveReqVO;

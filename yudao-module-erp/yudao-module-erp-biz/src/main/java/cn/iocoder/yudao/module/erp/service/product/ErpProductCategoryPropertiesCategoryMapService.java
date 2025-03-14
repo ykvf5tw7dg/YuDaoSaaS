@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.service.propertiescategorymap;
+package cn.iocoder.yudao.module.erp.service.product;
 
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.properties.ErpProductCategoryPropertiesCategoryMapSaveReqVO;

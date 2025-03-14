@@ -28,7 +28,7 @@ import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductCategoryPropertiesValueDO;
-import cn.iocoder.yudao.module.erp.service.productcategorypropertiesvalue.ErpProductCategoryPropertiesValueService;
+import cn.iocoder.yudao.module.erp.service.product.ErpProductCategoryPropertiesValueService;
 
 @Tag(name = "管理后台 - ERP 产品分类属性值")
 @RestController

@@ -37,6 +37,8 @@ public interface ErrorCodeConstants {
     ErrorCode PURCHASE_IN_NOT_APPROVE = new ErrorCode(1_030_102_006, "采购入库单未审核，无法操作");
     ErrorCode PURCHASE_IN_FAIL_PAYMENT_PRICE_EXCEED = new ErrorCode(1_030_102_007, "付款金额({})超过采购入库单总金额({})");
     ErrorCode PURCHASE_IN_PROCESS_FAIL_EXISTS_PAYMENT = new ErrorCode(1_030_102_008, "反审核失败，已存在对应的付款单");
+    ErrorCode PURCHASE_IN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_102_009, "采购入库单设备二维码不存在");
+    ErrorCode PURCHASE_IN_ITEMS_QR_COUNT_NOT_EQUAL= new ErrorCode(1_030_102_010, "采购入库单设备二维码数量与入库数量不同");
 
     // ========== ERP 采购退货（1-030-103-000） ==========
     ErrorCode PURCHASE_RETURN_NOT_EXISTS = new ErrorCode(1_030_103_000, "采购退货单不存在");
@@ -193,5 +195,6 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 产品属性映射 1-030-609-000 ==========
     ErrorCode PRODUCT_PROPERTIES_MAP_NOT_EXISTS = new ErrorCode(1_030_609_000, "ERP 产品属性映射不存在");
+
 
 }

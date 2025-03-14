@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.service.productpropertiesmap;
+package cn.iocoder.yudao.module.erp.service.product;
 
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.propertiesmap.ErpProductPropertiesMapPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.propertiesmap.ErpProductPropertiesMapRespVO;

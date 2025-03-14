@@ -28,7 +28,7 @@ import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductPropertiesMapDO;
-import cn.iocoder.yudao.module.erp.service.productpropertiesmap.ErpProductPropertiesMapService;
+import cn.iocoder.yudao.module.erp.service.product.ErpProductPropertiesMapService;
 
 @Tag(name = "管理后台 - ERP 产品属性映射")
 @RestController

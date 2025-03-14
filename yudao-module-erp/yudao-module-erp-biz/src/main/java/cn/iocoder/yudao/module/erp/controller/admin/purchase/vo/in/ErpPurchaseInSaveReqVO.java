@@ -70,6 +70,12 @@ public class ErpPurchaseInSaveReqVO {
         @NotNull(message = "产品数量不能为空")
         private BigDecimal count;
 
+        @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+        private String qrcodes;
+
+        @Schema(description = "一物一码", example = "0")
+        private Integer ifQr;
+
         @Schema(description = "税率，百分比", example = "99.88")
         private BigDecimal taxPercent;
 
