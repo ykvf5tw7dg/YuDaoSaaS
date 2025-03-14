@@ -1,14 +1,12 @@
 package cn.iocoder.yudao.module.ai.service.websearch.vo;
 
 import lombok.Data;
-import lombok.experimental.Accessors;
 
 /**
- * 搜索结果
+ * AI 搜索结果
  */
 @Data
-@Accessors(chain = true)
-public class WebSearchRespVO {
+public class AiWebSearchRespVO {
 
     /**
      * 标题
@@ -26,4 +24,5 @@ public class WebSearchRespVO {
      * 网站内容
      */
     private String content;
-} 
+
+}

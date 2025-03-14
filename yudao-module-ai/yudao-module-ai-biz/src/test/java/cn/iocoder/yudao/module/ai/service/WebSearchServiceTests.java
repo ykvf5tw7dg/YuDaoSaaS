@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.ai.service;
 
 import cn.iocoder.yudao.module.ai.service.websearch.WebSearchServiceImpl;
-import cn.iocoder.yudao.module.ai.service.websearch.vo.WebSearchRespVO;
+import cn.iocoder.yudao.module.ai.service.websearch.vo.AiWebSearchRespVO;
 import com.alibaba.fastjson.JSON;
 import com.google.common.collect.Lists;
 import org.junit.jupiter.api.Test;
@@ -41,14 +41,14 @@ public class WebSearchServiceTests {
         // 创建网络搜索服务实例
         WebSearchServiceImpl webSearchService = new WebSearchServiceImpl();
         // 调用谷歌搜索方法，搜索"长沙今天天气"，限制返回6条结果
-        List<WebSearchRespVO> webSearchRespList = webSearchService.googleSearch("长沙今天天气", 6);
+        List<AiWebSearchRespVO> webSearchRespList = webSearchService.googleSearch("长沙今天天气", 6);
 
         // 从搜索结果中提取URL，并爬取对应网页内容
         Map<String, String> webCrawlerRespMap
-                = webSearchService.webCrawler(webSearchRespList.stream().map(WebSearchRespVO::getUrl).toList());
+                = webSearchService.webCrawler(webSearchRespList.stream().map(AiWebSearchRespVO::getUrl).toList());
 
         // 打印搜索结果
-        for (WebSearchRespVO webSearchRespVO : webSearchRespList) {
+        for (AiWebSearchRespVO webSearchRespVO : webSearchRespList) {
             System.err.println(JSON.toJSONString(webSearchRespVO));
         }
 

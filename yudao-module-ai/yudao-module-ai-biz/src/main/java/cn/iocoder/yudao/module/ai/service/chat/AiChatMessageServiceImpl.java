@@ -24,7 +24,7 @@ import cn.iocoder.yudao.module.ai.service.knowledge.AiKnowledgeSegmentService;
 import cn.iocoder.yudao.module.ai.service.model.AiApiKeyService;
 import cn.iocoder.yudao.module.ai.service.model.AiChatModelService;
 import cn.iocoder.yudao.module.ai.service.websearch.WebSearchService;
-import cn.iocoder.yudao.module.ai.service.websearch.vo.WebSearchRespVO;
+import cn.iocoder.yudao.module.ai.service.websearch.vo.AiWebSearchRespVO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.Message;
@@ -97,9 +97,10 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         List<AiKnowledgeSegmentDO> segmentList = recallSegment(sendReqVO.getContent(), conversation.getKnowledgeId());
 
         // 3.3 联网搜索内容
-        List<WebSearchRespVO> webSearch = getWebSearch(sendReqVO.getContent(), sendReqVO.getSearchEnable(), 10);
+        // TODO @芋艿：可能要改成前端检索；
+        List<AiWebSearchRespVO> webSearch = getWebSearch(sendReqVO.getContent(), sendReqVO.getSearchEnable(), 10);
 
-        // 3.4 创建 chat 需要的 Prompt
+        // 3.4 创建 Chat 需要的 Prompt
         Prompt prompt = buildPrompt(conversation, historyMessages, segmentList, model, sendReqVO, webSearch);
         ChatResponse chatResponse = chatModel.call(prompt);
 
@@ -135,7 +136,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
 
         // 3.3 联网搜索
         // todo count 看是否需要放到配置文件
-        List<WebSearchRespVO> webSearch = getWebSearch(sendReqVO.getContent(), sendReqVO.getSearchEnable(), 10);
+        List<AiWebSearchRespVO> webSearch = getWebSearch(sendReqVO.getContent(), sendReqVO.getSearchEnable(), 10);
 
         // 3.4 构建 Prompt，并进行调用
         Prompt prompt = buildPrompt(conversation, historyMessages, segmentList, model, sendReqVO, webSearch);
@@ -172,12 +173,12 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
      * @param count 查询数量
      * @return 返回查询结果
      */
-    private List<WebSearchRespVO> getWebSearch(String prompt, Boolean searchEnable, int count) {
+    private List<AiWebSearchRespVO> getWebSearch(String prompt, Boolean searchEnable, int count) {
         if (searchEnable != null && searchEnable) {
-            List<WebSearchRespVO> webSearchRespList = webSearchService.bingSearch(prompt, count);
+            List<AiWebSearchRespVO> webSearchRespList = webSearchService.bingSearch(prompt, count);
             Map<String, String> webCrawlerRespMap
-                    = webSearchService.webCrawler(webSearchRespList.stream().map(WebSearchRespVO::getUrl).toList());
-            for (WebSearchRespVO webSearchRespVO : webSearchRespList) {
+                    = webSearchService.webCrawler(webSearchRespList.stream().map(AiWebSearchRespVO::getUrl).toList());
+            for (AiWebSearchRespVO webSearchRespVO : webSearchRespList) {
                 if (!webCrawlerRespMap.containsKey(webSearchRespVO.getUrl())) {
                     continue;
                 }
@@ -196,7 +197,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
 
     private Prompt buildPrompt(AiChatConversationDO conversation, List<AiChatMessageDO> messages,
                                List<AiKnowledgeSegmentDO> segmentList, AiChatModelDO model,
-                               AiChatMessageSendReqVO sendReqVO, List<WebSearchRespVO> webSearchRespList) {
+                               AiChatMessageSendReqVO sendReqVO, List<AiWebSearchRespVO> webSearchRespList) {
         // 1. 构建 Prompt Message 列表
         List<Message> chatMessages = new ArrayList<>();
 
@@ -217,13 +218,14 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         List<AiChatMessageDO> contextMessages = filterContextMessages(messages, conversation, sendReqVO);
         contextMessages.forEach(message -> chatMessages.add(AiUtils.buildMessage(message.getType(), message.getContent())));
         // 1.4 user message 新发送消息
+        // TODO @芋艿：处理下 prompt 模版
         if (sendReqVO.getSearchEnable() != null
                 && sendReqVO.getSearchEnable() && CollUtil.isNotEmpty(webSearchRespList)) {
 
             StringBuilder promptBuilder = StrUtil.builder();
             promptBuilder.append("## 以下是联网搜索内容: \n");
             int i = 1;
-            for (WebSearchRespVO webSearchRespVO : webSearchRespList) {
+            for (AiWebSearchRespVO webSearchRespVO : webSearchRespList) {
                 promptBuilder.append("[内容%s begin]".formatted(i)).append("\n");
                 promptBuilder.append("标题：").append(webSearchRespVO.getTitle()).append("\n");
                 promptBuilder.append("地址：").append(webSearchRespVO.getUrl()).append("\n");

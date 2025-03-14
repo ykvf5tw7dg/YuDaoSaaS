@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.ai.service.websearch;
 
-import cn.iocoder.yudao.module.ai.service.websearch.vo.WebSearchRespVO;
+import cn.iocoder.yudao.module.ai.service.websearch.vo.AiWebSearchRespVO;
 
 import java.util.List;
 import java.util.Map;
@@ -17,8 +17,8 @@ public interface WebSearchService {
      * @param count 返回结果数量
      * @return 搜索结果列表
      */
-    List<WebSearchRespVO> bingSearch(String query, Integer count);
-    
+    List<AiWebSearchRespVO> bingSearch(String query, Integer count);
+
     /**
      * Google 搜索
      *
@@ -26,7 +26,7 @@ public interface WebSearchService {
      * @param count 返回结果数量
      * @return 搜索结果列表
      */
-    List<WebSearchRespVO> googleSearch(String query, Integer count);
+    List<AiWebSearchRespVO> googleSearch(String query, Integer count);
 
     /**
      * web 爬虫
