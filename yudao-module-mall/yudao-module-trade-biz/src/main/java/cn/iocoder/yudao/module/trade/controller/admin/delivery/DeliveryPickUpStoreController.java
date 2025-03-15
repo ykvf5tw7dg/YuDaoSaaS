@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -72,7 +73,7 @@ public class DeliveryPickUpStoreController {
             return success(null);
         }
         List<AdminUserRespDTO> verifyUsers = CollUtil.isNotEmpty(deliveryPickUpStore.getVerifyUserIds()) ?
-                adminUserApi.getUserList(deliveryPickUpStore.getVerifyUserIds()) : null;
+                adminUserApi.getUserList(deliveryPickUpStore.getVerifyUserIds()) : new ArrayList<>();
         return success(BeanUtils.toBean(deliveryPickUpStore, DeliveryPickUpStoreRespVO.class)
                 .setVerifyUsers(BeanUtils.toBean(verifyUsers, UserSimpleBaseVO.class)));
     }
