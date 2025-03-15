@@ -19,6 +19,11 @@ import java.io.InputStreamReader;
 public class CacheRequestBodyWrapper extends HttpServletRequestWrapper {
 
     /**
+     * 缓存在 request.attribute 的 body
+     */
+    public static final String CACHE_BODY = "cache_body";
+
+    /**
      * 缓存的内容
      */
     private final byte[] body;
@@ -26,6 +31,9 @@ public class CacheRequestBodyWrapper extends HttpServletRequestWrapper {
     public CacheRequestBodyWrapper(HttpServletRequest request) {
         super(request);
         body = ServletUtils.getBodyBytes(request);
+        if (body != null) {
+            request.setAttribute(CacheRequestBodyWrapper.CACHE_BODY, new String(body));
+        }
     }
 
     @Override
