@@ -77,6 +77,12 @@ public class ServletUtils {
     public static String getBody(HttpServletRequest request) {
         // 只有在 json 请求在读取，因为只有 CacheRequestBodyFilter 才会进行缓存，支持重复读取
         if (isJsonRequest(request)) {
+            // 优先从请求属性中获取缓存的请求体
+            String body = (String) request.getAttribute("cache_body");
+            if (StrUtil.isNotEmpty(body)) {
+                return body;
+            }
+
             return JakartaServletUtil.getBody(request);
         }
         return null;

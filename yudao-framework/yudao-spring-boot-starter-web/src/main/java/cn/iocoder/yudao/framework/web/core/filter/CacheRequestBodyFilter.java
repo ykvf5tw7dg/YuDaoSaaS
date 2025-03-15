@@ -19,7 +19,10 @@ public class CacheRequestBodyFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws IOException, ServletException {
-        filterChain.doFilter(new CacheRequestBodyWrapper(request), response);
+        CacheRequestBodyWrapper cacheRequestBodyWrapper = new CacheRequestBodyWrapper(request);
+        String body = ServletUtils.getBody(cacheRequestBodyWrapper);
+        request.setAttribute(CacheRequestBodyWrapper.CACHE_BODY, body);
+        filterChain.doFilter(cacheRequestBodyWrapper, response);
     }
 
     @Override
