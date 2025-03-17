@@ -39,7 +39,8 @@ public interface ErrorCodeConstants {
     ErrorCode PURCHASE_IN_PROCESS_FAIL_EXISTS_PAYMENT = new ErrorCode(1_030_102_008, "反审核失败，已存在对应的付款单");
     ErrorCode PURCHASE_IN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_102_009, "采购入库单设备二维码不存在");
     ErrorCode PURCHASE_IN_ITEMS_QR_COUNT_NOT_EQUAL= new ErrorCode(1_030_102_010, "采购入库单设备二维码数量与入库数量不同");
-
+    ErrorCode  PURCHASE_IN_ITEMS_QR_REPEAT = new ErrorCode(1_030_102_011, "采购入库单设备二维码重复");
+    ErrorCode PURCHASE_IN_ITEMS_QR_EXISTS = new ErrorCode(1_030_102_012, "采购入库单设备二维码已存在");
     // ========== ERP 采购退货（1-030-103-000） ==========
     ErrorCode PURCHASE_RETURN_NOT_EXISTS = new ErrorCode(1_030_103_000, "采购退货单不存在");
     ErrorCode PURCHASE_RETURN_DELETE_FAIL_APPROVE = new ErrorCode(1_030_103_001, "采购退货单({})已审核，无法删除");

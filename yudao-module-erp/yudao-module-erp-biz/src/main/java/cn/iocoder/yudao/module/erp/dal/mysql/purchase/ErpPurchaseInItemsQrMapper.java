@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInItemsQrPageReqVO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -14,6 +15,10 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface ErpPurchaseInItemsQrMapper extends BaseMapperX<ErpPurchaseInItemsQrDO> {
+
+    default int deleteByInId(Long inId) {
+        return delete(ErpPurchaseInItemsQrDO::getInId, inId);
+    }
 
     default PageResult<ErpPurchaseInItemsQrDO> selectPage(ErpPurchaseInItemsQrPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<ErpPurchaseInItemsQrDO>()

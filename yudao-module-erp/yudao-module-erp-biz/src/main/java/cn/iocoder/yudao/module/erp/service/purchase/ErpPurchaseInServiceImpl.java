@@ -24,6 +24,8 @@ import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -80,13 +82,32 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         List<ErpPurchaseInItemDO> purchaseInItems = validatePurchaseInItems(createReqVO.getItems());
         // 1.2.1 检验二维码数量与采购入库项数量是否一致
         List<ErpPurchaseInSaveReqVO.Item> items = createReqVO.getItems();
+        List<String> qrStrList = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             //判断当前item是否一物一码
             ErpPurchaseInSaveReqVO.Item item = items.get(i);
             if(item.getIfQr()==0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()){
                 throw exception(PURCHASE_IN_ITEMS_QR_COUNT_NOT_EQUAL);
+            }else if(item.getIfQr()==0 ){
+                String[] qrSplit = item.getQrcodes().split("\\n");
+                List<String> list = Arrays.stream(qrSplit).toList();
+                qrStrList.addAll(list);
             }
         }
+        // 1.2.2 检验二维码是否重复
+        int size = qrStrList.size();
+        Set<String> set = new HashSet<>(qrStrList);
+        if(size!=set.size()){
+            throw exception(PURCHASE_IN_ITEMS_QR_REPEAT);
+        }
+
+        // 1.2.4 检验二维码是否已经存在数据库里
+        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class).in(ErpPurchaseInItemsQrDO::getQr, qrStrList);
+        List<ErpPurchaseInItemsQrDO> qrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
+        if(CollUtil.isNotEmpty(qrDOList)){
+            throw exception(PURCHASE_IN_ITEMS_QR_EXISTS);
+        }
+
         // 1.3 校验结算账户
         accountService.validateAccount(createReqVO.getAccountId());
         // 1.4 生成入库单号，并校验唯一性
@@ -287,6 +308,8 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
             purchaseInMapper.deleteById(purchaseIn.getId());
             // 2.2 删除订单项
             purchaseInItemMapper.deleteByInId(purchaseIn.getId());
+            // 2.3 删除订单项二维码
+            purchaseInItemsQrMapper.deleteByInId(purchaseIn.getId());
 
             // 2.3 更新采购订单的入库数量
             updatePurchaseOrderInCount(purchaseIn.getOrderId());
