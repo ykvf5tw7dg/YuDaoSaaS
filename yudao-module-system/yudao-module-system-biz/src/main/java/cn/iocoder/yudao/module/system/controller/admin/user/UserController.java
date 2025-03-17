@@ -169,4 +169,13 @@ public class UserController {
         return success(userService.importUserList(list, updateSupport));
     }
 
+    @PutMapping("/gen-invite-code")
+    @Operation(summary = "生成邀请码")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('system:user:create')")
+    public CommonResult<Boolean> generateInviteCode(@RequestParam("id") Long id) {
+        userService.generateInviteCode(id);
+        return success(true);
+    }
+
 }

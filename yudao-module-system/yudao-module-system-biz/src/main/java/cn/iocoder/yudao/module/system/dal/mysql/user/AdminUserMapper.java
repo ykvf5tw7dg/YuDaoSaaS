@@ -48,4 +48,7 @@ public interface AdminUserMapper extends BaseMapperX<AdminUserDO> {
         return selectList(AdminUserDO::getDeptId, deptIds);
     }
 
+    default AdminUserDO selectByInvitationCode(String invitationCode){
+        return selectOne(AdminUserDO::getInvitationCode,invitationCode);
+    };
 }
