@@ -30,6 +30,8 @@ public class ErpPurchaseReturnItemsQrPageReqVO extends PageParam {
 
     @Schema(description = "仓库编号", example = "7684")
     private Long warehouseId;
+    @Schema(description = "货位编号", example = "12792")
+    private Long warehouseLocationId;
 
     @Schema(description = "产品编号", example = "24422")
     private Long productId;

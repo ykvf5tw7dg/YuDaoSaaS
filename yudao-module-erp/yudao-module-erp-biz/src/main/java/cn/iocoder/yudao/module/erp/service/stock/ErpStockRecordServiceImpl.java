@@ -1,10 +1,13 @@
 package cn.iocoder.yudao.module.erp.service.stock;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.record.ErpStockRecordPageReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockRecordDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stockrecordqr.ErpStockRecordQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockRecordMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stockrecordqr.ErpStockRecordQrMapper;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * ERP 产品库存明细 Service 实现类
@@ -24,6 +28,9 @@ public class ErpStockRecordServiceImpl implements ErpStockRecordService {
 
     @Resource
     private ErpStockRecordMapper stockRecordMapper;
+
+    @Resource
+    private ErpStockRecordQrMapper stockRecordQrMapper;
 
     @Resource
     private ErpStockService stockService;
@@ -43,11 +50,24 @@ public class ErpStockRecordServiceImpl implements ErpStockRecordService {
     public void createStockRecord(ErpStockRecordCreateReqBO createReqBO) {
         // 1. 更新库存
         BigDecimal totalCount = stockService.updateStockCountIncrement(
-                createReqBO.getProductId(), createReqBO.getWarehouseId(), createReqBO.getCount());
+                createReqBO.getProductId(), createReqBO.getWarehouseId(),createReqBO.getWarehouseLocationId(), createReqBO.getCount(),createReqBO.getQrList());
         // 2. 创建库存明细
         ErpStockRecordDO stockRecord = BeanUtils.toBean(createReqBO, ErpStockRecordDO.class)
                 .setTotalCount(totalCount);
         stockRecordMapper.insert(stockRecord);
+        // 3. 库存明细二维码
+        List<String> qrList = createReqBO.getQrList();
+        if (CollUtil.isNotEmpty(qrList)) {
+            List<ErpStockRecordQrDO> erpStockRecordQrDOs = qrList.stream().map(qr -> {
+                ErpStockRecordQrDO bean = BeanUtils.toBean(stockRecord, ErpStockRecordQrDO.class);
+                bean.setQr(qr);
+                bean.setRecordId(stockRecord.getId());
+                bean.setId(null);
+                return bean;
+            }).toList();
+            stockRecordQrMapper.insertBatch(erpStockRecordQrDOs);
+        }
+
     }
 
 }

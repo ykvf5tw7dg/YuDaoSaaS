@@ -34,6 +34,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -229,15 +230,37 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
 
         // 3. 变更库存
         List<ErpPurchaseInItemDO> purchaseInItems = purchaseInItemMapper.selectListByInId(id);
+        //回去所有的入库项编号
+        List<Long> purchaseInItemIds = convertList(purchaseInItems, ErpPurchaseInItemDO::getId);
+        //通过入库编号查询所有的二维码
+        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class).in(ErpPurchaseInItemsQrDO::getOrderInItemId, purchaseInItemIds);
+        List<ErpPurchaseInItemsQrDO> qrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
+        //通过入库项编号分组，二维码列表
+        Map<Long, List<ErpPurchaseInItemsQrDO>> qrDoMap = qrDOList.stream().collect(Collectors.groupingBy(ErpPurchaseInItemsQrDO::getOrderInItemId));
+
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.PURCHASE_IN.getType()
                 : ErpStockRecordBizTypeEnum.PURCHASE_IN_CANCEL.getType();
         purchaseInItems.forEach(purchaseInItem -> {
             BigDecimal count = approve ? purchaseInItem.getCount() : purchaseInItem.getCount().negate();
+            List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = qrDoMap.get(purchaseInItem.getId());
+            List<String> qrs = new ArrayList<>();
+            if (CollUtil.isNotEmpty(erpPurchaseInItemsQrDOS)) {
+                 qrs = erpPurchaseInItemsQrDOS.stream().map(ErpPurchaseInItemsQrDO::getQr).toList();
+            }
+
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    purchaseInItem.getProductId(), purchaseInItem.getWarehouseId(), count,
-                    bizType, purchaseInItem.getInId(), purchaseInItem.getId(), purchaseIn.getNo()));
+                    purchaseInItem.getProductId(), purchaseInItem.getWarehouseId(),purchaseInItem.getWarehouseLocationId(), count,
+                    bizType, purchaseInItem.getInId(), purchaseInItem.getId(), purchaseIn.getNo(),qrs));
         });
-        // 4. 变更库存二维码
+
+        // 4.变更库存二维码
+        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class);
+        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getInId, id);
+        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+        erpPurchaseInItemsQrDOS.forEach(erpPurchaseInItemsQrDO -> {
+            BigDecimal count = approve? BigDecimal.ONE : BigDecimal.ZERO;
+        });
+
     }
 
     @Override

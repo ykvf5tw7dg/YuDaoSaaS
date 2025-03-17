@@ -17,5 +17,7 @@ public class ErpStockPageReqVO extends PageParam {
 
     @Schema(description = "仓库编号", example = "2802")
     private Long warehouseId;
+    @Schema(description = "货位编号", example = "2802")
+    private Long warehouseLocationId;
 
 }

@@ -32,6 +32,9 @@ public class ErpPurchaseReturnItemsQrSaveReqVO {
     @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
     @NotNull(message = "仓库编号不能为空")
     private Long warehouseId;
+    @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "19842")
+    @NotNull(message = "货位编号不能为空")
+    private Long warehouseLocationId;
 
     @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "24422")
     @NotNull(message = "产品编号不能为空")

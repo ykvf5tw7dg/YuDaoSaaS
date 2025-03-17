@@ -36,6 +36,9 @@ public class ErpPurchaseReturnItemsQrRespVO {
     @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
     @ExcelProperty("仓库编号")
     private Long warehouseId;
+    @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "26928")
+    @ExcelProperty("货位编号")
+    private Long warehouseLocationId;
 
     @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "24422")
     @ExcelProperty("产品编号")

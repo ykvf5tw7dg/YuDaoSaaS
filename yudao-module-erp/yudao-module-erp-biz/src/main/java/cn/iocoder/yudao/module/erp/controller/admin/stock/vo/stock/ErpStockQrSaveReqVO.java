@@ -16,6 +16,10 @@ public class ErpStockQrSaveReqVO {
     @NotEmpty(message = "二维码不能为空")
     private String qr;
 
+    @Schema(description = "库存编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "库存编号不能为空")
+    private Long stockId;
+
     @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "21090")
     @NotNull(message = "产品编号不能为空")
     private Long productId;

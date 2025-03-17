@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 库存明细的创建 Request BO
@@ -27,6 +28,11 @@ public class ErpStockRecordCreateReqBO {
      */
     @NotNull(message = "仓库编号不能为空")
     private Long warehouseId;
+    /**
+     * 货位编号
+     */
+    @NotNull(message = "货位编号不能为空")
+    private Long warehouseLocationId;
     /**
      * 出入库数量
      *
@@ -56,4 +62,20 @@ public class ErpStockRecordCreateReqBO {
     @NotNull(message = "业务单号不能为空")
     private String bizNo;
 
+    /**
+     * 二维码
+     */
+    private List<String> qrList;
+
+    //构造函数
+    public ErpStockRecordCreateReqBO(Long productId, Long warehouseId, Long warehouseLocationId, BigDecimal count, Integer bizType, Long bizId, Long bizItemId, String bizNo) {
+        this.productId = productId;
+        this.warehouseId = warehouseId;
+        this.warehouseLocationId = warehouseLocationId;
+        this.count = count;
+        this.bizType = bizType;
+        this.bizId = bizId;
+        this.bizItemId = bizItemId;
+        this.bizNo = bizNo;
+    }
 }

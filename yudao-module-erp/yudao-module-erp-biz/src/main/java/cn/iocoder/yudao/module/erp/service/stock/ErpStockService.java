@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockPageR
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * ERP 产品库存 Service 接口
@@ -53,9 +54,11 @@ public interface ErpStockService {
      *
      * @param productId 产品编号
      * @param warehouseId 仓库编号
+     * @param warehouseLocationId 货位编号
      * @param count 增量数量：正数，表示增加；负数，表示减少
+     * @param qrs 二维码
      * @return 更新后的库存
      */
-    BigDecimal updateStockCountIncrement(Long productId, Long warehouseId, BigDecimal count);
+    BigDecimal updateStockCountIncrement(Long productId, Long warehouseId, Long warehouseLocationId, BigDecimal count, List<String> qrs);
 
 }

@@ -188,9 +188,10 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.SALE_OUT.getType()
                 : ErpStockRecordBizTypeEnum.SALE_OUT_CANCEL.getType();
         saleOutItems.forEach(saleOutItem -> {
+            // todo 销售出库单添加货位编号字段
             BigDecimal count = approve ? saleOutItem.getCount().negate() : saleOutItem.getCount();
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    saleOutItem.getProductId(), saleOutItem.getWarehouseId(), count,
+                    saleOutItem.getProductId(), saleOutItem.getWarehouseId(), 0L,count,
                     bizType, saleOutItem.getOutId(), saleOutItem.getId(), saleOut.getNo()));
         });
     }

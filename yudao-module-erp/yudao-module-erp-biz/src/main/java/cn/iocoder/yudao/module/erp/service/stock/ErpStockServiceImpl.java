@@ -1,15 +1,23 @@
 package cn.iocoder.yudao.module.erp.service.stock;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockPageReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockQrMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.STOCK_COUNT_NEGATIVE;
@@ -39,6 +47,9 @@ public class ErpStockServiceImpl implements ErpStockService {
     @Resource
     private ErpStockMapper stockMapper;
 
+    @Resource
+    private ErpStockQrMapper stockQrMapper;
+
     @Override
     public ErpStockDO getStock(Long id) {
         return stockMapper.selectById(id);
@@ -61,11 +72,11 @@ public class ErpStockServiceImpl implements ErpStockService {
     }
 
     @Override
-    public BigDecimal updateStockCountIncrement(Long productId, Long warehouseId, BigDecimal count) {
+    public BigDecimal updateStockCountIncrement(Long productId, Long warehouseId, Long warehouseLocationId, BigDecimal count, List<String> qrs) {
         // 1.1 查询当前库存
-        ErpStockDO stock = stockMapper.selectByProductIdAndWarehouseId(productId, warehouseId);
+        ErpStockDO stock = stockMapper.selectByProductIdAndWarehouseId(productId, warehouseId,warehouseLocationId);
         if (stock == null) {
-            stock = new ErpStockDO().setProductId(productId).setWarehouseId(warehouseId).setCount(BigDecimal.ZERO);
+            stock = new ErpStockDO().setProductId(productId).setWarehouseId(warehouseId).setWarehouseLocationId(warehouseLocationId).setCount(BigDecimal.ZERO);
             stockMapper.insert(stock);
         }
         // 1.2 校验库存是否充足
@@ -80,6 +91,23 @@ public class ErpStockServiceImpl implements ErpStockService {
             // 此时不好去查询最新库存，所以直接抛出该提示，不提供具体库存数字
             throw exception(STOCK_COUNT_NEGATIVE2, productService.getProduct(productId).getName(),
                     warehouseService.getWarehouse(warehouseId).getName());
+        }
+
+        // 2.1记录库存二维码
+        if(CollUtil.isNotEmpty(qrs) && count.compareTo(BigDecimal.ZERO)>0){
+            final ErpStockDO finalStock = stock;
+            List<ErpStockQrDO> erpStockQrDOS = qrs.stream().map(qr -> {
+                ErpStockQrDO bean = BeanUtil.toBean(finalStock, ErpStockQrDO.class);
+                bean.setQr(qr);
+                bean.setStockId(finalStock.getId());
+                bean.setId(null);
+                return bean;
+            }).toList();
+            stockQrMapper.insertBatch(erpStockQrDOS);
+        }else if(CollUtil.isNotEmpty(qrs) && count.compareTo(BigDecimal.ZERO)<0){
+            LambdaQueryWrapper<ErpStockQrDO> erpStockQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(ErpStockQrDO.class);
+            erpStockQrDOLambdaQueryWrapper.in(ErpStockQrDO::getQr, qrs);
+            stockQrMapper.delete(erpStockQrDOLambdaQueryWrapper);
         }
 
         // 3. 返回最新库存

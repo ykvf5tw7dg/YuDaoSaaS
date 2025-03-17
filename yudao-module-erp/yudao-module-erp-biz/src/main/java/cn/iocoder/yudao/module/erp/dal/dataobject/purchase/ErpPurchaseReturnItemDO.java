@@ -50,6 +50,10 @@ public class ErpPurchaseReturnItemDO extends BaseDO {
      */
     private Long warehouseId;
     /**
+     * 货位编号
+     */
+    private Long warehouseLocationId;
+    /**
      * 产品编号
      *
      * 关联 {@link ErpProductDO#getId()}

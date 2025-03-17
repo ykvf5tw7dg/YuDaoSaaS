@@ -135,8 +135,9 @@ public class ErpStockCheckServiceImpl implements ErpStockCheckService {
                 bizType = count.compareTo(BigDecimal.ZERO) > 0 ? ErpStockRecordBizTypeEnum.CHECK_MORE_IN_CANCEL.getType()
                         : ErpStockRecordBizTypeEnum.CHECK_LESS_OUT_CANCEL.getType();
             }
+            //todo 盘点明细等待添加货位编号
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockCheckItem.getProductId(), stockCheckItem.getWarehouseId(), count,
+                    stockCheckItem.getProductId(), stockCheckItem.getWarehouseId(),0L, count,
                     bizType, stockCheckItem.getCheckId(), stockCheckItem.getId(), stockCheck.getNo()));
         });
     }

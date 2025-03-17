@@ -46,6 +46,9 @@ public class ErpPurchaseReturnPageReqVO extends PageParam {
     @Schema(description = "仓库编号", example = "1")
     private Long warehouseId;
 
+    @Schema(description = "货位编号", example = "1")
+    private Long warehouseLocationId;
+
     @Schema(description = "结算账号编号", example = "1")
     private Long accountId;
 

@@ -130,9 +130,10 @@ public class ErpStockOutServiceImpl implements ErpStockOutService {
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.OTHER_OUT.getType()
                 : ErpStockRecordBizTypeEnum.OTHER_OUT_CANCEL.getType();
         stockOutItems.forEach(stockOutItem -> {
+            //todo 其他出库等待添加货位编号
             BigDecimal count = approve ? stockOutItem.getCount().negate() : stockOutItem.getCount();
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockOutItem.getProductId(), stockOutItem.getWarehouseId(), count,
+                    stockOutItem.getProductId(), stockOutItem.getWarehouseId(),0L, count,
                     bizType, stockOutItem.getOutId(), stockOutItem.getId(), stockOut.getNo()));
         });
     }

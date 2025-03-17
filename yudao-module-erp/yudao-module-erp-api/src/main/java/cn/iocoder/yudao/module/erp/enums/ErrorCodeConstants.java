@@ -137,6 +137,7 @@ public interface ErrorCodeConstants {
     ErrorCode STOCK_COUNT_NEGATIVE = new ErrorCode(1_030_404_000, "操作失败，产品({})所在仓库({})的库存：{}，小于变更数量：{}");
     ErrorCode STOCK_COUNT_NEGATIVE2 = new ErrorCode(1_030_404_001, "操作失败，产品({})所在仓库({})的库存不足");
     ErrorCode STOCK_QR_NOT_EXISTS = new ErrorCode(1_030_404_002, "ERP 产品库存二维码不存在");
+    ErrorCode STOCK_RECORD_QR_NOT_EXISTS = new ErrorCode(1_030_404_003, "ERP 产品库存明细");
 
     // ========== ERP 产品 1-030-500-000 ==========
     ErrorCode PRODUCT_NOT_EXISTS = new ErrorCode(1_030_500_000, "产品不存在");

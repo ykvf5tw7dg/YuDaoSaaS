@@ -105,6 +105,8 @@ public class ErpPurchaseReturnRespVO {
 
         @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long warehouseId;
+        @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private Long warehouseLocationId;
 
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productId;

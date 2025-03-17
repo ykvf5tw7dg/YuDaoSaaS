@@ -29,10 +29,15 @@ public interface ErpStockMapper extends BaseMapperX<ErpStockDO> {
                 .eqIfPresent(ErpStockDO::getWarehouseId, reqVO.getWarehouseId())
                 .orderByDesc(ErpStockDO::getId));
     }
-
     default ErpStockDO selectByProductIdAndWarehouseId(Long productId, Long warehouseId) {
         return selectOne(ErpStockDO::getProductId, productId,
                 ErpStockDO::getWarehouseId, warehouseId);
+    }
+
+    default ErpStockDO selectByProductIdAndWarehouseId(Long productId, Long warehouseId,Long warehouseLocationId) {
+        return selectOne(ErpStockDO::getProductId, productId,
+                ErpStockDO::getWarehouseId, warehouseId,
+        ErpStockDO::getWarehouseLocationId,warehouseLocationId);
     }
 
     default int updateCountIncrement(Long id, BigDecimal count, boolean negativeEnable) {

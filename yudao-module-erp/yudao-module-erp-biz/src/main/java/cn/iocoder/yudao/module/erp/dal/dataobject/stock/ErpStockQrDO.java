@@ -28,6 +28,10 @@ public class ErpStockQrDO extends BaseDO {
     @TableId
     private Long id;
     /**
+     * 库存编号
+     */
+    private Long stockId;
+    /**
      * 二维码
      */
     private String qr;

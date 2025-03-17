@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.erp.controller.admin.stock.vo.record;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -22,6 +23,9 @@ public class ErpStockRecordPageReqVO extends PageParam {
 
     @Schema(description = "仓库编号", example = "32407")
     private Long warehouseId;
+
+    @Schema(description = "货位编号", example = "32407")
+    private Long warehouseLocationId;
 
     @Schema(description = "业务类型", example = "10")
     private Integer bizType;

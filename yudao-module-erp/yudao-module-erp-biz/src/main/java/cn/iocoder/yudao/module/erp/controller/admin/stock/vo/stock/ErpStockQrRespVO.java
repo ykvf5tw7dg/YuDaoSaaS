@@ -15,6 +15,9 @@ public class ErpStockQrRespVO {
     @Schema(description = "编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "9204")
     @ExcelProperty("编号")
     private Long id;
+    @Schema(description = "库存编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1010")
+    @ExcelProperty("库存编号")
+    private Long stockId;
 
     @Schema(description = "二维码", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("二维码")
