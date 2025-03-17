@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.service.stockrecordqr;
+package cn.iocoder.yudao.module.erp.service.stock;
 
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockRecordQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockRecordQrSaveReqVO;
@@ -10,7 +10,7 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.stockrecordqr.ErpStockRecordQr
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
-import cn.iocoder.yudao.module.erp.dal.mysql.stockrecordqr.ErpStockRecordQrMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockRecordQrMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;

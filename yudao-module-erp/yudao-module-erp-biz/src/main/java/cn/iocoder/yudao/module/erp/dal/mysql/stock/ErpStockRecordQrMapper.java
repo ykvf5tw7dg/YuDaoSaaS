@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.dal.mysql.stockrecordqr;
+package cn.iocoder.yudao.module.erp.dal.mysql.stock;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;

@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWarehouseSaveReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWarehousePageReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
 import jakarta.validation.Valid;
 
 import java.util.Collection;
@@ -90,6 +91,15 @@ public interface ErpWarehouseService {
     default Map<Long, ErpWarehouseDO> getWarehouseMap(Collection<Long> ids) {
         return convertMap(getWarehouseList(ids), ErpWarehouseDO::getId);
     }
+
+
+    /**
+     * 获得货位 Map
+     *
+     * @param ids 编号数组
+     * @return 仓库 Map
+     */
+    Map<Long, WarehouseLocationDO> getWarehouseLocationMap(Collection<Long> ids);
 
     /**
      * 获得仓库分页

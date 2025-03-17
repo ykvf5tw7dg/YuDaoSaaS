@@ -1,8 +1,17 @@
 package cn.iocoder.yudao.module.erp.controller.admin.stock;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProductRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockRespVO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
+import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -26,6 +35,7 @@ import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockQrDO;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockQrService;
@@ -38,6 +48,11 @@ public class ErpStockQrController {
 
     @Resource
     private ErpStockQrService stockQrService;
+
+    @Resource
+    private ErpProductService productService;
+    @Resource
+    private ErpWarehouseService warehouseService;
 
     @PostMapping("/create")
     @Operation(summary = "创建ERP 产品库存二维码")
@@ -77,7 +92,7 @@ public class ErpStockQrController {
     @PreAuthorize("@ss.hasPermission('erp:stock-qr:query')")
     public CommonResult<PageResult<ErpStockQrRespVO>> getStockQrPage(@Valid ErpStockQrPageReqVO pageReqVO) {
         PageResult<ErpStockQrDO> pageResult = stockQrService.getStockQrPage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, ErpStockQrRespVO.class));
+        return success(buildStockQrVOPageResult(pageResult));
     }
 
     @GetMapping("/export-excel")
@@ -91,6 +106,22 @@ public class ErpStockQrController {
         // 导出 Excel
         ExcelUtils.write(response, "ERP 产品库存二维码.xls", "数据", ErpStockQrRespVO.class,
                         BeanUtils.toBean(list, ErpStockQrRespVO.class));
+    }
+
+    private PageResult<ErpStockQrRespVO> buildStockQrVOPageResult(PageResult<ErpStockQrDO> pageResult) {
+        if (CollUtil.isEmpty(pageResult.getList())) {
+            return PageResult.empty(pageResult.getTotal());
+        }
+        Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
+                convertSet(pageResult.getList(), ErpStockQrDO::getProductId));
+        Map<Long, ErpWarehouseDO> warehouseMap = warehouseService.getWarehouseMap(
+                convertSet(pageResult.getList(), ErpStockQrDO::getWarehouseId));
+        Map<Long, WarehouseLocationDO> warehouseLocationMap = warehouseService.getWarehouseLocationMap(pageResult.getList().stream().map(ErpStockQrDO::getWarehouseLocationId).toList());
+        return BeanUtils.toBean(pageResult, ErpStockQrRespVO.class, stockQr -> {
+            MapUtils.findAndThen(productMap, stockQr.getProductId(), product -> stockQr.setProductName(product.getName()));
+            MapUtils.findAndThen(warehouseMap, stockQr.getWarehouseId(), warehouse -> stockQr.setWarehouseName(warehouse.getName()));
+            MapUtils.findAndThen(warehouseLocationMap, stockQr.getWarehouseLocationId(), warehouseLocation -> stockQr.setWarehouseLocationName(warehouseLocation.getName()));
+        });
     }
 
 }

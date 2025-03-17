@@ -43,5 +43,9 @@ public class ErpStockQrDO extends BaseDO {
      * 仓库编号
      */
     private Long warehouseId;
+    /**
+     * 货位编号
+     */
+    private Long warehouseLocationId;
 
 }

@@ -28,7 +28,7 @@ import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.stockrecordqr.ErpStockRecordQrDO;
-import cn.iocoder.yudao.module.erp.service.stockrecordqr.ErpStockRecordQrService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordQrService;
 
 @Tag(name = "管理后台 - ERP 产品库存明细二维码")
 @RestController

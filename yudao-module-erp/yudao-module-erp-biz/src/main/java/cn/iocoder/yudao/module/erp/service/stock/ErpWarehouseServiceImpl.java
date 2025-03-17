@@ -7,7 +7,9 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWarehouseSaveReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.warehouse.ErpWarehousePageReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpWarehouseMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.warehouse.WarehouseLocationMapper;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,9 @@ public class ErpWarehouseServiceImpl implements ErpWarehouseService {
 
     @Resource
     private ErpWarehouseMapper warehouseMapper;
+
+    @Resource
+    private WarehouseLocationMapper warehouseLocationMapper;
 
     @Override
     public Long createWarehouse(ErpWarehouseSaveReqVO createReqVO) {
@@ -115,6 +120,13 @@ public class ErpWarehouseServiceImpl implements ErpWarehouseService {
     @Override
     public List<ErpWarehouseDO> getWarehouseList(Collection<Long> ids) {
         return warehouseMapper.selectBatchIds(ids);
+    }
+
+    @Override
+    public Map<Long, WarehouseLocationDO> getWarehouseLocationMap(Collection<Long> ids) {
+        List<WarehouseLocationDO> warehouseLocationDOS = warehouseLocationMapper.selectBatchIds(ids);
+        return convertMap(warehouseLocationDOS, WarehouseLocationDO::getId);
+
     }
 
     @Override
