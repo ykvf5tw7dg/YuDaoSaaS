@@ -37,6 +37,10 @@ public class ErpPurchaseInItemsQrRespVO {
     @ExcelProperty("仓库编号")
     private Long warehouseId;
 
+    @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "7960")
+    @ExcelProperty("货位编号")
+    private Long warehouseLocationId;
+
     @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17168")
     @ExcelProperty("产品编号")
     private Long productId;

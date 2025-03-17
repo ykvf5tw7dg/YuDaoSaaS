@@ -73,7 +73,7 @@ spring:
   data:
     redis:
       host: ${server.host} # 地址
-      port: 6379 # 端口
+      port: 36379 # 端口
       database: 11 # 数据库索引
       password: 231013 # 密码，建议生产环境开启
 

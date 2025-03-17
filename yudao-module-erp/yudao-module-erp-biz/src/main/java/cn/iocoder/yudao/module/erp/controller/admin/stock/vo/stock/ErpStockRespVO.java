@@ -22,6 +22,9 @@ public class ErpStockRespVO {
     @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "2802")
     private Long warehouseId;
 
+    @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "2802")
+    private Long warehouseLocationId;
+
     @Schema(description = "库存数量", requiredMode = Schema.RequiredMode.REQUIRED, example = "21935")
     @ExcelProperty("库存数量")
     private BigDecimal count;

@@ -51,6 +51,10 @@ public interface ErrorCodeConstants {
     ErrorCode PURCHASE_RETURN_NOT_APPROVE = new ErrorCode(1_030_103_006, "采购退货单未审核，无法操作");
     ErrorCode PURCHASE_RETURN_FAIL_REFUND_PRICE_EXCEED = new ErrorCode(1_030_103_007, "退款金额({})超过采购退货单总金额({})");
     ErrorCode PURCHASE_RETURN_PROCESS_FAIL_EXISTS_REFUND = new ErrorCode(1_030_103_008, "反审核失败，已存在对应的退款单");
+    ErrorCode PURCHASE_RETURN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_103_009, "ERP 销售退货项二维码不存在");
+    ErrorCode PURCHASE_RETURN_ITEMS_QR_COUNT_NOT_EQUAL= new ErrorCode(1_030_103_010, "ERP 销售退货项二维码数量与退货数量不同");
+    ErrorCode  PURCHASE_RETURN_ITEMS_QR_REPEAT = new ErrorCode(1_030_103_011, "ERP 销售退货项二维码重复");
+    ErrorCode PURCHASE_RETURN_ITEMS_QR_EXISTS = new ErrorCode(1_030_103_012, "ERP 销售退货项二维码已存在");
 
     // ========== ERP 客户（1-030-200-000）==========
     ErrorCode CUSTOMER_NOT_EXISTS = new ErrorCode(1_020_200_000, "客户不存在");
@@ -132,6 +136,7 @@ public interface ErrorCodeConstants {
     // ========== ERP 产品库存 1-030-404-000 ==========
     ErrorCode STOCK_COUNT_NEGATIVE = new ErrorCode(1_030_404_000, "操作失败，产品({})所在仓库({})的库存：{}，小于变更数量：{}");
     ErrorCode STOCK_COUNT_NEGATIVE2 = new ErrorCode(1_030_404_001, "操作失败，产品({})所在仓库({})的库存不足");
+    ErrorCode STOCK_QR_NOT_EXISTS = new ErrorCode(1_030_404_002, "ERP 产品库存二维码不存在");
 
     // ========== ERP 产品 1-030-500-000 ==========
     ErrorCode PRODUCT_NOT_EXISTS = new ErrorCode(1_030_500_000, "产品不存在");
