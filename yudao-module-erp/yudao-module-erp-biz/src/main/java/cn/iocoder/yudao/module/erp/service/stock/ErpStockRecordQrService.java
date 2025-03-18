@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.erp.service.stock;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockRecordQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockRecordQrSaveReqVO;
 import jakarta.validation.*;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stockrecordqr.ErpStockRecordQrDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockRecordQrDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 
 /**

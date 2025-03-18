@@ -143,6 +143,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         purchaseReturnMapper.insert(purchaseReturn);
         // 2.2 插入退货项
         purchaseReturnItems.forEach(o -> o.setReturnId(purchaseReturn.getId()));
+
         purchaseReturnItemMapper.insertBatch(purchaseReturnItems);
         // 2.3 插入退货项二维码
         List<ErpPurchaseReturnItemsQrDO> qrList = new ArrayList<>();

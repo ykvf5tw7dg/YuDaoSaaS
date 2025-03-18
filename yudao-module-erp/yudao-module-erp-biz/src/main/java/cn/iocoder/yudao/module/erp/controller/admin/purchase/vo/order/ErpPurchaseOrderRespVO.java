@@ -150,6 +150,17 @@ public class ErpPurchaseOrderRespVO {
         @Schema(description = "库存数量", requiredMode = Schema.RequiredMode.REQUIRED, example = "100.00")
         private BigDecimal stockCount; // 该字段仅仅在“详情”和“编辑”时使用
 
+//        仓库id
+        @Schema(description = "仓库id", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+        private Long warehouseId;
+        @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "仓库1")
+        private String warehouseName;
+//        货位id
+        @Schema(description = "货位id", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+        private Long locationId;
+        @Schema(description = "货位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "货位1")
+        private String locationName;
+
     }
 
 }

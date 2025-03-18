@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.dal.dataobject.stockrecordqr;
+package cn.iocoder.yudao.module.erp.dal.dataobject.stock;
 
 import lombok.*;
 import java.util.*;
