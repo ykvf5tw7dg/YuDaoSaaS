@@ -71,6 +71,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     @Resource
     private ErpStockRecordService stockRecordService;
 
+    @Resource
+    private ErpPurchaseInItemsQrMapper purchaseInItemsQrMapper;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createPurchaseReturn(ErpPurchaseReturnSaveReqVO createReqVO) {
@@ -180,6 +183,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         accountService.validateAccount(updateReqVO.getAccountId());
         // 1.4 校验订单项的有效性
         List<ErpPurchaseReturnItemDO> purchaseReturnItems = validatePurchaseReturnItems(updateReqVO.getItems());
+//        1.5修改采购退货单校验
+        validateReturnItemsQrInExists(updateReqVO);
+
 
         // 2.1 更新退货
         ErpPurchaseReturnDO updateObj = BeanUtils.toBean(updateReqVO, ErpPurchaseReturnDO.class)
@@ -195,6 +201,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         if (ObjectUtil.notEqual(purchaseReturn.getOrderId(), updateObj.getOrderId())) {
             updatePurchaseOrderReturnCount(purchaseReturn.getOrderId());
         }
+        updateBatchReturnIdemsQr(updateReqVO.getItems());
     }
 
     private void calculateTotalPrice(ErpPurchaseReturnDO purchaseReturn, List<ErpPurchaseReturnItemDO> purchaseReturnItems) {
@@ -218,6 +225,18 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
                 convertList(purchaseReturns, ErpPurchaseReturnDO::getId));
         // 2. 更新采购订单的出库数量
         purchaseOrderService.updatePurchaseOrderReturnCount(orderId, returnCountMap);
+    }
+    private void updateBatchReturnIdemsQr(List<ErpPurchaseReturnSaveReqVO.Item> items) {
+
+        List<ErpPurchaseReturnItemsQrDO> erpPurchaseInItemsQrDO = items.stream()
+                .map(item -> {
+                    ErpPurchaseReturnItemsQrDO qrDO = new ErpPurchaseReturnItemsQrDO();
+                    BeanUtils.copyProperties(item, qrDO); // 属性拷贝
+                    qrDO.setQr(item.getQrcodes());//qr命名规则不同，手动赋值
+                    return qrDO;
+                })
+                .collect(Collectors.toList());
+        purchaseReturnItemsQrMapper.updateBatch(erpPurchaseInItemsQrDO);
     }
 
     @Override
@@ -351,6 +370,87 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             throw exception(PURCHASE_RETURN_NOT_EXISTS);
         }
         return purchaseReturn;
+    }
+
+    //        修改采购退货单
+//        a)判断需要扫描数与实际扫描数是否一致
+//        b)判断是否扫描的有重复二维码
+//        c)判断二维码是否已经存在于数据库（防止重复退货）
+//        d)判断二维码是否来自于采购入库单
+    private void validateReturnItemsQrInExists(ErpPurchaseReturnSaveReqVO updateReqVO) {
+
+        //a)判断需要扫描数与实际扫描数是否一致
+        List<ErpPurchaseReturnSaveReqVO.Item> items = updateReqVO.getItems();
+        List<String> qrStrList = new ArrayList<>();
+        for (ErpPurchaseReturnSaveReqVO.Item item : items) {
+            //判断当前item是否一物一码
+            if (item.getIfQr() == 0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()) {
+                throw exception(PURCHASE_RETURN_ITEMS_QR_INCONSISTEN_QUANTITY);
+            } else if (item.getIfQr() == 0) {
+                String[] qrSplit = item.getQrcodes().split("\\n");
+                List<String> list = Arrays.stream(qrSplit).toList();
+                qrStrList.addAll(list);
+            }
+        }
+        //b)判断是否扫描的有重复二维码
+        int size = qrStrList.size();
+        Set<String> set = new HashSet<>(qrStrList);
+        if(size!=set.size()){
+            throw exception(PURCHASE_RETURN_ITEMS_QR_REPEAT_TH);
+        }
+
+        // 1.5.3 检验二维码是否已经存在数据库里
+
+        //1.5.3.1查询库中设备二维码
+        LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseReturnItemsQrDO::getReturnId,updateReqVO.getId());
+        List<ErpPurchaseReturnItemsQrDO> erpPurchaseInItemsQrDOS = purchaseReturnItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+        List<String> qrList = erpPurchaseInItemsQrDOS.stream()
+                .map(ErpPurchaseReturnItemsQrDO::getQr)
+                .toList();
+
+        Set<String> set2 = new HashSet<>(qrList);
+        List<String> result = new ArrayList<>();
+        // 找出 传递参数 中不在根据 采购退货id 获取数据库 里的元素
+        for (String str : qrStrList) {
+            if (!set2.contains(str)) {
+                result.add(str);
+            }
+        }
+        //查询数据库有无此二维码
+        if(CollUtil.isNotEmpty(result)){
+            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class).in(ErpPurchaseReturnItemsQrDO::getQr, result);
+            List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(lambdaQueryWrapper);
+            if(CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)){
+                throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS_TH);
+            }
+        }
+       //获取in_id
+        LambdaQueryWrapper<ErpPurchaseInDO> erpPurchaseInDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseInDOLambdaQueryWrapper.eq(ErpPurchaseInDO::getOrderId,updateReqVO.getOrderId());
+        List<ErpPurchaseInDO> erpPurchaseInDOS = purchaseInMapper.selectList(erpPurchaseInDOLambdaQueryWrapper);
+        Long inId = erpPurchaseInDOS.get(0).getId();
+
+        //        d)判断二维码是否来自于采购入库单
+        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class)
+                .eq(ErpPurchaseInItemsQrDO::getInId,inId)
+                .in(ErpPurchaseInItemsQrDO::getQr, qrStrList);
+
+        List<ErpPurchaseInItemsQrDO> purchaseInItemsQrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
+        List<String> qrInList = purchaseInItemsQrDOList.stream()
+                .map(ErpPurchaseInItemsQrDO::getQr)
+                .toList();
+        Set<String> set3 = new HashSet<>(qrInList);
+        List<String> qrNotExists = new ArrayList<>();
+        for (String str : qrStrList) {
+            if (!set3.contains(str)) {
+                qrNotExists.add(str);
+            }
+        }
+        if(CollUtil.isNotEmpty(qrNotExists)) {
+            throw exception(PURCHASE_IN_ITEMS_QR_NOT_EXISTS);
+        }
+
     }
 
     @Override
