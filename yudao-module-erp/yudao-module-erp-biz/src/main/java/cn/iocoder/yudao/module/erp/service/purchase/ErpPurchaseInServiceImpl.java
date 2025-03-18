@@ -253,14 +253,6 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
                     bizType, purchaseInItem.getInId(), purchaseInItem.getId(), purchaseIn.getNo(),qrs));
         });
 
-        // 4.变更库存二维码
-        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class);
-        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getInId, id);
-        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
-        erpPurchaseInItemsQrDOS.forEach(erpPurchaseInItemsQrDO -> {
-            BigDecimal count = approve? BigDecimal.ONE : BigDecimal.ZERO;
-        });
-
     }
 
     @Override

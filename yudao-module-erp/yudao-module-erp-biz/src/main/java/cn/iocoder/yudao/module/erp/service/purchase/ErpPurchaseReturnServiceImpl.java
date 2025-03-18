@@ -244,13 +244,26 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
 
         // 3. 变更库存
         List<ErpPurchaseReturnItemDO> purchaseReturnItems = purchaseReturnItemMapper.selectListByReturnId(id);
+        //回去所有的入库项编号
+        List<Long> purchaseReturnItemIds = convertList(purchaseReturnItems, ErpPurchaseReturnItemDO::getId);
+        //通过入库编号查询所有的二维码
+        LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class).in(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId, purchaseReturnItemIds);
+        List<ErpPurchaseReturnItemsQrDO> qrDOList = purchaseReturnItemsQrMapper.selectList(lambdaQueryWrapper);
+        //通过入库项编号分组，二维码列表
+        Map<Long, List<ErpPurchaseReturnItemsQrDO>> qrDoMap = qrDOList.stream().collect(Collectors.groupingBy(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId));
+
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.PURCHASE_RETURN.getType()
                 : ErpStockRecordBizTypeEnum.PURCHASE_RETURN_CANCEL.getType();
         purchaseReturnItems.forEach(purchaseReturnItem -> {
             BigDecimal count = approve ? purchaseReturnItem.getCount().negate() : purchaseReturnItem.getCount();
+            List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = qrDoMap.get(purchaseReturnItem.getId());
+            List<String> qrs = new ArrayList<>();
+            if (CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)) {
+                qrs = erpPurchaseReturnItemsQrDOS.stream().map(ErpPurchaseReturnItemsQrDO::getQr).toList();
+            }
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
                     purchaseReturnItem.getProductId(), purchaseReturnItem.getWarehouseId(),purchaseReturnItem.getWarehouseLocationId(), count,
-                    bizType, purchaseReturnItem.getReturnId(), purchaseReturnItem.getId(), purchaseReturn.getNo()));
+                    bizType, purchaseReturnItem.getReturnId(), purchaseReturnItem.getId(), purchaseReturn.getNo(),qrs));
         });
     }
 
