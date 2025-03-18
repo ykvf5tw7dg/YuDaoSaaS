@@ -51,6 +51,13 @@ public class ErpPurchaseReturnItemsQrDO extends BaseDO {
      */
     private Long warehouseId;
     /**
+     * 货位编号
+     */
+    private Long warehouseLocationId;
+    /**
+     * 产品名称
+     */
+    /**
      * 产品编号
      */
     private Long productId;

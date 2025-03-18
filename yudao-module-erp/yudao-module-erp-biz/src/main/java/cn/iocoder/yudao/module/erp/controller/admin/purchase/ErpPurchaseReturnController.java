@@ -12,16 +12,17 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProduc
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnSaveReqVO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpSupplierDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseReturnItemsQrMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.purchase.ErpPurchaseReturnService;
 import cn.iocoder.yudao.module.erp.service.purchase.ErpSupplierService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +37,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -50,6 +52,9 @@ public class ErpPurchaseReturnController {
 
     @Resource
     private ErpPurchaseReturnService purchaseReturnService;
+
+    @Resource
+    private ErpPurchaseReturnItemsQrMapper purchaseReturnItemsQrMapper;
     @Resource
     private ErpStockService stockService;
     @Resource
@@ -103,14 +108,27 @@ public class ErpPurchaseReturnController {
             return success(null);
         }
         List<ErpPurchaseReturnItemDO> purchaseReturnItemList = purchaseReturnService.getPurchaseReturnItemListByReturnId(id);
+
+        //查询退货二维码项
+        //构建查询条件
+        LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> qrEq = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class)
+                .eq(ErpPurchaseReturnItemsQrDO::getReturnId, id);
+        List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(qrEq);
+        //使用orderInItemId进行分组,map值为qr
+        Map<Long, List<String>> qrMap = erpPurchaseReturnItemsQrDOS.stream().collect(Collectors.groupingBy(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId, Collectors.mapping(ErpPurchaseReturnItemsQrDO::getQr, Collectors.toList())));
+
+
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(purchaseReturnItemList, ErpPurchaseReturnItemDO::getProductId));
         return success(BeanUtils.toBean(purchaseReturn, ErpPurchaseReturnRespVO.class, purchaseReturnVO ->
                 purchaseReturnVO.setItems(BeanUtils.toBean(purchaseReturnItemList, ErpPurchaseReturnRespVO.Item.class, item -> {
-                    ErpStockDO stock = stockService.getStock(item.getProductId(), item.getWarehouseId());
+                    ErpStockDO stock = stockService.getStock(item.getProductId(), item.getWarehouseId(),item.getWarehouseLocationId());
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                    if(item.getIfQr() == 0) {
+                        item.setQrcodes(String.join("\n", qrMap.get(item.getId())));
+                    }
                 }))));
     }
 

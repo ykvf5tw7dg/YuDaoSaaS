@@ -31,6 +31,8 @@ public interface ErpStockService {
      */
     ErpStockDO getStock(Long productId, Long warehouseId);
 
+    ErpStockDO getStock(Long productId, Long warehouseId, Long warehouseLocationId);
+
     /**
      * 获得产品库存数量
      *

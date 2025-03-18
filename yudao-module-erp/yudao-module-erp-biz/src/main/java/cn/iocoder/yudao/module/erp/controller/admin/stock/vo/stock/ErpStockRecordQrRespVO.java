@@ -56,4 +56,16 @@ public class ErpStockRecordQrRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
+    // 补充字段
+    @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "王五")
+    @ExcelProperty("产品名称")
+    private String productName;
+    @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "李四")
+    @ExcelProperty("仓库名称")
+    private String warehouseName;
+    @Schema(description = "货位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "王五")
+    @ExcelProperty("货位名称")
+    private String warehouseLocationName;
+
+
 }

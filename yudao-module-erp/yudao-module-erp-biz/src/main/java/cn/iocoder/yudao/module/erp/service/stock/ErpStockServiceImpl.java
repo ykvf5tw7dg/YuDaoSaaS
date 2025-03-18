@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -59,6 +58,13 @@ public class ErpStockServiceImpl implements ErpStockService {
     public ErpStockDO getStock(Long productId, Long warehouseId) {
         return stockMapper.selectByProductIdAndWarehouseId(productId, warehouseId);
     }
+
+
+    @Override
+    public ErpStockDO getStock(Long productId, Long warehouseId, Long warehouseLocationId) {
+        return stockMapper.selectByProductIdAndWarehouseId(productId, warehouseId,warehouseLocationId);
+    }
+
 
     @Override
     public BigDecimal getStockCount(Long productId) {
