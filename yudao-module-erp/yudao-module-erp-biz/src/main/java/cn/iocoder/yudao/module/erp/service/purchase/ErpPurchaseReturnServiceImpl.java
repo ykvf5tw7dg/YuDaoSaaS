@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.erp.service.purchase;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.number.MoneyUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -84,9 +85,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         for (int i = 0; i < items.size(); i++) {
             //判断当前item是否一物一码
             ErpPurchaseReturnSaveReqVO.Item item = items.get(i);
-            if(item.getIfQr()==0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()){
+            if (item.getIfQr() == 0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()) {
                 throw exception(PURCHASE_RETURN_ITEMS_QR_COUNT_NOT_EQUAL);
-            }else if(item.getIfQr()==0 ){
+            } else if (item.getIfQr() == 0) {
                 String[] qrSplit = item.getQrcodes().split("\\n");
                 List<String> list = Arrays.stream(qrSplit).toList();
                 qrStrList.addAll(list);
@@ -95,14 +96,14 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         // 1.2.2 检验二维码是否重复
         int size = qrStrList.size();
         Set<String> set = new HashSet<>(qrStrList);
-        if(size!=set.size()){
+        if (size != set.size()) {
             throw exception(PURCHASE_RETURN_ITEMS_QR_REPEAT);
         }
 
         // 1.2.4 检验二维码是否已经存在数据库里
         LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class).in(ErpPurchaseReturnItemsQrDO::getQr, qrStrList);
         List<ErpPurchaseReturnItemsQrDO> qrDOList = purchaseReturnItemsQrMapper.selectList(lambdaQueryWrapper);
-        if(CollUtil.isNotEmpty(qrDOList)){
+        if (CollUtil.isNotEmpty(qrDOList)) {
             throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS);
         }
         // 1.2.5 检验二维码是否来着采购入库单
@@ -120,7 +121,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         }
         List<String> qrInList = erpPurchaseInItemsQrDOS.stream().map(ErpPurchaseInItemsQrDO::getQr).toList();
         //如果qrInList包含qrStrList中的元素，则说明二维码已经存在于采购入库单中
-        if(!CollUtil.containsAll(qrInList, qrStrList)){
+        if (!CollUtil.containsAll(qrInList, qrStrList)) {
             throw exception(PURCHASE_IN_ITEMS_QR_NOT_EXISTS);
         }
         // 1.3 校验结算账户
@@ -133,7 +134,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
 
         // 2.1 插入退货
         ErpPurchaseReturnDO purchaseReturn = BeanUtils.toBean(createReqVO, ErpPurchaseReturnDO.class, in -> in
-                .setNo(no).setStatus(ErpAuditStatus.PROCESS.getStatus()))
+                        .setNo(no).setStatus(ErpAuditStatus.PROCESS.getStatus()))
                 .setOrderNo(purchaseOrder.getNo()).setSupplierId(purchaseOrder.getSupplierId());
         calculateTotalPrice(purchaseReturn, purchaseReturnItems);
         purchaseReturnMapper.insert(purchaseReturn);
@@ -145,7 +146,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         for (int i = 0; i < purchaseReturnItems.size(); i++) {
             //判断当前item是否一物一码
             ErpPurchaseReturnSaveReqVO.Item item = items.get(i);
-            if(item.getIfQr()==0){
+            if (item.getIfQr() == 0) {
                 String[] qrs = item.getQrcodes().split("\\n");
                 // 2.3.1 构建入库项二维码
                 for (String qr : qrs) {
@@ -259,11 +260,16 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = qrDoMap.get(purchaseReturnItem.getId());
             List<String> qrs = new ArrayList<>();
             if (CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)) {
-                qrs = erpPurchaseReturnItemsQrDOS.stream().map(ErpPurchaseReturnItemsQrDO::getQr).toList();
+                //获取所有的二维码
+                erpPurchaseReturnItemsQrDOS.stream().filter(e -> StrUtil.isNotBlank(e.getQr())).forEach(e -> {
+                            List<String> list = Arrays.asList(e.getQr().split("\n"));
+                            qrs.addAll(list);
+                        }
+                );
             }
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    purchaseReturnItem.getProductId(), purchaseReturnItem.getWarehouseId(),purchaseReturnItem.getWarehouseLocationId(), count,
-                    bizType, purchaseReturnItem.getReturnId(), purchaseReturnItem.getId(), purchaseReturn.getNo(),qrs));
+                    purchaseReturnItem.getProductId(), purchaseReturnItem.getWarehouseId(), purchaseReturnItem.getWarehouseLocationId(), count,
+                    bizType, purchaseReturnItem.getReturnId(), purchaseReturnItem.getId(), purchaseReturn.getNo(), qrs));
         });
     }
 
