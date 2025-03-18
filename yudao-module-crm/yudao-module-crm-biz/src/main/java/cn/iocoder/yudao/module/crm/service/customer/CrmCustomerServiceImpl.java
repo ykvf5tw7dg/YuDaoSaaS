@@ -9,6 +9,7 @@ import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.crm.api.customer.CrmCustomerApi;
 import cn.iocoder.yudao.module.crm.controller.admin.business.vo.business.CrmBusinessTransferReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contact.vo.CrmContactTransferReqVO;
 import cn.iocoder.yudao.module.crm.controller.admin.contract.vo.contract.CrmContractTransferReqVO;
@@ -47,7 +48,6 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.*;
 import static cn.iocoder.yudao.module.crm.enums.LogRecordConstants.*;
@@ -63,7 +63,7 @@ import static java.util.Collections.singletonList;
 @Service
 @Slf4j
 @Validated
-public class CrmCustomerServiceImpl implements CrmCustomerService {
+public class CrmCustomerServiceImpl implements CrmCustomerService, CrmCustomerApi {
 
     @Resource
     private CrmCustomerMapper customerMapper;
@@ -660,4 +660,42 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
         return SpringUtil.getBean(getClass());
     }
 
+
+
+
+    @LogRecord(type = CRM_CUSTOMER_TYPE, subType = CRM_MEMBER_CUSTOMER_CREATE_SUB_TYPE, bizNo = "{{#mobile}}",
+            success = CRM_MEMBER_CUSTOMER_CREATE_SUCCESS)
+    @Override
+    public void doCreate(String mobile, String loginIp, String invitationCode) {
+        CrmCustomerSaveReqVO  createReqVO = new CrmCustomerSaveReqVO();
+        createReqVO.setId(null);
+        createReqVO.setMobile(mobile);
+
+
+        // 邀请码是否为空判断
+        if (StrUtil.isNotBlank(invitationCode)) {
+            AdminUserRespDTO adminUserRespDTO = adminUserApi.getUserByInvitationCode(invitationCode);
+            // 根据邀请码校验负责人用户是否存在
+            if (adminUserRespDTO == null) {
+                createReqVO.setOwnerUserId(null);  // 不存在，则设置为null,客户进入公海
+            }else{
+                createReqVO.setOwnerUserId(adminUserRespDTO.getId()); //存在，设置负责人ID，创建归属
+            }
+        }
+
+        // 1. 校验拥有客户是否到达上限
+        validateCustomerExceedOwnerLimit(createReqVO.getOwnerUserId(), 1);
+
+        // 2. 插入客户
+        CrmCustomerDO customer = initCustomer(createReqVO, createReqVO.getOwnerUserId());
+        customerMapper.insert(customer);
+
+        // 3. 创建数据权限
+        permissionService.createPermission(new CrmPermissionCreateReqBO().setBizType(CrmBizTypeEnum.CRM_CUSTOMER.getType())
+                .setBizId(customer.getId()).setUserId(createReqVO.getOwnerUserId()).setLevel(CrmPermissionLevelEnum.OWNER.getLevel())); // 设置邀请人为负责人
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable("customer", customer);
+
+    }
 }

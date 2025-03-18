@@ -6,9 +6,7 @@ import jakarta.validation.Valid;
 
 /**
  * 会员的认证 Service 接口
- *
  * 提供用户的账号密码登录、token 的校验等认证相关的功能
- *
  * @author 芋道源码
  */
 public interface MemberAuthService {
@@ -27,6 +25,14 @@ public interface MemberAuthService {
      * @param token token
      */
     void logout(String token);
+
+    /**
+     * 客户注册
+     *
+     * @param reqVO 登陆信息
+     * @return 登录结果
+     */
+    AppAuthLoginRespVO customerRegister(AppAuthCrmLoginReqVO reqVO);
 
     /**
      * 手机 + 验证码登陆

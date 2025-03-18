@@ -47,6 +47,16 @@ public interface MemberUserService {
     MemberUserDO createUserIfAbsent(@Mobile String mobile, String registerIp, Integer terminal);
 
     /**
+     * 基于手机号创建用户，同时发送MQ消息，创建用户和客户
+     * 如果用户已经存在，则直接进行返回
+     *
+     * @param mobile     手机号
+     * @param registerIp 注册 IP
+     * @param terminal   终端 {@link TerminalEnum}     *
+     * @return 用户对象
+     */
+    MemberUserDO createUserAndCustomerIfAbsent(@Mobile String mobile, String registerIp, Integer terminal,String invitationCode);
+    /**
      * 创建用户
      * 目的：三方登录时，如果未绑定用户时，自动创建对应用户
      *
