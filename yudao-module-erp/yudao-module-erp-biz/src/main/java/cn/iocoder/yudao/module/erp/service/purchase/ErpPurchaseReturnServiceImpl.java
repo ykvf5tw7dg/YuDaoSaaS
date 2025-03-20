@@ -436,11 +436,11 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         LambdaQueryWrapper<ErpPurchaseInDO> erpPurchaseInDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
         erpPurchaseInDOLambdaQueryWrapper.eq(ErpPurchaseInDO::getOrderId,updateReqVO.getOrderId());
         List<ErpPurchaseInDO> erpPurchaseInDOS = purchaseInMapper.selectList(erpPurchaseInDOLambdaQueryWrapper);
-        Long inId = erpPurchaseInDOS.get(0).getId();
+        Set<Long> inIds = erpPurchaseInDOS.stream().map(ErpPurchaseInDO::getId).collect(Collectors.toSet());
 
         //        d)判断二维码是否来自于采购入库单
         LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class)
-                .eq(ErpPurchaseInItemsQrDO::getInId,inId)
+                .in(ErpPurchaseInItemsQrDO::getInId,inIds)
                 .in(ErpPurchaseInItemsQrDO::getQr, qrStrList);
 
         List<ErpPurchaseInItemsQrDO> purchaseInItemsQrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
