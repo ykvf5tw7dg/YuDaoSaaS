@@ -1,8 +1,9 @@
 package cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in;
 
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.QrInEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
-import java.util.*;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
@@ -15,6 +16,7 @@ public class ErpPurchaseInItemsQrSaveReqVO {
 
     @Schema(description = "二维码", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "二维码不能为空")
+    @QrInEnum(DictdateEnum.class)
     private String qr;
 
     @Schema(description = "采购入库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "12662")

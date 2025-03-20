@@ -1,0 +1,29 @@
+package cn.iocoder.yudao.module.erp.controller.admin.classannotation;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * QR规则枚举
+ */
+@AllArgsConstructor
+@Getter
+public enum DictdateEnum implements EnumValid {
+    QRMATCH("erp_product_qr_match","qr"),
+    LONG("long","长度匹配"),
+    HEAD("head","头部匹配");
+
+    private final String code;
+    private final String remake;
+
+    @Override
+    public List<String> validValues() {
+        return Arrays.stream(DictdateEnum.values()).map(DictdateEnum::getCode).collect(Collectors.toList());
+    }
+}
+
+
