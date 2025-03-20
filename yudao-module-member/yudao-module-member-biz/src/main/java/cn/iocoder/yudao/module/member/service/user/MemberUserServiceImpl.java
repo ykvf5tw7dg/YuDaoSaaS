@@ -103,10 +103,11 @@ public class MemberUserServiceImpl implements MemberUserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public MemberUserDO createUserAndCustomerIfAbsent(String mobile, String registerIp, Integer terminal,String invitationCode) {
-        // 用户已经存在
+        // 用户是否存在
         MemberUserDO user = memberUserMapper.selectByMobile(mobile);
         if (user != null) {
-            // 如果会员不为空，则查询CRM客户是否存在,ri
+            //如果会员不为空，该方法回查询CRM客户是否存在,不存在则单独插入CRM客户信息
+            registerProducer.sendRegisterSendMessage(mobile, registerIp,invitationCode);
             return user;
         }
         // 用户不存在，则进行创建

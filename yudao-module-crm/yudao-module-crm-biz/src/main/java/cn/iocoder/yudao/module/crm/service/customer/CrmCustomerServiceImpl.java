@@ -671,6 +671,13 @@ public class CrmCustomerServiceImpl implements CrmCustomerService, CrmCustomerAp
         createReqVO.setId(null);
         createReqVO.setMobile(mobile);
 
+        // TODO AN 假如已有会员，需要判断CRM中手机号是否已经存在客户
+        //  如果存在则放弃创建，不更新关联负责人，
+        //  如果不存在则单独创建客户
+        CrmCustomerDO customer = customerMapper.selectByCustomerMobile(mobile);
+        if (customer != null) {
+            throw exception(CUSTOMERCREATE_NAME_EXISTS,customer.getMobile());
+        }
 
         // 邀请码是否为空判断
         if (StrUtil.isNotBlank(invitationCode)) {
@@ -687,7 +694,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService, CrmCustomerAp
         validateCustomerExceedOwnerLimit(createReqVO.getOwnerUserId(), 1);
 
         // 2. 插入客户
-        CrmCustomerDO customer = initCustomer(createReqVO, createReqVO.getOwnerUserId());
+         customer = initCustomer(createReqVO, createReqVO.getOwnerUserId());
         customerMapper.insert(customer);
 
         // 3. 创建数据权限

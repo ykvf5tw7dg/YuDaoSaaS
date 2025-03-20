@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 public interface CrmCustomerApi {
 
     /**
-     * 执行真正的邮件发送
+     * 执行创建CRM客户方法，巾用在member会员注册时
      * 注意，该方法仅仅提供给 MQ Consumer 使用
      *
      * @param mobile 手机号
