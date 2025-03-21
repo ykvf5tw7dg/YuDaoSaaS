@@ -87,13 +87,13 @@ public class ErpPurchaseInItemsQrServiceImpl implements ErpPurchaseInItemsQrServ
 
     @Override
     public EepPurchaseInitmesByqrReturnVo getErpPurchaseInItemsQrByQr(ErpPurchaseInitmesByqrVO vo) {
-        ErpPurchaseInItemDO erpPurchaseInItemDO = erpPurchaseInItemMapper.selectById(vo.getId());
-        if (erpPurchaseInItemDO==null){
-            throw exception(PURCHASE_IN_ITEMS_ID_NOT_EXISTS);
-        }
+//        ErpPurchaseInItemDO erpPurchaseInItemDO = erpPurchaseInItemMapper.selectById(vo.getId());
+//        if (erpPurchaseInItemDO==null){
+//            throw exception(PURCHASE_IN_ITEMS_ID_NOT_EXISTS);
+//        }
         LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
         erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getQr,vo.getQr());
-        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getOrderItemId,vo.getId());
+//        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getOrderItemId,vo.getId());
         List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
         if (erpPurchaseInItemsQrDOS.isEmpty()){
             throw exception(PURCHASE_IN_ITEMS_QR_NOT_EXISTS);
@@ -112,6 +112,7 @@ public class ErpPurchaseInItemsQrServiceImpl implements ErpPurchaseInItemsQrServ
         returnVo.setWarehouseLocationId(erpPurchaseInItemsQrDO.getWarehouseLocationId());
         returnVo.setProductName(erpProductRespVO.getName());
         returnVo.setProductUnitName(erpProductRespVO.getUnitName());
+
         return returnVo;
     }
 }
