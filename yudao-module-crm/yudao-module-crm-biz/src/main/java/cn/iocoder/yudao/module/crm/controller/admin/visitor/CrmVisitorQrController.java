@@ -110,19 +110,19 @@ public class CrmVisitorQrController {
     @PreAuthorize("@ss.hasPermission('crm:crm-visitor-qr:query')")
     public CommonResult<PageResult<CrmVisitorQrRespVO>> getCrmVisitorQrPage(@Valid CrmVisitorQrPageReqVO pageReqVO) {
         PageResult<CrmVisitorQrDO> pageResult = crmVisitorQrService.getCrmVisitorQrPage(pageReqVO);
-        List<Long> ids = pageResult.getList().stream().map(CrmVisitorQrDO::getId).toList();
-        if (CollUtil.isEmpty(ids)) {
+//        List<Long> ids = pageResult.getList().stream().map(CrmVisitorQrDO::getId).toList();
+//        if (CollUtil.isEmpty(ids)) {
             return success(BeanUtils.toBean(pageResult, CrmVisitorQrRespVO.class));
-        }
-        Map<Long, List<CrmVisitorQrDeviceMapDO>> deviceIdsByQrIdMap = crmVisitorQrDeviceMapService.getDeviceIdsByQrId(ids);
-        List<CrmVisitorQrRespVO> crmVisitorQrRespVOList = BeanUtils.toBean(pageResult.getList(), CrmVisitorQrRespVO.class);
-        for (CrmVisitorQrRespVO crmVisitorQrRespVO : crmVisitorQrRespVOList) {
-            List<CrmVisitorQrDeviceMapDO> crmVisitorQrDeviceMapDOList = deviceIdsByQrIdMap.get(crmVisitorQrRespVO.getId());
-            List<Long> deviceIds = crmVisitorQrDeviceMapDOList.stream().map(CrmVisitorQrDeviceMapDO::getDeviceId).toList();
-            crmVisitorQrRespVO.setDeviceIds(deviceIds);
-        }
-        PageResult<CrmVisitorQrRespVO> crmVisitorQrRespVOPageResult = new PageResult<>(crmVisitorQrRespVOList, pageResult.getTotal());
-        return success(crmVisitorQrRespVOPageResult);
+//        }
+//        Map<Long, List<CrmVisitorQrDeviceMapDO>> deviceIdsByQrIdMap = crmVisitorQrDeviceMapService.getDeviceIdsByQrId(ids);
+//        List<CrmVisitorQrRespVO> crmVisitorQrRespVOList = BeanUtils.toBean(pageResult.getList(), CrmVisitorQrRespVO.class);
+//        for (CrmVisitorQrRespVO crmVisitorQrRespVO : crmVisitorQrRespVOList) {
+//            List<CrmVisitorQrDeviceMapDO> crmVisitorQrDeviceMapDOList = deviceIdsByQrIdMap.get(crmVisitorQrRespVO.getId());
+//            List<Long> deviceIds = crmVisitorQrDeviceMapDOList.stream().map(CrmVisitorQrDeviceMapDO::getDeviceId).toList();
+//            crmVisitorQrRespVO.setDeviceIds(deviceIds);
+//        }
+//        PageResult<CrmVisitorQrRespVO> crmVisitorQrRespVOPageResult = new PageResult<>(crmVisitorQrRespVOList, pageResult.getTotal());
+//        return success(crmVisitorQrRespVOPageResult);
     }
 
     @GetMapping("/export-excel")

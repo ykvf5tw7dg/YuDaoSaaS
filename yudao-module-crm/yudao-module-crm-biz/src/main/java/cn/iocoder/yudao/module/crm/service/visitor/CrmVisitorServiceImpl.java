@@ -1,11 +1,16 @@
 package cn.iocoder.yudao.module.crm.service.visitor;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
 import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
+import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmAuditStatusEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.*;
@@ -16,6 +21,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.crm.dal.mysql.visitor.CrmVisitorMapper;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -50,8 +56,9 @@ public class CrmVisitorServiceImpl implements CrmVisitorService {
      * @param changeStatusReqVO
      * @return
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
-    public boolean changeStatus(CrmVisitorChangeStatusReqVO changeStatusReqVO) {
+    public Boolean changeStatus(CrmVisitorChangeStatusReqVO changeStatusReqVO) {
         // 校验存在
         validateVisitorExists(changeStatusReqVO.getId());
         // 更新
@@ -74,6 +81,27 @@ public class CrmVisitorServiceImpl implements CrmVisitorService {
 
             crmVisitorQrService.createCrmVisitorQr(crmVisitorQrSaveReqVO);
 
+        } else if (CrmAuditStatusEnum.CANCEL.getStatus().equals(changeStatusReqVO.getStatus())) {
+            //构建查询条件
+            CrmVisitorQrPageReqVO crmVisitorQrSaveReqVO = new CrmVisitorQrPageReqVO();
+            crmVisitorQrSaveReqVO.setVisitorId(changeStatusReqVO.getId());
+            crmVisitorQrSaveReqVO.setStatus(CrmVisitorQrStatusEnum.CANCEL.getStatus());
+            PageResult<CrmVisitorQrDO> crmVisitorQrPage = crmVisitorQrService.getCrmVisitorQrPage(crmVisitorQrSaveReqVO);
+            List<CrmVisitorQrDO> crmVisitorQrPageList = crmVisitorQrPage.getList();
+            if (CollUtil.isEmpty(crmVisitorQrPageList)) {
+                return Boolean.TRUE;
+            }
+            List<Long> ids = crmVisitorQrPageList.stream().map(CrmVisitorQrDO::getId).toList();
+            if (CollUtil.isEmpty(ids)) {
+                return Boolean.TRUE;
+            }
+            ids.forEach(id -> {
+                // 构建取消状态对象
+                CrmVisitorQrChangeStatusReqVO crmVisitorQrChangeStatusReqVO = new CrmVisitorQrChangeStatusReqVO();
+                crmVisitorQrChangeStatusReqVO.setId(id);
+                crmVisitorQrChangeStatusReqVO.setStatus(CrmVisitorQrStatusEnum.CANCEL.getStatus());
+                crmVisitorQrService.changeStatus(crmVisitorQrChangeStatusReqVO);
+            });
         }
 
         return true;

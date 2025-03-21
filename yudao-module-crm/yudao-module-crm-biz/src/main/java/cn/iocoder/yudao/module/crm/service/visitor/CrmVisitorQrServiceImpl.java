@@ -1,11 +1,12 @@
 package cn.iocoder.yudao.module.crm.service.visitor;
 
-import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.CrmVisitorQrChangeStatusReqVO;
-import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.CrmVisitorQrChangeTimeReqVO;
-import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.CrmVisitorQrPageReqVO;
-import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.CrmVisitorQrSaveReqVO;
+import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.*;
+import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDeviceMapDO;
+import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDO;
@@ -13,6 +14,10 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.crm.dal.mysql.visitor.CrmVisitorQrMapper;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.crm.enums.ErrorCodeConstants.*;
@@ -29,11 +34,15 @@ public class CrmVisitorQrServiceImpl implements CrmVisitorQrService {
     @Resource
     private CrmVisitorQrMapper crmVisitorQrMapper;
 
+    @Resource
+    private CrmVisitorQrDeviceMapService crmVisitorQrDeviceMapService;
+
     /**
      * 续期
      * @param crmVisitorQrChangeTimeReqVO
      * @return
      */
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean xq(CrmVisitorQrChangeTimeReqVO crmVisitorQrChangeTimeReqVO) {
         //判断新的时间是否大于老的过期时间
@@ -54,6 +63,28 @@ public class CrmVisitorQrServiceImpl implements CrmVisitorQrService {
 //        构建更新对象
         CrmVisitorQrDO updateObj = BeanUtils.toBean(changeStatusReqVO, CrmVisitorQrDO.class);
         int i = crmVisitorQrMapper.updateById(updateObj);
+        // 如果是取消状态，需要把设备的状态也取消
+        if (changeStatusReqVO.getStatus().equals(CrmVisitorQrStatusEnum.CANCEL.getStatus())) {
+            // 通过qrId查询设备id
+            Map<Long, List<CrmVisitorQrDeviceMapDO>> deviceIdsByQrId = crmVisitorQrDeviceMapService.getDeviceIdsByQrId(Arrays.asList(changeStatusReqVO.getId()));
+            List<CrmVisitorQrDeviceMapDO> crmVisitorQrDeviceMapDOS = deviceIdsByQrId.get(changeStatusReqVO.getId());
+            if(CollUtil.isEmpty(crmVisitorQrDeviceMapDOS)){
+                return Boolean.TRUE;
+            }
+            List<Long> ids = crmVisitorQrDeviceMapDOS.stream().map(CrmVisitorQrDeviceMapDO::getId).toList();
+            if(CollUtil.isEmpty(ids)){
+                return Boolean.TRUE;
+            }
+            ids.forEach(id ->{
+                // 构建取消状态对象
+                CrmVisitorQrDeviceMapChangeStatusSaveReqVO crmVisitorQrDeviceMapChangeStatusSaveReqVO = new CrmVisitorQrDeviceMapChangeStatusSaveReqVO();
+                crmVisitorQrDeviceMapChangeStatusSaveReqVO.setId(id);
+                crmVisitorQrDeviceMapChangeStatusSaveReqVO.setStatus(CrmVisitorQrStatusEnum.CANCEL.getStatus());
+                crmVisitorQrDeviceMapService.changeStatus(crmVisitorQrDeviceMapChangeStatusSaveReqVO);
+            });
+            return Boolean.TRUE;
+
+        }
         return i > 0;
     }
 
