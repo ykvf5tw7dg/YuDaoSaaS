@@ -105,4 +105,9 @@ public interface ErrorCodeConstants {
 
     // ========== 数据统计 1_020_014_000 ==========
 
+    // ========== 访客管理 1_020_015_000 ==========
+    ErrorCode VISITOR_NOT_EXISTS = new ErrorCode(1_020_015_000, "访客不存在");
+    ErrorCode VISITOR_EXISTS = new ErrorCode(1_020_015_001, "访客已存在");
+
+
 }
