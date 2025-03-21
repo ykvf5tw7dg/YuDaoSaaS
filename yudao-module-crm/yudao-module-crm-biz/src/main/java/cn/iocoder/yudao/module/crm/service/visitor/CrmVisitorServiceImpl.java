@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.crm.service.visitor;
 
 import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
 import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
+import cn.iocoder.yudao.module.crm.enums.common.CrmAuditStatusEnum;
+import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -32,6 +34,9 @@ public class CrmVisitorServiceImpl implements CrmVisitorService {
     @Resource
     private CrmVisitorMapper visitorMapper;
 
+    @Resource
+    private CrmVisitorQrService crmVisitorQrService;
+
 
     @Resource
     private BpmProcessInstanceApi processInstanceApi;
@@ -54,6 +59,23 @@ public class CrmVisitorServiceImpl implements CrmVisitorService {
         updateObj.setId(changeStatusReqVO.getId());
         updateObj.setStatus(changeStatusReqVO.getStatus());
         visitorMapper.updateById(updateObj);
+        //如果是审核通过，则创建访客码
+        if (CrmAuditStatusEnum.APPROVE.getStatus().equals(changeStatusReqVO.getStatus())) {
+            CrmVisitorDO crmVisitorDO = visitorMapper.selectById(changeStatusReqVO.getId());
+            CrmVisitorQrSaveReqVO crmVisitorQrSaveReqVO = new CrmVisitorQrSaveReqVO();
+            crmVisitorQrSaveReqVO.setVisitorId(changeStatusReqVO.getId());
+            crmVisitorQrSaveReqVO.setExpiredTime(crmVisitorDO.getVisitorEndTime());
+            crmVisitorQrSaveReqVO.setStatus(CrmVisitorQrStatusEnum.NOT_EXPIRED.getStatus());
+            //获取当前时间戳
+            long currentTime = System.currentTimeMillis();
+            //使用时间戳作为随机数拼接#再加上访客id作为二维码内容
+            String qrContent = currentTime + "#" + crmVisitorDO.getId();
+            crmVisitorQrSaveReqVO.setQrUrl(qrContent);
+
+            crmVisitorQrService.createCrmVisitorQr(crmVisitorQrSaveReqVO);
+
+        }
+
         return true;
     }
 

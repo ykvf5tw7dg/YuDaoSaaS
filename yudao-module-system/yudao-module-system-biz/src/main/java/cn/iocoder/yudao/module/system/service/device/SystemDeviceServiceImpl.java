@@ -1,0 +1,74 @@
+package cn.iocoder.yudao.module.system.service.device;
+
+import org.springframework.stereotype.Service;
+import jakarta.annotation.Resource;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import cn.iocoder.yudao.module.system.controller.admin.device.vo.*;
+import cn.iocoder.yudao.module.system.dal.dataobject.device.SystemDeviceDO;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
+import cn.iocoder.yudao.module.system.dal.mysql.device.SystemDeviceMapper;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
+
+/**
+ * 系统设备 Service 实现类
+ *
+ * @author 管理员
+ */
+@Service
+@Validated
+public class SystemDeviceServiceImpl implements SystemDeviceService {
+
+    @Resource
+    private SystemDeviceMapper deviceMapper;
+
+    @Override
+    public Long createDevice(SystemDeviceSaveReqVO createReqVO) {
+        // 插入
+        SystemDeviceDO device = BeanUtils.toBean(createReqVO, SystemDeviceDO.class);
+        deviceMapper.insert(device);
+        // 返回
+        return device.getId();
+    }
+
+    @Override
+    public void updateDevice(SystemDeviceSaveReqVO updateReqVO) {
+        // 校验存在
+        validateDeviceExists(updateReqVO.getId());
+        // 更新
+        SystemDeviceDO updateObj = BeanUtils.toBean(updateReqVO, SystemDeviceDO.class);
+        deviceMapper.updateById(updateObj);
+    }
+
+    @Override
+    public void deleteDevice(Long id) {
+        // 校验存在
+        validateDeviceExists(id);
+        // 删除
+        deviceMapper.deleteById(id);
+    }
+
+    private void validateDeviceExists(Long id) {
+        if (deviceMapper.selectById(id) == null) {
+            throw exception(DEVICE_NOT_EXISTS);
+        }
+    }
+
+    @Override
+    public SystemDeviceDO getDevice(Long id) {
+        return deviceMapper.selectById(id);
+    }
+
+    @Override
+    public PageResult<SystemDeviceDO> getDevicePage(SystemDevicePageReqVO pageReqVO) {
+        return deviceMapper.selectPage(pageReqVO);
+    }
+
+}
