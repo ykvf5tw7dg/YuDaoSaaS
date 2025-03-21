@@ -2,15 +2,17 @@ package cn.iocoder.yudao.module.erp.service.purchase;
 
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProductRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMapper;
+import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictDataDO;
 import cn.iocoder.yudao.module.system.service.dict.DictDataService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -28,12 +30,10 @@ import org.springframework.validation.annotation.Validated;
 
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 
 /**
@@ -59,6 +59,10 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
 
     @Resource
     private ErpPurchaseInItemsQrMapper erpPurchaseInItemsQrMapper;
+    @Resource
+    private ErpProductService erpProductService;
+    @Resource
+    private ErpStockMapper erpStockMapper;
 
     @Override
     public Long createPurchaseReturnItemsQr(ErpPurchaseReturnItemsQrSaveReqVO createReqVO) {
@@ -192,6 +196,15 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
             }
 
         }
+        Collection<Long> ids = new ArrayList<>();
+        ids.add(erpPurchaseReturnItemsScanCodeVO.getProductId());
+        List<ErpProductRespVO> productVOList = erpProductService.getProductVOList(ids);
+        ErpProductRespVO erpProductRespVO = productVOList.get(0);
+        erpPurchaseReturnItemsScanCodeVO.setProductName(erpProductRespVO.getName());
+        erpPurchaseReturnItemsScanCodeVO.setProductBarCode(erpProductRespVO.getBarCode());
+        erpPurchaseReturnItemsScanCodeVO.setProductUnitId(erpProductRespVO.getUnitId());
+        erpPurchaseReturnItemsScanCodeVO.setProductUnitName(erpProductRespVO.getUnitName());
+        erpPurchaseReturnItemsScanCodeVO.setIfQr(erpProductRespVO.getIfQr());
         return erpPurchaseReturnItemsScanCodeVO;
     }
 }

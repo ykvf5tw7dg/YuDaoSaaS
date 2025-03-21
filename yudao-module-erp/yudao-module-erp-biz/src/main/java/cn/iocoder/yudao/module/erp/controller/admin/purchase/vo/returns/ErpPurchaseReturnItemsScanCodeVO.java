@@ -13,6 +13,27 @@ import java.math.BigDecimal;
 @Data
 public class ErpPurchaseReturnItemsScanCodeVO {
 
+    @Schema(description = "入库项编号", example = "11756")
+    private Long id;
+
+
+    @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17168")
+    @NotNull(message = "产品编号不能为空")
+    private Long productId;
+
+    @Schema(description = "一物一码", example = "0")
+    private Integer ifQr;
+
+    @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "巧克力")
+    private String productName;
+    @Schema(description = "产品条码", requiredMode = Schema.RequiredMode.REQUIRED, example = "A9985")
+    private String productBarCode;
+    @Schema(description = "产品单位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "盒")
+    private String productUnitName;
+
+    @Schema(description = "库存数量", requiredMode = Schema.RequiredMode.REQUIRED, example = "100.00")
+    private BigDecimal stockCount; // 该字段仅仅在“详情”和“编辑”时使用
+
     @Schema(description = "扫描码", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "扫描码不能为空")
     private String scanCode;
@@ -51,9 +72,6 @@ public class ErpPurchaseReturnItemsScanCodeVO {
     @NotNull(message = "货位编号不能为空")
     private Long warehouseLocationId;
 
-    @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17168")
-    @NotNull(message = "产品编号不能为空")
-    private Long productId;
 
     @Schema(description = "产品单位id", requiredMode = Schema.RequiredMode.REQUIRED, example = "20201")
     @NotNull(message = "产品单位id不能为空")
@@ -71,6 +89,13 @@ public class ErpPurchaseReturnItemsScanCodeVO {
 
     @Schema(description = "备注", example = "你说的对")
     private String remark;
+
+
+
+
+
+
+
 
 
 }
