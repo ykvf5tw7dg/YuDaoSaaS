@@ -17,6 +17,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.STOCK_COUNT_NEGATIVE;
@@ -56,13 +57,45 @@ public class ErpStockServiceImpl implements ErpStockService {
 
     @Override
     public ErpStockDO getStock(Long productId, Long warehouseId) {
-        return stockMapper.selectByProductIdAndWarehouseId(productId, warehouseId);
+        //产品+仓库返回 总数量
+        LambdaQueryWrapper<ErpStockDO> erpStockDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpStockDOLambdaQueryWrapper.eq(ErpStockDO::getWarehouseId,warehouseId);
+        erpStockDOLambdaQueryWrapper.eq(ErpStockDO::getProductId,productId);
+        List<ErpStockDO> erpStockDOS = stockMapper.selectList(erpStockDOLambdaQueryWrapper);
+        if (erpStockDOS.isEmpty()){
+            return null;
+        }
+
+        BigDecimal totalCount = erpStockDOS.stream()
+                .map(ErpStockDO::getCount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        ErpStockDO erpStockDO = erpStockDOS.get(0);//货位号暂时定位第一个数据
+        erpStockDO.setCount(totalCount);
+        return erpStockDO;
     }
 
 
     @Override
     public ErpStockDO getStock(Long productId, Long warehouseId, Long warehouseLocationId) {
-        return stockMapper.selectByProductIdAndWarehouseId(productId, warehouseId,warehouseLocationId);
+        //产品+仓库+货位 返回 总数量
+        LambdaQueryWrapper<ErpStockDO> erpStockDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpStockDOLambdaQueryWrapper.eq(ErpStockDO::getWarehouseId,warehouseId);
+        erpStockDOLambdaQueryWrapper.eq(ErpStockDO::getProductId,productId);
+        erpStockDOLambdaQueryWrapper.eq(ErpStockDO::getWarehouseLocationId,warehouseLocationId);
+        List<ErpStockDO> erpStockDOS = stockMapper.selectList(erpStockDOLambdaQueryWrapper);
+        if (erpStockDOS.isEmpty()){
+            return null;
+        }
+
+        BigDecimal totalCount = erpStockDOS.stream()
+                .map(ErpStockDO::getCount)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        ErpStockDO erpStockDO = erpStockDOS.get(0);
+        erpStockDO.setCount(totalCount);
+        return erpStockDO;
+
     }
 
 

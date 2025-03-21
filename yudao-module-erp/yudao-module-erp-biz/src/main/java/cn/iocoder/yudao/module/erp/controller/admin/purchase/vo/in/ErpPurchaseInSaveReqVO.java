@@ -79,7 +79,7 @@ public class ErpPurchaseInSaveReqVO {
         private BigDecimal count;
 
         @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
-        @QrInEnum(DictdateEnum.class)
+        @QrInEnum(DictdateEnum.class)//字典查询校验规则
         private String qrcodes;
 
         @Schema(description = "一物一码", example = "0")

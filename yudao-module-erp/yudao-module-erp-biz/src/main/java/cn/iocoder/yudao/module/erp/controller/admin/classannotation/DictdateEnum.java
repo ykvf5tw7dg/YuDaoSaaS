@@ -8,12 +8,13 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * QR规则枚举
+ * 字典查询规则校验
  */
 @AllArgsConstructor
 @Getter
 public enum DictdateEnum implements EnumValid {
     QRMATCH("erp_product_qr_match","qr"),
+    BARCODEMATCH("erp_product_barcode_match","barcode"),
     LONG("long","长度匹配"),
     HEAD("head","头部匹配");
 

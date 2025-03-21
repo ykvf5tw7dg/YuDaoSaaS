@@ -1,6 +1,9 @@
 package cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns;
 
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.QrInEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -42,6 +45,7 @@ public class ErpPurchaseReturnSaveReqVO {
     private List<Item> items;
 
     @Data
+    @Valid // 添加此注解@Valid // 添加此注解 启用嵌套校验
     public static class Item {
 
         @Schema(description = "退货项编号", example = "11756")
@@ -75,6 +79,7 @@ public class ErpPurchaseReturnSaveReqVO {
         private BigDecimal count;
 
         @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+        @QrInEnum(DictdateEnum.class)//字典查询校验规则
         private String qrcodes;
 
         @Schema(description = "一物一码", example = "0")
