@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.system.controller.admin.device;
 
+import jakarta.annotation.security.PermitAll;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -37,6 +38,14 @@ public class SystemDeviceController {
 
     @Resource
     private SystemDeviceService deviceService;
+
+    @PermitAll
+    @PostMapping("/register")
+    @Operation(summary = "创建系统设备")
+    public CommonResult<SystemDeviceDO> registerDevice(@Valid @RequestBody SystemDeviceRegReqVO createReqVO) {
+        return success(deviceService.regDevice(createReqVO));
+    }
+
 
     @PostMapping("/create")
     @Operation(summary = "创建系统设备")

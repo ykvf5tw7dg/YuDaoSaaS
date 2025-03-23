@@ -3,13 +3,10 @@ package cn.iocoder.yudao.module.system.service.device;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
 import cn.iocoder.yudao.module.system.controller.admin.device.vo.*;
 import cn.iocoder.yudao.module.system.dal.dataobject.device.SystemDeviceDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.system.dal.mysql.device.SystemDeviceMapper;
@@ -28,6 +25,18 @@ public class SystemDeviceServiceImpl implements SystemDeviceService {
 
     @Resource
     private SystemDeviceMapper deviceMapper;
+
+    @Override
+    public SystemDeviceDO regDevice(SystemDeviceRegReqVO createReqVO) {
+        // 插入
+        SystemDeviceDO device = BeanUtils.toBean(createReqVO, SystemDeviceDO.class);
+        device.setAllowed(false);
+        device.setStatus(0);
+        device.setName(device.getBrand() + "-" + device.getModel());
+        deviceMapper.insert(device);
+        // 返回
+        return device;
+    }
 
     @Override
     public Long createDevice(SystemDeviceSaveReqVO createReqVO) {
