@@ -168,5 +168,10 @@ public interface ErrorCodeConstants {
 
     // ========== 系统设备 1-002-029-000 ==========
     ErrorCode DEVICE_NOT_EXISTS = new ErrorCode(1_002_029_000, "系统设备不存在");
+    ErrorCode DEVICE_EXISTS = new ErrorCode(1_002_029_001, "系统设备已经存在");
+    ErrorCode DEVICE_NOT_ALLOWED = new ErrorCode(1_002_029_002, "系统设备未授权");
+    ErrorCode DEVICE_NOT_ONLINE = new ErrorCode(1_002_029_003, "系统设备不在线");
+
+
 
 }

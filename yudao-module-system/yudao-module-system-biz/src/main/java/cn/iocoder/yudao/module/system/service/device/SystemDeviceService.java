@@ -14,6 +14,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  */
 public interface SystemDeviceService {
 
+    SystemDeviceDO checkDevice(String sn);
+
     SystemDeviceDO regDevice(SystemDeviceRegReqVO createReqVO);
 
     /**

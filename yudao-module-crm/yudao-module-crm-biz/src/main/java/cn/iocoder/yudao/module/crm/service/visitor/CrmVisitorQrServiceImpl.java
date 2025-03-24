@@ -4,6 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.*;
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDeviceMapDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +17,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.crm.dal.mysql.visitor.CrmVisitorQrMapper;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +39,42 @@ public class CrmVisitorQrServiceImpl implements CrmVisitorQrService {
 
     @Resource
     private CrmVisitorQrDeviceMapService crmVisitorQrDeviceMapService;
+
+    /**
+     * 检测访客码是否合法
+     */
+    @Override
+    public CrmVisitorQrDO checkQr(String qrCode) {
+        String[] split = qrCode.split("#");
+        if (split.length != 2) {
+            throw exception(CRM_VISITOR_QR_NOT_EXISTS);
+        }
+        String qr = split[0];
+        String visitorId = split[1];
+        LambdaQueryWrapper<CrmVisitorQrDO> crmVisitorQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(CrmVisitorQrDO.class);
+        crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getVisitorId, visitorId);
+        crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getId, qr);
+        List<CrmVisitorQrDO> crmVisitorQrDOS = crmVisitorQrMapper.selectList(crmVisitorQrDOLambdaQueryWrapper);
+        if (CollUtil.isEmpty(crmVisitorQrDOS)) {
+            throw exception(CRM_VISITOR_QR_NOT_EXISTS);
+        }
+        CrmVisitorQrDO crmVisitorQrDO = crmVisitorQrDOS.get(0);
+        if(!crmVisitorQrDO.getStatus().equals(CrmVisitorQrStatusEnum.NOT_EXPIRED.getStatus())) {
+            throw exception(CRM_VISITOR_QR_ERROR);
+        }
+        if(crmVisitorQrDO.getExpiredTime().isBefore(LocalDateTime.now())) {
+
+            // 如果过期了，就把状态改为过期
+            CrmVisitorQrChangeStatusReqVO crmVisitorQrChangeStatusReqVO = new CrmVisitorQrChangeStatusReqVO();
+            crmVisitorQrChangeStatusReqVO.setId(crmVisitorQrDO.getId());
+            crmVisitorQrChangeStatusReqVO.setStatus(CrmVisitorQrStatusEnum.EXPIRED.getStatus());
+            changeStatus(crmVisitorQrChangeStatusReqVO);
+            throw exception(CRM_VISITOR_QR_EXPIRED);
+
+        }
+        return crmVisitorQrDO;
+
+    }
 
     /**
      * 续期

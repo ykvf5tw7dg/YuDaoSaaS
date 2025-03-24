@@ -3,7 +3,10 @@ package cn.iocoder.yudao.module.crm.controller.admin.visitor;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.*;
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDeviceMapDO;
+import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
 import cn.iocoder.yudao.module.crm.service.visitor.CrmVisitorQrDeviceMapService;
+import cn.iocoder.yudao.module.system.dal.dataobject.device.SystemDeviceDO;
+import cn.iocoder.yudao.module.system.service.device.SystemDeviceService;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
+
 import java.util.*;
 import java.io.IOException;
 import java.util.stream.Collectors;
@@ -22,11 +26,13 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
+
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDO;
@@ -44,8 +50,46 @@ public class CrmVisitorQrController {
     @Resource
     private CrmVisitorQrDeviceMapService crmVisitorQrDeviceMapService;
 
+    @Resource
+    private SystemDeviceService systemDeviceService;
+
+    /**
+     * 检查访客码是否可以用来开门
+     */
+    @GetMapping("/check")
+    @Operation(summary = "验证访客码是否可以用来开门")
+    @PreAuthorize("@ss.hasPermission('crm:crm-visitor-qr:query')")
+    public CommonResult<Boolean> checkCanOpen(@RequestParam("sn") String sn, @RequestParam("qrCode") String qrCode) {
+        //先检查设备是否合法
+        SystemDeviceDO systemDeviceDO = systemDeviceService.checkDevice(sn);
+        if (systemDeviceDO == null) {
+            return success(false);
+        }
+        // 再检测访客码是否合法
+        CrmVisitorQrDO crmVisitorQrDO = crmVisitorQrService.checkQr(qrCode);
+        // 再检查设备是否已经绑定了该访客码
+        List<Long> qrIds = new ArrayList<>();
+        qrIds.add(crmVisitorQrDO.getId());
+        Map<Long, List<CrmVisitorQrDeviceMapDO>> deviceIdsByQrIdMap = crmVisitorQrDeviceMapService.getDeviceIdsByQrId(qrIds);
+        List<CrmVisitorQrDeviceMapDO> crmVisitorQrDeviceMapDOList = deviceIdsByQrIdMap.get(crmVisitorQrDO.getId());
+        if (CollUtil.isEmpty(crmVisitorQrDeviceMapDOList)) {
+            return success(false);
+        }
+        //过滤状态为 1 的
+        crmVisitorQrDeviceMapDOList = crmVisitorQrDeviceMapDOList.stream().filter(crmVisitorQrDeviceMapDO -> crmVisitorQrDeviceMapDO.getStatus().equals(CrmVisitorQrStatusEnum.NOT_EXPIRED.getStatus())).collect(Collectors.toList());
+        // 再检查设备是否已经绑定了该访客码
+        for (CrmVisitorQrDeviceMapDO crmVisitorQrDeviceMapDO : crmVisitorQrDeviceMapDOList) {
+            if (crmVisitorQrDeviceMapDO.getDeviceId().equals(systemDeviceDO.getId())) {
+                return success(true);
+            }
+        }
+        return success(false);
+
+    }
+
     /**
      * 续期
+     *
      * @param crmVisitorQrChangeTimeReqVO
      * @return
      */
@@ -112,7 +156,7 @@ public class CrmVisitorQrController {
         PageResult<CrmVisitorQrDO> pageResult = crmVisitorQrService.getCrmVisitorQrPage(pageReqVO);
 //        List<Long> ids = pageResult.getList().stream().map(CrmVisitorQrDO::getId).toList();
 //        if (CollUtil.isEmpty(ids)) {
-            return success(BeanUtils.toBean(pageResult, CrmVisitorQrRespVO.class));
+        return success(BeanUtils.toBean(pageResult, CrmVisitorQrRespVO.class));
 //        }
 //        Map<Long, List<CrmVisitorQrDeviceMapDO>> deviceIdsByQrIdMap = crmVisitorQrDeviceMapService.getDeviceIdsByQrId(ids);
 //        List<CrmVisitorQrRespVO> crmVisitorQrRespVOList = BeanUtils.toBean(pageResult.getList(), CrmVisitorQrRespVO.class);
@@ -130,12 +174,12 @@ public class CrmVisitorQrController {
     @PreAuthorize("@ss.hasPermission('crm:crm-visitor-qr:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportCrmVisitorQrExcel(@Valid CrmVisitorQrPageReqVO pageReqVO,
-              HttpServletResponse response) throws IOException {
+                                        HttpServletResponse response) throws IOException {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<CrmVisitorQrDO> list = crmVisitorQrService.getCrmVisitorQrPage(pageReqVO).getList();
         // 导出 Excel
         ExcelUtils.write(response, "CRM 访客码.xls", "数据", CrmVisitorQrRespVO.class,
-                        BeanUtils.toBean(list, CrmVisitorQrRespVO.class));
+                BeanUtils.toBean(list, CrmVisitorQrRespVO.class));
     }
 
 }

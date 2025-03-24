@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.system.service.device;
 
+import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -10,6 +13,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.system.dal.mysql.device.SystemDeviceMapper;
+
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
@@ -26,6 +31,38 @@ public class SystemDeviceServiceImpl implements SystemDeviceService {
     @Resource
     private SystemDeviceMapper deviceMapper;
 
+    /**
+     * 检测设备是否合法
+     * @param sn
+     * @return
+     */
+    @Override
+    public SystemDeviceDO checkDevice(String sn) {
+        SystemDeviceDO systemDeviceDO = getBySn(sn);
+        if(systemDeviceDO == null) {
+            throw exception(DEVICE_NOT_EXISTS);
+        }
+        if(!systemDeviceDO.getAllowed()) {
+            throw exception(DEVICE_NOT_ALLOWED);
+        }
+        if(!systemDeviceDO.getStatus().equals(1)) {
+            throw exception(DEVICE_NOT_ONLINE);
+        }
+        return systemDeviceDO;
+
+    }
+
+    public SystemDeviceDO getBySn(String sn) {
+
+     LambdaQueryWrapper<SystemDeviceDO> systemDeviceDOLambdaQueryWrapper = Wrappers.lambdaQuery(SystemDeviceDO.class);
+        systemDeviceDOLambdaQueryWrapper.eq(SystemDeviceDO::getSn,sn);
+    List<SystemDeviceDO> systemDeviceDOs = deviceMapper.selectList(systemDeviceDOLambdaQueryWrapper);
+        if (CollUtil.isNotEmpty(systemDeviceDOs)) {
+            return systemDeviceDOs.get(0);
+        }
+        return null;
+    }
+
     @Override
     public SystemDeviceDO regDevice(SystemDeviceRegReqVO createReqVO) {
         // 插入
@@ -33,6 +70,12 @@ public class SystemDeviceServiceImpl implements SystemDeviceService {
         device.setAllowed(false);
         device.setStatus(0);
         device.setName(device.getBrand() + "-" + device.getModel());
+        //先查询SN是否存在
+        SystemDeviceDO systemDeviceDO = getBySn(device.getSn());
+
+        if (systemDeviceDO != null) {
+            return systemDeviceDO;
+        }
         deviceMapper.insert(device);
         // 返回
         return device;

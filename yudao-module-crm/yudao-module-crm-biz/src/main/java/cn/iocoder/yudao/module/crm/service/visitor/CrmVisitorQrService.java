@@ -15,6 +15,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
  */
 public interface CrmVisitorQrService {
 
+    CrmVisitorQrDO checkQr(String qrCode);
+
     Boolean xq(CrmVisitorQrChangeTimeReqVO crmVisitorQrChangeTimeReqVO);
 
     Boolean changeStatus(CrmVisitorQrChangeStatusReqVO changeStatusReqVO);

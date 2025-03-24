@@ -39,6 +39,8 @@ public class CrmVisitorQrDeviceMapServiceImpl implements CrmVisitorQrDeviceMapSe
 
     @Resource
     private CrmVisitorQrMapper crmVisitorQrMapper;
+
+
     /**
      * 更改状态
      */

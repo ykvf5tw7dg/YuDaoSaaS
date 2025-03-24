@@ -113,6 +113,9 @@ public interface ErrorCodeConstants {
     ErrorCode CRM_VISITOR_QR_NOT_EXISTS = new ErrorCode(1_020_016_000, "CRM 访客码不存在");
     ErrorCode CRM_VISITOR_QR_EXISTS = new ErrorCode(1_020_016_001, "CRM 访客码已存在");
     ErrorCode CRM_VISITOR_QR_EXPIRED_TIME_TOO_EARLY = new ErrorCode(1_020_016_002, "CRM 访客码新的过期时间不能小于老的过期时间");
+    ErrorCode CRM_VISITOR_QR_ERROR = new ErrorCode(1_020_016_003, "CRM 访客码异常");
+    ErrorCode CRM_VISITOR_QR_EXPIRED = new ErrorCode(1_020_016_004, "CRM 访客码过期");
+
 
     // ========== CRM 访客码授权 1_020_017_000 ==========
     ErrorCode VISITOR_QR_DEVICE_MAP_NOT_EXISTS = new ErrorCode(1_020_017_000, "CRM 访客码授权不存在");
