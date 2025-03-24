@@ -20,6 +20,11 @@ public class DefaultController {
         return CommonResult.error(NOT_IMPLEMENTED.getCode(),
                 "[工作流模块 yudao-module-bpm - 已禁用][参考 https://doc.iocoder.cn/bpm/ 开启]");
     }
+    @RequestMapping("/admin-api/map/**")
+    public CommonResult<Boolean> map404() {
+        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
+                "[高德地图模块 yudao-module-map - 已禁用][参考 https://doc.iocoder.cn/bpm/ 开启]");
+    }
 
     @RequestMapping("/admin-api/mp/**")
     public CommonResult<Boolean> mp404() {
