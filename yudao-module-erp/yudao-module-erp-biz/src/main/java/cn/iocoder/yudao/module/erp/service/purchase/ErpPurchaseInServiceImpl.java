@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseIn
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.*;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInMapper;
@@ -187,8 +189,6 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         if (ObjectUtil.notEqual(purchaseIn.getOrderId(), updateObj.getOrderId())) {
             updatePurchaseOrderInCount(purchaseIn.getOrderId());
         }
-        //4.1更新二维码表
-        updateBatchIdemsQr(updateReqVO.getItems());
     }
 
     private void calculateTotalPrice(ErpPurchaseInDO purchaseIn, List<ErpPurchaseInItemDO> purchaseInItems) {
@@ -323,9 +323,50 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
             purchaseInItemMapper.updateBatch(diffList.get(1));
+
+            //同步采购入库qr表
+            Set<Long> itemsId = diffList.get(1).stream().map(ErpPurchaseInItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpPurchaseInItemsQrDOLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getOrderInItemId,itemsId);
+            List<ErpPurchaseInItemsQrDO> oldErpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+            if (!oldErpPurchaseInItemsQrDOS.isEmpty()){
+                HashMap<Long,ErpPurchaseInItemDO> erpErpPurchaseInItemDOHashMap = new HashMap<>();//利用HashMap索引更快
+                List<ErpPurchaseInItemsQrDO> updateErpSaleOutItemsQrDO =new ArrayList<>();
+                for (ErpPurchaseInItemDO erpSaleOutItemDO : diffList.get(1)) {
+                    erpErpPurchaseInItemDOHashMap.put(erpSaleOutItemDO.getId(),erpSaleOutItemDO);
+                }
+
+                for (ErpPurchaseInItemsQrDO newErpPurchaseInItemsQrDO : oldErpPurchaseInItemsQrDOS) {//比对同步qr表
+                    if (erpErpPurchaseInItemDOHashMap.containsKey(newErpPurchaseInItemsQrDO.getOrderInItemId())){
+
+                        //价格，货位方面变动
+                        ErpPurchaseInItemDO erpPurchaseInItemDO = erpErpPurchaseInItemDOHashMap.get(newErpPurchaseInItemsQrDO.getOrderInItemId());
+                        newErpPurchaseInItemsQrDO.setWarehouseId(erpPurchaseInItemDO.getWarehouseId());
+                        newErpPurchaseInItemsQrDO.setProductPrice(erpPurchaseInItemDO.getProductPrice());
+                        newErpPurchaseInItemsQrDO.setTaxPercent(erpPurchaseInItemDO.getTaxPercent());
+                        if ( erpPurchaseInItemDO.getProductPrice() == null || erpPurchaseInItemDO.getTaxPercent() == null) {
+                            newErpPurchaseInItemsQrDO.setTaxPrice(BigDecimal.ZERO);
+                        }else {
+                            newErpPurchaseInItemsQrDO.setTaxPrice(erpPurchaseInItemDO.getProductPrice().multiply(erpPurchaseInItemDO.getTaxPercent()));
+                        }
+                        updateErpSaleOutItemsQrDO.add(newErpPurchaseInItemsQrDO);
+                    }
+                }
+                purchaseInItemsQrMapper.updateBatch(updateErpSaleOutItemsQrDO);
+
+            }
+
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             purchaseInItemMapper.deleteBatchIds(convertList(diffList.get(2), ErpPurchaseInItemDO::getId));
+            //同步删除，采购入库qr表
+            Set<Long> itemsId = diffList.get(2).stream().map(ErpPurchaseInItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpSaleOutItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpSaleOutItemsQrDOLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getOrderInItemId,itemsId);
+            List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpSaleOutItemsQrDOLambdaQueryWrapper);
+            if (!erpPurchaseInItemsQrDOS.isEmpty()){
+                purchaseInItemsQrMapper.deleteByIds(erpPurchaseInItemsQrDOS);
+            }
         }
     }
 
