@@ -4,15 +4,15 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.number.MoneyUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProductRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInPageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseOrderDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.*;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInMapper;
@@ -24,6 +24,7 @@ import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -73,6 +74,8 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
 
     @Resource
     private AdminUserApi adminUserApi;
+    @Resource
+    private ErpSupplierService supplierService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -211,16 +214,21 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         purchaseOrderService.updatePurchaseOrderInCount(orderId, returnCountMap);
     }
     private void updateBatchIdemsQr(List<ErpPurchaseInSaveReqVO.Item> items) {
-
-        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDO = items.stream()
-                .map(item -> {
+        //判断当前item是否一物一码
+        List<ErpPurchaseInItemsQrDO> qrDOList = new ArrayList<>();
+        for (ErpPurchaseInSaveReqVO.Item item : items) {
+            if(item.getIfQr()==0){
+                String[] qrs = item.getQrcodes().split("\\n");
+                // 2.3.1 构建入库项二维码
+                for (String qr : qrs) {
                     ErpPurchaseInItemsQrDO qrDO = new ErpPurchaseInItemsQrDO();
                     BeanUtils.copyProperties(item, qrDO); // 属性拷贝
                     qrDO.setQr(item.getQrcodes());//qr命名规则不同，手动赋值
-                    return qrDO;
-                })
-                .collect(Collectors.toList());
-        purchaseInItemsQrMapper.updateBatch(erpPurchaseInItemsQrDO);
+                    qrDOList.add(qrDO);
+                }
+            }
+        }
+        purchaseInItemsQrMapper.updateBatch(qrDOList);
     }
 
     @Override
@@ -442,5 +450,49 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         }
         return purchaseInItemMapper.selectListByInIds(inIds);
     }
+
+    @Override
+    public PageResult<ErpPurchaseInRespVO> getPurchaseInPageByno(ErpPurchaseInPageReqVO pageReqVO) {
+        PageResult<ErpPurchaseInDO> pageResult = purchaseInMapper.selectPage(pageReqVO);
+
+        if (CollUtil.isEmpty(pageResult.getList())) {
+            return PageResult.empty(pageResult.getTotal());
+        }
+        //多个入库单
+        ErpPurchaseInDO erpPurchaseInDO = pageResult.getList().get(0);
+        // 1.1 入库项
+        Set<Long> inids = convertSet(pageResult.getList(), ErpPurchaseInDO::getId);
+        LambdaQueryWrapper<ErpPurchaseInItemDO> erpPurchaseInItemDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseInItemDOLambdaQueryWrapper.in(ErpPurchaseInItemDO::getInId, inids);
+        //查询多个入库单的多个设备
+        List<ErpPurchaseInItemDO> erpPurchaseInItemDOS = purchaseInItemMapper.selectList(erpPurchaseInItemDOLambdaQueryWrapper);
+        //展示第一条
+        List<ErpPurchaseInDO> list=new ArrayList<>();
+        list.add(erpPurchaseInDO);
+        pageResult.setList(list);
+        Map<Long, List<ErpPurchaseInItemDO>> purchaseInItemMap = new HashMap<>();
+        purchaseInItemMap.put(erpPurchaseInDO.getId(),erpPurchaseInItemDOS);
+        // 1.2 产品信息
+        Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
+                convertSet(erpPurchaseInItemDOS, ErpPurchaseInItemDO::getProductId));
+        // 1.3 供应商信息
+        Map<Long, ErpSupplierDO> supplierMap = supplierService.getSupplierMap(
+                convertSet(pageResult.getList(), ErpPurchaseInDO::getSupplierId));
+        // 1.4 管理员信息
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(pageResult.getList(), purchaseIn -> Long.parseLong(purchaseIn.getCreator())));
+        // 2. 开始拼接
+
+        PageResult<ErpPurchaseInRespVO> purchaseInRespVOPageResult = BeanUtils.toBean(pageResult, ErpPurchaseInRespVO.class, purchaseIn -> {
+            purchaseIn.setItems(BeanUtils.toBean(purchaseInItemMap.get(purchaseIn.getId()), ErpPurchaseInRespVO.Item.class,
+                    item -> MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()) )));
+            purchaseIn.setProductNames(CollUtil.join(purchaseIn.getItems(), "，", ErpPurchaseInRespVO.Item::getProductName));
+            MapUtils.findAndThen(supplierMap, purchaseIn.getSupplierId(), supplier -> purchaseIn.setSupplierName(supplier.getName()));
+            MapUtils.findAndThen(userMap, Long.parseLong(purchaseIn.getCreator()), user -> purchaseIn.setCreatorName(user.getNickname()));
+        });
+return purchaseInRespVOPageResult;
+    }
+
 
 }

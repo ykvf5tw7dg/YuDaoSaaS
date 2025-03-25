@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.erp.service.purchase;
 
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInItemsQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInItemsQrSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.totalvo.EepPurchaseInitmesByqrReturnVo;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.totalvo.ErpPurchaseInitmesByqrVO;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -51,4 +53,5 @@ public interface ErpPurchaseInItemsQrService {
      */
     PageResult<ErpPurchaseInItemsQrDO> getPurchaseInItemsQrPage(ErpPurchaseInItemsQrPageReqVO pageReqVO);
 
+    EepPurchaseInitmesByqrReturnVo getErpPurchaseInItemsQrByQr(ErpPurchaseInitmesByqrVO vo);
 }

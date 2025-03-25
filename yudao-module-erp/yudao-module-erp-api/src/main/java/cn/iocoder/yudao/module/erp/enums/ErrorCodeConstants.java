@@ -58,6 +58,9 @@ public interface ErrorCodeConstants {
     ErrorCode PURCHASE_RETURN_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_103_013, "ERP 采购退货二维码数与实际扫描数不一致");
     ErrorCode  PURCHASE_RETURN_ITEMS_QR_REPEAT_TH = new ErrorCode(1_030_103_014, "采购退货单设备二维码重复");
     ErrorCode PURCHASE_RETURN_ITEMS_QR_EXISTS_TH = new ErrorCode(1_030_102_012, "采购退货单设备二维码已存在");
+    ErrorCode PURCHASE_RETURN_ITEMS_QR_OR_BAR_ERROR = new ErrorCode(1_030_102_013, "采购退货单输入码不符合规范");
+    ErrorCode PURCHASE_RETURN_ITEMS_QR_OR_BAR_NOT_EXISTS = new ErrorCode(1_030_102_014, "未查询到此输入码设备");
+    ErrorCode PURCHASE_IN_ITEMS_ID_NOT_EXISTS = new ErrorCode(1_030_102_015, "采购入库项表id不存在");
     // ========== ERP 客户（1-030-200-000）==========
     ErrorCode CUSTOMER_NOT_EXISTS = new ErrorCode(1_020_200_000, "客户不存在");
     ErrorCode CUSTOMER_NOT_ENABLE = new ErrorCode(1_020_200_001, "客户({})未启用");

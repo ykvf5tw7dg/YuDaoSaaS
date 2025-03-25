@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in;
 
+
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 

@@ -1,8 +1,6 @@
 package cn.iocoder.yudao.module.erp.controller.admin.purchase;
 
-import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnItemsQrPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnItemsQrRespVO;
-import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnItemsQrSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.*;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -78,6 +76,14 @@ public class ErpPurchaseReturnItemsQrController {
     public CommonResult<PageResult<ErpPurchaseReturnItemsQrRespVO>> getPurchaseReturnItemsQrPage(@Valid ErpPurchaseReturnItemsQrPageReqVO pageReqVO) {
         PageResult<ErpPurchaseReturnItemsQrDO> pageResult = purchaseReturnItemsQrService.getPurchaseReturnItemsQrPage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, ErpPurchaseReturnItemsQrRespVO.class));
+    }
+
+    @GetMapping("/scan-code")
+    @Operation(summary = "扫码添加")
+    @PreAuthorize("@ss.hasPermission('erp:purchase-return-items-qr:query')")
+    public CommonResult<ErpPurchaseReturnItemsScanCodeVO> getPurchaseReturnItemsQrPage(@Valid ErpPurchaseInScanCodeVO vo) {
+
+        return success(purchaseReturnItemsQrService.getScanCode(vo));
     }
 
     @GetMapping("/export-excel")

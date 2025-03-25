@@ -3,6 +3,8 @@ package cn.iocoder.yudao.module.erp.controller.admin.purchase;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInItemsQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInItemsQrRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInItemsQrSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.totalvo.EepPurchaseInitmesByqrReturnVo;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.totalvo.ErpPurchaseInitmesByqrVO;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -66,6 +68,13 @@ public class ErpPurchaseInItemsQrController {
     public CommonResult<ErpPurchaseInItemsQrRespVO> getPurchaseInItemsQr(@RequestParam("id") Long id) {
         ErpPurchaseInItemsQrDO purchaseInItemsQr = purchaseInItemsQrService.getPurchaseInItemsQr(id);
         return success(BeanUtils.toBean(purchaseInItemsQr, ErpPurchaseInItemsQrRespVO.class));
+    }
+
+    @GetMapping("/get-qr")
+    @Operation(summary = "获得ERP 采购入库设备二维码")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    public CommonResult<EepPurchaseInitmesByqrReturnVo> getPurchaseByQr(@Valid ErpPurchaseInitmesByqrVO vo) {
+        return success(purchaseInItemsQrService.getErpPurchaseInItemsQrByQr(vo));
     }
 
     @GetMapping("/page")

@@ -1,18 +1,39 @@
 package cn.iocoder.yudao.module.erp.service.purchase;
 
-import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnItemsQrPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.ErpPurchaseReturnItemsQrSaveReqVO;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProductRespVO;
+import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.*;
+
+import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMapper;
+import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
+import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictDataDO;
+import cn.iocoder.yudao.module.system.service.dict.DictDataService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
-import org.springframework.validation.annotation.Validated;
+
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemsQrDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseReturnItemsQrMapper;
+import org.springframework.validation.annotation.Validated;
+
+
+
+import java.math.BigDecimal;
+import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 
 /**
@@ -26,6 +47,22 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
 
     @Resource
     private ErpPurchaseReturnItemsQrMapper purchaseReturnItemsQrMapper;
+//    @Resource
+//    private Validator validator;
+    @Resource
+    private DictDataService dictDataService;
+    @Resource
+    private ErpProductMapper erpProductMapper;
+
+    @Resource
+    private ErpPurchaseInItemMapper erpPurchaseInItemMapper;
+
+    @Resource
+    private ErpPurchaseInItemsQrMapper erpPurchaseInItemsQrMapper;
+    @Resource
+    private ErpProductService erpProductService;
+    @Resource
+    private ErpStockMapper erpStockMapper;
 
     @Override
     public Long createPurchaseReturnItemsQr(ErpPurchaseReturnItemsQrSaveReqVO createReqVO) {
@@ -69,4 +106,105 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
         return purchaseReturnItemsQrMapper.selectPage(pageReqVO);
     }
 
+    @Override
+    public ErpPurchaseReturnItemsScanCodeVO getScanCode(ErpPurchaseInScanCodeVO vo) {
+        ErpPurchaseReturnItemsScanCodeVO erpPurchaseReturnItemsScanCodeVO = new ErpPurchaseReturnItemsScanCodeVO();
+//        Set<ConstraintViolation<ErpPurchaseReturnItemsScanCodeVO>> constraintViolations = validator.validate(vo);
+       //1.1判断输入码是二维码还是条形码
+        List<String> qrHeadNameLengths = new ArrayList<>();
+        List<String> barHeadNameLengths = new ArrayList<>();
+
+        List<DictDataDO> qrDictDataList = dictDataService.getDictDataList
+                (CommonStatusEnum.ENABLE.getStatus(), DictdateEnum.QRMATCH.getCode());
+
+        List<DictDataDO> barList = dictDataService.getDictDataList
+                (CommonStatusEnum.ENABLE.getStatus(), DictdateEnum.BARCODEMATCH.getCode());
+            //二维码前缀
+        for (DictDataDO dictDataDO : qrDictDataList) {
+            if (dictDataDO.getValue() != null && dictDataDO.getValue().equals(DictdateEnum.HEAD.getCode())) {
+                String QRhead = dictDataDO.getLabel();//CINO-R,CINO-IC
+                if (QRhead != null && !QRhead.isEmpty()) {
+                    qrHeadNameLengths = Arrays.stream(QRhead.split(","))
+                            .toList();
+                }
+            }
+        }
+        //条形码前缀
+        for (DictDataDO dictDataDO : barList) {
+            if (dictDataDO.getValue() != null && dictDataDO.getValue().equals(DictdateEnum.HEAD.getCode())) {
+                String QRhead = dictDataDO.getLabel();//
+                if (QRhead != null && !QRhead.isEmpty()) {
+                    barHeadNameLengths = Arrays.stream(QRhead.split(","))
+                            .toList();
+                }
+            }
+        }
+
+       if (qrHeadNameLengths.stream().anyMatch(vo.getScanCode()::contains)){//二维码相关逻辑
+           erpPurchaseReturnItemsScanCodeVO.setQr(vo.getScanCode());
+//           Set<ConstraintViolation<ErpPurchaseReturnItemsScanCodeVO>> check = validator.validateProperty(erpPurchaseReturnItemsScanCodeVO, "qr");
+//           if (!check.isEmpty()) {
+//               System.out.println("二维码未通过");
+//           } else {
+//               System.out.println("二维码验证通过");
+//           }
+
+       }else if (barHeadNameLengths.stream().anyMatch(vo.getScanCode()::contains)){//条形码相关逻辑
+           erpPurchaseReturnItemsScanCodeVO.setBarCode(vo.getScanCode());
+//           Set<ConstraintViolation<ErpPurchaseReturnItemsScanCodeVO>> check = validator.validateProperty(erpPurchaseReturnItemsScanCodeVO, "barCode");
+//           if (!check.isEmpty()) {
+//               System.out.println("条形码未通过");
+//           } else {
+//               System.out.println("条形码验证通过");
+//           }
+       }else {
+           throw exception(PURCHASE_RETURN_ITEMS_QR_OR_BAR_ERROR);
+       }
+
+        if (erpPurchaseReturnItemsScanCodeVO.getBarCode()!=null){
+            LambdaQueryWrapper<ErpProductDO> erpProductDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpProductDOLambdaQueryWrapper.eq(ErpProductDO::getBarCode,erpPurchaseReturnItemsScanCodeVO.getBarCode());
+            List<ErpProductDO> erpProductDOS = erpProductMapper.selectList(erpProductDOLambdaQueryWrapper);
+            if (!erpProductDOS.isEmpty()){
+
+                LambdaQueryWrapper<ErpPurchaseInItemDO> erpPurchaseReturnItemDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+                erpPurchaseReturnItemDOLambdaQueryWrapper.eq(ErpPurchaseInItemDO::getProductId,erpProductDOS.get(0).getId());
+                erpPurchaseReturnItemDOLambdaQueryWrapper.eq(ErpPurchaseInItemDO::getOrderItemId,vo.getOrderId());
+                List<ErpPurchaseInItemDO> erpPurchaseInItemDOS = erpPurchaseInItemMapper.selectList(erpPurchaseReturnItemDOLambdaQueryWrapper);
+                BigDecimal sum = erpPurchaseInItemDOS.stream()
+                        .map(ErpPurchaseInItemDO::getCount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                if (!erpPurchaseInItemDOS.isEmpty()){
+                    ErpPurchaseInItemDO erpPurchaseInItemDO = erpPurchaseInItemDOS.get(0);
+                    erpPurchaseInItemDO.setCount(sum);
+                    erpPurchaseReturnItemsScanCodeVO = BeanUtils.toBean(erpPurchaseInItemDO, ErpPurchaseReturnItemsScanCodeVO.class);
+                }else {
+                    throw exception(PURCHASE_RETURN_ITEMS_QR_OR_BAR_NOT_EXISTS);
+                }
+            }
+        }else if (erpPurchaseReturnItemsScanCodeVO.getQr()!=null){
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpPurchaseReturnItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getQr,erpPurchaseReturnItemsScanCodeVO.getQr());
+            erpPurchaseReturnItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getOrderItemId,vo.getOrderId());
+            List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = erpPurchaseInItemsQrMapper.selectList(erpPurchaseReturnItemsQrDOLambdaQueryWrapper);
+            if (!erpPurchaseInItemsQrDOS.isEmpty()){
+                ErpPurchaseInItemsQrDO erpPurchaseInItemsQrDO = erpPurchaseInItemsQrDOS.get(0);
+                erpPurchaseReturnItemsScanCodeVO= BeanUtils.toBean(erpPurchaseInItemsQrDO, ErpPurchaseReturnItemsScanCodeVO.class);
+                erpPurchaseReturnItemsScanCodeVO.setCount(BigDecimal.ONE);
+            }else {
+                throw exception(PURCHASE_RETURN_ITEMS_QR_OR_BAR_NOT_EXISTS);
+            }
+
+        }
+        Collection<Long> ids = new ArrayList<>();
+        ids.add(erpPurchaseReturnItemsScanCodeVO.getProductId());
+        List<ErpProductRespVO> productVOList = erpProductService.getProductVOList(ids);
+        ErpProductRespVO erpProductRespVO = productVOList.get(0);
+        erpPurchaseReturnItemsScanCodeVO.setProductName(erpProductRespVO.getName());
+        erpPurchaseReturnItemsScanCodeVO.setProductBarCode(erpProductRespVO.getBarCode());
+        erpPurchaseReturnItemsScanCodeVO.setProductUnitId(erpProductRespVO.getUnitId());
+        erpPurchaseReturnItemsScanCodeVO.setProductUnitName(erpProductRespVO.getUnitName());
+        erpPurchaseReturnItemsScanCodeVO.setIfQr(erpProductRespVO.getIfQr());
+        return erpPurchaseReturnItemsScanCodeVO;
+    }
 }
