@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.erp.service.sale;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -8,10 +9,13 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOrderDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutItemMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutItemsQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutMapper;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import cn.iocoder.yudao.module.erp.enums.ErpAuditStatus;
@@ -21,6 +25,8 @@ import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -28,10 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -65,6 +69,8 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
     private ErpAccountService accountService;
     @Resource
     private ErpStockRecordService stockRecordService;
+    @Resource
+    private ErpSaleOutItemsQrMapper saleOutItemsQrMapper;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -87,7 +93,8 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         if (saleOutMapper.selectByNo(no) != null) {
             throw exception(SALE_OUT_NO_EXISTS);
         }
-
+        //1.6 校验销售出库单二维码
+        validateCreateSaleOutItemsQrInExists(createReqVO);
         // 2.1 插入出库
         ErpSaleOutDO saleOut = BeanUtils.toBean(createReqVO, ErpSaleOutDO.class, in -> in
                 .setNo(no).setStatus(ErpAuditStatus.PROCESS.getStatus()))
@@ -97,6 +104,40 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         // 2.2 插入出库项
         saleOutItems.forEach(o -> o.setOutId(saleOut.getId()));
         saleOutItemMapper.insertBatch(saleOutItems);
+        //2.3 插入出库二维码
+        List<ErpSaleOutItemsQrDO> qrList = new ArrayList<>();
+//        for (ErpSaleOutSaveReqVO.Item item : createReqVO.getItems()) {
+//            if (item.getIfQr() == 0) {
+//                String[] qrs = item.getQrcodes().split("\\n");
+//                // 2.3.1 构建入库项二维码
+//                for (String qr : qrs) {
+//                    ErpSaleOutItemsQrDO erpSaleOutItemsQrDO = BeanUtil.toBean(item, ErpSaleOutItemsQrDO.class);
+//                    erpSaleOutItemsQrDO.setOutId(item.getId());
+//                    erpSaleOutItemsQrDO.setQr(qr);
+//                    erpSaleOutItemsQrDO.setOutItemId(item.getId());
+//                    erpSaleOutItemsQrDO.setId(null);
+//                    qrList.add(erpSaleOutItemsQrDO);
+//                }
+//            }
+//        }
+
+        for (int i = 0; i < saleOutItems.size(); i++) {
+            //判断当前item是否一物一码
+            ErpSaleOutSaveReqVO.Item item = createReqVO.getItems().get(i);
+            if (item.getIfQr() == 0) {
+                String[] qrs = item.getQrcodes().split("\\n");
+                // 2.3.1 构建入库项二维码
+                for (String qr : qrs) {
+                    ErpSaleOutItemsQrDO erpSaleOutItemsQrDO = BeanUtil.toBean(saleOutItems.get(i), ErpSaleOutItemsQrDO.class);
+                    erpSaleOutItemsQrDO.setOutId(saleOut.getId());
+                    erpSaleOutItemsQrDO.setQr(qr);
+                    erpSaleOutItemsQrDO.setOutItemId(saleOutItems.get(i).getId());
+                    erpSaleOutItemsQrDO.setId(null);
+                    qrList.add(erpSaleOutItemsQrDO);
+                }
+            }
+        }
+        saleOutItemsQrMapper.insertBatch(qrList);
 
         // 3. 更新销售订单的出库数量
         updateSaleOrderOutCount(createReqVO.getOrderId());
@@ -121,6 +162,8 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         }
         // 1.5 校验订单项的有效性
         List<ErpSaleOutItemDO> saleOutItems = validateSaleOutItems(updateReqVO.getItems());
+        //1.6 更新二维码校验
+        validateUpdateSaleOutItemsQrInExists(updateReqVO);
 
         // 2.1 更新出库
         ErpSaleOutDO updateObj = BeanUtils.toBean(updateReqVO, ErpSaleOutDO.class)
@@ -136,6 +179,9 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         if (ObjectUtil.notEqual(saleOut.getOrderId(), updateObj.getOrderId())) {
             updateSaleOrderOutCount(saleOut.getOrderId());
         }
+        //4.1更新二维码数据库
+//        updateSaleOutItemQrList(updateReqVO.getId(), saleOutItems);
+
     }
 
     private void calculateTotalPrice(ErpSaleOutDO saleOut, List<ErpSaleOutItemDO> saleOutItems) {
@@ -226,6 +272,7 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         }));
     }
 
+    //todo 数据量大速度会慢 后续可能考虑优化。
     private void updateSaleOutItemList(Long id, List<ErpSaleOutItemDO> newList) {
         // 第一步，对比新老数据，获得添加、修改、删除的列表
         List<ErpSaleOutItemDO> oldList = saleOutItemMapper.selectListByOutId(id);
@@ -239,9 +286,49 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
             saleOutItemMapper.updateBatch(diffList.get(1));
+            //同步销售出库qr表
+            Set<Long> itemsId = diffList.get(1).stream().map(ErpSaleOutItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpSaleOutItemsQrDOLambdaQueryWrapper.in(ErpSaleOutItemsQrDO::getOutItemId,itemsId);
+            List<ErpSaleOutItemsQrDO> oldErpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(erpSaleOutItemsQrDOLambdaQueryWrapper);
+            if (!oldErpSaleOutItemsQrDOS.isEmpty()){
+                HashMap<Long,ErpSaleOutItemDO> erpSaleOutItemsQrDOHashMap = new HashMap<>();//利用HashMap索引更快
+                List<ErpSaleOutItemsQrDO> updateErpSaleOutItemsQrDO =new ArrayList<>();
+                for (ErpSaleOutItemDO erpSaleOutItemDO : diffList.get(1)) {
+                    erpSaleOutItemsQrDOHashMap.put(erpSaleOutItemDO.getId(),erpSaleOutItemDO);
+                }
+
+                for (ErpSaleOutItemsQrDO newErpSaleOutItemsQrDO : oldErpSaleOutItemsQrDOS) {//比对同步qr表
+                    if (erpSaleOutItemsQrDOHashMap.containsKey(newErpSaleOutItemsQrDO.getOutItemId())){
+
+                        //价格，货位方面变动
+                        ErpSaleOutItemDO erpSaleOutItemDO = erpSaleOutItemsQrDOHashMap.get(newErpSaleOutItemsQrDO.getOutItemId());
+                        newErpSaleOutItemsQrDO.setWarehouseId(erpSaleOutItemDO.getWarehouseId());
+                        newErpSaleOutItemsQrDO.setProductPrice(erpSaleOutItemDO.getProductPrice());
+                        newErpSaleOutItemsQrDO.setTaxPercent(erpSaleOutItemDO.getTaxPercent());
+                        newErpSaleOutItemsQrDO.setTotalPrice(erpSaleOutItemDO.getProductPrice());//二维码总价对应单价
+                        if ( erpSaleOutItemDO.getProductPrice() == null || erpSaleOutItemDO.getTaxPercent() == null) {
+                            newErpSaleOutItemsQrDO.setTaxPrice(BigDecimal.ZERO);
+                        }else {
+                            newErpSaleOutItemsQrDO.setTaxPrice(erpSaleOutItemDO.getProductPrice().multiply(erpSaleOutItemDO.getTaxPercent()));
+                        }
+                        updateErpSaleOutItemsQrDO.add(newErpSaleOutItemsQrDO);
+                    }
+                }
+                saleOutItemsQrMapper.updateBatch(updateErpSaleOutItemsQrDO);
+
+            }
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             saleOutItemMapper.deleteBatchIds(convertList(diffList.get(2), ErpSaleOutItemDO::getId));
+            //同步删除，销售出库qr表
+            Set<Long> itemsId = diffList.get(2).stream().map(ErpSaleOutItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpSaleOutItemsQrDOLambdaQueryWrapper.in(ErpSaleOutItemsQrDO::getOutItemId,itemsId);
+            List<ErpSaleOutItemsQrDO> oldErpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(erpSaleOutItemsQrDOLambdaQueryWrapper);
+            if (!oldErpSaleOutItemsQrDOS.isEmpty()){
+                saleOutItemsQrMapper.deleteByIds(oldErpSaleOutItemsQrDOS);
+            }
         }
     }
 
@@ -280,7 +367,96 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         return saleOut;
     }
 
-    @Override
+/*            新增销售出库单
+        a)判断需要扫描数与实际扫描数是否一致
+        b)判断是否扫描的有重复二维码
+        c)判断二维码是否已经存在于数据库*/
+    private void validateCreateSaleOutItemsQrInExists(ErpSaleOutSaveReqVO updateReqVO) {
+
+        //a)判断需要扫描数与实际扫描数是否一致
+        List<ErpSaleOutSaveReqVO.Item> items = updateReqVO.getItems();
+        List<String> qrStrList = new ArrayList<>();
+        for (ErpSaleOutSaveReqVO.Item item : items) {
+            //判断当前item是否一物一码
+            if (item.getIfQr() == 0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()) {
+                throw exception(SALE_OUT_ITEMS_QR_INCONSISTEN_QUANTITY);
+            } else if (item.getIfQr() == 0) {
+                String[] qrSplit = item.getQrcodes().split("\\n");
+                List<String> list = Arrays.stream(qrSplit).toList();
+                qrStrList.addAll(list);
+            }
+        }
+        //b)判断是否扫描的有重复二维码
+        int size = qrStrList.size();
+        Set<String> set = new HashSet<>(qrStrList);
+        if(size!=set.size()){
+            throw exception(SALE_OUT_ITEMS_QR_REPEAT);
+        }
+
+        // c)判断二维码是否已经存在于数据库
+
+        LambdaQueryWrapper<ErpSaleOutItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseInItemsQrDOLambdaQueryWrapper.in(ErpSaleOutItemsQrDO::getQr,qrStrList);
+        List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+
+        //查询数据库有无此二维码
+        if(CollUtil.isNotEmpty(erpSaleOutItemsQrDOS)) {
+            throw exception(SALE_OUT_ITEMS_QR_EXISTS);
+        }
+    }
+
+    private void validateUpdateSaleOutItemsQrInExists(ErpSaleOutSaveReqVO updateReqVO) {
+
+        //a)判断需要扫描数与实际扫描数是否一致
+        List<ErpSaleOutSaveReqVO.Item> items = updateReqVO.getItems();
+        List<String> qrStrList = new ArrayList<>();
+        for (ErpSaleOutSaveReqVO.Item item : items) {
+            //判断当前item是否一物一码
+            if (item.getIfQr() == 0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()) {
+                throw exception(SALE_OUT_ITEMS_QR_INCONSISTEN_QUANTITY);
+            } else if (item.getIfQr() == 0) {
+                String[] qrSplit = item.getQrcodes().split("\\n");
+                List<String> list = Arrays.stream(qrSplit).toList();
+                qrStrList.addAll(list);
+            }
+        }
+        //b)判断是否扫描的有重复二维码
+        int size = qrStrList.size();
+        Set<String> set = new HashSet<>(qrStrList);
+        if(size!=set.size()){
+            throw exception(SALE_OUT_ITEMS_QR_REPEAT);
+        }
+
+        // 1.5.3 检验二维码是否已经存在数据库里
+
+        //1.5.3.1查询库中设备二维码
+        LambdaQueryWrapper<ErpSaleOutItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpSaleOutItemsQrDO::getOutId, updateReqVO.getId());
+        List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+        List<String> qrList = erpSaleOutItemsQrDOS.stream()
+                .map(ErpSaleOutItemsQrDO::getQr)
+                .toList();
+
+        Set<String> set2 = new HashSet<>(qrList);
+        List<String> result = new ArrayList<>();
+        // 找出 传递参数 中不在根据 采购退货id 获取数据库 里的元素
+        for (String str : qrStrList) {
+            if (!set2.contains(str)) {
+                result.add(str);//修改后不在库存的
+            }
+        }
+        //查询数据库有无此二维码
+        if (CollUtil.isNotEmpty(result)) {
+            LambdaQueryWrapper<ErpSaleOutItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpSaleOutItemsQrDO.class).in(ErpSaleOutItemsQrDO::getQr, result);
+            List<ErpSaleOutItemsQrDO> erpPurchaseReturnItemsQrDOS = saleOutItemsQrMapper.selectList(lambdaQueryWrapper);
+            if (CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)) {
+                throw exception(SALE_OUT_ITEMS_QR_EXISTS);
+            }
+        }
+
+    }
+
+        @Override
     public ErpSaleOutDO getSaleOut(Long id) {
         return saleOutMapper.selectById(id);
     }

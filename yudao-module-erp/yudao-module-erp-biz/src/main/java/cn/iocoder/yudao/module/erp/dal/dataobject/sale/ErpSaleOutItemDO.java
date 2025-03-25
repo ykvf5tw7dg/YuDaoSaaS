@@ -50,6 +50,13 @@ public class ErpSaleOutItemDO extends BaseDO {
      * 关联 {@link ErpWarehouseDO#getId()}
      */
     private Long warehouseId;
+
+    /**
+     * 仓库编号
+     *
+     * 关联 {@link .WarehouseLocationDO#getId()}
+     */
+    private Long warehouseLocationId;
     /**
      * 产品编号
      *

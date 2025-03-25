@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.erp.service.sale;
 
+import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrCheckQrReqVo;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrSaveReqVO;
@@ -69,4 +70,14 @@ public interface ErpSaleOutItemsQrService {
      * @return ERP 销售出库项二维码列表
      */
     List<ErpSaleOutItemsQrRespVO> getSaleOutItemsQrListBySaleOutItemIds(List<Long> saleOutItemIds);
+
+    /**
+     * 根据itemsId查询二维码
+     *
+     * @param itemesId
+     * @return
+     */
+    List<ErpSaleOutItemsQrRespVO> getSaleOutItemsQrByBo(Long itemesId);
+
+    Long createSaleOutItemsQrByitems(@Valid ErpSaleOutItemsQrCheckQrReqVo createReqVO);
 }

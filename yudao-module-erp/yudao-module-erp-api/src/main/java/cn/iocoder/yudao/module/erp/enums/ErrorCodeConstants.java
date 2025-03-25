@@ -89,6 +89,9 @@ public interface ErrorCodeConstants {
     ErrorCode SALE_OUT_FAIL_RECEIPT_PRICE_EXCEED = new ErrorCode(1_020_202_007, "收款金额({})超过销售出库单总金额({})");
     ErrorCode SALE_OUT_PROCESS_FAIL_EXISTS_RECEIPT = new ErrorCode(1_020_202_008, "反审核失败，已存在对应的收款单");
     ErrorCode SALE_OUT_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_020_202_009, "ERP 销售出库项二维码不存在");
+    ErrorCode SALE_OUT_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_020_202_010, "ERP 销售出库二维码数与实际扫描数不一致");
+    ErrorCode SALE_OUT_ITEMS_QR_REPEAT =new ErrorCode(1020_202_011,"ERP 销售出库二维码有重复");
+    ErrorCode SALE_OUT_ITEMS_QR_EXISTS =new ErrorCode(1020_202_011,"ERP 销售出库二维码已存在");
 
     // ========== ERP 销售退货（1-030-203-000） ==========
     ErrorCode SALE_RETURN_NOT_EXISTS = new ErrorCode(1_020_203_000, "销售退货单不存在");
