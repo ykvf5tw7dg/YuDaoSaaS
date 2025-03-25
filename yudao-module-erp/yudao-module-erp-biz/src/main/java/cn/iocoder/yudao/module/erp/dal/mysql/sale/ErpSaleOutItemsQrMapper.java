@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrPageReqVO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemsQrDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -31,6 +32,9 @@ public interface ErpSaleOutItemsQrMapper extends BaseMapperX<ErpSaleOutItemsQrDO
                 .eqIfPresent(ErpSaleOutItemsQrDO::getRemark, reqVO.getRemark())
                 .betweenIfPresent(ErpSaleOutItemsQrDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(ErpSaleOutItemsQrDO::getId));
+    }
+    default int deleteByOutId(Long outId) {
+        return delete(ErpSaleOutItemsQrDO::getOutId, outId);
     }
 
 }

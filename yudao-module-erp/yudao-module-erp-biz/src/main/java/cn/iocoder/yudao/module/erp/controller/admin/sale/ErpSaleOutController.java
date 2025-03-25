@@ -12,16 +12,21 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProduc
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutSaveReqVO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpCustomerDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutItemsQrMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpCustomerService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpSaleOutService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +41,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -59,6 +65,8 @@ public class ErpSaleOutController {
 
     @Resource
     private AdminUserApi adminUserApi;
+    @Resource
+    private ErpSaleOutItemsQrMapper erpSaleOutItemsQrMapper;
 
     @PostMapping("/create")
     @Operation(summary = "创建销售出库")
@@ -102,6 +110,13 @@ public class ErpSaleOutController {
         if (saleOut == null) {
             return success(null);
         }
+        LambdaQueryWrapper<ErpSaleOutItemsQrDO> qrEq = Wrappers.lambdaQuery(ErpSaleOutItemsQrDO.class)
+                .eq(ErpSaleOutItemsQrDO::getOutId, id);
+        List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = erpSaleOutItemsQrMapper.selectList(qrEq);
+        //使用orderInItemId进行分组,map值为qr
+        Map<Long, List<String>> qrMap = erpSaleOutItemsQrDOS.stream().collect(Collectors.groupingBy(ErpSaleOutItemsQrDO::getOutItemId, Collectors.mapping(ErpSaleOutItemsQrDO::getQr, Collectors.toList())));
+
+
         List<ErpSaleOutItemDO> saleOutItemList = saleOutService.getSaleOutItemListByOutId(id);
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(saleOutItemList, ErpSaleOutItemDO::getProductId));
@@ -110,7 +125,15 @@ public class ErpSaleOutController {
                     ErpStockDO stock = stockService.getStock(item.getProductId(), item.getWarehouseId());
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                    if(item.getIfQr() == 0) {
+                        List<String> qrCodes = qrMap.get(item.getId());
+                        if (qrCodes != null) {
+                            item.setQrcodes(String.join("\n", qrCodes));
+                        } else {
+                            item.setQrcodes("");
+                        }
+                    }
                 }))));
     }
 

@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.erp.controller.admin.purchase;
 
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.*;
+import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrCheckQrReqVo;
+import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrRespVO;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -43,6 +45,12 @@ public class ErpPurchaseReturnItemsQrController {
     public CommonResult<Long> createPurchaseReturnItemsQr(@Valid @RequestBody ErpPurchaseReturnItemsQrSaveReqVO createReqVO) {
         return success(purchaseReturnItemsQrService.createPurchaseReturnItemsQr(createReqVO));
     }
+    @PostMapping("/create-qr")
+    @Operation(summary = "根据items码创建ERP 采购退货二维码")
+    @PreAuthorize("@ss.hasPermission('erp:sale-out-items-qr:create')")
+    public CommonResult<Long> createSaleOutItemsQr(@Valid @RequestBody ErpSaleOutItemsQrCheckQrReqVo createReqVO) {
+        return success(purchaseReturnItemsQrService.createPurchaseReturnItemsQrByitems(createReqVO));
+    }
 
     @PutMapping("/update")
     @Operation(summary = "更新ERP 销售退货项二维码")
@@ -68,6 +76,13 @@ public class ErpPurchaseReturnItemsQrController {
     public CommonResult<ErpPurchaseReturnItemsQrRespVO> getPurchaseReturnItemsQr(@RequestParam("id") Long id) {
         ErpPurchaseReturnItemsQrDO purchaseReturnItemsQr = purchaseReturnItemsQrService.getPurchaseReturnItemsQr(id);
         return success(BeanUtils.toBean(purchaseReturnItemsQr, ErpPurchaseReturnItemsQrRespVO.class));
+    }
+    @GetMapping("/list")
+    @Operation(summary = "采购入库项二维码")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('erp:purchase-return-items-qr:query')")
+    public CommonResult<List<ErpPurchaseReturnItemsQrRespVO>> getSaleOutItemsQrBybody(@RequestParam("itemsId") Long itemsId) {
+        return success(purchaseReturnItemsQrService.getErpPurchaseReturnItemsQrRespVOByItemsId(itemsId));
     }
 
     @GetMapping("/page")

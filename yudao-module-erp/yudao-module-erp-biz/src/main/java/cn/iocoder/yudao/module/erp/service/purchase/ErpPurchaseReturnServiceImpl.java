@@ -451,39 +451,39 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
                 result.add(str);
             }
         }
-        //查询数据库有无此二维码
-        if(CollUtil.isNotEmpty(result)){
-            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class).in(ErpPurchaseReturnItemsQrDO::getQr, result);
-            List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(lambdaQueryWrapper);
-            if(CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)){
-                throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS_TH);
-            }
-        }
-       //获取in_id
-        LambdaQueryWrapper<ErpPurchaseInDO> erpPurchaseInDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        erpPurchaseInDOLambdaQueryWrapper.eq(ErpPurchaseInDO::getOrderId,updateReqVO.getOrderId());
-        List<ErpPurchaseInDO> erpPurchaseInDOS = purchaseInMapper.selectList(erpPurchaseInDOLambdaQueryWrapper);
-        Set<Long> inIds = erpPurchaseInDOS.stream().map(ErpPurchaseInDO::getId).collect(Collectors.toSet());
-
-        //        d)判断二维码是否来自于采购入库单
-        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class)
-                .in(ErpPurchaseInItemsQrDO::getInId,inIds)
-                .in(ErpPurchaseInItemsQrDO::getQr, qrStrList);
-
-        List<ErpPurchaseInItemsQrDO> purchaseInItemsQrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
-        List<String> qrInList = purchaseInItemsQrDOList.stream()
-                .map(ErpPurchaseInItemsQrDO::getQr)
-                .toList();
-        Set<String> set3 = new HashSet<>(qrInList);
-        List<String> qrNotExists = new ArrayList<>();
-        for (String str : qrStrList) {
-            if (!set3.contains(str)) {
-                qrNotExists.add(str);
-            }
-        }
-        if(CollUtil.isNotEmpty(qrNotExists)) {
-            throw exception(PURCHASE_IN_ITEMS_QR_NOT_EXISTS);
-        }
+//        //查询数据库有无此二维码
+//        if(CollUtil.isNotEmpty(result)){
+//            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class).in(ErpPurchaseReturnItemsQrDO::getQr, result);
+//            List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(lambdaQueryWrapper);
+//            if(CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)){
+//                throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS_TH);
+//            }
+//        }
+//       //获取in_id
+//        LambdaQueryWrapper<ErpPurchaseInDO> erpPurchaseInDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+//        erpPurchaseInDOLambdaQueryWrapper.eq(ErpPurchaseInDO::getOrderId,updateReqVO.getOrderId());
+//        List<ErpPurchaseInDO> erpPurchaseInDOS = purchaseInMapper.selectList(erpPurchaseInDOLambdaQueryWrapper);
+//        Set<Long> inIds = erpPurchaseInDOS.stream().map(ErpPurchaseInDO::getId).collect(Collectors.toSet());
+//
+//        //        d)判断二维码是否来自于采购入库单
+//        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class)
+//                .in(ErpPurchaseInItemsQrDO::getInId,inIds)
+//                .in(ErpPurchaseInItemsQrDO::getQr, qrStrList);
+//
+//        List<ErpPurchaseInItemsQrDO> purchaseInItemsQrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
+//        List<String> qrInList = purchaseInItemsQrDOList.stream()
+//                .map(ErpPurchaseInItemsQrDO::getQr)
+//                .toList();
+//        Set<String> set3 = new HashSet<>(qrInList);
+//        List<String> qrNotExists = new ArrayList<>();
+//        for (String str : qrStrList) {
+//            if (!set3.contains(str)) {
+//                qrNotExists.add(str);
+//            }
+//        }
+//        if(CollUtil.isNotEmpty(qrNotExists)) {
+//            throw exception(PURCHASE_IN_ITEMS_QR_NOT_EXISTS);
+//        }
 
     }
 

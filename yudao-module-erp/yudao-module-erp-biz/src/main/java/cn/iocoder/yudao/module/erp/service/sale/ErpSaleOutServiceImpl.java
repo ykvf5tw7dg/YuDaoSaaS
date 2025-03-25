@@ -9,6 +9,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOrderDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutDO;
@@ -352,6 +353,7 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
             saleOutMapper.deleteById(saleOut.getId());
             // 2.2 删除订单项
             saleOutItemMapper.deleteByOutId(saleOut.getId());
+            saleOutItemsQrMapper.deleteByOutId(saleOut.getId());
 
             // 2.3 更新销售订单的出库数量
             updateSaleOrderOutCount(saleOut.getOrderId());
@@ -430,29 +432,29 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         // 1.5.3 检验二维码是否已经存在数据库里
 
         //1.5.3.1查询库中设备二维码
-        LambdaQueryWrapper<ErpSaleOutItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpSaleOutItemsQrDO::getOutId, updateReqVO.getId());
-        List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
-        List<String> qrList = erpSaleOutItemsQrDOS.stream()
-                .map(ErpSaleOutItemsQrDO::getQr)
-                .toList();
-
-        Set<String> set2 = new HashSet<>(qrList);
-        List<String> result = new ArrayList<>();
-        // 找出 传递参数 中不在根据 采购退货id 获取数据库 里的元素
-        for (String str : qrStrList) {
-            if (!set2.contains(str)) {
-                result.add(str);//修改后不在库存的
-            }
-        }
-        //查询数据库有无此二维码
-        if (CollUtil.isNotEmpty(result)) {
-            LambdaQueryWrapper<ErpSaleOutItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpSaleOutItemsQrDO.class).in(ErpSaleOutItemsQrDO::getQr, result);
-            List<ErpSaleOutItemsQrDO> erpPurchaseReturnItemsQrDOS = saleOutItemsQrMapper.selectList(lambdaQueryWrapper);
-            if (CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)) {
-                throw exception(SALE_OUT_ITEMS_QR_EXISTS);
-            }
-        }
+//        LambdaQueryWrapper<ErpSaleOutItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+//        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpSaleOutItemsQrDO::getOutId, updateReqVO.getId());
+//        List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+//        List<String> qrList = erpSaleOutItemsQrDOS.stream()
+//                .map(ErpSaleOutItemsQrDO::getQr)
+//                .toList();
+//
+//        Set<String> set2 = new HashSet<>(qrList);
+//        List<String> result = new ArrayList<>();
+//        // 找出 传递参数 中不在根据 采购退货id 获取数据库 里的元素
+//        for (String str : qrStrList) {
+//            if (!set2.contains(str)) {
+//                result.add(str);//修改后不在库存的
+//            }
+//        }
+//        //查询数据库有无此二维码
+//        if (CollUtil.isNotEmpty(result)) {
+//            LambdaQueryWrapper<ErpSaleOutItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpSaleOutItemsQrDO.class).in(ErpSaleOutItemsQrDO::getQr, result);
+//            List<ErpSaleOutItemsQrDO> erpPurchaseReturnItemsQrDOS = saleOutItemsQrMapper.selectList(lambdaQueryWrapper);
+//            if (CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)) {
+//                throw exception(SALE_OUT_ITEMS_QR_EXISTS);
+//            }
+//        }
 
     }
 

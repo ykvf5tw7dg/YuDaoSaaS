@@ -429,32 +429,32 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
             throw exception(PURCHASE_IN_ITEMS_QR_REPEAT);
         }
 
-        // 1.5.3 检验二维码是否已经存在数据库里
-
-        //1.5.3.1查询库中设备二维码
-        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
-        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getInId,updateReqVO.getId());
-        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
-        List<String> qrList = erpPurchaseInItemsQrDOS.stream()
-                .map(ErpPurchaseInItemsQrDO::getQr)
-                .toList();
-
-        Set<String> set2 = new HashSet<>(qrList);
-        List<String> result = new ArrayList<>();
-        // 找出 传递参数 中不在根据 采购id 获取数据库 里的元素
-        for (String str : qrStrList) {
-            if (!set2.contains(str)) {
-                result.add(str);
-            }
-        }
-        //查询数据库有无此二维码
-        if(CollUtil.isNotEmpty(result)){
-            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class).in(ErpPurchaseInItemsQrDO::getQr, result);
-            List<ErpPurchaseInItemsQrDO> qrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
-            if(CollUtil.isNotEmpty(qrDOList)){
-                throw exception(PURCHASE_IN_ITEMS_QR_EXISTS);
-            }
-        }
+//        // 1.5.3 检验二维码是否已经存在数据库里
+//
+//        //1.5.3.1查询库中设备二维码
+//        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+//        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getInId,updateReqVO.getId());
+//        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+//        List<String> qrList = erpPurchaseInItemsQrDOS.stream()
+//                .map(ErpPurchaseInItemsQrDO::getQr)
+//                .toList();
+//
+//        Set<String> set2 = new HashSet<>(qrList);
+//        List<String> result = new ArrayList<>();
+//        // 找出 传递参数 中不在根据 采购id 获取数据库 里的元素
+//        for (String str : qrStrList) {
+//            if (!set2.contains(str)) {
+//                result.add(str);
+//            }
+//        }
+//        //查询数据库有无此二维码
+//        if(CollUtil.isNotEmpty(result)){
+//            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class).in(ErpPurchaseInItemsQrDO::getQr, result);
+//            List<ErpPurchaseInItemsQrDO> qrDOList = purchaseInItemsQrMapper.selectList(lambdaQueryWrapper);
+//            if(CollUtil.isNotEmpty(qrDOList)){
+//                throw exception(PURCHASE_IN_ITEMS_QR_EXISTS);
+//            }
+//        }
 
     }
 

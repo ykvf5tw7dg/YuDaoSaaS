@@ -15,5 +15,5 @@ public class ErpSaleOutItemsQrCheckQrReqVo {
 
     @Schema(description = "销售出库单项编号", example = "18696")
     @NotNull
-    private Long outItemId;
+    private Long itemsId;
 }

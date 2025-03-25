@@ -7,8 +7,8 @@ import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQ
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOrderItemDO;
-import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOrderItemMapper;
-import cn.iocoder.yudao.module.erp.dal.mysql.warehouse.WarehouseLocationMapper;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutItemMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -46,7 +46,7 @@ public class ErpSaleOutItemsQrServiceImpl implements ErpSaleOutItemsQrService {
     private ErpProductService erpProductService;
 
     @Resource
-    private ErpSaleOrderItemMapper erpSaleOrderItemMapper;
+    private ErpSaleOutItemMapper erpSaleOutItemMapper;
 
 
 
@@ -160,7 +160,7 @@ public class ErpSaleOutItemsQrServiceImpl implements ErpSaleOutItemsQrService {
 
     @Override
     public Long createSaleOutItemsQrByitems(ErpSaleOutItemsQrCheckQrReqVo createReqVO) {
-        ErpSaleOrderItemDO erpSaleOrderItemDO = erpSaleOrderItemMapper.selectById(createReqVO.getOutItemId());
+        ErpSaleOutItemDO erpSaleOrderItemDO = erpSaleOutItemMapper.selectById(createReqVO.getItemsId());
         if (erpSaleOrderItemDO==null){
             throw exception(SALE_OUT_ITEMS_QR_NOT_EXISTS);
         }
@@ -175,7 +175,7 @@ public class ErpSaleOutItemsQrServiceImpl implements ErpSaleOutItemsQrService {
         ErpSaleOutItemsQrDO erpSaleOutItemsQrDO = BeanUtil.toBean(erpSaleOrderItemDO, ErpSaleOutItemsQrDO.class);
         erpSaleOutItemsQrDO.setOutId(erpSaleOrderItemDO.getId());
         erpSaleOutItemsQrDO.setQr(createReqVO.getQr());
-        erpSaleOutItemsQrDO.setOutItemId(createReqVO.getOutItemId());
+        erpSaleOutItemsQrDO.setOutItemId(createReqVO.getItemsId());
         erpSaleOutItemsQrDO.setId(null);
         saleOutItemsQrMapper.insert(erpSaleOutItemsQrDO);
         return erpSaleOutItemsQrDO.getId();
