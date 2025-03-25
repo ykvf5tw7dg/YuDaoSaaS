@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.map.dal.mysql.keywordsearch;
+package cn.iocoder.yudao.module.map.dal.mysql.pois;
 
 import java.util.*;
 
@@ -6,23 +6,23 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
-import cn.iocoder.yudao.module.map.dal.dataobject.keywordsearch.PoisBusinessDO;
+import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisBusinessDO;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
- * 商业信息 Mapper
+ * 高德POI商业信息 Mapper
  *
  * @author AN
  */
 @Mapper
 public interface PoisBusinessMapper extends BaseMapperX<PoisBusinessDO> {
 
-    default PoisBusinessDO selectByKeySearchId(Long keySearchId) {
-        return selectOne(PoisBusinessDO::getKeySearchId, keySearchId);
+    default PoisBusinessDO selectByPoisId(Long poisId) {
+        return selectOne(PoisBusinessDO::getPoisId, poisId);
     }
 
-    default int deleteByKeySearchId(Long keySearchId) {
-        return delete(PoisBusinessDO::getKeySearchId, keySearchId);
+    default int deleteByPoisId(Long poisId) {
+        return delete(PoisBusinessDO::getPoisId, poisId);
     }
 
 }

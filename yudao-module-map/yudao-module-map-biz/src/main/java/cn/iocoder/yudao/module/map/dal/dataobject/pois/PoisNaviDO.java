@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.map.dal.dataobject.keywordsearch;
+package cn.iocoder.yudao.module.map.dal.dataobject.pois;
 
 import lombok.*;
 import java.util.*;
@@ -8,7 +8,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
 /**
- * 导航信息 DO
+ * 高德POI导航信息 DO
  *
  * @author AN
  */
@@ -28,9 +28,9 @@ public class PoisNaviDO extends BaseDO {
     @TableId
     private Long id;
     /**
-     * 搜索记录ID
+     * pois表ID
      */
-    private Long keySearchId;
+    private Long poisId;
     /**
      * 导航引导点坐标。大型面状 POI 的导航引导点，一般为各类出入口，方便结合导航、路线规划等服务使用
      */

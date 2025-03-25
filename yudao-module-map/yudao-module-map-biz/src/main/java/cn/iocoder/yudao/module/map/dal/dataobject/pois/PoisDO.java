@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.map.dal.dataobject.keywordsearch;
+package cn.iocoder.yudao.module.map.dal.dataobject.pois;
 
 import lombok.*;
 import java.util.*;
@@ -8,9 +8,9 @@ import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
 /**
- * 基础信息 DO
+ * 高德POI基础信息 DO
  *
- * @author 芋道源码
+ * @author 安
  */
 @TableName("map_pois")
 @KeySequence("map_pois_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
@@ -75,5 +75,9 @@ public class PoisDO extends BaseDO {
      * 城市编码
      */
     private String citycode;
+    /**
+     * poi唯一标识
+     */
+    private String poiId;
 
 }

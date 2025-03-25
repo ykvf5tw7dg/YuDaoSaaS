@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.map.dal.dataobject.keywordsearch;
+package cn.iocoder.yudao.module.map.dal.dataobject.pois;
 
 import lombok.*;
 import java.util.*;
@@ -8,7 +8,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
 /**
- * 图片信息 DO
+ * 高德POI图片信息 DO
  *
  * @author AN
  */
@@ -28,9 +28,9 @@ public class PoisPhotosDO extends BaseDO {
     @TableId
     private Long id;
     /**
-     * 搜索记录ID
+     * pois表ID
      */
-    private Long keySearchId;
+    private Long poisId;
     /**
      * 图片介绍
      */
