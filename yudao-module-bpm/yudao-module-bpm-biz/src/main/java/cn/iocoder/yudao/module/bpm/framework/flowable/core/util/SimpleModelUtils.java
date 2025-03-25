@@ -178,7 +178,7 @@ public class SimpleModelUtils {
             sequenceFlows.forEach(process::addFlowElement);
         }
 
-        // 因为有子节点，递归调用后续子节点
+        // 递归处理子节点
         if (isChildNodeValid) {
             traverseNodeToBuildSequenceFlow(process, childNode, targetNodeId);
         }
@@ -455,7 +455,13 @@ public class SimpleModelUtils {
             //  设置审批任务的截止时间
             if (node.getTimeoutHandler() != null && node.getTimeoutHandler().getEnable()) {
                 userTask.setDueDate(node.getTimeoutHandler().getTimeDuration());
+                //设置超时后的处理方式 判断是否需要跳转  returnNodeId 是否为空 不为空则跳转到指定节点
+                if (StrUtil.isNotBlank(node.getTimeoutHandler().getReturnNodeId())) {
+                    addExtensionElement(userTask, USER_TASK_RETURN_TASK_ID, node.getTimeoutHandler().getReturnNodeId());
+                }
             }
+            // 设置审批任务的超时提醒
+
             // 设置监听器
             addUserTaskListener(node, userTask);
             // 添加是否需要签名
@@ -703,7 +709,7 @@ public class SimpleModelUtils {
 
         @Override
         public List<FlowElement> convertList(BpmSimpleModelNodeVO node) {
-            List<FlowElement> flowElements = new ArrayList<>(2);
+            List<FlowElement> flowElements = new ArrayList<>(3); // 改为3，因为可能需要额外的SequenceFlow
             // 1. 构建接收任务，通过接收任务可卡住节点
             ReceiveTask receiveTask = new ReceiveTask();
             receiveTask.setId(node.getId());

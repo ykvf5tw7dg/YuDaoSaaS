@@ -33,7 +33,6 @@ public enum BpmTaskStatusEnum {
      * 2. 任务被向后【加签】时，【加签】出来的任务处于 WAIT 状态，它们需要等待该任务被审批后，它们才能继续变为 RUNNING 继续审批
      */
     WAIT(0, "待审批");
-
     /**
      * 状态
      * <p>
