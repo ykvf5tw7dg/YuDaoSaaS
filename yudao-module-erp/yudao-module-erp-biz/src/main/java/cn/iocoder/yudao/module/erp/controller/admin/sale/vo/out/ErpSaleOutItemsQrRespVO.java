@@ -36,10 +36,17 @@ public class ErpSaleOutItemsQrRespVO {
     @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17664")
     @ExcelProperty("仓库编号")
     private Long warehouseId;
+    @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
+//    @ExcelProperty("仓库名称")
+    private String warehouseName;
 
     @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17664")
     @ExcelProperty("货位编号")
     private Long warehouseLocationId;
+
+    @Schema(description = "货位", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
+//    @ExcelProperty("货位名称")
+    private String warehouseLocationName;
 
     @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "17332")
     @ExcelProperty("产品编号")
