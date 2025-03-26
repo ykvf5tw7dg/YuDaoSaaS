@@ -1,5 +1,10 @@
 package cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.enums.erp.BdOrderPreQuoteStatusEnum;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpSupplierDO;
+import cn.iocoder.yudao.module.erp.service.purchase.ErpSupplierService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -12,17 +17,23 @@ import io.swagger.v3.oas.annotations.Operation;
 
 import java.util.*;
 import java.io.IOException;
+import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.pojo.CommonResult.error;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
+import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.BD_ORDER_PRE_QUOTE_CANCEL_REMARK_NOT_NULL;
+import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.BD_ORDER_PRE_QUOTE_NOT_EXISTS;
 
 import cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO;
@@ -37,6 +48,36 @@ public class BdOrderPreQuoteController {
 
     @Resource
     private BdOrderPreQuoteService bdOrderPreQuoteService;
+
+    @Resource
+    private ErpSupplierService supplierService;
+
+    /**
+     * 更新erp商务预报价-状态
+     * @param updateReqVO
+     * @return
+     */
+    @PutMapping("/update-status")
+    @Operation(summary = "更新erp商务预报价-状态")
+    @PreAuthorize("@ss.hasPermission('erp:bd-order-pre-quote:update')")
+    public CommonResult<Boolean> updateBdOrderPreQuoteStatus(@Valid @RequestBody BdOrderPreQuoteUpdateStatusReqVO updateReqVO) {
+        if (updateReqVO.getOrderStatusId().equals(BdOrderPreQuoteStatusEnum.CANCEL.getValue())&& StrUtil.isBlank(updateReqVO.getCancelRemark())) {
+            throw exception(BD_ORDER_PRE_QUOTE_CANCEL_REMARK_NOT_NULL);
+        }
+        bdOrderPreQuoteService.updateBdOrderPreQuoteStatus(updateReqVO);
+        return success(true);
+    }
+
+    @PutMapping("/update-expedited-if-win")
+    @Operation(summary = "更新erp商务预报价-加急-中标状态")
+    @PreAuthorize("@ss.hasPermission('erp:bd-order-pre-quote:update')")
+    public CommonResult<Boolean> updateBdOrderPreQuoteExpeditedIfWin(@Valid @RequestBody BdOrderPreQuoteExpeditedIfWinReqVO updateReqVO) {
+        if(updateReqVO.getExpedited() == null && updateReqVO.getIfWin() == null){
+            return success(false);
+        }
+        bdOrderPreQuoteService.updateBdOrderPreQuoteExpeditedIfWin(updateReqVO);
+        return success(true);
+    }
 
     @PostMapping("/create")
     @Operation(summary = "创建erp商务预报价")
@@ -76,7 +117,24 @@ public class BdOrderPreQuoteController {
     @PreAuthorize("@ss.hasPermission('erp:bd-order-pre-quote:query')")
     public CommonResult<PageResult<BdOrderPreQuoteRespVO>> getBdOrderPreQuotePage(@Valid BdOrderPreQuotePageReqVO pageReqVO) {
         PageResult<BdOrderPreQuoteDO> pageResult = bdOrderPreQuoteService.getBdOrderPreQuotePage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, BdOrderPreQuoteRespVO.class));
+        if(CollUtil.isEmpty(pageResult.getList())){
+            return success(PageResult.empty(pageResult.getTotal()));
+        }
+        List<BdOrderPreQuoteDO> bdOrderPreQuoteDOS = pageResult.getList();
+        // 补充供应商名称
+        Set<Long> supplierIds = bdOrderPreQuoteDOS.stream().map(BdOrderPreQuoteDO::getSupplierId).collect(Collectors.toSet());
+        Map<Long, ErpSupplierDO> supplierMap =
+                supplierService.getSupplierMap(supplierIds);
+        PageResult<BdOrderPreQuoteRespVO> quoteRespVOPageResult = BeanUtils.toBean(pageResult, BdOrderPreQuoteRespVO.class);
+        List<BdOrderPreQuoteRespVO> quoteRespVOPageResultList = quoteRespVOPageResult.getList();
+        quoteRespVOPageResultList.forEach(quoteRespVO -> {
+            ErpSupplierDO supplierDO = supplierMap.get(quoteRespVO.getSupplierId());
+            if(supplierDO != null){
+                quoteRespVO.setSupplierName(supplierDO.getName());
+            }
+        });
+
+        return success(quoteRespVOPageResult);
     }
 
     @GetMapping("/export-excel")

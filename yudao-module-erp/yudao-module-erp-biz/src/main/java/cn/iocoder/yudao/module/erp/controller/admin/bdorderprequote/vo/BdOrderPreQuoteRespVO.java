@@ -20,7 +20,7 @@ public class BdOrderPreQuoteRespVO {
 
     @Schema(description = "供应商id", example = "5584")
     @ExcelProperty("供应商id")
-    private Long sypplierId;
+    private Long supplierId;
 
     @Schema(description = "工单状态", example = "16257")
     @ExcelProperty(value = "工单状态", converter = DictConvert.class)
@@ -77,10 +77,23 @@ public class BdOrderPreQuoteRespVO {
 
     @Schema(description = "加急")
     @ExcelProperty("加急")
-    private Integer expedited;
+    private Boolean expedited;
+
+    @Schema(description = "中标状态", example = "true")
+    @ExcelProperty("中标状态")
+    private Boolean ifWin;
 
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
+
+    @Schema(description = "流程实例id")
+    @ExcelProperty("流程实例id")
+    private String processInstanceId;
+
+    //补充字段
+    @Schema(description = "供应商名称", requiredMode = Schema.RequiredMode.REQUIRED)
+    @ExcelProperty("供应商名称")
+    private String supplierName;
 
 }

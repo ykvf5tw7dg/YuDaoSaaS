@@ -14,7 +14,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  */
 public interface CrmVisitorService {
 
-    boolean changeStatus(CrmVisitorChangeStatusReqVO changeStatusReqVO);
+    Boolean changeStatus(CrmVisitorChangeStatusReqVO changeStatusReqVO);
 
     /**
      * 创建CRM 访客

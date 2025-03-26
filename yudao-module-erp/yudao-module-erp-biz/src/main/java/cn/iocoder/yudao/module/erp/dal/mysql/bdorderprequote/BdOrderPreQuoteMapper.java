@@ -19,7 +19,7 @@ public interface BdOrderPreQuoteMapper extends BaseMapperX<BdOrderPreQuoteDO> {
 
     default PageResult<BdOrderPreQuoteDO> selectPage(BdOrderPreQuotePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<BdOrderPreQuoteDO>()
-                .eqIfPresent(BdOrderPreQuoteDO::getSypplierId, reqVO.getSypplierId())
+                .eqIfPresent(BdOrderPreQuoteDO::getSupplierId, reqVO.getSupplierId())
                 .eqIfPresent(BdOrderPreQuoteDO::getOrderStatusId, reqVO.getOrderStatusId())
                 .betweenIfPresent(BdOrderPreQuoteDO::getFpTime, reqVO.getFpTime())
                 .betweenIfPresent(BdOrderPreQuoteDO::getPickOrderTime, reqVO.getPickOrderTime())

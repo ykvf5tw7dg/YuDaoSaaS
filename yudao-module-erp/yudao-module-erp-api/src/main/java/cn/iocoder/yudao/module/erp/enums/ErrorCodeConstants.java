@@ -103,6 +103,7 @@ public interface ErrorCodeConstants {
     ErrorCode SALE_RETURN_NOT_APPROVE = new ErrorCode(1_020_203_006, "销售退货单未审核，无法操作");
     ErrorCode SALE_RETURN_FAIL_REFUND_PRICE_EXCEED = new ErrorCode(1_020_203_007, "退款金额({})超过销售退货单总金额({})");
     ErrorCode SALE_RETURN_PROCESS_FAIL_EXISTS_REFUND = new ErrorCode(1_020_203_008, "反审核失败，已存在对应的退款单");
+    ErrorCode SALE_RETURN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_020_203_009, "ERP 销售退货二维码不存在");
 
     // ========== ERP 仓库 1-030-400-000 ==========
     ErrorCode WAREHOUSE_NOT_EXISTS = new ErrorCode(1_030_400_000, "仓库不存在");
@@ -189,6 +190,8 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 预报价单 1-030-603-000 ==========
     ErrorCode BD_ORDER_PRE_QUOTE_NOT_EXISTS = new ErrorCode(1_030_603_000, "预报价单不存在");
+    ErrorCode BD_ORDER_PRE_QUOTE_EXISTS = new ErrorCode(1_030_603_001, "预报价单已存在");
+    ErrorCode BD_ORDER_PRE_QUOTE_CANCEL_REMARK_NOT_NULL = new ErrorCode(1_030_603_002, "预报价单取消原因不能为空");
 
     // ========== ERP 产品分类属性 1-030-604-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_NOT_EXISTS = new ErrorCode(1_030_604_000, "ERP 产品分类属性不存在");

@@ -14,7 +14,7 @@ public class BdOrderPreQuoteSaveReqVO {
     private String orderId;
 
     @Schema(description = "供应商id", example = "5584")
-    private Long sypplierId;
+    private Long supplierId;
 
     @Schema(description = "工单状态", example = "16257")
     private Long orderStatusId;
@@ -56,7 +56,10 @@ public class BdOrderPreQuoteSaveReqVO {
     private String address;
 
     @Schema(description = "加急")
-    private Integer expedited;
+    private Boolean expedited;
+
+    @Schema(description = "中标状态")
+    private Boolean ifWin;
 
     @Schema(description = "Erp单据文件列表")
     private List<OrderFileDO> orderFiles;
