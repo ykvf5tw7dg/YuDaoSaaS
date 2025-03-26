@@ -45,15 +45,9 @@ public class CrmVisitorQrServiceImpl implements CrmVisitorQrService {
      */
     @Override
     public CrmVisitorQrDO checkQr(String qrCode) {
-        String[] split = qrCode.split("#");
-        if (split.length != 2) {
-            throw exception(CRM_VISITOR_QR_NOT_EXISTS);
-        }
-        String qr = split[0];
-        String visitorId = split[1];
+      qrCode = qrCode.replace("-","#");
         LambdaQueryWrapper<CrmVisitorQrDO> crmVisitorQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(CrmVisitorQrDO.class);
-        crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getVisitorId, visitorId);
-        crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getId, qr);
+        crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getQrUrl, qrCode);
         List<CrmVisitorQrDO> crmVisitorQrDOS = crmVisitorQrMapper.selectList(crmVisitorQrDOLambdaQueryWrapper);
         if (CollUtil.isEmpty(crmVisitorQrDOS)) {
             throw exception(CRM_VISITOR_QR_NOT_EXISTS);

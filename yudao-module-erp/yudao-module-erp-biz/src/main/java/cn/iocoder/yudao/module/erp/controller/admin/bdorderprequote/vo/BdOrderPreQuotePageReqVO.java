@@ -16,7 +16,7 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 public class BdOrderPreQuotePageReqVO extends PageParam {
 
     @Schema(description = "供应商id", example = "5584")
-    private Long sypplierId;
+    private Long supplierId;
 
     @Schema(description = "工单状态", example = "16257")
     private Long orderStatusId;
@@ -64,7 +64,10 @@ public class BdOrderPreQuotePageReqVO extends PageParam {
     private String address;
 
     @Schema(description = "加急")
-    private Integer expedited;
+    private Boolean expedited;
+
+    @Schema(description = "中标状态")
+    private Boolean ifWin;
 
     @Schema(description = "创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)

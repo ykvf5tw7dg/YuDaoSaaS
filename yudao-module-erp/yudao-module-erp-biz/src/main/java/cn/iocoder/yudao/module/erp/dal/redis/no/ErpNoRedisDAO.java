@@ -72,6 +72,10 @@ public class ErpNoRedisDAO {
      * 收款单 {@link cn.iocoder.yudao.module.erp.dal.dataobject.finance.ErpFinanceReceiptDO}
      */
     public static final String FINANCE_RECEIPT_NO_PREFIX = "SKD";
+    /**
+     * 预报价单 {@link cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO}
+     */
+    public static final String BD_ORDER_PRE_QUOTE_PREFIX = "YBJD";
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;

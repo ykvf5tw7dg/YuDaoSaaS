@@ -36,7 +36,7 @@ public class BdOrderPreQuoteDO extends BaseDO {
     /**
      * 供应商id
      */
-    private Long sypplierId;
+    private Long supplierId;
     /**
      * 工单状态
      *
@@ -94,6 +94,17 @@ public class BdOrderPreQuoteDO extends BaseDO {
     /**
      * 加急
      */
-    private Integer expedited;
+    private Boolean expedited;
+
+    /**
+     * 中标状态
+     */
+    private Boolean ifWin;
+
+    /**
+     * 流程实例id
+     */
+    private String processInstanceId;
+
 
 }

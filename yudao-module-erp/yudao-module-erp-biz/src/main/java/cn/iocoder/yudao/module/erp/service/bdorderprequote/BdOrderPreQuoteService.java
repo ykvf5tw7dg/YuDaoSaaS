@@ -22,6 +22,10 @@ public interface BdOrderPreQuoteService {
      */
     String createBdOrderPreQuote(@Valid BdOrderPreQuoteSaveReqVO createReqVO);
 
+    void updateBdOrderPreQuoteStatus(BdOrderPreQuoteUpdateStatusReqVO updateReqVO);
+
+    void updateBdOrderPreQuoteExpeditedIfWin(BdOrderPreQuoteExpeditedIfWinReqVO updateReqVO);
+
     /**
      * 更新erp商务预报价
      *

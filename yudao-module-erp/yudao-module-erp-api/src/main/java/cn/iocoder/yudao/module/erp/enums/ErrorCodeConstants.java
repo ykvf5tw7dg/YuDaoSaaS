@@ -186,6 +186,8 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 预报价单 1-030-603-000 ==========
     ErrorCode BD_ORDER_PRE_QUOTE_NOT_EXISTS = new ErrorCode(1_030_603_000, "预报价单不存在");
+    ErrorCode BD_ORDER_PRE_QUOTE_EXISTS = new ErrorCode(1_030_603_001, "预报价单已存在");
+    ErrorCode BD_ORDER_PRE_QUOTE_CANCEL_REMARK_NOT_NULL = new ErrorCode(1_030_603_002, "预报价单取消原因不能为空");
 
     // ========== ERP 产品分类属性 1-030-604-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_NOT_EXISTS = new ErrorCode(1_030_604_000, "ERP 产品分类属性不存在");

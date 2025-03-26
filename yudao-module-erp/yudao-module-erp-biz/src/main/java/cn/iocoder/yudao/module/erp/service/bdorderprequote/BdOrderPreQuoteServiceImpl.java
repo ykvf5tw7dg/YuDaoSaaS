@@ -1,5 +1,9 @@
 package cn.iocoder.yudao.module.erp.service.bdorderprequote;
 
+import cn.iocoder.yudao.framework.common.enums.erp.BdOrderPreQuoteStatusEnum;
+import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
+import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
+import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -10,13 +14,13 @@ import cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.BdOrderPreQuoteMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 
 /**
@@ -32,18 +36,61 @@ public class BdOrderPreQuoteServiceImpl implements BdOrderPreQuoteService {
     private BdOrderPreQuoteMapper bdOrderPreQuoteMapper;
     @Resource
     private OrderFileMapper orderFileMapper;
+    @Resource
+    private ErpNoRedisDAO noRedisDAO;
+    @Resource
+    private BpmProcessInstanceApi processInstanceApi;
+
+    public static final String PROCESS_KEY = "ybj";
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String createBdOrderPreQuote(BdOrderPreQuoteSaveReqVO createReqVO) {
         // 插入
         BdOrderPreQuoteDO bdOrderPreQuote = BeanUtils.toBean(createReqVO, BdOrderPreQuoteDO.class);
+        // 1.4 生成入库单号，并校验唯一性
+        String no = noRedisDAO.generate(ErpNoRedisDAO.BD_ORDER_PRE_QUOTE_PREFIX);
+        if (bdOrderPreQuoteMapper.selectById(no) != null) {
+            throw exception(BD_ORDER_PRE_QUOTE_EXISTS);
+        }
+        bdOrderPreQuote.setOrderId(no);
+        bdOrderPreQuote.setOrderStatusId(BdOrderPreQuoteStatusEnum.WAIT_FP.getValue());
+        bdOrderPreQuote.setIfWin(false);
         bdOrderPreQuoteMapper.insert(bdOrderPreQuote);
-
         // 插入子表
         createOrderFileList(bdOrderPreQuote.getOrderId(), createReqVO.getOrderFiles());
+
+        // 发起 BPM 流程
+        Map<String, Object> processInstanceVariables = new HashMap<>();
+        String processInstanceId = processInstanceApi.createProcessInstance(getLoginUserId(),
+                new BpmProcessInstanceCreateReqDTO().setProcessDefinitionKey(PROCESS_KEY)
+                        .setVariables(processInstanceVariables).setBusinessKey(String.valueOf(bdOrderPreQuote.getOrderId()))
+
+        );
+        // 更新流程实例编号
+        bdOrderPreQuote.setProcessInstanceId(processInstanceId);
+        bdOrderPreQuoteMapper.updateById(bdOrderPreQuote);
         // 返回
         return bdOrderPreQuote.getOrderId();
+    }
+
+    @Override
+    public void updateBdOrderPreQuoteStatus(BdOrderPreQuoteUpdateStatusReqVO updateReqVO) {
+        // 校验存在
+        validateBdOrderPreQuoteExists(updateReqVO.getOrderId());
+        // 更新
+        BdOrderPreQuoteDO updateObj = BeanUtils.toBean(updateReqVO, BdOrderPreQuoteDO.class);
+        bdOrderPreQuoteMapper.updateById(updateObj);
+    }
+
+    @Override
+    public void updateBdOrderPreQuoteExpeditedIfWin(BdOrderPreQuoteExpeditedIfWinReqVO updateReqVO) {
+        // 校验存在
+        validateBdOrderPreQuoteExists(updateReqVO.getOrderId());
+        // 更新
+        BdOrderPreQuoteDO updateObj = BeanUtils.toBean(updateReqVO, BdOrderPreQuoteDO.class);
+        bdOrderPreQuoteMapper.updateById(updateObj);
+
     }
 
     @Override
