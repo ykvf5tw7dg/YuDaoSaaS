@@ -4,6 +4,7 @@ import java.util.*;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.map.controller.admin.pois.vo.*;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisDO;
+import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisIndoorDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisBusinessDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisNaviDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisPhotosDO;
@@ -54,6 +55,16 @@ public interface PoisService {
      * @return 高德POI基础信息分页
      */
     PageResult<PoisDO> getPoisPage(PoisPageReqVO pageReqVO);
+
+    // ==================== 子表（高德POI室内信息） ====================
+
+    /**
+     * 获得高德POI室内信息
+     *
+     * @param poisId pois表ID
+     * @return 高德POI室内信息
+     */
+    PoisIndoorDO getPoisIndoorByPoisId(Long poisId);
 
     // ==================== 子表（高德POI商业信息） ====================
 

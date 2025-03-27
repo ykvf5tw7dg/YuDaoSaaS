@@ -91,5 +91,4 @@ public class KeywordSearchController {
         ExcelUtils.write(response, "搜索记录.xls", "数据", KeywordSearchRespVO.class,
                         BeanUtils.toBean(list, KeywordSearchRespVO.class));
     }
-
 }

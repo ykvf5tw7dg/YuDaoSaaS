@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import cn.iocoder.yudao.module.map.controller.admin.pois.vo.*;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisDO;
+import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisIndoorDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisBusinessDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisNaviDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisPhotosDO;
@@ -16,6 +17,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.map.dal.mysql.pois.PoisMapper;
+import cn.iocoder.yudao.module.map.dal.mysql.pois.PoisIndoorMapper;
 import cn.iocoder.yudao.module.map.dal.mysql.pois.PoisBusinessMapper;
 import cn.iocoder.yudao.module.map.dal.mysql.pois.PoisNaviMapper;
 import cn.iocoder.yudao.module.map.dal.mysql.pois.PoisPhotosMapper;
@@ -35,6 +37,8 @@ public class PoisServiceImpl implements PoisService {
     @Resource
     private PoisMapper poisMapper;
     @Resource
+    private PoisIndoorMapper poisIndoorMapper;
+    @Resource
     private PoisBusinessMapper poisBusinessMapper;
     @Resource
     private PoisNaviMapper poisNaviMapper;
@@ -49,6 +53,7 @@ public class PoisServiceImpl implements PoisService {
         poisMapper.insert(pois);
 
         // 插入子表
+        createPoisIndoor(pois.getId(), createReqVO.getPoisIndoor());
         createPoisBusiness(pois.getId(), createReqVO.getPoisBusiness());
         createPoisNavi(pois.getId(), createReqVO.getPoisNavi());
         createPoisPhotos(pois.getId(), createReqVO.getPoisPhotos());
@@ -66,6 +71,7 @@ public class PoisServiceImpl implements PoisService {
         poisMapper.updateById(updateObj);
 
         // 更新子表
+        updatePoisIndoor(updateReqVO.getId(), updateReqVO.getPoisIndoor());
         updatePoisBusiness(updateReqVO.getId(), updateReqVO.getPoisBusiness());
         updatePoisNavi(updateReqVO.getId(), updateReqVO.getPoisNavi());
         updatePoisPhotos(updateReqVO.getId(), updateReqVO.getPoisPhotos());
@@ -80,6 +86,7 @@ public class PoisServiceImpl implements PoisService {
         poisMapper.deleteById(id);
 
         // 删除子表
+        deletePoisIndoorByPoisId(id);
         deletePoisBusinessByPoisId(id);
         deletePoisNaviByPoisId(id);
         deletePoisPhotosByPoisId(id);
@@ -101,6 +108,34 @@ public class PoisServiceImpl implements PoisService {
         return poisMapper.selectPage(pageReqVO);
     }
 
+    // ==================== 子表（高德POI室内信息） ====================
+
+    @Override
+    public PoisIndoorDO getPoisIndoorByPoisId(Long poisId) {
+        return poisIndoorMapper.selectByPoisId(poisId);
+    }
+
+    private void createPoisIndoor(Long poisId, PoisIndoorDO poisIndoor) {
+        if (poisIndoor == null) {
+            return;
+        }
+        poisIndoor.setPoisId(poisId);
+        poisIndoorMapper.insert(poisIndoor);
+    }
+
+    private void updatePoisIndoor(Long poisId, PoisIndoorDO poisIndoor) {
+        if (poisIndoor == null) {
+            return;
+        }
+        poisIndoor.setPoisId(poisId);
+        poisIndoor.setUpdater(null).setUpdateTime(null); // 解决更新情况下：updateTime 不更新
+        poisIndoorMapper.insertOrUpdate(poisIndoor);
+    }
+
+    private void deletePoisIndoorByPoisId(Long poisId) {
+        poisIndoorMapper.deleteByPoisId(poisId);
+    }
+
     // ==================== 子表（高德POI商业信息） ====================
 
     @Override
@@ -118,7 +153,7 @@ public class PoisServiceImpl implements PoisService {
 
     private void updatePoisBusiness(Long poisId, PoisBusinessDO poisBusiness) {
         if (poisBusiness == null) {
-			return;
+            return;
         }
         poisBusiness.setPoisId(poisId);
         poisBusiness.setUpdater(null).setUpdateTime(null); // 解决更新情况下：updateTime 不更新
@@ -146,7 +181,7 @@ public class PoisServiceImpl implements PoisService {
 
     private void updatePoisNavi(Long poisId, PoisNaviDO poisNavi) {
         if (poisNavi == null) {
-			return;
+            return;
         }
         poisNavi.setPoisId(poisId);
         poisNavi.setUpdater(null).setUpdateTime(null); // 解决更新情况下：updateTime 不更新
@@ -174,7 +209,7 @@ public class PoisServiceImpl implements PoisService {
 
     private void updatePoisPhotos(Long poisId, PoisPhotosDO poisPhotos) {
         if (poisPhotos == null) {
-			return;
+            return;
         }
         poisPhotos.setPoisId(poisId);
         poisPhotos.setUpdater(null).setUpdateTime(null); // 解决更新情况下：updateTime 不更新

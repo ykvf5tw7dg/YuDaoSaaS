@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
 import jakarta.validation.constraints.*;
+import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisIndoorDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisBusinessDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisNaviDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisPhotosDO;
@@ -63,6 +64,9 @@ public class PoisSaveReqVO {
     @Schema(description = "poi唯一标识", requiredMode = Schema.RequiredMode.REQUIRED, example = "B0GUKCE3AI")
     @NotEmpty(message = "poi唯一标识不能为空")
     private String poiId;
+
+    @Schema(description = "高德POI室内信息")
+    private PoisIndoorDO poisIndoor;
 
     @Schema(description = "高德POI商业信息")
     private PoisBusinessDO poisBusiness;

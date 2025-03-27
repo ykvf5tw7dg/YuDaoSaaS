@@ -30,6 +30,7 @@ import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisBusinessDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisNaviDO;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisPhotosDO;
+import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisIndoorDO;
 import cn.iocoder.yudao.module.map.service.pois.PoisService;
 
 @Tag(name = "管理后台 - 高德POI基础信息")
@@ -93,6 +94,16 @@ public class PoisController {
         // 导出 Excel
         ExcelUtils.write(response, "高德POI基础信息.xls", "数据", PoisRespVO.class,
                         BeanUtils.toBean(list, PoisRespVO.class));
+    }
+
+    // ==================== 子表（高德POI室内信息） ====================
+
+    @GetMapping("/pois-indoor/get-by-pois-id")
+    @Operation(summary = "获得高德POI室内信息")
+    @Parameter(name = "poisId", description = "pois表ID")
+    @PreAuthorize("@ss.hasPermission('map:pois:query')")
+    public CommonResult<PoisIndoorDO> getPoisIndoorByPoisId(@RequestParam("poisId") Long poisId) {
+        return success(poisService.getPoisIndoorByPoisId(poisId));
     }
 
     // ==================== 子表（高德POI商业信息） ====================
