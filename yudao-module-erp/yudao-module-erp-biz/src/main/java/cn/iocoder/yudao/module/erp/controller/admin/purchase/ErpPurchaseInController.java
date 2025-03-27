@@ -142,7 +142,7 @@ public class ErpPurchaseInController {
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
                             .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
                     MapUtils.findAndThen(warehouseMap,item.getWarehouseId(),erpWarehouseDO -> item.setWarehouseName(erpWarehouseDO.getName()));
-                    MapUtils.findAndThen(warehouseLocationMap,item.getWarehouseLocationId(),warehouseLocationDO -> item.setWarehousLocationName(warehouseLocationDO.getName()));
+                    MapUtils.findAndThen(warehouseLocationMap,item.getWarehouseLocationId(),warehouseLocationDO -> item.setWarehouseLocationName(warehouseLocationDO.getName()));
 
                     if(item.getIfQr() == 0) {
                         item.setQrcodes(String.join("\n", qrMap.get(item.getId())));

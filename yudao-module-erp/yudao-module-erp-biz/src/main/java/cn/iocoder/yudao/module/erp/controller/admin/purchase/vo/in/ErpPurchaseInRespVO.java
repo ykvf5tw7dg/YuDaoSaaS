@@ -111,7 +111,7 @@ public class ErpPurchaseInRespVO {
         @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "7960")
         private Long warehouseLocationId;
         @Schema(description = "货位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
-        private String warehousLocationName;
+        private String warehouseLocationName;
 
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productId;

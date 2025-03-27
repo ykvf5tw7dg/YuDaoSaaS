@@ -114,7 +114,7 @@ public class ErpSaleOutRespVO {
         private String warehouseName;
 
         @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
-        private String warehousLocationName;
+        private String warehouseLocationName;
 
         @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
         private String qrcodes;
