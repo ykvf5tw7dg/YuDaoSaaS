@@ -208,6 +208,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         if (ObjectUtil.notEqual(purchaseReturn.getOrderId(), updateObj.getOrderId())) {
             updatePurchaseOrderReturnCount(purchaseReturn.getOrderId());
         }
+        deleteOrInsertqr(updateReqVO);
     }
 
     private void calculateTotalPrice(ErpPurchaseReturnDO purchaseReturn, List<ErpPurchaseReturnItemDO> purchaseReturnItems) {
@@ -347,6 +348,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
                         //价格，货位方面变动
                         ErpPurchaseReturnItemDO erpPurchaseReturnItemDO = erpPurchaseReturnItemDOHashMap.get(newErpPurchaseReturnItemsQrDO.getOrderReturnItemId());
                         newErpPurchaseReturnItemsQrDO.setWarehouseId(erpPurchaseReturnItemDO.getWarehouseId());
+                        newErpPurchaseReturnItemsQrDO.setWarehouseLocationId(erpPurchaseReturnItemDO.getWarehouseLocationId());
                         newErpPurchaseReturnItemsQrDO.setProductPrice(erpPurchaseReturnItemDO.getProductPrice());
                         newErpPurchaseReturnItemsQrDO.setTaxPercent(erpPurchaseReturnItemDO.getTaxPercent());
                         if ( erpPurchaseReturnItemDO.getProductPrice() == null || erpPurchaseReturnItemDO.getTaxPercent() == null) {
@@ -531,12 +533,12 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
     }
 
     // ==================== 采购退货二维码 ====================
-    private void deleteOrInsertqr(ErpPurchaseInSaveReqVO updateReqVO){
+    private void deleteOrInsertqr(ErpPurchaseReturnSaveReqVO updateReqVO){
         List<String> insertQrList = new ArrayList<>();
         List<String> deleteQrList = new ArrayList<>();
         List<ErpPurchaseReturnItemsQrDO> inesertErpPurchaseReturnItemsQrDOS = new ArrayList<>();
 
-        for (ErpPurchaseInSaveReqVO.Item item : updateReqVO.getItems()) {
+        for (ErpPurchaseReturnSaveReqVO.Item item : updateReqVO.getItems()) {
             if (item.getInsertQrList() !=null &&!item.getInsertQrList().isEmpty()){//新增qr
                 insertQrList.addAll(item.getInsertQrList());
                 for (String qr : item.getInsertQrList()) {
@@ -579,11 +581,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             doLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getQr,deleteQrList);
             List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOList = purchaseReturnItemsQrMapper.selectList(doLambdaQueryWrapper);
 
-            if (!erpPurchaseReturnItemsQrDOList.isEmpty() && deleteQrList.size()== erpPurchaseReturnItemsQrDOList.size()){
+            if (!erpPurchaseReturnItemsQrDOList.isEmpty()){
                 Set<Long> deleteIds = erpPurchaseReturnItemsQrDOList.stream().map(ErpPurchaseReturnItemsQrDO::getId).collect(Collectors.toSet());
                 purchaseReturnItemsQrMapper.deleteByIds(deleteIds);
-            }else {
-                throw exception(PURCHASE_RETURN_ITEMS_QR_NOT_EXISTS);
             }
 
         }

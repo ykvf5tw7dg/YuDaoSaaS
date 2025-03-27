@@ -121,14 +121,13 @@ public class ErpSaleReturnController {
         //使用ReturnItemId进行分组,map值为qr
         Map<Long, List<String>> qrMap = erpSaleReturnItemsQrDOList.stream().collect(Collectors.groupingBy(ErpSaleReturnItemsQrDO::getReturnItemId, Collectors.mapping(ErpSaleReturnItemsQrDO::getQr, Collectors.toList())));
 
+        List<ErpSaleReturnItemDO> saleReturnItemList = saleReturnService.getSaleReturnItemListByReturnId(id);
         Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(//仓库信息
-                convertSet(erpSaleReturnItemsQrDOList, ErpSaleReturnItemsQrDO::getWarehouseId)
+                convertSet(saleReturnItemList, ErpSaleReturnItemDO::getWarehouseId)
         );
         Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
-                convertSet(erpSaleReturnItemsQrDOList, ErpSaleReturnItemsQrDO::getWarehouseLocationId)
+                convertSet(saleReturnItemList, ErpSaleReturnItemDO::getWarehouseLocationId)
         );
-
-        List<ErpSaleReturnItemDO> saleReturnItemList = saleReturnService.getSaleReturnItemListByReturnId(id);
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(saleReturnItemList, ErpSaleReturnItemDO::getProductId));
 

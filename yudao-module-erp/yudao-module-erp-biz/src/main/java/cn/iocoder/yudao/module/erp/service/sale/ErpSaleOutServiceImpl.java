@@ -545,11 +545,9 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
             doLambdaQueryWrapper.in(ErpSaleOutItemsQrDO::getQr,deleteQrList);
             List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = saleOutItemsQrMapper.selectList(doLambdaQueryWrapper);
 
-            if (!erpSaleOutItemsQrDOS.isEmpty() && deleteQrList.size()== erpSaleOutItemsQrDOS.size()){
+            if (!erpSaleOutItemsQrDOS.isEmpty() ){
                 Set<Long> deleteIds = erpSaleOutItemsQrDOS.stream().map(ErpSaleOutItemsQrDO::getId).collect(Collectors.toSet());
                 saleOutItemsQrMapper.deleteByIds(deleteIds);
-            }else {
-                throw exception(SALE_OUT_ITEMS_QR_NOT_EXISTS);
             }
 
         }

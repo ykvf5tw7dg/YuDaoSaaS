@@ -292,6 +292,7 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
                         //价格，货位方面变动
                         ErpSaleReturnItemDO erpSaleReturnItemDO = erpSaleReturnItemsQrDOHashMap.get(newErpSaleReturnItemsQrDO.getReturnItemId());
                         newErpSaleReturnItemsQrDO.setWarehouseId(erpSaleReturnItemDO.getWarehouseId());
+                        newErpSaleReturnItemsQrDO.setWarehouseLocationId(erpSaleReturnItemDO.getWarehouseLocationId());
                         newErpSaleReturnItemsQrDO.setProductPrice(erpSaleReturnItemDO.getProductPrice());
                         newErpSaleReturnItemsQrDO.setTaxPercent(erpSaleReturnItemDO.getTaxPercent());
                         newErpSaleReturnItemsQrDO.setTotalPrice(erpSaleReturnItemDO.getProductPrice());//二维码总价对应单价
@@ -538,11 +539,9 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
             doLambdaQueryWrapper.in(ErpSaleReturnItemsQrDO::getQr,deleteQrList);
             List<ErpSaleReturnItemsQrDO> erpSaleReturnItemsQrDOList = saleReturnItemsQrMapper.selectList(doLambdaQueryWrapper);
 
-            if (!erpSaleReturnItemsQrDOList.isEmpty() && deleteQrList.size()==erpSaleReturnItemsQrDOList.size()){
+            if (!erpSaleReturnItemsQrDOList.isEmpty()){
                 Set<Long> deleteIds = erpSaleReturnItemsQrDOList.stream().map(ErpSaleReturnItemsQrDO::getId).collect(Collectors.toSet());
                 saleReturnItemsQrMapper.deleteByIds(deleteIds);
-            }else {
-                throw exception(SALE_RETURN_ITEMS_QR_NOT_EXISTS);
             }
 
         }

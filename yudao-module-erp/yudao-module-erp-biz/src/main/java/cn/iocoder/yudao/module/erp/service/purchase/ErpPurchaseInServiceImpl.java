@@ -346,6 +346,7 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
                         //价格，货位方面变动
                         ErpPurchaseInItemDO erpPurchaseInItemDO = erpErpPurchaseInItemDOHashMap.get(newErpPurchaseInItemsQrDO.getOrderInItemId());
                         newErpPurchaseInItemsQrDO.setWarehouseId(erpPurchaseInItemDO.getWarehouseId());
+                        newErpPurchaseInItemsQrDO.setWarehouseLocationId(erpPurchaseInItemDO.getWarehouseLocationId());
                         newErpPurchaseInItemsQrDO.setProductPrice(erpPurchaseInItemDO.getProductPrice());
                         newErpPurchaseInItemsQrDO.setTaxPercent(erpPurchaseInItemDO.getTaxPercent());
                         if ( erpPurchaseInItemDO.getProductPrice() == null || erpPurchaseInItemDO.getTaxPercent() == null) {
@@ -590,11 +591,9 @@ return purchaseInRespVOPageResult;
             doLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getQr,deleteQrList);
             List<ErpPurchaseInItemsQrDO> erpSaleReturnItemsQrDOList = purchaseInItemsQrMapper.selectList(doLambdaQueryWrapper);
 
-            if (!erpSaleReturnItemsQrDOList.isEmpty() && deleteQrList.size()==erpSaleReturnItemsQrDOList.size()){
+            if (!erpSaleReturnItemsQrDOList.isEmpty()){
                 Set<Long> deleteIds = erpSaleReturnItemsQrDOList.stream().map(ErpPurchaseInItemsQrDO::getId).collect(Collectors.toSet());
                 purchaseInItemsQrMapper.deleteByIds(deleteIds);
-            }else {
-                throw exception(PURCHASE_IN_ITEMS_QR_NOT_EXISTS);
             }
 
         }

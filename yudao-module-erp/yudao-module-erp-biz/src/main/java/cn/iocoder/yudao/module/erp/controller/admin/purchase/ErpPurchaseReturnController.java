@@ -124,10 +124,10 @@ public class ErpPurchaseReturnController {
         Map<Long, List<String>> qrMap = erpPurchaseReturnItemsQrDOS.stream().collect(Collectors.groupingBy(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId, Collectors.mapping(ErpPurchaseReturnItemsQrDO::getQr, Collectors.toList())));
 
         Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(//仓库信息
-                convertSet(erpPurchaseReturnItemsQrDOS, ErpPurchaseReturnItemsQrDO::getWarehouseId)
+                convertSet(purchaseReturnItemList, ErpPurchaseReturnItemDO::getWarehouseId)
         );
         Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
-                convertSet(erpPurchaseReturnItemsQrDOS, ErpPurchaseReturnItemsQrDO::getWarehouseLocationId)
+                convertSet(purchaseReturnItemList, ErpPurchaseReturnItemDO::getWarehouseLocationId)
         );
 
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(

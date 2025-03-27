@@ -127,10 +127,10 @@ public class ErpPurchaseInController {
         Map<Long, List<String>> qrMap = erpPurchaseInItemsQrDOS.stream().collect(Collectors.groupingBy(ErpPurchaseInItemsQrDO::getOrderInItemId, Collectors.mapping(ErpPurchaseInItemsQrDO::getQr, Collectors.toList())));
 
         Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(//仓库信息
-                convertSet(erpPurchaseInItemsQrDOS, ErpPurchaseInItemsQrDO::getWarehouseId)
+                convertSet(purchaseInItemList, ErpPurchaseInItemDO::getWarehouseId)
         );
         Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
-                convertSet(erpPurchaseInItemsQrDOS, ErpPurchaseInItemsQrDO::getWarehouseLocationId)
+                convertSet(purchaseInItemList, ErpPurchaseInItemDO::getWarehouseLocationId)
         );
 
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(

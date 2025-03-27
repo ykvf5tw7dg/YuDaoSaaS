@@ -117,15 +117,16 @@ public class ErpSaleOutController {
         List<ErpSaleOutItemsQrDO> erpSaleOutItemsQrDOS = erpSaleOutItemsQrMapper.selectList(qrEq);
         //使用orderInItemId进行分组,map值为qr
         Map<Long, List<String>> qrMap = erpSaleOutItemsQrDOS.stream().collect(Collectors.groupingBy(ErpSaleOutItemsQrDO::getOutItemId, Collectors.mapping(ErpSaleOutItemsQrDO::getQr, Collectors.toList())));
+
+        List<ErpSaleOutItemDO> saleOutItemList = saleOutService.getSaleOutItemListByOutId(id);
         //仓库信息
         Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(
-                convertSet(erpSaleOutItemsQrDOS, ErpSaleOutItemsQrDO::getWarehouseId)
+                convertSet(saleOutItemList, ErpSaleOutItemDO::getWarehouseId)
         );
         //货位信息
         Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
-                convertSet(erpSaleOutItemsQrDOS, ErpSaleOutItemsQrDO::getWarehouseLocationId)
+                convertSet(saleOutItemList, ErpSaleOutItemDO::getWarehouseLocationId)
         );
-        List<ErpSaleOutItemDO> saleOutItemList = saleOutService.getSaleOutItemListByOutId(id);
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(saleOutItemList, ErpSaleOutItemDO::getProductId));
         return success(BeanUtils.toBean(saleOut, ErpSaleOutRespVO.class, saleOutVO ->
