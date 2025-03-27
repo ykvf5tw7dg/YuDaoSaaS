@@ -100,14 +100,26 @@ public class ErpSaleReturnRespVO {
     @Data
     public static class Item {
 
+
         @Schema(description = "退货项编号", example = "11756")
         private Long id;
+        @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+        private String qrcodes;
 
         @Schema(description = "销售订单项编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "11756")
         private Long orderItemId;
 
         @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long warehouseId;
+
+        @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String warehouseName;
+
+        @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private Long warehouseLocationId;
+
+        @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String warehousLocationName;
 
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productId;
@@ -133,6 +145,8 @@ public class ErpSaleReturnRespVO {
 
         // ========== 关联字段 ==========
 
+        @Schema(description = "一物一码", example = "0")
+        private Integer ifQr;
         @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "巧克力")
         private String productName;
         @Schema(description = "产品条码", requiredMode = Schema.RequiredMode.REQUIRED, example = "A9985")

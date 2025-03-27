@@ -1,24 +1,25 @@
 package cn.iocoder.yudao.module.system.service.dict;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.system.Enum.DictdateEnum;
 import cn.iocoder.yudao.module.system.controller.admin.dict.vo.data.DictDataPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.dict.vo.data.DictDataSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictDataDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictTypeDO;
 import cn.iocoder.yudao.module.system.dal.mysql.dict.DictDataMapper;
+import com.alibaba.excel.util.StringUtils;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
@@ -176,4 +177,52 @@ public class DictDataServiceImpl implements DictDataService {
         return list;
     }
 
+    @Override
+    public void validateQrcodes(List<String> qrList) {
+        if (qrList.isEmpty()) {
+            return;
+        }
+
+
+        List<Integer> allowedLengths = new ArrayList<>();//长度大小
+        List<String> headNameLengths = new ArrayList<>();//头前缀
+        List<DictDataDO> dictDataList = getDictDataList
+                (CommonStatusEnum.ENABLE.getStatus(), DictdateEnum.QRMATCH.getCode());
+        if (!dictDataList.isEmpty()) {
+            for (DictDataDO dictDataDO : dictDataList) {
+                //长度
+                if (dictDataDO.getValue() != null && dictDataDO.getValue().equals(DictdateEnum.LONG.getCode())) {
+                    String Qrsize = dictDataDO.getLabel();//
+                    if (Qrsize != null && !Qrsize.isEmpty()) {
+                        allowedLengths = Arrays.stream(Qrsize.split(","))
+                                .map(Integer::parseInt)
+                                .collect(Collectors.toList());
+                    }
+                }
+                //前缀
+                if (dictDataDO.getValue() != null && dictDataDO.getValue().equals(DictdateEnum.HEAD.getCode())) {
+                    String QRhead = dictDataDO.getLabel();//CINO-R,CINO-IC
+                    if (QRhead != null && !QRhead.isEmpty()) {
+                        headNameLengths = Arrays.stream(QRhead.split(","))
+                                .collect(Collectors.toList());
+                    }
+                }
+
+            }
+
+            //校验
+            for (String qr : qrList) {
+                int length = qr.length();
+                if (!allowedLengths.contains(length)) {
+                    throw new RuntimeException(qr + "长度" + length + "不符合规范");
+                }
+
+                if (headNameLengths.stream().noneMatch(qr::contains)) {
+                    throw new RuntimeException(qr + "头部不符合规范");
+                }
+
+
+            }
+        }
+    }
 }

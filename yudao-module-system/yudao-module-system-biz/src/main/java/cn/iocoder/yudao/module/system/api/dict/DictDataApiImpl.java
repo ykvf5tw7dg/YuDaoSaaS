@@ -44,4 +44,5 @@ public class DictDataApiImpl implements DictDataApi {
         return BeanUtils.toBean(list, DictDataRespDTO.class);
     }
 
+
 }

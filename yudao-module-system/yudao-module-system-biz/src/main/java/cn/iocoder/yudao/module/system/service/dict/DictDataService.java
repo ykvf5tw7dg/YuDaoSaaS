@@ -107,4 +107,13 @@ public interface DictDataService {
      */
     List<DictDataDO> getDictDataListByDictType(String dictType);
 
+    /**
+     * 校验二维码是否有效
+     * 1. 长度
+     * 2. 开头
+     *
+     * @param qrList   字典数据值的数组
+     */
+    void validateQrcodes(List<String> qrList);
+
 }

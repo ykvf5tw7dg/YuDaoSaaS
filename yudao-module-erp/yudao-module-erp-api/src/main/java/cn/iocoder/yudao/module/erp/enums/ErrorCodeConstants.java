@@ -104,6 +104,10 @@ public interface ErrorCodeConstants {
     ErrorCode SALE_RETURN_FAIL_REFUND_PRICE_EXCEED = new ErrorCode(1_020_203_007, "退款金额({})超过销售退货单总金额({})");
     ErrorCode SALE_RETURN_PROCESS_FAIL_EXISTS_REFUND = new ErrorCode(1_020_203_008, "反审核失败，已存在对应的退款单");
     ErrorCode SALE_RETURN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_020_203_009, "ERP 销售退货二维码不存在");
+    ErrorCode SALE_RETURN_ITEMS_QR_EXISTS = new ErrorCode(1_020_203_009, "ERP 销售退货二维码已存在");
+    ErrorCode SALE_RETURN_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_020_203_010,"ERP 销售退货二维码数与实际扫描数不一致");
+    ErrorCode SALE_RETURN_ITEMS_QR_REPEAT = new ErrorCode(1_020_203_010,"ERP 销售退货二维码有重复");
+
 
     // ========== ERP 仓库 1-030-400-000 ==========
     ErrorCode WAREHOUSE_NOT_EXISTS = new ErrorCode(1_030_400_000, "仓库不存在");
