@@ -110,6 +110,11 @@ public class ErpSaleOutRespVO {
         private Long warehouseId;
         @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long warehouseLocationId;
+        @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String warehouseName;
+
+        @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String warehousLocationName;
 
         @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
         private String qrcodes;

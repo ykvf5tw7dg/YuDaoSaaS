@@ -88,7 +88,7 @@ public class ErpSaleReturnSaveReqVO {
         @Schema(description = "税率，百分比", example = "99.88")
         private BigDecimal taxPercent;
 
-        @Schema(description = "税额，百分比", example = "99.88")
+        @Schema(description = "税额", example = "0.01")
         private BigDecimal taxPrice;
 
         @Schema(description = "备注", example = "随便")
