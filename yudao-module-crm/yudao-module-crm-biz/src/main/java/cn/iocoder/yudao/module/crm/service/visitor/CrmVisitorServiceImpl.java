@@ -76,7 +76,7 @@ public class CrmVisitorServiceImpl implements CrmVisitorService {
             //获取当前时间戳
             long currentTime = System.currentTimeMillis();
             //使用时间戳作为随机数拼接#再加上访客id作为二维码内容
-            String qrContent = currentTime + "#" + crmVisitorDO.getId();
+            String qrContent = currentTime + "-" + crmVisitorDO.getId();
             crmVisitorQrSaveReqVO.setQrUrl(qrContent);
 
             crmVisitorQrService.createCrmVisitorQr(crmVisitorQrSaveReqVO);

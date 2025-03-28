@@ -45,7 +45,6 @@ public class CrmVisitorQrServiceImpl implements CrmVisitorQrService {
      */
     @Override
     public CrmVisitorQrDO checkQr(String qrCode) {
-      qrCode = qrCode.replace("-","#");
         LambdaQueryWrapper<CrmVisitorQrDO> crmVisitorQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(CrmVisitorQrDO.class);
         crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getQrUrl, qrCode);
         List<CrmVisitorQrDO> crmVisitorQrDOS = crmVisitorQrMapper.selectList(crmVisitorQrDOLambdaQueryWrapper);
