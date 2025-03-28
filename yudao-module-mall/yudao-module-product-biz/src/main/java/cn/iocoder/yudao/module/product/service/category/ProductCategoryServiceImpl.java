@@ -33,7 +33,7 @@ import static cn.iocoder.yudao.module.product.enums.ErrorCodeConstants.*;
 @Validated
 public class ProductCategoryServiceImpl implements ProductCategoryService {
 
-    @Resource
+    @Resource(name = "productCategoryMapper")
     private ProductCategoryMapper productCategoryMapper;
     @Resource
     @Lazy // 循环依赖，避免报错
