@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
+import static com.baomidou.mybatisplus.annotation.IdType.ASSIGN_ID;
+
 /**
  * Erp单据文件 DO
  *
@@ -25,7 +27,7 @@ public class OrderFileDO extends BaseDO {
     /**
      * 主键
      */
-    @TableId(type = IdType.INPUT)
+    @TableId(type =  ASSIGN_ID)
     private String id;
     /**
      * 关联单号

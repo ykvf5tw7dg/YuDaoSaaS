@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 import cn.iocoder.yudao.module.infra.service.file.FileService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,6 +28,7 @@ public class ErpOrderFileServiceImpl implements ErpOrderFileService {
 
 
     @Override
+    @Transactional
     public String upload(MultipartFile file, String orderId) throws IOException {
         String originalfileName = file.getOriginalFilename();
 
@@ -34,7 +36,8 @@ public class ErpOrderFileServiceImpl implements ErpOrderFileService {
 
         OrderFileDO orderFileDO = new OrderFileDO();
         orderFileDO.setOrderId(orderId);
-        orderFileDO.setFileTypeId(fileDO.getId());
+        orderFileDO.setInfraFileId(fileDO.getId());
+
         orderFileMapper.insert(orderFileDO);
         return orderFileDO.getId();
     }

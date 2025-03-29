@@ -20,6 +20,7 @@ import cn.iocoder.yudao.module.crm.dal.mysql.visitor.CrmVisitorQrDeviceMapMapper
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -86,6 +87,8 @@ public class CrmVisitorQrDeviceMapServiceImpl implements CrmVisitorQrDeviceMapSe
             visitorQrDeviceMap.setExpiredTime(crmVisitorQrDO.getExpiredTime());
             return visitorQrDeviceMap;
         }).toList();
+
+        validateVisitorQrDeviceMapQrIdDeviceIdExists(crmVisitorQrDeviceMapDOS);
         return crmVisitorQrDeviceMapMapper.insertBatch(crmVisitorQrDeviceMapDOS);
     }
 
@@ -119,6 +122,21 @@ public class CrmVisitorQrDeviceMapServiceImpl implements CrmVisitorQrDeviceMapSe
     private void validateVisitorQrDeviceMapExists(Long id) {
         if (crmVisitorQrDeviceMapMapper.selectById(id) == null) {
             throw exception(VISITOR_QR_DEVICE_MAP_NOT_EXISTS);
+        }
+    }
+
+    private void validateVisitorQrDeviceMapQrIdDeviceIdExists(List<CrmVisitorQrDeviceMapDO> deviceMapDOS) {
+        Set<Long> deviceId = deviceMapDOS.stream().map(CrmVisitorQrDeviceMapDO::getDeviceId).collect(Collectors.toSet());
+        LambdaQueryWrapper<CrmVisitorQrDeviceMapDO> crmVisitorQrDeviceMapDOLambdaQueryWrapper = Wrappers.lambdaQuery(CrmVisitorQrDeviceMapDO.class);
+        crmVisitorQrDeviceMapDOLambdaQueryWrapper.in(CrmVisitorQrDeviceMapDO::getDeviceId, deviceId);
+        crmVisitorQrDeviceMapDOLambdaQueryWrapper.eq(CrmVisitorQrDeviceMapDO::getQrId,deviceMapDOS.get(0).getQrId());
+
+        //执行查询
+        List<CrmVisitorQrDeviceMapDO> crmVisitorQrDeviceMapDOS = crmVisitorQrDeviceMapMapper.selectList(crmVisitorQrDeviceMapDOLambdaQueryWrapper);
+        //返回结果
+
+        if (!crmVisitorQrDeviceMapDOS.isEmpty()) {
+            throw exception(VISITOR_QR_DEVICE_MAP_EXISTS);
         }
     }
 
