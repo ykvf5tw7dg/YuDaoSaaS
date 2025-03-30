@@ -28,7 +28,7 @@ import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.PRODUCT_CATEG
 @Validated
 public class IotProductCategoryServiceImpl implements IotProductCategoryService {
 
-    @Resource
+    @Resource(name = "iotProductCategoryMapper")
     private IotProductCategoryMapper iotProductCategoryMapper;
 
     @Resource
