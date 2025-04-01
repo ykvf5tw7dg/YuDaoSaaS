@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.erp.service.orderfile;
 
+import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -10,5 +11,7 @@ import java.io.IOException;
  * @author 芋道源码
  */
 public interface ErpOrderFileService {
-    String upload(MultipartFile file,String orderId) throws IOException;
+    FileDO upload(MultipartFile file) throws IOException;
+
+    void deleteOrderFile(String id);
 }

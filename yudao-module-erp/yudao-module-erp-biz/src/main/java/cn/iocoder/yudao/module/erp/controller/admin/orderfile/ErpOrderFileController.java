@@ -7,17 +7,16 @@ import cn.iocoder.yudao.module.erp.controller.admin.orderfile.vo.ErpOrderFileReq
 import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.orderfile.ErpOrderFileService;
 import cn.iocoder.yudao.module.infra.controller.app.file.vo.AppFileUploadReqVO;
+import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -31,9 +30,9 @@ public class ErpOrderFileController {
     private ErpOrderFileService erpOrderFileService;
 
     @PostMapping("/upload")
-    @Operation(summary = "上传文件")
+    @Operation(summary = "上传工单文件")
     @PermitAll
-    public CommonResult<String> uploadFile(ErpOrderFileReqVO uploadReqVO) throws Exception {
-        return success(erpOrderFileService.upload(uploadReqVO.getFile(),uploadReqVO.getOrderId()));
+    public CommonResult<FileDO> uploadFile(ErpOrderFileReqVO uploadReqVO) throws Exception {
+        return success(erpOrderFileService.upload(uploadReqVO.getFile()));
     }
 }

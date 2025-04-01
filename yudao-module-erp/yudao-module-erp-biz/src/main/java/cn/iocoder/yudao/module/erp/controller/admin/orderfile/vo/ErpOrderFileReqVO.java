@@ -11,7 +11,15 @@ public class ErpOrderFileReqVO {
     @NotNull(message = "文件附件不能为空")
     private MultipartFile file;
 
-    @NotNull(message = "工单不能为空")
+
     private String orderId;
+
+    /**
+     * 文件单据类型
+     *
+     * 枚举 {@link TODO erp_file_order_type 对应的类}
+     */
+
+    private Long fileTypeId;
 
 }

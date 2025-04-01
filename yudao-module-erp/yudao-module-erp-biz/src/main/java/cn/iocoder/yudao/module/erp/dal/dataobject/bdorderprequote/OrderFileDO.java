@@ -44,4 +44,6 @@ public class OrderFileDO extends BaseDO {
      */
     private Long infraFileId;
 
+    private String url;
+
 }

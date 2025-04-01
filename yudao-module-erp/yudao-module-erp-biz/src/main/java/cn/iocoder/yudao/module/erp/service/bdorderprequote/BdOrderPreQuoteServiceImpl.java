@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.erp.service.bdorderprequote;
 
 import cn.iocoder.yudao.framework.common.enums.erp.BdOrderPreQuoteStatusEnum;
 import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
-import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,6 @@ import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.BdOrderPreQuoteMapp
 import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 
 /**
@@ -60,16 +58,16 @@ public class BdOrderPreQuoteServiceImpl implements BdOrderPreQuoteService {
         // 插入子表
         createOrderFileList(bdOrderPreQuote.getOrderId(), createReqVO.getOrderFiles());
 
-        // 发起 BPM 流程
-        Map<String, Object> processInstanceVariables = new HashMap<>();
-        String processInstanceId = processInstanceApi.createProcessInstance(getLoginUserId(),
-                new BpmProcessInstanceCreateReqDTO().setProcessDefinitionKey(PROCESS_KEY)
-                        .setVariables(processInstanceVariables).setBusinessKey(String.valueOf(bdOrderPreQuote.getOrderId()))
-
-        );
-        // 更新流程实例编号
-        bdOrderPreQuote.setProcessInstanceId(processInstanceId);
-        bdOrderPreQuoteMapper.updateById(bdOrderPreQuote);
+//        // 发起 BPM 流程
+//        Map<String, Object> processInstanceVariables = new HashMap<>();
+//        String processInstanceId = processInstanceApi.createProcessInstance(getLoginUserId(),
+//                new BpmProcessInstanceCreateReqDTO().setProcessDefinitionKey(PROCESS_KEY)
+//                        .setVariables(processInstanceVariables).setBusinessKey(String.valueOf(bdOrderPreQuote.getOrderId()))
+//
+//        );
+//        // 更新流程实例编号
+//        bdOrderPreQuote.setProcessInstanceId(processInstanceId);
+//        bdOrderPreQuoteMapper.updateById(bdOrderPreQuote);
         // 返回
         return bdOrderPreQuote.getOrderId();
     }

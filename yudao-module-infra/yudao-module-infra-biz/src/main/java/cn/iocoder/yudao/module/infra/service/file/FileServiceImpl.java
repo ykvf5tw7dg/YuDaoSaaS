@@ -76,7 +76,7 @@ public class FileServiceImpl implements FileService {
         return file.getId();
     }
 
-    //用于同步orde表
+
     @Override
     @SneakyThrows
     public FileDO createErpOrderFile(String name, String path, byte[] content) {
