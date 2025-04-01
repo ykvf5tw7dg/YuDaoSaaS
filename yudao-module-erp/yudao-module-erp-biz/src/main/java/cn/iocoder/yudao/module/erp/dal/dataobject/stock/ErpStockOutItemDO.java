@@ -42,6 +42,13 @@ public class ErpStockOutItemDO extends BaseDO {
      */
     private Long warehouseId;
     /**
+     * 货位编号
+     *
+     * 关联 {@link ErpWarehouseDO#getId()}
+     */
+    private Long warehouseLocationId;
+
+    /**
      * 产品编号
      *
      * 关联 {@link ErpProductDO#getId()}

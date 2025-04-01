@@ -122,6 +122,8 @@ public interface ErrorCodeConstants {
     ErrorCode STOCK_IN_APPROVE_FAIL = new ErrorCode(1_030_401_003, "审核失败，只有未审核的入库单才能审核");
     ErrorCode STOCK_IN_NO_EXISTS = new ErrorCode(1_030_401_004, "生成入库单失败，请重新提交");
     ErrorCode STOCK_IN_UPDATE_FAIL_APPROVE = new ErrorCode(1_030_401_005, "其它入库单({})已审核，无法修改");
+    ErrorCode STOCK_IN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_401_006, "其它入库单二维码不存在");
+    ErrorCode STOCK_IN_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_401_007, "二维码数与实际扫描数不一致");
 
     // ========== ERP 其它出库单 1-030-402-000 ==========
     ErrorCode STOCK_OUT_NOT_EXISTS = new ErrorCode(1_030_402_000, "其它出库单不存在");
@@ -130,6 +132,7 @@ public interface ErrorCodeConstants {
     ErrorCode STOCK_OUT_APPROVE_FAIL = new ErrorCode(1_030_402_003, "审核失败，只有未审核的出库单才能审核");
     ErrorCode STOCK_OUT_NO_EXISTS = new ErrorCode(1_030_402_004, "生成出库单失败，请重新提交");
     ErrorCode STOCK_OUT_UPDATE_FAIL_APPROVE = new ErrorCode(1_030_402_005, "其它出库单({})已审核，无法修改");
+    ErrorCode STOCK_OUT_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_402_006, "其它出库单二维码不存在");
 
     // ========== ERP 库存调拨单 1-030-403-000 ==========
     ErrorCode STOCK_MOVE_NOT_EXISTS = new ErrorCode(1_030_402_000, "库存调拨单不存在");
@@ -219,5 +222,10 @@ public interface ErrorCodeConstants {
     // ========== ERP 产品属性映射 1-030-609-000 ==========
     ErrorCode PRODUCT_PROPERTIES_MAP_NOT_EXISTS = new ErrorCode(1_030_609_000, "ERP 产品属性映射不存在");
 
+
+    // ========== ERP 二维码相关的校验 1-030-610-000 ==========
+    ErrorCode ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_610_000, "二维码数与实际扫描数不一致");
+    ErrorCode ITEMS_QR_REPEAT =new ErrorCode(1_030_610_001,"二维码有重复");
+    ErrorCode ITEMS_QR_EXISTS =new ErrorCode(1020_202_011,"二维码已存在");
 
 }
