@@ -2,7 +2,9 @@ package cn.iocoder.yudao.module.crm.service.visitor;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.*;
+import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDeviceMapDO;
+import cn.iocoder.yudao.module.crm.dal.mysql.visitor.CrmVisitorMapper;
 import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -38,7 +40,35 @@ public class CrmVisitorQrServiceImpl implements CrmVisitorQrService {
     private CrmVisitorQrMapper crmVisitorQrMapper;
 
     @Resource
+    private CrmVisitorMapper crmVisitorMapper;
+
+    @Resource
     private CrmVisitorQrDeviceMapService crmVisitorQrDeviceMapService;
+
+    /**
+     * 通过手机号查询访客码
+     */
+    @Override
+    public CrmVisitorQrDO selectByPhone(String mobile) {
+        LambdaQueryWrapper<CrmVisitorDO> crmVisitorDOLambdaQueryWrapper = Wrappers.lambdaQuery(CrmVisitorDO.class);
+        crmVisitorDOLambdaQueryWrapper.eq(CrmVisitorDO::getMobile, mobile);
+        List<CrmVisitorDO> crmVisitorDOS = crmVisitorMapper.selectList(crmVisitorDOLambdaQueryWrapper);
+        if (CollUtil.isEmpty(crmVisitorDOS)) {
+            throw exception(VISITOR_NOT_EXISTS);
+        }
+        CrmVisitorDO crmVisitorDO = crmVisitorDOS.get(0);
+        LambdaQueryWrapper<CrmVisitorQrDO> crmVisitorQrDOLambdaQueryWrapper = Wrappers.lambdaQuery(CrmVisitorQrDO.class);
+        crmVisitorQrDOLambdaQueryWrapper.eq(CrmVisitorQrDO::getVisitorId, crmVisitorDO.getId());
+        List<CrmVisitorQrDO> crmVisitorQrDOS = crmVisitorQrMapper.selectList(crmVisitorQrDOLambdaQueryWrapper);
+        if (CollUtil.isEmpty(crmVisitorQrDOS)) {
+            throw exception(CRM_VISITOR_QR_NOT_EXISTS);
+        }
+        CrmVisitorQrDO crmVisitorQrDO = crmVisitorQrDOS.get(0);
+        if(!crmVisitorQrDO.getStatus().equals(CrmVisitorQrStatusEnum.NOT_EXPIRED.getStatus())) {
+            throw exception(CRM_VISITOR_QR_EXPIRED);
+        }
+        return crmVisitorQrDO;
+    }
 
     /**
      * 检测访客码是否合法
