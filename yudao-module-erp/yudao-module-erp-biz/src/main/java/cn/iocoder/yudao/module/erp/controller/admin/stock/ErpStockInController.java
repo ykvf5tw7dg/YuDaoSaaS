@@ -120,7 +120,7 @@ public class ErpStockInController {
                 .eq(ErpStockInItemsQrDO::getInId, id);
         List<ErpStockInItemsQrDO> erpSaleOutItemsQrDOS = erpStockInItemsQrMapper.selectList(qrEq);
         //使用orderInItemId进行分组,map值为qr
-        Map<Long, List<String>> qrMap = erpSaleOutItemsQrDOS.stream().collect(Collectors.groupingBy(ErpStockInItemsQrDO::getInId, Collectors.mapping(ErpStockInItemsQrDO::getQr, Collectors.toList())));
+        Map<Long, List<String>> qrMap = erpSaleOutItemsQrDOS.stream().collect(Collectors.groupingBy(ErpStockInItemsQrDO::getOrderInItemId, Collectors.mapping(ErpStockInItemsQrDO::getQr, Collectors.toList())));
 //仓库信息
         Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(
                 convertSet(stockInItemList, ErpStockInItemDO::getWarehouseId)
@@ -134,7 +134,8 @@ public class ErpStockInController {
                     ErpStockDO stock = stockService.getStock(item.getProductId(), item.getWarehouseId());
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr())
+                            .setProductUnitId(product.getUnitId()));
                     MapUtils.findAndThen(warehouseMap,item.getWarehouseId(),erpWarehouseDO -> item.setWarehouseName(erpWarehouseDO.getName()));
                     MapUtils.findAndThen(warehouseLocationMap,item.getWarehouseLocationId(),warehouseLocationDO -> item.setWarehouseLocationName(warehouseLocationDO.getName()));
 

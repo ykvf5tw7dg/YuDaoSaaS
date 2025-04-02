@@ -67,6 +67,8 @@ public class ErpStockOutSaveReqVO {
         List<String> deleteQrList;
         @Schema(description = "新增qr集合", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         List<String> insertQrList;
+        @Schema(description = "产品单位id", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        private Long productUnitId;
 
         @Schema(description = "一物一码", example = "0")
         private Integer ifQr;

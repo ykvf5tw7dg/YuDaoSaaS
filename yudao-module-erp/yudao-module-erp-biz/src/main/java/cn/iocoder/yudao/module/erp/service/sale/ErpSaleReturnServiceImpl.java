@@ -384,6 +384,9 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
             throw exception(SALE_RETURN_ITEMS_QR_REPEAT);
         }
         //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
         dictDataService.validateQrcodes(qrStrList);
 
         // c)判断二维码是否已经存在于数据库
@@ -421,6 +424,9 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
            throw exception(SALE_RETURN_ITEMS_QR_REPEAT);
         }
         //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
         dictDataService.validateQrcodes(qrStrList);
 
 //         1.5.3 检验二维码是否已经存在数据库里

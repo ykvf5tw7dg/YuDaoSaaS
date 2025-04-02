@@ -211,6 +211,9 @@ public class ErpStockOutServiceImpl implements ErpStockOutService {
             throw exception(ITEMS_QR_REPEAT);
         }
         //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
         dictDataService.validateQrcodes(qrStrList);
 
         // c)判断二维码是否已经存在于数据库
@@ -247,6 +250,9 @@ public class ErpStockOutServiceImpl implements ErpStockOutService {
             throw exception(ITEMS_QR_REPEAT);
         }
         //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
         dictDataService.validateQrcodes(qrStrList);
 
         // 1.5.3 检验二维码是否已经存在数据库里
@@ -288,6 +294,7 @@ public class ErpStockOutServiceImpl implements ErpStockOutService {
         if (CollUtil.isNotEmpty(diffList.get(0))) {
             diffList.get(0).forEach(o -> o.setOutId(id));
             stockOutItemMapper.insertBatch(diffList.get(0));
+
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
             stockOutItemMapper.updateBatch(diffList.get(1));
@@ -406,9 +413,10 @@ public class ErpStockOutServiceImpl implements ErpStockOutService {
                     ErpStockOutItemsQrDO erpStockOutItemsQrDO = BeanUtil.toBean(item, ErpStockOutItemsQrDO.class);
                     erpStockOutItemsQrDO.setOutId(updateReqVO.getId());
                     erpStockOutItemsQrDO.setQr(qr);
-                    erpStockOutItemsQrDO.setOrderItemId(item.getId());
-//                    erpStockOutItemsQrDO.setCount(BigDecimal.ONE);
-//                    erpStockOutItemsQrDO.setTotalPrice(erpStockOutItemsQrDO.getProductPrice());
+                    erpStockOutItemsQrDO.setOutItemId(item.getId());
+                    erpStockOutItemsQrDO.setCount(BigDecimal.ONE);
+                    erpStockOutItemsQrDO.setTotalPrice(erpStockOutItemsQrDO.getProductPrice());
+                    erpStockOutItemsQrDO.setProductPrice(erpStockOutItemsQrDO.getProductPrice());
 //                    if (item.getTaxPrice() == null || item.getCount() == null || item.getCount().compareTo(BigDecimal.ZERO) == 0) {
 //                        erpStockOutItemsQrDO.setTaxPrice(BigDecimal.ZERO);
 //                    }else {

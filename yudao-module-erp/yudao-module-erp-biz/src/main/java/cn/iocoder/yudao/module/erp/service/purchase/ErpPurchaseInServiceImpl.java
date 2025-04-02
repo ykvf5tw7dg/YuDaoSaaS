@@ -434,6 +434,9 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
             throw exception(PURCHASE_IN_ITEMS_QR_REPEAT);
         }
         //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
         dictDataService.validateQrcodes(qrStrList);
 
 //        // 1.5.3 检验二维码是否已经存在数据库里

@@ -299,6 +299,9 @@ public class ErpStockInServiceImpl implements ErpStockInService {
                 qrStrList.addAll(list);
             }
         }
+        if (qrStrList.isEmpty()){
+            return;
+        }
         //b)判断是否扫描的有重复二维码
         int size = qrStrList.size();
         Set<String> set = new HashSet<>(qrStrList);
@@ -342,6 +345,9 @@ public class ErpStockInServiceImpl implements ErpStockInService {
             throw exception(ITEMS_QR_REPEAT);
         }
         //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
         dictDataService.validateQrcodes(qrStrList);
 
         // 1.5.3 检验二维码是否已经存在数据库里
@@ -410,7 +416,7 @@ public class ErpStockInServiceImpl implements ErpStockInService {
                     ErpStockInItemsQrDO erpStockInItemsQrDO = BeanUtil.toBean(item, ErpStockInItemsQrDO.class);
                     erpStockInItemsQrDO.setInId(updateReqVO.getId());
                     erpStockInItemsQrDO.setQr(qr);
-                    erpStockInItemsQrDO.setOrderItemId(item.getId());
+                    erpStockInItemsQrDO.setOrderInItemId(item.getId());
 //                    erpStockInItemsQrDO.setCount(BigDecimal.ONE);
 //                    erpStockInItemsQrDO.setTotalPrice(erpStockInItemsQrDO.getProductPrice());
 //                    if (item.getTaxPrice() == null || item.getCount() == null || item.getCount().compareTo(BigDecimal.ZERO) == 0) {

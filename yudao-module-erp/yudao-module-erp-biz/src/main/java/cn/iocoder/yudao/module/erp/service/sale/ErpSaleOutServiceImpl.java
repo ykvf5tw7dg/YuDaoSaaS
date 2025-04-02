@@ -393,6 +393,9 @@ public class ErpSaleOutServiceImpl implements ErpSaleOutService {
         if(size!=set.size()){
             throw exception(SALE_OUT_ITEMS_QR_REPEAT);
         }
+        if (qrStrList.isEmpty()){
+            return;
+        }
         //根据字典查询，判断二维码是否规范
         dictDataService.validateQrcodes(qrStrList);
 
