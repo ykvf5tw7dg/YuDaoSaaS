@@ -13,15 +13,21 @@ import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.out.ErpStockOutPage
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.out.ErpStockOutRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.out.ErpStockOutSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpCustomerDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockOutDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockOutItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemsQrDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.*;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleOutItemsQrMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockOutItemsQrMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpCustomerService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockOutService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +42,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -59,6 +66,10 @@ public class ErpStockOutController {
 
     @Resource
     private AdminUserApi adminUserApi;
+    @Resource
+    private ErpStockOutItemsQrMapper erpStockOutItemsQrMapper;
+    @Resource
+    private ErpWarehouseService erpWarehouseService;
 
     @PostMapping("/create")
     @Operation(summary = "创建其它出库单")
@@ -102,7 +113,23 @@ public class ErpStockOutController {
         if (stockOut == null) {
             return success(null);
         }
+
+        LambdaQueryWrapper<ErpStockOutItemsQrDO> qrEq = Wrappers.lambdaQuery(ErpStockOutItemsQrDO.class)
+                .eq(ErpStockOutItemsQrDO::getOutId, id);
+        List<ErpStockOutItemsQrDO> erpSaleOutItemsQrDOS = erpStockOutItemsQrMapper.selectList(qrEq);
+        //使用orderInItemId进行分组,map值为qr
+        Map<Long, List<String>> qrMap = erpSaleOutItemsQrDOS.stream().collect(Collectors.groupingBy(ErpStockOutItemsQrDO::getOutItemId, Collectors.mapping(ErpStockOutItemsQrDO::getQr, Collectors.toList())));
+
+
         List<ErpStockOutItemDO> stockOutItemList = stockOutService.getStockOutItemListByOutId(id);
+        //仓库信息
+        Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(
+                convertSet(stockOutItemList, ErpStockOutItemDO::getWarehouseId)
+        );
+        //货位信息
+        Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
+                convertSet(stockOutItemList, ErpStockOutItemDO::getWarehouseLocationId)
+        );
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(stockOutItemList, ErpStockOutItemDO::getProductId));
         return success(BeanUtils.toBean(stockOut, ErpStockOutRespVO.class, stockOutVO ->
@@ -111,6 +138,17 @@ public class ErpStockOutController {
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
                             .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
+                    MapUtils.findAndThen(warehouseMap,item.getWarehouseId(),erpWarehouseDO -> item.setWarehouseName(erpWarehouseDO.getName()));
+                    MapUtils.findAndThen(warehouseLocationMap,item.getWarehouseLocationId(),warehouseLocationDO -> item.setWarehouseLocationName(warehouseLocationDO.getName()));
+
+                    if(item.getIfQr() == 0) {
+                        List<String> qrCodes = qrMap.get(item.getId());
+                        if (qrCodes != null) {
+                            item.setQrcodes(String.join("\n", qrCodes));
+                        } else {
+                            item.setQrcodes("");
+                        }
+                    }
                 }))));
     }
 
