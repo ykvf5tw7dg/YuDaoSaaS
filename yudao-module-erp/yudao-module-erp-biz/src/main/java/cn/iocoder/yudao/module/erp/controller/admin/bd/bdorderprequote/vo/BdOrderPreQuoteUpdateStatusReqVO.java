@@ -1,26 +1,22 @@
-package cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo;
+package cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo;
 
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Schema(description = "管理后台 - erp商务预报价加急中标 Request VO")
 @Data
-public class BdOrderPreQuoteExpeditedIfWinReqVO {
+public class BdOrderPreQuoteUpdateStatusReqVO {
 
     @Schema(description = "报价单ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "28801")
     @NotBlank(message = "报价单号不能为空")
     private String orderId;
 
-    @Schema(description = "加急")
-    private Boolean expedited;
+    @Schema(description = "状态", example = "16257")
+    @NotNull(message = "状态不能为空")
+    private Long orderStatusId;
 
-    @Schema(description = "中标状态")
-    private Boolean ifWin;
-
-
+    @Schema(description = "取消原因", example = "16257")
+    private String cancelRemark;
 }

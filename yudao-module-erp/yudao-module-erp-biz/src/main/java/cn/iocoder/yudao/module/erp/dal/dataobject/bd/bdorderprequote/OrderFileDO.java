@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote;
+package cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote;
 
 import lombok.*;
 import java.util.*;

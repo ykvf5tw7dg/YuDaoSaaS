@@ -9,14 +9,14 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo.*;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
+
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.BdOrderPreQuoteDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
-import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.BdOrderPreQuoteMapper;
-import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.BdOrderPreQuoteMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.OrderFileMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
@@ -58,16 +58,16 @@ public class BdOrderPreQuoteServiceImpl implements BdOrderPreQuoteService {
         // 插入子表
         createOrderFileList(bdOrderPreQuote.getOrderId(), createReqVO.getOrderFiles());
 
-//        // 发起 BPM 流程
-//        Map<String, Object> processInstanceVariables = new HashMap<>();
-//        String processInstanceId = processInstanceApi.createProcessInstance(getLoginUserId(),
-//                new BpmProcessInstanceCreateReqDTO().setProcessDefinitionKey(PROCESS_KEY)
-//                        .setVariables(processInstanceVariables).setBusinessKey(String.valueOf(bdOrderPreQuote.getOrderId()))
-//
-//        );
-//        // 更新流程实例编号
-//        bdOrderPreQuote.setProcessInstanceId(processInstanceId);
-//        bdOrderPreQuoteMapper.updateById(bdOrderPreQuote);
+        // 发起 BPM 流程
+        Map<String, Object> processInstanceVariables = new HashMap<>();
+        String processInstanceId = processInstanceApi.createProcessInstance(getLoginUserId(),
+                new BpmProcessInstanceCreateReqDTO().setProcessDefinitionKey(PROCESS_KEY)
+                        .setVariables(processInstanceVariables).setBusinessKey(String.valueOf(bdOrderPreQuote.getOrderId()))
+
+        );
+        // 更新流程实例编号
+        bdOrderPreQuote.setProcessInstanceId(processInstanceId);
+        bdOrderPreQuoteMapper.updateById(bdOrderPreQuote);
         // 返回
         return bdOrderPreQuote.getOrderId();
     }

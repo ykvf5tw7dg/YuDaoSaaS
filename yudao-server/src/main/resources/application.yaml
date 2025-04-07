@@ -279,6 +279,7 @@ yudao:
       - /jmreport/* # 积木报表，无法携带租户编号
       - /admin-api/mp/open/** # 微信公众号开放平台，微信回调接口，无法携带租户编号
       - /admin-api/system/device/register
+      - /admin-api/crm/crm-visitor-qr/select-by-mobile
     ignore-tables:
       - system_tenant
       - system_tenant_package

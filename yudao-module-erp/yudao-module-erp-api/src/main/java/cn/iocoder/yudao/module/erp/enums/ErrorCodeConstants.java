@@ -222,6 +222,8 @@ public interface ErrorCodeConstants {
     // ========== ERP 产品属性映射 1-030-609-000 ==========
     ErrorCode PRODUCT_PROPERTIES_MAP_NOT_EXISTS = new ErrorCode(1_030_609_000, "ERP 产品属性映射不存在");
 
+    // ========== ERP 回收单 1-030-610-000 ==========
+    ErrorCode BD_RECYCLE_NOT_EXISTS = new ErrorCode(1_030_610_000, "ERP 回收单不存在");
 
     // ========== ERP 二维码相关的校验 1-030-610-000 ==========
     ErrorCode ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_610_000, "二维码数与实际扫描数不一致");
