@@ -1,8 +1,12 @@
-package cn.iocoder.yudao.module.erp.service.bdorderprequote;
+package cn.iocoder.yudao.module.erp.service.bd.bdorderprequote;
 
 import cn.iocoder.yudao.framework.common.enums.erp.BdOrderPreQuoteStatusEnum;
 import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
 import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuoteExpeditedIfWinReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuotePageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuoteSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuoteUpdateStatusReqVO;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -10,14 +14,14 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo.*;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
+
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.BdOrderPreQuoteDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
-import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.BdOrderPreQuoteMapper;
-import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.BdOrderPreQuoteMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.OrderFileMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;

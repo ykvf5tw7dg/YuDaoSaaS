@@ -1,10 +1,10 @@
-package cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo;
+package cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
 import java.time.LocalDateTime;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
 
 @Schema(description = "管理后台 - erp商务预报价新增/修改 Request VO")
 @Data
