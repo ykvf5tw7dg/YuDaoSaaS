@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.erp.service.bdorderprequote;
 
 import cn.iocoder.yudao.framework.common.enums.erp.BdOrderPreQuoteStatusEnum;
 import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
+import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.BdOrderPreQuoteMapp
 import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 
 /**

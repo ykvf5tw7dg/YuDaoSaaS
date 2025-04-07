@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.erp.dal.redis.no;
 
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.BdOrderPreQuoteDO;
 import cn.iocoder.yudao.module.erp.dal.redis.RedisKeyConstants;
 import jakarta.annotation.Resource;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -73,7 +74,7 @@ public class ErpNoRedisDAO {
      */
     public static final String FINANCE_RECEIPT_NO_PREFIX = "SKD";
     /**
-     * 预报价单 {@link cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO}
+     * 预报价单 {@link BdOrderPreQuoteDO}
      */
     public static final String BD_ORDER_PRE_QUOTE_PREFIX = "YBJD";
 

@@ -1,9 +1,13 @@
-package cn.iocoder.yudao.module.erp.service.bdorderprequote;
+package cn.iocoder.yudao.module.erp.service.bd.bdorderprequote;
 
 import java.util.*;
-import cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo.*;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.BdOrderPreQuoteDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
+
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuoteExpeditedIfWinReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuotePageReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuoteSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo.BdOrderPreQuoteUpdateStatusReqVO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.BdOrderPreQuoteDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import jakarta.validation.Valid;
 

@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
 import cn.iocoder.yudao.module.crm.service.visitor.CrmVisitorQrDeviceMapService;
 import cn.iocoder.yudao.module.system.dal.dataobject.device.SystemDeviceDO;
 import cn.iocoder.yudao.module.system.service.device.SystemDeviceService;
+import jakarta.annotation.security.PermitAll;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -52,6 +53,16 @@ public class CrmVisitorQrController {
 
     @Resource
     private SystemDeviceService systemDeviceService;
+
+    /**
+     * 通过手机号查询访客码
+     */
+    @PermitAll
+    @GetMapping("/select-by-mobile")
+    public CommonResult<CrmVisitorQrRespVO> selectByPhone(@RequestParam("mobile") String mobile) {
+        CrmVisitorQrDO crmVisitorQrDO = crmVisitorQrService.selectByPhone(mobile);
+        return success(BeanUtils.toBean(crmVisitorQrDO, CrmVisitorQrRespVO.class));
+    }
 
     /**
      * 检查访客码是否可以用来开门

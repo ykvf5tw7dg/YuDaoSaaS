@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo;
+package cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;

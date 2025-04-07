@@ -1,12 +1,9 @@
-package cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote;
+package cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote;
 
 import java.util.*;
 
-import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
-import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
-import cn.iocoder.yudao.module.erp.dal.dataobject.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
 import org.apache.ibatis.annotations.Mapper;
 
 /**

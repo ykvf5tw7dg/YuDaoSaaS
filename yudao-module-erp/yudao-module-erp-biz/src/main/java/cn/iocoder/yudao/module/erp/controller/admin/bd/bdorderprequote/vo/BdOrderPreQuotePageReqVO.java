@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.erp.controller.admin.bdorderprequote.vo;
+package cn.iocoder.yudao.module.erp.controller.admin.bd.bdorderprequote.vo;
 
 import lombok.*;
 import java.util.*;
