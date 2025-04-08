@@ -1,6 +1,9 @@
 package cn.iocoder.yudao.module.map.service.pois;
 
 import java.util.*;
+
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.map.controller.app.lbs.vo.AppMapLbsReqVO;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.map.controller.admin.pois.vo.*;
 import cn.iocoder.yudao.module.map.dal.dataobject.pois.PoisDO;
@@ -96,4 +99,12 @@ public interface PoisService {
      */
     PoisPhotosDO getPoisPhotosByPoisId(Long poisId);
 
+
+    /**
+     * 请求高德POI2.0接口获得地图数据
+     *
+     * @param pageReqVO 分页查询
+     * @return 搜索记录分页
+     */
+    CommonResult<String> getPoiData(AppMapLbsReqVO pageReqVO);
 }
