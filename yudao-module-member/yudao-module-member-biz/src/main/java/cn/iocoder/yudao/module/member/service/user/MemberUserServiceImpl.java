@@ -9,6 +9,7 @@ import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPageReqVO;
+import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPasswordReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateReqVO;
 import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
 import cn.iocoder.yudao.module.member.convert.auth.AuthConvert;
@@ -372,6 +373,18 @@ public class MemberUserServiceImpl implements MemberUserService {
             return memberUserMapper.updatePointDecr(id, point) > 0;
         }
         return true;
+    }
+
+
+    @Override
+    public void resetDefPassword(MemberUserPasswordReqVO reqVO) {
+        //根据ID重置密码
+        MemberUserDO user = memberUserMapper.selectById(reqVO.getId());
+        if (user != null) {
+            // 重置密码
+            memberUserMapper.updateById(MemberUserDO.builder().id(reqVO.getId())
+                    .password(passwordEncoder.encode(reqVO.getPassword())).build());
+        }
     }
 
 }
