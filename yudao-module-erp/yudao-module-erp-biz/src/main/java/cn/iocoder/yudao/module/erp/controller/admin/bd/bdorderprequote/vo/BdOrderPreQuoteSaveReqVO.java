@@ -8,7 +8,7 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO
 
 @Schema(description = "管理后台 - erp商务预报价新增/修改 Request VO")
 @Data
-public class BdOrderPreQuoteSaveReqVO {
+public class  BdOrderPreQuoteSaveReqVO {
 
     @Schema(description = "报价单ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "28801")
     private String orderId;

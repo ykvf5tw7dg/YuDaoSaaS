@@ -1,7 +1,8 @@
 package cn.iocoder.yudao.module.erp.service.orderfile;
 
 import cn.hutool.core.io.IoUtil;
-import cn.iocoder.yudao.module.erp.dal.mysql.bdorderprequote.OrderFileMapper;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.OrderFileMapper;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 import cn.iocoder.yudao.module.infra.service.file.FileService;
 import jakarta.annotation.Resource;
@@ -11,6 +12,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 
 /**
  * ERP 工单文件上传
@@ -39,5 +41,10 @@ public class ErpOrderFileServiceImpl implements ErpOrderFileService {
     public void deleteOrderFile(String id) {
         orderFileMapper.deleteByOrderId(id);
 
+    }
+
+    @Override
+    public List<OrderFileDO> getOrderFileListByOrderId(String orderId) {
+        return orderFileMapper.selectListByOrderId(orderId);
     }
 }

@@ -1,8 +1,6 @@
 package cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle;
 
-import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.ErpBdRecyclePageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.ErpBdRecycleRespVO;
-import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.ErpBdRecycleSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.*;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -92,5 +90,29 @@ public class ErpBdRecycleController {
         ExcelUtils.write(response, "ERP 回收单.xls", "数据", ErpBdRecycleRespVO.class,
                         BeanUtils.toBean(list, ErpBdRecycleRespVO.class));
     }
+
+    @PutMapping("/update-fp")
+    @Operation(summary = "更新ERP 分配回收人")
+    @PreAuthorize("@ss.hasPermission('erp:bd-recycle:update')")
+    public CommonResult<Boolean> updateBdRecycleFp(@Valid @RequestBody ErpBdRecycleFpSaveReqVo updateReqVO) {
+        bdRecycleService.updateBdRecycleFp(updateReqVO);
+        return success(true);
+    }
+    @PutMapping("/update-weight")
+    @Operation(summary = "更新ERP 回收单 重量")
+    @PreAuthorize("@ss.hasPermission('erp:bd-recycle:update')")
+    public CommonResult<Boolean> updateBdRecycleWeight(@Valid @RequestBody ErpBdRecycleWeightSaveReqVo updateReqVO) {
+        bdRecycleService.updateBdRecycleWeight(updateReqVO);
+        return success(true);
+    }
+
+    @PutMapping("/update-time")
+    @Operation(summary = "更新ERP 回收单 时间")
+    @PreAuthorize("@ss.hasPermission('erp:bd-recycle:update')")
+    public CommonResult<Boolean> updateBdRecycleWeight(@Valid @RequestBody ErpBdRecycleTimeSaveReqVo updateReqVO) {
+        bdRecycleService.updateBdRecycleTime(updateReqVO);
+        return success(true);
+    }
+
 
 }

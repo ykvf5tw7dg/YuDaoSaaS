@@ -224,10 +224,12 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 回收单 1-030-610-000 ==========
     ErrorCode BD_RECYCLE_NOT_EXISTS = new ErrorCode(1_030_610_000, "ERP 回收单不存在");
+    ErrorCode BD_RECYCLE_NO_EXISTS = new ErrorCode(1_030_610_001, "ERP 生成回收单失败，请重新提交");
+    ErrorCode METHOND_NAME_NOT_DEFINED = new ErrorCode(1_030_610_002, "ERP 生成回收单失败，请重新提交");
 
-    // ========== ERP 二维码相关的校验 1-030-610-000 ==========
-    ErrorCode ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_610_000, "二维码数与实际扫描数不一致");
-    ErrorCode ITEMS_QR_REPEAT =new ErrorCode(1_030_610_001,"二维码有重复");
-    ErrorCode ITEMS_QR_EXISTS =new ErrorCode(1020_202_011,"二维码已存在");
+    // ========== ERP 二维码相关的校验 1-030-611-000 ==========
+    ErrorCode ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_611_000, "二维码数与实际扫描数不一致");
+    ErrorCode ITEMS_QR_REPEAT =new ErrorCode(1_030_611_001,"二维码有重复");
+    ErrorCode ITEMS_QR_EXISTS =new ErrorCode(1_030_611_011,"二维码已存在");
 
 }

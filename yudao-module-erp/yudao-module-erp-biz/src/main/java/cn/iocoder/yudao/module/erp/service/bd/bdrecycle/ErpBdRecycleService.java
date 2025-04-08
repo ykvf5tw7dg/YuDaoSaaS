@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.erp.service.bd.bdrecycle;
 
-import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.ErpBdRecyclePageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.ErpBdRecycleSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.*;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdrecycle.ErpBdRecycleDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -51,4 +50,9 @@ public interface ErpBdRecycleService {
      */
     PageResult<ErpBdRecycleDO> getBdRecyclePage(ErpBdRecyclePageReqVO pageReqVO);
 
+    void updateBdRecycleFp(ErpBdRecycleFpSaveReqVo updateReqVO);
+
+    void updateBdRecycleWeight(ErpBdRecycleWeightSaveReqVo updateReqVO);
+
+    void updateBdRecycleTime(ErpBdRecycleTimeSaveReqVo updateReqVO);
 }
