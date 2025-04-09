@@ -44,6 +44,7 @@ public class ErpBdRecycleServiceImpl implements ErpBdRecycleService {
         if (bdRecycleMapper.selectByNo(no) != null) {
             throw exception(BD_RECYCLE_NO_EXISTS);
         }
+        bdRecycle.setNo(no);
         bdRecycleMapper.insert(bdRecycle);
         // 返回
         return bdRecycle.getId();
