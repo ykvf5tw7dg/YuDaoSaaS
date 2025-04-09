@@ -6,8 +6,6 @@ import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmAuditStatusEnum;
 import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +21,7 @@ import cn.iocoder.yudao.module.crm.dal.mysql.visitor.CrmVisitorMapper;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -49,6 +48,17 @@ public class CrmVisitorServiceImpl implements CrmVisitorService {
 
     public static final String PROCESS_KEY = "crm_visitor";
 
+
+    /**
+     * 通过ids批量查询访客id的map
+     */
+    @Override
+    public Map<Long,CrmVisitorDO> getCrmVisitorListByIds(List<Long> ids) {
+        List<CrmVisitorDO> crmVisitorDOS = visitorMapper.selectBatchIds(ids);
+        Map<Long, CrmVisitorDO> crmVisitorDOMap = crmVisitorDOS.stream().collect(Collectors.toMap(CrmVisitorDO::getId, a -> a));
+        return crmVisitorDOMap;
+
+    }
 
     /**
      * 状态变更CRM 访客

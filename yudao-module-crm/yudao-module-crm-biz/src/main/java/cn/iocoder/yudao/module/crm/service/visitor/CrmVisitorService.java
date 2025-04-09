@@ -14,6 +14,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  */
 public interface CrmVisitorService {
 
+    Map<Long,CrmVisitorDO> getCrmVisitorListByIds(List<Long> ids);
+
     Boolean changeStatus(CrmVisitorChangeStatusReqVO changeStatusReqVO);
 
     /**

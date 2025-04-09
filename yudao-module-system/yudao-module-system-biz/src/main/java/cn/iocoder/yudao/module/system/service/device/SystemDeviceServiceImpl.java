@@ -15,6 +15,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.dal.mysql.device.SystemDeviceMapper;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
@@ -30,6 +32,16 @@ public class SystemDeviceServiceImpl implements SystemDeviceService {
 
     @Resource
     private SystemDeviceMapper deviceMapper;
+
+    /**
+     * 通过ids查询设备id的map
+     */
+    @Override
+    public Map<Long,SystemDeviceDO> getSystemDeviceListByIds(List<Long> ids) {
+        List<SystemDeviceDO> systemDeviceDOS = deviceMapper.selectBatchIds(ids);
+        Map<Long, SystemDeviceDO> systemDeviceDOMap = systemDeviceDOS.stream().collect(Collectors.toMap(SystemDeviceDO::getId, a -> a));
+        return systemDeviceDOMap;
+    }
 
     /**
      * 检测设备是否合法

@@ -119,4 +119,7 @@ public interface ErrorCodeConstants {
 
     // ========== CRM 访客码授权 1_020_017_000 ==========
     ErrorCode VISITOR_QR_DEVICE_MAP_NOT_EXISTS = new ErrorCode(1_020_017_000, "CRM 访客码授权不存在");
+
+    // ========== CRM 访客出入记录 1_020_018_000 ==========
+    ErrorCode VISITOR_INOUT_NOT_EXISTS = new ErrorCode(1_020_018_000, "CRM 访客出入记录不存在");
 }
