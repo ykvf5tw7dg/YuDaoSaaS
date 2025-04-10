@@ -41,10 +41,6 @@ public class ErpStockOutItemsQrDO extends BaseDO {
      */
     private Long outId;
     /**
-     * 其它出库订单项编号
-     */
-    private Long orderItemId;
-    /**
      * 其它出库单项编号
      */
     private Long outItemId;
