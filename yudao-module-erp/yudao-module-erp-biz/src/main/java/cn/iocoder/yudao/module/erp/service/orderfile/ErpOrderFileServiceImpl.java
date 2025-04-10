@@ -1,7 +1,11 @@
 package cn.iocoder.yudao.module.erp.service.orderfile;
 
 import cn.hutool.core.io.IoUtil;
+import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.erp.controller.admin.orderfile.vo.ErpOrderFileRespVo;
 import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleOutItemsQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.OrderFileMapper;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 import cn.iocoder.yudao.module.infra.service.file.FileService;
@@ -12,7 +16,11 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * ERP 工单文件上传
@@ -40,11 +48,18 @@ public class ErpOrderFileServiceImpl implements ErpOrderFileService {
     @Override
     public void deleteOrderFile(String id) {
         orderFileMapper.deleteByOrderId(id);
-
     }
 
     @Override
-    public List<OrderFileDO> getOrderFileListByOrderId(String orderId) {
-        return orderFileMapper.selectListByOrderId(orderId);
+    public List<ErpOrderFileRespVo> getOrderFileListByOrderId(String orderId) {
+        List<OrderFileDO> orderFileDOS = orderFileMapper.selectListByOrderId(orderId);
+        if (orderFileDOS.isEmpty()){
+            return new ArrayList<>();
+        }
+        Set<Long> infraFileId = orderFileDOS.stream().map(OrderFileDO::getInfraFileId).collect(Collectors.toSet());
+        Map<Long, FileDO> fileMap = fileService.getFileMap(infraFileId);
+        return BeanUtils.toBean(orderFileDOS, ErpOrderFileRespVo.class,
+                erpOrderFileRespVo -> MapUtils.findAndThen(fileMap,erpOrderFileRespVo.getInfraFileId(), fileMapDO -> erpOrderFileRespVo.setName(fileMapDO.getName()))
+                );
     }
 }
