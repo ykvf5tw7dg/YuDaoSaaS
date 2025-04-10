@@ -1,9 +1,11 @@
 package cn.iocoder.yudao.module.crm.controller.admin.visitor;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.module.crm.controller.admin.visitor.vo.*;
 import cn.iocoder.yudao.module.crm.dal.dataobject.visitor.CrmVisitorQrDeviceMapDO;
 import cn.iocoder.yudao.module.crm.enums.common.CrmVisitorQrStatusEnum;
+import cn.iocoder.yudao.module.crm.service.visitor.CrmVisitorInoutService;
 import cn.iocoder.yudao.module.crm.service.visitor.CrmVisitorQrDeviceMapService;
 import cn.iocoder.yudao.module.system.dal.dataobject.device.SystemDeviceDO;
 import cn.iocoder.yudao.module.system.service.device.SystemDeviceService;
@@ -54,6 +56,9 @@ public class CrmVisitorQrController {
     @Resource
     private SystemDeviceService systemDeviceService;
 
+    @Resource
+    private CrmVisitorInoutService crmVisitorInoutService;
+
     /**
      * 通过手机号查询访客码
      */
@@ -91,6 +96,13 @@ public class CrmVisitorQrController {
         // 再检查设备是否已经绑定了该访客码
         for (CrmVisitorQrDeviceMapDO crmVisitorQrDeviceMapDO : crmVisitorQrDeviceMapDOList) {
             if (crmVisitorQrDeviceMapDO.getDeviceId().equals(systemDeviceDO.getId())) {
+                //记录访客进入
+                CrmVisitorInoutSaveReqVO crmVisitorInoutSaveReqVO = new CrmVisitorInoutSaveReqVO();
+                crmVisitorInoutSaveReqVO.setQrId(crmVisitorQrDO.getId());
+                crmVisitorInoutSaveReqVO.setDeviceId(systemDeviceDO.getId());
+                crmVisitorInoutSaveReqVO.setVisitorId(crmVisitorQrDO.getVisitorId());
+                crmVisitorInoutSaveReqVO.setStatus(CommonStatusEnum.ENABLE.getStatus().toString());
+                crmVisitorInoutService.createVisitorInout(crmVisitorInoutSaveReqVO);
                 return success(true);
             }
         }
