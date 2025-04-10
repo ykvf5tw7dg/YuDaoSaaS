@@ -109,5 +109,7 @@ public class ErpBdRecyclePageReqVO extends PageParam {
     @Schema(description = "创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     private LocalDateTime[] createTime;
+    //是否是父回收单
+    private Boolean ifParent;
 
 }

@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out;
 
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.QrInEnum;
 import lombok.*;
 import java.util.*;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +20,9 @@ public class ErpSaleOutItemsQrPageReqVO extends PageParam {
 
     @Schema(description = "销售出库编号", example = "15519")
     private Long outId;
+    @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+    @QrInEnum(DictdateEnum.class)
+    private String qr;
 
     @Schema(description = "销售订单项编号", example = "24261")
     private Long orderItemId;

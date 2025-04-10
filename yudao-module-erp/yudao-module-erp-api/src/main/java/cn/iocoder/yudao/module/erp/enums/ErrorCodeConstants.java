@@ -60,7 +60,7 @@ public interface ErrorCodeConstants {
     ErrorCode PURCHASE_RETURN_ITEMS_QR_EXISTS_TH = new ErrorCode(1_030_102_012, "采购退货单设备二维码已存在");
     ErrorCode PURCHASE_RETURN_ITEMS_QR_OR_BAR_ERROR = new ErrorCode(1_030_102_013, "采购退货单输入码不符合规范");
     ErrorCode PURCHASE_RETURN_ITEMS_QR_OR_BAR_NOT_EXISTS = new ErrorCode(1_030_102_014, "未查询到此输入码设备");
-    ErrorCode PURCHASE_IN_ITEMS_ID_NOT_EXISTS = new ErrorCode(1_030_102_015, "采购入库项表id不存在");
+    ErrorCode PURCHASE_RETURN_ITEMS_ID_NOT_EXISTS = new ErrorCode(1_030_102_015, "采购退货项表id不存在");
     // ========== ERP 客户（1-030-200-000）==========
     ErrorCode CUSTOMER_NOT_EXISTS = new ErrorCode(1_020_200_000, "客户不存在");
     ErrorCode CUSTOMER_NOT_ENABLE = new ErrorCode(1_020_200_001, "客户({})未启用");
@@ -89,6 +89,9 @@ public interface ErrorCodeConstants {
     ErrorCode SALE_OUT_FAIL_RECEIPT_PRICE_EXCEED = new ErrorCode(1_020_202_007, "收款金额({})超过销售出库单总金额({})");
     ErrorCode SALE_OUT_PROCESS_FAIL_EXISTS_RECEIPT = new ErrorCode(1_020_202_008, "反审核失败，已存在对应的收款单");
     ErrorCode SALE_OUT_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_020_202_009, "ERP 销售出库项二维码不存在");
+    ErrorCode SALE_OUT_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_020_202_010, "ERP 销售出库二维码数与实际扫描数不一致");
+    ErrorCode SALE_OUT_ITEMS_QR_REPEAT =new ErrorCode(1020_202_011,"ERP 销售出库二维码有重复");
+    ErrorCode SALE_OUT_ITEMS_QR_EXISTS =new ErrorCode(1020_202_011,"ERP 销售出库二维码已存在");
 
     // ========== ERP 销售退货（1-030-203-000） ==========
     ErrorCode SALE_RETURN_NOT_EXISTS = new ErrorCode(1_020_203_000, "销售退货单不存在");
@@ -101,6 +104,10 @@ public interface ErrorCodeConstants {
     ErrorCode SALE_RETURN_FAIL_REFUND_PRICE_EXCEED = new ErrorCode(1_020_203_007, "退款金额({})超过销售退货单总金额({})");
     ErrorCode SALE_RETURN_PROCESS_FAIL_EXISTS_REFUND = new ErrorCode(1_020_203_008, "反审核失败，已存在对应的退款单");
     ErrorCode SALE_RETURN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_020_203_009, "ERP 销售退货二维码不存在");
+    ErrorCode SALE_RETURN_ITEMS_QR_EXISTS = new ErrorCode(1_020_203_009, "ERP 销售退货二维码已存在");
+    ErrorCode SALE_RETURN_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_020_203_010,"ERP 销售退货二维码数与实际扫描数不一致");
+    ErrorCode SALE_RETURN_ITEMS_QR_REPEAT = new ErrorCode(1_020_203_010,"ERP 销售退货二维码有重复");
+
 
     // ========== ERP 仓库 1-030-400-000 ==========
     ErrorCode WAREHOUSE_NOT_EXISTS = new ErrorCode(1_030_400_000, "仓库不存在");
@@ -115,6 +122,8 @@ public interface ErrorCodeConstants {
     ErrorCode STOCK_IN_APPROVE_FAIL = new ErrorCode(1_030_401_003, "审核失败，只有未审核的入库单才能审核");
     ErrorCode STOCK_IN_NO_EXISTS = new ErrorCode(1_030_401_004, "生成入库单失败，请重新提交");
     ErrorCode STOCK_IN_UPDATE_FAIL_APPROVE = new ErrorCode(1_030_401_005, "其它入库单({})已审核，无法修改");
+    ErrorCode STOCK_IN_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_401_006, "其它入库单二维码不存在");
+    ErrorCode STOCK_IN_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_401_007, "二维码数与实际扫描数不一致");
 
     // ========== ERP 其它出库单 1-030-402-000 ==========
     ErrorCode STOCK_OUT_NOT_EXISTS = new ErrorCode(1_030_402_000, "其它出库单不存在");
@@ -123,6 +132,7 @@ public interface ErrorCodeConstants {
     ErrorCode STOCK_OUT_APPROVE_FAIL = new ErrorCode(1_030_402_003, "审核失败，只有未审核的出库单才能审核");
     ErrorCode STOCK_OUT_NO_EXISTS = new ErrorCode(1_030_402_004, "生成出库单失败，请重新提交");
     ErrorCode STOCK_OUT_UPDATE_FAIL_APPROVE = new ErrorCode(1_030_402_005, "其它出库单({})已审核，无法修改");
+    ErrorCode STOCK_OUT_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_402_006, "其它出库单二维码不存在");
 
     // ========== ERP 库存调拨单 1-030-403-000 ==========
     ErrorCode STOCK_MOVE_NOT_EXISTS = new ErrorCode(1_030_402_000, "库存调拨单不存在");
@@ -214,5 +224,12 @@ public interface ErrorCodeConstants {
 
     // ========== ERP 回收单 1-030-610-000 ==========
     ErrorCode BD_RECYCLE_NOT_EXISTS = new ErrorCode(1_030_610_000, "ERP 回收单不存在");
+    ErrorCode BD_RECYCLE_NO_EXISTS = new ErrorCode(1_030_610_001, "ERP 生成回收单失败，请重新提交");
+    ErrorCode METHOND_NAME_NOT_DEFINED = new ErrorCode(1_030_610_002, "ERP 生成回收单失败，请重新提交");
+
+    // ========== ERP 二维码相关的校验 1-030-611-000 ==========
+    ErrorCode ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_611_000, "二维码数与实际扫描数不一致");
+    ErrorCode ITEMS_QR_REPEAT =new ErrorCode(1_030_611_001,"二维码有重复");
+    ErrorCode ITEMS_QR_EXISTS =new ErrorCode(1_030_611_011,"二维码已存在");
 
 }

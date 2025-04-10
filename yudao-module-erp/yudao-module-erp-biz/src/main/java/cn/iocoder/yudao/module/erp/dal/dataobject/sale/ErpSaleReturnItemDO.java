@@ -49,6 +49,7 @@ public class ErpSaleReturnItemDO extends BaseDO {
      * 关联 {@link ErpWarehouseDO#getId()}
      */
     private Long warehouseId;
+    private Long warehouseLocationId;
     /**
      * 产品编号
      *

@@ -40,12 +40,16 @@ public interface ErpBdRecycleMapper extends BaseMapperX<ErpBdRecycleDO> {
                 .eqIfPresent(ErpBdRecycleDO::getRecycleAddress, reqVO.getRecycleAddress())
                 .eqIfPresent(ErpBdRecycleDO::getProvince, reqVO.getProvince())
                 .eqIfPresent(ErpBdRecycleDO::getCity, reqVO.getCity())
+                .eqIfPresent(ErpBdRecycleDO::getIfParent, reqVO.getIfParent())
                 .eqIfPresent(ErpBdRecycleDO::getDistrict, reqVO.getDistrict())
                 .eqIfPresent(ErpBdRecycleDO::getPmId, reqVO.getPmId())
                 .eqIfPresent(ErpBdRecycleDO::getSaleId, reqVO.getSaleId())
                 .betweenIfPresent(ErpBdRecycleDO::getIfRecycleArriveOverTime, reqVO.getIfRecycleArriveOverTime())
                 .betweenIfPresent(ErpBdRecycleDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(ErpBdRecycleDO::getId));
+    }
+    default ErpBdRecycleDO selectByNo(String no) {
+        return selectOne(ErpBdRecycleDO::getNo, no);
     }
 
 }

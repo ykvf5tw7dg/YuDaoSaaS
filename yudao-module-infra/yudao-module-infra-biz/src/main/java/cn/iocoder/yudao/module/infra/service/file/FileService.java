@@ -38,6 +38,7 @@ public interface FileService {
      * @return 编号
      */
     Long createFile(FileCreateReqVO createReqVO);
+    FileDO createErpOrderFile(String name, String path, byte[] content);
 
     /**
      * 删除文件

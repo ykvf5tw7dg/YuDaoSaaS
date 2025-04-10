@@ -12,16 +12,22 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProduc
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.returns.ErpSaleReturnPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.returns.ErpSaleReturnRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.returns.ErpSaleReturnSaveReqVO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpCustomerDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleReturnDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.sale.ErpSaleReturnItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.sale.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.sale.ErpSaleReturnItemsQrMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpWarehouseMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.warehouse.WarehouseLocationMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpCustomerService;
 import cn.iocoder.yudao.module.erp.service.sale.ErpSaleReturnService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,6 +42,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -56,6 +64,11 @@ public class ErpSaleReturnController {
     private ErpProductService productService;
     @Resource
     private ErpCustomerService customerService;
+    @Resource
+    private ErpSaleReturnItemsQrMapper saleReturnItemsQrMapper;
+    @Resource
+    private ErpWarehouseService erpWarehouseService;
+
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -102,15 +115,39 @@ public class ErpSaleReturnController {
         if (saleReturn == null) {
             return success(null);
         }
+        LambdaQueryWrapper<ErpSaleReturnItemsQrDO> qrEq = Wrappers.lambdaQuery(ErpSaleReturnItemsQrDO.class)
+                .eq(ErpSaleReturnItemsQrDO::getOutId, id);
+        List<ErpSaleReturnItemsQrDO> erpSaleReturnItemsQrDOList = saleReturnItemsQrMapper.selectList(qrEq);
+        //使用ReturnItemId进行分组,map值为qr
+        Map<Long, List<String>> qrMap = erpSaleReturnItemsQrDOList.stream().collect(Collectors.groupingBy(ErpSaleReturnItemsQrDO::getReturnItemId, Collectors.mapping(ErpSaleReturnItemsQrDO::getQr, Collectors.toList())));
+
         List<ErpSaleReturnItemDO> saleReturnItemList = saleReturnService.getSaleReturnItemListByReturnId(id);
+        Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(//仓库信息
+                convertSet(saleReturnItemList, ErpSaleReturnItemDO::getWarehouseId)
+        );
+        Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
+                convertSet(saleReturnItemList, ErpSaleReturnItemDO::getWarehouseLocationId)
+        );
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(saleReturnItemList, ErpSaleReturnItemDO::getProductId));
+
         return success(BeanUtils.toBean(saleReturn, ErpSaleReturnRespVO.class, saleReturnVO ->
                 saleReturnVO.setItems(BeanUtils.toBean(saleReturnItemList, ErpSaleReturnRespVO.Item.class, item -> {
                     ErpStockDO stock = stockService.getStock(item.getProductId(), item.getWarehouseId());
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                    MapUtils.findAndThen(warehouseMap,item.getWarehouseId(),erpWarehouseDO -> item.setWarehouseName(erpWarehouseDO.getName()));
+                    MapUtils.findAndThen(warehouseLocationMap,item.getWarehouseLocationId(),warehouseLocationDO -> item.setWarehouseLocationName(warehouseLocationDO.getName()));
+
+                    if(item.getIfQr() == 0) {
+                        List<String> qrCodes = qrMap.get(item.getId());
+                        if (qrCodes != null) {
+                            item.setQrcodes(String.join("\n", qrCodes));
+                        } else {
+                            item.setQrcodes("");
+                        }
+                    }
                 }))));
     }
 

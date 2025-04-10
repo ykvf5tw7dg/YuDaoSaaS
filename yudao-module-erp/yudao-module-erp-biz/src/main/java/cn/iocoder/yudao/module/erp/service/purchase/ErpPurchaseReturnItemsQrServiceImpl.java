@@ -1,17 +1,25 @@
 package cn.iocoder.yudao.module.erp.service.purchase;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProductRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.returns.*;
 
+import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrCheckQrReqVo;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseInItemsQrDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.ErpPurchaseReturnItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.product.ErpProductMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseReturnItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpWarehouseMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.warehouse.WarehouseLocationMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictDataDO;
 import cn.iocoder.yudao.module.system.service.dict.DictDataService;
@@ -31,6 +39,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -47,6 +56,9 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
 
     @Resource
     private ErpPurchaseReturnItemsQrMapper purchaseReturnItemsQrMapper;
+
+    @Resource
+    private ErpPurchaseReturnItemMapper erpPurchaseReturnItemMapper;
 //    @Resource
 //    private Validator validator;
     @Resource
@@ -63,6 +75,11 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
     private ErpProductService erpProductService;
     @Resource
     private ErpStockMapper erpStockMapper;
+    @Resource
+    private WarehouseLocationMapper warehouseLocationMapper;
+    @Resource
+    private ErpWarehouseMapper warehouseMapper;
+
 
     @Override
     public Long createPurchaseReturnItemsQr(ErpPurchaseReturnItemsQrSaveReqVO createReqVO) {
@@ -77,6 +94,15 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
     public void updatePurchaseReturnItemsQr(ErpPurchaseReturnItemsQrSaveReqVO updateReqVO) {
         // 校验存在
         validatePurchaseReturnItemsQrExists(updateReqVO.getId());
+
+        //校验二维码存在
+        //校验qr码是否存在
+        LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseReturnItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseReturnItemsQrDO::getQr,updateReqVO.getQr());
+        List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(erpPurchaseReturnItemsQrDOLambdaQueryWrapper);
+        if (!erpPurchaseReturnItemsQrDOS.isEmpty()){
+            throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS_TH);
+        }
         // 更新
         ErpPurchaseReturnItemsQrDO updateObj = BeanUtils.toBean(updateReqVO, ErpPurchaseReturnItemsQrDO.class);
         purchaseReturnItemsQrMapper.updateById(updateObj);
@@ -207,4 +233,90 @@ public class ErpPurchaseReturnItemsQrServiceImpl implements ErpPurchaseReturnIte
         erpPurchaseReturnItemsScanCodeVO.setIfQr(erpProductRespVO.getIfQr());
         return erpPurchaseReturnItemsScanCodeVO;
     }
+
+    @Override
+    public List<ErpPurchaseReturnItemsQrRespVO> getErpPurchaseReturnItemsQrRespVOByItemsId(Long itemsId) {
+        LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseReturnItemsQrDOLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId,itemsId);
+        List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(erpPurchaseReturnItemsQrDOLambdaQueryWrapper);
+        if (!erpPurchaseReturnItemsQrDOS.isEmpty()){
+            List<ErpPurchaseReturnItemsQrRespVO> erpPurchaseReturnItemsQrRespVOS = new ArrayList<>();
+            Set<Long> productIdList = erpPurchaseReturnItemsQrDOS.stream().map(ErpPurchaseReturnItemsQrDO::getProductId).collect(Collectors.toSet());
+            List<ErpProductRespVO> productVOList = erpProductService.getProductVOList(productIdList);
+            Set<Long> warehouseLocationId = erpPurchaseReturnItemsQrDOS.stream().map(ErpPurchaseReturnItemsQrDO::getWarehouseLocationId).collect(Collectors.toSet());
+            Set<Long> WarehouseId = erpPurchaseReturnItemsQrDOS.stream().map(ErpPurchaseReturnItemsQrDO::getWarehouseId).collect(Collectors.toSet());
+            List<ErpWarehouseDO> erpWarehouseDOS = warehouseMapper.selectBatchIds(WarehouseId);
+            List<WarehouseLocationDO> warehouseLocationDOS = warehouseLocationMapper.selectBatchIds(warehouseLocationId);
+
+            Map<Long, ErpWarehouseDO> erpWarehouseMap = convertListToMap(erpWarehouseDOS);
+            Map<Long, WarehouseLocationDO> warehouseLocationMap = convertListToMap(warehouseLocationDOS);
+            if (productVOList.isEmpty()){
+                throw exception(PRODUCT_NOT_EXISTS);
+            }
+            HashMap<Long,ErpProductRespVO> erpProductRespVOHashMap = new HashMap<>();
+            for (ErpProductRespVO erpProductRespVO : productVOList) {
+                erpProductRespVOHashMap.put(erpProductRespVO.getId(),erpProductRespVO);
+            }
+
+            for (ErpPurchaseReturnItemsQrDO erpPurchaseReturnItemsQrDO : erpPurchaseReturnItemsQrDOS) {
+                ErpPurchaseReturnItemsQrRespVO erpSaleOutItemsQrRespVO = BeanUtils.toBean(erpPurchaseReturnItemsQrDO, ErpPurchaseReturnItemsQrRespVO.class);
+                if (erpProductRespVOHashMap.containsKey(erpSaleOutItemsQrRespVO.getProductId())){
+                    erpSaleOutItemsQrRespVO.setProductName(erpProductRespVOHashMap.get(erpSaleOutItemsQrRespVO.getProductId()).getName());
+                    erpSaleOutItemsQrRespVO.setProductUnitName(erpProductRespVOHashMap.get(erpSaleOutItemsQrRespVO.getProductId()).getUnitName());
+                }
+                if (erpWarehouseMap.containsKey(erpSaleOutItemsQrRespVO.getWarehouseId())){
+                    erpSaleOutItemsQrRespVO.setWarehouseName(erpWarehouseMap.get(erpSaleOutItemsQrRespVO.getWarehouseId()).getName());
+                }
+                if (warehouseLocationMap.containsKey(erpSaleOutItemsQrRespVO.getWarehouseLocationId())){
+                    erpSaleOutItemsQrRespVO.setWarehouseLocationName(warehouseLocationMap.get(erpSaleOutItemsQrRespVO.getWarehouseLocationId()).getName());
+                }
+
+                erpPurchaseReturnItemsQrRespVOS.add(erpSaleOutItemsQrRespVO);
+            }
+            return erpPurchaseReturnItemsQrRespVOS;
+
+        }else {
+            return null;
+        }
+    }
+
+    @Override
+    public Long createPurchaseReturnItemsQrByitems(ErpSaleOutItemsQrCheckQrReqVo createReqVO) {
+
+        ErpPurchaseReturnItemDO erpPurchaseReturnItemDO = erpPurchaseReturnItemMapper.selectById(createReqVO.getItemsId());
+        if (erpPurchaseReturnItemDO==null){
+            throw exception(PURCHASE_RETURN_ITEMS_ID_NOT_EXISTS);
+        }
+
+        LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseReturnItemsQrDOLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getQr,createReqVO.getQr());
+        List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(erpPurchaseReturnItemsQrDOLambdaQueryWrapper);
+        if (!erpPurchaseReturnItemsQrDOS.isEmpty()){
+            throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS_TH);
+        }
+
+        ErpPurchaseReturnItemsQrDO erpPurchaseReturnItemsQrDO = BeanUtil.toBean(erpPurchaseReturnItemDO, ErpPurchaseReturnItemsQrDO.class);
+        erpPurchaseReturnItemsQrDO.setReturnId(erpPurchaseReturnItemDO.getReturnId());
+        erpPurchaseReturnItemsQrDO.setQr(createReqVO.getQr());
+        erpPurchaseReturnItemsQrDO.setOrderReturnItemId(createReqVO.getItemsId());
+        erpPurchaseReturnItemsQrDO.setId(null);
+        purchaseReturnItemsQrMapper.insert(erpPurchaseReturnItemsQrDO);
+        return erpPurchaseReturnItemsQrDO.getId();
+    }
+
+
+    public static <T> Map<Long, T> convertListToMap(List<T> list) {
+        Map<Long, T> map = new HashMap<>();
+        for (T item : list) {
+            // 假设类中有 getId 方法
+            if (item instanceof ErpWarehouseDO) {
+                map.put(((ErpWarehouseDO) item).getId(), item);
+            } else if (item instanceof WarehouseLocationDO) {
+                map.put(((WarehouseLocationDO) item).getId(), item);
+            }
+        }
+        return map;
+    }
+
+
 }

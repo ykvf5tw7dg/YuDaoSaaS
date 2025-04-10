@@ -58,6 +58,22 @@ public class ErpSaleOutSaveReqVO {
         @NotNull(message = "仓库编号不能为空")
         private Long warehouseId;
 
+        @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        @NotNull(message = "货位编号不能为空")
+        private Long warehouseLocationId;
+
+
+        @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+        private String qrcodes;
+        @Schema(description = "删除qr集合", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        List<String> deleteQrList;
+        @Schema(description = "新增qr集合", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        List<String> insertQrList;
+
+
+        @Schema(description = "一物一码", example = "0")
+        private Integer ifQr;
+
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         @NotNull(message = "产品编号不能为空")
         private Long productId;
@@ -76,6 +92,8 @@ public class ErpSaleOutSaveReqVO {
         @Schema(description = "税率，百分比", example = "99.88")
         private BigDecimal taxPercent;
 
+        @Schema(description = "税额", example = "0.01")
+        private BigDecimal taxPrice;
         @Schema(description = "备注", example = "随便")
         private String remark;
 

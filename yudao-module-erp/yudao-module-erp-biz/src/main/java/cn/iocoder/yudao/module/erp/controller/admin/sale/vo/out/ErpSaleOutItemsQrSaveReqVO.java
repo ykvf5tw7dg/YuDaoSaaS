@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.DictdateEnum;
+import cn.iocoder.yudao.module.erp.controller.admin.classannotation.QrInEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
@@ -12,6 +15,10 @@ public class ErpSaleOutItemsQrSaveReqVO {
 
     @Schema(description = "编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3552")
     private Long id;
+    @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+    @NotNull(message = "销售二维码不能为空")
+    @QrInEnum(DictdateEnum.class)
+    private String qr;
 
     @Schema(description = "销售出库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "15519")
     @NotNull(message = "销售出库编号不能为空")

@@ -15,10 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
@@ -119,11 +116,17 @@ public class ErpWarehouseServiceImpl implements ErpWarehouseService {
 
     @Override
     public List<ErpWarehouseDO> getWarehouseList(Collection<Long> ids) {
+        if (ids.isEmpty()){
+            return null;
+        }
         return warehouseMapper.selectBatchIds(ids);
     }
 
     @Override
     public Map<Long, WarehouseLocationDO> getWarehouseLocationMap(Collection<Long> ids) {
+        if (ids.isEmpty()){
+            return null;
+        }
         List<WarehouseLocationDO> warehouseLocationDOS = warehouseLocationMapper.selectBatchIds(ids);
         return convertMap(warehouseLocationDOS, WarehouseLocationDO::getId);
 

@@ -36,17 +36,32 @@ public class ErpPurchaseReturnItemsQrRespVO {
     @Schema(description = "仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
     @ExcelProperty("仓库编号")
     private Long warehouseId;
+
+    @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
+//    @ExcelProperty("仓库名称")
+    private String warehouseName;
+
     @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "26928")
     @ExcelProperty("货位编号")
     private Long warehouseLocationId;
 
+    @Schema(description = "货位", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
+//    @ExcelProperty("货位名称")
+    private String warehouseLocationName;
+
     @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "24422")
     @ExcelProperty("产品编号")
     private Long productId;
+    @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "17332")
+//    @ExcelProperty("产品编号")
+    private String productName;
 
     @Schema(description = "产品单位id", requiredMode = Schema.RequiredMode.REQUIRED, example = "20229")
     @ExcelProperty("产品单位id")
     private Long productUnitId;
+    @Schema(description = "产品单位单位", requiredMode = Schema.RequiredMode.REQUIRED, example = "PCS")
+    @ExcelProperty("产品单位单位")
+    private String productUnitName;
 
     @Schema(description = "产品单价", requiredMode = Schema.RequiredMode.REQUIRED, example = "20023")
     @ExcelProperty("产品单价")

@@ -20,6 +20,7 @@ import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
+import cn.iocoder.yudao.module.system.service.dict.DictDataService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -74,6 +76,9 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
 
     @Resource
     private ErpPurchaseInItemsQrMapper purchaseInItemsQrMapper;
+
+    @Resource
+    private DictDataService dictDataService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -203,7 +208,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         if (ObjectUtil.notEqual(purchaseReturn.getOrderId(), updateObj.getOrderId())) {
             updatePurchaseOrderReturnCount(purchaseReturn.getOrderId());
         }
-        updateBatchReturnIdemsQr(updateReqVO.getItems());
+        deleteOrInsertqr(updateReqVO);
     }
 
     private void calculateTotalPrice(ErpPurchaseReturnDO purchaseReturn, List<ErpPurchaseReturnItemDO> purchaseReturnItems) {
@@ -228,18 +233,7 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         // 2. 更新采购订单的出库数量
         purchaseOrderService.updatePurchaseOrderReturnCount(orderId, returnCountMap);
     }
-    private void updateBatchReturnIdemsQr(List<ErpPurchaseReturnSaveReqVO.Item> items) {
 
-        List<ErpPurchaseReturnItemsQrDO> erpPurchaseInItemsQrDO = items.stream()
-                .map(item -> {
-                    ErpPurchaseReturnItemsQrDO qrDO = new ErpPurchaseReturnItemsQrDO();
-                    BeanUtils.copyProperties(item, qrDO); // 属性拷贝
-                    qrDO.setQr(item.getQrcodes());//qr命名规则不同，手动赋值
-                    return qrDO;
-                })
-                .collect(Collectors.toList());
-        purchaseReturnItemsQrMapper.updateBatch(erpPurchaseInItemsQrDO);
-    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -336,9 +330,50 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
             purchaseReturnItemMapper.updateBatch(diffList.get(1));
+            //同步采购退货qr表
+            Set<Long> itemsId = diffList.get(1).stream().map(ErpPurchaseReturnItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpPurchaseReturnItemDOLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId,itemsId);
+            List<ErpPurchaseReturnItemsQrDO> oldErpPurchaseInItemsQrDOS = purchaseReturnItemsQrMapper.selectList(erpPurchaseReturnItemDOLambdaQueryWrapper);
+            if (!oldErpPurchaseInItemsQrDOS.isEmpty()){
+                HashMap<Long,ErpPurchaseReturnItemDO> erpPurchaseReturnItemDOHashMap = new HashMap<>();//利用HashMap索引更快
+                List<ErpPurchaseReturnItemsQrDO> updateErpSaleOutItemsQrDO =new ArrayList<>();
+                for (ErpPurchaseReturnItemDO erpPurchaseReturnItemDO : diffList.get(1)) {
+                    erpPurchaseReturnItemDOHashMap.put(erpPurchaseReturnItemDO.getId(), erpPurchaseReturnItemDO);
+                }
+
+                for (ErpPurchaseReturnItemsQrDO newErpPurchaseReturnItemsQrDO : oldErpPurchaseInItemsQrDOS) {//比对同步qr表
+                    if (erpPurchaseReturnItemDOHashMap.containsKey(newErpPurchaseReturnItemsQrDO.getOrderReturnItemId())){
+
+                        //价格，货位方面变动
+                        ErpPurchaseReturnItemDO erpPurchaseReturnItemDO = erpPurchaseReturnItemDOHashMap.get(newErpPurchaseReturnItemsQrDO.getOrderReturnItemId());
+                        newErpPurchaseReturnItemsQrDO.setWarehouseId(erpPurchaseReturnItemDO.getWarehouseId());
+                        newErpPurchaseReturnItemsQrDO.setWarehouseLocationId(erpPurchaseReturnItemDO.getWarehouseLocationId());
+                        newErpPurchaseReturnItemsQrDO.setProductPrice(erpPurchaseReturnItemDO.getProductPrice());
+                        newErpPurchaseReturnItemsQrDO.setTaxPercent(erpPurchaseReturnItemDO.getTaxPercent());
+                        if ( erpPurchaseReturnItemDO.getProductPrice() == null || erpPurchaseReturnItemDO.getTaxPercent() == null) {
+                            newErpPurchaseReturnItemsQrDO.setTaxPrice(BigDecimal.ZERO);
+                        }else {
+                            newErpPurchaseReturnItemsQrDO.setTaxPrice(erpPurchaseReturnItemDO.getProductPrice().multiply(erpPurchaseReturnItemDO.getTaxPercent()));
+                        }
+                        updateErpSaleOutItemsQrDO.add(newErpPurchaseReturnItemsQrDO);
+                    }
+                }
+                purchaseReturnItemsQrMapper.updateBatch(updateErpSaleOutItemsQrDO);
+
+            }
+
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             purchaseReturnItemMapper.deleteBatchIds(convertList(diffList.get(2), ErpPurchaseReturnItemDO::getId));
+            //同步删除，采购退货qr表
+            Set<Long> itemsId = diffList.get(2).stream().map(ErpPurchaseReturnItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpPurchaseReturnItemsQrDOLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getOrderReturnItemId,itemsId);
+            List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(erpPurchaseReturnItemsQrDOLambdaQueryWrapper);
+            if (!erpPurchaseReturnItemsQrDOS.isEmpty()){
+                purchaseReturnItemsQrMapper.deleteByIds(erpPurchaseReturnItemsQrDOS);
+            }
         }
     }
 
@@ -405,6 +440,11 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
         if(size!=set.size()){
             throw exception(PURCHASE_RETURN_ITEMS_QR_REPEAT_TH);
         }
+        //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
+        dictDataService.validateQrcodes(qrStrList);
 
         // 1.5.3 检验二维码是否已经存在数据库里
 
@@ -424,7 +464,8 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
                 result.add(str);
             }
         }
-        //查询数据库有无此二维码
+
+//        //查询数据库有无此二维码
         if(CollUtil.isNotEmpty(result)){
             LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpPurchaseReturnItemsQrDO.class).in(ErpPurchaseReturnItemsQrDO::getQr, result);
             List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOS = purchaseReturnItemsQrMapper.selectList(lambdaQueryWrapper);
@@ -492,6 +533,64 @@ public class ErpPurchaseReturnServiceImpl implements ErpPurchaseReturnService {
             return Collections.emptyList();
         }
         return purchaseReturnItemMapper.selectListByReturnIds(returnIds);
+    }
+
+    // ==================== 采购退货二维码 ====================
+    private void deleteOrInsertqr(ErpPurchaseReturnSaveReqVO updateReqVO){
+        List<String> insertQrList = new ArrayList<>();
+        List<String> deleteQrList = new ArrayList<>();
+        List<ErpPurchaseReturnItemsQrDO> inesertErpPurchaseReturnItemsQrDOS = new ArrayList<>();
+
+        for (ErpPurchaseReturnSaveReqVO.Item item : updateReqVO.getItems()) {
+            if (item.getInsertQrList() !=null &&!item.getInsertQrList().isEmpty()){//新增qr
+                insertQrList.addAll(item.getInsertQrList());
+                for (String qr : item.getInsertQrList()) {
+                    ErpPurchaseReturnItemsQrDO erpSaleReturnItemsQrDO = BeanUtil.toBean(item, ErpPurchaseReturnItemsQrDO.class);
+                    erpSaleReturnItemsQrDO.setReturnId(updateReqVO.getId());
+                    erpSaleReturnItemsQrDO.setQr(qr);
+                    erpSaleReturnItemsQrDO.setOrderReturnItemId(item.getId());
+
+                    if (item.getTaxPrice() == null || item.getCount() == null || item.getCount().compareTo(BigDecimal.ZERO) == 0) {
+                        erpSaleReturnItemsQrDO.setTaxPrice(BigDecimal.ZERO);
+                    }else {
+                        erpSaleReturnItemsQrDO.setTaxPercent(item.getTaxPrice().divide(item.getCount(), 5, RoundingMode.HALF_UP));
+                    }
+                    erpSaleReturnItemsQrDO.setId(null);
+                    inesertErpPurchaseReturnItemsQrDOS.add(erpSaleReturnItemsQrDO);
+                }
+            }
+            if (item.getInsertQrList() !=null && !item.getDeleteQrList().isEmpty()){//删除qr
+                deleteQrList.addAll(item.getDeleteQrList());
+
+            }
+        }
+
+
+        if (!insertQrList.isEmpty()) {//新增操作
+            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpPurchaseReturnItemsQrDOLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getQr, inesertErpPurchaseReturnItemsQrDOS);
+
+            List<ErpPurchaseReturnItemsQrDO> erpSaleReturnItemsQrDOList = purchaseReturnItemsQrMapper.selectList(erpPurchaseReturnItemsQrDOLambdaQueryWrapper);
+            if (erpSaleReturnItemsQrDOList.isEmpty()) {
+                purchaseReturnItemsQrMapper.insertBatch(inesertErpPurchaseReturnItemsQrDOS);
+            }
+            else {
+                throw exception(PURCHASE_RETURN_ITEMS_QR_EXISTS_TH);
+            }
+        }
+
+        if (!deleteQrList.isEmpty()){//删除操作
+            LambdaQueryWrapper<ErpPurchaseReturnItemsQrDO> doLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            doLambdaQueryWrapper.in(ErpPurchaseReturnItemsQrDO::getQr,deleteQrList);
+            List<ErpPurchaseReturnItemsQrDO> erpPurchaseReturnItemsQrDOList = purchaseReturnItemsQrMapper.selectList(doLambdaQueryWrapper);
+
+            if (!erpPurchaseReturnItemsQrDOList.isEmpty()){
+                Set<Long> deleteIds = erpPurchaseReturnItemsQrDOList.stream().map(ErpPurchaseReturnItemsQrDO::getId).collect(Collectors.toSet());
+                purchaseReturnItemsQrMapper.deleteByIds(deleteIds);
+            }
+
+        }
+
     }
 
 }

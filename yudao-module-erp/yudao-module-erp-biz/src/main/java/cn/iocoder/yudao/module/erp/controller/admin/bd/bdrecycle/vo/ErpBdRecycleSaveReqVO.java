@@ -16,7 +16,7 @@ public class ErpBdRecycleSaveReqVO {
     private Long id;
 
     @Schema(description = "回收单编号", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotEmpty(message = "回收单编号不能为空")
+//    @NotEmpty(message = "回收单编号不能为空")
     private String no;
 
     @Schema(description = "是否是父回收单", requiredMode = Schema.RequiredMode.REQUIRED)

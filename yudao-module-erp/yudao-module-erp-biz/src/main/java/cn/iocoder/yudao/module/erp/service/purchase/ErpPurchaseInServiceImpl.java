@@ -13,6 +13,9 @@ import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseIn
 import cn.iocoder.yudao.module.erp.controller.admin.purchase.vo.in.ErpPurchaseInSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.purchase.*;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInItemsQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.purchase.ErpPurchaseInMapper;
@@ -22,9 +25,11 @@ import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.finance.ErpAccountService;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockRecordService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import cn.iocoder.yudao.module.system.service.dict.DictDataService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
@@ -34,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -76,6 +82,10 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
     private AdminUserApi adminUserApi;
     @Resource
     private ErpSupplierService supplierService;
+    @Resource
+    private DictDataService dictDataService;
+    @Resource
+    private ErpWarehouseService erpWarehouseService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -187,8 +197,8 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         if (ObjectUtil.notEqual(purchaseIn.getOrderId(), updateObj.getOrderId())) {
             updatePurchaseOrderInCount(purchaseIn.getOrderId());
         }
-        //4.1更新二维码表
-        updateBatchIdemsQr(updateReqVO.getItems());
+        //4.1 退货二维码删除或增加
+        deleteOrInsertqr(updateReqVO);
     }
 
     private void calculateTotalPrice(ErpPurchaseInDO purchaseIn, List<ErpPurchaseInItemDO> purchaseInItems) {
@@ -323,9 +333,51 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
             purchaseInItemMapper.updateBatch(diffList.get(1));
+
+            //同步采购入库qr表
+            Set<Long> itemsId = diffList.get(1).stream().map(ErpPurchaseInItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpPurchaseInItemsQrDOLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getOrderInItemId,itemsId);
+            List<ErpPurchaseInItemsQrDO> oldErpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+            if (!oldErpPurchaseInItemsQrDOS.isEmpty()){
+                HashMap<Long,ErpPurchaseInItemDO> erpErpPurchaseInItemDOHashMap = new HashMap<>();//利用HashMap索引更快
+                List<ErpPurchaseInItemsQrDO> updateErpSaleOutItemsQrDO =new ArrayList<>();
+                for (ErpPurchaseInItemDO erpSaleOutItemDO : diffList.get(1)) {
+                    erpErpPurchaseInItemDOHashMap.put(erpSaleOutItemDO.getId(),erpSaleOutItemDO);
+                }
+
+                for (ErpPurchaseInItemsQrDO newErpPurchaseInItemsQrDO : oldErpPurchaseInItemsQrDOS) {//比对同步qr表
+                    if (erpErpPurchaseInItemDOHashMap.containsKey(newErpPurchaseInItemsQrDO.getOrderInItemId())){
+
+                        //价格，货位方面变动
+                        ErpPurchaseInItemDO erpPurchaseInItemDO = erpErpPurchaseInItemDOHashMap.get(newErpPurchaseInItemsQrDO.getOrderInItemId());
+                        newErpPurchaseInItemsQrDO.setWarehouseId(erpPurchaseInItemDO.getWarehouseId());
+                        newErpPurchaseInItemsQrDO.setWarehouseLocationId(erpPurchaseInItemDO.getWarehouseLocationId());
+                        newErpPurchaseInItemsQrDO.setProductPrice(erpPurchaseInItemDO.getProductPrice());
+                        newErpPurchaseInItemsQrDO.setTaxPercent(erpPurchaseInItemDO.getTaxPercent());
+                        if ( erpPurchaseInItemDO.getProductPrice() == null || erpPurchaseInItemDO.getTaxPercent() == null) {
+                            newErpPurchaseInItemsQrDO.setTaxPrice(BigDecimal.ZERO);
+                        }else {
+                            newErpPurchaseInItemsQrDO.setTaxPrice(erpPurchaseInItemDO.getProductPrice().multiply(erpPurchaseInItemDO.getTaxPercent()));
+                        }
+                        updateErpSaleOutItemsQrDO.add(newErpPurchaseInItemsQrDO);
+                    }
+                }
+                purchaseInItemsQrMapper.updateBatch(updateErpSaleOutItemsQrDO);
+
+            }
+
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             purchaseInItemMapper.deleteBatchIds(convertList(diffList.get(2), ErpPurchaseInItemDO::getId));
+            //同步删除，采购入库qr表
+            Set<Long> itemsId = diffList.get(2).stream().map(ErpPurchaseInItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpSaleOutItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpSaleOutItemsQrDOLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getOrderInItemId,itemsId);
+            List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpSaleOutItemsQrDOLambdaQueryWrapper);
+            if (!erpPurchaseInItemsQrDOS.isEmpty()){
+                purchaseInItemsQrMapper.deleteByIds(erpPurchaseInItemsQrDOS);
+            }
         }
     }
 
@@ -387,10 +439,15 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         if(size!=set.size()){
             throw exception(PURCHASE_IN_ITEMS_QR_REPEAT);
         }
+        //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
+        dictDataService.validateQrcodes(qrStrList);
 
-        // 1.5.3 检验二维码是否已经存在数据库里
-
-        //1.5.3.1查询库中设备二维码
+//        // 1.5.3 检验二维码是否已经存在数据库里
+//
+//        //1.5.3.1查询库中设备二维码
         LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
         erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpPurchaseInItemsQrDO::getInId,updateReqVO.getId());
         List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
@@ -466,33 +523,122 @@ public class ErpPurchaseInServiceImpl implements ErpPurchaseInService {
         erpPurchaseInItemDOLambdaQueryWrapper.in(ErpPurchaseInItemDO::getInId, inids);
         //查询多个入库单的多个设备
         List<ErpPurchaseInItemDO> erpPurchaseInItemDOS = purchaseInItemMapper.selectList(erpPurchaseInItemDOLambdaQueryWrapper);
-        //展示第一条
+
+        // 根据productId进行升序排序 用于规则展示
+        List<ErpPurchaseInItemDO> sortederpPurchaseInItemList = erpPurchaseInItemDOS.stream()
+                .sorted(Comparator.comparing(ErpPurchaseInItemDO::getProductId))
+                .collect(Collectors.toList());
+
+        //注意！ 只展示第一条入库单，项全部展示
         List<ErpPurchaseInDO> list=new ArrayList<>();
         list.add(erpPurchaseInDO);
         pageResult.setList(list);
         Map<Long, List<ErpPurchaseInItemDO>> purchaseInItemMap = new HashMap<>();
-        purchaseInItemMap.put(erpPurchaseInDO.getId(),erpPurchaseInItemDOS);
+        purchaseInItemMap.put(erpPurchaseInDO.getId(),sortederpPurchaseInItemList);
+
+
         // 1.2 产品信息
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
-                convertSet(erpPurchaseInItemDOS, ErpPurchaseInItemDO::getProductId));
+                convertSet(sortederpPurchaseInItemList, ErpPurchaseInItemDO::getProductId));
         // 1.3 供应商信息
         Map<Long, ErpSupplierDO> supplierMap = supplierService.getSupplierMap(
                 convertSet(pageResult.getList(), ErpPurchaseInDO::getSupplierId));
         // 1.4 管理员信息
         Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
                 convertSet(pageResult.getList(), purchaseIn -> Long.parseLong(purchaseIn.getCreator())));
-        // 2. 开始拼接
 
+        //使用orderInItemId进行分组,map值为qr
+        LambdaQueryWrapper<ErpPurchaseInItemsQrDO> qrEq = Wrappers.lambdaQuery(ErpPurchaseInItemsQrDO.class)
+                .in(ErpPurchaseInItemsQrDO::getInId, inids);
+        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = purchaseInItemsQrMapper.selectList(qrEq);
+        Map<Long, List<String>> qrMap = erpPurchaseInItemsQrDOS.stream().collect(Collectors.groupingBy(ErpPurchaseInItemsQrDO::getOrderInItemId, Collectors.mapping(ErpPurchaseInItemsQrDO::getQr, Collectors.toList())));
+
+        Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(//仓库信息
+                convertSet(sortederpPurchaseInItemList, ErpPurchaseInItemDO::getWarehouseId)
+        );
+        Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(
+                convertSet(sortederpPurchaseInItemList, ErpPurchaseInItemDO::getWarehouseLocationId)
+        );
+
+        // 2. 开始拼接
         PageResult<ErpPurchaseInRespVO> purchaseInRespVOPageResult = BeanUtils.toBean(pageResult, ErpPurchaseInRespVO.class, purchaseIn -> {
             purchaseIn.setItems(BeanUtils.toBean(purchaseInItemMap.get(purchaseIn.getId()), ErpPurchaseInRespVO.Item.class,
-                    item -> MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()) )));
+                    item -> {
+                MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
+                        .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
+                        .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                MapUtils.findAndThen(warehouseMap,item.getWarehouseId(),erpWarehouseDO -> item.setWarehouseName(erpWarehouseDO.getName()));
+                MapUtils.findAndThen(warehouseLocationMap,item.getWarehouseLocationId(),warehouseLocationDO -> item.setWarehouseLocationName(warehouseLocationDO.getName()));
+                if(item.getIfQr() == 0) {
+                    item.setQrcodes(String.join("\n", qrMap.get(item.getId())));
+                }
+            }));
             purchaseIn.setProductNames(CollUtil.join(purchaseIn.getItems(), "，", ErpPurchaseInRespVO.Item::getProductName));
             MapUtils.findAndThen(supplierMap, purchaseIn.getSupplierId(), supplier -> purchaseIn.setSupplierName(supplier.getName()));
             MapUtils.findAndThen(userMap, Long.parseLong(purchaseIn.getCreator()), user -> purchaseIn.setCreatorName(user.getNickname()));
         });
 return purchaseInRespVOPageResult;
     }
+    // ==================== 采购入库二维码 ====================
+    private void deleteOrInsertqr(ErpPurchaseInSaveReqVO updateReqVO){
+        List<String> insertQrList = new ArrayList<>();
+        List<String> deleteQrList = new ArrayList<>();
+        List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOS = new ArrayList<>();
+
+        for (ErpPurchaseInSaveReqVO.Item item : updateReqVO.getItems()) {
+            if (item.getInsertQrList() !=null &&!item.getInsertQrList().isEmpty()){//新增qr
+                insertQrList.addAll(item.getInsertQrList());
+                for (String qr : item.getInsertQrList()) {
+                    ErpPurchaseInItemsQrDO erpPurchaseInItemsQrDO = BeanUtil.toBean(item, ErpPurchaseInItemsQrDO.class);
+                    erpPurchaseInItemsQrDO.setInId(updateReqVO.getId());
+                    erpPurchaseInItemsQrDO.setQr(qr);
+                    erpPurchaseInItemsQrDO.setOrderInItemId(item.getId());
+
+                    erpPurchaseInItemsQrDO.setTaxPrice(erpPurchaseInItemsQrDO.getProductPrice());
+                    if (item.getTaxPrice() == null || item.getCount() == null || item.getCount().compareTo(BigDecimal.ZERO) == 0) {
+                        erpPurchaseInItemsQrDO.setTaxPrice(BigDecimal.ZERO);
+                    }else {
+                        erpPurchaseInItemsQrDO.setTaxPercent(item.getTaxPrice().divide(item.getCount(), 5, RoundingMode.HALF_UP));
+                    }
+                    erpPurchaseInItemsQrDO.setId(null);
+                    erpPurchaseInItemsQrDOS.add(erpPurchaseInItemsQrDO);
+                }
+            }
+            if (item.getInsertQrList() !=null && !item.getDeleteQrList().isEmpty()){//删除qr
+                deleteQrList.addAll(item.getDeleteQrList());
+
+            }
+        }
+
+
+        if (!insertQrList.isEmpty()) {//新增操作
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> erpSaleReturnItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            erpSaleReturnItemsQrDOLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getQr, erpPurchaseInItemsQrDOS);
+
+            List<ErpPurchaseInItemsQrDO> erpPurchaseInItemsQrDOList = purchaseInItemsQrMapper.selectList(erpSaleReturnItemsQrDOLambdaQueryWrapper);
+            if (erpPurchaseInItemsQrDOList.isEmpty()) {
+                purchaseInItemsQrMapper.insertBatch(erpPurchaseInItemsQrDOS);
+            }
+            else {
+                throw exception(PURCHASE_IN_ITEMS_QR_EXISTS);
+            }
+        }
+
+        if (!deleteQrList.isEmpty()){//删除操作
+            LambdaQueryWrapper<ErpPurchaseInItemsQrDO> doLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            doLambdaQueryWrapper.in(ErpPurchaseInItemsQrDO::getQr,deleteQrList);
+            List<ErpPurchaseInItemsQrDO> erpSaleReturnItemsQrDOList = purchaseInItemsQrMapper.selectList(doLambdaQueryWrapper);
+
+            if (!erpSaleReturnItemsQrDOList.isEmpty()){
+                Set<Long> deleteIds = erpSaleReturnItemsQrDOList.stream().map(ErpPurchaseInItemsQrDO::getId).collect(Collectors.toSet());
+                purchaseInItemsQrMapper.deleteByIds(deleteIds);
+            }
+
+        }
+
+    }
+
 
 
 }

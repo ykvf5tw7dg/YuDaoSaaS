@@ -1,8 +1,12 @@
 package cn.iocoder.yudao.module.erp.controller.admin.sale;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
+import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrCheckQrReqVo;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.sale.vo.out.ErpSaleOutItemsQrSaveReqVO;
+import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.in.ErpStockInRespVO;
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -70,6 +74,22 @@ public class ErpSaleOutItemsQrController {
     public CommonResult<ErpSaleOutItemsQrRespVO> getSaleOutItemsQr(@RequestParam("id") Long id) {
         ErpSaleOutItemsQrDO saleOutItemsQr = saleOutItemsQrService.getSaleOutItemsQr(id);
         return success(BeanUtils.toBean(saleOutItemsQr, ErpSaleOutItemsQrRespVO.class));
+    }
+
+    @GetMapping("/list")
+    @Operation(summary = "获得ERP 销售出库项二维码")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('erp:sale-out-items-qr:query')")
+    public CommonResult<List<ErpSaleOutItemsQrRespVO>> getSaleOutItemsQrBybody(@RequestParam("itemsId") Long itemsId) {
+        return success(saleOutItemsQrService.getSaleOutItemsQrByBo(itemsId));
+
+    }
+
+    @PostMapping("/create-qr")
+    @Operation(summary = "根据items码创建ERP 销售出库项二维码")
+    @PreAuthorize("@ss.hasPermission('erp:sale-out-items-qr:create')")
+    public CommonResult<Long> createSaleOutItemsQr(@Valid @RequestBody ErpSaleOutItemsQrCheckQrReqVo createReqVO) {
+        return success(saleOutItemsQrService.createSaleOutItemsQrByitems(createReqVO));
     }
 
     @GetMapping("/page")

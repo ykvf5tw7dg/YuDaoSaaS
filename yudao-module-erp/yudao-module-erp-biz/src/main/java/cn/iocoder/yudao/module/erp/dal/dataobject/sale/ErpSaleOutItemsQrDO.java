@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.erp.dal.dataobject.sale;
 
+import com.alibaba.excel.annotation.ExcelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
 import java.math.BigDecimal;
@@ -35,6 +37,7 @@ public class ErpSaleOutItemsQrDO extends BaseDO {
     /**
      * 销售出库编号
      */
+    private String qr;
     private Long outId;
     /**
      * 销售订单项编号
@@ -48,6 +51,10 @@ public class ErpSaleOutItemsQrDO extends BaseDO {
      * 仓库编号
      */
     private Long warehouseId;
+    /**
+     * 货位编号
+     */
+    private Long warehouseLocationId;
     /**
      * 产品编号
      */
