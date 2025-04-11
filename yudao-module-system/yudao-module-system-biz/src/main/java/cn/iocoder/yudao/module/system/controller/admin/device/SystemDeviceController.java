@@ -38,6 +38,12 @@ public class SystemDeviceController {
     @Resource
     private SystemDeviceService deviceService;
 
+    @GetMapping("online")
+    @Operation(summary = "设备在线")
+    public CommonResult<Boolean> onlineDevice(@RequestParam String sn) {
+        return success(deviceService.onlineDevice(sn));
+    }
+
     @PermitAll
     @PostMapping("/register")
     @Operation(summary = "创建系统设备")

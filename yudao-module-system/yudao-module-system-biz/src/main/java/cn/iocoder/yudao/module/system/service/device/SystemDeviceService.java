@@ -14,6 +14,10 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  */
 public interface SystemDeviceService {
 
+    boolean downDevice(String sn);
+
+    boolean onlineDevice(String sn);
+
     Map<Long,SystemDeviceDO> getSystemDeviceListByIds(List<Long> ids);
 
     SystemDeviceDO checkDevice(String sn);
