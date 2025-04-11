@@ -128,12 +128,11 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         stockMoveItems.forEach(stockMoveItem -> {
             BigDecimal fromCount = approve ? stockMoveItem.getCount().negate() : stockMoveItem.getCount();
             BigDecimal toCount = approve ? stockMoveItem.getCount() : stockMoveItem.getCount().negate();
-            //todo 调拨单等待添加货位编号
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockMoveItem.getProductId(), stockMoveItem.getFromWarehouseId(),0L, fromCount,
+                    stockMoveItem.getProductId(), stockMoveItem.getFromWarehouseId(),stockMoveItem.getFromWarehouseId(), fromCount,
                     fromBizType, stockMoveItem.getMoveId(), stockMoveItem.getId(), stockMove.getNo()));
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockMoveItem.getProductId(), stockMoveItem.getToWarehouseId(),0L, toCount,
+                    stockMoveItem.getProductId(), stockMoveItem.getToWarehouseId(),stockMoveItem.getToWarehouseId(), toCount,
                     toBizType, stockMoveItem.getMoveId(), stockMoveItem.getId(), stockMove.getNo()));
         });
     }

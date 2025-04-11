@@ -221,10 +221,9 @@ public class ErpSaleReturnServiceImpl implements ErpSaleReturnService {
         Integer bizType = approve ? ErpStockRecordBizTypeEnum.SALE_RETURN.getType()
                 : ErpStockRecordBizTypeEnum.SALE_RETURN_CANCEL.getType();
         saleReturnItems.forEach(saleReturnItem -> {
-            //todo 等待添加销售退货项货位编号
             BigDecimal count = approve ? saleReturnItem.getCount() : saleReturnItem.getCount().negate();
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    saleReturnItem.getProductId(), saleReturnItem.getWarehouseId(),0L, count,
+                    saleReturnItem.getProductId(), saleReturnItem.getWarehouseId(),saleReturnItem.getWarehouseLocationId(), count,
                     bizType, saleReturnItem.getReturnId(), saleReturnItem.getId(), saleReturn.getNo()));
         });
     }
