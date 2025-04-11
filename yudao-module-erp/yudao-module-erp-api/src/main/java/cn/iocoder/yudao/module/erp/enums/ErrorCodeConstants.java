@@ -145,6 +145,7 @@ public interface ErrorCodeConstants {
     ErrorCode STOCK_MOVE_ITEMS_QR_EXISTS = new ErrorCode(1_030_402_007, "ERP 库存调拨项二维码已存在");
     ErrorCode STOCK_MOVE_ITEMS_QR_INCONSISTEN_QUANTITY = new ErrorCode(1_030_402_008,"ERP 库存调拨项二维码数与实际扫描数不一致");
     ErrorCode STOCK_MOVE_ITEMS_QR_REPEAT = new ErrorCode(1_030_402_009,"ERP 库存调拨项二维码有重复");
+    ErrorCode STOCK_ITEMS_QR_NOT_EXISTS = new ErrorCode(1_030_402_010,"ERP 库存二维码不存在");
     // ========== ERP 库存盘点单 1-030-403-000 ==========
     ErrorCode STOCK_CHECK_NOT_EXISTS = new ErrorCode(1_030_403_000, "库存盘点单不存在");
     ErrorCode STOCK_CHECK_DELETE_FAIL_APPROVE = new ErrorCode(1_030_403_001, "库存盘点单({})已审核，无法删除");

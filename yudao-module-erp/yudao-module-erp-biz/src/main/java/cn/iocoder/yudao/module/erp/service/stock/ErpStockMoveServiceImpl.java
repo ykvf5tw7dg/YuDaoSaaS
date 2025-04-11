@@ -13,9 +13,11 @@ import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveItemDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveItemQrDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveItemMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveItemQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockQrMapper;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import cn.iocoder.yudao.module.erp.enums.ErpAuditStatus;
 import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
@@ -30,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -68,6 +69,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
     private ErpStockRecordService stockRecordService;
     @Resource
     DictDataService dictDataService;
+    @Resource
+    private ErpStockQrMapper stockQrMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -110,6 +113,7 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
                 }
             }
         }
+
         stockMoveItemQrMapper.insertBatch(qrList);
         
         return stockMove.getId();
@@ -279,7 +283,9 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         a)判断需要扫描数与实际扫描数是否一致
         b)判断是否扫描的有重复二维码
         判断二维码规范
-        c)判断二维码是否已经存在于数据库*/
+        c)判断二维码是否已经存在于数据库
+        d)判断二维码是否来自于库存表
+        */
     private void validateCreateItemsQrInExists(ErpStockMoveSaveReqVO updateReqVO) {
 
         //a)判断需要扫描数与实际扫描数是否一致
@@ -317,6 +323,14 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         if(CollUtil.isNotEmpty(ErpStockMoveItemQrDOS)) {
             throw exception(STOCK_MOVE_ITEMS_QR_EXISTS);
         }
+        //d）判断二维码是否来自于库存表
+        LambdaQueryWrapper<ErpStockQrDO> stockQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        stockQrDOLambdaQueryWrapper.in(ErpStockQrDO::getQr,qrStrList);
+        List<ErpStockQrDO> erpStockQrDOS = stockQrMapper.selectList(stockQrDOLambdaQueryWrapper);
+        if(erpStockQrDOS==null || erpStockQrDOS.size()!=qrStrList.size()){
+            throw exception(STOCK_ITEMS_QR_NOT_EXISTS);
+        }
+
     }
 
     private void validateUpdateItemsQrInExists(ErpStockMoveSaveReqVO updateReqVO) {

@@ -143,7 +143,7 @@ public class ErpStockMoveController {
                     ErpStockDO stock = stockService.getStock(item.getProductId(), item.getFromWarehouseId());
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()).setProductUnitId(product.getUnitId()));
                     MapUtils.findAndThen(warehouseMap,item.getToWarehouseId(),erpWarehouseDO -> item.setToWarehouseName(erpWarehouseDO.getName()));
                     MapUtils.findAndThen(warehouseMap,item.getFromWarehouseId(),erpWarehouseDO -> item.setFromWarehouseName(erpWarehouseDO.getName()));
                     MapUtils.findAndThen(warehouseLocationMap,item.getFromWarehouseLocationId(),warehouseLocationDO -> item.setFromWarehouseLocationName(warehouseLocationDO.getName()));
