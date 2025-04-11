@@ -47,6 +47,14 @@ public class ErpStockMoveSaveReqVO {
         @Schema(description = "调出仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         @NotNull(message = "调出仓库编号不能为空")
         private Long fromWarehouseId;
+        @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+        private String qrcodes;
+        @Schema(description = "一物一码", example = "0")
+        private Integer ifQr;
+        @Schema(description = "删除qr集合", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        List<String> deleteQrList;
+        @Schema(description = "新增qr集合", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        List<String> insertQrList;
 
         @Schema(description = "调入仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "888")
         @NotNull(message = "调入仓库编号不能为空")
@@ -58,6 +66,9 @@ public class ErpStockMoveSaveReqVO {
 
         @Schema(description = "产品单价", example = "100.00")
         private BigDecimal productPrice;
+        @Schema(description = "产品单位单位", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        @NotNull(message = "产品单位单位不能为空")
+        private Long productUnitId;
 
         @Schema(description = "产品数量", requiredMode = Schema.RequiredMode.REQUIRED, example = "100.00")
         @NotNull(message = "产品数量不能为空")

@@ -74,9 +74,15 @@ public class ErpStockMoveRespVO {
 
         @Schema(description = "调出仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long fromWarehouseId;
+        @Schema(description = "产品二维码", requiredMode = Schema.RequiredMode.REQUIRED, example = "CINO-R-1111")
+        private String qrcodes;
 
         @Schema(description = "调入仓库编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "888")
         private Long toWarehouseId;
+        @Schema(description = "调出货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private Long fromWarehouseLocationId;
+        @Schema(description = "调入货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private Long toWarehouseLocationId;
 
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productId;
@@ -91,6 +97,16 @@ public class ErpStockMoveRespVO {
         private String remark;
 
         // ========== 关联字段 ==========
+        @Schema(description = "一物一码", example = "0")
+        private Integer ifQr;
+        @Schema(description = "调入仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String toWarehouseName;
+        @Schema(description = "调出仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String fromWarehouseName;
+        @Schema(description = "调出货位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String fromWarehouseLocationName;
+        @Schema(description = "调入货位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        private String toWarehouseLocationName;
 
         @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "巧克力")
         private String productName;

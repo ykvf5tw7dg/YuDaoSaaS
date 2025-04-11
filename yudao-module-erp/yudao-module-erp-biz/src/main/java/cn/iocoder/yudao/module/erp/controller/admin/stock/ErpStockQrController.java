@@ -3,10 +3,7 @@ package cn.iocoder.yudao.module.erp.controller.admin.stock;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProductRespVO;
-import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrPageReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrRespVO;
-import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrSaveReqVO;
-import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockRespVO;
+import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpWarehouseDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
@@ -106,6 +103,14 @@ public class ErpStockQrController {
         // 导出 Excel
         ExcelUtils.write(response, "ERP 产品库存二维码.xls", "数据", ErpStockQrRespVO.class,
                         BeanUtils.toBean(list, ErpStockQrRespVO.class));
+    }
+
+    @PostMapping("/list")
+    @Operation(summary = "获得ERP 产品库存二维码")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('erp:stock-qr:query')")
+    public CommonResult<List<ErpStockOutItemsQrRespVO>> getStockInItemsQrByItemsId(@Valid @RequestBody ErpStockItemQrByProductIdRespVo vo) {
+        return success(stockQrService.getStockInItemsQrByItemsId(vo));
     }
 
     private PageResult<ErpStockQrRespVO> buildStockQrVOPageResult(PageResult<ErpStockQrDO> pageResult) {

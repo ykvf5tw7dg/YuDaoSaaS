@@ -80,6 +80,9 @@ public class ErpStockOutItemsQrRespVO {
     @Schema(description = "货位", requiredMode = Schema.RequiredMode.REQUIRED, example = "7684")
 //    @ExcelProperty("货位名称")
     private String warehouseLocationName;
+    @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "25565")
+    @ExcelProperty("仓库名称")
+    private String warehouseName;
     @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "17332")
     @ExcelProperty("产品编号")
     private String productName;

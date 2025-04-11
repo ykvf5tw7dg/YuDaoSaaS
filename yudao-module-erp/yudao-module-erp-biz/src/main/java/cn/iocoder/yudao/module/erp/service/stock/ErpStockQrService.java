@@ -1,10 +1,14 @@
 package cn.iocoder.yudao.module.erp.service.stock;
 
+import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockItemQrByProductIdRespVo;
+import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockOutItemsQrRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrPageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.stock.ErpStockQrSaveReqVO;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockQrDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+
+import java.util.List;
 
 /**
  * ERP 产品库存二维码 Service 接口
@@ -51,4 +55,5 @@ public interface ErpStockQrService {
      */
     PageResult<ErpStockQrDO> getStockQrPage(ErpStockQrPageReqVO pageReqVO);
 
+    List<ErpStockOutItemsQrRespVO> getStockInItemsQrByItemsId(ErpStockItemQrByProductIdRespVo vo);
 }

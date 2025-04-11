@@ -48,6 +48,14 @@ public class ErpStockMoveItemDO extends BaseDO {
      */
     private Long toWarehouseId;
     /**
+     * 调出货位编号
+     */
+    private Long fromWarehouseLocationId;
+    /**
+     * 调入货位编号
+     */
+    private Long toWarehouseLocationId;
+    /**
      * 产品编号
      *
      * 关联 {@link ErpProductDO#getId()}

@@ -88,7 +88,7 @@ public class ErpStockOutRespVO {
 
         @Schema(description = "货位编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long warehouseLocationId;
-        @Schema(description = "仓库名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
+        @Schema(description = "货位名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private String warehouseLocationName;
         @Schema(description = "产品编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3113")
         private Long productId;

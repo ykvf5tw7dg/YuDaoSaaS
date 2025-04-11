@@ -12,14 +12,17 @@ import cn.iocoder.yudao.module.erp.controller.admin.product.vo.product.ErpProduc
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.move.ErpStockMovePageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.move.ErpStockMoveRespVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.move.ErpStockMoveSaveReqVO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveDO;
-import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.*;
+import cn.iocoder.yudao.module.erp.dal.dataobject.warehouse.WarehouseLocationDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveItemQrMapper;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockMoveService;
 import cn.iocoder.yudao.module.erp.service.stock.ErpStockService;
+import cn.iocoder.yudao.module.erp.service.stock.ErpWarehouseService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +37,10 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -52,6 +59,10 @@ public class ErpStockMoveController {
     private ErpStockService stockService;
     @Resource
     private ErpProductService productService;
+    @Resource
+    private ErpWarehouseService erpWarehouseService;
+    @Resource
+    private ErpStockMoveItemQrMapper stockMoveItemQrMapper;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -101,12 +112,50 @@ public class ErpStockMoveController {
         List<ErpStockMoveItemDO> stockMoveItemList = stockMoveService.getStockMoveItemListByMoveId(id);
         Map<Long, ErpProductRespVO> productMap = productService.getProductVOMap(
                 convertSet(stockMoveItemList, ErpStockMoveItemDO::getProductId));
+        LambdaQueryWrapper<ErpStockMoveItemQrDO> qrEq = Wrappers.lambdaQuery(ErpStockMoveItemQrDO.class)
+                .eq(ErpStockMoveItemQrDO::getMoveId, id);
+        List<ErpStockMoveItemQrDO> erpSaleOutItemsQrDOS = stockMoveItemQrMapper.selectList(qrEq);
+        //使用ItemId进行分组,map值为qr
+        Map<Long, List<String>> qrMap = erpSaleOutItemsQrDOS.stream().collect(Collectors.groupingBy(ErpStockMoveItemQrDO::getMoveItemId, Collectors.mapping(ErpStockMoveItemQrDO::getQr, Collectors.toList())));
+
+        Set<Long> fromWarehouseIds = convertSet(stockMoveItemList, ErpStockMoveItemDO::getFromWarehouseId);
+        Set<Long> toWarehouseIds = convertSet(stockMoveItemList, ErpStockMoveItemDO::getToWarehouseId);
+
+        Set<Long> fromWarehouseLocationIds = convertSet(stockMoveItemList, ErpStockMoveItemDO::getFromWarehouseLocationId);
+        Set<Long> toWarehouseLocationIds = convertSet(stockMoveItemList, ErpStockMoveItemDO::getToWarehouseLocationId);
+        // 合并两个集合并进行非空校验
+        Set<Long> warehouseIdSet = Stream.of(fromWarehouseIds, toWarehouseIds)
+                .filter(Objects::nonNull)
+                .flatMap(Set::stream)
+                .collect(Collectors.toSet());
+        Set<Long> WarehouseLocationIds = Stream.of(fromWarehouseLocationIds, toWarehouseLocationIds)
+                .filter(Objects::nonNull)
+                .flatMap(Set::stream)
+                .collect(Collectors.toSet());
+        //仓库信息
+        Map<Long, ErpWarehouseDO> warehouseMap = erpWarehouseService.getWarehouseMap(warehouseIdSet);
+        //货位信息
+        Map<Long, WarehouseLocationDO> warehouseLocationMap = erpWarehouseService.getWarehouseLocationMap(WarehouseLocationIds);
+
+
         return success(BeanUtils.toBean(stockMove, ErpStockMoveRespVO.class, stockMoveVO ->
                 stockMoveVO.setItems(BeanUtils.toBean(stockMoveItemList, ErpStockMoveRespVO.Item.class, item -> {
                     ErpStockDO stock = stockService.getStock(item.getProductId(), item.getFromWarehouseId());
                     item.setStockCount(stock != null ? stock.getCount() : BigDecimal.ZERO);
                     MapUtils.findAndThen(productMap, item.getProductId(), product -> item.setProductName(product.getName())
-                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()));
+                            .setProductBarCode(product.getBarCode()).setProductUnitName(product.getUnitName()).setIfQr(product.getIfQr()));
+                    MapUtils.findAndThen(warehouseMap,item.getToWarehouseId(),erpWarehouseDO -> item.setToWarehouseName(erpWarehouseDO.getName()));
+                    MapUtils.findAndThen(warehouseMap,item.getFromWarehouseId(),erpWarehouseDO -> item.setFromWarehouseName(erpWarehouseDO.getName()));
+                    MapUtils.findAndThen(warehouseLocationMap,item.getFromWarehouseLocationId(),warehouseLocationDO -> item.setFromWarehouseLocationName(warehouseLocationDO.getName()));
+                    MapUtils.findAndThen(warehouseLocationMap,item.getToWarehouseLocationId(),warehouseLocationDO -> item.setToWarehouseLocationName(warehouseLocationDO.getName()));
+                    if(item.getIfQr() == 0) {
+                        List<String> qrCodes = qrMap.get(item.getId());
+                        if (qrCodes != null) {
+                            item.setQrcodes(String.join("\n", qrCodes));
+                        } else {
+                            item.setQrcodes("");
+                        }
+                    }
                 }))));
     }
 

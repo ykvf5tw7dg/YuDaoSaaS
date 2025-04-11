@@ -34,10 +34,16 @@ public class ErpStockMoveItemQrDO extends BaseDO {
      * 调拨二维码
      */
     private String qr;
+
     /**
      * 调拨编号
      */
     private Long moveId;
+
+    /**
+     * 调波项编号
+     */
+    private Long moveItemId;
     /**
      * 调出仓库编号
      */
