@@ -2,15 +2,14 @@ package cn.iocoder.yudao.module.system.listener;
 
 import cn.iocoder.yudao.module.system.service.device.SystemDeviceService;
 import jakarta.annotation.Resource;
+import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.listener.KeyExpirationEventMessageListener;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.stereotype.Component;
 
-@Component
 public class RedisListener extends KeyExpirationEventMessageListener {
 
-    @Resource
     private SystemDeviceService deviceService;
 
     public RedisListener(RedisMessageListenerContainer listenerContainer) {
