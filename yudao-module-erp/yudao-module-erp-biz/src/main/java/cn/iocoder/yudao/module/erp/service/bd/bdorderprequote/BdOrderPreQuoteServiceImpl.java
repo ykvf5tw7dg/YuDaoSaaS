@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.BdOrderPreQuoteDO;
@@ -139,6 +140,19 @@ public class BdOrderPreQuoteServiceImpl implements BdOrderPreQuoteService {
         return bdOrderPreQuoteMapper.selectPage(pageReqVO);
     }
 
+    @Override
+    public void updatePickUser(BdOrderPreQuoteSaveReqVO updateReqVO) {
+        String orderId = updateReqVO.getOrderId();
+        BdOrderPreQuoteDO bdOrderPreQuoteDO = bdOrderPreQuoteMapper.selectById(orderId);
+        if (bdOrderPreQuoteDO==null){
+            throw exception(BD_ORDER_PRE_QUOTE_NOT_EXISTS);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        bdOrderPreQuoteDO.setPickUserId(updateReqVO.getPickUserId());
+        bdOrderPreQuoteDO.setDispUserId(getLoginUserId());
+        bdOrderPreQuoteDO.setPickOrderTime(now);
+        bdOrderPreQuoteMapper.updateById(bdOrderPreQuoteDO);
+    }
     // ==================== 子表（Erp单据文件） ====================
 
     @Override

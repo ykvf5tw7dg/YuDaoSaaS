@@ -148,6 +148,13 @@ public class BdOrderPreQuoteController {
         ExcelUtils.write(response, "erp商务预报价.xls", "数据", BdOrderPreQuoteRespVO.class,
                         BeanUtils.toBean(list, BdOrderPreQuoteRespVO.class));
     }
+    @PutMapping("/update-pick")
+    @Operation(summary = "更新erp商务预报价 接单人")
+    @PreAuthorize("@ss.hasPermission('erp:bd-order-pre-quote:update')")
+    public CommonResult<Boolean> updatePickUser(@RequestBody BdOrderPreQuoteSaveReqVO updateReqVO) {
+        bdOrderPreQuoteService.updatePickUser(updateReqVO);
+        return success(true);
+    }
 
     // ==================== 子表（Erp单据文件） ====================
 
