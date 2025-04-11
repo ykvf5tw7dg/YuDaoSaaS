@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.system.service.device;
 import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -16,6 +17,7 @@ import cn.iocoder.yudao.module.system.dal.mysql.device.SystemDeviceMapper;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -32,6 +34,52 @@ public class SystemDeviceServiceImpl implements SystemDeviceService {
 
     @Resource
     private SystemDeviceMapper deviceMapper;
+
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+
+
+    /**
+     * 将设备标记为离线
+     * @param sn
+     * @return
+     */
+    @Override
+    public boolean downDevice(String sn) {
+        //通过sn查设备信息
+        SystemDeviceDO systemDeviceDO = getBySn(sn);
+        if(systemDeviceDO == null) {
+            return false;
+        }
+        if(!systemDeviceDO.getStatus().equals(1)) {
+            return true;
+        }
+        //更新设备状态
+        systemDeviceDO.setStatus(0);
+        deviceMapper.updateById(systemDeviceDO);
+        return true;
+    }
+
+    /**
+     * 设备在线
+     */
+    @Override
+    public boolean onlineDevice(String sn) {
+        //通过sn查设备信息
+        SystemDeviceDO systemDeviceDO = getBySn(sn);
+        if(systemDeviceDO == null) {
+            return false;
+        }
+        if(systemDeviceDO.getStatus().equals(1)) {
+            return true;
+        }
+        //更新设备状态
+        systemDeviceDO.setStatus(1);
+        deviceMapper.updateById(systemDeviceDO);
+        //并且将当前时间写入redis
+        stringRedisTemplate.opsForValue().set("IOT:"+sn,sn,30, TimeUnit.SECONDS);
+        return true;
+    }
 
     /**
      * 通过ids查询设备id的map

@@ -203,7 +203,7 @@ public interface ErrorCodeConstants {
     ErrorCode BD_ORDER_PRE_QUOTE_NOT_EXISTS = new ErrorCode(1_030_603_000, "预报价单不存在");
     ErrorCode BD_ORDER_PRE_QUOTE_EXISTS = new ErrorCode(1_030_603_001, "预报价单已存在");
     ErrorCode BD_ORDER_PRE_QUOTE_CANCEL_REMARK_NOT_NULL = new ErrorCode(1_030_603_002, "预报价单取消原因不能为空");
-
+    ErrorCode BD_ORDER_PRE_QUOTE_COMMUNICATE_NOT_EXISTS = new ErrorCode(1_030_603_003, "erp商务预报价沟通不存在");
     // ========== ERP 产品分类属性 1-030-604-000 ==========
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_NOT_EXISTS = new ErrorCode(1_030_604_000, "ERP 产品分类属性不存在");
     ErrorCode PRODUCT_CATEGORY_PROPERTIES_EXISTS = new ErrorCode(1_030_604_001, "ERP 产品分类属性已存在");
