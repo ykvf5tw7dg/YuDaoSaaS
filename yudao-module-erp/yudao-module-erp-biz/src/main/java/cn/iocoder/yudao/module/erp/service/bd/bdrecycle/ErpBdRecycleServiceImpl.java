@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.erp.service.bd.bdrecycle;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.iocoder.yudao.module.erp.controller.admin.bd.bdrecycle.vo.*;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequote.OrderFileMapper;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import cn.iocoder.yudao.module.erp.enums.ErpBdRecycle.ErpBdRecycle;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdrecycle.ErpBdRecycleMapper;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
@@ -33,6 +36,8 @@ public class ErpBdRecycleServiceImpl implements ErpBdRecycleService {
 
     @Resource
     private ErpNoRedisDAO noRedisDAO;
+    @Resource
+    private OrderFileMapper orderFileMapper;
 
     @Override
     public Long createBdRecycle(ErpBdRecycleSaveReqVO createReqVO) {
@@ -102,10 +107,13 @@ public class ErpBdRecycleServiceImpl implements ErpBdRecycleService {
         if (erpBdRecycleDO==null){
             throw exception(BD_RECYCLE_NOT_EXISTS);
         }else {
+
             LocalDateTime nowDate = LocalDateTime.now();
             erpBdRecycleDO.setArriveWarehouseTime(nowDate);
             erpBdRecycleDO.setTotalWeight(updateReqVO.getTotalWeight());
             bdRecycleMapper.updateBatch(erpBdRecycleDO);
+            // 更新子表
+            updateOrderFileList(updateReqVO.getNo(), updateReqVO.getOrderFiles());
         }
     }
 
@@ -134,4 +142,23 @@ public class ErpBdRecycleServiceImpl implements ErpBdRecycleService {
             bdRecycleMapper.updateBatch(erpBdRecycleDO);
         }
     }
+
+
+    // ==================== 子表（Erp单据文件） ====================
+
+    private void createOrderFileList(String orderId, List<OrderFileDO> list) {
+        list.forEach(o -> o.setOrderId(orderId));
+        orderFileMapper.insertBatch(list);
+    }
+
+    private void updateOrderFileList(String orderId, List<OrderFileDO> list) {
+        deleteOrderFileByOrderId(orderId);
+        list.forEach(o -> o.setId(null).setUpdater(null).setUpdateTime(null)); // 解决更新情况下：1）id 冲突；2）updateTime 不更新
+        createOrderFileList(orderId, list);
+    }
+
+    private void deleteOrderFileByOrderId(String orderId) {
+        orderFileMapper.deleteByOrderId(orderId);
+    }
+
 }

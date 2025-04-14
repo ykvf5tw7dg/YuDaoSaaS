@@ -1,31 +1,39 @@
 package cn.iocoder.yudao.module.erp.service.stock;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.number.MoneyUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.move.ErpStockMovePageReqVO;
 import cn.iocoder.yudao.module.erp.controller.admin.stock.vo.move.ErpStockMoveSaveReqVO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.product.ErpProductDO;
+
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveDO;
 import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveItemDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockMoveItemQrDO;
+import cn.iocoder.yudao.module.erp.dal.dataobject.stock.ErpStockQrDO;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveItemMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveItemQrMapper;
 import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockMoveMapper;
+import cn.iocoder.yudao.module.erp.dal.mysql.stock.ErpStockQrMapper;
 import cn.iocoder.yudao.module.erp.dal.redis.no.ErpNoRedisDAO;
 import cn.iocoder.yudao.module.erp.enums.ErpAuditStatus;
 import cn.iocoder.yudao.module.erp.enums.stock.ErpStockRecordBizTypeEnum;
 import cn.iocoder.yudao.module.erp.service.product.ErpProductService;
 import cn.iocoder.yudao.module.erp.service.stock.bo.ErpStockRecordCreateReqBO;
+import cn.iocoder.yudao.module.system.service.dict.DictDataService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -47,6 +55,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
     private ErpStockMoveMapper stockMoveMapper;
     @Resource
     private ErpStockMoveItemMapper stockMoveItemMapper;
+    @Resource
+    private ErpStockMoveItemQrMapper stockMoveItemQrMapper;
 
     @Resource
     private ErpNoRedisDAO noRedisDAO;
@@ -57,6 +67,10 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
     private ErpWarehouseService warehouseService;
     @Resource
     private ErpStockRecordService stockRecordService;
+    @Resource
+    DictDataService dictDataService;
+    @Resource
+    private ErpStockQrMapper stockQrMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -68,6 +82,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         if (stockMoveMapper.selectByNo(no) != null) {
             throw exception(STOCK_MOVE_NO_EXISTS);
         }
+        //1.6二维码相关校验
+        validateCreateItemsQrInExists(createReqVO);
 
         // 2.1 插入出库单
         ErpStockMoveDO stockMove = BeanUtils.toBean(createReqVO, ErpStockMoveDO.class, in -> in
@@ -78,6 +94,28 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         // 2.2 插入出库单项
         stockMoveItems.forEach(o -> o.setMoveId(stockMove.getId()));
         stockMoveItemMapper.insertBatch(stockMoveItems);
+
+        //2.3 插入二维码
+        List<ErpStockMoveItemQrDO> qrList = new ArrayList<>();
+        for (int i = 0; i < stockMoveItems.size(); i++) {
+            //判断当前item是否一物一码
+            ErpStockMoveSaveReqVO.Item item = createReqVO.getItems().get(i);
+            if (item.getIfQr() == 0) {
+                String[] qrs = item.getQrcodes().split("\\n");
+                // 2.3.1 构建入库项二维码
+                for (String qr : qrs) {
+                    ErpStockMoveItemQrDO ErpStockMoveItemQrDO = BeanUtil.toBean(stockMoveItems.get(i), ErpStockMoveItemQrDO.class);
+                    ErpStockMoveItemQrDO.setMoveId(stockMove.getId());
+                    ErpStockMoveItemQrDO.setQr(qr);
+                    ErpStockMoveItemQrDO.setMoveItemId(stockMoveItems.get(i).getId());
+                    ErpStockMoveItemQrDO.setId(null);
+                    qrList.add(ErpStockMoveItemQrDO);
+                }
+            }
+        }
+
+        stockMoveItemQrMapper.insertBatch(qrList);
+        
         return stockMove.getId();
     }
 
@@ -91,7 +129,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         }
         // 1.2 校验出库项的有效性
         List<ErpStockMoveItemDO> stockMoveItems = validateStockMoveItems(updateReqVO.getItems());
-
+        //1.6二维码校验
+        validateUpdateItemsQrInExists(updateReqVO);
         // 2.1 更新出库单
         ErpStockMoveDO updateObj = BeanUtils.toBean(updateReqVO, ErpStockMoveDO.class, in -> in
                 .setTotalCount(getSumValue(stockMoveItems, ErpStockMoveItemDO::getCount, BigDecimal::add))
@@ -99,6 +138,8 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         stockMoveMapper.updateById(updateObj);
         // 2.2 更新出库单项
         updateStockMoveItemList(updateReqVO.getId(), stockMoveItems);
+        //3.1 退货二维码删除或增加
+        deleteOrInsertqr(updateReqVO);
     }
 
     @Override
@@ -128,12 +169,11 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         stockMoveItems.forEach(stockMoveItem -> {
             BigDecimal fromCount = approve ? stockMoveItem.getCount().negate() : stockMoveItem.getCount();
             BigDecimal toCount = approve ? stockMoveItem.getCount() : stockMoveItem.getCount().negate();
-            //todo 调拨单等待添加货位编号
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockMoveItem.getProductId(), stockMoveItem.getFromWarehouseId(),0L, fromCount,
+                    stockMoveItem.getProductId(), stockMoveItem.getFromWarehouseId(),stockMoveItem.getFromWarehouseId(), fromCount,
                     fromBizType, stockMoveItem.getMoveId(), stockMoveItem.getId(), stockMove.getNo()));
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockMoveItem.getProductId(), stockMoveItem.getToWarehouseId(),0L, toCount,
+                    stockMoveItem.getProductId(), stockMoveItem.getToWarehouseId(),stockMoveItem.getToWarehouseId(), toCount,
                     toBizType, stockMoveItem.getMoveId(), stockMoveItem.getId(), stockMove.getNo()));
         });
     }
@@ -165,9 +205,46 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         }
         if (CollUtil.isNotEmpty(diffList.get(1))) {
             stockMoveItemMapper.updateBatch(diffList.get(1));
+            //同步销售出库qr表
+            Set<Long> itemsId = diffList.get(1).stream().map(ErpStockMoveItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            ErpStockMoveItemQrDOLambdaQueryWrapper.in(ErpStockMoveItemQrDO::getMoveItemId,itemsId);
+            List<ErpStockMoveItemQrDO> oldErpStockMoveItemQrDOS = stockMoveItemQrMapper.selectList(ErpStockMoveItemQrDOLambdaQueryWrapper);
+            if (!oldErpStockMoveItemQrDOS.isEmpty()){
+                HashMap<Long,ErpStockMoveItemDO> ErpStockMoveItemQrDOHashMap = new HashMap<>();//利用HashMap索引更快
+                List<ErpStockMoveItemQrDO> updateErpStockMoveItemQrDO =new ArrayList<>();
+                for (ErpStockMoveItemDO erpStockMoveItemDO : diffList.get(1)) {
+                    ErpStockMoveItemQrDOHashMap.put(erpStockMoveItemDO.getId(),erpStockMoveItemDO);
+                }
+
+                for (ErpStockMoveItemQrDO newErpStockMoveItemQrDO : oldErpStockMoveItemQrDOS) {//比对同步qr表
+                    if (ErpStockMoveItemQrDOHashMap.containsKey(newErpStockMoveItemQrDO.getMoveItemId())){
+
+                        //价格，货位方面变动
+                        ErpStockMoveItemDO erpStockMoveItemDO = ErpStockMoveItemQrDOHashMap.get(newErpStockMoveItemQrDO.getMoveItemId());
+                        newErpStockMoveItemQrDO.setFromWarehouseId(erpStockMoveItemDO.getFromWarehouseId());
+                        newErpStockMoveItemQrDO.setFromWarehouseLocationId(erpStockMoveItemDO.getFromWarehouseLocationId());
+                        newErpStockMoveItemQrDO.setToWarehouseId(erpStockMoveItemDO.getToWarehouseId());
+                        newErpStockMoveItemQrDO.setToWarehouseLocationId(erpStockMoveItemDO.getToWarehouseLocationId());
+                        newErpStockMoveItemQrDO.setProductPrice(erpStockMoveItemDO.getProductPrice());
+                        newErpStockMoveItemQrDO.setTotalPrice(erpStockMoveItemDO.getProductPrice());//二维码总价对应单价
+                        updateErpStockMoveItemQrDO.add(newErpStockMoveItemQrDO);
+                    }
+                }
+                stockMoveItemQrMapper.updateBatch(updateErpStockMoveItemQrDO);
+
+            }
         }
         if (CollUtil.isNotEmpty(diffList.get(2))) {
             stockMoveItemMapper.deleteBatchIds(convertList(diffList.get(2), ErpStockMoveItemDO::getId));
+            //同步删除，qr表
+            Set<Long> itemsId = diffList.get(2).stream().map(ErpStockMoveItemDO::getId).collect(Collectors.toSet());
+            LambdaQueryWrapper<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            ErpStockMoveItemQrDOLambdaQueryWrapper.in(ErpStockMoveItemQrDO::getMoveItemId,itemsId);
+            List<ErpStockMoveItemQrDO> oldErpStockMoveItemQrDOS = stockMoveItemQrMapper.selectList(ErpStockMoveItemQrDOLambdaQueryWrapper);
+            if (!oldErpStockMoveItemQrDOS.isEmpty()){
+                stockMoveItemQrMapper.deleteByIds(oldErpStockMoveItemQrDOS);
+            }
         }
     }
 
@@ -202,6 +279,116 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
         return stockMove;
     }
 
+    /*            新增二维码校验
+        a)判断需要扫描数与实际扫描数是否一致
+        b)判断是否扫描的有重复二维码
+        判断二维码规范
+        c)判断二维码是否已经存在于数据库
+        d)判断二维码是否来自于库存表
+        */
+    private void validateCreateItemsQrInExists(ErpStockMoveSaveReqVO updateReqVO) {
+
+        //a)判断需要扫描数与实际扫描数是否一致
+        List<ErpStockMoveSaveReqVO.Item> items = updateReqVO.getItems();
+        List<String> qrStrList = new ArrayList<>();
+        for (ErpStockMoveSaveReqVO.Item item : items) {
+            //判断当前item是否一物一码
+            if (item.getIfQr() == 0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()) {
+                throw exception(STOCK_MOVE_ITEMS_QR_INCONSISTEN_QUANTITY);
+            } else if (item.getIfQr() == 0) {
+                String[] qrSplit = item.getQrcodes().split("\\n");
+                List<String> list = Arrays.stream(qrSplit).toList();
+                qrStrList.addAll(list);
+            }
+        }
+        //b)判断是否扫描的有重复二维码
+        int size = qrStrList.size();
+        Set<String> set = new HashSet<>(qrStrList);
+        if(size!=set.size()){
+            throw exception(STOCK_MOVE_ITEMS_QR_REPEAT);
+        }
+        //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
+        dictDataService.validateQrcodes(qrStrList);
+
+        // c)判断二维码是否已经存在于数据库
+
+        LambdaQueryWrapper<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        ErpStockMoveItemQrDOLambdaQueryWrapper.in(ErpStockMoveItemQrDO::getQr,qrStrList);
+        List<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOS = stockMoveItemQrMapper.selectList(ErpStockMoveItemQrDOLambdaQueryWrapper);
+
+        //查询数据库有无此二维码
+        if(CollUtil.isNotEmpty(ErpStockMoveItemQrDOS)) {
+            throw exception(STOCK_MOVE_ITEMS_QR_EXISTS);
+        }
+        //d）判断二维码是否来自于库存表
+        LambdaQueryWrapper<ErpStockQrDO> stockQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        stockQrDOLambdaQueryWrapper.in(ErpStockQrDO::getQr,qrStrList);
+        List<ErpStockQrDO> erpStockQrDOS = stockQrMapper.selectList(stockQrDOLambdaQueryWrapper);
+        if(erpStockQrDOS==null || erpStockQrDOS.size()!=qrStrList.size()){
+            throw exception(STOCK_ITEMS_QR_NOT_EXISTS);
+        }
+
+    }
+
+    private void validateUpdateItemsQrInExists(ErpStockMoveSaveReqVO updateReqVO) {
+
+        //a)判断需要扫描数与实际扫描数是否一致
+        List<ErpStockMoveSaveReqVO.Item> items = updateReqVO.getItems();
+        List<String> qrStrList = new ArrayList<>();
+        for (ErpStockMoveSaveReqVO.Item item : items) {
+            //判断当前item是否一物一码
+            if (item.getIfQr() == 0 && (double) item.getQrcodes().split("\\n").length != item.getCount().doubleValue()) {
+                throw exception(STOCK_MOVE_ITEMS_QR_INCONSISTEN_QUANTITY);
+            } else if (item.getIfQr() == 0) {
+                String[] qrSplit = item.getQrcodes().split("\\n");
+                List<String> list = Arrays.stream(qrSplit).toList();
+                qrStrList.addAll(list);
+            }
+        }
+        //b)判断是否扫描的有重复二维码
+        int size = qrStrList.size();
+        Set<String> set = new HashSet<>(qrStrList);
+        if(size!=set.size()){
+            throw exception(STOCK_MOVE_ITEMS_QR_REPEAT);
+        }
+        //根据字典查询，判断二维码是否规范
+        if (qrStrList.isEmpty()){
+            return;
+        }
+        dictDataService.validateQrcodes(qrStrList);
+
+//         1.5.3 检验二维码是否已经存在数据库里
+//
+//        1.5.3.1查询库中设备二维码
+        LambdaQueryWrapper<ErpStockMoveItemQrDO> erpPurchaseInItemsQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+        erpPurchaseInItemsQrDOLambdaQueryWrapper.eq(ErpStockMoveItemQrDO::getMoveId, updateReqVO.getId());
+        List<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOS = stockMoveItemQrMapper.selectList(erpPurchaseInItemsQrDOLambdaQueryWrapper);
+        List<String> qrList = ErpStockMoveItemQrDOS.stream()
+                .map(ErpStockMoveItemQrDO::getQr)
+                .toList();
+
+        Set<String> set2 = new HashSet<>(qrList);
+        List<String> result = new ArrayList<>();
+        // 找出 传递参数 中不在根据 id 获取数据库 里的元素
+        for (String str : qrStrList) {
+            if (!set2.contains(str)) {
+                result.add(str);//修改后不在库存的
+            }
+        }
+        //查询数据库有无此二维码
+        if (CollUtil.isNotEmpty(result)) {
+            LambdaQueryWrapper<ErpStockMoveItemQrDO> lambdaQueryWrapper = Wrappers.lambdaQuery(ErpStockMoveItemQrDO.class).in(ErpStockMoveItemQrDO::getQr, result);
+            List<ErpStockMoveItemQrDO> erpPurchaseReturnItemsQrDOS = stockMoveItemQrMapper.selectList(lambdaQueryWrapper);
+            if (CollUtil.isNotEmpty(erpPurchaseReturnItemsQrDOS)) {
+                throw exception(STOCK_MOVE_ITEMS_QR_EXISTS);
+            }
+        }
+
+    }
+
     @Override
     public ErpStockMoveDO getStockMove(Long id) {
         return stockMoveMapper.selectById(id);
@@ -225,6 +412,60 @@ public class ErpStockMoveServiceImpl implements ErpStockMoveService {
             return Collections.emptyList();
         }
         return stockMoveItemMapper.selectListByMoveIds(moveIds);
+    }
+
+    // ==================== 二维码 ====================
+    private void deleteOrInsertqr(ErpStockMoveSaveReqVO updateReqVO){
+        List<String> insertQrList = new ArrayList<>();
+        List<String> deleteQrList = new ArrayList<>();
+        List<ErpStockMoveItemQrDO> insertErpStockMoveItemQrDOList = new ArrayList<>();
+
+        for (ErpStockMoveSaveReqVO.Item item : updateReqVO.getItems()) {
+            if (item.getInsertQrList() !=null &&!item.getInsertQrList().isEmpty()){//新增qr
+                insertQrList.addAll(item.getInsertQrList());
+                for (String qr : item.getInsertQrList()) {
+                    ErpStockMoveItemQrDO ErpStockMoveItemQrDO = BeanUtil.toBean(item, ErpStockMoveItemQrDO.class);
+                    ErpStockMoveItemQrDO.setMoveId(updateReqVO.getId());
+                    ErpStockMoveItemQrDO.setQr(qr);
+                    ErpStockMoveItemQrDO.setMoveItemId(item.getId());
+                    ErpStockMoveItemQrDO.setCount(BigDecimal.ONE);
+                    ErpStockMoveItemQrDO.setTotalPrice(ErpStockMoveItemQrDO.getProductPrice());
+                    ErpStockMoveItemQrDO.setId(null);
+                    insertErpStockMoveItemQrDOList.add(ErpStockMoveItemQrDO);
+                }
+            }
+            if (item.getInsertQrList() !=null && !item.getDeleteQrList().isEmpty()){//删除qr
+                deleteQrList.addAll(item.getDeleteQrList());
+
+            }
+        }
+
+
+        if (!insertQrList.isEmpty()) {//新增操作
+            LambdaQueryWrapper<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            ErpStockMoveItemQrDOLambdaQueryWrapper.in(ErpStockMoveItemQrDO::getQr, insertErpStockMoveItemQrDOList);
+
+            List<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOList = stockMoveItemQrMapper.selectList(ErpStockMoveItemQrDOLambdaQueryWrapper);
+            if (ErpStockMoveItemQrDOList.isEmpty()) {
+                stockMoveItemQrMapper.insertBatch(insertErpStockMoveItemQrDOList);
+            }
+            else {
+                throw exception(STOCK_MOVE_ITEMS_QR_EXISTS);
+            }
+        }
+
+        if (!deleteQrList.isEmpty()){//删除操作
+            LambdaQueryWrapper<ErpStockMoveItemQrDO> doLambdaQueryWrapper = new LambdaQueryWrapper<>();
+            doLambdaQueryWrapper.in(ErpStockMoveItemQrDO::getQr,deleteQrList);
+            List<ErpStockMoveItemQrDO> ErpStockMoveItemQrDOList = stockMoveItemQrMapper.selectList(doLambdaQueryWrapper);
+
+            if (!ErpStockMoveItemQrDOList.isEmpty()){
+                Set<Long> deleteIds = ErpStockMoveItemQrDOList.stream().map(ErpStockMoveItemQrDO::getId).collect(Collectors.toSet());
+                stockMoveItemQrMapper.deleteByIds(deleteIds);
+            }
+
+        }
+
     }
 
 }

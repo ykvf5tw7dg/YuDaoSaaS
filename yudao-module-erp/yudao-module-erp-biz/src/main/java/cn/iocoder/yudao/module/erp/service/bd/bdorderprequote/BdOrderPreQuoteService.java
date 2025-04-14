@@ -70,4 +70,5 @@ public interface BdOrderPreQuoteService {
      */
     List<OrderFileDO> getOrderFileListByOrderId(String orderId);
 
+    void updatePickUser(BdOrderPreQuoteSaveReqVO updateReqVO);
 }

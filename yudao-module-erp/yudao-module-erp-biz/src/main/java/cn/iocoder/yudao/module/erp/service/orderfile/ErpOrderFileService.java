@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.erp.service.orderfile;
 
-import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.controller.admin.orderfile.vo.ErpOrderFileRespVo;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,5 +17,5 @@ public interface ErpOrderFileService {
 
     void deleteOrderFile(String id);
 
-    List<OrderFileDO> getOrderFileListByOrderId(String orderId);
+    List<ErpOrderFileRespVo> getOrderFileListByOrderId(String orderId);
 }

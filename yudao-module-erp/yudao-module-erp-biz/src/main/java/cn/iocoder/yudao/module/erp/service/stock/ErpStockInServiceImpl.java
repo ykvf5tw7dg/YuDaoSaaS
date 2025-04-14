@@ -166,9 +166,8 @@ public class ErpStockInServiceImpl implements ErpStockInService {
                 : ErpStockRecordBizTypeEnum.OTHER_IN_CANCEL.getType();
         stockInItems.forEach(stockInItem -> {
             BigDecimal count = approve ? stockInItem.getCount() : stockInItem.getCount().negate();
-            //todo 其他入库单添加货位编号字段
             stockRecordService.createStockRecord(new ErpStockRecordCreateReqBO(
-                    stockInItem.getProductId(), stockInItem.getWarehouseId(),0L, count,
+                    stockInItem.getProductId(), stockInItem.getWarehouseId(),stockInItem.getWarehouseLocationId(), count,
                     bizType, stockInItem.getInId(), stockInItem.getId(), stockIn.getNo()));
         });
     }

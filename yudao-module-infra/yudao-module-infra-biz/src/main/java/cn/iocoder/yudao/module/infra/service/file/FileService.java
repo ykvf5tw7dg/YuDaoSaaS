@@ -6,6 +6,13 @@ import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FilePageReqVO
 import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FilePresignedUrlRespVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+
 /**
  * 文件 Service 接口
  *
@@ -63,5 +70,9 @@ public interface FileService {
      * @return 预签名地址信息
      */
     FilePresignedUrlRespVO getFilePresignedUrl(String path) throws Exception;
+    List<FileDO> getFileListById(Set<Long> ids);
 
+    default Map<Long, FileDO> getFileMap(Set<Long> ids) {
+        return convertMap(getFileListById(ids), FileDO::getId);
+    }
 }

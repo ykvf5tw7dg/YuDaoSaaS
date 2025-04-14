@@ -38,10 +38,7 @@ public class ErpStockInItemsQrDO extends BaseDO {
      * 其它入库编号
      */
     private Long inId;
-    /**
-     * 其它入库编号
-     */
-    private Long orderItemId;
+
     /**
      * 其它入库单项编号
      */

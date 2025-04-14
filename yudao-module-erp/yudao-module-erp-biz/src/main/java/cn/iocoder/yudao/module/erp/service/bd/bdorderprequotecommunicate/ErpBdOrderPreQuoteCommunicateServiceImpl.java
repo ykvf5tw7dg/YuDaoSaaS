@@ -13,6 +13,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.erp.dal.mysql.bd.bdorderprequotecommunicate.ErpBdOrderPreQuoteCommunicateMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 
 /**
@@ -31,6 +32,8 @@ public class ErpBdOrderPreQuoteCommunicateServiceImpl implements ErpBdOrderPreQu
     public String createBdOrderPreQuoteCommunicate(ErpBdOrderPreQuoteCommunicateSaveReqVO createReqVO) {
         // 插入
         ErpBdOrderPreQuoteCommunicateDO bdOrderPreQuoteCommunicate = BeanUtils.toBean(createReqVO, ErpBdOrderPreQuoteCommunicateDO.class);
+        Long loginUserId = getLoginUserId();
+        bdOrderPreQuoteCommunicate.setSpeakerId(loginUserId);
         bdOrderPreQuoteCommunicateMapper.insert(bdOrderPreQuoteCommunicate);
         // 返回
         return bdOrderPreQuoteCommunicate.getOrderId();

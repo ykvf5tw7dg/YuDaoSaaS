@@ -23,7 +23,6 @@ public interface ErpStockOutItemsQrMapper extends BaseMapperX<ErpStockOutItemsQr
         return selectPage(reqVO, new LambdaQueryWrapperX<ErpStockOutItemsQrDO>()
                 .eqIfPresent(ErpStockOutItemsQrDO::getQr, reqVO.getQr())
                 .eqIfPresent(ErpStockOutItemsQrDO::getOutId, reqVO.getOutId())
-                .eqIfPresent(ErpStockOutItemsQrDO::getOrderItemId, reqVO.getOrderItemId())
                 .eqIfPresent(ErpStockOutItemsQrDO::getOutItemId, reqVO.getOutItemId())
                 .eqIfPresent(ErpStockOutItemsQrDO::getWarehouseId, reqVO.getWarehouseId())
                 .eqIfPresent(ErpStockOutItemsQrDO::getWarehouseLocationId, reqVO.getWarehouseLocationId())

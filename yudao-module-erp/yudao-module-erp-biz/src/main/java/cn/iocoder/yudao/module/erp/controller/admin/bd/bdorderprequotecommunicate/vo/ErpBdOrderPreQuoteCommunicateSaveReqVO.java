@@ -17,11 +17,11 @@ public class ErpBdOrderPreQuoteCommunicateSaveReqVO {
     private Integer typeId;
 
     @Schema(description = "评论者id", requiredMode = Schema.RequiredMode.REQUIRED, example = "2407")
-    @NotNull(message = "评论者id不能为空")
+//    @NotNull(message = "评论者id不能为空")
     private Long speakerId;
 
     @Schema(description = "被回复者id", requiredMode = Schema.RequiredMode.REQUIRED, example = "18962")
-    @NotNull(message = "被回复者id不能为空")
+//    @NotNull(message = "被回复者id不能为空")
     private Long toId;
 
     @Schema(description = "内容", requiredMode = Schema.RequiredMode.REQUIRED)
