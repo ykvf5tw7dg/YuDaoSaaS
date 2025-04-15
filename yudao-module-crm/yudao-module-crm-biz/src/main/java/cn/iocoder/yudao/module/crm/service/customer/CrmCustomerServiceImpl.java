@@ -459,7 +459,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService, CrmCustomerAp
     }
 
     @Transactional(rollbackFor = Exception.class) // 需要 protected 修饰，因为需要在事务中调用
-    protected void putCustomerPool(CrmCustomerDO customer) {
+    public void putCustomerPool(CrmCustomerDO customer) {
         // 1. 设置负责人为 NULL
         int updateOwnerUserIncr = customerMapper.updateOwnerUserIdById(customer.getId(), null);
         if (updateOwnerUserIncr == 0) {
@@ -671,7 +671,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService, CrmCustomerAp
         createReqVO.setId(null);
         createReqVO.setMobile(mobile);
 
-        // TODO AN 假如已有会员，需要判断CRM中手机号是否已经存在客户
+        // AN 假如已有会员，需要判断CRM中手机号是否已经存在客户
         //  如果存在则放弃创建，不更新关联负责人，
         //  如果不存在则单独创建客户
         CrmCustomerDO customer = customerMapper.selectByCustomerMobile(mobile);

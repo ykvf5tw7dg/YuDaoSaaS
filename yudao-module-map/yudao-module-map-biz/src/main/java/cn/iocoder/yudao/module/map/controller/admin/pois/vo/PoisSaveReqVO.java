@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.map.controller.admin.pois.vo;
 
+import cn.iocoder.yudao.module.map.serializer.PoisIdSerializer;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;

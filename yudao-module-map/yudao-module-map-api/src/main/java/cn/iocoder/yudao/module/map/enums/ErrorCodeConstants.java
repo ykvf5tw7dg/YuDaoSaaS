@@ -18,5 +18,10 @@ public interface ErrorCodeConstants {
     ErrorCode POI_REQUEST_ERROR = new ErrorCode(1_050_001_003, "POI 请求失败");
 
     ErrorCode POI_REQUEST_NO_MEMBER = new ErrorCode(1_050_001_004, "未能获取到登录用户");
+    ErrorCode POI_SAVE_NO_MEMBER = new ErrorCode(1_050_001_005, "POI数据保存未能获取到登录用户");
+
+    ErrorCode POI_Trans_ERROR = new ErrorCode(1_050_001_006, "POI数据转换失败");
+    ErrorCode POI_ID_EMPTY = new ErrorCode(1_050_001_007, "POI_ID为空");
+
 
 }
