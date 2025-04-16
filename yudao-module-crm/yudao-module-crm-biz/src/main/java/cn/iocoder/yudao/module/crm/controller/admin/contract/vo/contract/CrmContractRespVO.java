@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.crm.controller.admin.contract.vo.contract;
 
+import cn.iocoder.yudao.module.erp.controller.admin.orderfile.vo.ErpOrderFileRespVo;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
 import com.alibaba.excel.annotation.ExcelIgnoreUnannotated;
 import com.alibaba.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -126,6 +128,12 @@ public class CrmContractRespVO {
 
     @Schema(description = "产品列表")
     private List<Product> products;
+
+    @Schema(description = "fileIds")
+    private List<Long> fileIds;
+
+    @Schema(description = "合同附件")
+    private List<ErpOrderFileRespVo> orderFileDOS;
 
     @Schema(description = "产品列表")
     @Data

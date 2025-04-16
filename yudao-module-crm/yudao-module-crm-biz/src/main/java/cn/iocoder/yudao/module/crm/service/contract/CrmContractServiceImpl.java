@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.crm.service.contract;
 
+import cn.hutool.Hutool;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.lang.Assert;
@@ -31,6 +32,11 @@ import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionCreateReqB
 import cn.iocoder.yudao.module.crm.service.permission.bo.CrmPermissionTransferReqBO;
 import cn.iocoder.yudao.module.crm.service.product.CrmProductService;
 import cn.iocoder.yudao.module.crm.service.receivable.CrmReceivableService;
+import cn.iocoder.yudao.module.erp.controller.admin.orderfile.vo.ErpOrderFileRespVo;
+import cn.iocoder.yudao.module.erp.dal.dataobject.bd.bdorderprequote.OrderFileDO;
+import cn.iocoder.yudao.module.erp.service.orderfile.ErpOrderFileService;
+import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
+import cn.iocoder.yudao.module.infra.service.file.FileService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
@@ -44,8 +50,8 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
@@ -95,6 +101,10 @@ public class CrmContractServiceImpl implements CrmContractService {
     private AdminUserApi adminUserApi;
     @Resource
     private BpmProcessInstanceApi bpmProcessInstanceApi;
+    @Resource
+    private ErpOrderFileService erpOrderFileService;
+    @Resource
+    private FileService fileService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -128,6 +138,41 @@ public class CrmContractServiceImpl implements CrmContractService {
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("contract", contract);
+
+        // 5. 关联文件id
+        if (createReqVO.getFileIds() != null && !createReqVO.getFileIds().isEmpty()) {
+            String fileIds = createReqVO.getFileIds();
+            Set<Long> idList = new HashSet<>();
+            String[] ids = fileIds.split(",");
+            for (String id : ids) {
+                if (!id.isEmpty()) {
+                    try {
+                        // 将字符串转换为 Long 类型
+                        long longId = Long.parseLong(id);
+                        idList.add(longId);
+                    } catch (NumberFormatException e) {
+                        System.err.println("Invalid number format: " + id);
+                    }
+                }
+            }
+            if (!idList.isEmpty()) {
+                List<FileDO> fileListById = fileService.getFileListById(idList);
+                ArrayList<OrderFileDO> orderFileDOS = new ArrayList<>();
+                for (FileDO fileDO : fileListById) {
+                    OrderFileDO orderFileDO = new OrderFileDO();
+                    orderFileDO.setOrderId(contract.getId().toString());
+                    orderFileDO.setFileTypeId(0L); // todo fish the type id
+                    orderFileDO.setId(fileDO.getId().toString());
+                    orderFileDO.setUrl(fileDO.getUrl());
+                    orderFileDO.setInfraFileId(fileDO.getId());
+                    orderFileDOS.add(orderFileDO);
+                }
+                boolean b = erpOrderFileService.insertBatch(orderFileDOS);
+                if (!b) {
+                    throw new RuntimeException("file order 插入失败！");
+                }
+            }
+        }
         return contract.getId();
     }
 
@@ -161,6 +206,91 @@ public class CrmContractServiceImpl implements CrmContractService {
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(contract, CrmContractSaveReqVO.class));
         LogRecordContext.putVariable("contractName", contract.getName());
+
+        // 4. 判断是否更改合同附件
+        List<OrderFileDO> orderFileDOS = erpOrderFileService.selectList(updateReqVO.getId().toString());
+        Set<Long> ids = orderFileDOS.stream().map(OrderFileDO::getInfraFileId).collect(Collectors.toSet());
+        if (!ids.isEmpty() && (updateReqVO.getFileIds() != null && !updateReqVO.getFileIds().isEmpty())) {
+            // 判断 update 中是否有文件改动
+            String[] newIds = updateReqVO.getFileIds().split(",");
+            ArrayList<String> list = new ArrayList<>();
+            ArrayList<String> deleteList = new ArrayList<>();
+            ArrayList<String> addList = new ArrayList<>();
+            if (newIds.length == 1) {
+                String s = newIds[0].replaceAll("\\[|\\]", "");
+                list.add(s);
+            } else {
+                list.addAll(Arrays.asList(newIds));
+            }
+            for (Long id : ids) {
+                String idToString = String.valueOf(id);
+                if (!list.contains(idToString)) {
+                    deleteList.add(idToString);
+                }
+            }
+            // 判断是否有新增的文件id
+            for (String s : list) {
+                if(s.contains("[")) {
+                    String s1 = s.replaceAll("\\[|\\]", "");
+                    if (s1.isEmpty()) continue;
+                    long idToLong = Long.parseLong(s1);
+                    if (!ids.contains(idToLong)) {
+                        addList.add(s1);
+                    }
+                    continue;
+                }
+                long idToLong = Long.parseLong(s);
+                if (!ids.contains(idToLong)) {
+                    addList.add(s);
+                }
+            }
+            // 新增关系绑定和删除关系绑定
+            if (!addList.isEmpty()) {
+                ArrayList<OrderFileDO> fileDOS = new ArrayList<>();
+                List<Long> addIdLists = CollUtil.map(addList, Long::parseLong, true);
+                Set<Long> addIds = new HashSet<>(addIdLists);
+                List<FileDO> fileListById = fileService.getFileListById(addIds);
+                for (FileDO s : fileListById) {
+                    OrderFileDO orderFileDO = new OrderFileDO();
+                    orderFileDO.setOrderId(updateReqVO.getId().toString());
+                    orderFileDO.setFileTypeId(0L); // todo fish the type id
+                    orderFileDO.setUrl(s.getUrl());
+                    orderFileDO.setInfraFileId(s.getId());
+                    fileDOS.add(orderFileDO);
+                }
+                erpOrderFileService.insertBatch(fileDOS);
+            }
+            if (!deleteList.isEmpty()) {
+                List<Long> deleteToLong = CollUtil.map(deleteList, Long::parseLong, true);
+                boolean flag = erpOrderFileService.deleteByUrlIds(deleteToLong);
+                if (!flag) {
+                    throw new RuntimeException("修改失败");
+                }
+            }
+        } else if (ids.isEmpty() && updateReqVO.getFileIds() != null) {
+            String[] newIds = updateReqVO.getFileIds().split(",");
+            ArrayList<String> addList = new ArrayList<>(List.of(newIds));
+            List<Long> addListToLong = CollUtil.map(addList, Long::parseLong, true);
+            HashSet<Long> set = new HashSet<>(addListToLong);
+            List<FileDO> fileDOS = fileService.getFileListById(set);
+            ArrayList<OrderFileDO> dos = new ArrayList<>();
+            for (FileDO fileDO : fileDOS) {
+                OrderFileDO orderFileDO = new OrderFileDO();
+                orderFileDO.setInfraFileId(fileDO.getId());
+                orderFileDO.setUrl(fileDO.getUrl());
+                orderFileDO.setOrderId(updateReqVO.getId().toString());
+                orderFileDO.setFileTypeId(0L); // todo fish the type id
+                dos.add(orderFileDO);
+            }
+            erpOrderFileService.insertBatch(dos);
+        } else if (!ids.isEmpty() && (updateReqVO.getFileIds() == null || updateReqVO.getFileIds().isEmpty())) {
+            List<Long> deleteIds = ids.stream().toList();
+            boolean flag = erpOrderFileService.deleteByUrlIds(deleteIds);
+            if (!flag) {
+                throw new RuntimeException("修改失败");
+            }
+        }
+
     }
 
     private void updateContractProduct(Long id, List<CrmContractProductDO> newList) {

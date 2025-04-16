@@ -26,6 +26,8 @@ import cn.iocoder.yudao.module.crm.service.contract.CrmContractService;
 import cn.iocoder.yudao.module.crm.service.customer.CrmCustomerService;
 import cn.iocoder.yudao.module.crm.service.product.CrmProductService;
 import cn.iocoder.yudao.module.crm.service.receivable.CrmReceivableService;
+import cn.iocoder.yudao.module.erp.controller.admin.orderfile.vo.ErpOrderFileRespVo;
+import cn.iocoder.yudao.module.erp.service.orderfile.ErpOrderFileService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
@@ -45,6 +47,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
@@ -72,6 +75,8 @@ public class CrmContractController {
     private CrmProductService productService;
     @Resource
     private CrmReceivableService receivableService;
+    @Resource
+    private ErpOrderFileService erpOrderFileService;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -108,7 +113,12 @@ public class CrmContractController {
     @PreAuthorize("@ss.hasPermission('crm:contract:query')")
     public CommonResult<CrmContractRespVO> getContract(@RequestParam("id") Long id) {
         CrmContractDO contract = contractService.getContract(id);
-        return success(buildContractDetail(contract));
+        List<ErpOrderFileRespVo> orderFileListByOrderId = erpOrderFileService.getOrderFileListByOrderId(contract.getId().toString());
+        List<Long> listFileIds = orderFileListByOrderId.stream().map(ErpOrderFileRespVo::getInfraFileId).toList();
+        CrmContractRespVO crmContractRespVO = buildContractDetail(contract);
+        crmContractRespVO.setOrderFileDOS(orderFileListByOrderId);
+        crmContractRespVO.setFileIds(listFileIds);
+        return success(crmContractRespVO);
     }
 
     private CrmContractRespVO buildContractDetail(CrmContractDO contract) {

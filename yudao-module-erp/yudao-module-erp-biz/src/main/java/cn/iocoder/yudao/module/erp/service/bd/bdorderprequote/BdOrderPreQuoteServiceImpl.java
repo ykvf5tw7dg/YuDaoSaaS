@@ -96,7 +96,6 @@ public class BdOrderPreQuoteServiceImpl implements BdOrderPreQuoteService {
         // 更新
         BdOrderPreQuoteDO updateObj = BeanUtils.toBean(updateReqVO, BdOrderPreQuoteDO.class);
         bdOrderPreQuoteMapper.updateById(updateObj);
-
     }
 
     @Override

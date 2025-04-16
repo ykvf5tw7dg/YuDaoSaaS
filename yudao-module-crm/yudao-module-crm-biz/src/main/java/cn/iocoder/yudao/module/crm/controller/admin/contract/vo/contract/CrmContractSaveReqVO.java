@@ -81,6 +81,10 @@ public class CrmContractSaveReqVO {
     @DiffLogField(name = "备注")
     private String remark;
 
+    @Schema(description = "文件ids", example = "111111,22222")
+    @DiffLogField(name = "文件Ids")
+    private String fileIds;
+
     @Schema(description = "产品列表")
     private List<Product> products;
 
