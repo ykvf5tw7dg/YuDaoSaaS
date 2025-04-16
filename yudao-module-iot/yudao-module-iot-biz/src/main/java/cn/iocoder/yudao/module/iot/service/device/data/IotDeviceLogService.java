@@ -48,28 +48,30 @@ public interface IotDeviceLogService {
     Long getDeviceLogCount(@Nullable LocalDateTime createTime);
 
     // TODO @super：deviceKey 是不是用不上哈？
+    // TODO 讨论：这个 deviceKey 是打算用来查看每个设备上下行数据时的预留参数
     /**
-     * 获得每个小时设备上行消息数量统计
+     * 获得每个小时设备消息数量统计
      *
+     * @param upstream 消息上下行标识
      * @param deviceKey 设备标识
      * @param startTime 开始时间
      * @param endTime 结束时间
      * @return key: 时间戳, value: 消息数量
      */
-    List<Map<Long, Integer>> getDeviceLogUpCountByHour(@Nullable String deviceKey,
+    List<Map<Long, Integer>> getDeviceLogCountByHour(@Nullable Boolean upstream, @Nullable String deviceKey,
                                                        @Nullable Long startTime,
                                                        @Nullable Long endTime);
 
-    /**
-     * 获得每个小时设备下行消息数量统计
-     *
-     * @param deviceKey 设备标识
-     * @param startTime 开始时间
-     * @param endTime 结束时间
-     * @return key: 时间戳, value: 消息数量
-     */
-    List<Map<Long, Integer>> getDeviceLogDownCountByHour(@Nullable String deviceKey,
-                                                         @Nullable Long startTime,
-                                                         @Nullable Long endTime);
+//    /**
+//     * 获得每个小时设备下行消息数量统计
+//     *
+//     * @param deviceKey 设备标识
+//     * @param startTime 开始时间
+//     * @param endTime 结束时间
+//     * @return key: 时间戳, value: 消息数量
+//     */
+//    List<Map<Long, Integer>> getDeviceLogDownCountByHour(@Nullable String deviceKey,
+//                                                         @Nullable Long startTime,
+//                                                         @Nullable Long endTime);
 
 }

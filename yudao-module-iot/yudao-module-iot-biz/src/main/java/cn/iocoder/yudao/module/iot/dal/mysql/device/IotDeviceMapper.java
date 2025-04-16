@@ -90,6 +90,7 @@ public interface IotDeviceMapper extends BaseMapperX<IotDeviceDO> {
      * @return 设备数量统计列表
      */
     // TODO @super：通过 mybatis-plus 来写哈，然后返回 Map  貌似就行了？！
+    // TODO 讨论：试了一下 mybatis-plus 如：select("state as `key`", "count(1) as `value`") 有点啰嗦感觉不如放在 xml 里，但是放 xml 里又会增加冗余
     List<Map<String, Object>> selectDeviceCountMapByProductId();
 
     // TODO @super：通过 mybatis-plus 来写哈，然后返回 Map  貌似就行了？！
