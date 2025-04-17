@@ -161,7 +161,7 @@ public class CrmContractServiceImpl implements CrmContractService {
                 for (FileDO fileDO : fileListById) {
                     OrderFileDO orderFileDO = new OrderFileDO();
                     orderFileDO.setOrderId(contract.getId().toString());
-                    orderFileDO.setFileTypeId(0L); // todo fish the type id
+                    orderFileDO.setFileTypeId(102L);
                     orderFileDO.setId(fileDO.getId().toString());
                     orderFileDO.setUrl(fileDO.getUrl());
                     orderFileDO.setInfraFileId(fileDO.getId());
@@ -253,7 +253,7 @@ public class CrmContractServiceImpl implements CrmContractService {
                 for (FileDO s : fileListById) {
                     OrderFileDO orderFileDO = new OrderFileDO();
                     orderFileDO.setOrderId(updateReqVO.getId().toString());
-                    orderFileDO.setFileTypeId(0L); // todo fish the type id
+                    orderFileDO.setFileTypeId(102L);
                     orderFileDO.setUrl(s.getUrl());
                     orderFileDO.setInfraFileId(s.getId());
                     fileDOS.add(orderFileDO);
@@ -279,7 +279,7 @@ public class CrmContractServiceImpl implements CrmContractService {
                 orderFileDO.setInfraFileId(fileDO.getId());
                 orderFileDO.setUrl(fileDO.getUrl());
                 orderFileDO.setOrderId(updateReqVO.getId().toString());
-                orderFileDO.setFileTypeId(0L); // todo fish the type id
+                orderFileDO.setFileTypeId(102L);
                 dos.add(orderFileDO);
             }
             erpOrderFileService.insertBatch(dos);
