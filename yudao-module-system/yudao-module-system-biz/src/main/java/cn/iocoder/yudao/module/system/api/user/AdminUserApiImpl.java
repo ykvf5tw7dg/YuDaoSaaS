@@ -83,4 +83,11 @@ public class AdminUserApiImpl implements AdminUserApi {
         userService.validateUserList(ids);
     }
 
+
+    @Override
+    public AdminUserRespDTO getUserByInvitationCode(String invitationCode) {
+        AdminUserDO user = userService.getUserByInvitaCode(invitationCode);
+        return BeanUtils.toBean(user, AdminUserRespDTO.class);
+    }
+
 }

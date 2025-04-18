@@ -9,12 +9,14 @@ import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPageReqVO;
+import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPasswordReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateReqVO;
 import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
 import cn.iocoder.yudao.module.member.convert.auth.AuthConvert;
 import cn.iocoder.yudao.module.member.convert.user.MemberUserConvert;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
 import cn.iocoder.yudao.module.member.dal.mysql.user.MemberUserMapper;
+import cn.iocoder.yudao.module.member.mq.producer.register.RegisterProducer;
 import cn.iocoder.yudao.module.member.mq.producer.user.MemberUserProducer;
 import cn.iocoder.yudao.module.system.api.sms.SmsCodeApi;
 import cn.iocoder.yudao.module.system.api.sms.dto.code.SmsCodeUseReqDTO;
@@ -31,6 +33,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -64,6 +67,9 @@ public class MemberUserServiceImpl implements MemberUserService {
     @Resource
     private MemberUserProducer memberUserProducer;
 
+    @Resource
+    private RegisterProducer registerProducer;
+
     @Override
     public MemberUserDO getUserByMobile(String mobile) {
         return memberUserMapper.selectByMobile(mobile);
@@ -85,6 +91,61 @@ public class MemberUserServiceImpl implements MemberUserService {
         // 用户不存在，则进行创建
         return createUser(mobile, null, null, registerIp, terminal);
     }
+
+    /**
+     * 基于手机号创建用户同时创建CRM客户。
+     * 如果用户已经存在，则直接进行返回
+     *
+     * @param mobile     手机号
+     * @param registerIp 注册 IP
+     * @param terminal   终端
+     * @return 用户对象
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public MemberUserDO createUserAndCustomerIfAbsent(String mobile, String registerIp, Integer terminal,String invitationCode) {
+        // 用户是否存在
+        MemberUserDO user = memberUserMapper.selectByMobile(mobile);
+        if (user != null) {
+            //如果会员不为空，该方法回查询CRM客户是否存在,不存在则单独插入CRM客户信息
+            registerProducer.sendRegisterSendMessage(mobile, registerIp,invitationCode);
+            return user;
+        }
+        // 用户不存在，则进行创建
+        return createUserAndCustomer(mobile, mobile, null, registerIp, terminal,invitationCode);
+    }
+
+
+    private MemberUserDO createUserAndCustomer(String mobile, String nickname, String avtar,
+                                               String registerIp, Integer terminal,String invitationCode) {
+        // 生成密码
+        String password = IdUtil.fastSimpleUUID();
+        // 插入用户
+        MemberUserDO user = new MemberUserDO();
+        user.setMobile(mobile);
+        user.setStatus(CommonStatusEnum.ENABLE.getStatus()); // 默认开启
+        user.setPassword(encodePassword(password)); // 加密密码
+        user.setRegisterIp(registerIp).setRegisterTerminal(terminal);
+        user.setNickname(nickname).setAvatar(avtar); // 基础信息
+        if (StrUtil.isEmpty(nickname)) {
+            // 昵称为空时，随机一个名字，避免一些依赖 nickname 的逻辑报错，或者有点丑。例如说，短信发送有昵称时~
+            user.setNickname("用户" + RandomUtil.randomNumbers(6));
+        }
+        memberUserMapper.insert(user);
+
+        // 发送 MQ 消息：用户创建
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+            @Override
+            public void afterCommit() {
+                memberUserProducer.sendUserCreateMessage(user.getId());
+                registerProducer.sendRegisterSendMessage(user.getMobile(), user.getRegisterIp(), invitationCode);
+            }
+
+        });
+        return user;
+    }
+
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -312,6 +373,18 @@ public class MemberUserServiceImpl implements MemberUserService {
             return memberUserMapper.updatePointDecr(id, point) > 0;
         }
         return true;
+    }
+
+
+    @Override
+    public void resetDefPassword(MemberUserPasswordReqVO reqVO) {
+        //根据ID重置密码
+        MemberUserDO user = memberUserMapper.selectById(reqVO.getId());
+        if (user != null) {
+            // 重置密码
+            memberUserMapper.updateById(MemberUserDO.builder().id(reqVO.getId())
+                    .password(passwordEncoder.encode(reqVO.getPassword())).build());
+        }
     }
 
 }

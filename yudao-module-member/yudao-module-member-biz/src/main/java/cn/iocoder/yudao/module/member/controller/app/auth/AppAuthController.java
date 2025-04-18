@@ -49,6 +49,13 @@ public class AppAuthController {
         return success(authService.login(reqVO));
     }
 
+    @PostMapping("/customer-register")
+    @Operation(summary = "客户注册")
+    @PermitAll
+    public CommonResult<AppAuthLoginRespVO> customerRegister(AppAuthCrmLoginReqVO reqVO) {
+        return success(authService.customerRegister(reqVO));
+    }
+
     @PostMapping("/logout")
     @Operation(summary = "登出系统")
     @PermitAll

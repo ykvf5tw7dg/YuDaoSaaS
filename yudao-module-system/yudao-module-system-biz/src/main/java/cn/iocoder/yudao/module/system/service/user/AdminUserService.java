@@ -216,4 +216,18 @@ public interface AdminUserService {
      */
     boolean isPasswordMatch(String rawPassword, String encodedPassword);
 
+    /**
+     * 获得指定邀请码的用户
+     *
+     * @param invitationCode 邀请码
+     * @return 用户
+     */
+    AdminUserDO getUserByInvitaCode(String invitationCode);
+
+    /**
+     * 生成邀请码
+     *
+     * @param id 用户编号
+     */
+    void generateInviteCode(Long id);
 }

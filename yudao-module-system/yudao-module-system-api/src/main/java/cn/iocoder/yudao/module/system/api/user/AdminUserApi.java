@@ -86,4 +86,12 @@ public interface AdminUserApi {
      */
     void validateUserList(Collection<Long> ids);
 
+    /**
+     * 根据邀请码，获得用户
+     *
+     * @param invitationCode 邀请码
+     * @return 用户
+     */
+    AdminUserRespDTO getUserByInvitationCode(String invitationCode);
+
 }

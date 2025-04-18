@@ -8,6 +8,7 @@ import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
+import cn.iocoder.yudao.framework.common.util.invite.InviteUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
 import cn.iocoder.yudao.framework.datapermission.core.util.DataPermissionUtils;
@@ -528,4 +529,33 @@ public class AdminUserServiceImpl implements AdminUserService {
         return passwordEncoder.encode(password);
     }
 
+    /**
+     * 获取邀请码对应的的用户
+     *
+     * @param invitationCode 用户编号数组
+     * @return 用户信息
+     */
+    @Override
+    public AdminUserDO getUserByInvitaCode(String invitationCode) {
+        return userMapper.selectByInvitationCode(invitationCode);
+    }
+
+    /**
+     * 生成邀请码
+     *
+     * @param id 用户编号
+     */
+    @Override
+    public void generateInviteCode(Long id) {
+        // 校验用户存在
+        AdminUserDO dd = validateUserExists(id);
+        if(!StrUtil.isNotBlank(dd.getInvitationCode())) {
+            // 更新状态
+            AdminUserDO updateObj = new AdminUserDO();
+            updateObj.setId(id);
+            updateObj.setInvitationCode(InviteUtils.generateInviteCode(id));
+            userMapper.updateById(updateObj);
+        }
+
+    }
 }

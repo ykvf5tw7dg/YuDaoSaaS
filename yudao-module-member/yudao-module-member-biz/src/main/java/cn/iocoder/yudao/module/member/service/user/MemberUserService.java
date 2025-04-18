@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPageReqVO;
+import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserPasswordReqVO;
 import cn.iocoder.yudao.module.member.controller.admin.user.vo.MemberUserUpdateReqVO;
 import cn.iocoder.yudao.module.member.controller.app.user.vo.*;
 import cn.iocoder.yudao.module.member.dal.dataobject.user.MemberUserDO;
@@ -46,6 +47,16 @@ public interface MemberUserService {
      */
     MemberUserDO createUserIfAbsent(@Mobile String mobile, String registerIp, Integer terminal);
 
+    /**
+     * 基于手机号创建用户，同时发送MQ消息，创建用户和客户
+     * 如果用户已经存在，则直接进行返回
+     *
+     * @param mobile     手机号
+     * @param registerIp 注册 IP
+     * @param terminal   终端 {@link TerminalEnum}     *
+     * @return 用户对象
+     */
+    MemberUserDO createUserAndCustomerIfAbsent(@Mobile String mobile, String registerIp, Integer terminal,String invitationCode);
     /**
      * 创建用户
      * 目的：三方登录时，如果未绑定用户时，自动创建对应用户
@@ -187,4 +198,10 @@ public interface MemberUserService {
      */
     boolean updateUserPoint(Long userId, Integer point);
 
+    /**
+     * 重置用户的默认密码
+     *
+     * @param reqVO 请求信息
+     */
+    void resetDefPassword(MemberUserPasswordReqVO reqVO);
 }
