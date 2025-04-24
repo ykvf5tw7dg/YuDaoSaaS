@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.system.dal.dataobject.oauth2;
 
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import cn.iocoder.yudao.module.system.enums.logger.LoginFromTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -60,4 +61,16 @@ public class OAuth2RefreshTokenDO extends TenantBaseDO {
      */
     private LocalDateTime expiresTime;
 
+    /**
+     * 登录来源 by panda 25.04.23
+     *
+     * 枚举 {@link LoginFromTypeEnum}
+     */
+    private Integer loginFromType;
+    /**
+     * 失效原因 by panda 25.04.23
+     *
+     * 枚举 {@link cn.iocoder.yudao.module.system.enums.logger.LoginOutReasonEnum}
+     */
+    private Integer failureReason;
 }
