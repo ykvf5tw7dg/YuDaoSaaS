@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "weather": {
+      "command": "java",
+      "args": [
+        "-Dspring.ai.mcp.server.stdio=true",
+        "-Dspring.main.web-application-type=none",
+        "-Dlogging.pattern.console=",
+        "-jar",
+        "/Users/xiaoxin/workspace/IdeaProjects/open-source/yd_ruoyi-vue-pro/yudao-module-ai/yudao-module-ai-mcp-example/yudao-module-ai-mcp-starter-example/server/mcp-stdio-server-exmaple/target/mcp-stdio-server-exmaple-2.4.1-SNAPSHOT.jar"
+      ],
+      "env": {}
+    }
+  }
+}
