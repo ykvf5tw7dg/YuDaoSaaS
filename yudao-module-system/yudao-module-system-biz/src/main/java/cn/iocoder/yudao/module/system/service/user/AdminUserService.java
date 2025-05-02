@@ -96,6 +96,8 @@ public interface AdminUserService {
      * @return 用户对象信息
      */
     AdminUserDO getUserByUsername(String username);
+    
+    AdminUserDO getUserByEmail(String email);
 
     /**
      * 通过手机号获取用户

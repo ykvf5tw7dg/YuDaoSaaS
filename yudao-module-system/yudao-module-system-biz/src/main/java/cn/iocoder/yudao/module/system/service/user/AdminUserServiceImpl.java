@@ -172,6 +172,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         // 执行更新
         AdminUserDO updateObj = new AdminUserDO().setId(id);
         updateObj.setPassword(encodePassword(reqVO.getNewPassword())); // 加密密码
+        updateObj.setPasswordUpdateTime(LocalDateTime.now()); // 记录密码修改时间
         userMapper.updateById(updateObj);
     }
 
@@ -199,6 +200,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         AdminUserDO updateObj = new AdminUserDO();
         updateObj.setId(id);
         updateObj.setPassword(encodePassword(password)); // 加密密码
+        updateObj.setPasswordUpdateTime(LocalDateTime.now()); // 记录密码修改时间
         userMapper.updateById(updateObj);
 
         // 3. 记录操作日志上下文
@@ -239,6 +241,11 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     public AdminUserDO getUserByUsername(String username) {
         return userMapper.selectByUsername(username);
+    }
+
+    @Override
+    public AdminUserDO getUserByEmail(String email) {
+        return userMapper.selectByEmail(email);
     }
 
     @Override

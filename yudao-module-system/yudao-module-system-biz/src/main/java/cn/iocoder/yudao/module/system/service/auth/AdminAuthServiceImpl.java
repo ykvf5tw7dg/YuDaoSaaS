@@ -33,6 +33,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import javax.validation.Validator;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -75,7 +76,9 @@ public class AdminAuthServiceImpl implements AdminAuthService {
     public AdminUserDO authenticate(String username, String password) {
         final LoginLogTypeEnum logTypeEnum = LoginLogTypeEnum.LOGIN_USERNAME;
         // 校验账号是否存在
-        AdminUserDO user = userService.getUserByUsername(username);
+        AdminUserDO user = username.contains("@") 
+            ? userService.getUserByEmail(username)
+            : userService.getUserByUsername(username);
         if (user == null) {
             createLoginLog(null, username, logTypeEnum, LoginResultEnum.BAD_CREDENTIALS);
             throw exception(AUTH_LOGIN_BAD_CREDENTIALS);
@@ -197,8 +200,17 @@ public class AdminAuthServiceImpl implements AdminAuthService {
         // 创建访问令牌
         OAuth2AccessTokenDO accessTokenDO = oauth2TokenService.createAccessToken(userId, getUserType().getValue(),
                 OAuth2ClientConstants.CLIENT_ID_DEFAULT, null);
+        
+        // 获取用户信息
+        AdminUserDO user = userService.getUser(userId);
+        // 判断是否需要修改密码(90天未修改)
+        boolean needChangePassword = user.getPasswordUpdateTime() == null || 
+            user.getPasswordUpdateTime().isBefore(LocalDateTime.now().minusDays(90));
+        
         // 构建返回结果
-        return AuthConvert.INSTANCE.convert(accessTokenDO);
+        AuthLoginRespVO respVO = AuthConvert.INSTANCE.convert(accessTokenDO);
+        respVO.setNeedChangePassword(needChangePassword);
+        return respVO;
     }
 
     @Override

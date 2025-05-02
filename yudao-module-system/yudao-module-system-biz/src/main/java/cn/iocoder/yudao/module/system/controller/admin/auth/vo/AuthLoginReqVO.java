@@ -21,11 +21,9 @@ import javax.validation.constraints.Pattern;
 @Builder
 public class AuthLoginReqVO {
 
-    @Schema(description = "账号", requiredMode = Schema.RequiredMode.REQUIRED, example = "yudaoyuanma")
-    @NotEmpty(message = "登录账号不能为空")
-    @Length(min = 4, max = 16, message = "账号长度为 4-16 位")
-    @Pattern(regexp = "^[A-Za-z0-9]+$", message = "账号格式为数字以及字母")
-    private String username;
+@Schema(description = "账号或邮箱", requiredMode = Schema.RequiredMode.REQUIRED, example = "yudaoyuanma或admin@example.com")
+@NotEmpty(message = "登录账号不能为空")
+private String username;
 
     @Schema(description = "密码", requiredMode = Schema.RequiredMode.REQUIRED, example = "buzhidao")
     @NotEmpty(message = "密码不能为空")

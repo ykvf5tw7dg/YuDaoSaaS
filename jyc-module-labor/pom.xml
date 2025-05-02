@@ -8,18 +8,17 @@
         <version>${revision}</version>
     </parent>
     <modules>
-        <module>jyc-module-pms-api</module>
-        <module>jyc-module-pms-biz</module>
+        <module>jyc-module-labor-api</module>
+        <module>jyc-module-labor-biz</module>
     </modules>
     <groupId>com.jyc.boot</groupId>
     <modelVersion>4.0.0</modelVersion>
-    <artifactId>jyc-module-pms</artifactId>
+    <artifactId>jyc-module-labor</artifactId>
     <packaging>pom</packaging>
 
     <name>${project.artifactId}</name>
     <description>
-        pms 包下，项目管理（Project Manage System）。
-        登记项目交付过程中的事项
+        labor 包下，劳务派遣管理（Labor Manage System）。
     </description>
 
 </project>

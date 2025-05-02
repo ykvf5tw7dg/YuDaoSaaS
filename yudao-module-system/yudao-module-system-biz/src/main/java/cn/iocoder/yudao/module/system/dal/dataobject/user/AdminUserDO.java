@@ -93,4 +93,9 @@ public class AdminUserDO extends TenantBaseDO {
      */
     private LocalDateTime loginDate;
 
+    /**
+     * 密码最后修改时间
+     */
+    private LocalDateTime passwordUpdateTime;
+
 }

@@ -18,12 +18,13 @@
         <!--        <module>yudao-module-member</module>-->
         <module>yudao-module-bpm</module>
         <!--        <module>yudao-module-report</module>-->
-        <!--        <module>yudao-module-mp</module>-->
+                <module>yudao-module-mp</module>
         <!--        <module>yudao-module-pay</module>-->
         <!--        <module>yudao-module-mall</module>-->
         <module>yudao-module-crm</module>
         <!--        <module>yudao-module-erp</module>-->
         <module>jyc-module-pms</module>
+        <module>jyc-module-labor</module>
     </modules>
 
     <name>${project.artifactId}</name>

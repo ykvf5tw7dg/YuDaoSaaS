@@ -1,4 +1,4 @@
-package com.jyc.module.pms.controller.admin.dto.response;
+package com.jyc.module.labor.controller.admin.dto.response;
 
 import cn.iocoder.yudao.framework.excel.core.annotations.DictFormat;
 import cn.iocoder.yudao.framework.excel.core.convert.DictConvert;
