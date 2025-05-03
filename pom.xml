@@ -24,7 +24,8 @@
         <module>yudao-module-crm</module>
         <!--        <module>yudao-module-erp</module>-->
         <module>jyc-module-pms</module>
-        <module>jyc-module-labor</module>
+<!--        <module>jyc-module-labor</module>-->
+        <module>jyc-module-pelegant</module>
     </modules>
 
     <name>${project.artifactId}</name>

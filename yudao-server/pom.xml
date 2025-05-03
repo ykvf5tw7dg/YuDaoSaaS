@@ -106,9 +106,14 @@
             <artifactId>jyc-module-pms-biz</artifactId>
             <version>${revision}</version>
         </dependency>
+<!--        <dependency>-->
+<!--            <groupId>com.jyc.boot</groupId>-->
+<!--            <artifactId>jyc-module-labor-biz</artifactId>-->
+<!--            <version>${revision}</version>-->
+<!--        </dependency>-->
         <dependency>
             <groupId>com.jyc.boot</groupId>
-            <artifactId>jyc-module-labor-biz</artifactId>
+            <artifactId>jyc-module-pelegant-biz</artifactId>
             <version>${revision}</version>
         </dependency>
 

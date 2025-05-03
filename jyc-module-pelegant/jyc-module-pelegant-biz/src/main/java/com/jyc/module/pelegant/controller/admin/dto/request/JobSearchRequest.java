@@ -10,7 +10,7 @@ import lombok.ToString;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
-public class JobDescriptionSearchRequest extends PageParam {
+public class JobSearchRequest extends PageParam {
 
     @Schema(description = "职位描述，模糊匹配")
     private String keyword;
