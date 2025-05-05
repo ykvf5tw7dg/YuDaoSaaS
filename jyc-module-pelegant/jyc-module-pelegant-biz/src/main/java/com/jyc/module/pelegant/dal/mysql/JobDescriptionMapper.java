@@ -69,4 +69,14 @@ public interface JobDescriptionMapper extends BaseMapperX<JobDescriptionDO> {
 
         return selectJoinPage(request, JobSearchResponse.class, query);
     }
+
+    default List<JobSearchResponse> queryByIds(List<Long> jobIds){
+        MPJLambdaWrapperX<JobDescriptionDO> query = new MPJLambdaWrapperX<>();
+        query.in(JobDescriptionDO::getId, jobIds);
+        query.leftJoin(CompanyDO.class, CompanyDO::getId, JobDescriptionDO::getCompanyId)
+                .selectAll(JobDescriptionDO.class)
+                .selectAs(CompanyDO::getName, "companyName");
+
+        return selectJoinList(JobSearchResponse.class, query);
+    }
 }
