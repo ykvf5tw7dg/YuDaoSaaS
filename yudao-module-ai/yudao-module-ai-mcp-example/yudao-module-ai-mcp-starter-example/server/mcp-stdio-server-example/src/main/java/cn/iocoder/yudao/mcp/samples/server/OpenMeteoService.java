@@ -136,7 +136,7 @@ public class OpenMeteoService {
 
     /**
      * 获取指定经纬度的天气预报
-     * 
+     *
      * @param latitude  纬度
      * @param longitude 经度
      * @return 指定位置的天气预报
@@ -162,14 +162,14 @@ public class OpenMeteoService {
         String humidityUnit = weatherData.currentUnits() != null ? weatherData.currentUnits().humidityUnit() : "%";
 
         weatherInfo.append(String.format("""
-                当前天气:
-                温度: %.1f%s (体感温度: %.1f%s)
-                天气: %s
-                风向: %s (%.1f %s)
-                湿度: %d%s
-                降水量: %.1f 毫米
-
-                """,
+                        当前天气:
+                        温度: %.1f%s (体感温度: %.1f%s)
+                        天气: %s
+                        风向: %s (%.1f %s)
+                        湿度: %d%s
+                        降水量: %.1f 毫米
+                        
+                        """,
                 current.temperature(),
                 temperatureUnit,
                 current.feelsLike(),
@@ -200,13 +200,13 @@ public class OpenMeteoService {
             String formattedDate = localDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd (EEE)"));
 
             weatherInfo.append(String.format("""
-                    %s:
-                    温度: %.1f%s ~ %.1f%s
-                    天气: %s
-                    风向: %s (%.1f %s)
-                    降水量: %.1f 毫米
-
-                    """,
+                            %s:
+                            温度: %.1f%s ~ %.1f%s
+                            天气: %s
+                            风向: %s (%.1f %s)
+                            降水量: %.1f 毫米
+                            
+                            """,
                     formattedDate,
                     tempMin, temperatureUnit,
                     tempMax, temperatureUnit,
@@ -222,14 +222,14 @@ public class OpenMeteoService {
     /**
      * 获取指定位置的空气质量信息 (使用备用模拟数据)
      * 注意：由于OpenMeteo的空气质量API可能需要额外配置或不可用，这里提供备用数据
-     * 
+     *
      * @param latitude  纬度
      * @param longitude 经度
      * @return 空气质量信息
      */
     @Tool(description = "获取指定位置的空气质量信息（模拟数据）")
     public String getAirQuality(@ToolParam(description = "纬度") double latitude,
-            @ToolParam(description = "经度") double longitude) {
+                                @ToolParam(description = "经度") double longitude) {
 
         try {
             // 从天气数据中获取基本信息
@@ -255,22 +255,22 @@ public class OpenMeteoService {
             String usAqiLevel = getUsAqiLevel(usAqi);
 
             return String.format("""
-                    空气质量信息（模拟数据）:
-
-                    位置: 纬度 %.4f, 经度 %.4f
-                    欧洲空气质量指数: %d (%s)
-                    美国空气质量指数: %d (%s)
-                    PM10: %.1f μg/m³
-                    PM2.5: %.1f μg/m³
-                    一氧化碳(CO): %.1f μg/m³
-                    二氧化氮(NO2): %.1f μg/m³
-                    二氧化硫(SO2): %.1f μg/m³
-                    臭氧(O3): %.1f μg/m³
-
-                    数据更新时间: %s
-
-                    注意: 由于OpenMeteo空气质量API限制，此处显示模拟数据，仅供参考。
-                    """,
+                            空气质量信息（模拟数据）:
+                            
+                            位置: 纬度 %.4f, 经度 %.4f
+                            欧洲空气质量指数: %d (%s)
+                            美国空气质量指数: %d (%s)
+                            PM10: %.1f μg/m³
+                            PM2.5: %.1f μg/m³
+                            一氧化碳(CO): %.1f μg/m³
+                            二氧化氮(NO2): %.1f μg/m³
+                            二氧化硫(SO2): %.1f μg/m³
+                            臭氧(O3): %.1f μg/m³
+                            
+                            数据更新时间: %s
+                            
+                            注意: 由于OpenMeteo空气质量API限制，此处显示模拟数据，仅供参考。
+                            """,
                     latitude, longitude,
                     europeanAqi, europeanAqiLevel,
                     usAqi, usAqiLevel,
@@ -284,20 +284,20 @@ public class OpenMeteoService {
         } catch (Exception e) {
             // 如果获取基本天气数据失败，返回完全模拟的数据
             return String.format("""
-                    空气质量信息（完全模拟数据）:
-
-                    位置: 纬度 %.4f, 经度 %.4f
-                    欧洲空气质量指数: %d (%s)
-                    美国空气质量指数: %d (%s)
-                    PM10: %.1f μg/m³
-                    PM2.5: %.1f μg/m³
-                    一氧化碳(CO): %.1f μg/m³
-                    二氧化氮(NO2): %.1f μg/m³
-                    二氧化硫(SO2): %.1f μg/m³
-                    臭氧(O3): %.1f μg/m³
-
-                    注意: 由于API限制，此处显示完全模拟数据，仅供参考。
-                    """,
+                            空气质量信息（完全模拟数据）:
+                            
+                            位置: 纬度 %.4f, 经度 %.4f
+                            欧洲空气质量指数: %d (%s)
+                            美国空气质量指数: %d (%s)
+                            PM10: %.1f μg/m³
+                            PM2.5: %.1f μg/m³
+                            一氧化碳(CO): %.1f μg/m³
+                            二氧化氮(NO2): %.1f μg/m³
+                            二氧化硫(SO2): %.1f μg/m³
+                            臭氧(O3): %.1f μg/m³
+                            
+                            注意: 由于API限制，此处显示完全模拟数据，仅供参考。
+                            """,
                     latitude, longitude,
                     50, getAqiLevel(50),
                     75, getUsAqiLevel(75),
