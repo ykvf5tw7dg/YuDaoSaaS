@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.framework.common.enums;
 
+import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ public enum TerminalEnum implements ArrayValuable<Integer> {
     WECHAT_WAP(11, "微信公众号"),
     H5(20, "H5 网页"),
     APP(31, "手机 App"),
+    PC(41,"电脑端")
     ;
 
     public static final Integer[] ARRAYS = Arrays.stream(values()).map(TerminalEnum::getTerminal).toArray(Integer[]::new);
@@ -37,4 +39,10 @@ public enum TerminalEnum implements ArrayValuable<Integer> {
     public Integer[] array() {
         return ARRAYS;
     }
+
+    public static TerminalEnum valueOf(Integer type) {
+        return ArrayUtil.firstMatch(item -> item.terminal.equals(type),
+                values());
+    }
+
 }

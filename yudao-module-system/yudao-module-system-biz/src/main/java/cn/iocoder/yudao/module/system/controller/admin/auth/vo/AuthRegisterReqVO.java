@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.system.controller.admin.auth.vo;
 
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.system.enums.logger.LoginFromTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
@@ -29,8 +28,4 @@ public class AuthRegisterReqVO extends CaptchaVerificationReqVO {
     @Length(min = 4, max = 16, message = "密码长度为 4-16 位")
     private String password;
 
-    // ========== 登录来源判断 by panda 25.04.23，默认PC端==========
-    @Schema(description = "登录来源，参见 LoginFromTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1",defaultValue = "100")
-    @InEnum(LoginFromTypeEnum.class)
-    private Integer loginFromType;
 }

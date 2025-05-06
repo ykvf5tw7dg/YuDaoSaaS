@@ -1,21 +1,21 @@
 package cn.iocoder.yudao.module.system.service.oauth2;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.DateUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.spring.SpringUtils;
+import cn.iocoder.yudao.framework.security.config.SecurityProperties;
 import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
-import cn.iocoder.yudao.module.infra.api.config.ConfigApi;
 import cn.iocoder.yudao.module.system.controller.admin.oauth2.vo.token.OAuth2AccessTokenPageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.oauth2.OAuth2AccessTokenDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.oauth2.OAuth2ClientDO;
@@ -24,9 +24,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2AccessTokenMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2RefreshTokenMapper;
 import cn.iocoder.yudao.module.system.dal.redis.oauth2.OAuth2AccessTokenRedisDAO;
-import cn.iocoder.yudao.module.system.dal.redis.oauth2.OAuth2LoginFromTypeRedisDAO;
-import cn.iocoder.yudao.module.system.enums.logger.LoginFromTypeEnum;
-import cn.iocoder.yudao.module.system.enums.logger.LoginOutReasonEnum;
+import cn.iocoder.yudao.module.system.enums.logger.RefreshTokenDeleteTypeEnum;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
@@ -42,6 +40,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception0;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.AUTH_LOGIN_OUT_FOR_SINGLE;
 
 /**
  * OAuth2.0 Token Service 实现类
@@ -66,27 +65,24 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
     private AdminUserService adminUserService;
 
     @Resource
-    private ConfigApi configApi;
-
-    @Resource
-    private OAuth2LoginFromTypeRedisDAO oAuth2LoginFromTypeRedisDAO;
+    private SecurityProperties securityProperties;
 
     /**
-     * 创建访问令牌，新增了LoginFromType，用来做互踢
+     * 创建访问令牌，新增了TerminalEnum，用来做多终端互踢
      *
      * @param userId        用户编号
      * @param userType      用户类型
      * @param clientId      客户端编号
      * @param scopes        授权范围
-     * @param loginFromType 登录来源 by panda 25.04.23
+     * @param terminalEnum  登录来源 by panda 25.04.23
      * @return 访问令牌
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes, LoginFromTypeEnum loginFromType) {
+    public OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes, TerminalEnum terminalEnum) {
         OAuth2ClientDO clientDO = oauth2ClientService.validOAuthClientFromCache(clientId);
         // 创建刷新令牌
-        OAuth2RefreshTokenDO refreshTokenDO = createOAuth2RefreshToken(userId, userType, clientDO, scopes, loginFromType);
+        OAuth2RefreshTokenDO refreshTokenDO = createOAuth2RefreshToken(userId, userType, clientDO, scopes, terminalEnum);
         // 创建访问令牌
         return createOAuth2AccessToken(refreshTokenDO, clientDO);
     }
@@ -96,8 +92,8 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
     public OAuth2AccessTokenDO refreshAccessToken(String refreshToken, String clientId) {
         // 对踢下线的做处理 by panda 25.04.23
         OAuth2RefreshTokenDO refreshTokenDO = oauth2RefreshTokenMapper.selectHasDeleteByAccessToken(refreshToken);
-        if (refreshTokenDO != null && ObjectUtil.equals(refreshTokenDO.getFailureReason(), LoginOutReasonEnum.LOGIN_SINGLE.getCode())) {
-            throw exception(GlobalErrorCodeConstants.LOGIN_OUT_FOR_SINGLE);//被迫下线
+        if (refreshTokenDO != null && ObjectUtil.equals(refreshTokenDO.getDeleteType(), RefreshTokenDeleteTypeEnum.LOGIN_SINGLE_OUT.getCode())) {
+            throw exception(AUTH_LOGIN_OUT_FOR_SINGLE);//被迫下线
         }
 
         // 查询访问令牌
@@ -196,19 +192,19 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
                 .setRefreshToken(refreshTokenDO.getRefreshToken())
                 .setExpiresTime(LocalDateTime.now().plusSeconds(clientDO.getAccessTokenValiditySeconds()));
         accessTokenDO.setTenantId(TenantContextHolder.getTenantId()); // 手动设置租户编号，避免缓存到 Redis 的时候，无对应的租户编号
-        //校验用户的token互踢操作，by panda 25.04.23
-        checkLoginFromType(refreshTokenDO.getLoginFromType(), accessTokenDO);
         oauth2AccessTokenMapper.insert(accessTokenDO);
         // 记录到 Redis 中
         oauth2AccessTokenRedisDAO.set(accessTokenDO);
+        //校验用户的token互踢操作，by panda 25.04.23
+        checkTerminal(refreshTokenDO.getTerminal(), accessTokenDO);
         return accessTokenDO;
     }
 
-    private OAuth2RefreshTokenDO createOAuth2RefreshToken(Long userId, Integer userType, OAuth2ClientDO clientDO, List<String> scopes, LoginFromTypeEnum loginFromType) {
+    private OAuth2RefreshTokenDO createOAuth2RefreshToken(Long userId, Integer userType, OAuth2ClientDO clientDO, List<String> scopes, TerminalEnum  terminalEnum) {
         OAuth2RefreshTokenDO refreshToken = new OAuth2RefreshTokenDO().setRefreshToken(generateRefreshToken())
                 .setUserId(userId).setUserType(userType)
                 .setClientId(clientDO.getClientId()).setScopes(scopes)
-                .setLoginFromType(ObjectUtil.isEmpty(loginFromType) ? LoginFromTypeEnum.getDefault().getType() : loginFromType.getType())//by panda 25.04.23 添加登录来源，用来互踢,默认为PC
+                .setTerminal(terminalEnum.getTerminal())//by panda 25.04.23 添加登录来源，用来互踢,不传就是UNKNOWN
                 .setExpiresTime(LocalDateTime.now().plusSeconds(clientDO.getRefreshTokenValiditySeconds()));
         oauth2RefreshTokenMapper.insert(refreshToken);
         return refreshToken;
@@ -257,31 +253,30 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
      * 4.更新失效原因，用于刷新token是判断是否是被踢下线，便于返回前端做正确提示
      * 5.更新当前登录来源的缓存
      *
-     * @param loginFromType 登录来源 by panda 25.04.23
-     *                      枚举 {@link LoginFromTypeEnum}
+     * @param terminal 登录来源 by panda 25.04.23
+     *                      枚举 {@link TerminalEnum}
      * @param accessTokenDO 最新的访问令牌，取里面的用户来判断，同时缓存
      */
-    private void checkLoginFromType(Integer loginFromType, OAuth2AccessTokenDO accessTokenDO) {
+    private void checkTerminal(Integer terminal, OAuth2AccessTokenDO accessTokenDO) {
         // 是否开启了互踢
-        if (ObjectUtil.equal(Convert.toBool(configApi.getConfigValueByKey("oauth2.loginFromType.enable")), true)) {
-            //当前用户在loginFromType 上是否已经存在token
-            String loginTypeToken = oAuth2LoginFromTypeRedisDAO.get(LoginFromTypeEnum.getTypeName(loginFromType), accessTokenDO);
-            //校验下当前缓存的token是否真实存在，否则就不一致,这种情况出现在先开启单账户功能使用，后关闭了然后使用，但在redis有效期内，再开启时，redis中有缓存(概率很小但是还是考虑进去，否则异常)
-            OAuth2AccessTokenDO oldAccessTokenDO = getAccessToken(loginTypeToken);
-            if (ObjectUtil.isEmpty(oldAccessTokenDO)) {
-                //没有登录过，直接保存
-                oAuth2LoginFromTypeRedisDAO.set(LoginFromTypeEnum.getTypeName(loginFromType), accessTokenDO);
-            } else {
+        if (ObjectUtil.equal(securityProperties.getTerminalLoginLimit(), true)) {
+            //当前用户在terminal上是否已经存在token
+            List<OAuth2RefreshTokenDO> oldRefreshTokenDo = oauth2RefreshTokenMapper.selectByUserIdTerminal(accessTokenDO.getUserId(), TerminalEnum.valueOf(terminal));
+            if (ObjectUtil.isNotEmpty(oldRefreshTokenDo)) {
                 //先查出老的token信息（一定要先更新，后删除，否则先删除了就查不到了！）
-                OAuth2RefreshTokenDO oldRefreshTokenDo = oauth2RefreshTokenMapper.selectByRefreshToken(oldAccessTokenDO.getRefreshToken());
-                //更新失效原因，用于刷新token时判断是否是被踢下线，便于返回前端做正确提示
-                if (ObjectUtil.isNotEmpty(oldRefreshTokenDo))
-                    oauth2RefreshTokenMapper.updateById(oldRefreshTokenDo.setFailureReason(LoginOutReasonEnum.LOGIN_SINGLE.getCode()));
-                //删除token让其失效，达到踢下线
-                SpringUtils.getBean(OAuth2TokenService.class).removeAccessToken(loginTypeToken);
-                //更新当前登录来源的缓存
-                oAuth2LoginFromTypeRedisDAO.set(LoginFromTypeEnum.getTypeName(loginFromType), accessTokenDO);
+                //将所有的老token都删除
+                oldRefreshTokenDo.forEach(refreshTokenDO -> {
+                    if(ObjectUtil.notEqual(refreshTokenDO.getRefreshToken(), accessTokenDO.getRefreshToken())) {//要排除刚生成的token
+                        List<OAuth2AccessTokenDO> oldAccessTokenDOList = oauth2AccessTokenMapper.selectListByRefreshToken(refreshTokenDO.getRefreshToken());
+                        //更新失效原因，用于刷新token时判断是否是被踢下线，便于返回前端做正确提示
+                        if (ObjectUtil.isNotEmpty(oldAccessTokenDOList)) oauth2RefreshTokenMapper.updateById(refreshTokenDO.setDeleteType(RefreshTokenDeleteTypeEnum.LOGIN_SINGLE_OUT.getCode()));
 
+                        oldAccessTokenDOList.forEach(oldAccessTokenDO -> {
+                            //删除token让其失效，达到踢下线
+                            SpringUtils.getBean(OAuth2TokenService.class).removeAccessToken(oldAccessTokenDO.getAccessToken());
+                        });
+                    }
+                });
             }
         }
     }

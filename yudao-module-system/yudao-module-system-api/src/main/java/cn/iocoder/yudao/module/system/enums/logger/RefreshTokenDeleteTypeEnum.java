@@ -13,13 +13,15 @@ import java.util.Arrays;
  */
 @Getter
 @AllArgsConstructor
-public enum LoginOutReasonEnum implements ArrayValuable<Integer> {
+public enum RefreshTokenDeleteTypeEnum implements ArrayValuable<Integer> {
 
-    LOGIN_SINGLE(100,"Single"), // 单账号登录被踢下线
-    LOGIN_OTHER(900,"other"), // 其他
+    LOGIN_SINGLE_OUT(2,"多终端限制退出"),// 单账号登录被踢下线
+    LOGIN_SELF_OUT(0,"用户主动退出"),
+    LOGIN_ADMIN_OUT(1,"后台强制下线"),
+    LOGIN_OTHER(900,"其他"), // 其他
     ;
 
-    public static final Integer[] ARRAYS = Arrays.stream(values()).map(LoginOutReasonEnum::getCode).toArray(Integer[]::new);
+    public static final Integer[] ARRAYS = Arrays.stream(values()).map(RefreshTokenDeleteTypeEnum::getCode).toArray(Integer[]::new);
 
     /**
      * 登录来源类型
@@ -34,10 +36,10 @@ public enum LoginOutReasonEnum implements ArrayValuable<Integer> {
     }
 
     public static String getTypeName(Integer type) {
-        return Arrays.stream(values()).filter(item -> item.getCode().equals(type)).findFirst().map(LoginOutReasonEnum::getName).orElse("");
+        return Arrays.stream(values()).filter(item -> item.getCode().equals(type)).findFirst().map(RefreshTokenDeleteTypeEnum::getName).orElse("");
     }
 
-    public static LoginOutReasonEnum valueOf(Integer type) {
+    public static RefreshTokenDeleteTypeEnum valueOf(Integer type) {
          return ArrayUtil.firstMatch(item -> item.getCode().equals(type),
                 values());
     }
