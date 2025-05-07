@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.system.controller.admin.auth.vo;
 
 
-import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
