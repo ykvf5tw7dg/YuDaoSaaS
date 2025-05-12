@@ -5,10 +5,7 @@ import cn.iocoder.yudao.framework.sse.core.SseEmitterManager;
 import cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils;
 import jakarta.annotation.Resource;
 import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
@@ -45,14 +42,15 @@ public class SseController {
     }
 
     /**
-     * 向特定用户发送消息
+     * 向指定用户发送消息
      *
+     * @param userId  目标用户编号
      * @param message 要发送的消息内容
      * @return 操作结果
      */
-    @GetMapping("/send")
-    public CommonResult<Boolean> send(@RequestParam String message) {
-        boolean success = sseEmitterManager.sendMessage(WebFrameworkUtils.getLoginUserId(), message);
+    @GetMapping("/send/{userId}")
+    public CommonResult<Boolean> send(@PathVariable Long userId, @RequestParam String message) {
+        boolean success = sseEmitterManager.sendMessage(userId, message);
         return CommonResult.success(success);
     }
 
