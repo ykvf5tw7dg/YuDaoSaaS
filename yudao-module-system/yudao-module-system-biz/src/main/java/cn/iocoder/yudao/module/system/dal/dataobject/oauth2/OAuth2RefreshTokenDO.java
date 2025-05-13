@@ -1,7 +1,9 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.oauth2;
 
+import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import cn.iocoder.yudao.module.system.enums.logger.RefreshTokenDeleteTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -60,4 +62,16 @@ public class OAuth2RefreshTokenDO extends TenantBaseDO {
      */
     private LocalDateTime expiresTime;
 
+    /**
+     * 登录来源 by panda 25.04.23
+     *
+     * 枚举 {@link TerminalEnum}
+     */
+    private Integer terminal;
+    /**
+     * 失效原因 by panda 25.04.23
+     *
+     * 枚举 {@link RefreshTokenDeleteTypeEnum}
+     */
+    private Integer deleteType;
 }

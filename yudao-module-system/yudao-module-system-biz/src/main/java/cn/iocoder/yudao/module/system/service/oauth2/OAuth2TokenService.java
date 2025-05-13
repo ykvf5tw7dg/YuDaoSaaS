@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.system.service.oauth2;
 
+import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.system.controller.admin.oauth2.vo.token.OAuth2AccessTokenPageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.oauth2.OAuth2AccessTokenDO;
@@ -25,9 +26,10 @@ public interface OAuth2TokenService {
      * @param userType 用户类型
      * @param clientId 客户端编号
      * @param scopes 授权范围
+     * @param terminalEnum 登录来源 by panda 25.04.23
      * @return 访问令牌的信息
      */
-    OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes);
+    OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes, TerminalEnum terminalEnum);
 
     /**
      * 刷新访问令牌

@@ -5,11 +5,14 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.DateUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.util.spring.SpringUtils;
+import cn.iocoder.yudao.framework.security.config.SecurityProperties;
 import cn.iocoder.yudao.framework.security.core.LoginUser;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
@@ -21,6 +24,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2AccessTokenMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.oauth2.OAuth2RefreshTokenMapper;
 import cn.iocoder.yudao.module.system.dal.redis.oauth2.OAuth2AccessTokenRedisDAO;
+import cn.iocoder.yudao.module.system.enums.logger.RefreshTokenDeleteTypeEnum;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
@@ -32,8 +36,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception0;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.AUTH_LOGIN_OUT_FOR_SINGLE;
 
 /**
  * OAuth2.0 Token Service 实现类
@@ -57,12 +64,25 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
     @Lazy // 懒加载，避免循环依赖
     private AdminUserService adminUserService;
 
+    @Resource
+    private SecurityProperties securityProperties;
+
+    /**
+     * 创建访问令牌，新增了TerminalEnum，用来做多终端互踢
+     *
+     * @param userId        用户编号
+     * @param userType      用户类型
+     * @param clientId      客户端编号
+     * @param scopes        授权范围
+     * @param terminalEnum  登录来源 by panda 25.04.23
+     * @return 访问令牌
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes) {
+    public OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes, TerminalEnum terminalEnum) {
         OAuth2ClientDO clientDO = oauth2ClientService.validOAuthClientFromCache(clientId);
         // 创建刷新令牌
-        OAuth2RefreshTokenDO refreshTokenDO = createOAuth2RefreshToken(userId, userType, clientDO, scopes);
+        OAuth2RefreshTokenDO refreshTokenDO = createOAuth2RefreshToken(userId, userType, clientDO, scopes, terminalEnum);
         // 创建访问令牌
         return createOAuth2AccessToken(refreshTokenDO, clientDO);
     }
@@ -70,8 +90,14 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public OAuth2AccessTokenDO refreshAccessToken(String refreshToken, String clientId) {
+        // 对踢下线的做处理 by panda 25.04.23
+        OAuth2RefreshTokenDO refreshTokenDO = oauth2RefreshTokenMapper.selectHasDeleteByAccessToken(refreshToken);
+        if (refreshTokenDO != null && ObjectUtil.equals(refreshTokenDO.getDeleteType(), RefreshTokenDeleteTypeEnum.LOGIN_SINGLE_OUT.getCode())) {
+            throw exception(AUTH_LOGIN_OUT_FOR_SINGLE);//被迫下线
+        }
+
         // 查询访问令牌
-        OAuth2RefreshTokenDO refreshTokenDO = oauth2RefreshTokenMapper.selectByRefreshToken(refreshToken);
+        refreshTokenDO = oauth2RefreshTokenMapper.selectByRefreshToken(refreshToken);
         if (refreshTokenDO == null) {
             throw exception0(GlobalErrorCodeConstants.BAD_REQUEST.getCode(), "无效的刷新令牌");
         }
@@ -169,13 +195,16 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
         oauth2AccessTokenMapper.insert(accessTokenDO);
         // 记录到 Redis 中
         oauth2AccessTokenRedisDAO.set(accessTokenDO);
+        //校验用户的token互踢操作，by panda 25.04.23
+        checkTerminal(refreshTokenDO.getTerminal(), accessTokenDO);
         return accessTokenDO;
     }
 
-    private OAuth2RefreshTokenDO createOAuth2RefreshToken(Long userId, Integer userType, OAuth2ClientDO clientDO, List<String> scopes) {
+    private OAuth2RefreshTokenDO createOAuth2RefreshToken(Long userId, Integer userType, OAuth2ClientDO clientDO, List<String> scopes, TerminalEnum  terminalEnum) {
         OAuth2RefreshTokenDO refreshToken = new OAuth2RefreshTokenDO().setRefreshToken(generateRefreshToken())
                 .setUserId(userId).setUserType(userType)
                 .setClientId(clientDO.getClientId()).setScopes(scopes)
+                .setTerminal(terminalEnum.getTerminal())//by panda 25.04.23 添加登录来源，用来互踢,不传就是UNKNOWN
                 .setExpiresTime(LocalDateTime.now().plusSeconds(clientDO.getRefreshTokenValiditySeconds()));
         oauth2RefreshTokenMapper.insert(refreshToken);
         return refreshToken;
@@ -185,14 +214,14 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
         OAuth2AccessTokenDO accessTokenDO = BeanUtils.toBean(refreshTokenDO, OAuth2AccessTokenDO.class)
                 .setAccessToken(refreshTokenDO.getRefreshToken());
         TenantUtils.execute(refreshTokenDO.getTenantId(),
-                        () -> accessTokenDO.setUserInfo(buildUserInfo(refreshTokenDO.getUserId(), refreshTokenDO.getUserType())));
+                () -> accessTokenDO.setUserInfo(buildUserInfo(refreshTokenDO.getUserId(), refreshTokenDO.getUserType())));
         return accessTokenDO;
     }
 
     /**
      * 加载用户信息，方便 {@link cn.iocoder.yudao.framework.security.core.LoginUser} 获取到昵称、部门等信息
      *
-     * @param userId 用户编号
+     * @param userId   用户编号
      * @param userType 用户类型
      * @return 用户信息
      */
@@ -216,4 +245,39 @@ public class OAuth2TokenServiceImpl implements OAuth2TokenService {
         return IdUtil.fastSimpleUUID();
     }
 
+    /**
+     * 校验登录来源，用来做互踢
+     * 1.开启互踢功能
+     * 2.当前用户在loginFromType 上是否已经存在token
+     * 3.如果存在，踢掉之前的
+     * 4.更新失效原因，用于刷新token是判断是否是被踢下线，便于返回前端做正确提示
+     * 5.更新当前登录来源的缓存
+     *
+     * @param terminal 登录来源 by panda 25.04.23
+     *                      枚举 {@link TerminalEnum}
+     * @param accessTokenDO 最新的访问令牌，取里面的用户来判断，同时缓存
+     */
+    private void checkTerminal(Integer terminal, OAuth2AccessTokenDO accessTokenDO) {
+        // 是否开启了互踢
+        if (ObjectUtil.equal(securityProperties.getTerminalLoginLimit(), true)) {
+            //当前用户在terminal上是否已经存在token
+            List<OAuth2RefreshTokenDO> oldRefreshTokenDo = oauth2RefreshTokenMapper.selectByUserIdTerminal(accessTokenDO.getUserId(), TerminalEnum.valueOf(terminal));
+            if (ObjectUtil.isNotEmpty(oldRefreshTokenDo)) {
+                //先查出老的token信息（一定要先更新，后删除，否则先删除了就查不到了！）
+                //将所有的老token都删除
+                oldRefreshTokenDo.forEach(refreshTokenDO -> {
+                    if(ObjectUtil.notEqual(refreshTokenDO.getRefreshToken(), accessTokenDO.getRefreshToken())) {//要排除刚生成的token
+                        List<OAuth2AccessTokenDO> oldAccessTokenDOList = oauth2AccessTokenMapper.selectListByRefreshToken(refreshTokenDO.getRefreshToken());
+                        //更新失效原因，用于刷新token时判断是否是被踢下线，便于返回前端做正确提示
+                        if (ObjectUtil.isNotEmpty(oldAccessTokenDOList)) oauth2RefreshTokenMapper.updateById(refreshTokenDO.setDeleteType(RefreshTokenDeleteTypeEnum.LOGIN_SINGLE_OUT.getCode()));
+
+                        oldAccessTokenDOList.forEach(oldAccessTokenDO -> {
+                            //删除token让其失效，达到踢下线
+                            SpringUtils.getBean(OAuth2TokenService.class).removeAccessToken(oldAccessTokenDO.getAccessToken());
+                        });
+                    }
+                });
+            }
+        }
+    }
 }
