@@ -1,18 +1,15 @@
 package cn.iocoder.yudao.framework.web.core.util;
 
 import cn.hutool.core.util.NumberUtil;
-import cn.hutool.extra.servlet.ServletUtil;
 import cn.iocoder.yudao.framework.common.enums.TerminalEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.framework.common.util.servlet.ServletUtils;
 import cn.iocoder.yudao.framework.web.config.WebProperties;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 专属于 web 包的工具类
@@ -23,6 +20,7 @@ public class WebFrameworkUtils {
 
     private static final String REQUEST_ATTRIBUTE_LOGIN_USER_ID = "login_user_id";
     private static final String REQUEST_ATTRIBUTE_LOGIN_USER_TYPE = "login_user_type";
+    private static final String REQUEST_ATTRIBUTE_LOGIN_USER_TOKEN = "login_user_token";
 
     private static final String REQUEST_ATTRIBUTE_COMMON_RESULT = "common_result";
 
@@ -60,11 +58,21 @@ public class WebFrameworkUtils {
     /**
      * 设置用户类型
      *
-     * @param request 请求
+     * @param request  请求
      * @param userType 用户类型
      */
     public static void setLoginUserType(ServletRequest request, Integer userType) {
         request.setAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TYPE, userType);
+    }
+
+    /**
+     * 设置用户Token
+     *
+     * @param request 请求
+     * @param token   用户Token
+     */
+    public static void setLoginUserToken(ServletRequest request, String token) {
+        request.setAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TOKEN, token);
     }
 
     /**
@@ -107,6 +115,19 @@ public class WebFrameworkUtils {
         return null;
     }
 
+    /**
+     * 获得当前用户的 Token
+     *
+     * @param request 请求
+     * @return 用户 Token
+     */
+    public static String getLoginUserToken(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        return (String) request.getAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TOKEN);
+    }
+
     public static Integer getLoginUserType() {
         HttpServletRequest request = getRequest();
         return getLoginUserType(request);
@@ -115,6 +136,11 @@ public class WebFrameworkUtils {
     public static Long getLoginUserId() {
         HttpServletRequest request = getRequest();
         return getLoginUserId(request);
+    }
+
+    public static String getLoginUserToken() {
+        HttpServletRequest request = getRequest();
+        return getLoginUserToken(request);
     }
 
     public static Integer getTerminal() {

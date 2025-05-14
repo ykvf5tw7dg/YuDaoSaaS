@@ -27,7 +27,8 @@ public class SseController {
      */
     @GetMapping(value = "/connect", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter connect() {
-        return sseEmitterManager.connect(WebFrameworkUtils.getLoginUserId());
+        return sseEmitterManager.connect(WebFrameworkUtils.getLoginUserId(), 
+                WebFrameworkUtils.getLoginUserToken());
     }
 
     /**
@@ -37,12 +38,13 @@ public class SseController {
      */
     @GetMapping("/close")
     public CommonResult<Boolean> close() {
-        sseEmitterManager.disconnect(WebFrameworkUtils.getLoginUserId());
+        sseEmitterManager.disconnect(WebFrameworkUtils.getLoginUserId(), 
+                WebFrameworkUtils.getLoginUserToken());
         return CommonResult.success(Boolean.TRUE);
     }
 
     /**
-     * 向指定用户发送消息
+     * 向指定用户的所有会话发送消息
      *
      * @param userId  目标用户编号
      * @param message 要发送的消息内容
@@ -50,8 +52,8 @@ public class SseController {
      */
     @GetMapping("/send/{userId}")
     public CommonResult<Boolean> send(@PathVariable Long userId, @RequestParam String message) {
-        boolean success = sseEmitterManager.sendMessage(userId, message);
-        return CommonResult.success(success);
+        sseEmitterManager.sendMessageToUser(userId, message);
+        return CommonResult.success(Boolean.TRUE);
     }
 
     /**
@@ -72,7 +74,18 @@ public class SseController {
      * @return 当前连接数
      */
     @GetMapping("/connections/count")
-    public Integer getConnectionCount() {
-        return sseEmitterManager.getConnectionCount();
+    public CommonResult<Integer> getConnectionCount() {
+        return CommonResult.success(sseEmitterManager.getConnectionCount());
+    }
+
+    /**
+     * 获取指定用户的会话数
+     *
+     * @param userId 用户ID
+     * @return 会话数
+     */
+    @GetMapping("/connections/count/{userId}")
+    public CommonResult<Integer> getUserConnectionCount(@PathVariable Long userId) {
+        return CommonResult.success(sseEmitterManager.getUserConnectionCount(userId));
     }
 }
