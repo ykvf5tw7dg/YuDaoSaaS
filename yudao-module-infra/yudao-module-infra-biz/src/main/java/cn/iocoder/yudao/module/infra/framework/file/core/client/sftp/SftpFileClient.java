@@ -35,6 +35,10 @@ public class SftpFileClient extends AbstractFileClient<SftpFileClientConfig> {
         sftp.mkDirs(FileUtil.getParent(filePath, 1)); // 需要创建父目录，不然会报错
         sftp.upload(filePath, file);
         // 拼接返回路径
+        if (config.getUseRelativePath()){
+            // 如果是 相对路径，则拼接相对路径前缀
+            return super.formatFileUrl(config.getRelativePathPrefix(), path);
+        }
         return super.formatFileUrl(config.getDomain(), path);
     }
 

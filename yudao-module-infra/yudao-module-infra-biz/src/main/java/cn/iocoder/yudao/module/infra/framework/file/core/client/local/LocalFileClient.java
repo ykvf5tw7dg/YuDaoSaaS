@@ -26,6 +26,10 @@ public class LocalFileClient extends AbstractFileClient<LocalFileClientConfig> {
         String filePath = getFilePath(path);
         FileUtil.writeBytes(content, filePath);
         // 拼接返回路径
+        if (config.getUseRelativePath()){
+            // 如果是 相对路径，则拼接相对路径前缀
+            return super.formatFileUrl(config.getRelativePathPrefix(), path);
+        }
         return super.formatFileUrl(config.getDomain(), path);
     }
 

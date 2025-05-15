@@ -43,6 +43,10 @@ public class FtpFileClient extends AbstractFileClient<FtpFileClientConfig> {
             throw new FtpException(StrUtil.format("上传文件到目标目录 ({}) 失败", filePath));
         }
         // 拼接返回路径
+        if (config.getUseRelativePath()){
+            // 如果是 相对路径，则拼接相对路径前缀
+            return super.formatFileUrl(config.getRelativePathPrefix(), path);
+        }
         return super.formatFileUrl(config.getDomain(), path);
     }
 
