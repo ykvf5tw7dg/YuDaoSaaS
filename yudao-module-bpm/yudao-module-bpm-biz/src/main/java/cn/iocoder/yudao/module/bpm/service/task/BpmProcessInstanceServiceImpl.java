@@ -46,6 +46,7 @@ import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.flowable.bpmn.constants.BpmnXMLConstants;
 import org.flowable.bpmn.model.*;
 import org.flowable.engine.HistoryService;
@@ -173,7 +174,7 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
         if (reqVO.getProcessInstanceId() != null) {
             historicProcessInstance = getHistoricProcessInstance(reqVO.getProcessInstanceId());
             if (historicProcessInstance == null) {
-                throw exception(ErrorCodeConstants.PROCESS_INSTANCE_NOT_EXISTS);
+                throw exception(PROCESS_INSTANCE_NOT_EXISTS);
             }
             startUserId = Long.valueOf(historicProcessInstance.getStartUserId());
             processInstanceStatus = FlowableUtils.getProcessInstanceStatus(historicProcessInstance);
@@ -221,7 +222,7 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
                 processDefinitionInfo,
                 processVariables, activities);
         // 3.3 如果是发起动作，activityId 为开始节点，不校验审批人自选节点
-        if (ObjUtil.equals(reqVO.getActivityId(), BpmnModelConstants.START_USER_NODE_ID)) {
+        if (ObjUtil.equals(reqVO.getActivityId(), START_USER_NODE_ID)) {
             simulateActivityNodes.removeIf(node ->
                     BpmTaskCandidateStrategyEnum.APPROVE_USER_SELECT.getStrategy().equals(node.getCandidateStrategy()));
         }
@@ -242,7 +243,7 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
         }
         HistoricProcessInstance historicProcessInstance = getHistoricProcessInstance(task.getProcessInstanceId());
         if (historicProcessInstance == null) {
-            throw exception(ErrorCodeConstants.PROCESS_INSTANCE_NOT_EXISTS);
+            throw exception(PROCESS_INSTANCE_NOT_EXISTS);
         }
         // 1.3 校验BpmnModel
         BpmnModel bpmnModel = processDefinitionService.getProcessDefinitionBpmnModel(task.getProcessDefinitionId());
@@ -413,7 +414,7 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
             // StartEvent：只处理 BPMN 的场景。因为，SIMPLE 情况下，已经有 START_USER_NODE 节点
             if (ELEMENT_EVENT_START.equals(activity.getActivityType())
                     && BpmModelTypeEnum.BPMN.getType().equals(processDefinitionInfo.getModelType())) {
-                ActivityNodeTask startTask = new ActivityNodeTask().setId(BpmnModelConstants.START_USER_NODE_ID)
+                ActivityNodeTask startTask = new ActivityNodeTask().setId(START_USER_NODE_ID)
                         .setAssignee(startUserId).setStatus(BpmTaskStatusEnum.APPROVE.getStatus());
                 ActivityNode startNode = new ActivityNode().setId(startTask.getId())
                         .setName(BpmSimpleModelNodeTypeEnum.START_USER_NODE.getName())
@@ -668,11 +669,11 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
         Set<String> finishedTaskActivityIds = convertSet(activities, HistoricActivityInstance::getActivityId,
                 activityInstance -> activityInstance.getEndTime() != null
                         && ObjectUtil.notEqual(activityInstance.getActivityType(),
-                        BpmnXMLConstants.ELEMENT_SEQUENCE_FLOW));
+                        ELEMENT_SEQUENCE_FLOW));
         Set<String> finishedSequenceFlowActivityIds = convertSet(activities, HistoricActivityInstance::getActivityId,
                 activityInstance -> activityInstance.getEndTime() != null
                         && ObjectUtil.equals(activityInstance.getActivityType(),
-                        BpmnXMLConstants.ELEMENT_SEQUENCE_FLOW));
+                        ELEMENT_SEQUENCE_FLOW));
         // 特殊：会签情况下，会有部分已完成（审批）、部分未完成（待审批），此时需要 finishedTaskActivityIds 移除掉
         finishedTaskActivityIds.removeAll(unfinishedTaskActivityIds);
         // 特殊：如果流程实例被拒绝，则需要计算是哪个活动节点。
@@ -766,9 +767,11 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
                 .businessKey(businessKey)
                 .variables(variables);
         // 3.1 创建流程 ID
+        String processInstanceId = null;
         BpmModelMetaInfoVO.ProcessIdRule processIdRule = processDefinitionInfo.getProcessIdRule();
         if (processIdRule != null && Boolean.TRUE.equals(processIdRule.getEnable())) {
-            processInstanceBuilder.predefineProcessInstanceId(processIdRedisDAO.generate(processIdRule));
+            processInstanceId = processIdRedisDAO.generate(processIdRule);
+            processInstanceBuilder.predefineProcessInstanceId(processInstanceId);
         }
         // 3.2 流程名称
         BpmModelMetaInfoVO.TitleSetting titleSetting = processDefinitionInfo.getTitleSetting();
@@ -784,6 +787,9 @@ public class BpmProcessInstanceServiceImpl implements BpmProcessInstanceService 
         }
         // 3.3 发起流程实例
         ProcessInstance instance = processInstanceBuilder.start();
+        // 将流程实例id保存到流程变量里，用于无法获取execution时获取流程实例id
+        processInstanceId = StringUtils.defaultIfBlank(processInstanceId, instance.getId());
+        runtimeService.setVariable(instance.getProcessInstanceId(),BpmnVariableConstants.PROCESS_INSTANCE_ID,processInstanceId);
         return instance.getId();
     }
 

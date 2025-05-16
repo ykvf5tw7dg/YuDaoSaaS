@@ -5,6 +5,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.core.KeyValue;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.bpm.controller.admin.definition.vo.form.BpmFormFieldVO;
@@ -30,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -355,6 +358,33 @@ public class FlowableUtils {
     }
 
     public static Object getExpressionValue(Map<String, Object> variable, String expressionString) {
+        // 替换方法参数中的 execution 为流程实例id或userId，因为流程预测时获取不到execution对象
+        // 例如将 calculateUsers(execution, 1) 替换为 calculateUsers('xxx-xxx-xxx-xxx', 1)
+        Pattern pattern = Pattern.compile("\\(([^)]*)\\)");
+        Matcher matcher = pattern.matcher(expressionString);
+        StringBuilder sb = new StringBuilder();
+        while (matcher.find()) {
+            // 获取方法参数列表
+            String args = matcher.group(1);
+            // 用逗号分隔参数并逐个替换精确匹配 execution 的部分
+            String[] params = args.split(",");
+            for (int i = 0; i < params.length; i++) {
+                if ("execution".equals(params[i].trim())) {
+                    // 流程已开始
+                    if(ObjectUtil.isNotEmpty(variable.get(BpmnVariableConstants.PROCESS_INSTANCE_ID))) {
+                        String processInstanceId = variable.get(BpmnVariableConstants.PROCESS_INSTANCE_ID).toString();
+                        params[i] = "'" + processInstanceId + "'";
+                    } else {
+                        //流程未开始
+                        params[i] = Objects.requireNonNull(SecurityFrameworkUtils.getLoginUserId()).toString();
+                    }
+                }
+            }
+            String newArgs = String.join(", ", params);
+            matcher.appendReplacement(sb, "(" + newArgs + ")");
+        }
+        matcher.appendTail(sb);
+        expressionString = sb.toString();
         VariableContainer variableContainer = new MapDelegateVariableContainer(variable, VariableContainer.empty());
         return getExpressionValue(variableContainer, expressionString);
     }
