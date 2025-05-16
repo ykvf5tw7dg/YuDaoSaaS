@@ -89,21 +89,31 @@ public class PayTransferServiceImpl implements PayTransferService {
             transferMapper.updateByIdAndStatus(transfer.getId(), transfer.getStatus(),
                     new PayTransferDO().setStatus(PayTransferStatusEnum.WAITING.getStatus()));
         }
-        PayTransferRespDTO unifiedTransferResp = null;
-        try {
-            // 3. 调用三方渠道发起转账
-            PayTransferUnifiedReqDTO transferUnifiedReq = BeanUtils.toBean(reqDTO, PayTransferUnifiedReqDTO.class)
-                    .setOutTransferNo(transfer.getNo())
-                    .setNotifyUrl(genChannelTransferNotifyUrl(channel));
-            unifiedTransferResp = client.unifiedTransfer(transferUnifiedReq);
-            // 4. 通知转账结果
-            getSelf().notifyTransfer(channel, unifiedTransferResp);
-        } catch (Throwable e) {
-            // 注意这里仅打印异常，不进行抛出。
-            // 原因是：虽然调用支付渠道进行转账发生异常（网络请求超时），实际转账成功。这个结果，后续转账轮询可以拿到。
-            //       或者，使用相同 no 再次发起转账请求
-            log.error("[createTransfer][转账编号({}) requestDTO({}) 发生异常]", transfer.getId(), reqDTO, e);
+
+        // 3. 调用三方渠道发起转账
+        PayTransferUnifiedReqDTO transferUnifiedReq = BeanUtils.toBean(reqDTO, PayTransferUnifiedReqDTO.class)
+                .setOutTransferNo(transfer.getNo())
+                .setNotifyUrl(genChannelTransferNotifyUrl(channel));
+        PayTransferRespDTO unifiedTransferResp = client.unifiedTransfer(transferUnifiedReq);
+
+        // 4. 如果调用直接支付成功，则直接更新支付单状态为成功。例如说：付款码支付，免密支付时，就直接验证支付成功
+        if (unifiedTransferResp != null) {
+            try {
+                // 4. 通知转账结果
+                getSelf().notifyTransfer(channel, unifiedTransferResp);
+            } catch (Exception e) {
+                // 注意这里仅打印异常，不进行抛出。
+                // 原因是：虽然调用支付渠道进行转账发生异常（网络请求超时），实际转账成功。这个结果，后续转账轮询可以拿到。
+                //       或者，使用相同 no 再次发起转账请求
+                log.error("[createTransfer][转账编号({}) requestDTO({}) 发生异常]", transfer.getId(), reqDTO, e);
+            }
+            // 如有渠道错误码，则抛出业务异常，提示用户
+            if (StrUtil.isNotEmpty(unifiedTransferResp.getChannelErrorCode())) {
+                throw exception(PAY_TRANSFER_CHANNEL_ERROR, unifiedTransferResp.getChannelErrorCode(),
+                        unifiedTransferResp.getChannelErrorMsg());
+            }
         }
+
         return new PayTransferCreateRespDTO().setId(transfer.getId())
                 .setChannelPackageInfo(unifiedTransferResp != null ? unifiedTransferResp.getChannelPackageInfo() : null);
     }
