@@ -24,6 +24,10 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
+import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
 
 @Service
 public class JobSeekerServiceImpl implements JobSeekerService {
@@ -68,8 +72,57 @@ public class JobSeekerServiceImpl implements JobSeekerService {
 
     @Override
     public List<JobSearchResponse> recommendJobs(Long jobSeekerId) {
-        // 1. 获取求职者技能
-        return Collections.emptyList();
+        // 1. 获取求职者简历
+        ResumeDO resume = resumeMapper.selectByJobSeekerId(jobSeekerId);
+        if (resume == null || resume.getEducation() == null || resume.getEducation().length == 0) {
+            return Collections.emptyList();
+        }
+
+        // 2. 获取最高学历、专业和期望工作地点
+        String highestDegree = "";
+        String major = "";
+        String desiredLocation = "";
+        for (ResumeDO.Education edu : resume.getEducation()) {
+            if (compareDegree(edu.getDegree(), highestDegree) > 0) {
+                highestDegree = edu.getDegree();
+                major = edu.getMajor();
+            }
+        }
+        if (resume.getPersonalInfo() != null && resume.getPersonalInfo().getJobIntention() != null) {
+            desiredLocation = resume.getPersonalInfo().getJobIntention().getLocation();
+        }
+
+        // 3. 查询匹配的职位描述
+        List<JobDescriptionDO> matchedJobs = jobDescriptionMapper.selectRecommendedJobs(
+            highestDegree, major, desiredLocation);
+
+        // 4. 转换为响应对象
+        return matchedJobs.stream()
+            .map(job -> {
+                JobSearchResponse response = new JobSearchResponse();
+                response.setId(job.getId());
+                response.setJobTitle(job.getJobTitle());
+                response.setCompanyId(String.valueOf(job.getCompanyId()));
+                response.setLocation(job.getLocation());
+                return response;
+            })
+            .collect(Collectors.toList());
+    }
+
+    // 学历等级比较 (保留用于其他用途)
+    private int compareDegree(String degree1, String degree2) {
+        // 学历等级顺序：博士 > 硕士 > 本科 > 大专 > 高中
+        Map<String, Integer> degreeRank = new HashMap<>();
+        degreeRank.put("博士", 5);
+        degreeRank.put("硕士", 4);
+        degreeRank.put("本科", 3);
+        degreeRank.put("大专", 2);
+        degreeRank.put("高中", 1);
+        
+        return Integer.compare(
+            degreeRank.getOrDefault(degree1, 0),
+            degreeRank.getOrDefault(degree2, 0)
+        );
     }
 
     @Override

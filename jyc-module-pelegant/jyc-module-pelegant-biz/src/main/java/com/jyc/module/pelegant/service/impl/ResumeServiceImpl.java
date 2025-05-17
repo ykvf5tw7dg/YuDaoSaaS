@@ -3,10 +3,6 @@ package com.jyc.module.pelegant.service.impl;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.pelegant.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.pelegant.dal.dataobject.ResumeDO;
-import com.jyc.module.pelegant.dal.dataobject.ResumeEducationDO;
-import com.jyc.module.pelegant.dal.dataobject.ResumeExperienceDO;
-import com.jyc.module.pelegant.dal.mysql.ResumeEducationMapper;
-import com.jyc.module.pelegant.dal.mysql.ResumeExperienceMapper;
 import com.jyc.module.pelegant.dal.mysql.ResumeMapper;
 import com.jyc.module.pelegant.service.ResumeService;
 import lombok.extern.slf4j.Slf4j;
@@ -24,12 +20,6 @@ public class ResumeServiceImpl implements ResumeService {
     @Resource
     private ResumeMapper resumeMapper;
     
-    @Resource
-    private ResumeEducationMapper resumeEducationMapper;
-    
-    @Resource
-    private ResumeExperienceMapper resumeExperienceMapper;
-
     @Override
     public Long createResume(ResumeDO resume) {
         // 插入简历基本信息

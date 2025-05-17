@@ -10,6 +10,8 @@ CREATE TABLE `pelegant_job_description` (
     `responsibilities` TEXT COMMENT '岗位职责（JSON数组）',
     `requirements` TEXT COMMENT '任职要求（JSON数组）',
     `preferred_qualifications` TEXT COMMENT '加分项（JSON数组）',
+    `min_education` VARCHAR(50) DEFAULT NULL COMMENT '最低学历要求',
+    `required_major` VARCHAR(100) DEFAULT NULL COMMENT '专业要求',
     `compensation` VARCHAR(255) DEFAULT NULL COMMENT '薪资说明',
     `employment_type` VARCHAR(50) DEFAULT NULL COMMENT '职位类型，如全职、实习等',
     `creator` VARCHAR(64) DEFAULT '' COMMENT '创建者',
@@ -40,43 +42,6 @@ CREATE TABLE `pelegant_resume` (
     PRIMARY KEY (`id`),
     INDEX `idx_job_seeker_id` (`job_seeker_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '个人简历表';
-
-CREATE TABLE `pelegant_resume_education` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    `resume_id` BIGINT NOT NULL COMMENT '简历ID',
-    `school` VARCHAR(100) NOT NULL COMMENT '学校名称',
-    `major` VARCHAR(100) DEFAULT NULL COMMENT '专业',
-    `degree` VARCHAR(50) DEFAULT NULL COMMENT '学历',
-    `start_date` DATE NOT NULL COMMENT '开始日期',
-    `end_date` DATE DEFAULT NULL COMMENT '结束日期',
-    `description` TEXT COMMENT '描述',
-    `creator` VARCHAR(64) DEFAULT '' COMMENT '创建者',
-    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `updater` VARCHAR(64) DEFAULT '' COMMENT '更新者',
-    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    `deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否删除',
-    `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
-    PRIMARY KEY (`id`),
-    INDEX `idx_resume_id` (`resume_id`)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '简历教育经历表';
-
-CREATE TABLE `pelegant_resume_experience` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    `resume_id` BIGINT NOT NULL COMMENT '简历ID',
-    `company` VARCHAR(100) NOT NULL COMMENT '公司名称',
-    `position` VARCHAR(100) NOT NULL COMMENT '职位',
-    `start_date` DATE NOT NULL COMMENT '开始日期',
-    `end_date` DATE DEFAULT NULL COMMENT '结束日期',
-    `description` TEXT COMMENT '工作描述',
-    `creator` VARCHAR(64) DEFAULT '' COMMENT '创建者',
-    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `updater` VARCHAR(64) DEFAULT '' COMMENT '更新者',
-    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    `deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否删除',
-    `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
-    PRIMARY KEY (`id`),
-    INDEX `idx_resume_id` (`resume_id`)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '简历工作经历表';
 
 CREATE TABLE `pelegant_company` (
     `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',

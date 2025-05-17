@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
+import com.jyc.module.pelegant.dal.typehandler.ResumeEducationArrayTypeHandler;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -21,8 +24,8 @@ public class ResumeDO extends BaseDO {
     private PersonalInfo personalInfo;
     @TableField(value = "work_experience", typeHandler = JacksonTypeHandler.class)
     private List<WorkExperience> workExperience;
-    @TableField(value = "education", typeHandler = JacksonTypeHandler.class)
-    private List<Education> education;
+    @TableField(value = "education", typeHandler = ResumeEducationArrayTypeHandler.class)
+    private Education[] education;
     @TableField(value = "certifications", typeHandler = JacksonTypeHandler.class)
     private List<Certification> certifications;
     @TableField(value = "skills", typeHandler = JacksonTypeHandler.class)
@@ -50,6 +53,7 @@ public class ResumeDO extends BaseDO {
     public static class JobIntention {
         private String position;
         private String expectedSalary;
+        private String location;
     }
 
     @Data

@@ -35,4 +35,6 @@ public class JobDescriptionDO extends BaseDO {
     private List<String> preferredQualifications;
     private String compensation;
     private String employmentType;
+    private String minEducation;
+    private String requiredMajor;
 }

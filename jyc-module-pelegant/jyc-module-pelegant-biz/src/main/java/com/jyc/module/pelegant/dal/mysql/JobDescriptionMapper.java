@@ -13,6 +13,7 @@ import com.jyc.module.pelegant.dal.dataobject.EmployerDO;
 import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -76,6 +77,17 @@ public interface JobDescriptionMapper extends BaseMapperX<JobDescriptionDO> {
 
         return selectJoinPage(request, JobSearchResponse.class, query);
     }
+
+    /**
+     * 查询推荐的职位
+     * @param degree 求职者学历
+     * @param major 求职者专业
+     * @param location 期望工作地点
+     * @return 匹配的职位列表
+     */
+    List<JobDescriptionDO> selectRecommendedJobs(@Param("degree") String degree, 
+                                               @Param("major") String major,
+                                               @Param("location") String location);
 
     default List<JobSearchResponse> queryByIds(List<Long> jobIds) {
         MPJLambdaWrapperX<JobDescriptionDO> query = new MPJLambdaWrapperX<>();
