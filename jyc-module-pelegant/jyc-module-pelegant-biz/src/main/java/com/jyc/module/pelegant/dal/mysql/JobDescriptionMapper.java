@@ -1,4 +1,4 @@
-package com.jyc.module.pelegant.dal.dataobject;
+package com.jyc.module.pelegant.dal.mysql;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
@@ -9,6 +9,8 @@ import com.jyc.module.pelegant.controller.admin.dto.request.JobDescriptionPageRe
 import com.jyc.module.pelegant.controller.admin.dto.request.JobSearchRequest;
 import com.jyc.module.pelegant.controller.admin.dto.response.JobSearchResponse;
 
+import com.jyc.module.pelegant.dal.dataobject.EmployerDO;
+import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -63,9 +65,9 @@ public interface JobDescriptionMapper extends BaseMapperX<JobDescriptionDO> {
 
             });
         }
-        query.leftJoin(CompanyDO.class, CompanyDO::getId, JobDescriptionDO::getCompanyId)
+        query.leftJoin(EmployerDO.class, EmployerDO::getId, JobDescriptionDO::getCompanyId)
             .selectAll(JobDescriptionDO.class)
-            .selectAs(CompanyDO::getName, "companyName");
+            .selectAs(EmployerDO::getName, "companyName");
 
         return selectJoinPage(request, JobSearchResponse.class, query);
     }
@@ -73,9 +75,9 @@ public interface JobDescriptionMapper extends BaseMapperX<JobDescriptionDO> {
     default List<JobSearchResponse> queryByIds(List<Long> jobIds){
         MPJLambdaWrapperX<JobDescriptionDO> query = new MPJLambdaWrapperX<>();
         query.in(JobDescriptionDO::getId, jobIds);
-        query.leftJoin(CompanyDO.class, CompanyDO::getId, JobDescriptionDO::getCompanyId)
+        query.leftJoin(EmployerDO.class, EmployerDO::getId, JobDescriptionDO::getCompanyId)
                 .selectAll(JobDescriptionDO.class)
-                .selectAs(CompanyDO::getName, "companyName");
+                .selectAs(EmployerDO::getName, "companyName");
 
         return selectJoinList(JobSearchResponse.class, query);
     }

@@ -33,11 +33,11 @@
         </dependency>
 
         <!-- 会员中心。默认注释，保证编译速度 -->
-        <!--        <dependency>-->
-        <!--            <groupId>cn.iocoder.boot</groupId>-->
-        <!--            <artifactId>yudao-module-member-biz</artifactId>-->
-        <!--            <version>${revision}</version>-->
-        <!--        </dependency>-->
+        <dependency>
+            <groupId>cn.iocoder.boot</groupId>
+            <artifactId>yudao-module-member-biz</artifactId>
+            <version>${revision}</version>
+        </dependency>
 
         <!-- 数据报表。默认注释，保证编译速度 -->
         <!--        <dependency>-->
@@ -106,11 +106,11 @@
             <artifactId>jyc-module-pms-biz</artifactId>
             <version>${revision}</version>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>com.jyc.boot</groupId>-->
-<!--            <artifactId>jyc-module-labor-biz</artifactId>-->
-<!--            <version>${revision}</version>-->
-<!--        </dependency>-->
+        <dependency>
+            <groupId>com.jyc.boot</groupId>
+            <artifactId>jyc-module-labor-biz</artifactId>
+            <version>${revision}</version>
+        </dependency>
         <dependency>
             <groupId>com.jyc.boot</groupId>
             <artifactId>jyc-module-pelegant-biz</artifactId>

@@ -2,7 +2,9 @@ package com.jyc.module.pelegant.dal.dataobject;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -10,26 +12,64 @@ import java.util.List;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("pelegant_resume")
+@TableName(value = "pelegant_resume", autoResultMap = true)
 public class ResumeDO extends BaseDO {
-
+    @TableId
     private Long id;
-    private Long userId;
-    private String name;
-    private Integer gender;
-    private String birthday;
-    private String phone;
-    private String email;
-    private String education;
-    private Integer workYears;
-    private String currentSalary;
-    private String expectedSalary;
-    private String skills;
-    private String selfEvaluation;
+    private Long jobSeekerId;
+    @TableField(value = "personal_info", typeHandler = JacksonTypeHandler.class)
+    private PersonalInfo personalInfo;
+    @TableField(value = "work_experience", typeHandler = JacksonTypeHandler.class)
+    private List<WorkExperience> workExperience;
+    @TableField(value = "education", typeHandler = JacksonTypeHandler.class)
+    private List<Education> education;
+    @TableField(value = "certifications", typeHandler = JacksonTypeHandler.class)
+    private List<Certification> certifications;
+    @TableField(value = "skills", typeHandler = JacksonTypeHandler.class)
+    private List<String> skills;
+    private String filePath;
 
-    @TableField(exist = false)
-    private List<ResumeEducationDO> educations;
+    @Data
+    public static class PersonalInfo {
+        private String name;
+        private String gender;
+        private int age;
+        private Contact contact;
+        private String workExperience;
+        private JobIntention jobIntention;
+        private String personalStrengths;
+    }
 
-    @TableField(exist = false)
-    private List<ResumeExperienceDO> experiences;
+    @Data
+    public static class Contact {
+        private String phone;
+        private String email;
+    }
+
+    @Data
+    public static class JobIntention {
+        private String position;
+        private String expectedSalary;
+    }
+
+    @Data
+    public static class WorkExperience {
+        private String company;
+        private String position;
+        private String duration;
+        private List<String> responsibilities;
+    }
+
+    @Data
+    public static class Education {
+        private String institution;
+        private String degree;
+        private String major;
+        private String duration;
+    }
+
+    @Data
+    public static class Certification {
+        private String name;
+    }
 }

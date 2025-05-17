@@ -7,8 +7,8 @@ import com.jyc.module.pelegant.controller.admin.dto.request.JobDescriptionPageRe
 import com.jyc.module.pelegant.controller.admin.dto.request.JobSearchRequest;
 import com.jyc.module.pelegant.controller.admin.dto.response.JobSearchResponse;
 import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
-import com.jyc.module.pelegant.dal.dataobject.JobDescriptionMapper;
-import com.jyc.module.pelegant.dal.dataobject.PelegantCompanyMapper;
+import com.jyc.module.pelegant.dal.mysql.JobDescriptionMapper;
+import com.jyc.module.pelegant.dal.mysql.EmployerMapper;
 import com.jyc.module.pelegant.service.JobDescriptionService;
 
 import org.springframework.stereotype.Service;
@@ -28,7 +28,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     @Resource
     private JobDescriptionMapper jobDescriptionMapper;
     @Resource
-    private PelegantCompanyMapper companyMapper;
+    private EmployerMapper employerMapper;
 
     @Override
     public int createJobDescription(JobDescriptionDO jobDescription) {
@@ -49,7 +49,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     public PageResult<JobDescriptionDO> list(JobDescriptionPageRequest request) {
         List<Long> companyIds = Collections.emptyList();
         if (StringUtils.isNotBlank(request.getCompanyName())) {
-            companyIds = companyMapper.selectLikeName(request.getCompanyName());
+            companyIds = employerMapper.selectLikeName(request.getCompanyName());
             if (CollectionUtils.isEmpty(companyIds)) {
                 return new PageResult<>();
             }
@@ -75,7 +75,7 @@ public class JobDescriptionServiceImpl implements JobDescriptionService {
     public PageResult<JobSearchResponse> search(JobSearchRequest request) {
         List<Long> companyIds = Collections.emptyList();
         if (StringUtils.isNotBlank(request.getKeyword())) {
-            companyIds = companyMapper.selectLikeName(request.getKeyword());
+            companyIds = employerMapper.selectLikeName(request.getKeyword());
         }
         return jobDescriptionMapper.search(request, companyIds);
     }

@@ -8,7 +8,7 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("pelegant_company")
-public class CompanyDO extends BaseDO {
+public class EmployerDO extends BaseDO {
 
     private Long id;
     private String name;

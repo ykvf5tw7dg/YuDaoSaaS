@@ -1,9 +1,11 @@
 package com.jyc.module.pelegant.controller.admin;
 
-import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
-import com.jyc.module.pelegant.dal.dataobject.ResumeDO;
+import com.jyc.module.pelegant.controller.admin.vo.*;
+import com.jyc.module.pelegant.convert.JobSeekerConvert;
+import com.jyc.module.pelegant.dal.dataobject.JobSeekerDO;
 import com.jyc.module.pelegant.service.JobSeekerService;
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
@@ -11,12 +13,10 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
-import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
-import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
-@Tag(name = "PELEGANT APP - 求职者")
+@Tag(name = "管理后台 - 求职者管理")
 @RestController
 @RequestMapping("/pelegant/job-seeker")
 @Validated
@@ -25,47 +25,25 @@ public class JobSeekerController {
     @Resource
     private JobSeekerService jobSeekerService;
 
-    @Operation(summary = "获取推荐岗位列表")
-    @GetMapping("/get-recommend-jobs")
-    public CommonResult<List<JobDescriptionDO>> getRecommendJobs() {
-        final Long jobSeekerId = getLoginUserId();
-        return success(jobSeekerService.recommendJobs(jobSeekerId));
+    @PostMapping("/create")
+    @Operation(summary = "创建求职者")
+    public CommonResult<Long> createJobSeeker(@Valid @RequestBody JobSeekerCreateReqVO createReqVO) {
+        JobSeekerDO jobSeeker = JobSeekerConvert.INSTANCE.convert(createReqVO);
+        jobSeekerService.createJobSeeker(jobSeeker);
+        return success(jobSeeker.getId());
     }
 
-    @Operation(summary = "保存岗位")
-    @PostMapping("/save-job")
-    public CommonResult saveJob(@RequestParam("jobId") Long jobId) {
-        final Long jobSeekerId = getLoginUserId();
-        jobSeekerService.saveJob(jobSeekerId, jobId);
-        return success("");
+    @PostMapping("/reset-password")
+    @Operation(summary = "重置密码")
+    public CommonResult<Boolean> resetPassword(@Valid @RequestBody JobSeekerResetPasswordReqVO reqVO) {
+        jobSeekerService.resetPassword(reqVO.getId(), reqVO.getPassword());
+        return success(true);
     }
 
-    @Operation(summary = "获取保存岗位列表")
-    @GetMapping("/get-saved-jobs")
-    public CommonResult<List<JobDescriptionDO>> getSavedJobs() {
-        final Long jobSeekerId = getLoginUserId();
-        return success(jobSeekerService.getSavedJobs(jobSeekerId));
-    }
-
-    @Operation(summary = "申请岗位")
-    @PostMapping("/apply-job")
-    public CommonResult applyJob(@RequestParam("jobId") Long jobId) {
-        final Long jobSeekerId = getLoginUserId();
-        jobSeekerService.applyJob(jobSeekerId, jobId);
-        return success("");
-    }
-
-    @Operation(summary = "获取申请的岗位列表")
-    @GetMapping("/get-applied-jobs")
-    public CommonResult<List<JobDescriptionDO>> getAppliedJobs() {
-        final Long jobSeekerId = getLoginUserId();
-        return success(jobSeekerService.getAppliedJobs(jobSeekerId));
-    }
-
-    @PostMapping("/upload-resume")
-    @Operation(summary = "上传简历")
-    public CommonResult uploadResume(@Valid @RequestBody ResumeDO resume) {
-        jobSeekerService.uploadResume(resume);
-        return success("");
+    @GetMapping("/page")
+    @Operation(summary = "获得求职者分页")
+    public CommonResult<PageResult<JobSeekerRespVO>> getJobSeekerPage(@Valid JobSeekerPageReqVO pageReqVO) {
+        PageResult<JobSeekerDO> pageResult = jobSeekerService.getJobSeekerPage(pageReqVO);
+        return success(JobSeekerConvert.INSTANCE.convertPage(pageResult));
     }
 }
