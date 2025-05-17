@@ -1,0 +1,156 @@
+package com.jyc.module.pelegant.controller.app;
+
+import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import com.jyc.module.pelegant.controller.admin.dto.response.JobSearchResponse;
+import com.jyc.module.pelegant.dal.dataobject.ResumeDO;
+import com.jyc.module.pelegant.dal.dataobject.JobSeekerDO;
+import com.jyc.module.pelegant.controller.app.auth.vo.AppAuthLoginReqVO;
+import com.jyc.module.pelegant.controller.app.auth.vo.AppAuthLoginRespVO;
+import com.jyc.module.pelegant.controller.app.auth.vo.AppAuthUpdatePasswordReqVO;
+import com.jyc.module.pelegant.service.JobSeekerService;
+import com.jyc.module.pelegant.service.auth.JobSeekerAuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.annotation.Resource;
+import java.io.IOException;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.Files;
+import java.net.URLEncoder;
+import javax.servlet.http.HttpServletRequest;
+import javax.validation.Valid;
+import java.util.List;
+
+import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
+
+@Tag(name = "PELEGANT APP - 求职者")
+@RestController
+@RequestMapping("/pelegant/job-seeker")
+@Validated
+public class AppJobSeekerController {
+
+    @Resource
+    private JobSeekerService jobSeekerService;
+    @Resource
+    private JobSeekerAuthService jobSeekerAuthService;
+
+    @Operation(summary = "获取推荐岗位列表")
+    @GetMapping("/get-recommend-jobs")
+    public CommonResult<List<JobSearchResponse>> getRecommendJobs() {
+        final Long jobSeekerId = getLoginUserId();
+        return success(jobSeekerService.recommendJobs(jobSeekerId));
+    }
+
+    @Operation(summary = "保存岗位")
+    @PostMapping("/save-job")
+    public CommonResult saveJob(@RequestParam("jobId") Long jobId) {
+        final Long jobSeekerId = getLoginUserId();
+        jobSeekerService.saveJob(jobSeekerId, jobId);
+        return success("");
+    }
+
+    @Operation(summary = "获取保存岗位列表")
+    @GetMapping("/get-saved-jobs")
+    public CommonResult<List<JobSearchResponse>> getSavedJobs() {
+        final Long jobSeekerId = getLoginUserId();
+        return success(jobSeekerService.getSavedJobs(jobSeekerId));
+    }
+
+    @Operation(summary = "申请岗位")
+    @PostMapping("/apply-job")
+    public CommonResult applyJob(@RequestParam("jobId") Long jobId) {
+        final Long jobSeekerId = getLoginUserId();
+        jobSeekerService.applyJob(jobSeekerId, jobId);
+        return success("");
+    }
+
+    @Operation(summary = "获取申请的岗位列表")
+    @GetMapping("/get-applied-jobs")
+    public CommonResult<List<JobSearchResponse>> getAppliedJobs() {
+        final Long jobSeekerId = getLoginUserId();
+        return success(jobSeekerService.getAppliedJobs(jobSeekerId));
+    }
+
+    @PostMapping(value = "/upload-resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "上传简历")
+    public CommonResult<String> uploadResume(
+            @RequestPart("file") MultipartFile file,
+            @RequestParam(value = "modelType", defaultValue = "openai") String modelType) {
+        // 校验文件类型
+        String contentType = file.getContentType();
+        if (!"application/pdf".equals(contentType) && !contentType.startsWith("application/msword") 
+                && !contentType.equals("application/vnd.openxmlformats-officedocument.wordprocessingml.document")) {
+            throw new RuntimeException("只支持PDF或Word格式的简历");
+        }
+        
+        // 处理文件上传
+        final Long jobSeekerId = getLoginUserId();
+        String filePath = jobSeekerService.uploadResume(jobSeekerId, file, modelType);
+        return success(filePath);
+    }
+
+    @PostMapping("/login")
+    @Operation(summary = "使用邮箱+密码登录")
+    public CommonResult<AppAuthLoginRespVO> login(@RequestBody @Valid AppAuthLoginReqVO reqVO) {
+        return success(jobSeekerAuthService.login(reqVO));
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "登出系统")
+    public CommonResult<Boolean> logout(HttpServletRequest request) {
+        jobSeekerAuthService.logout(request);
+        return success(true);
+    }
+
+    @PutMapping("/update-password")
+    @Operation(summary = "修改用户密码")
+    public CommonResult<Boolean> updatePassword(@RequestBody @Valid AppAuthUpdatePasswordReqVO reqVO) {
+        jobSeekerAuthService.updatePassword(getLoginUserId(), reqVO);
+        return success(true);
+    }
+
+    @GetMapping("/get-profile")
+    @Operation(summary = "获取个人信息")
+    public CommonResult<JobSeekerDO> getProfile() {
+        return success(jobSeekerService.getJobSeeker(getLoginUserId()));
+    }
+
+    @PutMapping("/update-profile")
+    @Operation(summary = "更新个人信息")
+    public CommonResult<Boolean> updateProfile(@RequestBody @Valid JobSeekerDO jobSeeker) {
+        jobSeeker.setId(getLoginUserId());
+        jobSeekerService.updateJobSeeker(jobSeeker);
+        return success(true);
+    }
+
+    @GetMapping("/download-resume")
+    @Operation(summary = "下载简历")
+    public ResponseEntity<ByteArrayResource> downloadResume() throws IOException {
+        final Long jobSeekerId = getLoginUserId();
+        String filePath = jobSeekerService.getResumePath(jobSeekerId);
+        
+        File file = new File(filePath);
+        if (!file.exists()) {
+            throw new RuntimeException("简历文件不存在");
+        }
+
+        Path path = Paths.get(file.getAbsolutePath());
+        ByteArrayResource resource = new ByteArrayResource(Files.readAllBytes(path));
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, 
+                        "attachment; filename*=UTF-8''" + URLEncoder.encode(file.getName(), "UTF-8"))
+                .body(resource);
+    }
+}
