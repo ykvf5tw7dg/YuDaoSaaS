@@ -95,5 +95,9 @@ public class BpmnVariableConstants {
      * 任务变量 - 签名图片 URL
      */
     public static final String TASK_SIGN_PIC_URL = "TASK_SIGN_PIC_URL";
+    /**
+     * 流程实例的变量 - 流程实例id
+     */
+    public static final String PROCESS_INSTANCE_ID = "PROCESS_INSTANCE_ID";
 
 }
