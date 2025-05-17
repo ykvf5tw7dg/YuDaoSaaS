@@ -62,17 +62,22 @@ public interface JobDescriptionMapper extends BaseMapperX<JobDescriptionDO> {
                 if (CollectionUtils.isNotEmpty(companyIds)) {
                     w.or().in(JobDescriptionDO::getCompanyId, companyIds);
                 }
-
+            });
+        }
+        final String employmentType = request.getEmploymentType();
+        if (StringUtils.isNotEmpty(employmentType)) {
+            query.and(w -> {
+                w.eq(JobDescriptionDO::getEmploymentType, employmentType);
             });
         }
         query.leftJoin(EmployerDO.class, EmployerDO::getId, JobDescriptionDO::getCompanyId)
-            .selectAll(JobDescriptionDO.class)
-            .selectAs(EmployerDO::getName, "companyName");
+                .selectAll(JobDescriptionDO.class)
+                .selectAs(EmployerDO::getName, "companyName");
 
         return selectJoinPage(request, JobSearchResponse.class, query);
     }
 
-    default List<JobSearchResponse> queryByIds(List<Long> jobIds){
+    default List<JobSearchResponse> queryByIds(List<Long> jobIds) {
         MPJLambdaWrapperX<JobDescriptionDO> query = new MPJLambdaWrapperX<>();
         query.in(JobDescriptionDO::getId, jobIds);
         query.leftJoin(EmployerDO.class, EmployerDO::getId, JobDescriptionDO::getCompanyId)

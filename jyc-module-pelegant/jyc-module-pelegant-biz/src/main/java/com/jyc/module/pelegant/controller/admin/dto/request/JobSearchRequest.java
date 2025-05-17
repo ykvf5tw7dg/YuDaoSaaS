@@ -14,4 +14,7 @@ public class JobSearchRequest extends PageParam {
 
     @Schema(description = "职位描述，模糊匹配")
     private String keyword;
+
+    @Schema(description = "职位类型，精确匹配")
+    private String employmentType;
 }
