@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import org.flowable.engine.delegate.DelegateExecution;
+import org.flowable.engine.impl.persistence.entity.ExecutionEntityImpl;
 import org.flowable.engine.runtime.ProcessInstance;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
@@ -41,11 +42,34 @@ public class BpmTaskAssignLeaderExpression {
      * @param level 指定级别
      * @return 指定级别的领导
      */
-    public Set<Long> calculateUsers(DelegateExecution execution, int level) {
-        Assert.isTrue(level > 0, "level 必须大于 0");
+    public Set<Long> calculateUsers(ExecutionEntityImpl execution, Long level) {
         // 获得发起人
         ProcessInstance processInstance = processInstanceService.getProcessInstance(execution.getProcessInstanceId());
-        Long startUserId = NumberUtils.parseLong(processInstance.getStartUserId());
+        return calculateUsers(NumberUtils.parseLong(processInstance.getStartUserId()), level);
+    }
+
+    /**
+     * 计算审批的候选人
+     *
+     * @param processInstanceId 流程实例id
+     * @param level 指定级别
+     * @return 指定级别的领导
+     */
+    public Set<Long> calculateUsers(String processInstanceId, Long level) {
+        ProcessInstance processInstance = processInstanceService.getProcessInstance(processInstanceId);
+        return calculateUsers(NumberUtils.parseLong(processInstance.getStartUserId()), level);
+    }
+
+
+    /**
+     * 计算审批的候选人
+     *
+     * @param startUserId 发起人
+     * @param level 指定级别
+     * @return 指定级别的领导
+     */
+    public Set<Long> calculateUsers(Long startUserId, Long level) {
+        Assert.isTrue(level > 0, "level 必须大于 0");
         // 获得对应 leve 的部门
         DeptRespDTO dept = null;
         for (int i = 0; i < level; i++) {
