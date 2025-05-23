@@ -755,6 +755,48 @@ public class BpmnModelUtils {
         return userTaskList;
     }
 
+    /**
+     * 获取当前元素后可能执行到的所有userTask
+     *
+     * @param startElement 起始元素
+     * @param bpmnModel 流程模型
+     * @return 当前元素后可能执行到的所有userTask，不包含自身
+     */
+    public static Set<UserTask> findReachableUserTasks(FlowElement startElement, BpmnModel bpmnModel) {
+        Set<UserTask> userTasks = new HashSet<>();
+        Set<String> visited = new HashSet<>();
+
+        if (startElement instanceof FlowNode) {
+            List<SequenceFlow> outgoing = ((FlowNode) startElement).getOutgoingFlows();
+            for (SequenceFlow flow : outgoing) {
+                FlowElement target = bpmnModel.getMainProcess().getFlowElement(flow.getTargetRef());
+                dfs(target, bpmnModel, userTasks, visited);
+            }
+        }
+        return userTasks;
+    }
+
+    private static void dfs(FlowElement current, BpmnModel model, Set<UserTask> userTasks, Set<String> visited) {
+        if (current == null || visited.contains(current.getId())) {
+            return;
+        }
+
+        visited.add(current.getId());
+
+        if (current instanceof UserTask) {
+            userTasks.add((UserTask) current);
+        }
+
+        if (current instanceof FlowNode) {
+            List<SequenceFlow> outgoingFlows = ((FlowNode) current).getOutgoingFlows();
+            for (SequenceFlow flow : outgoingFlows) {
+                String targetRef = flow.getTargetRef();
+                FlowElement targetElement = model.getMainProcess().getFlowElement(targetRef);
+                dfs(targetElement, model, userTasks, visited);
+            }
+        }
+
+    }
     // ========== BPMN 流程预测相关的方法 ==========
 
     /**
