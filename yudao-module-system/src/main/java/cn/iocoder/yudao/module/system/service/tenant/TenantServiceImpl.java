@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantPackageDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
 import cn.iocoder.yudao.module.system.enums.permission.RoleTypeEnum;
@@ -38,6 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -104,7 +106,7 @@ public class TenantServiceImpl implements TenantService {
         // 校验租户域名是否重复
         validTenantWebsiteDuplicate(createReqVO.getWebsite(), null);
         // 校验套餐被禁用
-        TenantPackageDO tenantPackage = tenantPackageService.validTenantPackage(createReqVO.getPackageId());
+        List<TenantPackageDO> tenantPackage = tenantPackageService.validTenantPackage(createReqVO.getPackageId());
 
         // 创建租户
         TenantDO tenant = BeanUtils.toBean(createReqVO, TenantDO.class);
@@ -129,14 +131,16 @@ public class TenantServiceImpl implements TenantService {
         return userId;
     }
 
-    private Long createRole(TenantPackageDO tenantPackage) {
+    private Long createRole(List<TenantPackageDO> tenantPackage) {
         // 创建角色
         RoleSaveReqVO reqVO = new RoleSaveReqVO();
         reqVO.setName(RoleCodeEnum.TENANT_ADMIN.getName()).setCode(RoleCodeEnum.TENANT_ADMIN.getCode())
                 .setSort(0).setRemark("系统自动生成");
         Long roleId = roleService.createRole(reqVO, RoleTypeEnum.SYSTEM.getType());
         // 分配权限
-        permissionService.assignRoleMenu(roleId, tenantPackage.getMenuIds());
+        for(TenantPackageDO tenantPackageDO : tenantPackage){
+            permissionService.assignRoleMenu(roleId, tenantPackageDO.getMenuIds());
+        }
         return roleId;
     }
 
@@ -150,14 +154,18 @@ public class TenantServiceImpl implements TenantService {
         // 校验租户域名是否重复
         validTenantWebsiteDuplicate(updateReqVO.getWebsite(), updateReqVO.getId());
         // 校验套餐被禁用
-        TenantPackageDO tenantPackage = tenantPackageService.validTenantPackage(updateReqVO.getPackageId());
+        List<TenantPackageDO> tenantPackage = tenantPackageService.validTenantPackage(updateReqVO.getPackageId());
+        Set<Long> newMenuIds = new HashSet<>();
+        for(TenantPackageDO tenantPackageDO : tenantPackage){
+            newMenuIds.addAll(tenantPackageDO.getMenuIds());
+        }
 
         // 更新租户
         TenantDO updateObj = BeanUtils.toBean(updateReqVO, TenantDO.class);
         tenantMapper.updateById(updateObj);
         // 如果套餐发生变化，则修改其角色的权限
         if (ObjectUtil.notEqual(tenant.getPackageId(), updateReqVO.getPackageId())) {
-            updateTenantRoleMenu(tenant.getId(), tenantPackage.getMenuIds());
+            updateTenantRoleMenu(tenant.getId(), newMenuIds);
         }
     }
 
@@ -253,6 +261,12 @@ public class TenantServiceImpl implements TenantService {
     }
 
     @Override
+    public Long getTenantByUserName(String userName) {
+        AdminUserDO userDO = userService.getUserByUsername(userName);
+        return userDO != null ? userDO.getTenantId() : null;
+    }
+
+    @Override
     public TenantDO getTenantByWebsite(String website) {
         return tenantMapper.selectByWebsite(website);
     }
@@ -292,18 +306,21 @@ public class TenantServiceImpl implements TenantService {
         }
         // 获得租户，然后获得菜单
         TenantDO tenant = getTenant(TenantContextHolder.getRequiredTenantId());
-        Set<Long> menuIds;
+        Set<Long> menuIds = new HashSet<>();
         if (isSystemTenant(tenant)) { // 系统租户，菜单是全量的
             menuIds = CollectionUtils.convertSet(menuService.getMenuList(), MenuDO::getId);
         } else {
-            menuIds = tenantPackageService.getTenantPackage(tenant.getPackageId()).getMenuIds();
+            for(Long packageId : tenant.getPackageId()){
+                Set<Long> tempMenuIds = tenantPackageService.getTenantPackage(packageId).getMenuIds();
+                menuIds.addAll(tempMenuIds);
+            }
         }
         // 执行处理器
         handler.handle(menuIds);
     }
 
     private static boolean isSystemTenant(TenantDO tenant) {
-        return Objects.equals(tenant.getPackageId(), TenantDO.PACKAGE_ID_SYSTEM);
+        return tenant.getPackageId().contains(TenantDO.PACKAGE_ID_SYSTEM);
     }
 
     private boolean isTenantDisable() {
