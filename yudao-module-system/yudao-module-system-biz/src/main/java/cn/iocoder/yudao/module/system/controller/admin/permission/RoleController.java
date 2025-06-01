@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.system.controller.admin.permission;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
@@ -8,7 +9,11 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.*;
+import cn.iocoder.yudao.module.system.convert.role.RoleConvert;
+import cn.iocoder.yudao.module.system.convert.user.UserConvert;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleMenuDO;
+import cn.iocoder.yudao.module.system.service.permission.PermissionService;
 import cn.iocoder.yudao.module.system.service.permission.RoleService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -23,9 +28,11 @@ import javax.validation.Valid;
 import java.io.IOException;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static java.util.Collections.singleton;
 
 @Tag(name = "管理后台 - 角色")
@@ -34,6 +41,8 @@ import static java.util.Collections.singleton;
 @Validated
 public class RoleController {
 
+    @Resource
+    private PermissionService permissionService;
     @Resource
     private RoleService roleService;
 
@@ -74,7 +83,13 @@ public class RoleController {
     @PreAuthorize("@ss.hasPermission('system:role:query')")
     public CommonResult<PageResult<RoleRespVO>> getRolePage(RolePageReqVO pageReqVO) {
         PageResult<RoleDO> pageResult = roleService.getRolePage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, RoleRespVO.class));
+        if(CollUtil.isEmpty(pageResult.getList())){
+            return success(new PageResult<>(PageResult.empty().getTotal()));
+        }
+
+        Map<Long, List<RoleMenuDO>> menuMap = permissionService.getRoleMenuListByRoleIds(convertList(pageResult.getList(), RoleDO::getId));
+        return success(new PageResult<>(RoleConvert.INSTANCE.convertList(pageResult.getList(), menuMap),
+                pageResult.getTotal()));
     }
 
     @GetMapping({"/list-all-simple", "/simple-list"})

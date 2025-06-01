@@ -18,6 +18,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import javax.annotation.Resource;
 import java.io.IOException;
@@ -46,6 +47,7 @@ public class AppJobSeekerController {
 
     @Operation(summary = "获取推荐岗位列表")
     @GetMapping("/get-recommend-jobs")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<List<JobSearchResponse>> getRecommendJobs() {
         final Long jobSeekerId = getLoginUserId();
         return success(jobSeekerService.recommendJobs(jobSeekerId));
@@ -53,6 +55,7 @@ public class AppJobSeekerController {
 
     @Operation(summary = "保存岗位")
     @PostMapping("/save-job")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult saveJob(@RequestParam("jobId") Long jobId) {
         final Long jobSeekerId = getLoginUserId();
         jobSeekerService.saveJob(jobSeekerId, jobId);
@@ -61,6 +64,7 @@ public class AppJobSeekerController {
 
     @Operation(summary = "获取保存岗位列表")
     @GetMapping("/get-saved-jobs")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<List<JobSearchResponse>> getSavedJobs() {
         final Long jobSeekerId = getLoginUserId();
         return success(jobSeekerService.getSavedJobs(jobSeekerId));
@@ -68,6 +72,7 @@ public class AppJobSeekerController {
 
     @Operation(summary = "申请岗位")
     @PostMapping("/apply-job")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult applyJob(@RequestParam("jobId") Long jobId) {
         final Long jobSeekerId = getLoginUserId();
         jobSeekerService.applyJob(jobSeekerId, jobId);
@@ -76,6 +81,7 @@ public class AppJobSeekerController {
 
     @Operation(summary = "获取申请的岗位列表")
     @GetMapping("/get-applied-jobs")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<List<JobSearchResponse>> getAppliedJobs() {
         final Long jobSeekerId = getLoginUserId();
         return success(jobSeekerService.getAppliedJobs(jobSeekerId));
@@ -83,6 +89,7 @@ public class AppJobSeekerController {
 
     @PostMapping(value = "/upload-resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "上传简历")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<String> uploadResume(
             @RequestPart("file") MultipartFile file,
             @RequestParam(value = "modelType", defaultValue = "openai") String modelType) {
@@ -114,6 +121,7 @@ public class AppJobSeekerController {
 
     @PutMapping("/update-password")
     @Operation(summary = "修改用户密码")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<Boolean> updatePassword(@RequestBody @Valid AppAuthUpdatePasswordReqVO reqVO) {
         jobSeekerAuthService.updatePassword(getLoginUserId(), reqVO);
         return success(true);
@@ -121,12 +129,14 @@ public class AppJobSeekerController {
 
     @GetMapping("/get-profile")
     @Operation(summary = "获取个人信息")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<JobSeekerDO> getProfile() {
         return success(jobSeekerService.getJobSeeker(getLoginUserId()));
     }
 
     @PutMapping("/update-profile")
     @Operation(summary = "更新个人信息")
+    @PreAuthorize("isAuthenticated()")
     public CommonResult<Boolean> updateProfile(@RequestBody @Valid JobSeekerDO jobSeeker) {
         jobSeeker.setId(getLoginUserId());
         jobSeekerService.updateJobSeeker(jobSeeker);
@@ -135,6 +145,7 @@ public class AppJobSeekerController {
 
     @GetMapping("/download-resume")
     @Operation(summary = "下载简历")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ByteArrayResource> downloadResume() throws IOException {
         final Long jobSeekerId = getLoginUserId();
         String filePath = jobSeekerService.getResumePath(jobSeekerId);

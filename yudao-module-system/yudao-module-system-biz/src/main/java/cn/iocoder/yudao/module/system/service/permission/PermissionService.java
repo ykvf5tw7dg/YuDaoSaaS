@@ -1,8 +1,12 @@
 package cn.iocoder.yudao.module.system.service.permission;
 
 import cn.iocoder.yudao.module.system.api.permission.dto.DeptDataPermissionRespDTO;
+import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleMenuDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.permission.UserRoleDO;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
@@ -125,6 +129,10 @@ public interface PermissionService {
     Set<Long> getUserRoleIdListByUserIdFromCache(Long userId);
 
     // ========== 用户-部门的相关方法  ==========
+
+    Map<Long, List<UserRoleDO>> getUserRoleIdListByUserIds(Collection<Long> userIds);
+
+    Map<Long, List<RoleMenuDO>> getRoleMenuListByRoleIds(Collection<Long> roleIds);
 
     /**
      * 设置角色的数据权限

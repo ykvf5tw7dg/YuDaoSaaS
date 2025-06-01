@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface UserRoleMapper extends BaseMapperX<UserRoleDO> {
@@ -33,4 +34,7 @@ public interface UserRoleMapper extends BaseMapperX<UserRoleDO> {
         return selectList(UserRoleDO::getRoleId, roleIds);
     }
 
+    default List<UserRoleDO> selectListByUserIds(Collection<Long> userIds){
+        return selectList(new LambdaQueryWrapper<UserRoleDO>().in(UserRoleDO::getUserId, userIds));
+    }
 }

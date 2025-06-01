@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.system.service.permission;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RolePageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RoleSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
@@ -8,6 +9,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import javax.validation.Valid;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -121,4 +123,13 @@ public interface RoleService {
      */
     void validateRoleList(Collection<Long> ids);
 
+    /**
+     * 获取指定用户的角色列表
+     * @param ids 用户编号
+     * @return 角色Map
+     */
+    default Map<Long, RoleDO> getRoleMap(Collection<Long> ids){
+        List<RoleDO> list = getRoleList();
+        return CollectionUtils.convertMap(list, RoleDO::getId);
+    }
 }

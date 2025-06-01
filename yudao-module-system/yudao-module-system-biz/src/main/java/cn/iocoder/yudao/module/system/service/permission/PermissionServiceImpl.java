@@ -32,7 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.json.JsonUtils.toJsonString;
 
@@ -245,6 +247,17 @@ public class PermissionServiceImpl implements PermissionService {
         return convertSet(userRoleMapper.selectListByRoleIds(roleIds), UserRoleDO::getUserId);
     }
 
+    @Override
+    public Map<Long, List<UserRoleDO>> getUserRoleIdListByUserIds(Collection<Long> userIds){
+        List<UserRoleDO> list = userRoleMapper.selectListByUserIds(userIds);
+        return list.stream().collect(Collectors.groupingBy(UserRoleDO::getUserId));
+    }
+
+    @Override
+    public Map<Long, List<RoleMenuDO>> getRoleMenuListByRoleIds(Collection<Long> roleIds){
+        List<RoleMenuDO> list = roleMenuMapper.selectListByRoleId(roleIds);
+        return list.stream().collect(Collectors.groupingBy(RoleMenuDO::getRoleId));
+    }
     /**
      * 获得用户拥有的角色，并且这些角色是开启状态的
      *

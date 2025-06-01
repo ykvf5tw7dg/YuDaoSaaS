@@ -91,4 +91,20 @@ CREATE TABLE `pelegant_job_seeker` (
     `deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否删除',
     `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
     PRIMARY KEY (`id`)
-)
+);
+
+CREATE TABLE `pelegant_qa_record` (
+    `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `question` text NOT NULL COMMENT '用户问题',
+    `context` text COMMENT '向量库匹配的上下文',
+    `answer` text COMMENT '大模型返回的答案',
+    `user_id` int(11) DEFAULT NULL COMMENT '用户ID',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updater` varchar(64) DEFAULT NULL COMMENT '更新人',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted` int(11) DEFAULT '0' COMMENT '删除标记(0:未删除,1:已删除)',
+    `tenant_id` int(11) DEFAULT NULL COMMENT '租户ID',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`),
+    KEY `idx_tenant_id` (`tenant_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问答记录表';
