@@ -108,3 +108,22 @@ CREATE TABLE `pelegant_qa_record` (
     KEY `idx_user_id` (`user_id`),
     KEY `idx_tenant_id` (`tenant_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='问答记录表';
+
+-- 学生信息表
+CREATE TABLE `pelegant_student` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `student_id` VARCHAR(50) NOT NULL COMMENT '学号',
+    `name` VARCHAR(50) NOT NULL COMMENT '姓名',
+    `email` VARCHAR(100) NOT NULL COMMENT '邮箱',
+    `major` VARCHAR(100) NOT NULL COMMENT '专业',
+    `grade` VARCHAR(20) NOT NULL COMMENT '年级',
+    `creator` VARCHAR(64) DEFAULT '' COMMENT '创建者',
+    `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updater` VARCHAR(64) DEFAULT '' COMMENT '更新者',
+    `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否删除',
+    `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT '租户编号',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `idx_student_id` (`student_id`),
+    KEY `idx_name` (`name`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '学生信息表';

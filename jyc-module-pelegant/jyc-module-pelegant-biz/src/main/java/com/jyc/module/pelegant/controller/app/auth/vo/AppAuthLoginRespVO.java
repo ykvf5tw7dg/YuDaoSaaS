@@ -6,6 +6,8 @@ import lombok.Data;
 @Schema(description = "用户 APP - 登录 Response VO")
 @Data
 public class AppAuthLoginRespVO {
+    @Schema(description = "租户编号")
+    private Long tenantId;
 
     @Schema(description = "用户编号", required = true, example = "1024")
     private Long userId;

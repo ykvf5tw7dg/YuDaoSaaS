@@ -2,6 +2,7 @@ package com.jyc.module.pelegant.controller.app;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.jyc.module.pelegant.controller.admin.dto.request.JobSearchRequest;
 import com.jyc.module.pelegant.controller.admin.dto.response.JobSearchResponse;
 import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
@@ -28,12 +29,14 @@ public class AppJobController {
     @Resource
     private JobDescriptionService jobDescriptionService;
 
+    @TenantIgnore
     @GetMapping("/get")
     @Operation(summary = "获得单位详情")
     public CommonResult<JobDescriptionDO> getJobDescription(@RequestParam("id") Integer id) {
         return success(jobDescriptionService.getJobDescription(id));
     }
 
+    @TenantIgnore
     @GetMapping("/search")
     @Operation(summary = "搜索招聘岗位")
     public CommonResult<PageResult<JobSearchResponse>> search(@Valid JobSearchRequest request) {

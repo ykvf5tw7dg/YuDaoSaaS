@@ -1,6 +1,7 @@
 package com.jyc.module.pelegant.dal.mysql;
 
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.jyc.module.pelegant.dal.dataobject.JobSeekerDO;
 import org.apache.ibatis.annotations.Mapper;
@@ -12,6 +13,7 @@ public interface JobSeekerMapper extends BaseMapperX<JobSeekerDO> {
      * @param email 邮箱
      * @return 求职者信息
      */
+    @TenantIgnore
     default JobSeekerDO selectByEmail(String email){
         LambdaQueryWrapper<JobSeekerDO> query = new LambdaQueryWrapper<>();
         query.eq(JobSeekerDO::getEmail, email);
@@ -23,6 +25,7 @@ public interface JobSeekerMapper extends BaseMapperX<JobSeekerDO> {
      * @param mobile 手机号
      * @return 求职者信息
      */
+    @TenantIgnore
     default JobSeekerDO selectByMobile(String mobile){
         LambdaQueryWrapper<JobSeekerDO> query = new LambdaQueryWrapper<>();
         query.eq(JobSeekerDO::getMobile, mobile);

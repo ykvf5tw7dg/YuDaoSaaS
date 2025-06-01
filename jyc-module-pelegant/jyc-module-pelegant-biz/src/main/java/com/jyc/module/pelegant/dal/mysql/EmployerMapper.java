@@ -1,6 +1,7 @@
 package com.jyc.module.pelegant.dal.mysql;
 
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.jyc.module.pelegant.dal.dataobject.EmployerDO;
 import org.apache.ibatis.annotations.Mapper;

@@ -1,6 +1,8 @@
 package com.jyc.module.pelegant.controller.app;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+
 import com.jyc.module.pelegant.controller.admin.dto.response.JobSearchResponse;
 import com.jyc.module.pelegant.dal.dataobject.ResumeDO;
 import com.jyc.module.pelegant.dal.dataobject.JobSeekerDO;
@@ -27,6 +29,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.Files;
 import java.net.URLEncoder;
+import javax.annotation.security.PermitAll;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.List;
@@ -45,6 +48,7 @@ public class AppJobSeekerController {
     @Resource
     private JobSeekerAuthService jobSeekerAuthService;
 
+    @TenantIgnore
     @Operation(summary = "获取推荐岗位列表")
     @GetMapping("/get-recommend-jobs")
     @PreAuthorize("isAuthenticated()")
@@ -53,6 +57,7 @@ public class AppJobSeekerController {
         return success(jobSeekerService.recommendJobs(jobSeekerId));
     }
 
+    @TenantIgnore
     @Operation(summary = "保存岗位")
     @PostMapping("/save-job")
     @PreAuthorize("isAuthenticated()")
@@ -62,6 +67,7 @@ public class AppJobSeekerController {
         return success("");
     }
 
+    @TenantIgnore
     @Operation(summary = "获取保存岗位列表")
     @GetMapping("/get-saved-jobs")
     @PreAuthorize("isAuthenticated()")
@@ -70,6 +76,7 @@ public class AppJobSeekerController {
         return success(jobSeekerService.getSavedJobs(jobSeekerId));
     }
 
+    @TenantIgnore
     @Operation(summary = "申请岗位")
     @PostMapping("/apply-job")
     @PreAuthorize("isAuthenticated()")
@@ -79,6 +86,7 @@ public class AppJobSeekerController {
         return success("");
     }
 
+    @TenantIgnore
     @Operation(summary = "获取申请的岗位列表")
     @GetMapping("/get-applied-jobs")
     @PreAuthorize("isAuthenticated()")
@@ -87,6 +95,7 @@ public class AppJobSeekerController {
         return success(jobSeekerService.getAppliedJobs(jobSeekerId));
     }
 
+    @TenantIgnore
     @PostMapping(value = "/upload-resume", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "上传简历")
     @PreAuthorize("isAuthenticated()")
@@ -106,12 +115,15 @@ public class AppJobSeekerController {
         return success(filePath);
     }
 
+    @TenantIgnore
+    @PermitAll
     @PostMapping("/login")
     @Operation(summary = "使用邮箱+密码登录")
     public CommonResult<AppAuthLoginRespVO> login(@RequestBody @Valid AppAuthLoginReqVO reqVO) {
         return success(jobSeekerAuthService.login(reqVO));
     }
 
+    @TenantIgnore
     @PostMapping("/logout")
     @Operation(summary = "登出系统")
     public CommonResult<Boolean> logout(HttpServletRequest request) {
@@ -119,6 +131,7 @@ public class AppJobSeekerController {
         return success(true);
     }
 
+    @TenantIgnore
     @PutMapping("/update-password")
     @Operation(summary = "修改用户密码")
     @PreAuthorize("isAuthenticated()")
@@ -127,6 +140,7 @@ public class AppJobSeekerController {
         return success(true);
     }
 
+    @TenantIgnore
     @GetMapping("/get-profile")
     @Operation(summary = "获取个人信息")
     @PreAuthorize("isAuthenticated()")
@@ -134,6 +148,7 @@ public class AppJobSeekerController {
         return success(jobSeekerService.getJobSeeker(getLoginUserId()));
     }
 
+    @TenantIgnore
     @PutMapping("/update-profile")
     @Operation(summary = "更新个人信息")
     @PreAuthorize("isAuthenticated()")
@@ -143,6 +158,7 @@ public class AppJobSeekerController {
         return success(true);
     }
 
+    @TenantIgnore
     @GetMapping("/download-resume")
     @Operation(summary = "下载简历")
     @PreAuthorize("isAuthenticated()")
