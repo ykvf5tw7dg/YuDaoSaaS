@@ -35,4 +35,19 @@ public class StudentDO extends BaseDO {
      * 年级
      */
     private String grade;
+    /**
+     * 性别
+     */
+    private String gender;
+    /**
+     * 状态
+     * 1 - active
+     * 2 - inactive
+     * 3 - graduated
+     */
+    private Integer status;
+    /**
+     * 就业状态
+     */
+    private String employmentStatus;
 }

@@ -7,6 +7,8 @@ import lombok.ToString;
 import org.hibernate.validator.constraints.Length;
 
 import javax.validation.constraints.Email;
+import javax.validation.constraints.Min;
+import javax.validation.constraints.Max;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
 
@@ -43,4 +45,17 @@ public class StudentUpdateReqVO {
     @NotBlank(message = "年级不能为空")
     @Length(max = 20, message = "年级长度不能超过20个字符")
     private String grade;
+
+    @Schema(description = "性别", example = "男")
+    @Length(max = 10, message = "性别长度不能超过10个字符")
+    private String gender;
+
+    @Schema(description = "状态: 1-active, 2-inactive, 3-graduated", example = "1")
+    @Min(value = 1, message = "状态最小值为1")
+    @Max(value = 3, message = "状态最大值为3")
+    private Integer status;
+
+    @Schema(description = "就业状态", example = "已就业")
+    @Length(max = 50, message = "就业状态长度不能超过50个字符")
+    private String employmentStatus;
 }

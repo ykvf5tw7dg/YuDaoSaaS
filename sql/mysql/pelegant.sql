@@ -117,6 +117,9 @@ CREATE TABLE `pelegant_student` (
     `email` VARCHAR(100) NOT NULL COMMENT '邮箱',
     `major` VARCHAR(100) NOT NULL COMMENT '专业',
     `grade` VARCHAR(20) NOT NULL COMMENT '年级',
+    `gender` VARCHAR(10) COMMENT '性别',
+    `status` INTEGER COMMENT '状态: 1-active, 2-inactive, 3-graduated',
+    `employment_status` VARCHAR(50) COMMENT '就业状态',
     `creator` VARCHAR(64) DEFAULT '' COMMENT '创建者',
     `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `updater` VARCHAR(64) DEFAULT '' COMMENT '更新者',
@@ -127,3 +130,9 @@ CREATE TABLE `pelegant_student` (
     UNIQUE KEY `idx_student_id` (`student_id`),
     KEY `idx_name` (`name`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '学生信息表';
+
+-- 添加学生表新字段
+ALTER TABLE `pelegant_student` 
+ADD COLUMN `gender` VARCHAR(10) COMMENT '性别',
+ADD COLUMN `status` INTEGER COMMENT '状态: 1-active, 2-inactive, 3-graduated',
+ADD COLUMN `employment_status` VARCHAR(50) COMMENT '就业状态';

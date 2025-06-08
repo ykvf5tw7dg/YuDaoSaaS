@@ -27,6 +27,15 @@ public class StudentRespVO {
     @Schema(description = "年级", required = true, example = "2021")
     private String grade;
 
+    @Schema(description = "性别", example = "男")
+    private String gender;
+
+    @Schema(description = "状态: 1-active, 2-inactive, 3-graduated", example = "1")
+    private Integer status;
+
+    @Schema(description = "就业状态", example = "已就业")
+    private String employmentStatus;
+
     @Schema(description = "创建时间", required = true)
     private LocalDateTime createTime;
 }
