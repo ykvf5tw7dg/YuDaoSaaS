@@ -17,7 +17,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
@@ -101,15 +103,19 @@ public class TenantPackageServiceImpl implements TenantPackageService {
     }
 
     @Override
-    public TenantPackageDO validTenantPackage(Long id) {
-        TenantPackageDO tenantPackage = tenantPackageMapper.selectById(id);
-        if (tenantPackage == null) {
-            throw exception(TENANT_PACKAGE_NOT_EXISTS);
+    public List<TenantPackageDO> validTenantPackage(Set<Long> ids) {
+        List<TenantPackageDO> tenantPackageDOS = new ArrayList<>();
+        for(Long id :ids){
+            TenantPackageDO tenantPackage = tenantPackageMapper.selectById(id);
+            if (tenantPackage == null) {
+                throw exception(TENANT_PACKAGE_NOT_EXISTS);
+            }
+            if (tenantPackage.getStatus().equals(CommonStatusEnum.DISABLE.getStatus())) {
+                throw exception(TENANT_PACKAGE_DISABLE, tenantPackage.getName());
+            }
+            tenantPackageDOS.add(tenantPackage);
         }
-        if (tenantPackage.getStatus().equals(CommonStatusEnum.DISABLE.getStatus())) {
-            throw exception(TENANT_PACKAGE_DISABLE, tenantPackage.getName());
-        }
-        return tenantPackage;
+        return tenantPackageDOS;
     }
 
     @Override

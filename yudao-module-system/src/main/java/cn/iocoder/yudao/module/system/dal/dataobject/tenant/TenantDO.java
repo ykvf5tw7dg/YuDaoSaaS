@@ -5,10 +5,13 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /**
  * 租户 DO
@@ -40,6 +43,32 @@ public class TenantDO extends BaseDO {
      */
     private String name;
     /**
+     * 门头
+     */
+    private String doorHeaderImage;
+    /**
+     * 类型
+     * <p>
+     * 枚举 {@link TODO convenience_store_type 对应的类}
+     */
+    private String storeType;
+    /**
+     * 省市区
+     */
+    private Integer areaId;
+    /**
+     * 营业执照
+     */
+    private String businessLicence;
+    /**
+     * 审批状态
+     */
+    private Integer approveStatus;
+    /**
+     * 审批备注
+     */
+    private String approveRemark;
+    /**
      * 联系人的用户编号
      *
      * 关联 {@link AdminUserDO#getId()}
@@ -69,7 +98,8 @@ public class TenantDO extends BaseDO {
      * 关联 {@link TenantPackageDO#getId()}
      * 特殊逻辑：系统内置租户，不使用套餐，暂时使用 {@link #PACKAGE_ID_SYSTEM} 标识
      */
-    private Long packageId;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private Set<Long> packageId;
     /**
      * 过期时间
      */

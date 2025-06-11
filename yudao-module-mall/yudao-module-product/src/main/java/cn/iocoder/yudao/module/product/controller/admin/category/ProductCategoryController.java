@@ -71,5 +71,12 @@ public class ProductCategoryController {
         list.sort(Comparator.comparing(ProductCategoryDO::getSort));
         return success(BeanUtils.toBean(list, ProductCategoryRespVO.class));
     }
+    @GetMapping("/init")
+    @Operation(summary = "获得商品分类列表")
+    @PreAuthorize("@ss.hasPermission('product:category:query')")
+    public CommonResult<Boolean> initCategoryList() {
+        categoryService.initCategory();
+        return success(true);
+    }
 
 }

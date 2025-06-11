@@ -31,6 +31,12 @@ public interface ProductCategoryService {
     void updateCategory(@Valid ProductCategorySaveReqVO updateReqVO);
 
     /**
+     * 构造商品分类
+     *
+     */
+    void initCategory();
+
+    /**
      * 删除商品分类
      *
      * @param id 编号

@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantPackageDO;
 
 import javax.validation.Valid;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 租户套餐 Service 接口
@@ -59,7 +60,7 @@ public interface TenantPackageService {
      * @param id 编号
      * @return 租户套餐
      */
-    TenantPackageDO validTenantPackage(Long id);
+    List<TenantPackageDO> validTenantPackage(Set<Long> ids);
 
     /**
      * 获得指定状态的租户套餐列表

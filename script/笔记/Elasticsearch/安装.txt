@@ -1,0 +1,4 @@
+rpm -ivh elasticsearch-8.16.1-x86_64.rpm
+
+systemctl start elasticsearch.service
+systemctl enable elasticsearch.service

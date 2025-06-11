@@ -74,6 +74,14 @@ public interface TenantService {
     TenantDO getTenantByName(String name);
 
     /**
+     * 获得名字对应的租户
+     *
+     * @param userName 租户名
+     * @return 租户
+     */
+    Long getTenantByUserName(String userName);
+
+    /**
      * 获得域名对应的租户
      *
      * @param website 域名
