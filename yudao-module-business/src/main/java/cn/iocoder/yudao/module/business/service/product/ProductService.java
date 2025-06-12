@@ -1,0 +1,62 @@
+package cn.iocoder.yudao.module.business.service.product;
+
+import java.util.*;
+import jakarta.validation.*;
+import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
+import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+
+/**
+ * 产品管理 Service 接口
+ *
+ * @author 德鲁艾萌
+ */
+public interface ProductService {
+
+    /**
+     * 创建产品管理
+     *
+     * @param createReqVO 创建信息
+     * @return 编号
+     */
+    Long createProduct(@Valid ProductSaveReqVO createReqVO);
+
+    /**
+     * 更新产品管理
+     *
+     * @param updateReqVO 更新信息
+     */
+    void updateProduct(@Valid ProductSaveReqVO updateReqVO);
+
+    /**
+     * 删除产品管理
+     *
+     * @param id 编号
+     */
+    void deleteProduct(Long id);
+
+    /**
+    * 批量删除产品管理
+    *
+    * @param ids 编号
+    */
+    void deleteProductListByIds(List<Long> ids);
+
+    /**
+     * 获得产品管理
+     *
+     * @param id 编号
+     * @return 产品管理
+     */
+    ProductDO getProduct(Long id);
+
+    /**
+     * 获得产品管理分页
+     *
+     * @param pageReqVO 分页查询
+     * @return 产品管理分页
+     */
+    PageResult<ProductDO> getProductPage(ProductPageReqVO pageReqVO);
+
+}

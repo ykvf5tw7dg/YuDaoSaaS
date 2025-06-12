@@ -1,0 +1,15 @@
+package cn.iocoder.yudao.module.business.enums;
+
+import cn.iocoder.yudao.framework.common.exception.ErrorCode;
+
+public interface ErrorCodeConstants {
+    // ========== 产品管理 1_001_100_000 ==========
+    ErrorCode PRODUCT_NOT_EXISTS = new ErrorCode(1_001_100_000, "产品管理不存在");
+
+    // ========== 店铺信息 1_001_200_000 ==========
+    ErrorCode SHOP_NOT_EXISTS = new ErrorCode(1_001_200_000, "店铺信息不存在");
+
+    // ========== 店铺商品 1_001_300_000 ==========
+    ErrorCode SHOP_PRODUCT_NOT_EXISTS = new ErrorCode(1_001_300_000, "店铺商品不存在");
+
+}
