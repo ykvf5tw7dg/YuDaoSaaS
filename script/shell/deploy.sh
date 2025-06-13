@@ -17,6 +17,7 @@ HEALTH_CHECK_URL=http://127.0.0.1:48080/actuator/health/
 HEAP_ERROR_PATH=$BASE_PATH/heapError
 # JVM 参数
 JAVA_OPS="-Xms512m -Xmx512m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=$HEAP_ERROR_PATH"
+_LOG="/dev/null"
 
 # SkyWalking Agent 配置
 #export SW_AGENT_NAME=$SERVER_NAME
@@ -99,7 +100,7 @@ function start() {
     echo "[start] PROFILES: $PROFILES_ACTIVE"
 
     # 开始启动
-    BUILD_ID=dontKillMe nohup java -server $JAVA_OPS $JAVA_AGENT -jar $BASE_PATH/$SERVER_NAME.jar --spring.profiles.active=$PROFILES_ACTIVE &
+    BUILD_ID=dontKillMe nohup java -server $JAVA_OPS $JAVA_AGENT -jar $BASE_PATH/$SERVER_NAME.jar --spring.profiles.active=$PROFILES_ACTIVE > $_LOG 2>&1 &
     echo "[start] 启动 $BASE_PATH/$SERVER_NAME 完成"
 }
 
@@ -127,18 +128,19 @@ function healthCheck() {
         # 健康检查未通过，则异常退出 shell 脚本，不继续部署。
         if [ ! "$result" == "200" ]; then
             echo "[healthCheck] 健康检查不通过，可能部署失败。查看日志，自行判断是否启动成功";
-            tail -n 10 nohup.out
+            # tail -n 10 nohup.out
             exit 1;
         # 健康检查通过，打印最后 10 行日志，可能部署的人想看下日志。
         else
-            tail -n 10 nohup.out
+            # tail -n 10 nohup.out
+            echo "[healthCheck] 健康检查通过，查看日志，自行判断是否启动成功";
         fi
     # 如果未配置健康检查，则 sleep 120 秒，人工看日志是否部署成功。
     else
         echo "[healthCheck] HEALTH_CHECK_URL 未配置，开始 sleep 120 秒";
         sleep 120
         echo "[healthCheck] sleep 120 秒完成，查看日志，自行判断是否启动成功";
-        tail -n 50 nohup.out
+        # tail -n 50 nohup.out
     fi
 }
 
