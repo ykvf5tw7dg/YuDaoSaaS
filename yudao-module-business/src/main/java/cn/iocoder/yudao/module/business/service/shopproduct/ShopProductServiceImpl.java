@@ -1,18 +1,27 @@
 package cn.iocoder.yudao.module.business.service.shopproduct;
 
 import cn.hutool.core.collection.CollUtil;
+
+import org.apache.commons.math3.stat.descriptive.summary.Product;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 import cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo.*;
+import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-
+import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -31,6 +40,9 @@ public class ShopProductServiceImpl implements ShopProductService {
 
     @Resource
     private ShopProductMapper shopProductMapper;
+
+    @Resource
+    private ProductMapper productMapper;
 
     @Override
     public Long createShopProduct(ShopProductSaveReqVO createReqVO) {
@@ -88,6 +100,98 @@ public class ShopProductServiceImpl implements ShopProductService {
     @Override
     public PageResult<ShopProductDO> getShopProductPage(ShopProductPageReqVO pageReqVO) {
         return shopProductMapper.selectPage(pageReqVO);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void importShopProduct(List<ShopProductImportVO> list, Long shopId) {
+        // 查询系统商品，以名称为key，id为value转为map
+        List<ProductDO> productList = productMapper.selectList(
+            new LambdaQueryWrapper<ProductDO>()
+                .select(ProductDO::getId, ProductDO::getName)
+        );
+        Map<String, Long> productMap = productList.stream()
+            .collect(Collectors.toMap(ProductDO::getName, ProductDO::getId));
+
+        // 查找已有的店铺商品
+        List<ShopProductDO> existingShopProducts = shopProductMapper.selectList(
+            new LambdaQueryWrapper<ShopProductDO>()
+                .eq(ShopProductDO::getShopId, shopId)
+        );
+        // 过滤出已有的店铺商品，使用map
+        Map<String, ShopProductDO> existingShopProductMap = existingShopProducts.stream()
+            .collect(Collectors.toMap(ShopProductDO::getOnlineProductId, Function.identity()));
+
+        // 导入的内容，转为map，用于查找删除的商品
+        Map<String, ShopProductImportVO> importMap = list.stream()
+            .collect(Collectors.toMap(ShopProductImportVO::getItemId, Function.identity()));
+        
+        // 删除的商品
+        List<Long> deleteIds = new ArrayList<>();
+        for (ShopProductDO shopProduct : existingShopProducts) {
+            if (!importMap.containsKey(shopProduct.getOnlineProductId())) {
+                deleteIds.add(shopProduct.getId());
+            }
+        }
+
+        // 存在的更新，不存在的插入
+        List<ShopProductDO> insertList = new ArrayList<>();
+        List<ShopProductDO> updateList = new ArrayList<>();
+       
+
+        for (ShopProductImportVO importVO : list) {
+            Long productId = productMap.get(importVO.getProductName());
+
+            if (productId == null) {
+                continue;
+            }
+
+            ShopProductDO shopProduct = new ShopProductDO()
+                .setShopId(shopId)
+                .setProductId(productId)
+                .setOnlineProductId(importVO.getItemId());
+
+            ShopProductDO existingShopProduct = existingShopProductMap.get(shopProduct.getOnlineProductId());
+            if (existingShopProduct != null) {
+                shopProduct.setId(existingShopProduct.getId());
+                updateList.add(shopProduct);
+            } else {    
+                insertList.add(shopProduct);
+            }
+        }
+
+
+        // 插入
+        if (CollUtil.isNotEmpty(insertList)) {
+            shopProductMapper.insertBatch(insertList);
+        }
+        // 更新
+        if (CollUtil.isNotEmpty(updateList)) {
+            shopProductMapper.updateBatch(updateList);
+        }
+        // 删除
+        if (CollUtil.isNotEmpty(deleteIds)) {
+            shopProductMapper.deleteByIds(deleteIds);
+        }
+    }
+
+    @Override
+    public List<String> getNoteImages(String itemId) {
+        // 查询店铺商品信息
+        ShopProductDO shopProduct = shopProductMapper.selectOne(
+            new LambdaQueryWrapper<ShopProductDO>()
+                .eq(ShopProductDO::getOnlineProductId, itemId)
+        );
+        if (shopProduct == null) {
+            throw exception(SHOP_PRODUCT_NOT_EXISTS);
+        }
+        // 查询商品信息
+        ProductDO product = productMapper.selectById(shopProduct.getProductId());
+        if (product == null) {
+            throw exception(PRODUCT_NOT_EXISTS);
+        }
+        
+        return product.getNoteImages();
     }
 
 }

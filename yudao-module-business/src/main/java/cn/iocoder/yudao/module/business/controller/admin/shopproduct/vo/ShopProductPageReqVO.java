@@ -1,8 +1,6 @@
 package cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo;
 
-import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
-import java.util.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import org.springframework.format.annotation.DateTimeFormat;

@@ -5,7 +5,6 @@ import jakarta.validation.*;
 import cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 
 /**
  * 店铺商品 Service 接口
@@ -58,5 +57,21 @@ public interface ShopProductService {
      * @return 店铺商品分页
      */
     PageResult<ShopProductDO> getShopProductPage(ShopProductPageReqVO pageReqVO);
+
+    /**
+     * 导入店铺商品
+     *
+     * @param list 店铺商品列表
+     * @param shopId 店铺ID
+     */
+    void importShopProduct(List<ShopProductImportVO> list, Long shopId);
+
+    /**
+     * 获取商品笔记图片
+     *
+     * @param itemId 商品ID
+     * @return 商品笔记图片
+     */
+    List<String> getNoteImages(String itemId);
 
 }

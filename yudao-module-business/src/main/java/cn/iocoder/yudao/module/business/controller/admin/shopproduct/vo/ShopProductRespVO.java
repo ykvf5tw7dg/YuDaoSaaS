@@ -1,24 +1,28 @@
 package cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotEmpty;
 import lombok.*;
-import java.util.*;
-import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 import com.alibaba.excel.annotation.*;
+import com.fhs.core.trans.anno.Trans;
+import com.fhs.core.trans.constant.TransType;
+import com.fhs.core.trans.vo.VO;
+
+import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 
 @Schema(description = "管理后台 - 店铺商品 Response VO")
 @Data
 @ExcelIgnoreUnannotated
-public class ShopProductRespVO {
+public class ShopProductRespVO implements VO{
 
-    @Schema(description = "产品ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "24103")
-    @ExcelProperty("产品ID")
+    @Schema(description = "店铺产品ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "24103")
+    @ExcelProperty("店铺产品ID")
     private Long id;
 
     @Schema(description = "店铺ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "5468")
     @ExcelProperty("店铺ID")
+    @Trans(type = TransType.SIMPLE, target = ShopDO.class, fields = "name", ref = "shopName")
     private Long shopId;
 
     @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "李四")
@@ -26,6 +30,7 @@ public class ShopProductRespVO {
     private String name;
 
     @Schema(description = "产品ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "2097")
+    @Trans(type = TransType.SIMPLE, target = ProductDO.class, fields = "name", ref = "productName")
     private Long productId;
 
     @Schema(description = "产品在线ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "2097")
@@ -35,5 +40,11 @@ public class ShopProductRespVO {
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
+
+    @ExcelProperty("店铺名称")
+    private String shopName;
+
+    @ExcelProperty("产品名称")
+    private String productName;
 
 }

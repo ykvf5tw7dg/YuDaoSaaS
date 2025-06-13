@@ -2,13 +2,14 @@ package cn.iocoder.yudao.module.business.controller.admin.shopproduct;
 
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
+
 import org.springframework.validation.annotation.Validated;
 import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 
-import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
@@ -28,6 +29,13 @@ import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 import cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.module.business.service.shopproduct.ShopProductService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+
 
 @Tag(name = "管理后台 - 店铺商品")
 @RestController
@@ -110,5 +118,26 @@ public class ShopProductController {
         ExcelUtils.write(response, "店铺商品.xls", "数据", ShopProductRespVO.class,
                         BeanUtils.toBean(list, ShopProductRespVO.class));
     }
+
+
+    @PostMapping("/import-excel")
+    @Operation(summary = "导入店铺商品 Excel")
+    @PreAuthorize("@ss.hasPermission('business:shop-product:import')")
+    @ApiAccessLog(operateType = IMPORT)
+    public String importExcel(@RequestParam("file") MultipartFile file, @RequestParam("shopId") Long shopId) throws IOException {
+        List<ShopProductImportVO> list = ExcelUtils.read(file, ShopProductImportVO.class);
+        shopProductService.importShopProduct(list, shopId);
+        return "success";
+    }
+    
+
+    @GetMapping("/note-images")
+    @Operation(summary = "获取商品笔记图片")
+    @PermitAll
+    public CommonResult<List<String>> getNoteImages(@RequestParam String itemId) {
+        // 查询店铺商品信息
+        return success(shopProductService.getNoteImages(itemId));
+    }
+    
 
 }
