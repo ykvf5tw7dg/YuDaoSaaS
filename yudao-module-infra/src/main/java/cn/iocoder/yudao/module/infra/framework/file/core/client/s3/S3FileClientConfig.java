@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.infra.framework.file.core.client.s3;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientConfig;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 import org.hibernate.validator.constraints.URL;
 
@@ -33,6 +34,13 @@ public class S3FileClientConfig implements FileClientConfig {
      */
     @NotNull(message = "endpoint 不能为空")
     private String endpoint;
+
+    @NotNull(message = "是否使用相对路径不能为空")
+    private Boolean useRelativePath = false;
+
+
+    private String relativePathPrefix = "/file";
+
     /**
      * 自定义域名
      * 1. MinIO：通过 Nginx 配置
@@ -42,7 +50,9 @@ public class S3FileClientConfig implements FileClientConfig {
      * 5. 华为云：https://support.huaweicloud.com/usermanual-obs/obs_03_0032.html
      * 6. 火山云：https://www.volcengine.com/docs/6349/128983
      */
-    @URL(message = "domain 必须是 URL 格式")
+    // TODO 王祁 20250515 这里看如何做校验？当useRelativePath为true时，只校验relativePath，否则只校验domain，还是说在前端做
+    // @NotEmpty(message = "domain 不能为空")
+    // @URL(message = "domain 必须是 URL 格式")
     private String domain;
     /**
      * 存储 Bucket

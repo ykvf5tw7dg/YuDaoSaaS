@@ -75,6 +75,10 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
         // 上传文件
         client.putObject(putRequest, RequestBody.fromBytes(content));
         // 拼接返回路径
+        if (config.getUseRelativePath()){
+            // 如果是 相对路径，则拼接相对路径前缀
+            return config.getRelativePathPrefix() + "/" + path;
+        }
         return config.getDomain() + "/" + path;
     }
 
