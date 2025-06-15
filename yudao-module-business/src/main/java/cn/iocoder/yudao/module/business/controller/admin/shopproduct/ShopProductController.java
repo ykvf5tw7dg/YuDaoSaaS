@@ -138,6 +138,13 @@ public class ShopProductController {
         // 查询店铺商品信息
         return success(shopProductService.getNoteImages(itemId));
     }
+
+    @GetMapping("/publish-info")
+    @Operation(summary = "获取商品发布信息")
+    @PermitAll
+    public CommonResult<ShopProductPublishVO> getPublishInfo(@RequestParam String itemId) {
+        return success(shopProductService.getPublishInfo(itemId));
+    }
     
 
 }

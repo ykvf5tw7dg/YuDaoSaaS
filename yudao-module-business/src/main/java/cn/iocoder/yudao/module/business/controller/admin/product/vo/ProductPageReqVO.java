@@ -13,6 +13,9 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class ProductPageReqVO extends PageParam {
 
+    @Schema(description = "产品分类ID", example = "1024")
+    private Long type;
+
     @Schema(description = "产品名称", example = "芋艿")
     private String name;
 

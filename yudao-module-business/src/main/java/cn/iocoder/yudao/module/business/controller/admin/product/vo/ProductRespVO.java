@@ -16,6 +16,10 @@ public class ProductRespVO {
     @ExcelProperty("产品ID")
     private Long id;
 
+    @Schema(description = "产品分类ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @ExcelProperty("产品分类ID")
+    private Long type;
+
     @Schema(description = "产品名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋艿")
     @ExcelProperty("产品名称")
     private String name;

@@ -74,4 +74,12 @@ public interface ShopProductService {
      */
     List<String> getNoteImages(String itemId);
 
+    /**
+     * 获取商品发布信息
+     *
+     * @param itemId 商品ID
+     * @return 商品发布信息
+     */
+    ShopProductPublishVO getPublishInfo(String itemId);
+
 }

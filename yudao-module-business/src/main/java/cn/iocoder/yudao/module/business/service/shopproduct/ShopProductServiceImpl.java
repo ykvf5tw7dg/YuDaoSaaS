@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.business.service.shopproduct;
 
 import cn.hutool.core.collection.CollUtil;
 
-import org.apache.commons.math3.stat.descriptive.summary.Product;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -17,16 +16,15 @@ import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.producttype.ProductTypeDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
 
 /**
@@ -43,6 +41,9 @@ public class ShopProductServiceImpl implements ShopProductService {
 
     @Resource
     private ProductMapper productMapper;
+
+    @Resource
+    private ProductTypeMapper productTypeMapper;
 
     @Override
     public Long createShopProduct(ShopProductSaveReqVO createReqVO) {
@@ -192,6 +193,45 @@ public class ShopProductServiceImpl implements ShopProductService {
         }
         
         return product.getNoteImages();
+    }
+
+    @Override
+    public ShopProductPublishVO getPublishInfo(String itemId) {
+        ShopProductDO shopProduct = shopProductMapper.selectOne(
+            new LambdaQueryWrapper<ShopProductDO>()
+                .eq(ShopProductDO::getOnlineProductId, itemId)
+        );
+        if (shopProduct == null) {
+            throw exception(SHOP_PRODUCT_NOT_EXISTS);
+        }
+        // 查询商品信息
+        ProductDO product = productMapper.selectById(shopProduct.getProductId());
+        if (product == null) {
+            throw exception(PRODUCT_NOT_EXISTS);
+        }
+        
+        // 查询商品分类信息
+        ProductTypeDO productType = productTypeMapper.selectById(product.getType());
+
+        ShopProductPublishVO publishVO = new ShopProductPublishVO();
+
+        if (productType != null) {
+            if (productType.getTitle() != null) {
+                publishVO.setTitle(Arrays.asList(productType.getTitle().split("\n")));
+            }
+            if (productType.getSubtitle() != null) {
+                publishVO.setSubtitle(Arrays.asList(productType.getSubtitle().split("\n")));
+            }
+            if (productType.getSellingPoint() != null) {
+                publishVO.setSellingPoint(Arrays.asList(productType.getSellingPoint().split(",")));
+            }
+        }
+
+        if (product.getNoteImages() != null) {
+            publishVO.setNoteImages(product.getNoteImages());
+        }
+
+        return publishVO;
     }
 
 }

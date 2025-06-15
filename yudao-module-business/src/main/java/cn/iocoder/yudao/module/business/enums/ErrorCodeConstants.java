@@ -12,4 +12,7 @@ public interface ErrorCodeConstants {
     // ========== 店铺商品 1_001_300_000 ==========
     ErrorCode SHOP_PRODUCT_NOT_EXISTS = new ErrorCode(1_001_300_000, "店铺商品不存在");
 
+    // ========== 产品分类 1_001_400_000 ==========
+    ErrorCode PRODUCT_TYPE_NOT_EXISTS = new ErrorCode(1_001_400_000, "产品分类不存在");
+
 }

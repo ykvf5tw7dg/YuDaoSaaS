@@ -26,6 +26,12 @@ public class ProductDO extends BaseDO {
      */
     @TableId
     private Long id;
+
+    /**
+     * 产品分类ID
+     */
+    private Long type;
+
     /**
      * 产品名称
      */
