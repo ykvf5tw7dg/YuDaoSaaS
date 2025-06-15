@@ -129,7 +129,13 @@ public class ShopProductController {
         shopProductService.importShopProduct(list, shopId);
         return "success";
     }
-    
+
+    @GetMapping("/shop-product-ids")
+    @Operation(summary = "获取店铺商品ID列表")
+    @PermitAll
+    public CommonResult<List<String>> getShopProductIds(@RequestParam("shopId") Long shopId) {
+        return success(shopProductService.getShopProductIds(shopId));
+    }
 
     @GetMapping("/note-images")
     @Operation(summary = "获取商品笔记图片")
@@ -145,6 +151,6 @@ public class ShopProductController {
     public CommonResult<ShopProductPublishVO> getPublishInfo(@RequestParam String itemId) {
         return success(shopProductService.getPublishInfo(itemId));
     }
-    
+
 
 }

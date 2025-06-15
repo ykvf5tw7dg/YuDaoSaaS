@@ -82,4 +82,13 @@ public interface ShopProductService {
      */
     ShopProductPublishVO getPublishInfo(String itemId);
 
+
+    /**
+     * 获取店铺商品ID列表
+     *
+     * @param shopId 店铺ID
+     * @return 店铺商品ID列表
+     */
+    List<String> getShopProductIds(Long shopId);
+
 }

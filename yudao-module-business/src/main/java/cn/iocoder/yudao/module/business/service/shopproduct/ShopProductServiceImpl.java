@@ -234,4 +234,13 @@ public class ShopProductServiceImpl implements ShopProductService {
         return publishVO;
     }
 
+    @Override
+    public List<String> getShopProductIds(Long shopId) {
+        return shopProductMapper.selectList(
+            new LambdaQueryWrapper<ShopProductDO>()
+                .select(ShopProductDO::getOnlineProductId)
+                .eq(ShopProductDO::getShopId, shopId)
+        ).stream().map(ShopProductDO::getOnlineProductId).collect(Collectors.toList());
+    }
+
 }
