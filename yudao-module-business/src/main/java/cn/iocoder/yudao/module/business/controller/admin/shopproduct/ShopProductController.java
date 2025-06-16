@@ -152,5 +152,12 @@ public class ShopProductController {
         return success(shopProductService.getPublishInfo(itemId));
     }
 
+    @GetMapping("/select-list")
+    @Operation(summary = "获取店铺商品选择列表")
+    @PermitAll
+    public CommonResult<List<ShopProductSelectVO>> getSelectList(@RequestParam("shopId") String shopId) {
+        return success(shopProductService.getSelectList(shopId));
+    }   
+
 
 }

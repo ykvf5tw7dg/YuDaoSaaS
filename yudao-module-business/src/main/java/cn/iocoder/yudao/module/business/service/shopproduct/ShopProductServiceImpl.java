@@ -17,11 +17,13 @@ import java.util.stream.Collectors;
 import cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.producttype.ProductTypeDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -44,6 +46,9 @@ public class ShopProductServiceImpl implements ShopProductService {
 
     @Resource
     private ProductTypeMapper productTypeMapper;
+
+    @Resource
+    private ShopMapper shopMapper;
 
     @Override
     public Long createShopProduct(ShopProductSaveReqVO createReqVO) {
@@ -241,6 +246,60 @@ public class ShopProductServiceImpl implements ShopProductService {
                 .select(ShopProductDO::getOnlineProductId)
                 .eq(ShopProductDO::getShopId, shopId)
         ).stream().map(ShopProductDO::getOnlineProductId).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ShopProductSelectVO> getSelectList(String shopId) {
+        // 查询店铺信息
+        ShopDO shop = shopMapper.selectOne(
+            new LambdaQueryWrapper<ShopDO>()
+                .eq(ShopDO::getShopId, shopId)
+        );
+        if (shop == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+        
+        // 查询店铺商品信息
+        List<ShopProductDO> shopProductList = shopProductMapper.selectList(
+            new LambdaQueryWrapper<ShopProductDO>()
+                .eq(ShopProductDO::getShopId, shop.getId())
+        );
+
+        // 查询商品信息
+        List<ProductDO> productList = productMapper.selectList(
+            new LambdaQueryWrapper<ProductDO>()
+                .in(ProductDO::getId, shopProductList.stream().map(ShopProductDO::getProductId).collect(Collectors.toList()))
+        );
+        Map<Long, ProductDO> productMap = productList.stream()
+            .collect(Collectors.toMap(ProductDO::getId, Function.identity()));
+
+        // 查询商品分类信息
+        List<ProductTypeDO> productTypeList = productTypeMapper.selectList();
+
+        // 分类和商品信息转为map
+        Map<Long, ProductTypeDO> productTypeMap = productTypeList.stream()
+            .collect(Collectors.toMap(ProductTypeDO::getId, Function.identity()));
+
+        // 转换为VO
+        List<ShopProductSelectVO> selectList = shopProductList.stream()
+            .map(shopProduct -> {
+                ProductDO product = productMap.get(shopProduct.getProductId());
+                ProductTypeDO productType = productTypeMap.get(product.getType());
+
+                ShopProductSelectVO selectVO = new ShopProductSelectVO();
+                selectVO.setId(shopProduct.getId());
+                selectVO.setName(product.getName());
+                selectVO.setOnlineProductId(shopProduct.getOnlineProductId());
+                selectVO.setLogoImage(CollUtil.isNotEmpty(product.getNoteImages()) ? product.getNoteImages().get(0) : null);
+                selectVO.setProductTypeId(productType.getId());
+                selectVO.setProductTypeName(productType.getName()); 
+                return selectVO;
+            })
+            // 按照typeId排序
+            .sorted(Comparator.comparing(ShopProductSelectVO::getProductTypeId))
+            .collect(Collectors.toList());
+
+        return selectList;
     }
 
 }

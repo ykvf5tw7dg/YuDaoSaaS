@@ -91,4 +91,13 @@ public interface ShopProductService {
      */
     List<String> getShopProductIds(Long shopId);
 
+
+    /**
+     * 获取店铺商品选择列表
+     *
+     * @param shopId 店铺ID (小红书在线店铺ID)
+     * @return 店铺商品选择列表
+     */
+    List<ShopProductSelectVO> getSelectList(String shopId);
+
 }
