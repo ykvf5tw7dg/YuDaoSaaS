@@ -5,20 +5,16 @@ import cn.hutool.crypto.digest.DigestUtil;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
 
 /**
@@ -38,6 +34,8 @@ public class ProductServiceImpl implements ProductService {
         // 插入
         // 设置hash
         if (createReqVO.getName() != null) {
+            // name 移除前后空格
+            createReqVO.setName(createReqVO.getName().trim());
             createReqVO.setHash(DigestUtil.sha256Hex(createReqVO.getName()));
         }
         ProductDO product = BeanUtils.toBean(createReqVO, ProductDO.class);
@@ -53,6 +51,8 @@ public class ProductServiceImpl implements ProductService {
         validateProductExists(updateReqVO.getId());
         // 设置hash
         if (updateReqVO.getName() != null) {
+            // name 移除前后空格
+            updateReqVO.setName(updateReqVO.getName().trim());
             updateReqVO.setHash(DigestUtil.sha256Hex(updateReqVO.getName()));
         }
         // 更新
@@ -65,7 +65,7 @@ public class ProductServiceImpl implements ProductService {
         // 校验存在
         validateProductExists(id);
         // 删除
-        productMapper.deleteById(id);
+        productMapper.deleteByIdPerm(id);
     }
 
     @Override
@@ -73,7 +73,7 @@ public class ProductServiceImpl implements ProductService {
         // 校验存在
         validateProductExists(ids);
         // 删除
-        productMapper.deleteByIds(ids);
+        productMapper.deleteByIdsPerm(ids);
         }
 
     private void validateProductExists(List<Long> ids) {

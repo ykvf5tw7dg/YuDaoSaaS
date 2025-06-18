@@ -27,4 +27,7 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
                 .orderByDesc(ProductDO::getId));
     }
 
+    int deleteByIdPerm(Long id);
+
+    int deleteByIdsPerm(Collection<Long> idList);
 }

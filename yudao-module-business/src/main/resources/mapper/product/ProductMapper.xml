@@ -9,4 +9,15 @@
         文档可见：https://www.iocoder.cn/MyBatis/x-plugins/
      -->
 
+    <delete id="deleteByIdPerm" parameterType="long">
+        DELETE FROM business_product WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByIdsPerm" parameterType="collection">    
+        DELETE FROM business_product WHERE id IN
+        <foreach collection="idList" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+    </delete>
+
 </mapper>

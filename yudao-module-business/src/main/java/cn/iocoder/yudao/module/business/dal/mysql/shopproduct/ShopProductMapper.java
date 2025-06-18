@@ -6,6 +6,10 @@ import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
+
+import java.util.Collection;
+
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import cn.iocoder.yudao.module.business.controller.admin.shopproduct.vo.*;
 
@@ -29,5 +33,11 @@ public interface ShopProductMapper extends BaseMapperX<ShopProductDO> {
 
         return selectPage(reqVO, wrapperX);
     }
+
+
+    // 物理删除
+    int deleteByIdsPerm(Collection<Long> idList);
+
+    int deleteByIdPerm(Long id);
 
 }

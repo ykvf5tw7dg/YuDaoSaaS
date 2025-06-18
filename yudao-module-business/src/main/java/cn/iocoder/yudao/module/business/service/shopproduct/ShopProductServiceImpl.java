@@ -74,7 +74,7 @@ public class ShopProductServiceImpl implements ShopProductService {
         // 校验存在
         validateShopProductExists(id);
         // 删除
-        shopProductMapper.deleteById(id);
+        shopProductMapper.deleteByIdPerm(id);
     }
 
     @Override
@@ -82,7 +82,7 @@ public class ShopProductServiceImpl implements ShopProductService {
         // 校验存在
         validateShopProductExists(ids);
         // 删除
-        shopProductMapper.deleteByIds(ids);
+        shopProductMapper.deleteByIdsPerm(ids);
         }
 
     private void validateShopProductExists(List<Long> ids) {
@@ -117,7 +117,7 @@ public class ShopProductServiceImpl implements ShopProductService {
                 .select(ProductDO::getId, ProductDO::getName)
         );
         Map<String, Long> productMap = productList.stream()
-            .collect(Collectors.toMap(ProductDO::getName, ProductDO::getId));
+            .collect(Collectors.toMap(product -> product.getName().trim(), ProductDO::getId));
 
         // 查找已有的店铺商品
         List<ShopProductDO> existingShopProducts = shopProductMapper.selectList(
@@ -146,6 +146,11 @@ public class ShopProductServiceImpl implements ShopProductService {
        
 
         for (ShopProductImportVO importVO : list) {
+            if (importVO.getProductName() == null) {
+                continue;
+            }
+            // name 移除前后空格
+            importVO.setProductName(importVO.getProductName().trim());  
             Long productId = productMap.get(importVO.getProductName());
 
             if (productId == null) {
