@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.promotion.dal.mysql.coupon;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
@@ -44,6 +45,30 @@ public interface CouponTemplateMapper extends BaseMapperX<CouponTemplateDO> {
         update(null, new LambdaUpdateWrapper<CouponTemplateDO>()
                 .eq(CouponTemplateDO::getId, id)
                 .setSql("take_count = take_count + " + incrCount));
+    }
+
+    /**
+     * 使用乐观锁更新优惠券模板的领取数量
+     *
+     * @param id               优惠券模板编号
+     * @param incrCount        增加的数量
+     * @param currentTakeCount 当前领取数量
+     * @param totalCount       总数量
+     * @return 更新是否成功
+     */
+    default boolean updateTakeCountWithLimit(Long id, Integer incrCount, Integer currentTakeCount, Integer totalCount) {
+        // 如果是不限制数量，直接更新
+        if (ObjUtil.equals(totalCount, CouponTemplateDO.TIME_LIMIT_COUNT_MAX)) {
+            updateTakeCount(id, incrCount);
+            return true;
+        }
+
+        // 乐观锁更新：确保 take_count 仍然等于 currentTakeCount，并且更新后的值不超过 totalCount
+        return update(null, new LambdaUpdateWrapper<CouponTemplateDO>()
+                .eq(CouponTemplateDO::getId, id)
+                .eq(CouponTemplateDO::getTakeCount, currentTakeCount) // 乐观锁：当前值匹配才更新
+                .le(CouponTemplateDO::getTakeCount, totalCount - incrCount) // 确保不会超发
+                .setSql("take_count = take_count + " + incrCount)) > 0;
     }
 
     default List<CouponTemplateDO> selectListByTakeType(Integer takeType) {
