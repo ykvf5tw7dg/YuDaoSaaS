@@ -42,7 +42,7 @@ public class JobSeekerController {
 
     @GetMapping("/page")
     @Operation(summary = "获得求职者分页")
-    public CommonResult<PageResult<JobSeekerRespVO>> getJobSeekerPage(@Valid JobSeekerPageReqVO pageReqVO) {
+    public CommonResult<PageResult<JobSeekerRespVO>> getJobSeekerPage(@Valid @RequestBody JobSeekerPageReqVO pageReqVO) {
         PageResult<JobSeekerDO> pageResult = jobSeekerService.getJobSeekerPage(pageReqVO);
         return success(JobSeekerConvert.INSTANCE.convertPage(pageResult));
     }

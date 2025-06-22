@@ -37,7 +37,7 @@ public class JobDescriptionController {
     @GetMapping("/list")
     @Operation(summary = "获得单位列表")
     @PreAuthorize("@ss.hasPermission('pelegant:jd:query')") 
-    public CommonResult<PageResult<JobDescriptionDO>> getJobDescriptionsByPositionId(@Valid JobDescriptionPageRequest request) {
+    public CommonResult<PageResult<JobDescriptionDO>> getJobDescriptionsByPositionId(@Valid @RequestBody JobDescriptionPageRequest request) {
         PageResult<JobDescriptionDO> jobDescriptions = jobDescriptionService.list(request);
         return success(jobDescriptions);
     }
@@ -52,7 +52,7 @@ public class JobDescriptionController {
     @GetMapping("/search")
     @Operation(summary = "查询招聘岗位")
     @PreAuthorize("@ss.hasPermission('pelegant:jd:search')")
-    public CommonResult<PageResult<JobSearchResponse>> search(@Valid JobSearchRequest request) {
+    public CommonResult<PageResult<JobSearchResponse>> search(@Valid @RequestBody JobSearchRequest request) {
         PageResult<JobSearchResponse> jobDescriptions = jobDescriptionService.search(request);
         return success(jobDescriptions);
     }

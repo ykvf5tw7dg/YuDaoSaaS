@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "部署到远程服务器",
+            "type": "shell",
+            "command": "ssh",
+            "args": [
+                "root@www.joyangconsulting.com",
+                "'/root/workspace/deploy-java.sh git@gitee.com:old-denny/ruoyi-vue-pro.git /root/workspace  yudao-server /opt/apps yudao-server master'"
+            ]
+		}
+	]
+}

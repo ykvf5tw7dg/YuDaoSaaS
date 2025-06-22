@@ -8,6 +8,7 @@ import com.jyc.module.pelegant.controller.admin.dto.response.JobSearchResponse;
 import com.jyc.module.pelegant.dal.dataobject.JobDescriptionDO;
 import com.jyc.module.pelegant.service.JobDescriptionService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,7 +40,7 @@ public class AppJobController {
     @TenantIgnore
     @GetMapping("/search")
     @Operation(summary = "搜索招聘岗位")
-    public CommonResult<PageResult<JobSearchResponse>> search(@Valid JobSearchRequest request) {
+    public CommonResult<PageResult<JobSearchResponse>> search(@Valid @RequestBody JobSearchRequest request) {
         PageResult<JobSearchResponse> jobDescriptions = jobDescriptionService.search(request);
         return success(jobDescriptions);
     }
