@@ -122,5 +122,12 @@ public interface AiKnowledgeDocumentService {
     default Map<Long, AiKnowledgeDocumentDO> getKnowledgeDocumentMap(Collection<Long> ids) {
         return convertMap(getKnowledgeDocumentList(ids), AiKnowledgeDocumentDO::getId);
     }
+    /**
+     * 读取 附件 内容
+     *
+     * @param bytes 附件
+     * @return 内容
+     */
+    String readBytes(byte[] bytes);
 
 }
