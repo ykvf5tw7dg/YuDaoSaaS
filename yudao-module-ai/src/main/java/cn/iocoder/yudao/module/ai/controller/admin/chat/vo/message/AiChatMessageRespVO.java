@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message;
 
+import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FileRespVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -53,6 +54,8 @@ public class AiChatMessageRespVO {
 
     @Schema(description = "角色名字", example = "小黄")
     private String roleName;
+    @Schema(description = "附件信息")
+    private List<FileRespVO> files;
 
     @Schema(description = "知识库段落", example = "Java 开发手册")
     @Data

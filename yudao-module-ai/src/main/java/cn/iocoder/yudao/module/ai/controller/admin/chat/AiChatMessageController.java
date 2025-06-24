@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.ai.controller.admin.chat;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -20,21 +21,32 @@ import cn.iocoder.yudao.module.ai.service.chat.AiChatMessageService;
 import cn.iocoder.yudao.module.ai.service.knowledge.AiKnowledgeDocumentService;
 import cn.iocoder.yudao.module.ai.service.knowledge.AiKnowledgeSegmentService;
 import cn.iocoder.yudao.module.ai.service.model.AiChatRoleService;
+import cn.iocoder.yudao.module.infra.api.config.ConfigApi;
+import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FileRespVO;
+import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FileUploadReqVO;
+import cn.iocoder.yudao.module.infra.service.file.FileService;
+import com.alibaba.fastjson.JSONObject;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
+import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants.*;
+import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants.AI_FILE_WORD_COUNT;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.*;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -55,6 +67,27 @@ public class AiChatMessageController {
     private AiKnowledgeSegmentService knowledgeSegmentService;
     @Resource
     private AiKnowledgeDocumentService knowledgeDocumentService;
+    @Resource
+    private ConfigApi configApi;
+    @Resource
+    private FileService fileService;
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    /**
+     * 文件上传大小限制
+     */
+    static final String AI_UPLOAD_FILE_SIZE_KEY = "ai.upload.file.size.key";
+    /**
+     * 文件字数限制
+     */
+    static final String AI_UPLOAD_FILE_WORD_COUNT_KEY = "ai.upload.file.word.count.key";
+    /**
+     * 文件类型限制-doc,docx,m4a,aac,mp3,amr
+     */
+    static final String AI_UPLOAD_FILE_SUFFIX_KEY = "ai.file.suffix.key";
+    private static final String FILE_CONTENT_CACHE_KEY_PREFIX = "ai:chat:message:document";
+
+
 
     @Operation(summary = "发送消息（段式）", description = "一次性返回，响应较慢")
     @PostMapping("/send")
@@ -108,6 +141,44 @@ public class AiChatMessageController {
                         .setDocumentId(segment.getDocumentId()).setDocumentName(document.getName());
             }));
         }
+        Map<Long, List<FileRespVO>> messageIdFileMap=new HashMap<>();
+        Map<Long, Long> fileIdMap=new HashMap<>();
+        List<Long> selectFileIds=new ArrayList<>();
+        Map<Long, List<Long>> messageIdMap=new HashMap<>();
+        for(AiChatMessageDO messageDO:messageList){
+            if(StringUtils.isNotBlank(messageDO.getFileIds())){
+                List<Long> ids=Arrays.stream(messageDO.getFileIds().trim().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                if(CollUtil.isNotEmpty(ids)){
+                    selectFileIds.addAll(ids);
+                    messageIdMap.put(messageDO.getId(),ids);
+                    for(Long id:ids){
+                        fileIdMap.put(id,messageDO.getId());
+                    }
+                }
+            }
+        }
+        if(CollUtil.isNotEmpty(selectFileIds)){
+            List<FileRespVO> fileRespVOS = fileService.queryFileList(selectFileIds);
+            for(FileRespVO fileRespVO:fileRespVOS){
+                Long messageId=fileIdMap.get(fileRespVO.getId());
+                List<FileRespVO> addFileRespVO=messageIdFileMap.get(messageId);
+                if(CollUtil.isEmpty(addFileRespVO)){
+                    addFileRespVO=new ArrayList<>();
+                }
+                addFileRespVO.add(fileRespVO);
+                messageIdFileMap.put(messageId,addFileRespVO);
+            }
+        }
+        for(AiChatMessageRespVO messageVO:messageVOList){
+            List<FileRespVO> fileRespVOS=messageIdFileMap.get(messageVO.getId());
+            if(CollUtil.isNotEmpty(fileRespVOS)){
+                messageVO.setFiles(fileRespVOS);
+            }
+        }
         return success(messageVOList);
     }
 
@@ -154,4 +225,53 @@ public class AiChatMessageController {
         return success(true);
     }
 
+    @PostMapping("/file/aiupload")
+    @Operation(summary = "上传文件", description = "AI上传附件用")
+    public CommonResult<FileRespVO> aiuploadFile(FileUploadReqVO uploadReqVO) throws Exception {
+
+        //如何获取heder中的key为token的值
+        Long fileSize = Long.parseLong(configApi.getConfigValueByKey(AI_UPLOAD_FILE_SIZE_KEY));
+        Long filewordCount = Long.parseLong(configApi.getConfigValueByKey(AI_UPLOAD_FILE_WORD_COUNT_KEY));
+        //后缀 doc,docx,m4a,aac,mp3,amr
+        String suffixs = configApi.getConfigValueByKey(AI_UPLOAD_FILE_SUFFIX_KEY);
+
+        if(fileSize==null){
+            fileSize=1L;
+        }
+        if(filewordCount==null){
+            filewordCount=1000L;
+        }
+        MultipartFile file = uploadReqVO.getFile();
+        if(StringUtils.isNotBlank(suffixs)){
+            //判断文件后缀
+            String[] suffixArray = suffixs.split(",");
+            if (!Arrays.asList(suffixArray).contains(file.getOriginalFilename().substring(file.getOriginalFilename().lastIndexOf(".") + 1))) {
+                throw exception(AI_FILE_SUFFIX);
+            }
+        }
+        if (file.getSize() / 1024 > fileSize) {
+            throw exception(AI_FILE_SIZE);
+        }
+        // 两种文件类型，两种处理方式
+        // 1. 纯文本文件
+        String count=knowledgeDocumentService.readBytes(file.getBytes());
+        if(StringUtils.isNotBlank(count)){
+            String cleanText = StringUtils.deleteWhitespace(count);
+            if(cleanText.length()>filewordCount){
+                throw exception(AI_FILE_WORD_COUNT);
+            }
+        }else {
+            throw exception(AI_FILE_WORD_COUNT);
+        }
+        byte[] content = IoUtil.readBytes(file.getInputStream());
+
+        FileRespVO fileRespVO=fileService.createFileVo(content, file.getOriginalFilename(),
+                uploadReqVO.getDirectory(), file.getContentType());
+        JSONObject fileCount=new JSONObject();
+        fileCount.put("count",count);
+        //有效期7天
+        stringRedisTemplate.opsForValue().set(FILE_CONTENT_CACHE_KEY_PREFIX+fileRespVO.getId(),
+                JSONObject.toJSONString(fileCount),60 * 60 * 24 * 7, TimeUnit.SECONDS);
+        return success(fileRespVO);
+    }
 }
