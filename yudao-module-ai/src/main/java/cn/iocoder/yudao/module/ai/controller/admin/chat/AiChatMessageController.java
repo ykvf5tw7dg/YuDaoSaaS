@@ -40,11 +40,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import reactor.core.publisher.Flux;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants.*;
 import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants.AI_FILE_WORD_COUNT;
@@ -142,6 +140,44 @@ public class AiChatMessageController {
                 return new AiChatMessageRespVO.KnowledgeSegment().setId(segment.getId()).setContent(segment.getContent())
                         .setDocumentId(segment.getDocumentId()).setDocumentName(document.getName());
             }));
+        }
+        Map<Long, List<FileRespVO>> messageIdFileMap=new HashMap<>();
+        Map<Long, Long> fileIdMap=new HashMap<>();
+        List<Long> selectFileIds=new ArrayList<>();
+        Map<Long, List<Long>> messageIdMap=new HashMap<>();
+        for(AiChatMessageDO messageDO:messageList){
+            if(StringUtils.isNotBlank(messageDO.getFileIds())){
+                List<Long> ids=Arrays.stream(messageDO.getFileIds().trim().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                if(CollUtil.isNotEmpty(ids)){
+                    selectFileIds.addAll(ids);
+                    messageIdMap.put(messageDO.getId(),ids);
+                    for(Long id:ids){
+                        fileIdMap.put(id,messageDO.getId());
+                    }
+                }
+            }
+        }
+        if(CollUtil.isNotEmpty(selectFileIds)){
+            List<FileRespVO> fileRespVOS = fileService.queryFileList(selectFileIds);
+            for(FileRespVO fileRespVO:fileRespVOS){
+                Long messageId=fileIdMap.get(fileRespVO.getId());
+                List<FileRespVO> addFileRespVO=messageIdFileMap.get(messageId);
+                if(CollUtil.isEmpty(addFileRespVO)){
+                    addFileRespVO=new ArrayList<>();
+                }
+                addFileRespVO.add(fileRespVO);
+                messageIdFileMap.put(messageId,addFileRespVO);
+            }
+        }
+        for(AiChatMessageRespVO messageVO:messageVOList){
+            List<FileRespVO> fileRespVOS=messageIdFileMap.get(messageVO.getId());
+            if(CollUtil.isNotEmpty(fileRespVOS)){
+                messageVO.setFiles(fileRespVOS);
+            }
         }
         return success(messageVOList);
     }
