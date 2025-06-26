@@ -287,9 +287,16 @@ public class ShopProductServiceImpl implements ShopProductService {
 
         // 转换为VO
         List<ShopProductSelectVO> selectList = shopProductList.stream()
+            .filter(shopProduct -> productMap.containsKey(shopProduct.getProductId()))
             .map(shopProduct -> {
                 ProductDO product = productMap.get(shopProduct.getProductId());
+                if (product == null) {
+                    return null;
+                }
                 ProductTypeDO productType = productTypeMap.get(product.getType());
+                if (productType == null) {
+                    return null;
+                }
 
                 ShopProductSelectVO selectVO = new ShopProductSelectVO();
                 selectVO.setId(shopProduct.getId());
@@ -300,6 +307,7 @@ public class ShopProductServiceImpl implements ShopProductService {
                 selectVO.setProductTypeName(productType.getName()); 
                 return selectVO;
             })
+            .filter(Objects::nonNull)
             // 按照typeId排序
             .sorted(Comparator.comparing(ShopProductSelectVO::getProductTypeId))
             .collect(Collectors.toList());
