@@ -22,6 +22,7 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
                 .likeIfPresent(ProductDO::getName, reqVO.getName())
                 .likeIfPresent(ProductDO::getAliasName, reqVO.getAliasName())
                 .eqIfPresent(ProductDO::getHash, reqVO.getHash())
+                .eqIfPresent(ProductDO::getType, reqVO.getType())
                 .eqIfPresent(ProductDO::getNoteImages, reqVO.getNoteImages())
                 .betweenIfPresent(ProductDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(ProductDO::getId));
