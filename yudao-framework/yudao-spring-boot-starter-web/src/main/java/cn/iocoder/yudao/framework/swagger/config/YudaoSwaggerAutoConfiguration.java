@@ -2,6 +2,7 @@ package cn.iocoder.yudao.framework.swagger.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
@@ -117,11 +118,36 @@ public class YudaoSwaggerAutoConfiguration {
     public static GroupedOpenApi buildGroupedOpenApi(String group, String path) {
         return GroupedOpenApi.builder()
                 .group(group)
-                .pathsToMatch("/admin-api/" + path + "/**", "/app-api/" + path + "/**")
+                .pathsToMatch("/**/admin-api/" + path + "/**", "/**/app-api/" + path + "/**")
+                .addOpenApiCustomiser(openApi -> {
+                    openApi.getPaths().forEach((api, pathItem) -> {
+                        // 为所有接口添加鉴权
+                        pathItem.readOperations().forEach(operation -> {
+                            addApiVersionParameterItem(api, operation);
+                        });
+                    });
+                })
                 .addOperationCustomizer((operation, handlerMethod) -> operation
                         .addParametersItem(buildTenantHeaderParameter())
                         .addParametersItem(buildSecurityHeaderParameter()))
                 .build();
+    }
+
+    /**
+     * 构建 Version 版本控制动态参数
+     * @param api
+     * @param operation
+     */
+    private static void addApiVersionParameterItem(String api, Operation operation) {
+        if (api.contains("{version}")) {
+            operation.addParametersItem(new Parameter()
+                    .name("version")
+                    .example("v1")
+                    .required(true)
+                    .in(SecurityScheme.In.QUERY.toString())
+                    .description("API版本号")
+            );
+        }
     }
 
     /**
