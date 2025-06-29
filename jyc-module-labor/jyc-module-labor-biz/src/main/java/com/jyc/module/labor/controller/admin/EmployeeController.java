@@ -14,7 +14,11 @@ import com.jyc.module.labor.controller.admin.dto.response.EmployeeResponse;
 import com.jyc.module.labor.service.EmployeeService;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.IOException;
+
+import org.springframework.web.multipart.MultipartFile;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -23,6 +27,21 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 @RequestMapping("/labor/employee")
 @Validated
 public class EmployeeController {
+
+    @PostMapping("/import")
+    @Operation(summary = "批量导入员工")
+    @PreAuthorize("@ss.hasPermission('labor:employee:create')")
+    public CommonResult<Boolean> importEmployees(@RequestParam("file") MultipartFile file) throws IOException {
+        employeeService.importEmployees(file);
+        return success(true);
+    }
+
+    @GetMapping("/import-template")
+    @Operation(summary = "下载导入模板")
+    @PreAuthorize("@ss.hasPermission('labor:employee:query')")
+    public void importTemplate(HttpServletResponse response) throws IOException {
+        employeeService.importTemplate(response);
+    }
     @Resource
     private EmployeeService employeeService;
 

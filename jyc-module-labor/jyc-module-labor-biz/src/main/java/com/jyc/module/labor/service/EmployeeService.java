@@ -1,11 +1,24 @@
 package com.jyc.module.labor.service;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import java.io.IOException;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.web.multipart.MultipartFile;
 import com.jyc.module.labor.controller.admin.dto.request.EmployeePageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.EmployeeSaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.EmployeeResponse;
 
 public interface EmployeeService {
+    /**
+     * 批量导入员工
+     */
+    void importEmployees(MultipartFile file) throws IOException;
+
+    /**
+     * 导出导入模板
+     */
+    void importTemplate(HttpServletResponse response) throws IOException;
+
     /**
      * 创建员工
      */

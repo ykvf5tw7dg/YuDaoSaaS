@@ -13,10 +13,18 @@ import java.util.List;
 import java.util.stream.Collectors;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.alibaba.excel.EasyExcel;
+import com.jyc.module.labor.controller.admin.dto.excel.EmployeeImportDTO;
+import org.springframework.web.multipart.MultipartFile;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.util.ArrayList;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 
 @Service
-public class EmployeeServiceImpl implements EmployeeService {
+public class EmployeeServiceImpl extends ServiceImpl<EmployeeMapper, EmployeeDO> implements EmployeeService {
 
     @Resource
     private EmployeeMapper employeeMapper;
@@ -113,5 +121,65 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     public void deleteEmployee(Long id) {
         employeeMapper.deleteById(id);
+    }
+
+    @Override
+    public void importTemplate(HttpServletResponse response) throws IOException {
+        // 设置响应头
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = URLEncoder.encode("员工导入模板", "UTF-8").replaceAll("\\+", "%20");
+        response.setHeader("Content-disposition", "attachment;filename*=utf-8''" + fileName + ".xlsx");
+
+        // 写入空数据
+        EasyExcel.write(response.getOutputStream(), EmployeeImportDTO.class)
+                .sheet("员工数据")
+                .doWrite(new ArrayList<>());
+    }
+
+    @Override
+    public void importEmployees(MultipartFile file) throws IOException {
+        // 读取Excel数据
+        List<EmployeeImportDTO> list = EasyExcel.read(file.getInputStream())
+                .head(EmployeeImportDTO.class)
+                .sheet()
+                .doReadSync();
+
+        // 校验并转换数据
+        List<EmployeeDO> employees = new ArrayList<>();
+        for (EmployeeImportDTO dto : list) {
+            // 基本校验
+            if (dto.getUsername() == null || dto.getUsername().isEmpty()) {
+                throw new IllegalArgumentException("员工姓名不能为空");
+            }
+            if (dto.getIdNumber() == null || dto.getIdNumber().isEmpty()) {
+                throw new IllegalArgumentException("身份证号码不能为空");
+            }
+            if (dto.getMobile() == null || dto.getMobile().isEmpty()) {
+                throw new IllegalArgumentException("联系电话不能为空");
+            }
+
+            // 转换为EmployeeDO
+            EmployeeDO employee = new EmployeeDO();
+            employee.setUsername(dto.getUsername());
+            employee.setIdNumber(dto.getIdNumber());
+            employee.setMobile(dto.getMobile());
+            employee.setDispatchCompany(dto.getDispatchCompany());
+            employee.setClientCompany(dto.getClientCompany());
+            employee.setDispatchPosition(dto.getDispatchPosition());
+            employee.setEducationBackground(dto.getEducationBackground());
+            employee.setMajor(dto.getMajor());
+            employee.setYearOfGraduation(dto.getYearOfGraduation());
+            employee.setPreviousEmployer(dto.getPreviousEmployer());
+            employee.setEmergencyContact(dto.getEmergencyContact());
+            employee.setBankCardNumber(dto.getBankCardNumber());
+            
+            employees.add(employee);
+        }
+
+        // 批量插入
+        if (!employees.isEmpty()) {
+            saveBatch(employees);
+        }
     }
 }
