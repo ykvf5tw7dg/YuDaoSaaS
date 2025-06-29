@@ -9,15 +9,15 @@ import lombok.*;
 /**
  * 劳务派遣单位基本信息DO
  */
-@TableName("labor_company")
-@KeySequence("labor_company")
+@TableName("labor_client_company")
+@KeySequence("labor_client_company")
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CompanyDO extends BaseDO {
+public class ClientCompanyDO extends BaseDO {
     /**
      * 编号，主键自增
      */

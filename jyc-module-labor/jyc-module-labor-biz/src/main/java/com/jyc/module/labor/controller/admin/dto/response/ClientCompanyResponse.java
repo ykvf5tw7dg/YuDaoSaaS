@@ -6,15 +6,15 @@ import lombok.Data;
 
 import java.util.List;
 
-import com.jyc.module.labor.dal.dataobject.CompanyDO;
+import com.jyc.module.labor.dal.dataobject.ClientCompanyDO;
 
-@Schema(description = "管理后台 - 单位 Response VO")
+@Schema(description = "管理后台 - 用工单位 Response VO")
 @Data
-public class CompanyResponse {
-    @Schema(description = "单位编号")
+public class ClientCompanyResponse {
+    @Schema(description = "用工单位编号")
     private Long id;
 
-    @Schema(description = "单位名称")
+    @Schema(description = "用工单位名称")
     private String name;
 
     @Schema(description = "负责人")
@@ -32,7 +32,9 @@ public class CompanyResponse {
     @Schema(description = "备注信息")
     private String remark;
 
-    public static List<CompanyResponse> convertList(List<CompanyDO> list) {
-        return BeanUtils.toBean(list, CompanyResponse.class);
+    @Schema(description = "创建时间")
+    private String createTime;
+    public static List<ClientCompanyResponse> convertList(List<ClientCompanyDO> list) {
+        return BeanUtils.toBean(list, ClientCompanyResponse.class);
     }
 }

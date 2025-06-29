@@ -1,0 +1,33 @@
+GET {{baseUrl}}/labor/employee/page
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "pageNo": "2",
+  "pageSize": "2"
+}
+
+
+### 创建外包员工
+POST {{baseUrl}}/labor/employee/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "username": "张三",
+  "dispatchCompany": "JoyangConsulting",
+  "clientCompany": "Apple China",
+  "dispatchPosition": "Chief Executive Officer",
+  "idNumber": "11010119901011234",
+  "dispatchDate": "2025-06-01",
+  "probationMonths": "6",
+  "educationBackground": "本科",
+  "major": "计算机科学与技术",
+  "yearOfGraduation": "2020",
+  "previousEmployer": "YY科技有限公司",
+  "mobile": "13800138000",
+  "emergencyContact": "李四",
+  "bankCardNumber": "6222021234567890123"
+}

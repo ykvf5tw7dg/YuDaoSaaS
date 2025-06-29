@@ -1,0 +1,25 @@
+GET {{baseUrl}}/labor/client-company/page
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "pageNo": "2",
+  "pageSize": "2"
+}
+
+
+### 创建用工单位
+POST {{baseUrl}}/labor/client-company/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "name": "Apple China",
+  "leader": "Jobs Steve",
+  "phone": "18665888888",
+  "email": "jobs.steve@apple.com.cn",
+  "address": "北京市中关村101号10层",
+  "remark":"苹果中国技术有限公司"
+}

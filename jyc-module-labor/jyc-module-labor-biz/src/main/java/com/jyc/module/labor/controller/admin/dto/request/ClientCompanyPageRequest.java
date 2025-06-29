@@ -6,12 +6,12 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
-@Schema(description = "管理后台 - 单位列表分页 Request VO")
+@Schema(description = "管理后台 - 用工单位列表分页 Request VO")
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
-public class CompanyPageRequest extends PageParam {
+public class ClientCompanyPageRequest extends PageParam {
 
-    @Schema(description = "单位名称", example = "某某劳务公司")
+    @Schema(description = "用工单位名称", example = "某某公司")
     private String name;
 }

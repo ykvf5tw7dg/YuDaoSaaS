@@ -1,0 +1,31 @@
+GET {{baseUrl}}/labor/attendance/page
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "pageNo": "2",
+  "pageSize": "2"
+}
+
+
+### 创建考勤记录
+POST {{baseUrl}}/labor/attendance/create
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "employeeId": "123",
+  "username": "sss",
+  "idCardNumber": "123",
+  "dispatchCompany": "123",
+  "entryDate": "2025-01-01",
+  "attendancePeriod": "1",
+  "standardHours": "0",
+  "overtimeHours": "0",
+  "absenceHours": "0",
+  "annualLeaveStandard": "0",
+  "usedLeaveDays": "0",
+  "remainingLeaveDays": "0"
+}

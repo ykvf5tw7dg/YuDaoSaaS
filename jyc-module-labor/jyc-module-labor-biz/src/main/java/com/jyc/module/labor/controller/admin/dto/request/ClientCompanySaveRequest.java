@@ -6,15 +6,15 @@ import lombok.Data;
 
 import javax.validation.constraints.NotEmpty;
 
-@Schema(description = "管理后台 - 单位创建/更新 Request")
+@Schema(description = "管理后台 - 用工单位创建/更新 Request")
 @Data
-public class CompanySaveRequest {
-    @Schema(description = "单位编号")
+public class ClientCompanySaveRequest {
+    @Schema(description = "用工单位编号")
     private Long id;
 
-    @Schema(description = "单位名称", requiredMode = Schema.RequiredMode.REQUIRED)
-    @DiffLogField(name = "单位名称")
-    @NotEmpty(message = "单位名称不能为空")
+    @Schema(description = "用工单位名称", requiredMode = Schema.RequiredMode.REQUIRED)
+    @DiffLogField(name = "用工单位名称")
+    @NotEmpty(message = "用工单位名称不能为空")
     private String name;
 
     @Schema(description = "负责人", requiredMode = Schema.RequiredMode.REQUIRED)
