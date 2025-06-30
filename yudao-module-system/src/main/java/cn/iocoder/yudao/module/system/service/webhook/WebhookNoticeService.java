@@ -54,7 +54,6 @@ public class WebhookNoticeService {
     }
 
     private WebhookDO getWebhookDO(String bizName) {
-        WebhookDO webhook = webhookService.getWebhookByBizName(bizName);
-        return webhook;
+        return webhookService.getWebhookByBizName(bizName);
     }
 }

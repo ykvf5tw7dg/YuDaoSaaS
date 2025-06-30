@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.system.service.webhook;
 
 import cn.hutool.core.collection.CollUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -87,7 +88,10 @@ public class WebhookServiceImpl implements WebhookService {
 
     @Override
     public WebhookDO getWebhookByBizName(String bizName) {
-        return webhookMapper.selectOne(WebhookDO::getBizName, bizName);
+        LambdaQueryWrapper<WebhookDO> queryWrapper = new LambdaQueryWrapper<WebhookDO>()
+                .eq(WebhookDO::getBizName, bizName)
+                .eq(WebhookDO::getStatus, "0");// 启用
+        return webhookMapper.selectOne(queryWrapper);
     }
 
     @Override
