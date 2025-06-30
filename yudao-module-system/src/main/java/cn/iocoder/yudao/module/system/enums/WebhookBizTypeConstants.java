@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.system.enums;
 
+import lombok.Getter;
+
 /**
  * @author binny1024
  * {@code @datetime} 2025/6/30 08:55
@@ -13,6 +15,7 @@ public interface WebhookBizTypeConstants {
         String ORDER_CREATED_QW = DD_WEBHOOK_BIZ_NAME_QW +"order_created";
         String ORDER_CREATED_SF = DD_WEBHOOK_BIZ_NAME_FEI_SHU +"order_created";
     }
+    @Getter
     enum Platform{
         DING_DING("DINGDING", "0"),
         QW("QW", "1"),
@@ -25,12 +28,5 @@ public interface WebhookBizTypeConstants {
             this.type = value;
         }
 
-        public String getPlatform() {
-            return platform;
-        }
-
-        public String getType() {
-            return type;
-        }
     }
 }
