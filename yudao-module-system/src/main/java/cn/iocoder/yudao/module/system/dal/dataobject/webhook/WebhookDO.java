@@ -44,13 +44,13 @@ public class WebhookDO extends BaseDO {
      *
      * 枚举 {@link TODO webhook_type 对应的类}
      */
-    private Integer type;
+    private String type;
     /**
      * 状态（0正常 1关闭）
      *
      * 枚举 {@link TODO infra_boolean_string 对应的类}
      */
-    private Integer status;
+    private String status;
 
 
 }

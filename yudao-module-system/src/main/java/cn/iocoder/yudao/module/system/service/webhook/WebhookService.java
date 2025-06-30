@@ -51,7 +51,6 @@ public interface WebhookService {
      */
     WebhookDO getWebhook(Long id);
 
-
     /**
      * @param bizName  业务名,如订单创建
      * @return

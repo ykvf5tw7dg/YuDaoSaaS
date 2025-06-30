@@ -1,20 +1,24 @@
 package cn.iocoder.yudao.module.system.service.webhook;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.system.controller.admin.webhook.vo.WebhookPageReqVO;
-import cn.iocoder.yudao.module.system.controller.admin.webhook.vo.WebhookSaveReqVO;
-import cn.iocoder.yudao.module.system.dal.dataobject.webhook.WebhookDO;
-import cn.iocoder.yudao.module.system.dal.mysql.webhook.WebhookMapper;
-import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
+import cn.iocoder.yudao.module.system.controller.admin.webhook.vo.*;
+import cn.iocoder.yudao.module.system.dal.dataobject.webhook.WebhookDO;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+
+import cn.iocoder.yudao.module.system.dal.mysql.webhook.WebhookMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.WEBHOOK_NOT_EXISTS;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 
 /**
  * webhook Service 实现类
