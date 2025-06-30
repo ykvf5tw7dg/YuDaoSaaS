@@ -32,7 +32,23 @@ public class DDNoticeUtils {
             DDRobotUtils.sendLinkMessage(ACCESS_TOKEN, SIGN_SECRET,builder);
         });
     }
+    public static void sendTextMessage(String accessToken, String signSecret, DDTextMessageBuilder builder) {
+        AsyncTaskUtil.execute(() -> {
+            DDRobotUtils.sendTextMessage(accessToken, signSecret, builder);
+        });
+    }
 
+    public static void sendMarkdownMessage(String accessToken, String signSecret, DDMarkdownMessageBuilder builder) {
+        AsyncTaskUtil.execute(() -> {
+            DDRobotUtils.sendMarkdownMessage(accessToken, signSecret, builder);
+        });
+    }
+
+    public static void sendLinkMessage(String accessToken, String signSecret, DDLinkMessageBuilder builder) {
+        AsyncTaskUtil.execute(() -> {
+            DDRobotUtils.sendLinkMessage(accessToken, signSecret, builder);
+        });
+    }
     /**
      * // 发送链接消息
      *         DDRobotUtils.sendLinkMessage("your_access_token",
