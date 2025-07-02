@@ -29,7 +29,12 @@ public class DDLinkMessageBuilder extends DDBaseMessageBuilder<DDLinkMessageBuil
     }
 
     @Override
-    String getMessageType() {
+    public String getMessageTypeKey() {
+        return "msgtype";
+    }
+
+    @Override
+    public String getMessageTypeValue() {
         return MsgType.link.name();
     }
 

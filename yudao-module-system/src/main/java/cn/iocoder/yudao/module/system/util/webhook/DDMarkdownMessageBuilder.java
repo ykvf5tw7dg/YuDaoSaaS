@@ -1,4 +1,6 @@
-package cn.iocoder.yudao.module.system.util.webhook.builder;
+package cn.iocoder.yudao.module.system.util.webhook;
+
+import cn.iocoder.yudao.module.system.util.webhook.builder.MarkdownMessageBuilder;
 
 import java.util.Map;
 
@@ -7,6 +9,11 @@ import java.util.Map;
  * {@code @datetime} 2025/6/30 12:56
  */
 public class DDMarkdownMessageBuilder extends MarkdownMessageBuilder {
+    @Override
+    public String getMessageTypeKey() {
+        return "msgtype";
+    }
+
     /**
      * markdown格式的消息。
      * @param markdownContent

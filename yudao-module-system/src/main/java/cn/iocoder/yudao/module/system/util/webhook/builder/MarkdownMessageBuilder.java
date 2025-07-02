@@ -86,7 +86,7 @@ public  abstract class MarkdownMessageBuilder extends DDBaseMessageBuilder<Markd
      * @return 消息类型，此时固定为：markdown。
      */
     @Override
-    String getMessageType() {
+    public String getMessageTypeValue() {
         return MsgType.markdown.name();
     }
 

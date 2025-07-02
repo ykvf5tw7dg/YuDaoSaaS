@@ -22,16 +22,17 @@ public abstract class DDBaseMessageBuilder<T extends DDBaseMessageBuilder<T>> ex
      */
     protected Map<String, Object> message ;
     protected Map<String, Object> msgData;
-    abstract String getMessageType();
+    public abstract String getMessageTypeKey();
+    public abstract String getMessageTypeValue();
     public Map<String, Object> build() {
         message = new HashMap<>();
-        message.put(MSG_TYPE_KEY, getMessageType());
+        message.put(getMessageTypeKey(), getMessageTypeValue());
         msgData = new HashMap<>();
         initContentMsgData(msgData);
         if (CollectionUtil.isEmpty(msgData)){
             throw new RuntimeException("请设置内容");
         }
-        message.put(getMessageType(), msgData);
+        message.put(getMessageTypeValue(), msgData);
         if (!at.isEmpty()) {
             message.put("at", at);
         }

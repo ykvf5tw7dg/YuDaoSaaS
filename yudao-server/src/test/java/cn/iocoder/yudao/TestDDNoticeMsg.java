@@ -2,6 +2,7 @@ package cn.iocoder.yudao;
 
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.system.service.webhook.WebhookNoticeService;
+import cn.iocoder.yudao.module.system.util.webhook.DDMarkdownMessageBuilder;
 import cn.iocoder.yudao.module.system.util.webhook.builder.*;
 import cn.iocoder.yudao.server.YudaoServerApplication;
 import jakarta.annotation.Resource;
@@ -11,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import static cn.iocoder.yudao.module.system.enums.WebhookBizTypeConstants.BizName.ORDER_CREATED_DD;
 import static cn.iocoder.yudao.module.system.enums.WebhookBizTypeConstants.BizName.ORDER_CREATED_QW;
+import static cn.iocoder.yudao.module.system.enums.webhook.WebhookBizNameConstants.ORDER_CREATED_SF;
 
 
 /**
@@ -29,6 +31,11 @@ public class TestDDNoticeMsg {
     @Test
     public void test() {
         webhookNoticeService.sendMessage(ORDER_CREATED_DD, "一句话");
+    }
+
+    @Test
+    public void test01() {
+        webhookNoticeService.sendMessage(ORDER_CREATED_SF, "一句话");
     }
     @Test
     public void test1() {

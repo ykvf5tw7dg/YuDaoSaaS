@@ -9,6 +9,11 @@ import java.util.Map;
 public class QWMarkdownMessageBuilder extends MarkdownMessageBuilder {
 
     @Override
+    public String getMessageTypeKey() {
+        return "msgtype";
+    }
+
+    @Override
     protected void initContentMsgData(Map<String, Object> markdownContent) {
         markdownContent.put("content", content.toString());
     }
