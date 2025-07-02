@@ -15,25 +15,4 @@ public class AsyncWebhookNoticeUtils {
             WebhookNoticeUtils.sendMessage(url, content);
         });
     }
-//    public static void sendMessage(String url, IMessageBuilder builder) {
-//        AsyncTaskUtil.execute(() -> {
-//            WebhookNoticeUtils.sendMessage(url, JSONUtil.toJsonStr(builder.build()));
-//        });
-//    }
-//    public static void sendMessage(String url,String accessToken, String secret, String title, String content){
-//        AsyncTaskUtil.execute(() -> {
-//            WebhookNoticeUtils.sendMessage(url,accessToken, secret, title,content);
-//        });
-//    }
-//    public static void sendMessage(String url,String key,String content) {
-//        AsyncTaskUtil.execute(() -> {
-//            WebhookNoticeUtils.sendMessage(url,key, content);
-//        });
-//    }
-//
-//    public static void sendMessage(String url,String key, IMessageBuilder builder) {
-//        AsyncTaskUtil.execute(() -> {
-//            WebhookNoticeUtils.sendMessage(url,key, builder);
-//        });
-//    }
 }

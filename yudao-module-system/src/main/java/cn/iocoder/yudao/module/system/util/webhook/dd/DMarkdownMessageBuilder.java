@@ -49,8 +49,5 @@ public class DMarkdownMessageBuilder extends MarkdownMessageBuilder {
         markdownContent.put("title", title);//首屏会话透出的展示内容。
     }
 
-    @Override
-    public String newLineFormat() {
-        return "\n> ";
-    }
+
 }

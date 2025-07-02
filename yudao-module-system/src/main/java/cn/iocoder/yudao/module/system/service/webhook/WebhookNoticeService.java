@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.webhook.WebhookDO;
 import cn.iocoder.yudao.module.system.enums.WebhookBizTypeConstants;
 import cn.iocoder.yudao.module.system.util.webhook.builder.IMessageBuilder;
 import cn.iocoder.yudao.module.system.util.webhook.AsyncWebhookNoticeUtils;
+import cn.iocoder.yudao.module.system.util.webhook.fs.FSRichTextBuilder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
 import org.springframework.stereotype.Service;
@@ -30,7 +31,6 @@ public class WebhookNoticeService {
     private static final String SEND_MESSAGE_URL = "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=%s";
     private static final String DD_WEBHOOK_URL = "https://oapi.dingtalk.com/robot/send?access_token=%s&timestamp=%s&sign=%s";
     private static final String FS_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/%s";
-    protected static String templateMd = "{\"msgtype\":\"markdown\",\"markdown\":{\"title\":\"%s\",\"text\":\"%s\"}}";
     /**
      * 文本消息格式,钉钉和微信群机器人通用
      */
@@ -52,18 +52,26 @@ public class WebhookNoticeService {
         String accessToken = webhook.getAccessToken();
         String secret = webhook.getSecret();
         try{
+            String content = JSONUtil.toJsonStr(builder.build());
+            log.info("content: {}", content);
             if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.DING_DING.getType())) {
-                AsyncWebhookNoticeUtils.sendMessage(getSignUrlDD(DD_WEBHOOK_URL,accessToken, secret),JSONUtil.toJsonStr(builder.build()));
+                AsyncWebhookNoticeUtils.sendMessage(getSignUrlDD(DD_WEBHOOK_URL,accessToken, secret), content);
             } else if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.QW.getType())) {
-                AsyncWebhookNoticeUtils.sendMessage(String.format(SEND_MESSAGE_URL, accessToken), JSONUtil.toJsonStr(builder.build()));
+                AsyncWebhookNoticeUtils.sendMessage(String.format(SEND_MESSAGE_URL, accessToken), content);
             }else if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.FEI_SHU.getType())) {
-//            AsyncWebhookNoticeUtils.sendMessage(FS_WEBHOOK_URL, accessToken,builder);
+                int timestamp = Math.toIntExact(System.currentTimeMillis() / 1000);
+                FSRichTextBuilder fsRichTextBuilder = (FSRichTextBuilder) builder;
+                fsRichTextBuilder.setTimestamp(timestamp);
+                String signData = genSignData(secret, timestamp);
+                fsRichTextBuilder.addSignData(signData);
+                String data = JSONUtil.toJsonStr(fsRichTextBuilder.build());
+                AsyncWebhookNoticeUtils.sendMessage(String.format(FS_WEBHOOK_URL, accessToken),data);
             }else {
                 log.error("不支持的 webhook 类型{} ,bizName {}", webhook.getType(), bizName);
             }
         }
         catch (Exception e){
-            log.error("钉钉群机器人发送消息异常", e);
+            log.error("群机器人发送消息异常", e);
         }
 
     }
@@ -96,7 +104,7 @@ public class WebhookNoticeService {
             }
         }
         catch (Exception e){
-            log.error("钉钉群机器人发送消息异常", e);
+            log.error("群机器人发送消息异常", e);
         }
 
     }
