@@ -1,7 +1,9 @@
 package cn.iocoder.yudao.module.system.service.webhook;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -87,6 +89,8 @@ public class WebhookServiceImpl implements WebhookService {
     }
 
     @Override
+    @Cacheable(cacheNames = RedisKeyConstants.GROUP_NOTICE, key = "#bizName",
+            unless = "#result == null")
     public WebhookDO getWebhookByBizName(String bizName) {
         LambdaQueryWrapper<WebhookDO> queryWrapper = new LambdaQueryWrapper<WebhookDO>()
                 .eq(WebhookDO::getBizName, bizName)
