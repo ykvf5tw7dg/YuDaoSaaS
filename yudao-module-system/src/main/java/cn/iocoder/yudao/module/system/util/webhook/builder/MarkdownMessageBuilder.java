@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.system.util.webhook.builder;
 
-public  abstract class MarkdownMessageBuilder extends DDBaseMessageBuilder<MarkdownMessageBuilder> {
+public  abstract class MarkdownMessageBuilder extends BaseMessageBuilder<MarkdownMessageBuilder> {
     protected final StringBuilder content = new StringBuilder();
 
     /**
