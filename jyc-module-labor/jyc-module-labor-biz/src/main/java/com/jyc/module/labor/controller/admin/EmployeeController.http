@@ -31,3 +31,12 @@ tenant-id: {{adminTenentId}}
   "emergencyContact": "李四",
   "bankCardNumber": "6222021234567890123"
 }
+
+
+### 下载导入模版
+GET {{baseUrl}}/labor/employee/import-template
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{}

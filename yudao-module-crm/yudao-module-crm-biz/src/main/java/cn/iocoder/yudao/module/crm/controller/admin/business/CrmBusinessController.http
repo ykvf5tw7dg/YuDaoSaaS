@@ -1,0 +1,7 @@
+### 下载导入模版
+GET {{baseUrl}}/crm/business/export-excel
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{}
