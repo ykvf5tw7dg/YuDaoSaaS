@@ -56,8 +56,6 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
                 // 2. 设置当前用户
                 if (loginUser != null) {
                     SecurityFrameworkUtils.setLoginUser(loginUser, request);
-                    // 设置 token 到 WebFrameworkUtils 中
-                    WebFrameworkUtils.setLoginUserToken(request, token);
                 }
             } catch (Throwable ex) {
                 CommonResult<?> result = globalExceptionHandler.allExceptionHandler(request, ex);

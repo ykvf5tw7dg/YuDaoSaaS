@@ -78,15 +78,6 @@ public class WebFrameworkUtils {
         request.setAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TYPE, userType);
     }
 
-    /**
-     * 设置用户Token
-     *
-     * @param request 请求
-     * @param token   用户Token
-     */
-    public static void setLoginUserToken(ServletRequest request, String token) {
-        request.setAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TOKEN, token);
-    }
 
     /**
      * 获得当前用户的编号，从请求中
@@ -128,18 +119,6 @@ public class WebFrameworkUtils {
         return null;
     }
 
-    /**
-     * 获得当前用户的 Token
-     *
-     * @param request 请求
-     * @return 用户 Token
-     */
-    public static String getLoginUserToken(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-        return (String) request.getAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TOKEN);
-    }
 
     public static Integer getLoginUserType() {
         HttpServletRequest request = getRequest();
@@ -151,10 +130,6 @@ public class WebFrameworkUtils {
         return getLoginUserId(request);
     }
 
-    public static String getLoginUserToken() {
-        HttpServletRequest request = getRequest();
-        return getLoginUserToken(request);
-    }
 
     public static Integer getTerminal() {
         HttpServletRequest request = getRequest();

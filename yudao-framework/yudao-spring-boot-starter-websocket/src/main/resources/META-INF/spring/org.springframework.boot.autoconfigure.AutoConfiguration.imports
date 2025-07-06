@@ -1,2 +1,2 @@
 cn.iocoder.yudao.framework.websocket.config.YudaoWebSocketAutoConfiguration
-cn.iocoder.yudao.framework.sse.config.YuDaoSseAutoConfiguration
+cn.iocoder.yudao.framework.sse.config.YudaoSseAutoConfiguration
