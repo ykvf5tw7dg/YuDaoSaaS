@@ -16,6 +16,7 @@ import java.util.Objects;
  *
  * @param <T> 数据泛型
  */
+// 字段序列化展示顺序(使用注解指定或者调整属性顺序) @JsonPropertyOrder({"code", "msg", "data"})
 @Data
 public class CommonResult<T> implements Serializable {
 
@@ -25,16 +26,19 @@ public class CommonResult<T> implements Serializable {
      * @see ErrorCode#getCode()
      */
     private Integer code;
-    /**
-     * 返回数据
-     */
-    private T data;
+
     /**
      * 错误提示，用户可阅读
      *
      * @see ErrorCode#getMsg() ()
      */
     private String msg;
+
+    /**
+     * 返回数据
+     */
+    private T data;
+
 
     /**
      * 将传入的 result 对象，转换成另外一个泛型结果的对象

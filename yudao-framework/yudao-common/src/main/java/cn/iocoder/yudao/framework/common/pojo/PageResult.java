@@ -6,16 +6,17 @@ import lombok.Data;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-
+// 字段序列化展示顺序(使用注解指定或者调整属性顺序) @JsonPropertyOrder({"total", "list"})
 @Schema(description = "分页结果")
 @Data
 public final class PageResult<T> implements Serializable {
 
+    @Schema(description = "总量", requiredMode = Schema.RequiredMode.REQUIRED)
+    private Long total;
+
     @Schema(description = "数据", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<T> list;
 
-    @Schema(description = "总量", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Long total;
 
     public PageResult() {
     }
