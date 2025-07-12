@@ -155,7 +155,7 @@ CREATE TABLE `labor_salary` (
 DROP TABLE IF EXISTS `labor_employee`;
 CREATE TABLE `labor_employee` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '编号，主键自增',
-  `employee_id varchar(16) NOT NULL COMMENT '员工ID',
+  `employee_id` varchar(16) NOT NULL COMMENT '员工ID',
   `username` varchar(50) DEFAULT NULL COMMENT '员工姓名',
   `dispatch_company` varchar(100) DEFAULT NULL COMMENT '派遣单位',
   `client_company` varchar(100) DEFAULT NULL COMMENT '用工单位',

@@ -4,8 +4,16 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.labor.controller.admin.dto.request.AttendancePageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.AttendanceSaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.AttendanceResponse;
+import org.springframework.web.multipart.MultipartFile;
 
-public interface AttendanceManageService {
+import java.io.IOException;
+
+public interface AttendanceService {
+    /**
+     * 批量导入考勤数据
+     */
+    void importData(MultipartFile file) throws IOException;
+
     /**
      * 创建考勤记录
      */

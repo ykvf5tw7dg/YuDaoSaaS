@@ -2,8 +2,9 @@ package com.jyc.module.labor.controller.admin.dto.excel;
 
 import com.alibaba.excel.annotation.ExcelProperty;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
 public class EmployeeImportDTO {
     @ExcelProperty("员工姓名")
     private String username;
@@ -46,4 +47,116 @@ public class EmployeeImportDTO {
 
     @ExcelProperty("银行卡号")
     private String bankCardNumber;
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getIdNumber() {
+        return idNumber;
+    }
+
+    public void setIdNumber(String idNumber) {
+        this.idNumber = idNumber;
+    }
+
+    public String getMobile() {
+        return mobile;
+    }
+
+    public void setMobile(String mobile) {
+        this.mobile = mobile;
+    }
+
+    public String getDispatchCompany() {
+        return dispatchCompany;
+    }
+
+    public void setDispatchCompany(String dispatchCompany) {
+        this.dispatchCompany = dispatchCompany;
+    }
+
+    public String getClientCompany() {
+        return clientCompany;
+    }
+
+    public void setClientCompany(String clientCompany) {
+        this.clientCompany = clientCompany;
+    }
+
+    public String getDispatchPosition() {
+        return dispatchPosition;
+    }
+
+    public void setDispatchPosition(String dispatchPosition) {
+        this.dispatchPosition = dispatchPosition;
+    }
+
+    public String getDispatchDate() {
+        return dispatchDate;
+    }
+
+    public void setDispatchDate(String dispatchDate) {
+        this.dispatchDate = dispatchDate;
+    }
+
+    public Integer getProbationMonths() {
+        return probationMonths;
+    }
+
+    public void setProbationMonths(Integer probationMonths) {
+        this.probationMonths = probationMonths;
+    }
+
+    public String getEducationBackground() {
+        return educationBackground;
+    }
+
+    public void setEducationBackground(String educationBackground) {
+        this.educationBackground = educationBackground;
+    }
+
+    public String getMajor() {
+        return major;
+    }
+
+    public void setMajor(String major) {
+        this.major = major;
+    }
+
+    public String getYearOfGraduation() {
+        return yearOfGraduation;
+    }
+
+    public void setYearOfGraduation(String yearOfGraduation) {
+        this.yearOfGraduation = yearOfGraduation;
+    }
+
+    public String getPreviousEmployer() {
+        return previousEmployer;
+    }
+
+    public void setPreviousEmployer(String previousEmployer) {
+        this.previousEmployer = previousEmployer;
+    }
+
+    public String getEmergencyContact() {
+        return emergencyContact;
+    }
+
+    public void setEmergencyContact(String emergencyContact) {
+        this.emergencyContact = emergencyContact;
+    }
+
+    public String getBankCardNumber() {
+        return bankCardNumber;
+    }
+
+    public void setBankCardNumber(String bankCardNumber) {
+        this.bankCardNumber = bankCardNumber;
+    }
 }
