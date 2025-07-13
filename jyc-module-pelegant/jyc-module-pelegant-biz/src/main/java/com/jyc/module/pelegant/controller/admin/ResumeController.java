@@ -2,14 +2,23 @@ package com.jyc.module.pelegant.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.alibaba.excel.EasyExcel;
+import com.jyc.module.pelegant.controller.admin.dto.excel.ResumeImportDTO;
 import com.jyc.module.pelegant.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.pelegant.dal.dataobject.ResumeDO;
 import com.jyc.module.pelegant.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -21,6 +30,33 @@ public class ResumeController {
 
     @Resource
     private ResumeService resumeService;
+    @PostMapping("/import")
+    @Operation(summary = "批量导入简历数据")
+    @PreAuthorize("@ss.hasPermission('pelegant:resume:create')")
+    public CommonResult<Boolean> importData(@RequestParam("file") MultipartFile file) throws IOException {
+        resumeService.importData(file);
+        return success(true);
+    }
+
+    @GetMapping("/import-template")
+    @Operation(summary = "下载导入模板")
+    @PreAuthorize("@ss.hasPermission('pelegant:resume:query')")
+    @ResponseBody
+    public void importTemplate(HttpServletResponse response) throws IOException {
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = URLEncoder.encode("简历数据导入模板", "UTF-8").replaceAll("\\+", "%20");
+        response.setHeader("Content-disposition", "attachment;filename*=utf-8''" + fileName + ".xlsx");
+
+        try {
+            EasyExcel.write(response.getOutputStream(), ResumeImportDTO.class)
+                    .autoCloseStream(false)
+                    .sheet("简历信息")
+                    .doWrite(Collections.emptyList());
+        } finally {
+            response.flushBuffer();
+        }
+    }
 
     @PostMapping("/create")
     @Operation(summary = "创建简历")
