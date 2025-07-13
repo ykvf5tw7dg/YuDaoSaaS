@@ -6,8 +6,8 @@ import cn.iocoder.yudao.module.promotion.controller.admin.coupon.vo.template.Cou
 import cn.iocoder.yudao.module.promotion.controller.admin.coupon.vo.template.CouponTemplateUpdateReqVO;
 import cn.iocoder.yudao.module.promotion.dal.dataobject.coupon.CouponTemplateDO;
 import cn.iocoder.yudao.module.promotion.enums.coupon.CouponTakeTypeEnum;
-
 import jakarta.validation.Valid;
+
 import java.util.Collection;
 import java.util.List;
 
@@ -69,8 +69,21 @@ public interface CouponTemplateService {
      *
      * @param id        优惠劵模板编号
      * @param incrCount 增加数量
+     * @deprecated 建议使用 {@link #updateCouponTemplateTakeCountWithLimit(Long, int, Integer, Integer)} 方法代替
      */
+    @Deprecated
     void updateCouponTemplateTakeCount(Long id, int incrCount);
+
+    /**
+     * 使用乐观锁更新优惠劵模板的领取数量
+     *
+     * @param id               优惠劵模板编号
+     * @param incrCount        增加数量
+     * @param currentTakeCount 当前领取数量
+     * @param totalCount       总数量
+     * @return 是否更新成功
+     */
+    boolean updateCouponTemplateTakeCountWithLimit(Long id, int incrCount, Integer currentTakeCount, Integer totalCount);
 
     /**
      * 获得指定领取方式的优惠券模板

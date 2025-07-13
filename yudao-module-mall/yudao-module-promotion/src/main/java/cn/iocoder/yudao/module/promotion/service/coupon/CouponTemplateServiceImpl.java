@@ -120,6 +120,11 @@ public class CouponTemplateServiceImpl implements CouponTemplateService {
     }
 
     @Override
+    public boolean updateCouponTemplateTakeCountWithLimit(Long id, int incrCount, Integer currentTakeCount, Integer totalCount) {
+        return couponTemplateMapper.updateTakeCountWithLimit(id, incrCount, currentTakeCount, totalCount);
+    }
+
+    @Override
     public List<CouponTemplateDO> getCouponTemplateListByTakeType(CouponTakeTypeEnum takeType) {
         return couponTemplateMapper.selectListByTakeType(takeType.getType());
     }

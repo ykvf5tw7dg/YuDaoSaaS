@@ -114,8 +114,15 @@ public class CouponServiceImpl implements CouponService {
             throw exception(COUPON_DELETE_FAIL_USED);
         }
 
-        // 减少优惠劵模板的领取数量 -1
-        couponTemplateService.updateCouponTemplateTakeCount(coupon.getTemplateId(), -1);
+        // 减少优惠劵模板的领取数量 -1（使用乐观锁）
+        CouponTemplateDO template = couponTemplateService.getCouponTemplate(coupon.getTemplateId());
+        if (template != null) {
+            boolean updateSuccess = couponTemplateService.updateCouponTemplateTakeCountWithLimit(
+                    template.getId(), -1, template.getTakeCount(), template.getTotalCount());
+            if (!updateSuccess) { // 即使更新失败，也不影响主流程
+                log.warn("[deleteCoupon][coupon({}) 更新优惠券领取数量失败]", coupon.getId());
+            }
+        }
     }
 
     @Override
@@ -131,12 +138,17 @@ public class CouponServiceImpl implements CouponService {
         // 2. 校验优惠劵是否可以领取
         validateCouponTemplateCanTake(template, userIds, takeType);
 
-        // 3. 批量保存优惠劵
+        // 3. 使用乐观锁更新优惠券模板的领取数量
+        boolean updateSuccess = couponTemplateService.updateCouponTemplateTakeCountWithLimit(
+                template.getId(), userIds.size(), template.getTakeCount(), template.getTotalCount());
+        if (!updateSuccess) {
+            // 更新失败，说明并发情况下已经被其他请求领取，导致数量超出限制
+            throw exception(COUPON_TEMPLATE_NOT_ENOUGH);
+        }
+
+        // 4. 批量保存优惠劵
         List<CouponDO> couponList = convertList(userIds, userId -> CouponConvert.INSTANCE.convert(template, userId));
         couponMapper.insertBatch(couponList);
-
-        // 4. 增加优惠劵模板的领取数量
-        couponTemplateService.updateCouponTemplateTakeCount(template.getId(), userIds.size());
 
         return convertMultiMap(couponList, CouponDO::getUserId, CouponDO::getId);
     }
@@ -202,8 +214,12 @@ public class CouponServiceImpl implements CouponService {
             return;
         }
 
-        // 2.1 减少优惠劵模板的领取数量
-        couponTemplateService.updateCouponTemplateTakeCount(couponTemplate.getId(), -1);
+        // 2.1 减少优惠劵模板的领取数量（使用乐观锁）
+        boolean updateSuccess = couponTemplateService.updateCouponTemplateTakeCountWithLimit(
+                couponTemplate.getId(), -1, couponTemplate.getTakeCount(), couponTemplate.getTotalCount());
+        if (!updateSuccess) { // 即使更新失败，也继续作废优惠券，不影响主流程
+            log.warn("[invalidateCoupon][coupon({}) 更新优惠券领取数量失败]", couponId);
+        }
         // 2.2 作废优惠劵
         couponMapper.deleteById(couponId);
     }
