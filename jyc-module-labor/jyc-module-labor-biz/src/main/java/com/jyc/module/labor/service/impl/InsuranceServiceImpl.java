@@ -2,25 +2,56 @@ package com.jyc.module.labor.service.impl;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.jyc.module.labor.dal.dataobject.InsuranceDO;
-import com.jyc.module.labor.dal.mysql.InsuranceMapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.jyc.module.labor.controller.admin.dto.excel.InsuranceImportDTO;
 import com.jyc.module.labor.controller.admin.dto.request.InsurancePageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.InsuranceSaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.InsuranceResponse;
-import com.jyc.module.labor.service.InsuranceManageService;
+import com.jyc.module.labor.dal.dataobject.InsuranceDO;
+import com.jyc.module.labor.dal.mysql.InsuranceMapper;
+import com.jyc.module.labor.service.InsuranceService;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-public class InsuranceManageServiceImpl implements InsuranceManageService {
+public class InsuranceServiceImpl extends ServiceImpl<InsuranceMapper, InsuranceDO> implements InsuranceService {
 
     @Resource
     private InsuranceMapper insuranceMapper;
+    @Override
+    public void importData(MultipartFile file) throws IOException {
+        // 读取Excel数据
+        List<InsuranceImportDTO> list = EasyExcel.read(file.getInputStream())
+                .head(InsuranceImportDTO.class)
+                .sheet()
+                .doReadSync();
+
+        // 校验并转换数据
+        List<InsuranceDO> insurances = new ArrayList<>();
+        for (InsuranceImportDTO dto : list) {
+            // 基本校验
+
+            // 转换为InsuranceDO
+            InsuranceDO insurance = new InsuranceDO();
+
+            insurances.add(insurance);
+        }
+
+        // 批量插入
+        if (!insurances.isEmpty()) {
+            saveBatch(insurances);
+        }
+    }
 
     @Override
     public Long createInsurance(InsuranceSaveRequest request) {

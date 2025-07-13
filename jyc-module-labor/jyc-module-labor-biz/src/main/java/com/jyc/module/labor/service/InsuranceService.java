@@ -4,8 +4,11 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.labor.controller.admin.dto.request.InsurancePageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.InsuranceSaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.InsuranceResponse;
+import org.springframework.web.multipart.MultipartFile;
 
-public interface InsuranceManageService {
+import java.io.IOException;
+
+public interface InsuranceService {
 
     Long createInsurance(InsuranceSaveRequest request);
 
@@ -14,4 +17,6 @@ public interface InsuranceManageService {
     void deleteInsurance(Long id);
 
     PageResult<InsuranceResponse> getInsurancePage(InsurancePageRequest request);
+
+    void importData(MultipartFile file) throws IOException;
 }
