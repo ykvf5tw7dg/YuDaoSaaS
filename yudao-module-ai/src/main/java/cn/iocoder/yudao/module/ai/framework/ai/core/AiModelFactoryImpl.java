@@ -9,6 +9,7 @@ import cn.hutool.core.util.RuntimeUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.util.spring.SpringUtils;
+import cn.iocoder.yudao.module.ai.config.OllamaAlibabaChatModel;
 import cn.iocoder.yudao.module.ai.enums.model.AiPlatformEnum;
 import cn.iocoder.yudao.module.ai.framework.ai.config.AiAutoConfiguration;
 import cn.iocoder.yudao.module.ai.framework.ai.config.YudaoAiProperties;
@@ -82,7 +83,6 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.model.zhipuai.autoconfigure.ZhiPuAiChatAutoConfiguration;
 import org.springframework.ai.model.zhipuai.autoconfigure.ZhiPuAiEmbeddingAutoConfiguration;
 import org.springframework.ai.model.zhipuai.autoconfigure.ZhiPuAiImageAutoConfiguration;
-import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
 import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.ollama.api.OllamaOptions;
@@ -207,7 +207,7 @@ public class AiModelFactoryImpl implements AiModelFactory {
             case AZURE_OPENAI:
                 return SpringUtil.getBean(AzureOpenAiChatModel.class);
             case OLLAMA:
-                return SpringUtil.getBean(OllamaChatModel.class);
+                return SpringUtil.getBean(OllamaAlibabaChatModel.class);
             default:
                 throw new IllegalArgumentException(StrUtil.format("未知平台({})", platform));
         }
@@ -533,9 +533,9 @@ public class AiModelFactoryImpl implements AiModelFactory {
     /**
      * 可参考 {@link OllamaChatAutoConfiguration} 的 ollamaChatModel 方法
      */
-    private static OllamaChatModel buildOllamaChatModel(String url) {
+    private static OllamaAlibabaChatModel buildOllamaChatModel(String url) {
         OllamaApi ollamaApi = OllamaApi.builder().baseUrl(url).build();
-        return OllamaChatModel.builder()
+        return OllamaAlibabaChatModel.builder()
                 .ollamaApi(ollamaApi)
                 .toolCallingManager(getToolCallingManager())
                 .build();
