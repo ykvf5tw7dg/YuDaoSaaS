@@ -33,4 +33,26 @@ public class BpmTaskAssignStartUserExpression {
         return SetUtils.asSet(startUserId);
     }
 
+    /**
+     * 计算审批的候选人
+     *
+     * @param startUserId 发起人id
+     * @return 发起人
+     */
+    public Set<Long> calculateUsers(Long startUserId) {
+        return SetUtils.asSet(startUserId);
+    }
+
+    /**
+     * 计算审批的候选人
+     *
+     * @param processInstanceId 流程实例id
+     * @return 发起人
+     */
+    public Set<Long> calculateUsers(String processInstanceId) {
+        ProcessInstance processInstance = processInstanceService.getProcessInstance(processInstanceId);
+        Long startUserId = NumberUtils.parseLong(processInstance.getStartUserId());
+        return SetUtils.asSet(startUserId);
+    }
+
 }
