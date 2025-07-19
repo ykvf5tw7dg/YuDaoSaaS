@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.framework.web.config;
 
+import cn.iocoder.yudao.framework.web.core.version.ApiVersionPathType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -23,6 +24,10 @@ public class WebProperties {
 
     @NotNull(message = "Admin UI 不能为空")
     private Ui adminUi;
+
+    @NotNull(message = "apiVersion 不能为空")
+    private ApiVersion  apiVersion = new ApiVersion(false, new ApiVersion.GlobalApiVersion(false, ApiVersionPathType.STATIC, cn.iocoder.yudao.framework.web.core.version.ApiVersion.DEFAULT_API_VERSION));
+
 
     @Data
     @AllArgsConstructor
@@ -61,6 +66,41 @@ public class WebProperties {
          */
         private String url;
 
+    }
+
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    @Valid
+    public static class ApiVersion {
+        /**
+         * 是否开启版本号
+         */
+        private boolean enable;
+        /**
+         * 全局配置添加ApiVersion, 无需注解，自动添加版本号，默认为v1
+         */
+        private GlobalApiVersion global;
+
+        @Data
+        @AllArgsConstructor
+        @NoArgsConstructor
+        @Valid
+        public static class GlobalApiVersion {
+            /**
+             * 是否开始全局版本控制
+             */
+            private boolean enable;
+            /**
+             * 默认版本控制路径类型 PATH_VARIABLE 路径参数 STATIC 静态字符串
+             */
+            private ApiVersionPathType defaultApiVersionPathType;
+            /**
+             * 默认版本号 1
+             */
+            private String defaultApiVersion;
+        }
     }
 
 }
