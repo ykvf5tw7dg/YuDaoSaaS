@@ -96,7 +96,6 @@ CREATE TABLE `pelegant_job_seeker` (
 CREATE TABLE `pelegant_qa_record` (
     `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '主键ID',
     `question` text NOT NULL COMMENT '用户问题',
-    `context` text COMMENT '向量库匹配的上下文',
     `answer` text COMMENT '大模型返回的答案',
     `user_id` int(11) DEFAULT NULL COMMENT '用户ID',
     `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
