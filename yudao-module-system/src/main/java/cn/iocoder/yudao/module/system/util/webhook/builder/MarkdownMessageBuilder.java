@@ -1,13 +1,14 @@
 package cn.iocoder.yudao.module.system.util.webhook.builder;
 
-public  abstract class MarkdownMessageBuilder extends DDBaseMessageBuilder<MarkdownMessageBuilder> {
+public abstract class MarkdownMessageBuilder extends BaseMessageBuilder<MarkdownMessageBuilder> {
     protected final StringBuilder content = new StringBuilder();
 
     /**
      * @return 换行格式
      */
-    public abstract String newLineFormat();
-
+    public String newLineFormat() {
+        return "\n> ";
+    }
     public MarkdownMessageBuilder addContent(final String key, final String value) {
         this.content.append(newLineFormat()).append(key).append("：").append(value).append("\n");
         return this;
@@ -86,7 +87,7 @@ public  abstract class MarkdownMessageBuilder extends DDBaseMessageBuilder<Markd
      * @return 消息类型，此时固定为：markdown。
      */
     @Override
-    String getMessageType() {
+    public String getMessageTypeValue() {
         return MsgType.markdown.name();
     }
 
