@@ -89,8 +89,8 @@ public class WebhookServiceImpl implements WebhookService {
     }
 
     @Override
-    @Cacheable(cacheNames = RedisKeyConstants.GROUP_NOTICE, key = "#bizName",
-            unless = "#result == null")
+//    @Cacheable(cacheNames = RedisKeyConstants.GROUP_NOTICE, key = "#bizName",
+//            unless = "#result == null")
     public WebhookDO getWebhookByBizName(String bizName) {
         LambdaQueryWrapper<WebhookDO> queryWrapper = new LambdaQueryWrapper<WebhookDO>()
                 .eq(WebhookDO::getBizName, bizName)

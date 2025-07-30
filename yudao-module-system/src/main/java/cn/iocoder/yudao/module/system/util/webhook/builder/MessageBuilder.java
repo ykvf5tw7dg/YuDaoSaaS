@@ -6,9 +6,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 @Slf4j
-public abstract class MessageBuilder<T extends MessageBuilder<T>> implements IMessageBuilder {
+public abstract class MessageBuilder<T extends MessageBuilder<T>> {
     protected Map<String, Object> at = new HashMap<>();
     protected String title;
+    public abstract Map<String, Object> build();
     public T setTitle(String title) {
         this.title = title;
         return self();

@@ -3,12 +3,14 @@ package cn.iocoder.yudao.module.system.service.webhook;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONUtil;
 import cn.iocoder.yudao.module.system.dal.dataobject.webhook.WebhookDO;
-import cn.iocoder.yudao.module.system.enums.WebhookBizTypeConstants;
-import cn.iocoder.yudao.module.system.util.webhook.builder.IMessageBuilder;
+import cn.iocoder.yudao.module.system.enums.webhook.WebhookBizPlatformEnum;
+import cn.iocoder.yudao.module.system.enums.webhook.WebhookBizTypeConstants;
 import cn.iocoder.yudao.module.system.util.webhook.AsyncWebhookNoticeUtils;
+import cn.iocoder.yudao.module.system.util.webhook.builder.MessageBuilder;
 import cn.iocoder.yudao.module.system.util.webhook.fs.FSRichTextBuilder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.binary.Base64;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Mac;
@@ -44,7 +46,8 @@ public class WebhookNoticeService {
         this.webhookService = webhookService;
     }
 
-    public void sendMessage(String bizName, IMessageBuilder builder) {
+    @Async
+    public void sendMessage(String bizName, MessageBuilder builder) {
         WebhookDO webhook = getWebhookDO(bizName);
         if (webhook == null) {
             return;
@@ -54,11 +57,11 @@ public class WebhookNoticeService {
         try{
             String content = JSONUtil.toJsonStr(builder.build());
             log.info("content: {}", content);
-            if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.DING_DING.getType())) {
+            if (ObjectUtil.equals(webhook.getType(), WebhookBizPlatformEnum.DING_DING.getType())) {
                 AsyncWebhookNoticeUtils.sendMessage(getSignUrlDD(DD_WEBHOOK_URL,accessToken, secret), content);
-            } else if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.QW.getType())) {
+            } else if (ObjectUtil.equals(webhook.getType(), WebhookBizPlatformEnum.QW.getType())) {
                 AsyncWebhookNoticeUtils.sendMessage(String.format(SEND_MESSAGE_URL, accessToken), content);
-            }else if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.FEI_SHU.getType())) {
+            }else if (ObjectUtil.equals(webhook.getType(), WebhookBizPlatformEnum.FEI_SHU.getType())) {
                 int timestamp = Math.toIntExact(System.currentTimeMillis() / 1000);
                 FSRichTextBuilder fsRichTextBuilder = (FSRichTextBuilder) builder;
                 fsRichTextBuilder.setTimestamp(timestamp);
@@ -90,11 +93,11 @@ public class WebhookNoticeService {
         String accessToken = webhook.getAccessToken();
         String secret = webhook.getSecret();
         try{
-            if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.DING_DING.getType())) {
+            if (ObjectUtil.equals(webhook.getType(), WebhookBizPlatformEnum.DING_DING.getType())) {
                 AsyncWebhookNoticeUtils.sendMessage(getSignUrlDD(DD_WEBHOOK_URL,accessToken, secret),String.format(templateText, content));
-            } else if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.QW.getType())) {
+            } else if (ObjectUtil.equals(webhook.getType(), WebhookBizPlatformEnum.QW.getType())) {
                 AsyncWebhookNoticeUtils.sendMessage(String.format(SEND_MESSAGE_URL, accessToken),String.format(templateText, content));
-            }else if (ObjectUtil.equals(webhook.getType(), WebhookBizTypeConstants.Platform.FEI_SHU.getType())) {
+            }else if (ObjectUtil.equals(webhook.getType(), WebhookBizPlatformEnum.FEI_SHU.getType())) {
                 int timestamp = Math.toIntExact(System.currentTimeMillis() / 1000);
                 String signData = genSignData(secret, timestamp);
                 String data = String.format(templateTextFS,timestamp,signData, content);

@@ -57,10 +57,4 @@ public class FileUtils {
         file.deleteOnExit();
         return file;
     }
-    /**
-     * 将 file 转为二进制字节流
-     */
-    public static byte[] toByteArray(File file) {
-        return FileUtil.readBytes(file);
-    }
 }

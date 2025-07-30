@@ -13,9 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import static cn.iocoder.yudao.module.system.enums.WebhookBizTypeConstants.BizName.ORDER_CREATED_DD;
-import static cn.iocoder.yudao.module.system.enums.WebhookBizTypeConstants.BizName.ORDER_CREATED_QW;
-import static cn.iocoder.yudao.module.system.enums.webhook.WebhookBizNameConstants.ORDER_CREATED_SF;
+import static cn.iocoder.yudao.module.system.enums.webhook.WebhookBizTypeConstants.BizName.*;
 
 
 /**

@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.system.util.dict;
 import cn.iocoder.yudao.framework.dict.core.DictFrameworkUtils;
 
 /**
- * @author xubinbin
+ * @author jingliushuishen
  * {@code @datetime} 2025/6/12 13:05
  */
 public class DictNoticeKeyUtils {
