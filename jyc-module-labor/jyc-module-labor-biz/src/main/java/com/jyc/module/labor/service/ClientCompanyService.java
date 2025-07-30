@@ -18,6 +18,14 @@ public interface ClientCompanyService {
     Long create(@Valid ClientCompanySaveRequest request);
 
     /**
+     * 修改用工单位
+     *
+     * @param request 用工单位基本信息
+     * @return 用工单位编号
+     */
+    int update(@Valid ClientCompanySaveRequest request);
+
+    /**
      * 获取用工单位分页列表
      *
      * @param request 查询条件

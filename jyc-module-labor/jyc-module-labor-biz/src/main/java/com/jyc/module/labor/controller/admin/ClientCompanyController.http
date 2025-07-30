@@ -23,3 +23,20 @@ tenant-id: {{adminTenentId}}
   "address": "北京市中关村101号10层",
   "remark":"苹果中国技术有限公司"
 }
+
+
+### 修改用工单位
+POST {{baseUrl}}/labor/client-company/update
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "id": "1",
+  "name": "Apple China",
+  "leader": "Jobs Steve",
+  "phone": "18665888888",
+  "email": "jobs.steve@apple.com.cn",
+  "address": "北京市中关村101号10层",
+  "remark":"苹果中国技术有限公司"
+}

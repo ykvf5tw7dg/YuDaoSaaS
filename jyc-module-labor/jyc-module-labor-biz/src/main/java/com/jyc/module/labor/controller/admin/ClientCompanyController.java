@@ -33,6 +33,14 @@ public class ClientCompanyController {
         return success(clientCompanyService.create(request));
     }
 
+    @PostMapping("/update")
+    @Operation(summary = "修改用工单位")
+    @PreAuthorize("@ss.hasPermission('labor:company:update')")
+    public CommonResult<Boolean> update(@Valid @RequestBody ClientCompanySaveRequest request) {
+        clientCompanyService.update(request);
+        return success(true);
+    }
+
     @GetMapping("/page")
     @Operation(summary = "获得用工单位分页")
     @PreAuthorize("@ss.hasPermission('labor:company:query')")

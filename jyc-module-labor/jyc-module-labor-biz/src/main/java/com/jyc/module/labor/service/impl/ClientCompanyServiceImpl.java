@@ -33,6 +33,15 @@ public class ClientCompanyServiceImpl implements ClientCompanyService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = "LABOR_COMPANY", subType = "UPDATE", bizNo = "{{#company.id}}",
+            success = "修改单位成功")
+    public int update(ClientCompanySaveRequest request) {
+        ClientCompanyDO company = BeanUtils.toBean(request, ClientCompanyDO.class);
+        return clientCompanyMapper.updateById(company);
+    }
+
+    @Override
     public PageResult<ClientCompanyResponse> getPage(ClientCompanyPageRequest request) {
         PageResult<ClientCompanyDO> pageResult = clientCompanyMapper.selectPage(request);
         return new PageResult<>(ClientCompanyResponse.convertList(pageResult.getList()), pageResult.getTotal());
