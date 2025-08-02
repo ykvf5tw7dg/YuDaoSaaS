@@ -924,6 +924,36 @@ public class BpmTaskServiceImpl implements BpmTaskService {
                 .processInstanceId(currentTask.getProcessInstanceId())
                 .moveExecutionsToSingleActivityId(runExecutionIds, reqVO.getTargetTaskDefinitionKey())
                 .changeState();
+        // 5. 清除'审批人自选'策略相关数据
+        // 移除退回后不会自动通过的节点的审批人数据
+        // 根据自动去重设置执行相关操作
+        BpmProcessDefinitionInfoDO processDefinitionInfo = bpmProcessDefinitionService.getProcessDefinitionInfo(currentTask.getProcessDefinitionId());
+        BpmnModel bpmnModel = bpmProcessDefinitionService.getProcessDefinitionBpmnModel(currentTask.getProcessDefinitionId());
+        ProcessInstance processInstance = processInstanceService.getProcessInstance(currentTask.getProcessInstanceId());
+        if (BpmAutoApproveTypeEnum.NONE.getType().equals(processDefinitionInfo.getAutoApprovalType())) {
+            // 不自动通过，清除 targetElement 后所有节点的审批人数据
+            Map<String, List<Long>> approveUserSelectAssignees = FlowableUtils.getApproveUserSelectAssignees(processInstance);
+            if (ObjectUtil.isNotEmpty(approveUserSelectAssignees)) {
+                Set<UserTask> reachableUserTasks = findReachableUserTasks(targetElement, bpmnModel);
+                for (UserTask reachableUserTask : reachableUserTasks) {
+                    approveUserSelectAssignees.remove(reachableUserTask.getId());
+                }
+                runtimeService.setVariable(processInstance.getProcessInstanceId(),BpmnVariableConstants.PROCESS_INSTANCE_VARIABLE_APPROVE_USER_SELECT_ASSIGNEES,approveUserSelectAssignees);
+            }
+        } else if (BpmAutoApproveTypeEnum.APPROVE_SEQUENT.getType().equals(processDefinitionInfo.getAutoApprovalType())) {
+            // TODO 优化：去重规则为连续审批的节点自动通过，看退回到目标节点后会自动通过走到哪里，将走到的位置之后的节点自选审批人数据清空
+            // 暂且清除 targetElement 后所有节点的审批人数据
+            // 自动通过时若候选人策略为'审批人自选'，会因为缺失自选审批人报错，需要重新选择审批人手动审批
+            Map<String, List<Long>> approveUserSelectAssignees = FlowableUtils.getApproveUserSelectAssignees(processInstance);
+            if (ObjectUtil.isNotEmpty(approveUserSelectAssignees)) {
+                Set<UserTask> reachableUserTasks = findReachableUserTasks(targetElement, bpmnModel);
+                for (UserTask reachableUserTask : reachableUserTasks) {
+                    approveUserSelectAssignees.remove(reachableUserTask.getId());
+                }
+                runtimeService.setVariable(processInstance.getProcessInstanceId(),BpmnVariableConstants.PROCESS_INSTANCE_VARIABLE_APPROVE_USER_SELECT_ASSIGNEES,approveUserSelectAssignees);
+            }
+        }
+        // 若为自动通过，还会走到当前节点，不清除节点自选审批人数据
     }
 
     @Override
