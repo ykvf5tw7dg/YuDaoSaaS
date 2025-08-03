@@ -11,6 +11,7 @@ import lombok.ToString;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 public class ClientCompanyPageRequest extends PageParam {
+    private Long id;
 
     @Schema(description = "用工单位名称", example = "某某公司")
     private String name;
