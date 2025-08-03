@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "员工分页请求")
 public class EmployeePageRequest extends PageParam {
+    private Long id;
     @Schema(description = "员工姓名", example = "张三")
     private String username;
 

@@ -53,4 +53,9 @@ public class ClientCompanyDO extends BaseDO {
      * 备注信息
      */
     private String remark;
+
+    /**
+     * 员工数量
+     */
+    private Integer employeeCount;
 }

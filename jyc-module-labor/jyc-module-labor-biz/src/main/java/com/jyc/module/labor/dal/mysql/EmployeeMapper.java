@@ -2,6 +2,9 @@ package com.jyc.module.labor.dal.mysql;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.jyc.module.labor.dal.dataobject.EmployeeDO;
+import com.jyc.module.labor.dal.dataobject.EmployeeCompanyDTO;
+import com.jyc.module.labor.controller.admin.dto.request.EmployeePageRequest;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import java.util.List;
@@ -14,4 +17,18 @@ public interface EmployeeMapper extends BaseMapper<EmployeeDO> {
      * @return 插入数量
      */
     int insertBatch(@Param("employees") List<EmployeeDO> employees);
+
+    /**
+     * 分页查询员工和用工单位关联信息
+     * @param request 分页查询请求
+     * @return 分页结果
+     */
+    IPage<EmployeeCompanyDTO> selectEmployeeWithCompany(IPage<EmployeeCompanyDTO> page, @Param("req") EmployeePageRequest request);
+    
+    /**
+     * 根据ID查询员工和用工单位关联信息
+     * @param id 员工ID
+     * @return 员工和用工单位关联信息
+     */
+    EmployeeCompanyDTO selectEmployeeWithCompanyById(@Param("id") Long id);
 }

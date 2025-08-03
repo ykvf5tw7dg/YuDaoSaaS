@@ -1,19 +1,13 @@
 package com.jyc.module.labor.controller.admin.dto.excel;
 
 import com.alibaba.excel.annotation.ExcelProperty;
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
 
 public class EmployeeImportDTO {
+    @ExcelProperty("员工编号")
+    private String employeeId;
+
     @ExcelProperty("员工姓名")
     private String username;
-
-    @ExcelProperty("身份证号码")
-    private String idNumber;
-
-    @ExcelProperty("联系电话")
-    private String mobile;
 
     @ExcelProperty("派遣单位")
     private String dispatchCompany;
@@ -24,8 +18,14 @@ public class EmployeeImportDTO {
     @ExcelProperty("派遣岗位")
     private String dispatchPosition;
 
-    @ExcelProperty("派遣期限(yyyy-MM-dd)")
-    private String dispatchDate;
+    @ExcelProperty("身份证号码")
+    private String idNumber;
+
+    @ExcelProperty("入职时间")
+    private String hireDate;
+
+    @ExcelProperty("派遣期限(月)")
+    private String dispatchMonths;
 
     @ExcelProperty("试用期(月)")
     private Integer probationMonths;
@@ -42,11 +42,22 @@ public class EmployeeImportDTO {
     @ExcelProperty("前任雇主")
     private String previousEmployer;
 
+    @ExcelProperty("联系电话")
+    private String mobile;
+
     @ExcelProperty("紧急联系人")
     private String emergencyContact;
 
     @ExcelProperty("银行卡号")
     private String bankCardNumber;
+
+    public String getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(String employeeId) {
+        this.employeeId = employeeId;
+    }
 
     public String getUsername() {
         return username;
@@ -96,12 +107,12 @@ public class EmployeeImportDTO {
         this.dispatchPosition = dispatchPosition;
     }
 
-    public String getDispatchDate() {
-        return dispatchDate;
+    public String getDispatchMonths() {
+        return dispatchMonths;
     }
 
-    public void setDispatchDate(String dispatchDate) {
-        this.dispatchDate = dispatchDate;
+    public void setDispatchMonths(String dispatchMonths) {
+        this.dispatchMonths = dispatchMonths;
     }
 
     public Integer getProbationMonths() {
@@ -159,4 +170,13 @@ public class EmployeeImportDTO {
     public void setBankCardNumber(String bankCardNumber) {
         this.bankCardNumber = bankCardNumber;
     }
+
+    public String getHireDate() {
+        return hireDate;
+    }
+
+    public void setHireDate(String hireDate) {
+        this.hireDate = hireDate;
+    }
+
 }

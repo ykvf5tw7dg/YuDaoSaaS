@@ -16,9 +16,10 @@ Authorization: Bearer {{token}}
 tenant-id: {{adminTenentId}}
 
 {
+  "employeeId": "JYC00000001",
   "username": "张三",
   "dispatchCompany": "JoyangConsulting",
-  "clientCompany": "Apple China",
+  "clientCompanyId": "1",
   "dispatchPosition": "Chief Executive Officer",
   "idNumber": "11010119901011234",
   "dispatchDate": "2025-06-01",

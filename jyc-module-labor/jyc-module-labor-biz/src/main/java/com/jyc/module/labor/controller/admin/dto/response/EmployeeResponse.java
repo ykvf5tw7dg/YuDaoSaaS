@@ -7,8 +7,10 @@ import java.time.LocalDate;
 @Data
 @Schema(description = "员工响应信息")
 public class EmployeeResponse {
-    @Schema(description = "员工编号", example = "1024")
     private Long id;
+
+    @Schema(description = "员工编号", example = "1024")
+    private String employeeId;
 
     @Schema(description = "员工姓名", example = "张三")
     private String username;
@@ -25,8 +27,11 @@ public class EmployeeResponse {
     @Schema(description = "身份证号码", example = "110101199001011234")
     private String idNumber;
 
-    @Schema(description = "派遣期限", example = "2025-01-01")
-    private LocalDate dispatchDate;
+    @Schema(description = "入职时间", example = "2022-02-12")
+    private LocalDate hireDate;
+
+    @Schema(description = "派遣期限(月)", example = "12")
+    private Integer dispatchMonths;
 
     @Schema(description = "试用期(月)", example = "3")
     private Integer probationMonths;

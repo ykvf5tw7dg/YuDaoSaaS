@@ -9,8 +9,10 @@ import java.time.LocalDate;
 @Data
 @Schema(description = "创建/更新员工请求")
 public class EmployeeSaveRequest {
-    @Schema(description = "员工编号", example = "1024")
     private Long id;
+
+    @Schema(description = "员工编号", example = "1024")
+    private String employeeId;
 
     @Schema(description = "员工姓名", required = true, example = "张三")
     @NotEmpty(message = "员工姓名不能为空")
@@ -19,8 +21,8 @@ public class EmployeeSaveRequest {
     @Schema(description = "派遣单位", example = "XX劳务派遣公司")
     private String dispatchCompany;
 
-    @Schema(description = "用工单位", example = "XX科技有限公司")
-    private String clientCompany;
+    @Schema(description = "用工单位ID", example = "123")
+    private Long clientCompanyId;
 
     @Schema(description = "派遣岗位", example = "软件开发工程师")
     private String dispatchPosition;
@@ -29,8 +31,11 @@ public class EmployeeSaveRequest {
     @NotEmpty(message = "身份证号码不能为空")
     private String idNumber;
 
-    @Schema(description = "派遣期限", example = "2025-01-01")
-    private LocalDate dispatchDate;
+    @Schema(description = "入职时间", example = "2025-01-01")
+    private LocalDate hireDate;
+
+    @Schema(description = "派遣期限(月)", example = "10")
+    private Integer dispatchMonths;
 
     @Schema(description = "试用期(月)", example = "3")
     private Integer probationMonths;

@@ -32,6 +32,9 @@ public class ClientCompanyResponse {
     @Schema(description = "备注信息")
     private String remark;
 
+    @Schema(description = "员工数量")
+    private Integer employeeCount;
+
     @Schema(description = "创建时间")
     private String createTime;
     public static List<ClientCompanyResponse> convertList(List<ClientCompanyDO> list) {

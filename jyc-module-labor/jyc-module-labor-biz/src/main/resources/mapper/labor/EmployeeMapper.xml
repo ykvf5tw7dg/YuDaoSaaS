@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.labor.dal.mysql.EmployeeMapper">
+
+    <resultMap id="EmployeeCompanyResultMap" type="com.jyc.module.labor.dal.dataobject.EmployeeCompanyDTO">
+        <!-- EmployeeDO fields -->
+        <id column="e_id" property="id"/>
+        <result column="e_employee_id" property="employeeId"/>
+        <result column="e_username" property="username"/>
+        <result column="e_dispatch_company" property="dispatchCompany"/>
+        <result column="e_client_company_id" property="clientCompanyId"/>
+        <result column="c_name" property="clientCompany"/>
+        <result column="e_dispatch_position" property="dispatchPosition"/>
+        <result column="e_id_number" property="idNumber"/>
+        <result column="e_hire_date" property="hireDate"/>
+        <result column="e_dispatch_months" property="dispatchMonths"/>
+        <result column="e_probation_months" property="probationMonths"/>
+        <result column="e_education_background" property="educationBackground"/>
+        <result column="e_major" property="major"/>
+        <result column="e_year_of_graduation" property="yearOfGraduation"/>
+        <result column="e_previous_employer" property="previousEmployer"/>
+        <result column="e_mobile" property="mobile"/>
+        <result column="e_emergency_contact" property="emergencyContact"/>
+        <result column="e_bank_card_number" property="bankCardNumber"/>
+    </resultMap>
+
+    <sql id="selectEmployeeWithCompanySql">
+        SELECT 
+            e.id as e_id,
+            e.employee_id as e_employee_id,
+            e.username as e_username,
+            e.dispatch_company as e_dispatch_company,
+            e.client_company_id as e_client_company_id,
+            e.dispatch_position as e_dispatch_position,
+            e.id_number as e_id_number,
+            e.hire_date as e_hire_date,
+            e.dispatch_months as e_dispatch_months,
+            e.probation_months as e_probation_months,
+            e.education_background as e_education_background,
+            e.major as e_major,
+            e.year_of_graduation as e_year_of_graduation,
+            e.previous_employer as e_previous_employer,
+            e.mobile as e_mobile,
+            e.emergency_contact as e_emergency_contact,
+            e.bank_card_number as e_bank_card_number,
+            
+            c.name as c_name,
+            c.leader as c_leader,
+            c.phone as c_phone,
+            c.email as c_email,
+            c.address as c_address,
+            c.remark as c_remark,
+            c.employee_count as c_employee_count
+        FROM labor_employee e
+        LEFT JOIN labor_client_company c ON e.client_company_id = c.id
+    </sql>
+
+    <select id="selectEmployeeWithCompany" resultMap="EmployeeCompanyResultMap">
+        <include refid="selectEmployeeWithCompanySql"/>
+        <where>
+            <if test="req.id != null">
+                AND e.id = #{req.id}
+            </if>
+            <if test="req.username != null and req.username != ''">
+                AND e.username LIKE CONCAT('%', #{req.username}, '%')
+            </if>
+            <if test="req.dispatchCompany != null and req.dispatchCompany != ''">
+                AND e.dispatch_company LIKE CONCAT('%', #{req.dispatchCompany}, '%')
+            </if>
+            <if test="req.clientCompany != null and req.clientCompany != ''">
+                AND c.name LIKE CONCAT('%', #{req.clientCompany}, '%')
+            </if>
+            <if test="req.dispatchPosition != null and req.dispatchPosition != ''">
+                AND e.dispatch_position LIKE CONCAT('%', #{req.dispatchPosition}, '%')
+            </if>
+            <if test="req.idNumber != null and req.idNumber != ''">
+                AND e.id_number LIKE CONCAT('%', #{req.idNumber}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectEmployeeWithCompanyById" resultMap="EmployeeCompanyResultMap">
+        <include refid="selectEmployeeWithCompanySql"/>
+        WHERE e.id = #{id}
+    </select>
+</mapper>

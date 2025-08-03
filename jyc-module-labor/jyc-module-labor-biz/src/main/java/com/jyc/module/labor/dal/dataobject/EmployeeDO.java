@@ -26,6 +26,11 @@ public class EmployeeDO extends BaseDO {
     private Long id;
 
     /**
+     * 员工编号
+     */
+    private String employeeId;
+
+    /**
      * 员工姓名
      */
     private String username;
@@ -38,7 +43,7 @@ public class EmployeeDO extends BaseDO {
     /**
      * 用工单位
      */
-    private String clientCompany;
+    private Long clientCompanyId;
 
     /**
      * 派遣岗位
@@ -51,9 +56,14 @@ public class EmployeeDO extends BaseDO {
     private String idNumber;
 
     /**
-     * 派遣期限
+     * 入职时间
      */
-    private LocalDate dispatchDate;
+    private LocalDate hireDate;
+
+    /**
+     * 派遣期限(月)
+     */
+    private Integer dispatchMonths;
 
     /**
      * 试用期(月)

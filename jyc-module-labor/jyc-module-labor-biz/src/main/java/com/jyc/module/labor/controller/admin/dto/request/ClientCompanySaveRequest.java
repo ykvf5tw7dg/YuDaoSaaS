@@ -31,6 +31,10 @@ public class ClientCompanySaveRequest {
     @DiffLogField(name = "邮箱地址")
     private String email;
 
+    @Schema(description = "员工数量")
+    @DiffLogField(name = "员工数量")
+    private String employeeCount;
+
     @Schema(description = "单位地址")
     @DiffLogField(name = "单位地址")
     private String address;

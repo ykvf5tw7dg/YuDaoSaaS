@@ -7,6 +7,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.jyc.module.labor.controller.admin.dto.request.ClientCompanyPageRequest;
 import com.jyc.module.labor.dal.dataobject.ClientCompanyDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface ClientCompanyMapper extends BaseMapperX<ClientCompanyDO> {
@@ -15,4 +17,10 @@ public interface ClientCompanyMapper extends BaseMapperX<ClientCompanyDO> {
             .like(pageReqVO.getName() != null, ClientCompanyDO::getName, pageReqVO.getName())
             .orderByDesc(ClientCompanyDO::getId));
     }
+
+    @Update("UPDATE labor_client_company " +
+            "SET employee_count = ( " +
+            "   SELECT COUNT(*) FROM labor_employee WHERE client_company_id = #{companyId} " +
+            ") WHERE id = #{companyId}")
+    void refreshEmployeeCount(@Param("companyId") Long companyId);
 }
