@@ -15,4 +15,10 @@ public interface ErrorCodeConstants {
     // ========== 产品分类 1_001_400_000 ==========
     ErrorCode PRODUCT_TYPE_NOT_EXISTS = new ErrorCode(1_001_400_000, "产品分类不存在");
 
+    // ========== 订单 1_001_500_000 ==========
+    ErrorCode ORDER_NOT_EXISTS = new ErrorCode(1_001_500_000, "订单不存在");
+
+    // ========== 订单条目 1_001_600_000 ==========
+    ErrorCode ORDER_ITEM_NOT_EXISTS = new ErrorCode(1_001_600_000, "订单条目不存在");   
+
 }
