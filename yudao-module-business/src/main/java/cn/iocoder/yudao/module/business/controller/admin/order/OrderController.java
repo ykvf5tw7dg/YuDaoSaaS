@@ -14,6 +14,7 @@ import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.io.IOException;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -107,7 +108,7 @@ public class OrderController {
     @PostMapping("/sync")
     @Operation(summary = "同步订单")
     @PermitAll
-    @ApiSignature(appId = "order", timestamp = "timestamp", nonce = "nonce", sign = "sign")
+    @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<Boolean> syncOrder(@RequestBody List<OrderSyncReqVO> syncReqVOList) {
         orderService.syncOrderList(syncReqVOList);
         return success(true);

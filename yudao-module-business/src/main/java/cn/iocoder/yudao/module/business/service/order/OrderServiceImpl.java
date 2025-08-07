@@ -10,19 +10,19 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.business.dal.mysql.order.OrderMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
 
 /**
@@ -36,6 +36,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Resource
     private OrderMapper orderMapper;
+
+    @Resource
+    private OrderItemMapper orderItemMapper;
 
     @Override
     public Long createOrder(OrderSaveReqVO createReqVO) {
@@ -96,25 +99,114 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void syncOrderList(List<OrderSyncReqVO> syncReqVOList) {
         // 查询订单是否已经存在
         List<String> tidList = syncReqVOList.stream().map(OrderSyncReqVO::getTid).collect(Collectors.toList());
         List<OrderDO> orderList = orderMapper.selectList(new LambdaQueryWrapper<OrderDO>().in(OrderDO::getTid, tidList));
+
+        // 以tid为key，将orderList转换为map
+        Map<String, OrderDO> orderMap = orderList.stream().collect(Collectors.toMap(OrderDO::getTid, Function.identity()));
+        // 查询关联的所有订单条目
+        List<OrderItemDO> orderItemList = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>().in(OrderItemDO::getTid, tidList));
+        // 按照tid分组订单条目
+        Map<String, List<OrderItemDO>> orderItemMap = orderItemList.stream().collect(Collectors.groupingBy(OrderItemDO::getTid));
         
         // 更新/新增
         List<OrderDO> updateList = new ArrayList<>();
         List<OrderDO> insertList = new ArrayList<>();
-        for (OrderSyncReqVO syncReqVO : syncReqVOList) {
-            OrderDO order = orderList.stream().filter(o -> o.getTid().equals(syncReqVO.getTid())).findFirst().orElse(null);
+
+        // 订单条目更新/新增
+        List<OrderItemDO> updateOrderItemList = new ArrayList<>();
+        List<OrderItemDO> insertOrderItemList = new ArrayList<>();
+        List<OrderItemDO> deleteOrderItemList = new ArrayList<>();
+
+        // 订单条目更新/新增分组
+        // 属于新增的，此时没有orderId，需要等到保存订单后再设置
+        Map<String, List<OrderItemDO>> saveOrderItemMap = new HashMap<>();
+        Map<String, OrderDO> newOrderMap = new HashMap<>();
+
+        for (OrderSyncReqVO syncReqVO : syncReqVOList) {  
+            OrderDO order = orderMap.get(syncReqVO.getTid());
+
             if (order == null) {
-                insertList.add(syncReqVO);
+
+                OrderDO newOrder = BeanUtils.toBean(syncReqVO, OrderDO.class);
+                insertList.add(newOrder);
+                List<OrderItemDO> newOrderItemList = BeanUtils.toBean(syncReqVO.getOrderItems(), OrderItemDO.class);
+                saveOrderItemMap.put(syncReqVO.getTid(), newOrderItemList);
+                newOrderMap.put(syncReqVO.getTid(), newOrder);
+                
             } else {
-                updateList.add(syncReqVO);
+                // 存在的，更新订单
+                BeanUtils.copyProperties(syncReqVO, order);
+                updateList.add(order);
+                // 判断现有订单和原有的订单条目是否一致，找出更新/新增/删除的订单条目
+                List<OrderItemDO> newOrderItemList = BeanUtils.toBean(syncReqVO.getOrderItems(), OrderItemDO.class);
+                Map<String, OrderItemDO> newOrderItemMap = newOrderItemList.stream().collect(Collectors.toMap(OrderItemDO::getOid, Function.identity()));
+                List<OrderItemDO> oldOrderItemList = orderItemMap.get(syncReqVO.getTid());
+                // 找出更新/新增/删除的订单条目
+                List<OrderItemDO> tempUpdateOrderItemList = new ArrayList<>();
+                List<OrderItemDO> tempInsertOrderItemList = new ArrayList<>();
+                List<OrderItemDO> tempDeleteOrderItemList = new ArrayList<>();
+
+                // 遍历存在的订单条目
+                for (OrderItemDO oldOrderItem : oldOrderItemList) {
+                    // 通过oid从新订单条目map中获取
+                    OrderItemDO newOrderItem = newOrderItemMap.get(oldOrderItem.getOid());
+                    if (newOrderItem == null) { // 如果获取不到，说明这个已经不存在了，删除
+                        tempDeleteOrderItemList.add(oldOrderItem);
+                    } else { // 存在，则复制属性，用于更新，并从新订单条目map中删除
+                        BeanUtils.copyProperties(newOrderItem, oldOrderItem);
+                        tempUpdateOrderItemList.add(oldOrderItem);
+                        newOrderItemMap.remove(oldOrderItem.getOid());
+                    }
+                }
+                // 遍历新订单条目map，将剩余的条目作为新增
+                for (OrderItemDO newOrderItem : newOrderItemMap.values()) {
+                    newOrderItem.setOrderId(order.getId());
+                    tempInsertOrderItemList.add(newOrderItem);
+                }
+                updateOrderItemList.addAll(tempUpdateOrderItemList);
+                insertOrderItemList.addAll(tempInsertOrderItemList);
+                deleteOrderItemList.addAll(tempDeleteOrderItemList);
             }
         }
+
         // 插入
         if (CollUtil.isNotEmpty(insertList)) {
             orderMapper.insertBatch(insertList);
+        }
+
+        // 更新
+        if (CollUtil.isNotEmpty(updateList)) {
+            orderMapper.updateBatch(updateList);
+        }
+
+        // 设置新增item的订单id
+        for (Map.Entry<String, List<OrderItemDO>> entry : saveOrderItemMap.entrySet()) {
+            Long orderId = newOrderMap.get(entry.getKey()).getId();
+            List<OrderItemDO> orderItems = entry.getValue();
+            for (OrderItemDO orderItem : orderItems) {
+                orderItem.setOrderId(orderId);
+                // 添加到新增的订单条目列表
+                insertOrderItemList.add(orderItem);
+            }
+        }
+
+        // 插入
+        if (CollUtil.isNotEmpty(insertOrderItemList)) {
+            orderItemMapper.insertBatch(insertOrderItemList);
+        }   
+
+        // 删除
+        if (CollUtil.isNotEmpty(deleteOrderItemList)) {
+            orderItemMapper.deleteByIds(deleteOrderItemList.stream().map(OrderItemDO::getId).collect(Collectors.toList()));
+        }       
+
+        // 更新
+        if (CollUtil.isNotEmpty(updateOrderItemList)) {
+            orderItemMapper.updateBatch(updateOrderItemList);
         }
 
 
