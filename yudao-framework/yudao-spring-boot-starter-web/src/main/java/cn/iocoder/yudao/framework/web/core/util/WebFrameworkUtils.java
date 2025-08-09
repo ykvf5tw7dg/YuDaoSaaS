@@ -20,6 +20,7 @@ public class WebFrameworkUtils {
 
     private static final String REQUEST_ATTRIBUTE_LOGIN_USER_ID = "login_user_id";
     private static final String REQUEST_ATTRIBUTE_LOGIN_USER_TYPE = "login_user_type";
+    private static final String REQUEST_ATTRIBUTE_LOGIN_USER_TOKEN = "login_user_token";
 
     private static final String REQUEST_ATTRIBUTE_COMMON_RESULT = "common_result";
 
@@ -70,12 +71,13 @@ public class WebFrameworkUtils {
     /**
      * 设置用户类型
      *
-     * @param request 请求
+     * @param request  请求
      * @param userType 用户类型
      */
     public static void setLoginUserType(ServletRequest request, Integer userType) {
         request.setAttribute(REQUEST_ATTRIBUTE_LOGIN_USER_TYPE, userType);
     }
+
 
     /**
      * 获得当前用户的编号，从请求中
@@ -117,6 +119,7 @@ public class WebFrameworkUtils {
         return null;
     }
 
+
     public static Integer getLoginUserType() {
         HttpServletRequest request = getRequest();
         return getLoginUserType(request);
@@ -126,6 +129,7 @@ public class WebFrameworkUtils {
         HttpServletRequest request = getRequest();
         return getLoginUserId(request);
     }
+
 
     public static Integer getTerminal() {
         HttpServletRequest request = getRequest();
