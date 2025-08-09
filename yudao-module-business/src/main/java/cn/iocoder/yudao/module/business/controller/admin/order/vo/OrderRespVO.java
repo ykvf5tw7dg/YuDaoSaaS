@@ -2,16 +2,22 @@ package cn.iocoder.yudao.module.business.controller.admin.order.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
-import java.util.*;
 import java.math.BigDecimal;
-import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
+import java.util.List;
+
 import com.alibaba.excel.annotation.*;
+import com.fhs.core.trans.anno.Trans;
+import com.fhs.core.trans.constant.TransType;
+import com.fhs.core.trans.vo.VO;
+
+import cn.iocoder.yudao.module.business.controller.admin.orderitem.vo.OrderItemRespVO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 
 @Schema(description = "管理后台 - 订单 Response VO")
 @Data
 @ExcelIgnoreUnannotated
-public class OrderRespVO {
+public class OrderRespVO implements VO {
 
     @Schema(description = "产品ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "19159")
     @ExcelProperty("产品ID")
@@ -23,6 +29,7 @@ public class OrderRespVO {
 
     @Schema(description = "店铺ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "18283")
     @ExcelProperty("店铺ID")
+    @Trans(type = TransType.SIMPLE, target = ShopDO.class, uniqueField = "shopId", fields = "name", ref = "shopName")
     private String platformId;
 
     @Schema(description = "小红书订单ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "12507")
@@ -59,7 +66,7 @@ public class OrderRespVO {
 
     @Schema(description = "运单信息")
     @ExcelProperty("运单信息")
-    private String logisticsInfoList;
+    private List<OrderSyncReqVO.LogisticsInfo> logisticsInfoList;
 
     @Schema(description = "收货人城市")
     @ExcelProperty("收货人城市")
@@ -84,5 +91,12 @@ public class OrderRespVO {
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
+
+    @ExcelProperty("店铺名称")
+    private String shopName;
+
+
+    @Schema(description = "订单子项列表")
+    private List<OrderItemRespVO> orderItems;
 
 }

@@ -49,6 +49,9 @@ public class ProductDO extends BaseDO {
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<String> noteImages;
-
+    /**
+     * 状态
+     */
+    private Integer status;
 
 }

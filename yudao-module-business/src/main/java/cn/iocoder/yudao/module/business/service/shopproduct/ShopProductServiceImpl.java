@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
+import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -274,6 +275,7 @@ public class ShopProductServiceImpl implements ShopProductService {
         List<ProductDO> productList = productMapper.selectList(
             new LambdaQueryWrapper<ProductDO>()
                 .in(ProductDO::getId, shopProductList.stream().map(ShopProductDO::getProductId).collect(Collectors.toList()))
+                .eq(ProductDO::getStatus, ProductStatusEnum.ONLINE.getStatus())
         );
         Map<Long, ProductDO> productMap = productList.stream()
             .collect(Collectors.toMap(ProductDO::getId, Function.identity()));

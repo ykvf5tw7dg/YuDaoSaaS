@@ -10,11 +10,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 
-import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.io.IOException;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -29,8 +29,11 @@ import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
+import cn.iocoder.yudao.module.business.controller.admin.orderitem.vo.OrderItemRespVO;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.service.order.OrderService;
+import cn.iocoder.yudao.module.business.service.orderitem.OrderItemService;
 
 @Tag(name = "管理后台 - 订单")
 @RestController
@@ -40,6 +43,8 @@ public class OrderController {
 
     @Resource
     private OrderService orderService;
+    @Resource
+    private OrderItemService orderItemService;
 
     @PostMapping("/create")
     @Operation(summary = "创建订单")
@@ -88,7 +93,22 @@ public class OrderController {
     @PreAuthorize("@ss.hasPermission('business:order:query')")
     public CommonResult<PageResult<OrderRespVO>> getOrderPage(@Valid OrderPageReqVO pageReqVO) {
         PageResult<OrderDO> pageResult = orderService.getOrderPage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, OrderRespVO.class));
+        if (pageResult.getList().isEmpty()) {
+            return success(BeanUtils.toBean(pageResult, OrderRespVO.class));
+        }
+        List<OrderDO> orderList = pageResult.getList();
+        List<Long> orderIds = orderList.stream().map(OrderDO::getId).collect(Collectors.toList());
+        List<OrderItemDO> orderItemList = orderItemService.getOrderItemListByOrderIds(orderIds);
+        Map<Long, List<OrderItemDO>> orderItemMap = orderItemList.stream().collect(Collectors.groupingBy(OrderItemDO::getOrderId));
+        
+        PageResult<OrderRespVO> orderRespVOList = BeanUtils.toBean(pageResult, OrderRespVO.class);
+
+        for (OrderRespVO order : orderRespVOList.getList()) {
+           List<OrderItemRespVO> orderItems = BeanUtils.toBean(orderItemMap.get(order.getId()), OrderItemRespVO.class);
+           order.setOrderItems(orderItems);
+        }
+
+        return success(orderRespVOList);
     }
 
     @GetMapping("/export-excel")

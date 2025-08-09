@@ -29,4 +29,7 @@ public class ProductSaveReqVO {
     @Schema(description = "日记图片")
     private List<String> noteImages;
 
+    @Schema(description = "状态", example = "1")
+    private Integer status;
+
 }

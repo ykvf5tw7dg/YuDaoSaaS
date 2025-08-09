@@ -59,4 +59,13 @@ public interface ProductService {
      */
     PageResult<ProductDO> getProductPage(ProductPageReqVO pageReqVO);
 
+    /**
+     * 批量更新状态
+     *
+     * @param ids 编号
+     * @param status 状态
+     */
+    void batchUpdateStatus(List<Long> ids, Integer status);
+
+
 }

@@ -7,6 +7,9 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import org.apache.ibatis.annotations.Mapper;
+
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 
 /**
@@ -25,10 +28,17 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
                 .eqIfPresent(ProductDO::getType, reqVO.getType())
                 .eqIfPresent(ProductDO::getNoteImages, reqVO.getNoteImages())
                 .betweenIfPresent(ProductDO::getCreateTime, reqVO.getCreateTime())
+                .eqIfPresent(ProductDO::getStatus, reqVO.getStatus())
                 .orderByDesc(ProductDO::getId));
     }
 
     int deleteByIdPerm(Long id);
 
     int deleteByIdsPerm(Collection<Long> idList);
+
+    default int batchUpdateStatus(List<Long> ids, Integer status) {
+        return update(new UpdateWrapper<ProductDO>()
+                .set("status", status)
+                .in("id", ids));
+    }
 }

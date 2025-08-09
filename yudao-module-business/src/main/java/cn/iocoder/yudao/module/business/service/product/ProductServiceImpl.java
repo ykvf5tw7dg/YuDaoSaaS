@@ -99,4 +99,12 @@ public class ProductServiceImpl implements ProductService {
         return productMapper.selectPage(pageReqVO);
     }
 
+    @Override
+    public void batchUpdateStatus(List<Long> ids, Integer status) {
+        if (CollUtil.isEmpty(ids) || status == null) {
+            return;
+        }
+        productMapper.batchUpdateStatus(ids, status);
+    }
+
 }

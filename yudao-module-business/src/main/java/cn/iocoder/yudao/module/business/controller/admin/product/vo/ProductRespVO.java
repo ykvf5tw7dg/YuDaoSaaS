@@ -36,6 +36,10 @@ public class ProductRespVO {
     @ExcelProperty("日记图片")
     private List<String> noteImages;
 
+    @Schema(description = "状态", example = "1")
+    @ExcelProperty("状态")
+    private Integer status;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;

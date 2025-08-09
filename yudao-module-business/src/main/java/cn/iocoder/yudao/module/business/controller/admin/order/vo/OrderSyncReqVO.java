@@ -9,6 +9,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
+import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
+
 @Schema(description = "管理后台 - 订单同步请求 VO")
 @Data
 public class OrderSyncReqVO {
@@ -18,9 +24,15 @@ public class OrderSyncReqVO {
     private String platformId;
     
     @Schema(description = "交易创建时间")
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime created;
     
     @Schema(description = "交易结束时间")
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime endTime;
     
     @Schema(description = "买家OpenID", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -31,6 +43,9 @@ public class OrderSyncReqVO {
     private List<LogisticsInfo> logisticsInfoList;
     
     @Schema(description = "支付时间")
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private LocalDateTime payTime;
     
     @Schema(description = "支付金额")
@@ -73,16 +88,10 @@ public class OrderSyncReqVO {
     public static class LogisticsInfo {
         
         @Schema(description = "物流单号")
-        private String logisticNo;
+        private String ydNo;
         
         @Schema(description = "物流公司")
-        private String logisticCompany;
-        
-        @Schema(description = "物流状态")
-        private String status;
-        
-        @Schema(description = "物流状态描述")
-        private String statusDesc;
+        private String companyName;
     }
 
     @Schema(description = "订单子项")

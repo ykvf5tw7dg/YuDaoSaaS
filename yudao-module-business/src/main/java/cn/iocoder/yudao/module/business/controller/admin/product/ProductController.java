@@ -109,4 +109,12 @@ public class ProductController {
                         BeanUtils.toBean(list, ProductRespVO.class));
     }
 
+    @PostMapping("/batch-update-status")
+    @Operation(summary = "批量更新状态")
+    @PreAuthorize("@ss.hasPermission('business:product:update')")
+    public CommonResult<Boolean> batchUpdateStatus(@RequestBody ProductBatchUpdateStatusVO productBatchUpdateStatusVO) {
+        productService.batchUpdateStatus(productBatchUpdateStatusVO.getIds(), productBatchUpdateStatusVO.getStatus());
+        return success(true);
+    }
+
 }

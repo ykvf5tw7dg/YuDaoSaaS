@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.*;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
 /**
@@ -18,7 +20,7 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
  *
  * @author Larry
  */
-@TableName("business_order")
+@TableName(value = "business_order", autoResultMap = true)
 @KeySequence("business_order_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -76,7 +78,8 @@ public class OrderDO extends BaseDO {
     /**
      * 运单信息
      */
-    private String logisticsInfoList;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<LogisticsInfo> logisticsInfoList;
     /**
      * 收货人城市
      */
@@ -99,4 +102,15 @@ public class OrderDO extends BaseDO {
     private LocalDateTime endTime;
 
 
+    @Data
+    public static class LogisticsInfo {
+        /**
+         * 物流单号
+         */
+        private String ydNo;
+        /**
+         * 物流公司
+         */
+        private String companyName;
+    }
 }
