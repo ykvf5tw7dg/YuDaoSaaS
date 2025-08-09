@@ -44,14 +44,14 @@ import static cn.iocoder.yudao.framework.web.core.util.WebFrameworkUtils.HEADER_
  */
 @AutoConfiguration
 @ConditionalOnClass({OpenAPI.class})
-@EnableConfigurationProperties(SwaggerProperties.class)
+@EnableConfigurationProperties(SpringDocProperties.class)
 @ConditionalOnProperty(prefix = "springdoc.api-docs", name = "enabled", havingValue = "true", matchIfMissing = true) // 设置为 false 时，禁用
-public class YudaoSwaggerAutoConfiguration {
+public class YudaoSpringDocAutoConfiguration {
 
     // ========== 全局 OpenAPI 配置 ==========
 
     @Bean
-    public OpenAPI createApi(SwaggerProperties properties) {
+    public OpenAPI createApi(SpringDocProperties properties) {
         Map<String, SecurityScheme> securitySchemas = buildSecuritySchemes();
         OpenAPI openAPI = new OpenAPI()
                 // 接口信息
@@ -66,7 +66,7 @@ public class YudaoSwaggerAutoConfiguration {
     /**
      * API 摘要信息
      */
-    private Info buildInfo(SwaggerProperties properties) {
+    private Info buildInfo(SpringDocProperties properties) {
         return new Info()
                 .title(properties.getTitle())
                 .description(properties.getDescription())
@@ -143,8 +143,6 @@ public class YudaoSwaggerAutoConfiguration {
 
     /**
      * 构建 Authorization 认证请求头参数
-     *
-     * 解决 Knife4j <a href="https://gitee.com/xiaoym/knife4j/issues/I69QBU">Authorize 未生效，请求header里未包含参数</a>
      *
      * @return 认证参数
      */

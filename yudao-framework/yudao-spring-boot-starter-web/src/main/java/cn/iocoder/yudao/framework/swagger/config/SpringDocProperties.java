@@ -10,9 +10,9 @@ import jakarta.validation.constraints.NotEmpty;
  *
  * @author 芋道源码
  */
-@ConfigurationProperties("yudao.swagger")
+@ConfigurationProperties("springdoc.configs")
 @Data
-public class SwaggerProperties {
+public class SpringDocProperties {
 
     /**
      * 标题

@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.mp.framework.web.config;
 
-import cn.iocoder.yudao.framework.swagger.config.YudaoSwaggerAutoConfiguration;
+import cn.iocoder.yudao.framework.swagger.config.YudaoSpringDocAutoConfiguration;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,7 +18,7 @@ public class MpWebConfiguration {
      */
     @Bean
     public GroupedOpenApi mpGroupedOpenApi() {
-        return YudaoSwaggerAutoConfiguration.buildGroupedOpenApi("mp");
+        return YudaoSpringDocAutoConfiguration.buildGroupedOpenApi("mp");
     }
 
 }
