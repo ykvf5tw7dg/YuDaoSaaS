@@ -2,7 +2,6 @@ package com.jyc.module.labor.service.impl;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-
 import com.jyc.module.labor.controller.admin.dto.request.ClientCompanyPageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.ClientCompanySaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.ClientCompanyResponse;
@@ -45,5 +44,10 @@ public class ClientCompanyServiceImpl implements ClientCompanyService {
     public PageResult<ClientCompanyResponse> getPage(ClientCompanyPageRequest request) {
         PageResult<ClientCompanyDO> pageResult = clientCompanyMapper.selectPage(request);
         return new PageResult<>(ClientCompanyResponse.convertList(pageResult.getList()), pageResult.getTotal());
+    }
+
+    @Override
+    public void delete(Long id) {
+        clientCompanyMapper.deleteById(id);
     }
 }

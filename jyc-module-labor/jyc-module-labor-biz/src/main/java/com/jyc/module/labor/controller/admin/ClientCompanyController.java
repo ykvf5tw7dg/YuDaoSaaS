@@ -2,16 +2,15 @@ package com.jyc.module.labor.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.labor.controller.admin.dto.request.ClientCompanyPageRequest;
+import com.jyc.module.labor.controller.admin.dto.request.ClientCompanySaveRequest;
+import com.jyc.module.labor.controller.admin.dto.response.ClientCompanyResponse;
+import com.jyc.module.labor.service.ClientCompanyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-
-import com.jyc.module.labor.controller.admin.dto.request.ClientCompanyPageRequest;
-import com.jyc.module.labor.controller.admin.dto.request.ClientCompanySaveRequest;
-import com.jyc.module.labor.controller.admin.dto.response.ClientCompanyResponse;
-import com.jyc.module.labor.service.ClientCompanyService;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -38,6 +37,14 @@ public class ClientCompanyController {
     @PreAuthorize("@ss.hasPermission('labor:company:update')")
     public CommonResult<Boolean> update(@Valid @RequestBody ClientCompanySaveRequest request) {
         clientCompanyService.update(request);
+        return success(true);
+    }
+
+    @PostMapping("/delete")
+    @Operation(summary = "删除用工单位")
+    @PreAuthorize("@ss.hasPermission('labor:company:delete')")
+    public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
+        clientCompanyService.delete(id);
         return success(true);
     }
 

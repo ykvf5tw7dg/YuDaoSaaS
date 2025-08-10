@@ -1,12 +1,11 @@
 package com.jyc.module.labor.service;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-
-import javax.validation.Valid;
-
 import com.jyc.module.labor.controller.admin.dto.request.ClientCompanyPageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.ClientCompanySaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.ClientCompanyResponse;
+
+import javax.validation.Valid;
 
 public interface ClientCompanyService {
     /**
@@ -32,4 +31,10 @@ public interface ClientCompanyService {
      * @return 用工单位列表
      */
     PageResult<ClientCompanyResponse> getPage(ClientCompanyPageRequest request);
+
+    /**
+     * 删除用工单位
+     * @param id ID
+     */
+    void delete(Long id);
 }
