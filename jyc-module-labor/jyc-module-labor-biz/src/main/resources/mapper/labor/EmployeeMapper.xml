@@ -58,6 +58,7 @@
     <select id="selectEmployeeWithCompany" resultMap="EmployeeCompanyResultMap">
         <include refid="selectEmployeeWithCompanySql"/>
         <where>
+            AND e.deleted = false
             <if test="req.id != null">
                 AND e.id = #{req.id}
             </if>
