@@ -1,7 +1,9 @@
 package com.jyc.module.labor.controller.admin.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+
 import java.time.LocalDate;
 
 @Data
@@ -18,6 +20,9 @@ public class EmployeeResponse {
     @Schema(description = "派遣单位", example = "XX劳务派遣公司")
     private String dispatchCompany;
 
+    @Schema(description = "用工单位Id", example = "1234")
+    private Long clientCompanyId;
+
     @Schema(description = "用工单位", example = "XX科技有限公司")
     private String clientCompany;
 
@@ -28,6 +33,7 @@ public class EmployeeResponse {
     private String idNumber;
 
     @Schema(description = "入职时间", example = "2022-02-12")
+    @JsonFormat(pattern = "yyyy-MM-dd")  // 直接注解格式化
     private LocalDate hireDate;
 
     @Schema(description = "派遣期限(月)", example = "12")
