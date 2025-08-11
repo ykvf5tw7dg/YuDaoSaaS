@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.business.dal.dataobject.product;
 
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.*;
+import java.math.BigDecimal;
 import java.util.*;
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
@@ -53,5 +54,14 @@ public class ProductDO extends BaseDO {
      * 状态
      */
     private Integer status;
+
+    /**
+     * 成本价
+     */
+    private BigDecimal costPrice;
+    /**
+     * 结算价
+     */
+    private BigDecimal settlementPrice;
 
 }

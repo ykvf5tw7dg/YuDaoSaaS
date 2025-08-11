@@ -108,4 +108,14 @@ public class OrderItemDO extends BaseDO {
     private BigDecimal adjustAmount;
 
 
+    /**
+     * 成本价
+     */
+    private BigDecimal costPrice;
+
+    /**
+     * 结算价
+     */
+    private BigDecimal settlementPrice;
+
 }

@@ -79,4 +79,10 @@ public class OrderItemSaveReqVO {
     @Schema(description = "调整价格")
     private BigDecimal adjustAmount;
 
+    @Schema(description = "成本价")
+    private BigDecimal costPrice;
+
+    @Schema(description = "结算价")
+    private BigDecimal settlementPrice; 
+
 }

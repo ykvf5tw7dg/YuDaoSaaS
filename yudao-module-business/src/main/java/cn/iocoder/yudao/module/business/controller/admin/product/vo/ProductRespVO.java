@@ -3,9 +3,9 @@ package cn.iocoder.yudao.module.business.controller.admin.product.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
-import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 import com.alibaba.excel.annotation.*;
+import java.math.BigDecimal;
 
 @Schema(description = "管理后台 - 产品管理 Response VO")
 @Data
@@ -39,6 +39,14 @@ public class ProductRespVO {
     @Schema(description = "状态", example = "1")
     @ExcelProperty("状态")
     private Integer status;
+
+    @Schema(description = "成本价")
+    @ExcelProperty("成本价")
+    private BigDecimal costPrice;
+
+    @Schema(description = "结算价")
+    @ExcelProperty("结算价")
+    private BigDecimal settlementPrice;
 
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")

@@ -91,6 +91,14 @@ public class OrderItemRespVO {
     @ExcelProperty("调整价格")
     private BigDecimal adjustAmount;
 
+    @Schema(description = "成本价")
+    @ExcelProperty("成本价")
+    private BigDecimal costPrice;
+
+    @Schema(description = "结算价")
+    @ExcelProperty("结算价")
+    private BigDecimal settlementPrice; 
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;

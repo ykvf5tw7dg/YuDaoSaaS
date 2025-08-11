@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;
 import java.util.*;
 import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
 
 @Schema(description = "管理后台 - 产品管理新增/修改 Request VO")
 @Data
@@ -31,5 +32,11 @@ public class ProductSaveReqVO {
 
     @Schema(description = "状态", example = "1")
     private Integer status;
+
+    @Schema(description = "成本价")
+    private BigDecimal costPrice;
+
+    @Schema(description = "结算价")
+    private BigDecimal settlementPrice;
 
 }
