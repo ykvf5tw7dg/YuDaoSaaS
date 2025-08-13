@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -270,6 +271,42 @@ public class OrderServiceImpl implements OrderService {
         }
 
 
+    }
+
+    @Override
+    public OrderSumRespVO getOrderSum(OrderPageReqVO pageReqVO) {
+        List<OrderDO> orderList = orderMapper.selectList(pageReqVO);
+        OrderSumRespVO result = new OrderSumRespVO()
+            .setTotalPayPrice(BigDecimal.ZERO)
+            .setTotalSettlementPrice(BigDecimal.ZERO);
+        
+        if (CollUtil.isEmpty(orderList)) {
+            return result;
+        }
+
+        // 查询订单所有子条目
+        List<OrderItemDO> orderItemList = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>().in(OrderItemDO::getOrderId, orderList.stream().map(OrderDO::getId).collect(Collectors.toList())));
+
+        // 分组
+        Map<Long, List<OrderItemDO>> orderItemMap = orderItemList.stream().collect(Collectors.groupingBy(OrderItemDO::getOrderId));
+
+        for (OrderDO order : orderList) {
+            result.setTotalPayPrice(result.getTotalPayPrice().add(order.getPayment()));
+            List<OrderItemDO> itemList = orderItemMap.get(order.getId());
+            if (CollUtil.isNotEmpty(itemList)) {
+                for (OrderItemDO item : itemList) {
+                    if (item.getSettlementPrice() == null) {
+                        continue;
+                    }
+                    result.setTotalSettlementPrice(
+                        result.getTotalSettlementPrice().add(item.getSettlementPrice()
+                            .multiply(new BigDecimal(item.getNum())))
+                        );
+                }
+            }
+        }
+
+        return result;
     }
 
 }

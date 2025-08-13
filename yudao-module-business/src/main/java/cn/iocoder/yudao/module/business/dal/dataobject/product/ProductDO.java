@@ -58,10 +58,12 @@ public class ProductDO extends BaseDO {
     /**
      * 成本价
      */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private BigDecimal costPrice;
     /**
      * 结算价
      */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private BigDecimal settlementPrice;
 
 }

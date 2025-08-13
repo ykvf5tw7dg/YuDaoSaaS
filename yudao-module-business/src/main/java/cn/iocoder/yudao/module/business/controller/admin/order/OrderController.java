@@ -134,4 +134,11 @@ public class OrderController {
         return success(true);
     }
 
+
+    @GetMapping("/sum")
+    @Operation(summary = "获得订单统计")
+    @PreAuthorize("@ss.hasPermission('business:order:query')")
+    public CommonResult<OrderSumRespVO> getOrderSum(@Valid OrderPageReqVO pageReqVO) {
+        return success(orderService.getOrderSum(pageReqVO));
+    }
 }

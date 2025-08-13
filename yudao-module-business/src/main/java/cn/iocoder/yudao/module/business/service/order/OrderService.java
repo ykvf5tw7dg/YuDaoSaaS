@@ -59,6 +59,15 @@ public interface OrderService {
      */
     PageResult<OrderDO> getOrderPage(OrderPageReqVO pageReqVO);
 
+
+    /**
+     * 获得订单统计
+     *
+     * @param pageReqVO 分页查询
+     * @return 订单统计
+     */
+    OrderSumRespVO getOrderSum(OrderPageReqVO pageReqVO);
+
     /**
      * 同步订单列表
      *
