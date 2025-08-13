@@ -15,16 +15,6 @@
         <!-- 各种 module 拓展 -->
         <module>yudao-module-system</module>
         <module>yudao-module-infra</module>
-<!--        <module>yudao-module-member</module>-->
-<!--        <module>yudao-module-bpm</module>-->
-<!--        <module>yudao-module-report</module>-->
-<!--        <module>yudao-module-mp</module>-->
-<!--        <module>yudao-module-pay</module>-->
-<!--        <module>yudao-module-mall</module>-->
-<!--        <module>yudao-module-crm</module>-->
-<!--        <module>yudao-module-erp</module>-->
-<!--        <module>yudao-module-ai</module>-->
-<!--        <module>yudao-module-iot</module>-->
     </modules>
 
     <name>${project.artifactId}</name>
@@ -175,4 +165,66 @@
         </repository>
     </repositories>
 
+    <profiles>
+        <profile>
+            <id>module-member</id>
+            <modules>
+                <module>yudao-module-member</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-bpm</id>
+            <modules>
+                <module>yudao-module-bpm</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-report</id>
+            <modules>
+                <module>yudao-module-report</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-mp</id>
+            <modules>
+                <module>yudao-module-mp</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-pay</id>
+            <modules>
+                <module>yudao-module-pay</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-mall</id>
+            <modules>
+                <module>yudao-module-mall</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-crm</id>
+            <modules>
+                <module>yudao-module-crm</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-erp</id>
+            <modules>
+                <module>yudao-module-erp</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-ai</id>
+            <modules>
+                <module>yudao-module-ai</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>module-iot</id>
+            <modules>
+                <module>yudao-module-iot</module>
+            </modules>
+        </profile>
+    </profiles>
 </project>
