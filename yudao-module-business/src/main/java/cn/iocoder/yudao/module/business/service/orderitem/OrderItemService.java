@@ -59,6 +59,13 @@ public interface OrderItemService {
      */
     PageResult<OrderItemDO> getOrderItemPage(OrderItemPageReqVO pageReqVO);
 
+    /**
+     * 获得订单条目列表
+     *
+     * @param pageReqVO 分页查询
+     * @return 订单条目列表
+     */
+    List<OrderItemDO> getOrderItemList(OrderItemPageReqVO pageReqVO);
 
     /**
      * 根据订单ID列表获得订单条目列表

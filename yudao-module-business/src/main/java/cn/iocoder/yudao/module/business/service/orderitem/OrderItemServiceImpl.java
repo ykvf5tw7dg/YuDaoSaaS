@@ -90,6 +90,11 @@ public class OrderItemServiceImpl implements OrderItemService {
     }
 
     @Override
+    public List<OrderItemDO> getOrderItemList(OrderItemPageReqVO pageReqVO) {
+        return orderItemMapper.selectList(pageReqVO);
+    }
+
+    @Override
     public List<OrderItemDO> getOrderItemListByOrderIds(List<Long> orderIds) {
         return orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>()
             .in(OrderItemDO::getOrderId, orderIds));

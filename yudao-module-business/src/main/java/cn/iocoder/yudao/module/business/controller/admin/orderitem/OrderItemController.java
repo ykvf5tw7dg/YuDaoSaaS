@@ -87,6 +87,14 @@ public class OrderItemController {
         return success(BeanUtils.toBean(pageResult, OrderItemRespVO.class));
     }
 
+    @GetMapping("/list")
+    @Operation(summary = "获得订单条目列表")
+    @PreAuthorize("@ss.hasPermission('business:order:query')")
+    public CommonResult<List<OrderItemRespVO>> getOrderItemList(@Valid OrderItemPageReqVO pageReqVO) {
+        List<OrderItemDO> list = orderItemService.getOrderItemList(pageReqVO);
+        return success(BeanUtils.toBean(list, OrderItemRespVO.class));
+    }
+
     @GetMapping("/export-excel")
     @Operation(summary = "导出订单条目 Excel")
     @PreAuthorize("@ss.hasPermission('business:order-item:export')")
