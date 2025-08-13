@@ -16,11 +16,19 @@ import java.util.stream.Collectors;
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductSkuDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.business.dal.mysql.order.OrderMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductSkuMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -39,6 +47,18 @@ public class OrderServiceImpl implements OrderService {
 
     @Resource
     private OrderItemMapper orderItemMapper;
+
+    @Resource
+    private ShopProductSkuMapper shopProductSkuMapper;
+
+    @Resource
+    private ShopProductMapper shopProductMapper;
+
+    @Resource
+    private ProductMapper productMapper;
+
+    @Resource
+    private ShopMapper shopMapper;
 
     @Override
     public Long createOrder(OrderSaveReqVO createReqVO) {
@@ -98,9 +118,31 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.selectPage(pageReqVO);
     }
 
+    private Map<String, ProductDO> getProductMap(List<String> shopSkus) {
+        // 查询sku关联的itemId
+        List<ShopProductSkuDO> shopProductSkuList = shopProductSkuMapper.selectList(new LambdaQueryWrapper<ShopProductSkuDO>()
+                .in(ShopProductSkuDO::getShopSku, shopSkus));
+        // 查询商品ID
+        Set<Long> productIds = shopProductSkuList.stream().map(ShopProductSkuDO::getProductId).collect(Collectors.toSet());
+      
+        // 查询系统商品
+        List<ProductDO> productList = productMapper.selectListByIds(new ArrayList<>(productIds));
+        Map<Long, ProductDO> productMap = productList.stream().collect(Collectors.toMap(ProductDO::getId, Function.identity()));
+        Map<String, ProductDO> resultMap = new HashMap<>();
+
+        for (ShopProductSkuDO shopProductSku : shopProductSkuList) {
+            resultMap.put(shopProductSku.getShopSku(), productMap.get(shopProductSku.getProductId()));
+        }
+
+        return resultMap;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void syncOrderList(List<OrderSyncReqVO> syncReqVOList) {
+        if (CollUtil.isEmpty(syncReqVOList)) {
+            return;
+        }
         // 查询订单是否已经存在
         List<String> tidList = syncReqVOList.stream().map(OrderSyncReqVO::getTid).collect(Collectors.toList());
         List<OrderDO> orderList = orderMapper.selectList(new LambdaQueryWrapper<OrderDO>().in(OrderDO::getTid, tidList));
@@ -111,6 +153,14 @@ public class OrderServiceImpl implements OrderService {
         List<OrderItemDO> orderItemList = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>().in(OrderItemDO::getTid, tidList));
         // 按照tid分组订单条目
         Map<String, List<OrderItemDO>> orderItemMap = orderItemList.stream().collect(Collectors.groupingBy(OrderItemDO::getTid));
+
+        // 获取所有的sku
+        Set<String> skuIds = new HashSet<>();
+        for (OrderSyncReqVO item : syncReqVOList) {
+            skuIds.addAll(item.getOrderItems().stream().map(oi -> item.getPlatformId() + oi.getSkuId()).collect(Collectors.toList()));
+        }
+       
+        Map<String, ProductDO> productMap = getProductMap(new ArrayList<>(skuIds));
         
         // 更新/新增
         List<OrderDO> updateList = new ArrayList<>();
@@ -127,13 +177,24 @@ public class OrderServiceImpl implements OrderService {
         Map<String, OrderDO> newOrderMap = new HashMap<>();
 
         for (OrderSyncReqVO syncReqVO : syncReqVOList) {  
+            // 获取订单
             OrderDO order = orderMap.get(syncReqVO.getTid());
+            // 转换订单条目
+            List<OrderItemDO> newOrderItemList = BeanUtils.toBean(syncReqVO.getOrderItems(), OrderItemDO.class);
+            // 设置订单条目成本价和结算价
+            newOrderItemList.forEach(item -> {
+                ProductDO product = productMap.get(syncReqVO.getPlatformId() + item.getSkuId());
+                if (product != null) {
+                    item.setCostPrice(product.getCostPrice());
+                    item.setSettlementPrice(product.getSettlementPrice());
+                }
+            });
 
             if (order == null) {
 
                 OrderDO newOrder = BeanUtils.toBean(syncReqVO, OrderDO.class);
                 insertList.add(newOrder);
-                List<OrderItemDO> newOrderItemList = BeanUtils.toBean(syncReqVO.getOrderItems(), OrderItemDO.class);
+               
                 saveOrderItemMap.put(syncReqVO.getTid(), newOrderItemList);
                 newOrderMap.put(syncReqVO.getTid(), newOrder);
                 
@@ -142,7 +203,6 @@ public class OrderServiceImpl implements OrderService {
                 BeanUtils.copyProperties(syncReqVO, order);
                 updateList.add(order);
                 // 判断现有订单和原有的订单条目是否一致，找出更新/新增/删除的订单条目
-                List<OrderItemDO> newOrderItemList = BeanUtils.toBean(syncReqVO.getOrderItems(), OrderItemDO.class);
                 Map<String, OrderItemDO> newOrderItemMap = newOrderItemList.stream().collect(Collectors.toMap(OrderItemDO::getOid, Function.identity()));
                 List<OrderItemDO> oldOrderItemList = orderItemMap.get(syncReqVO.getTid());
                 // 找出更新/新增/删除的订单条目

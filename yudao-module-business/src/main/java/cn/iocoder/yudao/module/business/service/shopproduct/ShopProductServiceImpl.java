@@ -19,12 +19,14 @@ import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.producttype.ProductTypeDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductSkuDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductSkuMapper;
 import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -50,6 +52,9 @@ public class ShopProductServiceImpl implements ShopProductService {
 
     @Resource
     private ShopMapper shopMapper;
+
+    @Resource
+    private ShopProductSkuMapper shopProductSkuMapper;
 
     @Override
     public Long createShopProduct(ShopProductSaveReqVO createReqVO) {
@@ -111,7 +116,28 @@ public class ShopProductServiceImpl implements ShopProductService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void importShopProduct(List<ShopProductImportVO> list, Long shopId) {
+    public void importShopProduct(List<ShopProductImportVO> originalList, Long shopId) {
+
+        // 查询店铺信息
+        ShopDO shop = shopMapper.selectById(shopId);
+        if (shop == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+        // 导入修改，新增skuId，因此以itemId去重后，作为原来的list走原来的逻辑
+        List<ShopProductImportVO> list = originalList.stream()
+            .collect(Collectors.toMap(
+                ShopProductImportVO::getItemId,
+                Function.identity(),
+                (existing, replacement) -> existing  // 保留第一个元素
+            ))
+            .values()
+            .stream()
+            .collect(Collectors.toList());
+
+
+      
+        
+
         // 查询系统商品，以名称为key，id为value转为map
         List<ProductDO> productList = productMapper.selectList(
             new LambdaQueryWrapper<ProductDO>()
@@ -141,6 +167,8 @@ public class ShopProductServiceImpl implements ShopProductService {
             }
         }
 
+        Map<String, Long> productOnlineIdMap = new HashMap<>();
+
         // 存在的更新，不存在的插入
         List<ShopProductDO> insertList = new ArrayList<>();
         List<ShopProductDO> updateList = new ArrayList<>();
@@ -158,6 +186,8 @@ public class ShopProductServiceImpl implements ShopProductService {
                 continue;
             }
 
+            productOnlineIdMap.put(importVO.getItemId(), productId);
+
             ShopProductDO shopProduct = new ShopProductDO()
                 .setShopId(shopId)
                 .setProductId(productId)
@@ -171,7 +201,43 @@ public class ShopProductServiceImpl implements ShopProductService {
                 insertList.add(shopProduct);
             }
         }
+        
 
+          // 处理sku关联表，查询原有的所有关联
+        List<ShopProductSkuDO> existingSkuList = shopProductSkuMapper.selectList(
+            new LambdaQueryWrapper<ShopProductSkuDO>()
+                .eq(ShopProductSkuDO::getShopId, shopId)
+        );
+        Map<String, ShopProductSkuDO> existingSkuMap = existingSkuList.stream()
+            .collect(Collectors.toMap(ShopProductSkuDO::getSkuId, Function.identity()));
+
+        List<ShopProductSkuDO> insertSkuList = new ArrayList<>();
+        List<ShopProductSkuDO> updateSkuList = new ArrayList<>();
+        List<Long> deleteSkuIds = new ArrayList<>();
+        
+        for (ShopProductImportVO importVO : originalList) {
+            if (importVO.getSkuId() == null || productOnlineIdMap.get(importVO.getItemId()) == null) {
+                continue;
+            }
+            ShopProductSkuDO existingSku = existingSkuMap.get(importVO.getSkuId());
+            if (existingSku != null) {
+                existingSku.setOnlineProductId(importVO.getItemId());
+                updateSkuList.add(existingSku);
+                existingSkuMap.remove(importVO.getSkuId());
+            } else {
+                ShopProductSkuDO shopProductSku = new ShopProductSkuDO()
+                    .setShopId(shopId)
+                    .setSkuId(importVO.getSkuId())
+                    .setShopSku(shop.getShopId() + importVO.getSkuId())
+                    .setOnlineProductId(importVO.getItemId())
+                    .setProductId(productOnlineIdMap.get(importVO.getItemId()));
+                insertSkuList.add(shopProductSku);
+            }
+        }
+
+        deleteSkuIds.addAll(existingSkuMap.values().stream().map(ShopProductSkuDO::getId).collect(Collectors.toList()));
+
+    
 
         // 插入
         if (CollUtil.isNotEmpty(insertList)) {
@@ -184,6 +250,19 @@ public class ShopProductServiceImpl implements ShopProductService {
         // 删除
         if (CollUtil.isNotEmpty(deleteIds)) {
             shopProductMapper.deleteByIds(deleteIds);
+        }
+
+        // 插入sku
+        if (CollUtil.isNotEmpty(insertSkuList)) {
+            shopProductSkuMapper.insertBatch(insertSkuList);
+        }
+        // 更新sku
+        if (CollUtil.isNotEmpty(updateSkuList)) {
+            shopProductSkuMapper.updateBatch(updateSkuList);
+        }
+        // 删除sku
+        if (CollUtil.isNotEmpty(deleteSkuIds)) {
+            shopProductSkuMapper.deleteByIds(deleteSkuIds);
         }
     }
 

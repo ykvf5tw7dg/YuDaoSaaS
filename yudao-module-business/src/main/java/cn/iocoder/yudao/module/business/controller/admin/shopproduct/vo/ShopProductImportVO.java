@@ -14,6 +14,10 @@ import lombok.experimental.Accessors;
 @Accessors(chain = false) 
 public class ShopProductImportVO {
 
+    @Schema(description = "规格ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "123")
+    @ExcelProperty("规格id")
+    private String skuId;
+
     @Schema(description = "itemId", requiredMode = Schema.RequiredMode.REQUIRED, example = "2097")
     @ExcelProperty("itemId")
     private String itemId;

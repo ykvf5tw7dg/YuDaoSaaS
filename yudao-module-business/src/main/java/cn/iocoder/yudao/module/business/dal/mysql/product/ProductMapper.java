@@ -41,4 +41,16 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
                 .set("status", status)
                 .in("id", ids));
     }
+
+    /**
+     * 根据ID列表查询商品列表
+     *
+     * @param ids ID列表
+     * @return 商品列表
+     */
+    default List<ProductDO> selectListByIds(List<Long> ids) {
+        // 查询sku关联的商品ID
+        return selectList(new LambdaQueryWrapperX<ProductDO>()
+            .inIfPresent(ProductDO::getId, ids));
+    }
 }
