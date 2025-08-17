@@ -143,6 +143,13 @@ logging:
 
 --- #################### 微信公众号相关配置 ####################
 wx: # 参见 https://github.com/Wechat-Group/WxJava/blob/develop/spring-boot-starters/wx-java-mp-spring-boot-starter/README.md 文档
+  cp:
+    corpId: wwb3e15ab5f73031c5
+    appConfigs:
+      - agentId: 1000006
+        secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
+        token: CawvDMalNWa
+        aesKey: TmzywOoxyJt5xSNW2664kL2YHBGkwhxrURpI0kb8SvB
   mp:
     # 公众号配置(必填)
     app-id: wx9b02567836e56757
@@ -187,9 +194,9 @@ justauth:
       client-secret: i8E6iZyDvZj51JIb0tYsYfVQYOks9Cq1lgryEjFRqC79P3iJcrxEwT6Qk2QvLrLI
       ignore-check-redirect-uri: true
     WECHAT_ENTERPRISE: # 企业微信
-      client-id: wwd411c69a39ad2e54
-      client-secret: 1wTb7hYxnpT2TUbIeHGXGo7T0odav1ic10mLdyyATOw
-      agent-id: 1000004
+      client-id: wwb3e15ab5f73031c5
+      client-secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
+      agent-id: 1000006
       ignore-check-redirect-uri: true
     # noinspection SpringBootApplicationYaml
     WECHAT_MINI_APP: # 微信小程序
