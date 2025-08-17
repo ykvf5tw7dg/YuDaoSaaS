@@ -92,6 +92,21 @@ public class OrderDO extends BaseDO {
      * 收货人省份/州
      */
     private String receiverState;
+
+    /**
+     * 系统状态
+     */ 
+    private Integer sysStatus;
+
+    /**
+     * 退款状态
+     */
+    private String refundStatus;
+
+    /**
+     * 退款状态描述
+     */
+    private String refundStatusStr;
     /**
      * 创建时间
      */

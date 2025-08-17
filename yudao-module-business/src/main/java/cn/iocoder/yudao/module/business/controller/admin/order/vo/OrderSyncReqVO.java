@@ -78,6 +78,12 @@ public class OrderSyncReqVO {
     
     @Schema(description = "总促销金额")
     private BigDecimal totalPromotionAmount;
+
+    @Schema(description = "退款状态")
+    private String refundStatus;
+
+    @Schema(description = "退款状态描述")
+    private String refundStatusStr;
     
     @Schema(description = "订单子项列表", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "订单子项列表不能为空")
@@ -153,5 +159,11 @@ public class OrderSyncReqVO {
         
         @Schema(description = "调整金额")
         private BigDecimal adjustAmount;
+
+        @Schema(description = "退款状态")
+        private String refundStatus;
+
+        @Schema(description = "退款状态描述")
+        private String refundStatusStr; 
     }
 }

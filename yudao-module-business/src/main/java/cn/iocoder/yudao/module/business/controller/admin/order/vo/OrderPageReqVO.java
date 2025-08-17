@@ -68,4 +68,10 @@ public class OrderPageReqVO extends PageParam {
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     private LocalDateTime[] createTime;
 
+    @Schema(description = "系统状态")
+    private Integer sysStatus;
+
+    @Schema(description = "退款状态")
+    private String refundStatus;
+
 }

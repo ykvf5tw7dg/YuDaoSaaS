@@ -85,4 +85,10 @@ public class OrderItemSaveReqVO {
     @Schema(description = "结算价")
     private BigDecimal settlementPrice; 
 
+    @Schema(description = "退款状态")
+    private String refundStatus;
+
+    @Schema(description = "退款状态描述")
+    private String refundStatusStr; 
+
 }

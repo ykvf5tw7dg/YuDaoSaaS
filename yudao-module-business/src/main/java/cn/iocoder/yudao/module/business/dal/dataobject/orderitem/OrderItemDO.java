@@ -118,4 +118,15 @@ public class OrderItemDO extends BaseDO {
      */
     private BigDecimal settlementPrice;
 
+  
+    /**
+     * 退款状态
+     */
+    private String refundStatus;    
+
+    /**
+     * 退款状态描述
+     */
+    private String refundStatusStr;
+
 }

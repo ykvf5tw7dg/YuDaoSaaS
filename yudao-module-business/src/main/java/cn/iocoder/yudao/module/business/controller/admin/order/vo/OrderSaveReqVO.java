@@ -69,4 +69,13 @@ public class OrderSaveReqVO {
     @Schema(description = "结束时间")
     private LocalDateTime endTime;
 
+    @Schema(description = "系统状态")
+    private Integer sysStatus;
+
+    @Schema(description = "退款状态")
+    private String refundStatus;    
+    
+    @Schema(description = "退款状态描述")
+    private String refundStatusStr;
+
 }

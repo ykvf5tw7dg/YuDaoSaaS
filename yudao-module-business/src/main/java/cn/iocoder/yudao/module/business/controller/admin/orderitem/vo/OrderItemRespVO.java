@@ -99,6 +99,14 @@ public class OrderItemRespVO {
     @ExcelProperty("结算价")
     private BigDecimal settlementPrice; 
 
+    @Schema(description = "退款状态")
+    @ExcelProperty("退款状态")
+    private String refundStatus;
+
+    @Schema(description = "退款状态描述")
+    @ExcelProperty("退款状态描述")
+    private String refundStatusStr;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
