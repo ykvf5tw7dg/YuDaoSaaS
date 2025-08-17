@@ -111,4 +111,8 @@ public class OrderRespVO implements VO {
     @ExcelProperty("退款状态描述")
     private String refundStatusStr;
 
+    @Schema(description = "发货时间")
+    @ExcelProperty("发货时间")
+    private LocalDateTime shipTime;
+
 }

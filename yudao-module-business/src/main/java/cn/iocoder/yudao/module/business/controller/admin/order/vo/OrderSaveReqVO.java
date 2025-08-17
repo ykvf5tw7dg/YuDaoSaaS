@@ -78,4 +78,7 @@ public class OrderSaveReqVO {
     @Schema(description = "退款状态描述")
     private String refundStatusStr;
 
+    @Schema(description = "发货时间")
+    private LocalDateTime shipTime;
+
 }

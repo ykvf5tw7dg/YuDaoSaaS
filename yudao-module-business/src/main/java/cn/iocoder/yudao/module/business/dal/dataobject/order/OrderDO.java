@@ -116,6 +116,11 @@ public class OrderDO extends BaseDO {
      */
     private LocalDateTime endTime;
 
+    /**
+     * 发货时间
+     */
+    private LocalDateTime shipTime; 
+
 
     @Data
     public static class LogisticsInfo {

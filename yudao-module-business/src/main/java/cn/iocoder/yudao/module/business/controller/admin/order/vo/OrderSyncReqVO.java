@@ -85,6 +85,12 @@ public class OrderSyncReqVO {
     @Schema(description = "退款状态描述")
     private String refundStatusStr;
     
+    @Schema(description = "发货时间")
+    @JsonSerialize(using = LocalDateTimeSerializer.class)
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime shipTime;
+
     @Schema(description = "订单子项列表", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotEmpty(message = "订单子项列表不能为空")
     private List<OrderItem> orderItems;
