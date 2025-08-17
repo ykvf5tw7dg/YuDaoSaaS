@@ -4,8 +4,9 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import java.time.LocalDate;
 import lombok.*;
+
+import java.time.LocalDate;
 
 /**
  * 员工信息DO
@@ -104,4 +105,9 @@ public class EmployeeDO extends BaseDO {
      * 银行卡号
      */
     private String bankCardNumber;
+
+    /**
+     * 企业微信UserID
+     */
+    private String wechatUserId;
 }

@@ -11,7 +11,7 @@ import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.util.List;
 
-import static cn.iocoder.yudao.module.mp.framework.mp.core.util.MpUtils.*;
+import static cn.iocoder.yudao.module.mp.framework.core.util.MpUtils.*;
 
 /**
  * 公众号菜单 Base VO，提供给添加、修改、详细的子 VO 使用

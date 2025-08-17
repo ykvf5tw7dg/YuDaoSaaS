@@ -1,9 +1,9 @@
-package cn.iocoder.yudao.module.mp.framework.mp.core;
+package cn.iocoder.yudao.module.mp.framework.core;
 
 import cn.iocoder.yudao.module.mp.dal.dataobject.account.MpAccountDO;
 import cn.iocoder.yudao.module.mp.service.handler.menu.MenuHandler;
-import cn.iocoder.yudao.module.mp.service.handler.message.MessageReceiveHandler;
 import cn.iocoder.yudao.module.mp.service.handler.message.MessageAutoReplyHandler;
+import cn.iocoder.yudao.module.mp.service.handler.message.MessageReceiveHandler;
 import cn.iocoder.yudao.module.mp.service.handler.other.KfSessionHandler;
 import cn.iocoder.yudao.module.mp.service.handler.other.NullHandler;
 import cn.iocoder.yudao.module.mp.service.handler.other.ScanHandler;

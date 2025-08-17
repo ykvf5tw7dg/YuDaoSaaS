@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.mp.controller.admin.message.vo.message;
 
 import cn.iocoder.yudao.module.mp.dal.dataobject.message.MpMessageDO;
-import cn.iocoder.yudao.module.mp.framework.mp.core.util.MpUtils.*;
+import cn.iocoder.yudao.module.mp.framework.core.util.MpUtils.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

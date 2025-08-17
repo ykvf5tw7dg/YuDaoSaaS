@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.mp.framework.mp.core;
+package cn.iocoder.yudao.module.mp.framework.core;
 
 import cn.hutool.core.lang.Assert;
 import cn.iocoder.yudao.module.mp.dal.dataobject.account.MpAccountDO;

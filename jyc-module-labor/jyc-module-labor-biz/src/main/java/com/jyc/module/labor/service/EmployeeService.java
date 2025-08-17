@@ -1,12 +1,13 @@
 package com.jyc.module.labor.service;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
-import org.springframework.web.multipart.MultipartFile;
 import com.jyc.module.labor.controller.admin.dto.request.EmployeePageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.EmployeeSaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.EmployeeResponse;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 public interface EmployeeService {
     /**
@@ -40,4 +41,11 @@ public interface EmployeeService {
      * @param id 员工ID
      */
     void deleteEmployee(Long id);
+
+    /**
+     * 根据企微UserID获取员工ID
+     * @param wechatUserId 企微UserID
+     * @return 员工ID
+     */
+    Long getEmployeeIdByWechatUserId(String wechatUserId);
 }

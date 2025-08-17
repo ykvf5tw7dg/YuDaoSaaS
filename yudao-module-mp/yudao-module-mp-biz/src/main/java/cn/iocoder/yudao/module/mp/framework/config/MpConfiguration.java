@@ -1,10 +1,10 @@
-package cn.iocoder.yudao.module.mp.framework.mp.config;
+package cn.iocoder.yudao.module.mp.framework.config;
 
-import cn.iocoder.yudao.module.mp.framework.mp.core.DefaultMpServiceFactory;
-import cn.iocoder.yudao.module.mp.framework.mp.core.MpServiceFactory;
+import cn.iocoder.yudao.module.mp.framework.core.DefaultMpServiceFactory;
+import cn.iocoder.yudao.module.mp.framework.core.MpServiceFactory;
 import cn.iocoder.yudao.module.mp.service.handler.menu.MenuHandler;
-import cn.iocoder.yudao.module.mp.service.handler.message.MessageReceiveHandler;
 import cn.iocoder.yudao.module.mp.service.handler.message.MessageAutoReplyHandler;
+import cn.iocoder.yudao.module.mp.service.handler.message.MessageReceiveHandler;
 import cn.iocoder.yudao.module.mp.service.handler.other.KfSessionHandler;
 import cn.iocoder.yudao.module.mp.service.handler.other.NullHandler;
 import cn.iocoder.yudao.module.mp.service.handler.other.ScanHandler;

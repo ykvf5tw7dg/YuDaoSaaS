@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.mp.service.message.bo;
 
 import cn.iocoder.yudao.module.mp.dal.dataobject.message.MpMessageDO;
-import cn.iocoder.yudao.module.mp.framework.mp.core.util.MpUtils.*;
+import cn.iocoder.yudao.module.mp.framework.core.util.MpUtils.*;
 import lombok.Data;
 import me.chanjar.weixin.common.api.WxConsts;
 import org.hibernate.validator.constraints.URL;

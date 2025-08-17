@@ -15,11 +15,10 @@
  * Author: lengleng (wangiegie@gmail.com)
  */
 
-package cn.iocoder.yudao.module.mp.framework.mp.core.context;
+package cn.iocoder.yudao.module.mp.framework.core.context;
 
 import cn.iocoder.yudao.module.mp.controller.admin.open.vo.MpOpenHandleMessageReqVO;
 import com.alibaba.ttl.TransmittableThreadLocal;
-import lombok.experimental.UtilityClass;
 import me.chanjar.weixin.mp.api.WxMpMessageHandler;
 
 /**

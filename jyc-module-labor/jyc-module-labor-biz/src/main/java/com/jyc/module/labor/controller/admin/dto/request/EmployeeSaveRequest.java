@@ -61,4 +61,7 @@ public class EmployeeSaveRequest {
 
     @Schema(description = "银行卡号", example = "6222021234567890123")
     private String bankCardNumber;
+
+    @Schema(description = "企业微信UserID", example = "ZhangSan")
+    private String wechatUserId;
 }

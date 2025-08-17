@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.mp.service.handler.message;
 
 import cn.iocoder.yudao.module.mp.dal.dataobject.message.MpAutoReplyDO;
-import cn.iocoder.yudao.module.mp.framework.mp.core.context.MpContextHolder;
+import cn.iocoder.yudao.module.mp.framework.core.context.MpContextHolder;
 import cn.iocoder.yudao.module.mp.service.message.MpAutoReplyService;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.session.WxSessionManager;

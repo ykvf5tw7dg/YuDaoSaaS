@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.mp.framework.mp.core.util;
+package cn.iocoder.yudao.module.mp.framework.core.util;
 
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;

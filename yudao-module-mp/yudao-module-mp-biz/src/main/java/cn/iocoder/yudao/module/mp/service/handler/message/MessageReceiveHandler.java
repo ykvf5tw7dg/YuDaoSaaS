@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.mp.service.handler.message;
 
-import cn.iocoder.yudao.module.mp.framework.mp.core.context.MpContextHolder;
+import cn.iocoder.yudao.module.mp.framework.core.context.MpContextHolder;
 import cn.iocoder.yudao.module.mp.service.message.MpMessageService;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.session.WxSessionManager;

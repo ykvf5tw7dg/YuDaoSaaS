@@ -1,12 +1,13 @@
 package com.jyc.module.labor.dal.mysql;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.jyc.module.labor.dal.dataobject.EmployeeDO;
-import com.jyc.module.labor.dal.dataobject.EmployeeCompanyDTO;
-import com.jyc.module.labor.controller.admin.dto.request.EmployeePageRequest;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.jyc.module.labor.controller.admin.dto.request.EmployeePageRequest;
+import com.jyc.module.labor.dal.dataobject.EmployeeCompanyDTO;
+import com.jyc.module.labor.dal.dataobject.EmployeeDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 
 @Mapper
@@ -31,4 +32,11 @@ public interface EmployeeMapper extends BaseMapper<EmployeeDO> {
      * @return 员工和用工单位关联信息
      */
     EmployeeCompanyDTO selectEmployeeWithCompanyById(@Param("id") Long id);
+
+    /**
+     * 根据企业微信UserID查询员工ID
+     * @param wechatUserId 企业微信UserID
+     * @return 员工ID
+     */
+    Long selectByWechatUserId(@Param("wechatUserId") String wechatUserId);
 }

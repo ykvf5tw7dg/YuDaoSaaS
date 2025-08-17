@@ -22,6 +22,7 @@
         <result column="e_mobile" property="mobile"/>
         <result column="e_emergency_contact" property="emergencyContact"/>
         <result column="e_bank_card_number" property="bankCardNumber"/>
+        <result column="e_wechat_user_id" property="wechatUserId"/>
     </resultMap>
 
     <sql id="selectEmployeeWithCompanySql">
@@ -43,6 +44,7 @@
             e.mobile as e_mobile,
             e.emergency_contact as e_emergency_contact,
             e.bank_card_number as e_bank_card_number,
+            e.wechat_user_id as e_wechat_user_id,
             
             c.name as c_name,
             c.leader as c_leader,
@@ -83,5 +85,9 @@
     <select id="selectEmployeeWithCompanyById" resultMap="EmployeeCompanyResultMap">
         <include refid="selectEmployeeWithCompanySql"/>
         WHERE e.id = #{id}
+    </select>
+
+    <select id="selectByWechatUserId" resultType="java.lang.Long">
+        SELECT id FROM labor_employee WHERE wechat_user_id = #{wechatUserId} AND deleted = false
     </select>
 </mapper>

@@ -2,37 +2,30 @@ package com.jyc.module.labor.service.impl;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import com.alibaba.excel.EasyExcel;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.jyc.module.labor.controller.admin.dto.excel.EmployeeImportDTO;
 import com.jyc.module.labor.controller.admin.dto.request.EmployeePageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.EmployeeSaveRequest;
 import com.jyc.module.labor.controller.admin.dto.response.EmployeeResponse;
-import com.jyc.module.labor.dal.dataobject.EmployeeDO;
 import com.jyc.module.labor.dal.dataobject.ClientCompanyDO;
 import com.jyc.module.labor.dal.dataobject.EmployeeCompanyDTO;
+import com.jyc.module.labor.dal.dataobject.EmployeeDO;
 import com.jyc.module.labor.dal.mysql.ClientCompanyMapper;
 import com.jyc.module.labor.dal.mysql.EmployeeMapper;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import java.util.Map;
-import java.util.Collections;
-import java.util.Objects;
 import com.jyc.module.labor.service.EmployeeService;
 import org.springframework.stereotype.Service;
-
-import javax.annotation.Resource;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import com.alibaba.excel.EasyExcel;
-import com.jyc.module.labor.controller.admin.dto.excel.EmployeeImportDTO;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
-import java.util.ArrayList;
-
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class EmployeeServiceImpl extends ServiceImpl<EmployeeMapper, EmployeeDO> implements EmployeeService {
@@ -110,6 +103,14 @@ public class EmployeeServiceImpl extends ServiceImpl<EmployeeMapper, EmployeeDO>
         EasyExcel.write(response.getOutputStream(), EmployeeImportDTO.class)
                 .sheet("员工数据")
                 .doWrite(new ArrayList<>());
+    }
+
+    @Override
+    public Long getEmployeeIdByWechatUserId(String wechatUserId) {
+        if (wechatUserId == null || wechatUserId.isEmpty()) {
+            return null;
+        }
+        return employeeMapper.selectByWechatUserId(wechatUserId);
     }
 
     @Override
