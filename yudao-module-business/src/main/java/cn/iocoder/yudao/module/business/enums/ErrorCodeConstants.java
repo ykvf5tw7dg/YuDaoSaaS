@@ -21,4 +21,8 @@ public interface ErrorCodeConstants {
     // ========== 订单条目 1_001_600_000 ==========
     ErrorCode ORDER_ITEM_NOT_EXISTS = new ErrorCode(1_001_600_000, "订单条目不存在");   
 
+    // ========== 结算 1_001_700_000 ==========
+    ErrorCode SETTLEMENT_NOT_EXISTS = new ErrorCode(1_001_700_000, "结算不存在");
+    ErrorCode SETTLEMENT_CREATE_PARAM_ERROR = new ErrorCode(1_001_700_001, "结算创建参数错误");
+
 }

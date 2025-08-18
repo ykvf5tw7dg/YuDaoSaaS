@@ -34,6 +34,7 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
                 .eqIfPresent(OrderDO::getCreated, reqVO.getCreated())
+                .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(OrderDO::getId));
@@ -54,6 +55,7 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
                 .eqIfPresent(OrderDO::getCreated, reqVO.getCreated())
+                .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(OrderDO::getId));
