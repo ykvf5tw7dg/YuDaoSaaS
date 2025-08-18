@@ -16,6 +16,8 @@ import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
+import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
+import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
@@ -41,6 +43,8 @@ public class SettlementServiceImpl implements SettlementService {
     private OrderMapper orderMapper;
     @Resource
     private OrderItemMapper orderItemMapper;
+    @Resource
+    private ShopMapper shopMapper;
 
     @Override
     public Long createSettlement(OrderPageReqVO createReqVO) {
@@ -61,11 +65,24 @@ public class SettlementServiceImpl implements SettlementService {
         if (CollUtil.isEmpty(orderItemList)) {
             throw exception(ORDER_ITEM_NOT_EXISTS);
         }
+
+        // 查询店铺
+        ShopDO shop = shopMapper.selectOne(new LambdaQueryWrapper<ShopDO>().eq(ShopDO::getShopId, createReqVO.getPlatformId()));
+        if (shop == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+
+        // 创建结算关联
+        // List<SettlementOrderDO> settlementOrderList = new ArrayList<>();
+
+
         // 计算订单总金额
-        BigDecimal totalAmount = orderItemList.stream().map(OrderItemDO::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAmount = orderItemList.stream().map(OrderItemDO::getPayment).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // 总结算价格
+
         // 创建结算
         SettlementDO settlement = new SettlementDO();
-        settlement.setOrderId(orderList.get(0).getId());
+        // settlement.setOrderId(orderList.get(0).getId());
 
         return null;
     }
