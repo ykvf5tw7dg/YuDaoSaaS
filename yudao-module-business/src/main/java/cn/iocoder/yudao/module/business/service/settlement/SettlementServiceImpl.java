@@ -16,12 +16,14 @@ import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementOrderDO;
 import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.settlement.SettlementMapper;
+import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
 import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
 import cn.iocoder.yudao.module.business.dal.mysql.order.OrderMapper;
 
@@ -66,6 +68,8 @@ public class SettlementServiceImpl implements SettlementService {
             throw exception(ORDER_ITEM_NOT_EXISTS);
         }
 
+        Map<Long, List<OrderItemDO>> orderItemMap = orderItemList.stream().collect(Collectors.groupingBy(OrderItemDO::getOrderId));
+
         // 查询店铺
         ShopDO shop = shopMapper.selectOne(new LambdaQueryWrapper<ShopDO>().eq(ShopDO::getShopId, createReqVO.getPlatformId()));
         if (shop == null) {
@@ -73,15 +77,51 @@ public class SettlementServiceImpl implements SettlementService {
         }
 
         // 创建结算关联
-        // List<SettlementOrderDO> settlementOrderList = new ArrayList<>();
-
-
+        List<SettlementOrderDO> settlementOrderList = new ArrayList<>();
         // 计算订单总金额
-        BigDecimal totalAmount = orderItemList.stream().map(OrderItemDO::getPayment).reduce(BigDecimal.ZERO, BigDecimal::add);
-        // 总结算价格
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal totalRefundAmount = BigDecimal.ZERO;
+        BigDecimal totalSettlementAmount = BigDecimal.ZERO;
+
+        for (OrderDO order : orderList) {
+            List<OrderItemDO> orderItems = orderItemMap.get(order.getId());
+            if (CollUtil.isEmpty(orderItems)) {
+                continue;
+            }
+            SettlementOrderDO settlementOrder = new SettlementOrderDO()
+                .setOrderId(order.getId())
+                .setPayPrice(BigDecimal.ZERO)
+                .setSettlementPrice(BigDecimal.ZERO)
+                .setRefundPrice(BigDecimal.ZERO);
+
+            for (OrderItemDO orderItem : orderItemList) {
+                if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
+                    settlementOrder.setRefundPrice(settlementOrder.getRefundPrice().add(orderItem.getPayment()));
+                }
+                settlementOrder.setPayPrice(settlementOrder.getPayPrice().add(orderItem.getPayment()));
+                settlementOrder.setSettlementPrice(settlementOrder.getSettlementPrice().add(orderItem.getSettlementPrice()));
+
+               
+            }
+
+            totalAmount = totalAmount.add(settlementOrder.getPayPrice());
+            totalRefundAmount = totalRefundAmount.add(settlementOrder.getRefundPrice());
+            totalSettlementAmount = totalSettlementAmount.add(settlementOrder.getSettlementPrice());
+
+            settlementOrderList.add(settlementOrder);
+        }
+
 
         // 创建结算
-        SettlementDO settlement = new SettlementDO();
+        // 结算的为指定发货时间
+        SettlementDO settlement = new SettlementDO()
+            .setShopId(shop.getId())
+            .setShopOnlineId(shop.getShopId())
+            // .setSettlementTime(createReqVO.getShipTime())
+            .setPayTime(null)
+            .setTotalSettlementPrice(totalSettlementAmount)
+            .setTotalPayPrice(totalAmount)
+            .setStatus(OrderSysStatusEnum.UNSETTLED.getCode());
         // settlement.setOrderId(orderList.get(0).getId());
 
         return null;
