@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.report.mapper.JinYueSYMapper">
+
+    <sql id="result1">
+        select id,equCode,emptyCode,dataFrom,isRepeat,isDeletion,createTime,localPath
+    </sql>
+
+    <sql id="result2">
+        select id,equCode,emptyCode,dataFrom,isRepeat,isDeletion,imagePath1,imagePath,createTime,localPath
+    </sql>
+
+    <select id="listJinYue" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        <include refid="result1"></include>
+        from ${tableName}
+        <where>
+            <if test="createTime != null and createTime != '' and startTime == '' and endTime == ''">and createTime like concat('%',#{createTime},'%')</if>
+            <if test="emptyCode != null and emptyCode != ''">and emptyCode like concat('%',#{emptyCode},'%')</if>
+            <if test="equCode != null and equCode != ''">and equCode = #{equCode}</if>
+            <if test="isRepeat != null and isRepeat != ''">and isRepeat = #{isRepeat}</if>
+            <if test="isDeletion != null and isDeletion != ''">and isDeletion = #{isDeletion}</if>
+            <if test="startTime != null and startTime != ''">AND createTime >= #{startTime}</if>
+            <if test="endTime != null and endTime != ''">AND createTime <![CDATA[<=]]> #{endTime}</if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="listJinYueNextMonth" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        <foreach collection="list" item="item" separator="union all">
+            <include refid="result1"></include>
+            from ${item.tableName}
+            <where>
+                <if test="item.startTime != null and item.startTime != ''">and createTime <![CDATA[>=]]> #{item.startTime}</if>
+                <if test="item.endTime != null and item.endTime != ''">and createTime <![CDATA[<=]]> #{item.endTime}</if>
+            </where>
+        </foreach>
+    </select>
+
+    <select id="listJinYueDESC" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        <include refid="result1"></include>
+        from ${tableName}
+        <where>
+            <if test="createTime != null and createTime != '' and startTime == '' and endTime == ''">and createTime like concat('%',#{createTime},'%')</if>
+            <if test="emptyCode != null and emptyCode != ''">and emptyCode like concat('%',#{emptyCode},'%')</if>
+            <if test="equCode != null and equCode != ''">and equCode = #{equCode}</if>
+            <if test="isRepeat != null and isRepeat != ''">and isRepeat = #{isRepeat}</if>
+            <if test="isDeletion != null and isDeletion != ''">and isDeletion = #{isDeletion}</if>
+            <if test="startTime != null and startTime != ''">AND createTime >= #{startTime}</if>
+            <if test="endTime != null and endTime != ''">AND createTime <![CDATA[<=]]> #{endTime}</if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="repeat" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        <include refid="result1"></include>
+        from ${tableName} where emptyCode in (select emptyCode from  ${tableName} GROUP BY emptyCode HAVING count(*) > 1)
+    </select>
+
+
+    <select id="getJinYue" resultType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        <include refid="result2"></include>
+        from ${tableName} where id = #{id}
+    </select>
+
+    <select id="getJinYueByCode" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        <include refid="result2"></include>
+        from ${tableName}
+        <where>
+            <if test="emptyCode != null and emptyCode != ''">or emptyCode = #{emptyCode}</if>
+        </where>
+    </select>
+    
+
+    <update id="updateJinYue" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        update ${tableName}
+        <set>
+            <if test="equCode != null and equCode != ''">equCode = #{equCode},</if>
+            <if test="emptyCode != null and emptyCode != ''">emptyCode = #{emptyCode},</if>
+            <if test="imagePath1 != null and imagePath1 != ''">imagePath1 = #{imagePath1},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <insert id="addJinYue" parameterType="com.ruoyi.mes.report.domain.dto.JinYueSYDTO">
+        insert into ${tableName}
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="equCode != null and equCode != ''">equCode,</if>
+            <if test="emptyCode != null and emptyCode != ''">emptyCode,</if>
+            <if test="imagePath1 != null and imagePath1 != ''">imagePath1,</if>
+            <if test="imagePath != null and imagePath != ''">imagePath,</if>
+            <if test="createTime != null and createTime != ''">createTime,</if>
+            <if test="localPath != null and localPath != ''">localPath,</if>
+            <if test="dataFrom != null and dataFrom != ''">dataFrom,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="equCode != null and equCode != ''">#{equCode},</if>
+            <if test="emptyCode != null and emptyCode != ''">#{emptyCode},</if>
+            <if test="imagePath1 != null and imagePath1 != ''">#{imagePath1},</if>
+            <if test="imagePath != null and imagePath != ''">#{imagePath},</if>
+            <if test="createTime != null and createTime != ''">#{createTime},</if>
+            <if test="localPath != null and localPath != ''">#{localPath},</if>
+            <if test="dataFrom != null and dataFrom != ''">#{dataFrom},</if>
+        </trim>
+    </insert>
+
+    <delete id="deleteJinYue" parameterType="java.lang.Long">
+        delete from ${tableName} where id = #{id}
+    </delete>
+</mapper>

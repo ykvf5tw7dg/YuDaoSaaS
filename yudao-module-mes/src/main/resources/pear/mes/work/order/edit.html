@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维护生产订单')"/>
+</head>
+<body>
+<style>
+    .layui-form-label {
+        width: 130px !important;
+    }
+    .layui-input-block {
+        margin-left: 160px !important;
+    }
+</style>
+<form action="javascript:void(0);" class="layui-form">
+    <input type="hidden" name="id" th:value="${mesOrder.id}"/>
+    <div class="mainBox">
+        <div class="main-container layui-col-space10">
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">订单号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" name="orderCode" th:value="${mesOrder.orderCode}" readonly/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">客户名称：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="customerCode" th:value="${mesOrder.customerCode}"/>
+                                    <input class="layui-input" name="customer" lay-verify="" placeholder="请选择客户" autocomplete="off" disabled
+                                           onclick="selectDialog({
+                               tableName:'mes_customer',
+                               checkbox: true,
+                               width:'400px',
+                               fieldsMap:[{field:'customer',column:['full_name','id'],code:1}],
+                               columns:[
+                                   {field:'full_name',title:'客户名称',search:1,width:300},
+                                   {field:'id',hidden:1}
+                               ],
+                               afterEvent:addCustomer
+                               })"  th:value="${mesOrder.customer}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">产品名称：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="materialCode" th:value="${mesOrder.materialCode}"/>
+                                    <input class="layui-input" lay-verify="required" name="material" placeholder="请选择产品名称" readonly
+                                           onclick="selectDialog({
+                               tableName:'mes_material',
+                               width:'600px',
+                               fieldsMap:[{field:'material',column:['material_name','id'],code:1}],
+                               columns:[
+                                   {field:'material_name',title:'物品名称',search:1,width:200},
+                                   {field:'material_type',title:'类别',width:60},
+                                   {field:'specification',title:'规格型号',width:100},
+                                   {field:'id',hidden:1}
+                                   ]
+                               })" th:value="${mesOrder.material}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划产量：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="planOutput" lay-verify="required|number" placeholder="计划产量" autocomplete="off" readonly th:value="${mesOrder.planOutput}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">预计开工日：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsDate" name="planStartdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" th:value="${mesOrder.planStartdate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">预计结束日：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsDate" name="planEnddate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" th:value="${mesOrder.planEnddate}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!--<div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">实际开工日：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsDate" name="realStartdate" placeholder="yyyy-MM-dd" autocomplete="off" disabled th:value="${mesOrder.realStartdate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">实际结束日：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsDate" name="realEnddate" placeholder="yyyy-MM-dd" autocomplete="off" disabled th:value="${mesOrder.realEnddate}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>-->
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">审核人：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="auditorCode" th:value="${mesOrder.auditorCode}"/>
+                                    <input class="layui-input" lay-verify="required" name="auditor" placeholder="请选择审核人" disabled
+                                           onclick="selectDialog({
+                               tableName:'V_USER',
+                               fieldsMap:[{field:'auditor',column:['user_name','login_name'],code:1},{field:'phone',column:['phonenumber']}],
+                               columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'phonenumber',hidden:1},{field:'login_name',hidden:1}]
+                               })" th:value="${mesOrder.auditor}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <!--<div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">生产类型：</label>
+                                <div class="layui-input-block">
+                                    <input type="radio" name="orderType" value="成品前道" title="成品前道" th:checked="${mesOrder.orderType eq '成品前道'}" disabled >
+                                    <input type="radio" name="orderType" value="成品后道" title="成品后道" th:checked="${mesOrder.orderType eq '成品后道'}" disabled >
+                                    <input type="radio" name="orderType" value="配件生产" title="配件生产" th:checked="${mesOrder.orderType eq '配件生产'}" disabled >
+                                </div>
+                            </div>
+                        </div>-->
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">工艺编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" name="processCode" placeholder="请选择工艺" readonly th:value="${mesOrder.processCode}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">工艺名称：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" name="process" placeholder="请选择工艺名称" readonly th:value="${mesOrder.process}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-sm12">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">详细描述：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input"  name="remark" placeholder="请输入内容" th:value="${mesOrder.remark}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <table id="job-table" lay-filter="job-table"></table>
+                    <script id="job-bar" type="text/html">
+                        <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit" th:if="${mesOrder.status=='10'}">
+                            <i class="layui-icon layui-icon-edit"></i>
+                        </button>
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove" th:if="${mesOrder.status=='10'}">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <!--
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectCraft()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加工序
+            </button>
+        </div>
+        -->
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="order-update" lay-submit="" type="submit"  th:if="${mesOrder.status=='10'}">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    function addCustomer(rows){
+        let arrName=[];
+        let arrCode=[];
+        if(rows.length>0){
+            rows.forEach(item=>{
+                arrCode.push(item.id);
+                arrName.push(item.full_name);
+            });
+        }
+        let $ = layui.jquery;
+        $("[name='customer']").val(arrName.join("，"));
+        $("[name='customerCode']").val(arrCode.join("，"));
+    }
+    layui.use(['table','form', 'jquery','laydate'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '.jsDate',
+            format:'yyyy-MM-dd'
+        });
+        let prefix = "/mes/work/order/";
+        form.on('submit(order-update)', function (data) {
+            /*if(table.getData("job-table").some(function (item){
+                return item.workerName==null || item.equName==null || item.planStartdate==null || item.planEnddate==null ||item.workerName=="" || item.equName=="" || item.planStartdate=="" || item.planEnddate==""
+            })){
+                layer.msg("【开工日，完工日，关联设备，加工人员】不能为空", {icon: 2});
+                return;
+            }*/
+
+            layer.msg('请您仔细确认每个工序信息！<p>【任务下达后】将无法再修改！</p>', {
+                shade:0.3,
+                icon: 6,
+                time: 0, //不自动关闭
+                btn: ['提交', '取消'],
+                yes: function(index){
+                    data.field.status="30";
+                    $.ajax({
+                        url: prefix + 'edit',
+                        data: (data.field),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    winClose("common-table");
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2});
+                            }
+                        }
+                    });
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                }
+            });
+            /*
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+            */
+        });
+
+        let cols = [
+            [
+                {
+                    field: 'craftCode',
+                    title: '工序编号',
+                    width: 140
+                },
+                {
+                    field: 'craft',
+                    title: '工序名称',
+                    minWidth: 180
+                },
+                {
+                    field: 'planOutput',
+                    title: '计划产量',
+                    width: 160
+                },
+                {
+                    field: 'workTime',
+                    title: '标准工时',
+                    width: 140,
+                    hide: true
+                },
+                {
+                    field: 'planStartdate',
+                    title: '预计开工日',
+                    width: 160
+                },
+                {
+                    field: 'planEnddate',
+                    title: '预计完工日',
+                    width: 160
+                },
+                /*{
+                    field: 'workerName',
+                    title: '加工人员',
+                    width: 130
+                },
+                {
+                    field: 'batchNumbers',
+                    title: '物料批次',
+                    width: 160
+                },*/
+                {title: '操作', toolbar: '#job-bar', align: 'center', width: 130, fixed: "right"}
+            ]
+        ];
+        let orderCode=$("input[name='orderCode']").val();
+        table.render({
+            elem: '#job-table',
+            url: '/mes/work/task/list',
+            page: false,
+            cols: cols,
+            skin: 'line',
+            limit: 1000,
+            where:{ orderCode:orderCode },
+            method: 'post',
+            //toolbar: '#job-toolbar',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(job-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+/*
+        window.selectCraft = function () {
+            let orderCode=$("input[name='orderCode']").val();
+            if(orderCode==""){
+                layer.msg("订单号不能空", {icon: 2, time: 1000});
+                return;
+            }
+            layer.open({
+                type: 2,
+                title: '新增工序',
+                shade: 0.1,
+                area: ['450px', '650px'],
+                content: prefix + 'job/add/'+orderCode
+            });
+        }
+*/
+        window.edit = function (obj) {
+            layer.open({
+                type: 2,
+                title: '维护任务',
+                shade: 0.1,
+                area: ['1000px', '650px'],
+                content: '/mes/work/task/edit/' + obj.data['id']
+            });
+        }
+
+        window.refresh = function () {
+            table.reload('job-table');
+        }
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: "/mes/work/task/remove",
+                    dataType: 'json',
+                    data:{ids:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                });
+            });
+        }
+    });
+</script>
+</html>

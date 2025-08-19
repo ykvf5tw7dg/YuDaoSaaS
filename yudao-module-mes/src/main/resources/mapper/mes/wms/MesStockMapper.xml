@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockMapper">
+
+    <resultMap type="MesStock" id="MesStockResult">
+        <result property="id"    column="id"    />
+        <result property="materialId"    column="material_id"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialType"    column="material_type"    />
+        <result property="materialTypeCode"    column="material_type_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="model"    column="model"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="stockStatus"    column="stock_status"    />
+        <result property="stockCurrent"    column="stock_current"    />
+        <result property="stockAllotment"    column="stock_allotment"    />
+        <result property="stockPicking"    column="stock_picking"    />
+        <result property="stockFrozen"    column="stock_frozen"    />
+        <result property="price"    column="price"    />
+        <result property="boxId"    column="box_id"    />
+        <result property="boxNo"    column="box_no"    />
+        <result property="supplierCode"    column="supplier_code"    />
+        <result property="supplier"    column="supplier"    />
+        <result property="batchId"    column="batch_id"    />
+        <result property="batchNo"    column="batch_no"    />
+        <result property="whseId"    column="whse_id"    />
+        <result property="whseName"    column="whse_name"    />
+        <result property="areaId"    column="area_id"    />
+        <result property="posId"    column="pos_id"    />
+        <result property="posNo"    column="pos_no"    />
+        <result property="palletId"    column="pallet_id"    />
+        <result property="stockInId"    column="stock_in_id"    />
+        <result property="stockInNo"    column="stock_in_no"    />
+        <result property="needInspect" column="need_inspect"/>
+        <result property="inspectResult" column="inspect_result"/>
+        <result property="inspectDate" column="inspect_date"/>
+        <result property="inspectRemark" column="inspect_remark"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <sql id="selectMesStockVo">
+        select id, material_id, material_name, material_type, material_type_code, group_name, group_name_code,model, unit_name, stock_status
+                 ,stock_current, stock_allotment, stock_picking, stock_frozen,price
+        , box_id, box_no, supplier_code, supplier, batch_id, batch_no, whse_id,whse_name, area_id, pos_id, pos_no, stock_in_id,stock_in_no
+        ,need_inspect,inspect_result,inspect_date,inspect_remark,create_time
+        from mes_wms_stock
+    </sql>
+
+    <select id="selectMesStockList" parameterType="MesStock" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        <where>
+            <if test="materialId != null "> and material_id = #{materialId}</if>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <if test="supplierCode != null "> and supplier_code = #{supplierCode}</if>
+            <if test="supplier != null  and supplier != ''"> and supplier = #{supplier}</if>
+            <if test="batchNo != null  and batchNo != ''"> and batch_no = #{batchNo}</if>
+            <if test="posId != null"> and pos_id = #{posId}</if>
+            <if test="posNo != null"> and pos_no = #{posNo}</if>
+            <if test="stockInId != null"> and stock_in_id = #{stockInId}</if>
+            <if test="stockInNo != null"> and stock_in_no like concat('%',  #{stockInNo}, '%')</if>
+            <if test="paramMaterialIds != null"> and material_id in
+                <foreach item="id" collection="paramMaterialIds" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+             </if>
+
+            and stock_status = '2' and inspect_result = '1'
+        </where>
+    </select>
+
+    <select id="selectMesStockListReceive" parameterType="MesStock" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        <where>
+            <if test="stockInId != null"> and stock_in_id = #{stockInId}</if>
+            <if test="stockInNo != null"> and stock_in_no like concat('%',  #{stockInNo}, '%')</if>
+            and (stock_status = '0' or stock_status = '1')
+        </where>
+        order by create_time desc
+    </select>
+    <select id="selectMesStockListShelves" parameterType="MesStock" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        <where>
+            <if test="stockInId != null"> and stock_in_id = #{stockInId}</if>
+            <if test="stockInNo != null"> and stock_in_no like concat('%',  #{stockInNo}, '%')</if>
+            and stock_status = '1'
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectMesStockById" parameterType="Long" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectMesStockByMaterialId" parameterType="Long" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        where material_id = #{materialId}
+    </select>
+
+    <select id="selectMesStockByBoxId" parameterType="Long" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        where box_id = #{boxId}
+    </select>
+
+    <insert id="insertMesStock" useGeneratedKeys="true" keyProperty="id" parameterType="MesStock">
+        insert into mes_wms_stock
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="materialId != null">material_id,</if>
+            <if test="materialName != null and materialName != ''">material_name,</if>
+            <if test="materialType != null">material_type,</if>
+            <if test="materialTypeCode != null">material_type_code,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="model != null">model,</if>
+            <if test="unitName != null">unit_name,</if>
+            <if test="stockStatus != null">stock_status,</if>
+            <if test="stockCurrent != null">stock_current,</if>
+            <if test="stockAllotment != null">stock_allotment,</if>
+            <if test="stockPicking != null">stock_picking,</if>
+            <if test="stockFrozen != null">stock_frozen,</if>
+            <if test="price != null">price,</if>
+            <if test="boxId != null">box_id,</if>
+            <if test="boxNo != null">box_no,</if>
+            <if test="supplierCode != null">supplier_code,</if>
+            <if test="supplier != null">supplier,</if>
+            <if test="batchId != null">batch_id,</if>
+            <if test="batchNo != null">batch_no,</if>
+            <if test="whseId != null">whse_id,</if>
+            <if test="whseName != null">whse_name,</if>
+            <if test="areaId != null">area_id,</if>
+            <if test="posId != null">pos_id,</if>
+            <if test="posNo != null">pos_no,</if>
+            <if test="palletId != null">pallet_id,</if>
+            <if test="stockInId != null">stock_in_id,</if>
+            <if test="stockInNo != null">stock_in_no,</if>
+            <if test="needInspect != null">need_inspect, </if>
+            <if test="inspectResult != null">inspect_result, </if>
+            <if test="inspectDate != null">inspect_date, </if>
+            <if test="inspectRemark != null">inspect_remark, </if>
+            create_time
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="materialId != null">#{materialId},</if>
+            <if test="materialName != null and materialName != ''">#{materialName},</if>
+            <if test="materialType != null">#{materialType},</if>
+            <if test="materialTypeCode != null">#{materialTypeCode},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="model != null">#{model},</if>
+            <if test="unitName != null">#{unitName},</if>
+            <if test="stockStatus != null">#{stockStatus},</if>
+            <if test="stockCurrent != null">#{stockCurrent},</if>
+            <if test="stockAllotment != null">#{stockAllotment},</if>
+            <if test="stockPicking != null">#{stockPicking},</if>
+            <if test="stockFrozen != null">#{stockFrozen},</if>
+            <if test="price != null">#{price},</if>
+            <if test="boxId != null">#{boxId},</if>
+            <if test="boxNo != null">#{boxNo},</if>
+            <if test="supplierCode != null">#{supplierCode},</if>
+            <if test="supplier != null">#{supplier},</if>
+            <if test="batchId != null">#{batchId},</if>
+            <if test="batchNo != null">#{batchNo},</if>
+            <if test="whseId != null">#{whseId},</if>
+            <if test="whseName != null">#{whseName},</if>
+            <if test="areaId != null">#{areaId},</if>
+            <if test="posId != null">#{posId},</if>
+            <if test="posNo != null">#{posNo},</if>
+            <if test="palletId != null">#{palletId},</if>
+            <if test="stockInId != null">#{stockInId},</if>
+            <if test="stockInNo != null">#{stockInNo},</if>
+            <if test="needInspect != null">#{needInspect}, </if>
+            <if test="inspectResult != null">#{inspectResult}, </if>
+            <if test="inspectDate != null">#{inspectDate}, </if>
+            <if test="inspectRemark != null">#{inspectRemark}, </if>
+            sysdate()
+         </trim>
+    </insert>
+
+    <update id="updateMesStock" parameterType="MesStock">
+        update mes_wms_stock
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="materialName != null and materialName != ''">material_name = #{materialName},</if>
+            <if test="materialType != null">material_type = #{materialType},</if>
+            <if test="materialTypeCode != null">material_type_code = #{materialTypeCode},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="model != null">model = #{model},</if>
+            <if test="unitName != null">unit_name = #{unitName},</if>
+            <if test="stockStatus != null">stock_status = #{stockStatus},</if>
+            <if test="stockCurrent != null">stock_current = #{stockCurrent},</if>
+            <if test="stockAllotment != null">stock_allotment = #{stockAllotment},</if>
+            <if test="stockPicking != null">stock_picking = #{stockPicking},</if>
+            <if test="stockFrozen != null">stock_frozen = #{stockFrozen},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="boxId != null">box_id = #{boxId},</if>
+            <if test="boxNo != null">box_no = #{boxNo},</if>
+            <if test="supplierCode != null">supplier_code = #{supplierCode},</if>
+            <if test="supplier != null">supplier = #{supplier},</if>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="whseId != null">whse_id = #{whseId},</if>
+            <if test="whseName != null">whse_name = #{whseName},</if>
+            <if test="areaId != null">area_id = #{areaId},</if>
+            <if test="posId != null">pos_id = #{posId},</if>
+            <if test="posNo != null">pos_no = #{posNo},</if>
+            <if test="palletId != null">pallet_id = #{palletId},</if>
+            <if test="stockInId != null">stock_in_id = #{stockInId},</if>
+            <if test="stockInNo != null">stock_in_no = #{stockInNo},</if>
+            <if test="needInspect != null">
+                need_inspect = #{needInspect},
+            </if>
+            <if test="inspectResult != null">
+                inspect_result = #{inspectResult},
+            </if>
+            <if test="inspectDate != null">
+                inspect_date = #{inspectDate},
+            </if>
+            <if test="inspectRemark != null">
+                inspect_remark = #{inspectRemark},
+            </if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesStockById" parameterType="Long">
+        delete from mes_wms_stock where id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockByStockInId" parameterType="Long">
+        delete from mes_wms_stock where stock_in_id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockByStockInIds" parameterType="String">
+        delete from mes_wms_stock where stock_in_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteMesStockByBoxId" parameterType="Long">
+        delete from mes_wms_stock where box_id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockByIds" parameterType="String">
+        delete from mes_wms_stock where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="getStockSumByOutMaterial" parameterType="MesStockOutMaterial" resultMap="MesStockResult">
+        SELECT SUM(stock_current - stock_allotment - stock_picking - stock_frozen) stock_current FROM mes_wms_stock
+        <where>
+            <if test="materialId != null"> and material_id = #{materialId}</if>
+            <if test="supplierCode != null and supplierCode!=''"> and supplier_code = #{supplierCode}</if>
+            <if test="batchId != null"> and batch_id = #{batchId}</if>
+            <if test="whseId != null"> and whse_id = #{whseId}</if>
+            and stock_status = '2' and inspect_result = '1' and (stock_current - stock_allotment - stock_picking - stock_frozen)>0
+        </where>
+    </select>
+
+    <select id="selectMesStockListByOutMaterial" parameterType="MesStockOutMaterial" resultMap="MesStockResult">
+        <include refid="selectMesStockVo"/>
+        <where>
+            <if test="materialId != null"> and material_id = #{materialId}</if>
+            <if test="supplierCode != null and supplierCode!=''"> and supplier_code = #{supplierCode}</if>
+            <if test="batchId != null"> and batch_id = #{batchId}</if>
+            <if test="whseId != null"> and whse_id = #{whseId}</if>
+            and stock_status = '2' and inspect_result = '1' and (stock_current - stock_allotment - stock_picking - stock_frozen)>0
+        </where>
+    </select>
+
+    <resultMap type="com.ruoyi.mes.wms.vo.ReportStock" id="ReportStockResult">
+
+        <result property="materialId"    column="material_id"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialType"    column="material_type"    />
+        <result property="materialTypeCode"    column="material_type_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="model"    column="model"    />
+        <result property="stockCurrent"    column="stock_current"    />
+        <result property="totalIn"    column="total_in"    />
+        <result property="totalOut"    column="total_out"    />
+    </resultMap>
+
+    <select id="listReportStock" parameterType="com.ruoyi.mes.wms.vo.ReportStock" resultMap="ReportStockResult">
+        SELECT m.material_id,m.material_name,m.material_type,m.group_name,m.unit_name,SUM(m.stock_current) as stock_current
+        ,(SELECT SUM(box_num) FROM mes_wms_stock_in_material_box WHERE material_id=m.`material_id`) AS total_in
+        ,(SELECT SUM(num) FROM mes_wms_stock_out_material WHERE material_id=m.`material_id`) AS total_out
+        FROM mes_wms_stock m
+        <where>
+            <if test="materialId != null "> and material_id = #{materialId}</if>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <if test="paramMaterialIds != null"> and material_id in
+                <foreach item="id" collection="paramMaterialIds" open="(" separator="," close=")">
+                    #{id}
+                </foreach>
+            </if>
+            and stock_status = '2' and inspect_result = '1'
+        </where>
+        GROUP BY m.material_id,m.material_name, m.material_type,m.group_name,m.unit_name
+    </select>
+</mapper>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('出库明细')"/>
+</head>
+<input type="hidden" name="materialId" th:value="${materialId}"/>
+<body class="pear-container">
+<table class="layui-hide" id="notice-table" lay-filter="notice-table"></table>
+</div>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table'], function () {
+        let table = layui.table;
+
+        let prefix = "/mes/wms/stock/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'stockOutNo',
+                    title: '出库单编号',
+                    width: 150
+                },
+                {
+                    field: 'boxNo',
+                    title: '箱号',
+                    width: 150
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 200
+                },
+                {
+                    field: 'materialType',
+                    title: '类型（套装）',
+                    width: 100
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 100
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 100
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 100
+                },
+                {
+                    field: 'num',
+                    title: '出库数量',
+                    width: 100
+                }
+            ]
+        ]
+        let $ = layui.$
+        let materialId = $('input[name=materialId]').val();
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'listTotalOutAjax',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }],
+            where:{
+                materialId:materialId
+            },
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+    })
+</script>
+</body>
+</html>

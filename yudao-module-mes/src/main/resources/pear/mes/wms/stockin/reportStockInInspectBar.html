@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('入库明细单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">开始日期：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input jsDate" name="startDate" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">结束日期</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input jsDate" name="endDate" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">入库单编号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="stockInNo" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">供应商名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="supplier" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">物料名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="materialName" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div id="echarts-zjbhgfx" style="background-color:#ffffff;min-height:400px;padding: 10px"></div>
+    </div>
+</div>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form','laydate', 'jquery','echarts'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        let echarts = layui.echarts
+        laydate.render({
+            elem: '.jsDate'
+        });
+
+        window.getzjbhgfx = function(){
+            let aData=[];
+            let bData=[];
+            $.ajax({
+                url:"/mes/wms/stockinmaterial/box/listReportStockInInspectBar",
+                type:'post',
+                data:form.val("formId"),
+                async:false,
+                dataType:"json",
+                success: function(result) {
+                    if (result.code == 0) {
+                        let resData = result.data;
+                        aData = resData.aData;
+                        bData = resData.bData;
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+            let echarts_zjbhgfx= echarts.init(document.getElementById('echarts-zjbhgfx'), 'walden');
+            let option = {
+                title: {
+                    text: '不合格率'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter:'{c}%'
+                },
+                legend: {},
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'value',
+                    boundaryGap: [0, 0.01],
+                    axisLabel: {
+                        show: true,
+                        interval: 0, // 使x轴文字显示全
+                        formatter: '{value}%'  //y轴数值，带百分号
+                    },
+                    min: 0,
+                    max: 100
+                },
+                yAxis: {
+                    type: 'category',
+                    data: aData
+                },
+                series: [
+                    {
+                        name: '不合格率',
+                        type: 'bar',
+                        itemStyle: {
+                            normal: {
+                                label: {
+                                    show: true,
+                                    position: 'top',
+                                    formatter: '{c}%'　　　　//这是关键，在需要的地方加上就行了
+                                }
+                            }
+                        },
+                        data: bData
+                    }
+                ]
+            };
+            echarts_zjbhgfx.setOption(option);
+        }
+        form.on('submit(notice-query)', function (data) {
+            window.getzjbhgfx();
+            return false;
+        });
+        window.getzjbhgfx();
+    })
+</script>
+</body>
+</html>

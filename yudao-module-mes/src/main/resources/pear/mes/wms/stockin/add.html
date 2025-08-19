@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增入库单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">创建日期：</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input" name="createTime" readonly
+                                   lay-verify="required" placeholder="" autocomplete="off"
+                                   th:value="${curDate}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">创建人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="createBy" readonly th:value="${userName}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">入库单编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="stockInNo" placeholder="系统自动生成"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">入库日期：</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input jsDate" name="receiveDate" lay-verify="required|date" placeholder="选择入库日期"
+                                   autocomplete="off"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">状态：</label>
+                        <div class="layui-input-block">
+                            <select name="stockInStatus" th:disabled="true" lay-verify="">
+                                <option value="">系统自动生成</option>
+                                <option
+                                        th:each="stockInStatus:${stockInStatuss}"
+                                        th:value="${stockInStatus.dictValue}"
+                                        th:text="${stockInStatus.dictLabel}"
+                                ></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">目标库房：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="whseName"/>
+                            <select name="whseId" lay-verify="required" lay-filter="whseSelect">
+                                <option value="">请选择库房</option>
+                                <option
+                                        th:each="warehouse:${warehouses}"
+                                        th:value="${warehouse.id}"
+                                        th:text="${warehouse.whseName}"
+                                ></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">供应商：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="supplierCode"/>
+                            <input class="layui-input" name="supplier" lay-verify="" placeholder="选择供应商" autocomplete="off" readonly
+                                   onclick="selectDialog({
+                           tableName:'mes_supplier',
+                           width:'500px',
+                           height:'600px',
+                           fieldsMap:[{field:'supplier',column:['full_name','id'],code:1}],
+                           columns:[
+                               {field:'full_name',title:'供应商名称',search:1,width:300},
+                               {field:'id',hidden:1}
+                               ]
+                           })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">业务类型：</label>
+                        <div class="layui-input-block">
+                            <select name="stockInType" lay-verify="required">
+                                <option value="">请选择业务类型</option>
+                                <option
+                                        th:each="stockInType:${stockInTypes}"
+                                        th:value="${stockInType.dictValue}"
+                                        th:text="${stockInType.dictLabel}"
+                                ></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">备注：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="remark" placeholder="请输入内容"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md12">
+                    <table id="material_table" lay-filter="material_table"></table>
+                    <script id="material-bar" type="text/html">
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectMaterial()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加物料
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+
+</body>
+<th:block th:include="include :: footer"/>
+
+<script type="text/html" id="inspectTpl">
+    {{#if (d.needInspect == "0") { }}
+    <span>否</span>
+    {{# }else if(d.needInspect == "1"){ }}
+    <span>是</span>
+    {{# } }}
+</script>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        let table = layui.table
+        laydate.render({
+            elem: '.jsDate'
+        });
+
+        // 监听修改下拉框update到表格中
+        form.on('select(needInspectSelect)', function (data) {
+            let elem = $(data.elem);
+            let trElem = elem.parents('tr');
+            let tableData = table.cache['material_table']; // grid为table id
+            // 更新到表格的缓存数据中，才能在获得选中行等等其他的方法中得到更新之后的值
+            tableData[trElem.data('index')]['needInspect'] = data.value;
+        });
+
+        //入库明细
+        table.render({
+            elem: '#material_table',
+            page: false,
+            done: function (res, curr, count) {
+                //设置下拉框样式在表格之上 不会遮挡下拉框
+                $(".layui-table-body").css('overflow','visible');
+                $(".layui-table-box").css('overflow','visible');
+                $(".layui-table-view").css('overflow','visible');
+
+                let tableElem = this.elem.next('.layui-table-view');
+                //count || tableElem.find('.layui-table-header').css('overflow', 'auto');
+                layui.each(tableElem.find('select[name="needInspect"]'), function (index, item) {
+                    let elem = $(item);
+                    elem.val(elem.data('value')).parents('div.layui-table-cell').css('overflow', 'visible');
+                });
+                form.render();
+            },
+            cols: [
+                [
+                    {type:'numbers',fixed: 'left'},
+                    {field:'materialName', title:'物料名称', width:200,fixed: 'left'},
+                    {field:'materialType', title:'套装',  width: 120,fixed: 'left'},
+                    {field:'groupName', title:'物料分组',  width: 120,fixed: 'left'},
+                    {field:'materialId', title:'materialId', width:80, hide: true},
+                    {field:'materialTypeCode', title:'物料分类id',  width: 80, hide: true},
+                    {field:'groupNameCode', title:'物料分组id',  width: 80, hide: true},
+                    {field:'model', title:'规格型号'},
+                    {field:'num', title:'入库数量', edit: 'text', width:120},
+                    {field:'inspectNum', title:'不合格数量', edit: 'text', width:150},
+                    {field:'price', title:'单价', edit: 'text', width:150},
+                    { field:'amount', title:'金额', width:150},
+                    {field:'unitName', title:'单位', width:80},
+                    {
+                        field:'needInspect',
+                        title:'是否要质检',
+                        width:150,
+                        templet:'#inspectTpl'
+                    },
+                    {fixed: 'right',title: '操作', toolbar: '#material-bar', align: 'center', width: 130}
+                ]
+            ],
+            data: [],
+            limit: 500,
+            skin: 'line',
+            toolbar: false,
+            defaultToolbar: []
+        });
+        //单元格编辑事件
+        table.on('edit(material_table)', function(obj){
+            let field = obj.field; //当前编辑的字段名
+            let val = obj.value; //修改后的值
+            let data = obj.data; //所在行的所有相关数据
+
+            if(field == "num"){
+                //编辑数量
+                if(val!=""){
+                    if(!isNaN(val)){
+                        if(data.price!="" && !isNaN(data.price)){
+                            //计算金额
+                            let amount=Decimal.mul(val,data.price).toFixed(2);
+                            obj.update({amount:amount});
+                        }
+                    }else{
+                        //无效数据，重置为空
+                        $(this).val(0)
+                        obj.update({amount:0});
+                        layer.msg("请填写数字", {icon: 2, time: 1000});
+                    }
+                }else{
+                    obj.update({amount:0});
+                }
+            }else if(field=="price"){
+                //编辑单价
+                if(val!=""){
+                    if(!isNaN(val)){
+                        if(data.num!="" && !isNaN(data.num)){
+                            //计算金额
+                            let amount=Decimal.mul(val,data.num).toFixed(2);
+                            obj.update({amount:amount});
+                        }
+                    }else{
+                        //无效数据，重置为空
+                        $(this).val(0);
+                        obj.update({amount:0});
+                        layer.msg("请填写数字", {icon: 2, time: 1000});
+                    }
+                }else{
+                    obj.update({amount:0});
+                }
+            }else if(field == "inspectNum"){
+                //编辑不合格数量
+                if(val!=""){
+                    if(isNaN(val)){
+                        //无效数据，重置为空
+                        $(this).val(0)
+                        layer.msg("请填写数字", {icon: 2, time: 1000});
+                    }
+                }
+            }
+        });
+        let prefix = "/mes/wms/stockin/";
+        table.on('tool(material_table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj.data);
+            }
+        });
+        form.on('select(whseSelect)', function (data) {
+            let elem = data.elem
+            $("input[name=whseName]").val(elem.options[elem.selectedIndex].text)
+        })
+        form.on('submit(notice-save)', function (data) {
+            //稍微处理一下table数据
+            let arrData = table.cache.material_table
+            let newArr = []
+            for (let i = 0; i <arrData.length; i++) {
+                // if(arrData[i].num == "" || arrData[i].num == "0" ){
+                //     layer.msg("数量不能为空或0", {icon: 2, time: 1000});
+                //     return false;
+                // }
+                // if(arrData[i].price == "" || arrData[i].price == "0" ){
+                //     layer.msg("单价不能为空0", {icon: 2, time: 1000});
+                //     return false;
+                // }
+                let json = {
+                    'materialId':arrData[i].materialId,
+                    'materialName':arrData[i].materialName,
+                    'materialType':arrData[i].materialType,
+                    'materialTypeCode':arrData[i].materialTypeCode,
+                    'groupName':arrData[i].groupName,
+                    'groupNameCode':arrData[i].groupNameCode,
+                    'model':arrData[i].model,
+                    'num':arrData[i].num,
+                    'inspectNum':arrData[i].inspectNum,
+                    'price':arrData[i].price,
+                    'amount':arrData[i].amount,
+                    'unitName':arrData[i].unitName,
+                    'needInspect':arrData[i].needInspect
+                }
+                newArr.push(json)
+            }
+            data.field.materialList = JSON.stringify(newArr)
+            $.ajax({
+                url: prefix + 'add',
+                traditional: true,
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            winClose("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+
+        window.selectMaterial = function (){
+            layer.open({
+                type: 2,
+                title: '选择物料',
+                shade: 0.1,
+                area: ['1000px', '650px'],
+                content: '/mes/material/selectMaterial'
+            });
+        }
+        window.addMaterial = function (rows){
+            let dataBak = [];
+            let tableBak = table.cache.material_table;
+            for (let i = 0; i < tableBak.length; i++) {
+                dataBak.push(tableBak[i]);      //将之前的数组备份
+            }
+            for (let i = 0; i < rows.length; i++) {
+                let isExist = false
+                //同一物料类型，只能选择一次
+                for (let j = 0; j < dataBak.length; j++) {
+                    if(rows[i].id == dataBak[j].materialId){
+                        isExist = true
+                        break
+                    }
+                }
+                if(!isExist){
+                    dataBak.push({
+                        "materialId": rows[i].id,
+                        "materialName": rows[i].materialName,
+                        "materialType": rows[i].materialType,
+                        "materialTypeCode": rows[i].materialTypeCode,
+                        "groupName": rows[i].groupName,
+                        "groupNameCode": rows[i].groupNameCode,
+                        "model": rows[i].model,
+                        "num": 0,
+                        "inspectNum": 0,
+                        "price": rows[i].price,
+                        "amount": 0,
+                        'unitName':rows[i].unitName,
+                        'needInspect': rows[i].needInspect
+                    });
+                }else{
+                    layer.msg("同一物料只能选择一次", {icon: 2, time: 1000});
+                }
+
+            }
+            table.reload("material_table",{
+                data:dataBak   // 将新数据重新载入表格
+            })
+        }
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+    });
+</script>
+<style>
+    .layui-table-cell .layui-form-select input{
+        height:30px
+    }
+    .layui-table-cell .layui-form-select dd{
+        height:30px
+    }
+</style>
+</html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增工序巡检')"/>
+</head>
+<body>
+<style>
+    .layui-form-label {
+        width: 130px !important;
+    }
+    .layui-input-block {
+        margin-left: 160px !important;
+    }
+</style>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesCheckCraft}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">首检编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="checkCode" id="checkCode" th:field="*{checkCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">校验类型：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="checkTypeCode" th:field="*{checkTypeCode}"/>
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="checkType" value="首检" disabled th:field="*{checkType}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">检验方案：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="schemeCode" th:field="*{schemeCode}"/>
+                            <input class="layui-input" name="scheme" lay-verify="required" placeholder="请选择检验方案" autocomplete="off" readonly  th:field="*{scheme}"
+                                   onclick="selectDialog({
+                                   tableName:'mes_check_scheme',
+                                   width:'800px',
+                                   fieldsMap:[
+                                       {field:'schemeCode',column:'scheme_code'},
+                                       {field:'scheme',column:'scheme'}
+                                   ],
+                                   columns:[
+                                       {field:'scheme_code',title:'生产订单号',width:150,fixed:'left'},
+                                       {field:'scheme',title:'客户名称',width:200,fixed:'left'},
+                                       {field:'group_name',title:'班组',width:100},
+                                       {field:'start_date',title:'方案开始时间',width:150},
+                                       {field:'end_date',title:'方案结束时间',width:150},
+                                       {field:'id',hidden:1},
+                                       {field:'item_list',hidden:1}
+                                   ],
+                                   afterEvent:addItem
+                                })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">任务工序编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="taskCode" lay-verify="required" placeholder="请选择任务" autocomplete="off" readonly  th:field="*{taskCode}"
+                                   onclick="selectDialog({
+                                   tableName:'mes_task',
+                                   page:true,
+                                   width:'1000px',
+                                   fieldsMap:[
+                                       {field:'mesTask.orderCode',column:'order_code'},
+                                       {field:'mesTask.customer',column:'customer'},
+                                       {field:'mesTask.material',column:'material'},
+                                       {field:'mesTask.jobName',column:'job_name'},
+                                       {field:'mesTask.post',column:'post'},
+                                       {field:'mesTask.workerName',column:'worker_name'},
+                                       {field:'mesTask.planOutput',column:'plan_output'},
+                                       {field:'mesTask.realOutput',column:'real_output'},
+                                       {field:'mesTask.groupName',column:'group_name'},
+                                       {field:'taskCode',column:'id'}
+                                   ],
+                                   columns:[
+                                       {field:'order_code',title:'生产订单号',width:150,fixed:'left'},
+                                       {field:'job_name',title:'工序名称',search:1,width:200,fixed:'left'},
+                                       {field:'customer',title:'客户名称',width:200},
+                                       {field:'material',title:'产品名称',width:200},
+                                       {field:'post',title:'岗位名称',width:100},
+                                       {field:'worker_name',title:'加工人员',width:100},
+                                       {field:'group_name',title:'班组',width:100},
+                                       {field:'plan_output',title:'计划产量',width:100},
+                                       {field:'real_output',title:'实际产量',width:100},
+                                       {field:'id',hidden:1}
+                                   ]
+                               })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">生产订单号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.orderCode" disabled th:field="*{mesTask.orderCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">产品名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.material" disabled th:field="*{mesTask.material}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工序名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.jobName" disabled th:field="*{mesTask.jobName}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">班组：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.groupName" disabled th:field="*{mesTask.groupName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">岗位名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.post" th:field="*{mesTask.post}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">加工人员：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.workerName" disabled th:field="*{mesTask.workerName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">计划数量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.planOutput" disabled th:field="*{mesTask.planOutput}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label ">合格数量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="mesTask.realOutput" disabled th:field="*{mesTask.realOutput}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label ">不合格数量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" disabled/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label ">检验结论：</label>
+                        <div class="layui-input-block">
+                            <select name="status" lay-verify="required">
+                                <option value="0" th:selected="*{status=='0'}">合格</option>
+                                <option value="1" th:selected="*{status=='1'}">不合格</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-form-item">
+                    <label class="layui-form-label ">备注：</label>
+                    <div class="layui-input-block">
+                        <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    检验项目
+                </div>
+                <div class="layui-card-body">
+                    <table id="item-table" lay-filter="item-table"></table>
+                </div>
+            </div>
+
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    检验结果
+                </div>
+                <div class="layui-card-body">
+                    <table id="result-table" lay-filter="result-table"></table>
+                    <script id="result-bar" type="text/html">
+                        <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                            <i class="layui-icon layui-icon-edit"></i>
+                        </button>
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                    <script id="result-status" type="text/html">
+                        {{#if (d.status == '0') { }}
+                        <button class="layui-btn layui-btn-normal layui-btn-xs">合格</button>
+                        {{# }else if(d.status == '1'){ }}
+                        <button class="layui-btn layui-btn-warm layui-btn-xs">不合格</button>
+                        {{# } }}
+                    </script>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="editCheckResult('')">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加检验结果
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="craft-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="checkList" th:field="*{checkList}"/>
+    <input type="hidden" name="itemList" th:field="*{itemList}"/>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['table','form', 'jquery','laydate'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/check/craft/";
+        form.on('submit(craft-save)', function (data) {
+            data.field.checkList = JSON.stringify(table.cache["result-table"]);
+            data.field.itemList = JSON.stringify(table.cache["item-table"]);
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+        $("#checkCode").val(TIMEUUID());
+        let cols = [
+            [
+                {
+                    field: 'itemCode',
+                    title: '项目编号',
+                    fixed: 'left'
+                },
+                {
+                    field: 'item',
+                    title: '项目名称',
+                    fixed: 'left'
+                },
+                {
+                    field: 'groupName',
+                    title: '项目类别'
+                },
+                {
+                    field: 'checkType',
+                    title: '检验方式'
+                },
+                {
+                    field: 'method',
+                    title: '检验方法'
+                },
+                {
+                    field: 'sample',
+                    title: '抽样名称'
+                },
+                {
+                    field: 'standard',
+                    title: '标准名称'
+                },
+                {
+                    field: 'instrument',
+                    title: '仪器名称'
+                },
+                {
+                    field: 'id',
+                    hide: true
+                },
+                {
+                    field: 'checkCode',
+                    hide: true
+                },
+                {
+                    field: 'checkNum',
+                    title: '检验数量',
+                    edit: 'text',
+                    fixed: 'right'
+                },
+                {
+                    field: 'yesNum',
+                    title: '合格数量',
+                    edit: 'text',
+                    fixed: 'right'
+                },
+                {
+                    field: 'noNum',
+                    title: '不合格数',
+                    edit: 'text',
+                    fixed: 'right'
+                }
+            ]
+        ];
+        let itemList=[];
+        if(""!=$("[name='itemList']").val()){
+            itemList=JSON.parse($("[name='itemList']").val())
+        }
+        table.render({
+            elem: '#item-table',
+            data:itemList,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 300,
+            toolbar: false,
+            defaultToolbar: []
+        });
+        window.addItem=function (row){
+            if(row!=undefined){
+                if(row.item_list!=""){
+                    let arrList=JSON.parse(row.item_list);
+                    arrList.forEach(function(item){
+                        item.checkCode=checkCode;
+                        item.id=TIMEUUID();
+                        item.checkNum=0;
+                        item.yesNum=0;
+                        item.noNum=0;
+                    });
+                    table.reload("item-table",{
+                        data:arrList   // 将新数据重新载入表格
+                    });
+                }
+            }
+        };
+        //检验结果
+        let cols1 = [
+            [
+                {
+                    field: 'status',
+                    title: '状态',
+                    width: 100,
+                    templet: "#result-status",
+                    fixed: 'left'
+                },
+                {
+                    field: 'checkNum',
+                    title: '数量',
+                    width: 80,
+                    fixed: 'left'
+                },
+                {
+                    field: 'defect',
+                    title: '缺陷类型',
+                    width: 200
+                },
+                {
+                    field: 'blight',
+                    title: '不良原因',
+                    width: 120
+                },
+                {
+                    field: 'defectLevel',
+                    title: '缺陷等级',
+                    width: 120
+                },
+                {
+                    field: 'doType',
+                    title: '处理方式',
+                    width: 120
+                },
+                {
+                    field: 'defectResult',
+                    title: '缺陷后果',
+                    width: 120
+                },
+                {
+                    field: 'remark',
+                    title: '备注'
+                },
+                {
+                    field: 'checkCode',
+                    hide: true
+                },
+                {
+                    field: 'resultCode',
+                    hide: true
+                },
+                {title: '操作', toolbar: '#result-bar', align: 'center', width: 130,fixed: 'right'}
+            ]
+        ];
+
+        let checkList=[];
+        if(""!=$("[name='checkList']").val()){
+            checkList=JSON.parse($("[name='checkList']").val())
+        }
+        table.render({
+            elem: '#result-table',
+            data: checkList,
+            page: false,
+            cols: cols1,
+            skin: 'line',
+            height: 300,
+            toolbar: false,
+            defaultToolbar: []
+        });
+
+        table.on('tool(result-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.editCheckResult(obj.data);
+            }
+        });
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+        window.objCheckResult={};
+        window.editCheckResult = function (obj){
+            let checkCode=$("#checkCode").val();
+            if(checkCode==""){
+                layer.msg("订单编号不能为空", {icon: 2, time: 1000});
+                return;
+            }
+            if(obj==""){
+                window.objCheckResult.checkCode=checkCode;
+                window.objCheckResult.resultCode=TIMEUUID();
+            }else{
+                window.objCheckResult=obj;
+            }
+            layer.open({
+                type: 2,
+                title: '检验结果',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: '/mes/check/craft/editCheckResult'
+            });
+        }
+
+        window.updateTable=function (data) {
+            let dataBak = [];
+            let isNew=true;
+            table.cache["result-table"].forEach(item=>{
+                if(data.resultCode==item.resultCode){
+                    dataBak.push(data);
+                    isNew=false;
+                }else{
+                    dataBak.push(item);
+                }
+            });
+            if(isNew){
+                dataBak.push(data);
+            }
+            table.reload("result-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        }
+    });
+</script>
+</html>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.productionLine.mapper.ProductionLineMapper">
+    
+    <resultMap type="ProductionLine" id="ProductionLineResult">
+        <result property="id"    column="id"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="worker"    column="worker"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <sql id="selectProductionLineVo">
+        select id, line_name, worker, create_time, update_time from production_line
+    </sql>
+
+    <select id="selectProductionLineList" parameterType="ProductionLine" resultMap="ProductionLineResult">
+        <include refid="selectProductionLineVo"/>
+        <where>  
+            <if test="lineName != null  and lineName != ''"> and line_name like concat('%', #{lineName}, '%')</if>
+            <if test="worker != null  and worker != ''"> and worker = #{worker}</if>
+        </where>
+    </select>
+    
+    <select id="selectProductionLineById" parameterType="Long" resultMap="ProductionLineResult">
+        <include refid="selectProductionLineVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertProductionLine" parameterType="ProductionLine" useGeneratedKeys="true" keyProperty="id">
+        insert into production_line
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="lineName != null and lineName != ''">line_name,</if>
+            <if test="worker != null and worker != ''">worker,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="lineName != null and lineName != ''">#{lineName},</if>
+            <if test="worker != null and worker != ''">#{worker},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateProductionLine" parameterType="ProductionLine">
+        update production_line
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="lineName != null and lineName != ''">line_name = #{lineName},</if>
+            <if test="worker != null and worker != ''">worker = #{worker},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteProductionLineById" parameterType="Long">
+        delete from production_line where id = #{id}
+    </delete>
+
+    <delete id="deleteProductionLineByIds" parameterType="String">
+        delete from production_line where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

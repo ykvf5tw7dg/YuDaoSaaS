@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>环缝焊机总览数据统计</title>
+    <th:block th:include="include :: header('环缝焊机总览数据统计（生产线）')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-header">环缝焊机产线产能数据统计</div>
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">选择月份</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" name="month" id="ID-laydate-type-month" placeholder="yyyy-MM">
+                        </div>
+                    </div>
+<!--                    <label class="layui-form-label">选择日期</label>-->
+<!--                    <div class="layui-input-inline">-->
+<!--                        <input class="layui-input" name="month" placeholder="请选择月份" type="month">-->
+<!--                    </div>-->
+                    <button class="pear-btn pear-btn-md pear-btn-primary" id="queryButton" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+<!--    <div class="layui-card-header">查询结果</div>-->
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+    </div>
+</div>
+
+<!-- 为 ECharts 准备一个定义了宽高的 DOM -->
+<div id="main" style="width: 100%;height:400px;margin-top:40px;"></div>
+
+<script id="notice-type" type="text/html">
+    {{#if (d.status == '0') { }}
+    <button class="layui-btn layui-btn-xs">启用</button>
+    {{# }else if(d.status == '1'){ }}
+    <button class="layui-btn layui-btn-primary layui-btn-xs">停用</button>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'echarts', 'popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+        let echarts = layui.echarts;
+        let laydate = layui.laydate;
+
+        let prefix = "/mes/total/collectLine/";
+
+        // 年月选择器
+        laydate.render({
+            elem: '#ID-laydate-type-month',
+            type: 'month'
+        });
+        // 动态生成表格列
+        function generateColumns(data) {
+            const columns = [
+                {field: 'updateTime', title: '日期'},
+                {field: 'firstLineCount', title: '一号线产量'},
+                {field: 'secondLineCount', title: '二号线产量'},
+                {field: 'thirdLineCount', title: '三号线产量'},
+            ];
+            return [columns];
+        }
+
+        // 渲染表格
+        function renderTable(data) {
+            // 组织数据
+            const organizedData = {};
+            data.forEach(item => {
+                if (!organizedData[item.updateTime]) {
+                    organizedData[item.updateTime] = {
+                        updateTime: item.updateTime,
+                        firstLineCount: 0,
+                        secondLineCount: 0,
+                        thirdLineCount: 0
+                    };
+                }
+                if (item.productionLine === 'FIRSTLINE') {
+                    organizedData[item.updateTime].firstLineCount = item.productionLineCount;
+                } else if (item.productionLine === 'SECONDLINE') {
+                    organizedData[item.updateTime].secondLineCount = item.productionLineCount;
+                } else if (item.productionLine === 'THIRDLINE') {
+                    organizedData[item.updateTime].thirdLineCount = item.productionLineCount;
+                }
+            });
+
+            const cols = generateColumns(data);
+            const rows = Object.values(organizedData);
+
+            table.render({
+                elem: '#notice-table',
+                data: rows,
+                page: true,
+                cols: cols,
+                skin: 'line',
+                toolbar: '#notice-toolbar',
+                defaultToolbar: [{
+                    title: '刷新',
+                    layEvent: 'refresh',
+                    icon: 'layui-icon-refresh',
+                }],
+                parseData: function (res) {
+                    // res 即为原始返回的数据
+                    return {
+                        "code": res.code, // 解析接口状态
+                        "msg": res.msg, // 解析提示文本
+                        "count": res.total, // 解析数据长度
+                        "data": res.rows // 解析数据列表
+                    };
+                },
+                done: function (res, curr, count) {
+                    updateEcharts(res.data); // 在表格渲染完成后更新图表数据
+                }
+            });
+        }
+
+        // 初始化 ECharts 实例
+        var myChart = echarts.init(document.getElementById('main'));
+
+        // 指定图表的配置项
+        var option = {
+            color:['#2196F3','#38d2d7','#ffdd57','#ff9724','#ffa1a1','#7fafff','#65e9ec','#ffa1a1',],
+            title: {
+                text: '生产线产量汇总',
+                left: '45%'
+            },
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['一号线', '二号线', '三号线'],
+                right: '4%' ,
+            },
+            xAxis: {
+                type: 'category',
+                data: []
+            },
+            yAxis: {
+                type: 'value'
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            series: [
+                {
+                    name: '一号线',
+                    type: 'bar',
+                    data: [],
+                    barWidth: 15,
+                    itemStyle: {
+                        borderRadius: [10, 10, 0, 0]
+                    }
+                },
+                {
+                    name: '二号线',
+                    type: 'bar',
+                    data: [],
+                    barWidth: 15,
+                    itemStyle: {
+                        borderRadius: [10, 10, 0, 0]
+                    }
+                },
+                {
+                    name: '三号线',
+                    type: 'bar',
+                    data: [],
+                    barWidth: 15,
+                    itemStyle: {
+                        borderRadius: [10, 10, 0, 0]
+                    }
+                }
+            ]
+        };
+
+        // 使用刚指定的配置项和数据显示图表。
+        myChart.setOption(option);
+
+        // 更新图表数据
+        function updateEcharts(data) {
+            var xAxisData = [];
+            var firstLineSeriesData = [];
+            var secondLineSeriesData = [];
+            var thirdLineSeriesData = [];
+
+            // 遍历数据并计算每个生产线的产量之和
+            data.forEach(function (item) {
+                xAxisData.push(item.updateTime);
+                firstLineSeriesData.push(item.firstLineCount);
+                secondLineSeriesData.push(item.secondLineCount);
+                thirdLineSeriesData.push(item.thirdLineCount);
+            });
+
+            // 更新图表配置项
+            option.xAxis.data = xAxisData;
+            option.series[0].data = firstLineSeriesData;
+            option.series[1].data = secondLineSeriesData;
+            option.series[2].data = thirdLineSeriesData;
+
+            // 使用新的配置项更新图表
+            myChart.setOption(option);
+        }
+
+        form.on('submit(notice-query)', function (data) {
+            // 获取表单数据
+            const formData = data.field;
+
+            // 构造查询参数
+            const queryData = {
+                year: formData.year,
+                month: formData.month,
+            };
+
+            // 发送请求
+            $.ajax({
+                url: prefix + 'list',
+                type: 'POST',
+                data: queryData,
+                success: function (res) {
+                    if (res.code === 0) {
+                        renderTable(res.rows);
+                    } else {
+                        layer.alert(res.msg);
+                    }
+                },
+                error: function () {
+                    layer.alert('请求失败，请稍后再试！');
+                }
+            });
+            return false;
+        });
+
+        // 进入页面进行一次查询
+        $(function() {
+            // 页面加载时触发查询事件
+            $('#queryButton').trigger('click');
+        });
+
+        // 刷新表格数据
+        window.refresh = function (param) {
+            form.on('submit(notice-query)', function (data) {
+                renderTable(param);
+                return false;
+            });
+        }
+    });
+</script>
+</body>
+</html>

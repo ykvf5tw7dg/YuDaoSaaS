@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('产品管理列表')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">设备类别：</label>
+                    <div class="layui-input-inline">
+                        <select id="mesCode" name="mesCode">
+                            <option value="">请选择设备</option>
+                        </select>
+                    </div>
+                    <label class="layui-form-label">设备状态：</label>
+                    <div class="layui-input-inline">
+                        <select id="workStatus" name="workStatus">
+                            <option value="">请选择状态</option>
+                        </select>
+                    </div>
+                    <label class="layui-form-label">月份选择：</label>
+                    <div class="layui-input-inline">
+                        <input type="text" class="layui-input" id="updateTime" name="updateTime" placeholder="yyyy-MM">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">瓶身二维码：</label>
+                    <div class="layui-input-inline">
+                        <input type="text" class="layui-input" id="remark" name="remark" placeholder="请输入瓶身二维码">
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="common-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="common-table" lay-filter="common-table"></table>
+
+        <script id="common-toolbar" type="text/html">
+            <!--            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add" shiro:hasPermission="mes:product:add">-->
+            <!--                <i class="layui-icon layui-icon-add-1"></i>-->
+            <!--                新增-->
+            <!--            </button>-->
+<!--            <button class="pear-btn pear-btn-md" lay-event="batchRemove" shiro:hasPermission="mes:product:remove">-->
+<!--                <i class="layui-icon layui-icon-delete"></i>-->
+<!--                删除-->
+<!--            </button>-->
+        </script>
+
+        <script id="common-bar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"
+                    shiro:hasPermission="mes:product:edit">
+                <i class="layui-icon layui-icon-edit">编辑</i>
+            </button>
+            <!--            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove" shiro:hasPermission="mes:product:remove">-->
+            <!--                <i class="layui-icon layui-icon-delete"></i>-->
+            <!--            </button>-->
+        </script>
+
+    </div>
+</div>
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">启用</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">禁用</button>
+    {{# } }}
+</script>
+
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        var laydate = layui.laydate;
+        let popup = layui.popup;
+        //同时绑定多个
+        $('.jsdate').each(function () {
+            laydate.render({
+                elem: this
+                , trigger: 'click'
+            });
+        });
+
+        laydate.render({
+            elem: '#updateTime',
+            type: 'month'
+        });
+
+        let prefix = "/mes/report/collect/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '扫码机编号',
+                    hide: true
+                },
+                {
+                    field: 'macNo',
+                    title: '设备编号'
+                },
+                {
+                    field: 'macName',
+                    title: '设备名称',
+                    templet: function (d) {
+                        return "环缝焊接专机" + d.macNo
+                    }
+                },
+                {
+                    field: 'workStatus',
+                    title: '设备状态',
+                    templet: function (d) {
+                        if (d.workStatus == 1){
+                            return '<button class="layui-btn layui-btn-normal layui-btn-xs">运行</button>'
+                        }else {
+                            return '<button class="layui-btn layui-btn-warm layui-btn-xs">离线</button>'
+                        }
+                    }
+                },
+                {
+                    field: 'sendObj',
+                    title: '厂家'
+                },
+                // {
+                //     field: 'produceNum',
+                //     title: '产量'
+                // },
+                // {
+                //     field: 'macPowerOnCountTime',
+                //     title: '通电时间'
+                // },
+                // {
+                //     field: 'macRunCountTime',
+                //     title: '运行时间'
+                // },
+                {
+                    field: 'a1',
+                    title: '溯源一维码',
+                    width: 220
+                },
+                {
+                    field: 'a2',
+                    title: '瓶身二维码',
+                    width: 300
+                },
+                {
+                    field: 'updateTime',
+                    title: '采集时间',
+                    width: 180
+                },
+                // {title: '操作', toolbar: '#common-bar', align: 'center', width: 130}
+            ]
+        ]
+
+        a()
+
+        function a () {
+            $.get("/mes/report/collect/selectWorkStatus",function (d) {
+                if(d.code == 0){
+                    d.data.forEach(function (item) {
+                        let itemName = item.workStatus==1?'运行':'离线'
+                        $('#workStatus').append('<option value="'+item.workStatus+'">'+itemName+'</option>')
+                    })
+                    form.render('select');
+                }
+            })
+
+            $.get("/mes/report/collect/selectMesCode",function (d) {
+                if(d.code == 0){
+                    d.data.forEach(function (item) {
+                        $('#mesCode').append('<option value="'+item.mesCode+'">'+item.equName+''+item.mesCode+'</option>')
+                    })
+                    form.render('select');
+                }
+            })
+
+        }
+
+
+        table.render({
+            elem: '#common-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#common-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function (res) { //res 即为原始返回的数据
+                let cdata = res.rows.map(function (item) {
+                    return {
+                        id: item.id,
+                        a1: item.collectDTO.a1,
+                        a2: item.collectDTO.a2,
+                        macName: item.collectDTO.macName,
+                        macNo: item.collectDTO.macNo,
+                        macPowerOnCountTime: item.collectDTO.macPowerOnCountTime,
+                        macRunCountTime: item.collectDTO.macRunCountTime,
+                        produceNum: item.collectDTO.produceNum,
+                        updateTime: item.collectDTO.updateTime,
+                        workMode: item.collectDTO.workMode,
+                        workStatus: item.workStatus,
+                        sendObj: item.sendObj
+                    }
+                })
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": cdata //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(common-table)', function (obj) {
+            if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+        table.on('toolbar(common-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.refresh();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            }
+        });
+
+        form.on('submit(common-query)', function (data) {
+            table.reload('common-table', {where: data.field})
+            return false;
+        });
+
+        window.edit = function (obj) {
+            layer.open({
+                type: 2,
+                title: '数据维护',
+                shade: 0.1,
+                area: ['600px', '500px'],
+                content: prefix + 'edit/' + obj.data['id']
+            });
+        }
+
+        window.batchRemove = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.confirm('确定要删除这些消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {"ids": ids},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code == 0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('common-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.refresh = function (param) {
+            table.reload('common-table', {where: param});
+        }
+
+    })
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('上架')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesStock.id}"/>
+    <input type="hidden" name="boxId" th:value="${mesStock.boxId}"/>
+    <input type="hidden" name="stockInId" th:value="${mesStock.stockInId}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">状态：</label>
+                <div class="layui-input-block">
+                    <select name="stockStatus" lay-verify="">
+                        <option value="">选择状态</option>
+                        <option value="1" th:selected="${mesStock.stockStatus!=null}?${mesStock.stockStatus eq '1'}">待上架</option>
+                        <option value="2" th:selected="${mesStock.stockStatus!=null}?${mesStock.stockStatus eq '2'}">已上架</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">目标库房：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="whseName" placeholder="请输入名称" th:value="${whseName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">库位：</label>
+                <div class="layui-input-block">
+                    <input name="posNo" type="hidden" th:value="${mesStock.posNo}">
+                    <select name="posId" lay-verify="required" lay-filter="posSelect">
+                        <option value="">请选择库位</option>
+                        <option
+                                th:each="position:${positions}"
+                                th:value="${position.id}"
+                                th:text="${position.posNo}"
+                                th:selected="${mesStock.posId!=null}?${mesStock.posId eq position.id}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">物料名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="materialName" placeholder="请输入名称"  th:value="${mesStock.materialName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">类型：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="materialType" placeholder="请输入类型" th:value="${mesStock.materialType}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">分组：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="groupName" placeholder="请选择分组" th:value="${mesStock.groupName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">箱号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="boxNo" placeholder="请输入箱号" th:value="${mesStock.boxNo}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">本箱数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="number||required" readonly name="stockCurrent" placeholder="请输入数量" th:value="${mesStock.stockCurrent}"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/wms/stock/";
+        form.on('select(posSelect)', function (data) {
+            let elem = data.elem
+            $("input[name=posNo]").val(elem.options[elem.selectedIndex].text)
+        })
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+    });
+</script>
+</html>

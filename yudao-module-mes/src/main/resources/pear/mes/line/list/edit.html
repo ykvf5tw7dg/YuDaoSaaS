@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改物料需求清单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${linelist.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">需求单号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="listCode" placeholder="请输入需求单号" th:value="${linelist.listCode}"/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">物料：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="materialCode" th:value="${linelist.materialCode}"/>
+                    <input class="layui-input" name="materialName" lay-verify="required" onclick="add()" placeholder="请选择物料" readonly th:value="${linelist.materialName}"/>
+                    <!--<br>
+                    <button class="pear-btn pear-btn-success pear-btn-sm" type="button" onclick="add()">
+                        <i class="layui-icon layui-icon-add-1"></i>
+                        添加物料
+                    </button>-->
+                    <!--<input class="layui-input" name="materialName" lay-verify="required" placeholder="请选择物料" readonly
+                           onclick="selectDialog({tableName:'mes_material',
+                           fieldsMap:[{field:'materialName',column:['material_name','material_code'],code:1}],
+                           columns:[{field:'material_name',title:'物料名称',width:150,search:1},{field:'id',title:'物料编号'}],
+                           page:true
+                           })" th:value="${linelist.materialName}"/>-->
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">需求数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" onkeyup="value=justInt(this.value)" lay-verify="required|number" name="needNum" th:value="${linelist.needNum}" placeholder="请输入需求数量(正整数)"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">申请人：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="applyId" th:value="${linelist.applyId}"/>
+                    <input class="layui-input" lay-verify="required" name="applyName" placeholder="请双击选择申请人" readonly
+                           onclick="selectDialog({
+                           tableName:'V_USER',
+                           fieldsMap:[{field:'applyName',column:['user_name','login_name'],code:1},
+                                        {field:'applyId',column:['user_id']}],
+                           columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'user_id',hidden:1},{field:'login_name',hidden:1}]
+                           })" th:value="${linelist.applyName}"/>
+                </div>
+            </div>
+
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">工位：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="craftId" th:value="${linelist.craftId}"/>
+                    <input class="layui-input" lay-verify="required" name="craftName" placeholder="请双击选择工位" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_craft',
+                           fieldsMap:[{field:'craftName',column:['craft'],code:1},
+                                        {field:'craftId',column:['id']}],
+                           columns:[{field:'craft',title:'工序',search:1,width:100},{field:'id',hidden:1}]
+                           })" th:value="${linelist.craftName}"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">需求时间：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input jsdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="needTime" th:value="${linelist.needTime}"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">状态：</label>
+                <div class="layui-input-block">
+                    <select lay-filter="type" disabled lay-verify="required" name="status">
+                        <option th:selected="${linelist.status eq '10'}" value="10">待审批</option>
+                        <option th:selected="${linelist.status eq '20'}" value="20">待发放</option>
+                        <option th:selected="${linelist.status eq '30'}" value="30">已完成</option>
+                    </select>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+
+        let prefix = "/mes/line/list/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '添加物料',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: '/mes/material/selectMaterialRadio'
+            });
+        }
+
+
+
+        window.addMaterial = function (rows){
+            if(rows.length>0){
+                let item=rows[0];
+                $("[name='materialCode']").val(item.id);
+                $("[name='materialName']").val(item.materialName);
+            }
+        }
+
+
+
+    });
+    //自动清除非正整数字符串
+    function justInt(value){
+
+        value = value.replace(/\D/g,'').replace('-','');
+        if(''!==value){
+            value = parseInt(value);
+        }
+        return value;
+    }
+</script>
+</html>

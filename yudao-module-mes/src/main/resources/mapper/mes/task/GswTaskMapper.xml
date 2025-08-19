@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.task.mapper.GswTaskMapper">
+
+    <resultMap type="GswTask" id="GswTaskResult">
+        <result property="id"    column="id"    />
+        <result property="productCode"    column="product_code"    />
+        <result property="productName"    column="product_name"    />
+        <result property="moOrderCode"    column="mo_order_code"    />
+        <result property="customer"    column="customer"    />
+        <result property="saleOrderCode"    column="sale_order_code"    />
+        <result property="saleOrderStatus"    column="sale_order_status"    />
+        <result property="cancleStatus"    column="cancle_status"    />
+        <result property="planOutput"    column="plan_output"    />
+        <result property="realOutput"    column="real_output"    />
+        <result property="status"    column="status"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="preStartDate"    column="pre_start_date"    />
+        <result property="preFinishDate"    column="pre_finish_date"    />
+        <result property="craft"    column="craft"    />
+        <result property="loss"    column="loss"    />
+        <result property="startTime"    column="start_time"    />
+        <result property="endTime"    column="end_time"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="preNum"  	      column="pre_num"  />
+    </resultMap>
+
+
+    <select id="selectList" parameterType="GswTask" resultMap="GswTaskResult">
+        select t.customer,SUM(t.plan_output) as 'plan_output',t.real_output,t.id,
+        t.material as 'product_name','装箱' as 'craft',t.loss,t.sale_order_code,t.status,
+        t.line_name,t.line_id,t.sale_order_status,t.cancle_status,t.create_time,t.start_time,t.end_time,s.pre_num
+        from mes_task t left join  mes_sales s on t.sale_order_code = s.sale_order_code
+        where t.craft = '装箱'
+        <if test="customer != null  and customer != ''"> and t.customer like concat('%', #{customer}, '%')</if>
+        <if test="productName != null  and productName != ''"> and t.material like concat('%', #{productName}, '%')</if>
+        <if test="lineName != null and lineName != ''"> and find_in_set(t.line_name,#{lineName})</if>
+        <if test="saleOrderCode != null  and saleOrderCode != ''"> and t.sale_order_code like concat('%', #{saleOrderCode}, '%')</if>
+        <if test="saleOrderStatus != null  and saleOrderStatus != ''"> and find_in_set(t.sale_order_status,#{saleOrderStatus})</if>
+        <if test="importTime != null  and importTime != '' "> and DATE_FORMAT(t.update_time,'%Y-%m-%d') = #{importTime}</if>
+        <if test="params.status != null and params.status != ''">
+            AND (t.status &gt; #{params.status} )
+        </if>
+        GROUP BY t.customer,t.material,t.loss,t.sale_order_code,t.status,t.line_name,t.real_output,t.line_id,t.sale_order_status,t.id,t.create_time,s.pre_num
+        order by t.line_name asc,t.status asc,t.create_time desc
+    </select>
+
+
+
+    <update id="updateMesTask" parameterType="MesTask">
+        update mes_task
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="equName != null">equ_name = #{equName},</if>
+            <if test="equNameCode != null">equ_name_code = #{equNameCode},</if>
+            <if test="banzuName != null">banzu_name = #{banzuName},</if>
+            <if test="banzuNameCode != null">banzu_name_code = #{banzuNameCode},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="workerName != null">worker_name = #{workerName},</if>
+            <if test="workerNameCode != null">worker_name_code = #{workerNameCode},</if>
+            <if test="overTime != null">over_time = #{overTime},</if>
+            <if test="orderCode != null">order_code = #{orderCode},</if>
+            <if test="craftCode != null">craft_code = #{craftCode},</if>
+            <if test="customer != null">customer = #{customer},</if>
+            <if test="material != null">material = #{material},</if>
+            <if test="craft != null">craft = #{craft},</if>
+            <if test="planOutput != null">plan_output = #{planOutput},</if>
+            <if test="realOutput != null">real_output = #{realOutput},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="post != null">post=#{post},</if>
+            <if test="postCode != null">post_code=#{postCode},</if>
+            <if test="planStartdate != null">plan_startdate = #{planStartdate},</if>
+            <if test="planEnddate != null">plan_enddate = #{planEnddate},</if>
+            <if test="workTime != null">work_time = #{workTime},</if>
+            <if test="auditor != null">auditor = #{auditor},</if>
+            <if test="auditorCode != null">auditor_code = #{auditorCode},</if>
+            <if test="batchNumbers != null">batch_numbers = #{batchNumbers},</if>
+            <if test="station != null">station = #{station},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesTaskById" parameterType="Long">
+        delete from mes_task where id = #{id}
+    </delete>
+
+    <delete id="deleteMesTaskByIds" parameterType="String">
+        delete from mes_task where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

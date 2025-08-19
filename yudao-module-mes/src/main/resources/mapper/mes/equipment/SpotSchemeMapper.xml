@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.SpotSchemeMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.SpotScheme" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="equ_id" property="equId" jdbcType="INTEGER" />
+    <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+    <result column="equ_code" property="equCode" jdbcType="VARCHAR" />
+    <result column="spot_name" property="spotName" jdbcType="VARCHAR" />
+    <result column="spot_remark" property="spotRemark" jdbcType="VARCHAR" />
+    <result column="spot_result" property="spotResult" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    id, equ_id, equ_name, equ_code, spot_name, spot_remark, spot_result
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer" >
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_plan_spotscheme
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectSpotSchemeList" parameterType="com.ruoyi.mes.equipment.domain.SpotScheme" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_plan_spotscheme
+    <where>
+      <if test="equName != null and equName != ''">
+        AND equ_name like concat('%', #{equName}, '%')
+      </if>
+    </where>
+    order by equ_id
+  </select>
+  <select id="selectSpotSchemeListByEquId" parameterType="int" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_plan_spotscheme
+    where equ_id = #{equId}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer" >
+    delete from mes_equipment_plan_spotscheme
+    where id in
+    <foreach item="id" collection="array" open="(" separator="," close=")">
+      #{id}
+    </foreach>
+  </delete>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.SpotScheme" >
+    insert into mes_equipment_plan_spotscheme
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="equId != null" >
+        equ_id,
+      </if>
+      <if test="equName != null" >
+        equ_name,
+      </if>
+      <if test="equCode != null" >
+        equ_code,
+      </if>
+      <if test="spotName != null" >
+        spot_name,
+      </if>
+      <if test="spotRemark != null" >
+        spot_remark,
+      </if>
+      <if test="spotResult != null" >
+        spot_result,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="equId != null" >
+        #{equId,jdbcType=INTEGER},
+      </if>
+      <if test="equName != null" >
+        #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="equCode != null" >
+        #{equCode,jdbcType=VARCHAR},
+      </if>
+      <if test="spotName != null" >
+        #{spotName,jdbcType=VARCHAR},
+      </if>
+      <if test="spotRemark != null" >
+        #{spotRemark,jdbcType=VARCHAR},
+      </if>
+      <if test="spotResult != null" >
+        #{spotResult,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.SpotScheme" >
+    update mes_equipment_plan_spotscheme
+    <set >
+      <if test="equId != null" >
+        equ_id = #{equId,jdbcType=INTEGER},
+      </if>
+      <if test="equName != null" >
+        equ_name = #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="equCode != null" >
+        equ_code = #{equCode,jdbcType=VARCHAR},
+      </if>
+      <if test="spotName != null" >
+        spot_name = #{spotName,jdbcType=VARCHAR},
+      </if>
+      <if test="spotRemark != null" >
+        spot_remark = #{spotRemark,jdbcType=VARCHAR},
+      </if>
+      <if test="spotResult != null" >
+        spot_result = #{spotResult,jdbcType=VARCHAR},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+</mapper>

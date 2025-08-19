@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('物料列表')"/>
+</head>
+<body>
+    <div class="mainBox" id="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md2">
+                    <div class="layui-card">
+                        <div class="layui-card-body">
+                            <div style="overflow: auto">
+                                <table id="group-table" lay-filter="group-table"></table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md10">
+                    <div class="layui-card">
+                        <div class="layui-card-body">
+                            <table id="common-table" lay-filter="common-table"></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom" id="bottom">
+        <div class="button-container" style="left:20px">
+            <div style="line-height:30px;padding-top:5px;">
+                <div class="layui-input-group"><div class="layui-input-split layui-input-prefix">搜索条件</div>
+                    <input type="text" id="keyValue" placeholder="请输入查询条件" class="layui-input" autocomplete="off"/>
+                    <div class="layui-input-split layui-input-suffix" style="cursor: pointer;" lay-event="search">
+                        <i class="layui-icon layui-icon-search"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" id="confirm">
+                <i class="layui-icon layui-icon-ok"></i>
+                确定
+            </button>
+        </div>
+    </div>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'jquery'], function () {
+        let table = layui.table;
+        let $ = layui.jquery;
+        let prefix = "/mes/bom/";
+        let cols = [
+            [
+                {
+                    type: 'checkbox'
+                },
+                {
+                    field: 'bomCode',
+                    title: 'BOM编号',
+                    width: 150
+                },
+                {
+                    field: 'bomVersion',
+                    title: '版本号',
+                    width: 80
+                },
+                {
+                    field: 'process',
+                    title: '工艺名称'
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称'
+                },
+                {
+                    field: 'materialModel',
+                    title: '规格型号'
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 80
+                },
+                {
+                    //title: '库存情况',
+                    title: '初始化情况',
+                    width: 100,
+                    templet: function (d) {
+                        if (d.params.isHaveStock>0) {
+                            return '有';
+                        }else{
+                            return '无';
+                        }
+                    }
+                }
+            ]
+        ];
+        table.render({
+            elem: '#common-table',
+            url: prefix + 'list4Material',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: false,
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        table.on('row(common-table)', function(obj) { //注：test是table原始容器的属性 lay-filter="对应的值"
+            obj.setRowChecked();
+        });
+        //左侧分组列表
+        let groupCols = [
+            [
+                {
+                    field: 'groupName',
+                    title: '分组',
+                }
+            ]
+        ]
+        table.render({
+            elem: '#group-table',
+            url: '/mes/material/groupList',
+            page: false,
+            cols: groupCols,
+            skin: 'line',
+            method: 'get',
+            toolbar: false,
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        //触发行单击事件
+        table.on('row(group-table)', function(obj){
+            table.reloadData('common-table',
+                {
+                    where : {groupName:obj.data.groupName,materialName:$('#materialName').val()}
+                }
+            );
+        });
+
+        window.refresh = function (param) {
+            table.reload('common-table', {where: param});
+        }
+
+        $('#confirm').on('click',function(){
+            let checkStatus = table.checkStatus('common-table');
+            if(checkStatus.data!=undefined){
+                let obj=checkStatus.data;
+                if(obj.some(item=>{
+                    return item.params.isHaveStock<1;
+                })){
+                    layer.msg("库存中没有该物品！<br/>请初始化入库！", {icon: 2});
+                }else{
+                    parent.addBom(obj);
+                    winClose();
+                }
+            }
+        });
+        var util = layui.util;
+
+        // 处理属性 为 lay-on 的所有元素事件
+        util.on('lay-event', {
+            search: function(){
+                let searchValue = ($("#keyValue").val()).trim();
+                table.reload('common-table', {where: {materialName:searchValue}});
+            }
+        });
+    });
+</script>
+</body>
+</html>

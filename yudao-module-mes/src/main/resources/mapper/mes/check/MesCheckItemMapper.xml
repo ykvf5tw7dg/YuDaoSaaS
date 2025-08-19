@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.check.mapper.MesCheckItemMapper">
+    
+    <resultMap type="MesCheckItem" id="MesCheckItemResult">
+        <result property="id"    column="id"    />
+        <result property="itemCode"    column="item_code"    />
+        <result property="item"    column="item"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="checkTypeCode"    column="check_type_code"    />
+        <result property="checkType"    column="check_type"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="sampleCode"    column="sample_code"    />
+        <result property="method"    column="method"    />
+        <result property="sample"    column="sample"    />
+        <result property="standardCode"    column="standard_code"    />
+        <result property="standard"    column="standard"    />
+        <result property="instrumentCode"    column="instrument_code"    />
+        <result property="instrument"    column="instrument"    />
+        <result property="methodCode"    column="method_code"    />
+    </resultMap>
+
+    <sql id="selectMesCheckItemVo">
+        select id, item_code, item, group_name_code, group_name, check_type_code, check_type, status, create_by, create_time, update_by, update_time, remark, sample_code, method, sample, standard_code, standard, instrument_code, instrument, method_code from mes_check_item
+    </sql>
+
+    <select id="selectMesCheckItemList" parameterType="MesCheckItem" resultMap="MesCheckItemResult">
+        <include refid="selectMesCheckItemVo"/>
+        <where>  
+            <if test="item != null  and item != ''"> and item like concat('%', #{item}, '%')</if>
+        </where>
+    </select>
+    
+    <select id="selectMesCheckItemById" parameterType="Long" resultMap="MesCheckItemResult">
+        <include refid="selectMesCheckItemVo"/>
+        where id = #{id}
+    </select>
+        
+    <insert id="insertMesCheckItem" parameterType="MesCheckItem" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_check_item
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="itemCode != null and itemCode != ''">item_code,</if>
+            <if test="item != null">item,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="groupName != null and groupName != ''">group_name,</if>
+            <if test="checkTypeCode != null">check_type_code,</if>
+            <if test="checkType != null and checkType != ''">check_type,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="sampleCode != null">sample_code,</if>
+            <if test="method != null">method,</if>
+            <if test="sample != null">sample,</if>
+            <if test="standardCode != null">standard_code,</if>
+            <if test="standard != null">standard,</if>
+            <if test="instrumentCode != null">instrument_code,</if>
+            <if test="instrument != null">instrument,</if>
+            <if test="methodCode != null">method_code,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="itemCode != null and itemCode != ''">#{itemCode},</if>
+            <if test="item != null">#{item},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="groupName != null and groupName != ''">#{groupName},</if>
+            <if test="checkTypeCode != null">#{checkTypeCode},</if>
+            <if test="checkType != null and checkType != ''">#{checkType},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="sampleCode != null">#{sampleCode},</if>
+            <if test="method != null">#{method},</if>
+            <if test="sample != null">#{sample},</if>
+            <if test="standardCode != null">#{standardCode},</if>
+            <if test="standard != null">#{standard},</if>
+            <if test="instrumentCode != null">#{instrumentCode},</if>
+            <if test="instrument != null">#{instrument},</if>
+            <if test="methodCode != null">#{methodCode},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesCheckItem" parameterType="MesCheckItem">
+        update mes_check_item
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="itemCode != null and itemCode != ''">item_code = #{itemCode},</if>
+            <if test="item != null">item = #{item},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="groupName != null and groupName != ''">group_name = #{groupName},</if>
+            <if test="checkTypeCode != null">check_type_code = #{checkTypeCode},</if>
+            <if test="checkType != null and checkType != ''">check_type = #{checkType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="sampleCode != null">sample_code = #{sampleCode},</if>
+            <if test="method != null">method = #{method},</if>
+            <if test="sample != null">sample = #{sample},</if>
+            <if test="standardCode != null">standard_code = #{standardCode},</if>
+            <if test="standard != null">standard = #{standard},</if>
+            <if test="instrumentCode != null">instrument_code = #{instrumentCode},</if>
+            <if test="instrument != null">instrument = #{instrument},</if>
+            <if test="methodCode != null">method_code = #{methodCode},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesCheckItemById" parameterType="Long">
+        delete from mes_check_item where id = #{id}
+    </delete>
+
+    <delete id="deleteMesCheckItemByIds" parameterType="String">
+        delete from mes_check_item where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

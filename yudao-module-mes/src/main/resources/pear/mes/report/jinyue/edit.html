@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改计量单位')"/>
+</head>
+<style>
+    .thumbnail {
+        width: 300px; /* 或者你想要的任何尺寸 */
+        height: 200px; /* 保持宽高比 */
+        cursor: pointer; /* 鼠标悬停时显示为手形 */
+    }
+</style>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-tab layui-tab-brief">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">基本信息</li>
+                    <li>设备图片</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">扫码机编号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" readonly name="equCode"
+                                       placeholder="请输入扫码机编号" th:value="${jinYue.equCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">镂空编码：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="emptyCode"
+                                       placeholder="请输入12位有效数字" th:value="${jinYue.emptyCode}"/>
+                            </div>
+                        </div>
+
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">厂家：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="sendObject"
+                                       placeholder="请输入厂家" th:value="${jinYue.sendObject}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">溯源一维码：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="barCode"
+                                       placeholder="请输入溯源一维码" th:value="${jinYue.barCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">瓶身二维码：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="qrCode"
+                                       placeholder="请输入瓶身二维码" th:value="${jinYue.qrCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">阀门二维码：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="valveCode"
+                                       placeholder="请输入阀门二维码" th:value="${jinYue.valveCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">采集时间：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="createTime" readonly
+                                       placeholder="请输入采集时间" th:value="${jinYue.createTime}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">客户名称：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="customerName"
+                                       placeholder="请输入客户名称" th:value="${jinYue.customerName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">产权标识：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="propertySign"
+                                       placeholder="请输入产权标识" th:value="${jinYue.propertySign}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-tab-item">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">镂空码图：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img thumbnail" id="imagePath-1"
+                                     th:src="${jinYue.imagePath1} == ''?'/admin/other/upload.png':${jinYue.imagePath1}"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">阀门码图：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img thumbnail" id="imagePath-2" th:src="${jinYue.imagePath2}"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">瓶身二维码图：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img thumbnail" id="imagePath-3" th:src="${jinYue.imagePath3}"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">其他一：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img thumbnail" id="imagePath-4" th:src="${jinYue.imagePath4}"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">其他二：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img thumbnail" id="imagePath-5" th:src="${jinYue.imagePath5}"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:value="${jinYue.id}"/>
+    <input type="hidden" name="imagePath1" id="imagePath1"/>
+    <input type="hidden" name="imagePath2" id="imagePath2"/>
+    <input type="hidden" name="imagePath3" id="imagePath3"/>
+    <input type="hidden" name="imagePath4" id="imagePath4"/>
+    <input type="hidden" name="imagePath5" id="imagePath5"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let upload = layui.upload;
+        let prefix = "/mes/report/jinYue/";
+        form.on('submit(notice-update)', function (data) {
+            let value = data.field.emptyCode;
+            let regex = /^\d{12}$/;
+            if (!regex.test(value)) {
+                layer.msg("镂空编码请输入12位有效数字", {icon: 2, time: 1000});
+            } else {
+                $.ajax({
+                    url: prefix + 'edit',
+                    // data: JSON.stringify(data.field),
+                    data: data.field,
+                    dataType: 'json',
+                    // contentType: 'application/json',
+                    type: 'post',
+                    success: function (result) {
+                        if (result.code == 0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                parent.layer.close(parent.layer.getFrameIndex(window.name));
+                                parent.layui.table.reload("jinYue-table");
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            }
+            return false;
+        });
+
+        upload.render({
+            elem: '#imagePath-1'
+            , auto: false //选择文件后不自动上传
+            , size: 150 //限制文件大小，单位 KB
+            , exts: 'jpeg|jpg' //只允许上传压缩文件
+            , choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-1').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imagePath1').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-2'
+            , auto: false //选择文件后不自动上传
+            , size: 150 //限制文件大小，单位 KB
+            , exts: 'jpeg|jpg' //只允许上传压缩文件
+            , choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-2').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imagePath2').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-3'
+            , auto: false //选择文件后不自动上传
+            , size: 150 //限制文件大小，单位 KB
+            , exts: 'jpeg|jpg' //只允许上传压缩文件
+            , choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-3').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imagePath3').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-4'
+            , auto: false //选择文件后不自动上传
+            , size: 150 //限制文件大小，单位 KB
+            , exts: 'jpeg|jpg' //只允许上传压缩文件
+            , choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-4').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imagePath4').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-5'
+            , auto: false //选择文件后不自动上传
+            , size: 150 //限制文件大小，单位 KB
+            , exts: 'jpeg|jpg' //只允许上传压缩文件
+            , choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-5').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imagePath5').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+
+    });
+
+</script>
+</html>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.phase4.hz.mapper.MesHZMapper">
+
+	<resultMap type="MesHZEntry" id="HZEntryResult">
+		<id     property="id"     column="id"     />
+		<result property="pid"   column="pid"   />
+		<result property="sort"  column="sort"   />
+		<result property="scStatus"   column="sc_status"   />
+		<result property="owhsStatus"   column="owhs_status"   />
+		<result property="craftId"   column="craft_id"   />
+		<result property="craftName"   column="craft_name"   />
+		<result property="owhsDate"      column="owhs_date"       />
+		<result property="createTime"     column="create_time"   />
+		<result property="startTime"     column="start_time"   />
+		<result property="endTime"    column="end_time"    />
+		<result property="orderDate" column="order_date" />
+		<result property="note" column="note" />
+	</resultMap>
+
+	<select id="getByPid" parameterType="com.ruoyi.phase4.hz.domain.MesHZEntry" resultMap="HZEntryResult">
+		select
+		    id,
+		    sort,
+		    sc_status,
+		    owhs_status,
+		    craft_id,
+		    craft_name,
+		    owhs_date,
+		    create_time,
+		    start_time,
+		    end_time,
+		    order_Date,
+		    note
+		from ${tableName}
+		<where>
+			pid = #{pid}
+		</where>
+		order by sort
+    </select>
+
+
+	<insert id="insertEntry" parameterType="com.ruoyi.phase4.hz.domain.MesHZEntry">
+ 		insert into ${tableName}(
+ 			<if test="pid != null ">pid,</if>
+ 			<if test="sort != null and sort != ''">sort,</if>
+ 			<if test="scStatus != null and scStatus != ''">sc_status,</if>
+ 			<if test="owhsStatus != null and owhsStatus != ''">owhs_status,</if>
+ 			<if test="craftId != null and craftId != ''">craft_id,</if>
+ 			<if test="owhsDate != null">owhs_date,</if>
+ 			<if test="startTime != null">start_time,</if>
+ 			<if test="endTime != null">end_time,</if>
+ 			<if test="orderDate != null">order_date,</if>
+ 			<if test="note != null">note,</if>
+ 			create_time
+ 		)values(
+ 			<if test="pid != null">#{pid},</if>
+ 			<if test="sort != null and sort != ''">#{sort},</if>
+ 			<if test="scStatus != null and scStatus != ''">#{scStatus},</if>
+ 			<if test="owhsStatus != null and owhsStatus != ''">#{owhsStatus},</if>
+ 			<if test="craftId != null and craftId != ''">#{craftId},</if>
+ 			<if test="owhsDate != null and owhsDate != ''">#{owhsDate},</if>
+ 			<if test="startTime != null and startTime != ''">#{startTime},</if>
+ 			<if test="endTime != null and endTime != ''">#{endTime},</if>
+ 			<if test="orderDate != null">#{orderDate},</if>
+ 			<if test="note != null">#{note},</if>
+ 			sysdate()
+ 		)
+	</insert>
+
+	<insert id="batchInsert" parameterType="java.util.List">
+		insert into ${tableName} (
+			pid,
+			sort,
+			create_time
+		)
+		values
+		<foreach collection="list" item="item" index="index" separator=",">
+			(
+			#{item.pid},
+			#{item.sort},
+			sysdate()
+		)
+		</foreach>
+	</insert>
+
+
+
+
+</mapper>

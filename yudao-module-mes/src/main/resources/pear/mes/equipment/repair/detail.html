@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('设备保养单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">申请人：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="contact" readonly th:value="${repair.contact}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" style="display:none">
+                <label class="layui-form-label">设备编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" readonly name="equNameCode" placeholder="请双击选择设备名称" th:value="${repair.equNameCode}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="equName" readonly placeholder="请双击选择设备名称" th:value="${repair.equName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" style="display:none">
+                <label class="layui-form-label">工单编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly th:field="${repair.id}"/>
+                </div>
+            </div>
+<!--            <div class="layui-form-item">-->
+<!--                <label class="layui-form-label">工单日期：</label>-->
+<!--                <div class="layui-input-block">-->
+<!--                    <input name="workDate" id="workDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${repair.workDate}" readonly/>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--            <div class="layui-form-item">-->
+<!--                <label class="layui-form-label">内容及要求：</label>-->
+<!--                <div class="layui-input-block">-->
+<!--                    <textarea class="layui-textarea" name="content" placeholder="请输入内容及要求" readonly>[[${repair.content}]]</textarea>-->
+<!--                </div>-->
+<!--            </div>-->
+            <div class="layui-form-item">
+                <label class="layui-form-label">保养人：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="operatorCode"/>
+                    <input class="layui-input" lay-verify="required" name="contact" placeholder="请输入负责人名称" th:value="${repair.operator}" readonly/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">联系方式：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="phone" placeholder="请输入联系方式" readonly th:value="${repair.phone}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">一级保养(周)：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="weekRepair" placeholder="请输入保养程度" th:value="${repair.weekRepair}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">二级保养(月)：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="monthRepair" placeholder="请输入保养程度" th:value="${repair.monthRepair}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">三级保养(年)：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="yearRepair" placeholder="请输入保养程度" th:value="${repair.yearRepair}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">保养时间：</label>
+                <div class="layui-input-block">
+                    <input name="solveDate" id="solveDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${repair.solveDate}" readonly/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容" readonly>[[${repair.remark}]]</textarea>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">状态：</label>
+                <div class="layui-input-block">
+                    <select name="status" th:with="type=${@dict.getType('mes_operation_status')}" disabled>
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}" th:selected="${dict.dictValue==repair.status}"></option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+    });
+</script>
+</html>

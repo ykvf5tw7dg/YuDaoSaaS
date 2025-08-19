@@ -1,0 +1,317 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>登录页面</title>
+    <link rel="stylesheet" href="component/login11/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="component/login11/assets/css/fontawsom-all.min.css">
+    <link rel="stylesheet" type="text/css" href="component/login11/assets/css/style.css" />
+</head>
+
+<body>
+<div class="container-login">
+<!--    <div class="titleTxt" th:text="${sysTitle}"></div>-->
+    <div class="topic_">
+        <div>
+            <p class="title">MES制造执行系统</p>
+            <p class="subtitle">Manufacturing Execution System</p>
+        </div>
+    </div>
+    <div class="container">
+        <div class="col-xl-5 col-lg-12 login-container2">
+            <div class="row">
+                <div class="col-lg-11 no-padding">
+                    <div class="login-box">
+                        <img class="_img" src="component/login11/assets/images/ewm.png">
+<!--                        <div class="tt_imgs">-->
+<!--                            <img src="admin/images/header_logo.png"/>-->
+<!--                        </div>-->
+                        <h5 style="display: flex;align-items: center;justify-content: center;font-weight: 600;cursor: pointer;font-size: 22px;letter-spacing: 4px">
+                            <span id="loginType0" style="margin: 0 20px;color:#007bff" onclick="changeLogin(0)">账户登录</span>
+                            <span id="loginType1" style="margin: 0 20px;" onclick="changeLogin(1)">验证登录</span>
+                        </h5>
+                        <div id="inputType0" >
+                            <div class="login-row row no-margin">
+                                <label for=""><i class="fas fa-user"></i></label>
+                                <input type="text" placeholder="用户名" class="form-control form-control-sm" name="username" autocomplete="off">
+                            </div>
+
+                            <div class="login-row row no-margin">
+                                <label for=""><i class="fas fa-unlock-alt"></i></label>
+                                <input type="password" placeholder="密码" class="form-control form-control-sm" name="password" autocomplete="off">
+                            </div>
+                            <!--<div class="login-row row no-margin">
+                                <input type="text" class="form-control form-control-sm" name="validateCode" placeholder="验证码" style="width:190px">
+                                <img class="codeImage" id="captchaImage" src="/captcha/captchaImage?type=math" width="100px"/>
+                            </div>-->
+                            <div class="login-row row no-margin">
+                                <div class="verify-wrap" id="verify-wrap"></div>
+                            </div>
+                            <div class="login-row row forrr no-margin for_">
+                                <p> <input type="checkbox" name="rememberme" style="margin-top: 0;margin-right: 10px;width: 20px;height: 20px;"> 记住密码</p>
+                                <p class="forgetPassword"> 忘记密码</p>
+                            </div>
+                        </div>
+                        <div id="inputType1" style="display: none">
+                            <div class="login-row row no-margin">
+                                <label for=""><i class="fas fa-user"></i></label>
+                                <input type="text" placeholder="手机号" class="form-control form-control-sm" name="username" autocomplete="off">
+                            </div>
+
+                            <div class="login-row row no-margin" style="display: flex;align-items: flex-end;">
+                                <input type="text" class="form-control form-control-sm" name="validateCode" placeholder="验证码" style="width:190px">
+                                <img class="codeImage" id="captchaImage" src="/captcha/captchaImage?type=math" width="100px"/>
+                            </div>
+                        </div>
+
+                        <div class="login-row btnroo row no-margin" style="margin-top: 40px !important;">
+                            <button class="btn btn-primary " style="height: 50px;background: linear-gradient(45deg, #3c9aff 0%, #c1adcb 100%);" onclick="goLogin()">登&nbsp;&nbsp;录</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="bq" th:text="${sysTitle}"></p>
+    </div>
+</div>
+</body>
+
+<script src="component/login11/assets/js/jquery-3.2.1.min.js"></script>
+<script src="component/login11/assets/js/popper.min.js"></script>
+<script src="component/login11/assets/js/bootstrap.min.js"></script>
+<script src="component/login11/assets/plugins/scroll-fixed/jquery-scrolltofixed-min.js"></script>
+<script src="component/layer/layer.js"></script>
+<script src="component/login11/assets/js/jq-slideVerify.js"></script>
+
+<script>
+    var captchaPath = "/captcha/captchaImage?type=math";
+    if (window != top) {
+        top.location.href = location.href;
+    }
+    let verifyFun = false;
+    var SlideVerifyPlug = window.slideVerifyPlug;
+    var slideVerify = new SlideVerifyPlug('#verify-wrap', {
+        wrapWidth: '100%', //设置 容器的宽度 ,不设置的话，会设置成100%，需要自己在外层包层div,设置宽度，这是为了适应方便点；         
+        initText: '请按住滑块滑动', //设置  初始的 显示文字          
+        sucessText: '验证通过', //设置 验证通过 显示的文字          
+        getSuccessState: function(res) {
+            //当验证完成的时候 会 返回 res 值 true，只留了这个应该够用了               
+            verifyFun = true;
+        }
+    });
+
+    $(function() {
+        var w = window.innerWidth;
+        if(w > 767){
+            $('#menu-jk').scrollToFixed();
+        }else{
+            $('#menu-jk').scrollToFixed();
+        }
+        $(this).keydown(function (e){
+            if(e.which == "13"){
+                goLogin()
+            }
+        })
+        if("[[${captchaEnabled==true}]]"=="true") {
+            $("#captchaImage").click(function () {
+                document.getElementById("captchaImage").src = captchaPath + "&s=" + Math.random();
+            })
+            setInterval(function () {
+                document.getElementById("captchaImage").src = captchaPath + "&s=" + Math.random();
+            }, 30 * 1000);
+        }
+        validateKickout();
+    });
+    function changeLogin(type) {
+        if(type == 0) {
+            $("#loginType0").css('color', '#007bff')
+            $("#loginType1").css('color', '#6a6a6a')
+
+            $("#inputType1").css('display', 'none')
+            $("#inputType0").css('display', 'block')
+        }else if(type == 1) {
+            $("#loginType0").css('color', '#6a6a6a')
+            $("#loginType1").css('color', '#007bff')
+
+            $("#inputType1").css('display', 'block')
+            $("#inputType0").css('display', 'none')
+        }
+    }
+    function goLogin(){
+        if(!verifyFun) {
+            layer.msg("请滑块验证",{icon:2,time:1000})
+            return false
+        }
+        var username = $("input[name='username']").val();
+        var password = $("input[name='password']").val();
+        var validateCode = $("input[name='validateCode']").val();
+        var rememberMe = $("input[name='rememberme']").is(':checked');
+        $.ajax({
+            url: '/login',
+            data: {
+                "username": username,
+                "password": password,
+                "validateCode": validateCode,
+                "rememberMe": rememberMe
+            },
+            type: "post",
+            dataType: 'json',
+            success: function (result) {
+                if (result.code == 0) {
+                    layer.msg(result.msg, {icon:1,time:1000},function (){
+                        location.href = "/index";
+                    });
+                } else {
+                    layer.msg(result.msg, {icon:2,time:1000},function (){
+                        if("[[${captchaEnabled==true}]]"=="true") {
+                            document.getElementById("captchaImage").src = captchaPath + "&s=" + Math.random();
+                        }
+                    });
+                }
+            }
+        });
+        return false;
+    }
+    function validateKickout() {
+        if (getParam("abnormalout") == 1) {
+            layer.alert("<span style='color:red'>您已在别处登录，请您修改密码或重新登录</span>", {
+                    icon: 0,
+                    title: "系统提示"
+                },
+                function (index) {
+                    layer.close(index);
+                });
+        } else if (getParam("sessionout") == 1) {
+            layer.alert("<span style='color:red'>登录已过期，请重新登录</span>", {
+                    icon: 0,
+                    title: "系统提示"
+                },
+                function (index) {
+                    layer.close(index);
+                });
+        }
+    }
+    function getParam(paramName) {
+        var reg = new RegExp("(^|&)" + paramName + "=([^&]*)(&|$)");
+        var r = window.location.search.substr(1).match(reg);
+        if (r != null) return decodeURI(r[2]);
+        return null;
+    }
+</script>
+<style>
+    .container-login .titleTxt {
+        width: 1200px;
+        margin: 0 auto;
+        /*color: #ffffff;*/
+        font-size: 30px;
+        margin-top: 3%;
+        font-weight: 600;
+        letter-spacing: 8px;
+        font-family: Microsoft YaHei;
+        background: linear-gradient(0deg, #3c9aff 0%, #FFFFFF 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: 0px 2px 6px rgba(126, 189, 255, 0.35);
+    }
+    .topic_ {
+        width: 1200px;
+        margin: 0 auto;
+        color: #ffffff;
+        height: 150px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+
+    }
+    .topic_ .title {
+        font-weight: 600;
+        letter-spacing: 5px;
+        font-size: 40px;
+    }
+    .topic_ .subtitle {
+        font-size: 20px;
+        letter-spacing: 2px;
+    }
+    .login-container2 {
+        transition: 0.3s;
+        /*margin-top: 7%;*/
+        float: right;
+    }
+    @media screen and (max-width: 991px) {
+        .login-container {
+            margin-bottom: 5%;
+        }
+    }
+    .login-box{
+        background: #ffffff;
+        border-left: 0;
+        border-radius: 20px;
+        box-shadow: 1.5px 3.99px 27px 0px rgba(255, 255, 255, 0.4);
+        position: relative;
+        padding: 40px 50px !important;
+    }
+    .login-box .tt_imgs {
+        display: flex;
+        justify-content: center;
+        height: 80px;
+    }
+    .login-box .tt_imgs img {
+        width: 180px;
+        height: 68px;
+    }
+    .login-box ._img {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 120px;
+        border-radius: 20px;
+    }
+    .container-login .row {
+        justify-content: space-between;
+        margin-top: 15px !important;
+    }
+    .bq{
+        text-align: center;
+        position: fixed;
+        bottom: 10px;
+        left: 0;
+        color: #f6f6f6;
+    }
+    .login-row label {
+        /*color: #fff;*/
+        margin-bottom: -8px;
+        margin-left: 20px;
+    }
+
+    .login-box input {
+        height: 40px;
+        /*color: #fff;*/
+        padding-left: 50px;
+    }
+    .login-box input:focus {
+        border-color: #5288f4 !important;
+        background-color: #fcfbfc1f !important;
+        /*color: #fff;*/
+        transition: 0.1s ease;
+    }
+    input::placeholder {
+        /*color: #FFFFFF !important;*/
+    }
+    .forgetPassword {
+        color: #8e979f;
+    }
+    .for_ {
+        display: flex;
+        justify-content: space-between;
+    }
+    .for_ p {
+        width: auto;
+    }
+    .login-box .forrr p {
+        /*color: #fff;*/
+        display: flex;
+        align-items: center;
+    }
+</style>
+</html>

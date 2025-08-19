@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('维修统计分析')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">设备名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="equName" placeholder="请输入标题" type="text"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-col-md6">
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <table id="notice-table" lay-filter="notice-table"></table>
+        </div>
+    </div>
+</div>
+<div class="layui-col-md6">
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <div id="echarts" style="background-color:#ffffff;min-height:400px;padding: 10px;height: 660px"></div>
+        </div>
+    </div>
+</div>
+
+<script id="notice-type" type="text/html">
+    <button class="layui-btn layui-btn-warm layui-btn-xs" style="font-size:13px !important;background-color: {{objEquStatus[d.status].color}}">{{objEquStatus[d.status].label}}</button>
+</script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var objEquStatus={};
+    [[${@dict.getType("mes_operation_status")}]].forEach(item=>{
+        objEquStatus[item.dictValue]={"label":item.dictLabel,"color":item.listClass};
+    });
+    /*]]>*/
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form','echarts', 'jquery'], function () {
+        let table = layui.table;
+        let echarts = layui.echarts;
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/equ/statisticalReport/";
+        let cols = [
+            [
+                {
+                    type: 'numbers',
+                    fixed:'left',
+                    width: 80,
+                    title: '编码'
+                },
+                {
+                    field: 'equNameCode',
+                    title: '设备编号',
+                    width: 120,
+                },
+                {
+                    field: 'equName',
+                    title: '设备名称',
+                    width: 160,
+                },
+                {
+                    field: 'operator',
+                    title: '维修人',
+                    width: 140
+                },
+                {
+                    field: 'solveDate',
+                    title: '维修日期',
+                    width: 160
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    templet: "#notice-type",
+                    width: 100,
+                }
+            ]
+        ];
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'listMaintain',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                echartsMaintain(res);
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+        var chartDom = document.getElementById('echarts');
+        var myChart = echarts.init(chartDom);
+        var option;
+        function echartsMaintain(res){
+            let name = [];
+            let nameCount = [];
+            for (let i = 0; i < res.rows.length; i++) {
+                name.push(res.rows[i].equNameCode + '-' + res.rows[i].equName)
+            }
+            name.forEach(item=>{nameCount[item] = (nameCount[item] || 0)+1;})
+            let keys = Object.keys(nameCount);
+            let val = Object.values(nameCount);
+            option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                dataZoom: [//给x轴设置滚动条
+                    {
+                        start:0,//默认为0
+                        end: (4 / keys.length) * 100,
+                        type: 'slider',
+                        show: true,
+                        bottom:0,
+                        handleSize:0, // 两边手柄尺寸
+                        showDetail: false, // 拖拽时是否展示滚动条两侧的文字
+                        height: 7
+                    }
+                ],
+                xAxis: {
+                    type: 'category',
+                    data: keys,
+                    name: '设备名称'
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '维修次数'
+                },
+                series: [
+                    {
+                        data: val,
+                        type: 'bar',
+                        label: { //上方展示
+                            show: true,
+                            position: 'top'
+                        },
+                    }
+                ]
+            };
+
+            option && myChart.setOption(option);
+
+        }
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+    })
+</script>
+</body>
+</html>

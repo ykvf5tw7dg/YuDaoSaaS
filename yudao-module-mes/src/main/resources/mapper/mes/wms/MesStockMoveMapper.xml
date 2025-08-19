@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockMoveMapper">
+
+    <resultMap type="com.ruoyi.mes.wms.domain.MesStockMove" id="MesStockMoveResult">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="stockMoveNo" column="stock_move_no" jdbcType="VARCHAR"/>
+        <result property="stockMoveStatus" column="stock_move_status" jdbcType="VARCHAR"/>
+        <result property="stockMoveType" column="stock_move_type" jdbcType="VARCHAR"/>
+        <result property="outWhseId" column="out_whse_id" jdbcType="INTEGER"/>
+        <result property="inWhseId" column="in_whse_id" jdbcType="INTEGER"/>
+        <result property="outWhseName" column="out_whse_name"/>
+        <result property="inWhseName" column="in_whse_name"/>
+        <result property="createBy" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateBy" column="update_by" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="selectById" parameterType="Long" resultMap="MesStockMoveResult">
+        select
+          id, stock_move_no, stock_move_status, stock_move_type, out_whse_id, in_whse_id, out_whse_name, in_whse_name, create_by, create_time, update_by, update_time, remark
+        from mes_wms_stock_move
+        where id = #{id}
+    </select>
+
+    <!--查询列表-->
+    <select id="selectList" parameterType="MesStockMove" resultMap="MesStockMoveResult">
+        select
+          id, stock_move_no, stock_move_status, stock_move_type, out_whse_id, in_whse_id, out_whse_name, in_whse_name, create_by, create_time, update_by, update_time, remark
+        from mes_wms_stock_move
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="stockMoveNo != null and stockMoveNo != ''">
+                and stock_move_no = #{stockMoveNo}
+            </if>
+            <if test="stockMoveStatus != null and stockMoveStatus != ''">
+                and stock_move_status = #{stockMoveStatus}
+            </if>
+            <if test="stockMoveType != null and stockMoveType != ''">
+                and stock_move_type = #{stockMoveType}
+            </if>
+            <if test="outWhseId != null">
+                and out_whse_id = #{outWhseId}
+            </if>
+            <if test="inWhseId != null">
+                and in_whse_id = #{inWhseId}
+            </if>
+            <if test="outWhseName != null">
+                and out_whse_name = #{outWhseName}
+            </if>
+            <if test="inWhseName != null">
+                and in_whse_name = #{inWhseName}
+            </if>
+            <if test="createBy != null and createBy != ''">
+                and create_by = #{createBy}
+            </if>
+            <if test="createTime != null">
+                and create_time = #{createTime}
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                and update_by = #{updateBy}
+            </if>
+            <if test="updateTime != null">
+                and update_time = #{updateTime}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
+            </if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into mes_wms_stock_move
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockMoveNo != null and stockMoveNo != ''">stock_move_no, </if>
+            <if test="stockMoveStatus != null and stockMoveStatus != ''">stock_move_status, </if>
+            <if test="stockMoveType != null and stockMoveType != ''">stock_move_type, </if>
+            <if test="outWhseId != null">out_whse_id, </if>
+            <if test="inWhseId != null">in_whse_id, </if>
+            <if test="outWhseName != null">out_whse_name, </if>
+            <if test="inWhseName != null">in_whse_name, </if>
+            <if test="createBy != null and createBy != ''">create_by, </if>
+            <if test="createTime != null">create_time, </if>
+            <if test="updateBy != null and updateBy != ''">update_by, </if>
+            <if test="updateTime != null">update_time, </if>
+            <if test="remark != null and remark != ''">remark, </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockMoveNo != null and stockMoveNo != ''">#{stockMoveNo}, </if>
+            <if test="stockMoveStatus != null and stockMoveStatus != ''">#{stockMoveStatus}, </if>
+            <if test="stockMoveType != null and stockMoveType != ''">#{stockMoveType}, </if>
+            <if test="outWhseId != null">#{outWhseId}, </if>
+            <if test="inWhseId != null">#{inWhseId}, </if>
+            <if test="outWhseName != null">#{outWhseName}, </if>
+            <if test="inWhseName != null">#{inWhseName}, </if>
+            <if test="createBy != null and createBy != ''">#{createBy}, </if>
+            <if test="createTime != null">#{createTime}, </if>
+            <if test="updateBy != null and updateBy != ''">#{updateBy}, </if>
+            <if test="updateTime != null">#{updateTime}, </if>
+            <if test="remark != null and remark != ''">#{remark}, </if>
+        </trim>
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update" parameterType="MesStockMove">
+        update mes_wms_stock_move
+        <set>
+            <if test="stockMoveNo != null and stockMoveNo != ''">
+                stock_move_no = #{stockMoveNo},
+            </if>
+            <if test="stockMoveStatus != null and stockMoveStatus != ''">
+                stock_move_status = #{stockMoveStatus},
+            </if>
+            <if test="stockMoveType != null and stockMoveType != ''">
+                stock_move_type = #{stockMoveType},
+            </if>
+            <if test="outWhseId != null">
+                out_whse_id = #{outWhseId},
+            </if>
+            <if test="inWhseId != null">
+                in_whse_id = #{inWhseId},
+            </if>
+            <if test="outWhseName != null">
+                out_whse_name = #{outWhseName},
+            </if>
+            <if test="inWhseName != null">
+                in_whse_name = #{inWhseName},
+            </if>
+            <if test="createBy != null and createBy != ''">
+                create_by = #{createBy},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime},
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                update_by = #{updateBy},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_wms_stock_move where id = #{id}
+    </delete>
+
+    <!--通过主键删除-->
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_wms_stock_move where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="getMaxNo" parameterType="String" resultType="java.lang.String">
+        select max(substr(stock_move_no,9,3)) from mes_wms_stock_move where substr(stock_move_no,1,8)=#{datetime }
+    </select>
+</mapper>
+

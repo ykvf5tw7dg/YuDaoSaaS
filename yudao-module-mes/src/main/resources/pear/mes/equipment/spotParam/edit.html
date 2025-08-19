@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维保方案')"/>
+</head>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item" >
+                <label class="layui-form-label">设备编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="equId" readonly placeholder="请输入设备编号" th:value="${spotParam.equId}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="equName" placeholder="请选择设备名称" readonly th:value="${spotParam.equName}"
+                           onclick="selectDialog({
+                           tableName:'mes_equipment',
+                           width:'400px',
+                           fieldsMap:[{field:'equName',column:['equ_name','id'],code:1},{field:'equId',column:['id']}],
+                           columns:[{field:'equ_name',title:'设备名称',search:1,width:90},{field:'equ_name_code',title:'设备编号',width:90},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item" >
+                <label class="layui-form-label">参数控制：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="parameter" placeholder="请输入参数名称" th:value="${spotParam.parameter}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" >
+                <label class="layui-form-label">要求值：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="requiredValue" placeholder="请输入参数要求值" th:value="${spotParam.requiredValue}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" >
+                <label class="layui-form-label">设定值：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="setValue" placeholder="请输入参数设定值" th:value="${spotParam.setValue}"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit="" type="submit" id="submitOk">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/equ/spotParam/";
+
+        form.on('submit(notice-update)', function (data) {
+            layer.msg('您确定已处理完毕么？', {
+                icon: 6,
+                time: 0 //不自动关闭
+                ,btn: ['是', '否']
+                ,yes: function(index){
+                    // data.field.status="1";
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                },
+                end: function (){
+                    console.log(data.field)
+                    $.ajax({
+                        url: prefix + 'edit',
+                        data: (data.field),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    parent.layer.close(parent.layer.getFrameIndex(window.name));
+                                    parent.layui.table.reload("notice-table");
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    });
+                }
+            });
+            return false;
+        });
+    });
+</script>
+</html>

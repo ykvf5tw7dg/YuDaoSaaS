@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改交接单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesStockFinish.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" readonly="true" name="stockFinishNo" placeholder="自动计算" th:value="${mesStockFinish.stockFinishNo}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">出库单编号：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="stockOutId" th:value="${mesStockFinish.stockOutId}">
+                    <input class="layui-input" readonly="true" name="stockOutNo" placeholder="请选择出库单" th:value="${mesStockFinish.stockOutNo}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">接收人：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" readonly="true" name="receiver" placeholder="请填写接收人"  th:value="${mesStockFinish.receiver}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">接收日期：</label>
+                <div class="layui-input-block">
+                    <input type="text" class="layui-input" readonly="true" name="receiveDate" lay-verify="required" placeholder="自动计算" autocomplete="off"
+                           th:value="${#dates.format(mesStockFinish.receiveDate,'yyyy-MM-dd hh:mm:ss')}"/>
+                </div>
+            </div>
+
+            <table id="material_table" lay-filter="material_table"></table>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+<!--            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">-->
+<!--                <i class="layui-icon layui-icon-ok"></i>-->
+<!--                提交-->
+<!--            </button>-->
+<!--            <button class="pear-btn pear-btn-sm" type="reset">-->
+<!--                <i class="layui-icon layui-icon-refresh"></i>-->
+<!--                重置-->
+<!--            </button>-->
+        </div>
+    </div>
+</form>
+</body>
+
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        let table = layui.table
+        laydate.render({
+            elem: '.jsDate'
+        });
+
+        //出库明细
+        table.render({
+            elem: '#material_table',
+            page: false,
+            cols: [
+                [
+                    {type:'checkbox'},
+                    {field:'materialId', title:'materialId', width:80, hide: true},
+                    {field:'materialName', title:'物料名称', width:120, },
+                    {field:'materialType', title:'物料分类',  width: 100},
+                    {field:'materialTypeCode', title:'物料分类id',  width: 80, hide: true},
+                    {field:'groupName', title:'物料分组',  width: 100},
+                    {field:'groupNameCode', title:'物料分组id',  width: 80, hide: true},
+                    {field:'unitName', title:'单位', width:80},
+                    {field:'num', title:'需求数量', edit: 'text', width:100},
+                ]
+            ],
+            data: [],
+            limit: 100,
+            skin: 'line',
+            method: 'post'
+        });
+
+        let prefix = "/mes/wms/stockfinish/";
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                traditional: true,
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            //获取当前iframe-id
+                            let layId = self.frameElement.getAttribute('id');
+                            layId = layId.substring(layId.indexOf("-")+1)
+                            console.log(layId)
+                            //刷新父页面
+                            let topWindow = $(window.parent.document);
+                            let $contentWindow = $('iframe[data-frameid="' + layId + '"]', topWindow)[0].contentWindow;
+                            $contentWindow.refresh();
+
+                            //关闭当前页面
+                            let admin = parent.layui.admin;
+                            admin.closeCurrentTab();
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+        window.selectStockOut = function(){
+            layer.open({
+                title: '选择出库单',
+                type: 2,
+                area: ['90%','650px'],
+                content: prefix + 'selectStockOut'
+            });
+        }
+        window.addRow=function(data){
+            $("input[name=stockOutNo]").val(data.stockOutNo)
+            $("input[name=stockOutId]").val(data.id)
+            $("input[name=receiver]").val(data.receiver)
+
+            loadTable()
+        }
+        window.loadTable = function(){
+            let stockOutId = $("input[name=stockOutId]").val()
+            if(stockOutId==""){
+                return;
+            }
+            $.ajax({
+                url: "/mes/wms/stockoutmaterial/listAjax",
+                dataType: 'json',
+                data: {"stockOutId": stockOutId},
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        table.reload('material_table', {
+                            data: result.data
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        }
+        loadTable()
+    });
+</script>
+</html>

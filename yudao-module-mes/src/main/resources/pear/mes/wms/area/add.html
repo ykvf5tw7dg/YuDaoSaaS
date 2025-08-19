@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增库区')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">库房：</label>
+                <div class="layui-input-block">
+                    <select name="warehouse.id" lay-verify="" lay-filter="whseSelect">
+                        <option value="">请选择库房</option>
+                        <option
+                                th:each="warehouse:${warehouses}"
+                                th:value="${warehouse.id}"
+                                th:text="${warehouse.whseName}"
+                                th:whseno="${warehouse.whseNo}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">库区名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="areaName" placeholder="请输入名称"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">库区编码：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="areaNo" placeholder="请输入库区编码"/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/wms/area/";
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+        form.on('select(whseSelect)',function(data){
+            let elem = data.elem;
+            let option = elem.options[elem.selectedIndex];
+            $("input[name=areaName]").val(option.text)
+            //默认库房编码开头
+            $("input[name=areaNo]").val($(option).attr("whseno")+"-")
+        })
+    });
+</script>
+</html>

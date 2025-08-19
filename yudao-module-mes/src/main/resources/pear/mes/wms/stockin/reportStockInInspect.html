@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('入库明细单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">开始日期：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input jsDate" name="startDate" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">结束日期</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input jsDate" name="endDate" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">入库单编号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="stockInNo" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">供应商名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="supplier" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">物料名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="materialName" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+    </div>
+</div>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form','laydate', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '.jsDate'
+        });
+
+        let prefix = "/mes/wms/stockinmaterial/box/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 150
+                },
+                {
+                    field: 'materialType',
+                    title: '物料类型',
+                    width: 100
+                },
+                {
+                    field: 'groupName',
+                    title: '物料分组',
+                    width: 100
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 100
+                },
+                {
+                    field: 'boxNum',
+                    title: '入库数量',
+                    width: 100
+                },
+                {
+                    field: 'inspectNum',
+                    title: '不合格数量',
+                    width: 100
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'listReportStockInInspect',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+    })
+</script>
+</body>
+</html>

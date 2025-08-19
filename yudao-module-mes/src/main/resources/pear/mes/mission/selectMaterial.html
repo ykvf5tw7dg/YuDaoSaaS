@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('物料列表')"/>
+</head>
+<body>
+<div class="mainBox" id="mainBox">
+    <div class="main-container">
+        <div class="layui-row">
+            <div class="col-sm-12 search-collapse">
+                <form class="layui-form" id="formId">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">物料名称：</label>
+                        <div class="layui-input-inline">
+                            <input class="layui-input" lay-required name="materialName" id="materialName" placeholder="请输入物料名称" autocomplete="off"/>
+                        </div>
+                        <label class="layui-form-label">物料编码：</label>
+                        <div class="layui-input-inline">
+                            <input class="layui-input" lay-required name="materialCode" id="materialCode" placeholder="请输入物料编码" type="text"/>
+                        </div>
+                        <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit id="queryBtn">
+                            <i class="layui-icon layui-icon-search"></i>
+                            查询
+                        </button>
+                        <button class="pear-btn pear-btn-md" type="reset">
+                            <i class="layui-icon layui-icon-refresh"></i>
+                            重置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="layui-row">
+            <div class="layui-col-md10">
+                <div class="layui-card">
+                    <div class="layui-card-body">
+                        <table id="notice-table" lay-filter="notice-table"></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="bottom" id="bottom">
+    <div class="button-container">
+        <button class="pear-btn pear-btn-primary pear-btn-sm" id="confirm">
+            <i class="layui-icon layui-icon-ok"></i>
+            确定
+        </button>
+    </div>
+</div>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let prefix = "/cylinderType/type/";
+
+        let cols = [
+            [
+                {type: 'radio', title: '选择',align: 'center',width: 80}, // 修改为单选框
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'codeNumber',
+                    title: '气瓶编号',
+                    align: 'center',
+                },
+                {
+                    field: 'wallThickness',
+                    title: '壁厚',
+                    align: 'center',
+                },
+                {
+                    field: 'typeName',
+                    title: '气瓶名称',
+                    align: 'center',
+                },
+                {
+                    field: 'maxNumber',
+                    title: '气瓶最大序号值',
+                    align: 'center',
+                },
+                {
+                    field: 'specificationModel',
+                    title: '规格型号',
+                    align: 'center',
+                },
+                {
+                    field: 'manufacturingPermit',
+                    title: '制造许可号',
+                    align: 'center',
+                },
+                {
+                    field: 'fillingMedium',
+                    title: '充装介质',
+                    align: 'center',
+                },
+                {
+                    field: 'ownershipUnit',
+                    title: '产权单位标识',
+                    align: 'center',
+                },
+                {
+                    field: 'price',
+                    hide: true
+                }
+            ]
+        ];
+
+        // 渲染表格
+        function renderTable(queryParams) {
+            table.render({
+                elem: '#notice-table',
+                url: prefix + 'list',
+                page: true,
+                cols: cols,
+                skin: 'line',
+                method: 'post',
+                toolbar: false,
+                where: queryParams,
+                parseData: function(res) {
+                    return {
+                        "code": res.code,
+                        "msg": res.msg,
+                        "count": res.total,
+                        "data": res.rows
+                    };
+                }
+            });
+        }
+
+        // 初始渲染表格
+        renderTable({});
+
+        // 查询按钮事件
+        $('#queryBtn').click(function(e) {
+            e.preventDefault(); // 阻止默认表单提交
+            let materialName = $('#materialName').val();
+            let materialCode = $('#materialCode').val();
+            renderTable({
+                materialName: materialName,
+                materialCode: materialCode
+            });
+        });
+
+        $('#confirm').on('click',function(){
+            let checkStatus = table.checkStatus('notice-table');
+            if(checkStatus.data!=undefined){
+                let obj=checkStatus.data;
+                parent.addMaterial(obj);
+                winClose()
+            }
+        });
+    });
+</script>
+</body>
+</html>

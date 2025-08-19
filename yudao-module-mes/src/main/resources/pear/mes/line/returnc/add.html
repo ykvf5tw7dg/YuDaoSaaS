@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增退料单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">退料单号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="returnCode" id="returnCode" placeholder="请输入退料单号"/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">发料单号：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="materialCode1">
+                    <input type="hidden" name="materialName1">
+                    <input type="hidden" name="batchNumber1">
+                    <input type="hidden" name="issueNum1">
+                    <input type="hidden" name="craftId"/>
+                    <input type="hidden" name="craftName1"/>
+                    <input type="hidden" name="applyId"/>
+                    <input type="hidden" name="applyName1"/>
+                    <input class="layui-input" name="issueCode" lay-verify="required" placeholder="请选择发料单号" readonly
+                           onclick="selectDialog({tableName:'mes_line_material_issue',
+                           fieldsMap:[{field:'issueCode',column:['issue_code']},
+                                        {field:'materialName1',column:['material_name']},
+                                        {field:'materialCode1',column:['material_code']},
+                                        {field:'batchNumber1',column:['batch_number']},
+                                        {field:'issueNum1',column:['issue_num']},
+                                        {field:'craftId',column:['craft_id']},
+                                        {field:'craftName1',column:['craft_name']},
+                                        {field:'applyId',column:['apply_id']},
+                                        {field:'applyName1',column:['apply_name']}
+                                        ],
+                           columns:[{field:'material_name',title:'物料名称',search:1},
+                                    {field:'material_code',title:'物料编号'},
+                                    {field:'batch_number',title:'批号'},
+                                    {field:'issue_num',title:'领用数量'},
+                                    {field:'craft_id',title:'工位id'},
+                                    {field:'craft_name',title:'工位'},
+                                    {field:'apply_id',title:'领用人id'},
+                                    {field:'apply_name',title:'领用人'},
+                                    {field:'issue_code',title:'发料单号'}
+                                    ],
+                           page:true,
+                           width:'800px',
+                           height:'600px',
+                           where:'result = 1',
+                           afterEvent:addValue
+                           })"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">类型：</label>
+                <div class="layui-input-block">
+                    <select lay-filter="type" lay-verify="required" disabled name="returnType">
+                        <option  value="1">线边库退料</option>
+                        <option selected value="2">工位退料</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">物料名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="materialName" lay-verify="required" placeholder="" readonly/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">物料编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="materialCode" placeholder="请输入物料编号"/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">批号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="batchNumber" lay-verify="required" placeholder="" readonly />
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">领用数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" onkeyup="value=justInt(this.value)" readonly lay-verify="required|number" name="issueNum" placeholder="请输入数量(正整数)"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">退回数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" onkeyup="value=justInt(this.value)"  lay-verify="required|number" name="returnNum" placeholder="请输入数量(正整数)"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">工位：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="craftName" placeholder="" readonly/>
+                </div>
+            </div>
+
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">发起人：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="applyName" placeholder="" readonly/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">状态：</label>
+                <div class="layui-input-block">
+                    <select lay-filter="type" disabled lay-verify="required"  name="status">
+                        <option  value="1">待审批</option>
+                        <option  value="2">待入库</option>
+                        <option  value="3">已入库</option>
+                    </select>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let prefix = "/mes/craft/return/";
+
+
+        window.addValue = function(){
+            var materialCode1 = $("[name='materialCode1']").val();
+            var materialName1 = $("[name='materialName1']").val();
+            var issueNum1 = $("[name='issueNum1']").val();
+            var batchNumber1 = $("[name='batchNumber1']").val();
+            var craftName1 = $("[name='craftName1']").val();
+            var applyName1 = $("[name='applyName1']").val();
+            $("[name='materialCode']").val(materialCode1);
+            $("[name='materialName']").val(materialName1);
+            $("[name='issueNum']").val(issueNum1);
+            $("[name='batchNumber']").val(batchNumber1);
+            $("[name='craftName']").val(craftName1);
+            $("[name='applyName']").val(applyName1);
+
+        }
+
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+
+        $("#returnCode").val(TIMEUUID());
+
+        /*form.on('click(equName)', function (data) {
+            console.log(data);
+        });*/
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+    });
+    //自动清除非正整数字符串
+    function justInt(value){
+
+        value = value.replace(/\D/g,'').replace('-','');
+        if(''!==value){
+            value = parseInt(value);
+        }
+        return value;
+    }
+</script>
+</html>

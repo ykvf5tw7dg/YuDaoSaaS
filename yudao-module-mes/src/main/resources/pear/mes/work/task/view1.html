@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('设备台账')"/>
+    <style>
+        .layuiadmin-order-progress{
+            position: relative;
+            top: 12px;
+        }
+    </style>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">设备名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="equName" placeholder="请输入设备名称"/>
+                    </div>
+                    <label class="layui-form-label">班次名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="groupName" placeholder="请输入班次名称"/>
+                    </div>
+                    <label class="layui-form-label">客户名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="customer" placeholder="请输入客户名称"/>
+                    </div>
+                    <label class="layui-form-label">产品名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="material" placeholder="请输入产品名称"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+
+        <script id="notice-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add" shiro:hasPermission="mes:task:edit">
+                <i class="layui-icon layui-icon-add-1"></i>
+                新增
+            </button>
+            <button class="pear-btn pear-btn-md" lay-event="batchRemove" shiro:hasPermission="mes:task:remove">
+                <i class="layui-icon layui-icon-delete"></i>
+                删除
+            </button>
+        </script>
+
+        <script id="notice-bar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit" shiro:hasPermission="mes:task:edit"><i
+                    class="layui-icon layui-icon-edit"></i>
+            </button>
+            <button class="pear-btn pear-btn-sm" lay-event="detail">
+                <i class="icon pear-icon pear-icon-file-common"></i>
+            </button>
+            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove" shiro:hasPermission="mes:order:remove"><i
+                    class="layui-icon layui-icon-delete"></i>
+            </button>
+        </script>
+    </div>
+</div>
+
+<script id="notice-type" type="text/html">
+    {{#if (d.status == '0') { }}
+    <button class="layui-btn layui-btn-xs">启用</button>
+    {{# }else if(d.status == '1'){ }}
+    <button class="layui-btn layui-btn-primary layui-btn-xs">停用</button>
+    {{# } }}
+</script>
+<script type="text/html" id="buttonTpl">
+    <button class="layui-btn layui-btn-warm layui-btn-xs" style="font-size:13px !important;background-color: {{objTaskStatus[d.status].color}}">{{objTaskStatus[d.status].label}}</button>
+</script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var objTaskStatus={};
+    [[${@dict.getType('mes_task_status')}]].forEach(item=>{
+        objTaskStatus[item.dictValue]={"label":item.dictLabel,"color":item.listClass};
+    });
+    /*]]>*/
+</script>
+<script type="text/html" id="progressTpl">
+    <div class="layui-progress layuiadmin-order-progress" lay-filter="progress-"+ {{ d.orderCode }}+"">
+        <div class="layui-progress-bar layui-bg-blue" style={{ 'width:'+(d.realOutput/d.planOutput*100)+'%' }}></div>
+    </div>
+</script>
+<script type="text/html" id="progressTpl1">
+    <span>{{ (d.realOutput/d.planOutput*100)+'%' }}</span>
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/work/task/";
+        let cols = [
+            [
+                {type: 'checkbox',
+                    fixed: "left"},
+                {
+                    field: 'orderCode',
+                    title: '生产订单号',
+                    width: 150,
+                    fixed: "left"
+                },
+                {
+                    field: 'customer',
+                    title: '客户名称',
+                    width: 200,
+                    fixed: "left"
+                },
+                {
+                    field: 'equName',
+                    title: '设备名称',
+                    width: 150
+                },
+                {
+                    field: 'banzuName',
+                    title: '班组名称',
+                    width: 100
+                },
+                {
+                    field: 'groupName',
+                    title: '班次名称',
+                    width: 100
+                },
+                {
+                    field: 'material',
+                    title: '产品名称',
+                    width: 200
+                },
+                {
+                    field: 'jobName',
+                    title: '工序名称',
+                    width: 120
+                },
+                {
+                    title: '进度',
+                    templet: "#progressTpl",
+                    width: 150,
+                },
+                {
+                    field: 'workerName',
+                    title: '受理人员',
+                    width: 100
+                },
+                {
+                    field: 'overTime',
+                    title: '加工日期',
+                    width: 130
+                },
+                {
+                    field: 'planOutput',
+                    title: '计划产量',
+                    width: 90
+                },
+                {
+                    field: 'realOutput',
+                    title: '实际产量',
+                    width: 90
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    templet: "#buttonTpl",
+                    width: 100
+                },
+                {
+                    field: 'createTime',
+                    title: '创建时间',
+                    width: 180
+                },
+                {title: '操作', toolbar: '#notice-bar', align: 'center', fixed:'right',width: 180}
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(notice-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            } else if (obj.event === 'detail') {
+                window.detail(obj);
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增加工任务',
+                shade: 0.1,
+                area: ['600px', '700px'],
+                content: prefix + 'add'
+            });
+        }
+
+        window.edit = function (obj) {
+            layer.open({
+                type: 2,
+                title: '维护加工任务',
+                shade: 0.1,
+                area: ['600px', '700px'],
+                content: prefix + 'edit/' + obj.data['id']
+            });
+        }
+
+        window.detail = function (obj) {
+            layer.open({
+                type: 2,
+                title: '加班任务详情',
+                shade: 0.1,
+                area: ['600px', '700px'],
+                content: prefix + 'detail/' + obj.data['id']
+            });
+        }
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data:{ids:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.batchRemove = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.confirm('确定要删除这些消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {"ids": ids},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('notice-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+    })
+</script>
+</body>
+</html>

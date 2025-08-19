@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('库存查询')"/>
+</head>
+<body class="pear-container" style="padding:0;margin:0 auto;">
+<div style="height: 100%;padding: 80px 0 10px;box-sizing: border-box">
+    <div style="height:70px;margin:-70px 0 0">
+        <div class="layui-panel" style="height:60px">
+            <form class="layui-form" id="formId" style="margin-top:10px">
+                <div class="layui-form-item">
+                    <label class="layui-form-label" style="width: 120px !important;">入库单编号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="stockInNo" placeholder="请输入入库单编号" type="text"/>
+                    </div>
+                    <label class="layui-form-label">物料名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="materialName" placeholder="请输入物料名称" type="text"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div style="height:100%">
+        <div class="layui-col-md3" style="height:100%">
+            <div class="layui-panel" style="height:100%;overflow: auto">
+                <div id="tree" class="demo-tree-more" style="margin:10px 0px 0px 10px"></div>
+            </div>
+        </div>
+        <div class="layui-col-md9" style="height:100%">
+            <div class="layui-panel" style="height:100%;margin-left:10px">
+                <table id="notice-table" lay-filter="notice-table"></table>
+            </div>
+        </div>
+    </div>
+</div>
+<script type="text/html" id="notice-toolbar">
+    <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="okClick">确定</button>
+    <button class="pear-btn pear-btn-sm" lay-event="fnClose">关闭</button>
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery','popup','tree'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+        let tree = layui.tree;
+
+        let prefix = "/mes/wms/stock/";
+        let cols = [
+            [
+                {type: 'checkbox',fixed: 'left'},
+                {
+                    field: 'boxNo',
+                    title: '箱号',
+                    width: 160,
+                    fixed: 'left'
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 200,
+                    fixed: 'left'
+                },
+                {
+                    field: 'materialType',
+                    title: '物料分类',
+                    width: 90
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 90
+                },
+                {
+                    field: 'stockCurrent',
+                    title: '当前库存',
+                    width: 120
+                },
+                {
+                    field: 'stockAllotment',
+                    title: '已预分配数量',
+                    width: 110
+                },
+                {
+                    field: 'stockPicking',
+                    title: '拣货数量',
+                    width: 110
+                },
+                {
+                    field: 'stockFrozen',
+                    title: '冻结数量',
+                    width: 110
+                },
+                {
+                    field: 'whseName',
+                    title: '库房',
+                    width: 120
+                },
+                {
+                    field: 'posNo',
+                    title: '库位号',
+                    width: 110
+                },
+                {
+                    field: 'supplier',
+                    title: '供应商',
+                    width: 200
+                },
+                {
+                    field: 'batchNo',
+                    title: '批次',
+                    width: 150
+                },
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'materialId',
+                    title: '物料编码',
+                    width: 80,
+                    hide: true
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            limit: 10,
+            limits: [10, 20, 100],
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'import') {
+                window.importExcel();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            }else if (obj.event === 'okClick') {
+                let data = table.checkStatus(obj.config.id).data;
+                parent.addRow(data)
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            } else if (obj.event === 'fnClose') {
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            //获得选中的节点
+            let checkData = tree.getChecked('treeId');
+            let paramMaterialIds = "";
+            for (let i = 0; i < checkData.length; i++) {
+                let child = checkData[i].children
+                if(child && child.length>0){
+                    for (let j = 0; j < child.length; j++) {
+                        paramMaterialIds += child[j].id+","
+                    }
+
+                }
+            }
+            if(paramMaterialIds!=""){
+                paramMaterialIds = paramMaterialIds.substr(0,paramMaterialIds.length-1)
+                data.field.paramMaterialIds = paramMaterialIds.split(",")
+            }
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.refresh = function (param) {
+            let checkData = tree.getChecked('treeId');
+            let paramMaterialIds = "";
+            for (let i = 0; i < checkData.length; i++) {
+                let child = checkData[i].children
+                if(child && child.length>0){
+                    for (let j = 0; j < child.length; j++) {
+                        paramMaterialIds += child[j].id+","
+                    }
+
+                }
+            }
+            if(paramMaterialIds!=""){
+                paramMaterialIds = paramMaterialIds.substr(0,paramMaterialIds.length-1)
+                param.paramMaterialIds = paramMaterialIds.split(",")
+            }
+            table.reload('notice-table', {where: param});
+        }
+
+        window.importExcel=function() {
+            layer.open({
+                type: 1,
+                area: ['400px', '230px'],
+                fix: false,
+                //不固定
+                maxmin: true,
+                shade: 0.3,
+                title: '导入数据',
+                content: $('#importTpl').html(),
+                btn: ['<i class="fa fa-check"></i> 导入', '<i class="fa fa-remove"></i> 取消'],
+                // 弹层外区域关闭
+                shadeClose: true,
+                btn1: function(index, layero){
+                    var file = $('#file').val();
+                    file=file.toLowerCase();
+                    if (file == '' || !(file.lastIndexOf('.xls')>0 || file.lastIndexOf('.xlsx')>0)){
+                        popup.failure("请选择后缀为 “xls”或“xlsx”的文件。");
+                        return false;
+                    }
+                    var formData = new FormData($('#importForm')[0]);
+                    console.log(formData)
+                    $.ajax({
+                        url: prefix + "importData",
+                        data: formData,
+                        cache: false,
+                        contentType: false,
+                        processData: false,
+                        type: 'POST',
+                        success: function (result) {
+                            if (result.code==0) {
+                                popup.success(result.msg, function () {
+                                    table.reload('notice-table');
+                                })
+                            } else {
+                                popup.failure(result.msg);
+                            }
+                            //layer.closeAll();
+                        },
+                        complete: function () {
+                            $('#file').val('');
+                        }
+                    });
+                }
+            });
+        }
+
+        window.importTemplate=function() {
+            $.get(prefix + "importTemplate", function(result) {
+                if (result.code == 0) {
+                    window.location.href = "/common/download?fileName=" + encodeURI(result.msg) + "&delete=" + true;
+                } else if (result.code == 500) {
+                    $.modal.alertWarning(result.msg)
+                } else {
+                    $.modal.alertError(result.msg);
+                }
+            });
+        }
+        tree.render({
+            elem: '#tree',
+            data: [],
+            id: "treeId",
+            showCheckbox: true,
+            click: function(obj){
+
+            },
+            oncheck: function(obj){
+                let data = form.val("formId");
+                window.refresh(data)
+            }
+        });
+        $.ajax({
+            url: "/mes/wms/stock/listTree",
+            dataType: 'json',
+            type: 'get',
+            success: function (result) {
+                if (result.code==0) {
+                    tree.reload("treeId",{
+                        data: result.data
+                    })
+                } else {
+                    layer.msg(result.msg, {icon: 2, time: 1000});
+                }
+            }
+        })
+    })
+</script>
+</body>
+<style>
+    html,body{
+        width:100%;
+        height:100%;
+        overflow: hidden;
+    }
+    .layui-form-label {
+        width: 80px !important;
+        text-align: center !important;
+    }
+    .layui-form-item .layui-input-inline{
+        width:200px
+    }
+</style>
+</html>

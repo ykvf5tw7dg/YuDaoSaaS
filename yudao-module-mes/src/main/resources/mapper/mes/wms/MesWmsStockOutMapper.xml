@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesWmsStockOutMapper">
+    
+    <resultMap type="MesWmsStockOut" id="MesWmsStockOutResult">
+        <result property="id"    column="id"    />
+        <result property="productNumber"    column="product_number"    />
+        <result property="productType"    column="product_type"    />
+        <result property="productCode"    column="product_code"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="qrCode"    column="qr_code"    />
+    </resultMap>
+
+    <sql id="selectMesWmsStockOutVo">
+        select id, product_number, product_type, product_code, create_time, update_time,qr_code from mes_wms_stock_out
+    </sql>
+
+    <select id="selectMesWmsStockOutList" parameterType="MesWmsStockOut" resultMap="MesWmsStockOutResult">
+        <include refid="selectMesWmsStockOutVo"/>
+        <where>  
+            <if test="productNumber != null  and productNumber != ''"> and product_number = #{productNumber}</if>
+            <if test="productType != null  and productType != ''"> and product_type = #{productType}</if>
+            <if test="productCode != null  and productCode != ''"> and product_code = #{productCode}</if>
+            <if test="qrCode != null  and qrCode != ''"> and qr_code = #{qrCode}</if>
+        </where>
+    </select>
+    
+    <select id="selectMesWmsStockOutById" parameterType="Long" resultMap="MesWmsStockOutResult">
+        <include refid="selectMesWmsStockOutVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesWmsStockOut" parameterType="MesWmsStockOut" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_wms_stock_out
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="productNumber != null">product_number,</if>
+            <if test="productType != null">product_type,</if>
+            <if test="productCode != null">product_code,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="productNumber != null">#{productNumber},</if>
+            <if test="productType != null">#{productType},</if>
+            <if test="productCode != null">#{productCode},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesWmsStockOut" parameterType="MesWmsStockOut">
+        update mes_wms_stock_out
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="productNumber != null">product_number = #{productNumber},</if>
+            <if test="productType != null">product_type = #{productType},</if>
+            <if test="productCode != null">product_code = #{productCode},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesWmsStockOutById" parameterType="Long">
+        delete from mes_wms_stock_out where id = #{id}
+    </delete>
+
+    <delete id="deleteMesWmsStockOutByIds" parameterType="String">
+        delete from mes_wms_stock_out where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <insert id="batchInsertMesWmsStockOut" parameterType="java.util.List" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_wms_stock_out (product_number, product_type, product_code,qr_code)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.productNumber},
+            #{item.productType},
+            #{item.productCode},
+            #{item.qrCode}
+            )
+        </foreach>
+    </insert>
+
+</mapper>

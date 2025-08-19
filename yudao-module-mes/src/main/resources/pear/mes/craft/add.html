@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增工序')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">工序名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="craft" placeholder="请输入工序名称"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">是否委外：</label>
+                <div class="layui-input-block">
+                    <input type="radio" name="outsource" value="1" title="是">
+                    <input type="radio" name="outsource" value="0" title="否" checked>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">校验模式：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="checkModelCode"/>
+                    <input class="layui-input" name="checkModel" lay-verify="required" placeholder="请选择校验模式" readonly
+                           onclick="selectDialog({dictType:'mes_craft_model',fieldsMap:this.name,columns:'校验模式'})"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">标准工时：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" onkeyup="value=justInt(this.value)" lay-verify="required|number" name="workhour" placeholder="请输入工时(正整数)"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">作业属性：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="jobTypeCode"/>
+                    <input class="layui-input" name="jobType" placeholder="请选择作业属性" readonly
+                           onclick="selectDialog({dictType:'mes_craft_job',fieldsMap:this.name,columns:'作业属性'})"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">关联岗位：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="postCode"/>
+                    <input class="layui-input" name="post" placeholder="请选择岗位" readonly
+                           onclick="selectDialog({
+                               tableName:'sys_post',
+                               fieldsMap:[{field:'post',column:['post_name','post_code'],code:1}],
+                               columns:[{field:'post_code',title:'岗位编号',width:100},{field:'post_name',title:'岗位名称',search:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/craft/";
+        form.on('click(equName)', function (data) {
+            console.log(data);
+        });
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+    });
+    //自动清除非正整数字符串
+    function justInt(value){
+
+        value = value.replace(/\D/g,'').replace('-','');
+        if(''!==value){
+            value = parseInt(value);
+        }
+        return value;
+    }
+</script>
+</html>

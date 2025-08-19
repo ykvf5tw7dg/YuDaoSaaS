@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('选择字典')"/>
+    <style>
+        .layui-table-tool-temp{padding:0}
+        .layui-table, .layui-table-view{margin:0}
+    </style>
+</head>
+<body>
+    <div class="mainBox" id="mainBox">
+        <table id="notice-table" lay-filter="notice-table"></table>
+        <script id="notice-toolbar" type="text/html">
+
+        </script>
+    </div>
+    <div class="bottom" id="bottom" style="display:none;height:0;line-height:0">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="openSearch()">
+                <i class="layui-icon layui-icon-search"></i>查询
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" id="confirm">
+                <i class="layui-icon layui-icon-ok"></i>确定
+            </button>
+            <button class="pear-btn pear-btn-sm" onclick="winClose()">
+                <i class="layui-icon layui-icon-close"></i>关闭
+            </button>
+        </div>
+    </div>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['form', 'jquery', 'util'], function () {
+        let table = layui.table;
+        let $=layui.jquery;
+        let objParms=JSON.parse(localStorage.getItem("selectParms"));
+
+        let objSelectData={};
+        objSelectData.dictType=objParms.dictType||'';
+        let isHideToolbar=false;
+        //let columns
+        let checkType = "radio";
+        let checkbox = objParms.checkbox && objParms.checkbox === true;
+        if (checkbox){
+            checkType = "checkbox";
+        }else {
+            //监听行单击事件  给每一行数据绑定点击事件
+            //row(tableBigType)  表格的id
+            table.on('rowDouble(notice-table)', function(obj){
+                if(obj.data!=undefined){
+                    _confirm(obj.data)
+                }
+            });
+        }
+        let cols = [
+            [
+                {"type":checkType,"width":55}
+            ]
+        ];
+        if(objParms.columns != undefined && objParms.columns instanceof Array) {
+            if (objParms.columns.some(function (item) {
+                if (item.fixed != undefined && item.fixed == 'left') {
+                    return true;
+                }
+            })) {
+                cols[0][0]["fixed"] = 'left';
+            }
+        }
+        let searchField="dict_label";//查询字段名
+        let objColumn=objParms.columns || '未定义';
+        let isShowPage=objParms.page||false;
+        if(typeof(objColumn)=="object"){
+            objSelectData.tableName=objParms.tableName||'';
+            if(objSelectData.tableName!=''){
+                let fields="";
+                objParms.columns.forEach(column=> {
+                    if (column.field !== "materialCount"){
+                        fields += "," + column.field;
+                    }
+                    let hidden = column.hidden || 0;
+                    if (hidden == 0){
+                        let objField = {field: column.field, title: column.title, width: (column.width || 200),fixed: (column.fixed || "")};
+                        if (column.field === "materialCount"){
+                            objField = {field: column.field, title: column.title, width: (column.width || 200), edit:"text"};
+                        }
+                        cols[0].push(objField);
+                    }
+                    let search = column.search || 0;
+                    if(search==1){
+                        searchField=column.field;
+                        isHideToolbar=true;
+                    }
+                });
+                if(!isShowPage){
+                    objSelectData.limit=0;
+                }
+                objSelectData.fields=fields==""?"":fields.substr(1);
+                objSelectData.where=objParms.where||'';
+                objSelectData.orderBy=objParms.orderBy||'';
+            }
+        }else{
+            let objField={field: 'dictLabel',title: objColumn,width: 200};
+            cols[0].push(objField);
+        }
+        let options={
+            elem: '#notice-table',
+            url: '/common/dict/getDictData',
+            contentType: 'application/json',
+            cols: cols,
+            method: 'post',
+            where: objSelectData,
+            height: 'full-2',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                if (checkbox){
+                    let tableName = objParms.tableName;
+                    let dictType = objParms.dictType;
+                    let name;
+                    if (tableName && tableName === 'mes_material'){
+                        name = "[name='fittings']";
+                    }else if (dictType && dictType === 'mes_stoppage_phenomena'){
+                        name = "[name='stoppagePhenomena']";
+                    }
+                    let checkedData = parent.layui.jquery(name).val();
+                    if (checkedData && checkedData !== ""){
+                        checkedData = checkedData.split(";");
+                        if (name === "[name='fittings']"){
+                            for (let str of checkedData){
+                                let index1 = str.indexOf("[");
+                                let materialName = str.slice(0,index1);
+                                for (const row of res.rows) {
+                                    if (row["material_name"] === materialName){
+                                        row["LAY_CHECKED"] = true;
+                                        row["materialCount"] = str.slice(index1 + 1, str.indexOf("]"));
+                                        break;
+                                    }
+                                }
+                            }
+                        }else if (name === "[name='stoppagePhenomena']"){
+                            for (let str of checkedData){
+                                for (const row of res.rows) {
+                                    if (row["dictLabel"] === str){
+                                        row["LAY_CHECKED"] = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        }
+        if(isShowPage){
+            options.page={layout:['prev', 'page', 'next']};
+        }
+
+        //options.toolbar='#notice-toolbar';
+        options.height='full-50';
+        $("#bottom").css({"display":"inline","height":"50px","line-height":"50px"});
+
+        //隐藏对象
+        // if(isHideToolbar){
+        //     options.toolbar='#notice-toolbar';
+        //     options.height='full-50';
+        //     $("#bottom").css({"display":"inline","height":"50px","line-height":"50px"});
+        // }else{
+        //     $("#mainBox").css({"bottom":"0px"});
+        // }
+        table.render(options);
+
+        let fieldsMap= [];
+        if(typeof(objParms.fieldsMap)=="string"){
+            let obj={};
+            obj.field=objParms.fieldsMap;
+            obj.column=['dictLabel','dictValue'];
+            obj.code=1;
+            fieldsMap.push(obj);
+        }else{
+            objParms.fieldsMap.forEach(item=>{
+                if(item.column===undefined && item.code==1){
+                    item.column=['dictLabel','dictValue'];
+                }
+                fieldsMap.push(item);
+            });
+        }
+        let _confirm=function(obj){
+            let data = obj;
+            if (Array.isArray(obj)){
+                data = obj[0];
+            }
+            //用于判断配件数量填写是否正确
+            let hasErr = false;
+            fieldsMap.forEach(item=>{
+                let column = item.column;
+                if (Array.isArray(item.column)){
+                    column = item.column[0];
+                }
+                try{
+                    if (checkbox){
+                        let val = "";
+                        if (column === 'material_name'){
+                            for (let el of obj) {
+                                let count = el[item.column[1]];
+                                if (!(count && !isNaN(count))){
+                                    hasErr = true;
+                                }
+                                val += ";" + el[column] + "[" + el[item.column[1]] + "]" + el[item.column[2]];
+                            }
+                        }else {
+                            for (let el of obj) {
+                                val += ";" + el[column];
+                            }
+                        }
+                        val = val.slice(1);
+                        parent.layui.jquery("[name='"+item.field+"']").val(val);
+                    }else {
+                        if (item.code===1){
+                            parent.layui.jquery("[name='"+item.field+"']").val(data[item.column[0]]);
+                            parent.layui.jquery("[name='"+item.field+"Code']").val(data[item.column[1]]);
+                        }else {
+                            parent.layui.jquery("[name='"+item.field+"']").val(data[column]);
+                        }
+                    }
+                }catch(e){
+
+                }
+            });
+            if (hasErr){
+                layer.alert("必须填写配件数量，并且必须为数字！");
+            }else {
+                //调用父窗口固定方法，方法中再回调自定义函数
+                parent.callBack4SelectDialog(obj);
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            }
+        };
+        table.on('row(notice-table)', function(obj) {
+            obj.setRowChecked({
+                type: checkType // 单选模式
+            });
+        });
+        $('#confirm').on('click',function(){
+            let checkStatus = table.checkStatus('notice-table');
+            if(checkStatus.data!=undefined){
+                let obj=checkStatus.data;
+                _confirm(obj);
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'search') {
+                window.search();
+            }
+        });
+
+        window.search=function(){
+            let checkedData = new Map();
+            let materialCount = false;
+            if (checkbox){
+                let checkStatus = table.checkStatus('notice-table');
+                for (const row of checkStatus.data) {
+                    if (row.materialCount){
+                        checkedData.set(row["material_name"],row.materialCount)
+                        materialCount = true;
+                    }else {
+                        checkedData.set(row["dictLabel"],null);
+                    }
+                }
+            }
+            let hasChecked = checkbox && checkedData.size > 0;
+            let searchValue = ($("#keyValue").val()).trim();
+            if(searchValue === ""){
+                if (hasChecked){
+                    reloadTable(options,objSelectData,materialCount,checkedData);
+                }else {
+                    table.reload('notice-table',{where:objSelectData});
+                }
+            }else{
+                let newObj = Object.assign({},objSelectData);
+                //默认不带查询条件
+                if(newObj.where === undefined || newObj.where.trim() === ""){
+                    newObj.where = searchField + " like '%" + searchValue +"%'";
+                }else{
+                    newObj.where += " and " + searchField + " like '%" + searchValue +"%'";
+                }
+                if (hasChecked){
+                    reloadTable(options,newObj,materialCount,checkedData);
+                }else {
+                    table.reload('notice-table', {where:newObj});
+                }
+            }
+        }
+
+        let reloadTable = function (options,whereObj,materialCount,checkedData){
+            options={
+                elem: '#notice-table',
+                url: '/common/dict/getDictData',
+                cols: cols,
+                method: 'post',
+                where: whereObj,
+                height: 'full-2',
+                defaultToolbar: [],
+                parseData: function(res){ //res 即为原始返回的数据
+                    let rows = res.rows;
+                    if (materialCount){
+                        for (let row of rows){
+                            for (const [key,value] of checkedData) {
+                                if (row["material_name"] === key){
+                                    row["LAY_CHECKED"] = true;
+                                    row["materialCount"] = value;
+                                    break;
+                                }
+                            }
+                        }
+                    }else{
+                        for (let row of rows){
+                            for (const [key] of checkedData) {
+                                if (row["dictLabel"] === key){
+                                    row["LAY_CHECKED"] = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    return {
+                        "code": res.code, //解析接口状态
+                        "msg": res.msg, //解析提示文本
+                        "count": res.total, //解析数据长度
+                        "data": res.rows //解析数据列表
+                    };
+                }
+            }
+            if(isShowPage){
+                options.page={layout:['prev', 'page', 'next']};
+            }
+            options.toolbar='#notice-toolbar';
+            options.height='full-50';
+            table.render(options);
+        };
+        window.openSearch=function(){
+            layer.open({
+                type: 1,
+                offset: 'b',
+                title: false,
+                anim: 'slideUp', //从下往上
+                area: ['100%', '60px'],
+                shade: 0.1,
+                shadeClose: true,
+                closeBtn:0,
+                content: '<div style="padding:10px"> <div class="layui-input-group"><div class="layui-input-split layui-input-prefix">搜索条件</div><input type="text" id="keyValue" placeholder="请输入查询条件" class="layui-input" autocomplete="off"/> <div class="layui-input-split layui-input-suffix" style="cursor: pointer;" lay-event="search"> <i class="layui-icon layui-icon-search"></i> </div> </div> </div>'
+            });
+        }
+        var util = layui.util;
+
+        // 处理属性 为 lay-on 的所有元素事件
+        util.on('lay-event', {
+            search: function(){
+                window.search()
+            }
+        });
+    });
+</script>
+</body>
+</html>

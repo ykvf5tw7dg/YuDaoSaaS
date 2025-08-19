@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.check.mapper.MesCheckRecordMapper">
+
+    <resultMap type="MesCheckRecord" id="MesCheckRecordResult">
+        <result property="id"    column="id"    />
+        <result property="recordTime"    column="recordTime"    />
+        <result property="recordDate"    column="recordDate"    />
+        <result property="productName"    column="productName"    />
+        <result property="productNum"    column="productNum"    />
+        <result property="checkResult"    column="checkResult"    />
+        <result property="faultDescription"    column="faultDescription"    />
+        <result property="cInvCode"    column="cInvCode"    />
+        <result property="cInvAddCode"    column="cInvAddCode"    />
+        <result property="cInvName"    column="cInvName"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesCheckRecordVo">
+        select id,LEFT(recordTime, 19) as recordTime, recordDate, productName, productNum, checkResult, faultDescription, cInvCode, cInvAddCode,
+         cInvName,remark from mes_tb_record
+    </sql>
+
+
+    <select id="selectMesCheckRecordList" parameterType="MesCheckRecord" resultMap="MesCheckRecordResult">
+        <include refid="selectMesCheckRecordVo"/>
+        <where>
+            <if test="productName != null  and productName != ''"> and productName like concat('%', #{productName}, '%')</if>
+            <if test="cInvCode != null  and cInvCode != ''"> and cInvCode like concat('%', #{cInvCode}, '%')</if>
+            <if test="cInvAddCode != null  and cInvAddCode != ''"> and cInvAddCode like concat('%', #{cInvAddCode}, '%')</if>
+        </where>
+    </select>
+
+
+
+</mapper>

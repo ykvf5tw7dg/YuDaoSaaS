@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增气瓶类型')"/>
+    <style>
+        .layui-form-label {
+            width: 180px !important;
+        }
+
+        .layui-input {
+            width: 95% !important;
+        }
+    </style>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-tab layui-tab-brief">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">基本信息</li>
+                    <li>气瓶图片图片</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">气瓶名称：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="typeName"
+                                       th:value="${mesCylinderType.typeName}" placeholder="请输入气瓶名称"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">气瓶最大序号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="maxNumber"
+                                       th:value="${mesCylinderType.maxNumber}" placeholder="请输入气瓶最大序号值"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">类型编号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" name="codeNumber" placeholder="请输入类型编号"
+                                       th:value="${ mesCylinderType.codeNumber}"
+                                       autocomplete="off"/>
+                            </div>
+                        </div>
+<!--                        <div class="layui-form-item">-->
+<!--                            <label class="layui-form-label layui-required">产权单位标识：</label>-->
+<!--                            <div class="layui-input-block">-->
+<!--                                <input class="layui-input" lay-verify="required" name="ownershipUnit"-->
+<!--                                       th:value="${mesCylinderType.ownershipUnit}"-->
+<!--                                       placeholder="产权单位标识" autocomplete="off"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">制造许可号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="manufacturingPermit"
+                                       th:value="${mesCylinderType.manufacturingPermit}"
+                                       placeholder="请输入制造许可号"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">制造标准：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" name="fillingMedium"
+                                       th:value="${ mesCylinderType.fillingMedium}" placeholder="请输入制造标准"
+                                       autocomplete="off"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">规格型号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="specificationModel"
+                                       th:value="${mesCylinderType.specificationModel}"
+                                       placeholder="请输入规格型号"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">公称容积（L）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="nominalVolume"
+                                       th:value="${mesCylinderType.nominalVolume}"
+                                       placeholder="请输入公称容积"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">壁厚（mm）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" name="wallThickness" placeholder="请输入壁厚"
+                                       th:value="${mesCylinderType.wallThickness}"
+                                       autocomplete="off"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">气密性压力（Mpa）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" name="gasTightnessPressure" placeholder="请输入气密性压力"
+                                       th:value="${mesCylinderType.gasTightnessPressure}"
+                                       autocomplete="off"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">水压压力（Mpa）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" name="hydrostaticPressure" placeholder="请输入水压压力"
+                                       th:value="${mesCylinderType.hydrostaticPressure}"
+                                       autocomplete="off"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-tab-item">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">气瓶类型图片：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img" id="upload-normal-img" src="/admin/other/upload.png"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">型式试验证书图片：</label>
+                            <div class="layui-upload-list">
+                                <img class="layui-upload-img" id="upload-normal-img2" src="/admin/other/upload.png"
+                                     style="cursor:pointer"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="imgPath" id="imgPath" th:value="${mesCylinderType.imgPath}"/>
+    <input type="hidden" name="imgPath2" id="imgPath2" th:value="${mesCylinderType.imgPath2}"/>
+    <input type="hidden" name="id" th:value="${mesCylinderType.id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery', 'dtree', 'laydate', 'upload'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let dtree = layui.dtree;
+        let laydate = layui.laydate;
+        let upload = layui.upload;
+        let prefix = "/cylinderType/type/";
+
+
+        form.on('submit(notice-save)', function (data) {
+            console.log(data.field)
+            $.ajax({
+                url: prefix + 'edit',
+                data: JSON.stringify(data.field),
+                dataType: 'json',
+                contentType: 'application/json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code == 0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+        upload.render({
+            elem: '#upload-normal-img'
+            , auto: false //选择文件后不自动上传
+            , choose: function (obj) {
+                //预读本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#upload-normal-img').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imgPath').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+        upload.render({
+            elem: '#upload-normal-img2'
+            , auto: false //选择文件后不自动上传
+            , choose: function (obj) {
+                //预读本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#upload-normal-img2').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+                    $('#imgPath2').val(result); //图片链接（base64）
+                });
+            }
+        });
+
+        if($('#imgPath').val()!=""){
+            $('#upload-normal-img').attr('src',$('#imgPath').val()).css({maxWidth:400,maxHeight:300,cursor:"pointer"}); //图片链接（base64）
+        }
+        if($('#imgPath2').val()!=""){
+            $('#upload-normal-img2').attr('src',$('#imgPath2').val()).css({maxWidth:400,maxHeight:300,cursor:"pointer"}); //图片链接（base64）
+        }
+    });
+</script>
+</html>

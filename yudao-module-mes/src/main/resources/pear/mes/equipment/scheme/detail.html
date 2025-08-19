@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维保方案')"/>
+    <style>
+        .layui-form-label.layui-required:after {
+            content: "*";
+            color: red;
+            position: absolute;
+            top: 12px;
+            left: 9px;
+        }
+        .layui-col-md6 {
+            height: 40px;
+        }
+    </style>
+</head>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+
+            <blockquote class="layui-elem-quote">
+                <div class="layui-row">
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">方案编号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" readonly th:field="${equScheme.id}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">方案名称：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="schemeName" placeholder="请输入名称" th:value="${equScheme.schemeName}" readonly/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">设备名称：</label>
+                            <div class="layui-input-block">
+                                <input type="hidden" name="equNameCode" th:value="${equScheme.equNameCode}"/>
+                                <input class="layui-input" lay-verify="required" name="equName" readonly placeholder="请选择设备名称" th:value="${equScheme.equName}"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </blockquote>
+
+            <blockquote class="layui-elem-quote">
+                <div class="layui-row">
+                    <div class="layui-col-md12">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">点检内容及要求：</label>
+                            <div class="layui-input-block">
+                                <textarea class="layui-textarea" name="remarkSpot" placeholder="请输入点检内容及要求" readonly>[[${equScheme.remarkSpot}]]</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">设备点检周期（月）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="spotCycle" readonly th:value="${equScheme.spotCycle}" placeholder="请输入设备点检周期" type="number" oninput="if(value<=1)value=1;if(value>=24)value=24;value=parseInt(value)"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">上次点检时间：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="spotTimeLast" readonly th:value="${equScheme.spotTimeLast}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">提醒设置（提前*天提醒）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="spotRemind" readonly th:value="${equScheme.spotRemind}" placeholder="请输入天数"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">下次点检时间：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="spotTimeNext" th:value="${equScheme.spotTimeNext}" readonly/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </blockquote>
+
+            <blockquote class="layui-elem-quote">
+                <div class="layui-row">
+                    <div class="layui-col-md12">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">保养内容及要求：</label>
+                            <div class="layui-input-block">
+                                <textarea class="layui-textarea" name="remarkRepair" placeholder="请输入点检内容及要求" readonly>[[${equScheme.remarkRepair}]]</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">设备保养周期（月）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="repairCycle" readonly th:value="${equScheme.repairCycle}" placeholder="请输入设备保养周期" type="number" oninput="if(value<=1)value=1;if(value>=24)value=24;value=parseInt(value)"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">上次保养时间：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="repairTimeLast" readonly th:value="${equScheme.repairTimeLast}"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">提醒设置（提前*天提醒）：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="repairRemind" th:value="${equScheme.repairRemind}" readonly placeholder="请输入天数"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">下次保养时间：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="repairTimeNext" th:value="${equScheme.repairTimeNext}" readonly/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </blockquote>
+
+            <blockquote class="layui-elem-quote">
+                <div class="layui-row">
+                    <div class="layui-col-md12">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">维修内容及要求：</label>
+                            <div class="layui-input-block">
+                                <textarea class="layui-textarea" name="remarkMaintain" placeholder="请输入维修内容及要求" readonly>[[${equScheme.remarkMaintain}]]</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </blockquote>
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+    });
+</script>
+</html>

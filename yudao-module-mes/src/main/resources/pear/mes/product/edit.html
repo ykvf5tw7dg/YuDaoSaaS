@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑产品管理')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesProduct}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-tab layui-tab-brief">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">基本信息</li>
+                    <li>字段清单</li>
+                    <li>状态规则</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">产品编号：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="productCode" th:field="*{productCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">产品名称：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="productName" th:field="*{productName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">产品分类：</label>
+                            <div class="layui-input-block">
+                                <input type="hidden" name="productTypeCode" th:field="*{productTypeCode}"/>
+                                <input class="layui-input" lay-verify="required" name="productType" readonly placeholder="请选择类别"
+                                       onclick="selectDialog({dictType:'mes_equipment_type',fieldsMap:this.name,columns:'产品类别'})" th:field="*{productType}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">规格型号：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="model" th:field="*{model}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">状态：</label>
+                            <div class="layui-input-block">
+                                <input name="status" title="启用" type="radio" value="0" th:checked="*{status eq '0'}"/>
+                                <input name="status" title="禁用" type="radio" value="1" th:checked="*{status eq '1'}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">备注：</label>
+                            <div class="layui-input-block">
+                                <textarea class="layui-textarea"  name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-tab-item">
+                        <table id="common-table" lay-filter="common-table"></table>
+                        <script id="common-bar" type="text/html">
+                            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                                <i class="layui-icon layui-icon-edit"></i>
+                            </button>
+                            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                                <i class="layui-icon layui-icon-delete"></i>
+                            </button>
+                        </script>
+                    </div>
+                    <div class="layui-tab-item">
+                        <table id="rule-table" lay-filter="rule-table"></table>
+                        <script id="rule-bar" type="text/html">
+                            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                                <i class="layui-icon layui-icon-edit"></i>
+                            </button>
+                        </script>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="edit({})">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加字段
+            </button>
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="editRule({})">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加规则
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="product-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="config" th:field="*{config}"/>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btnlayui-btn-primary layui-btn-xs">离线</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-success layui-btn-xs">运行</button>
+    {{# }else if(d.status == 2){ }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">待机</button>
+    {{# }else if(d.status == 3){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">故障</button>
+    {{# } }}
+</script>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let table = layui.table;
+        let $ = layui.jquery;
+        let prefix = "/mes/product/";
+        form.on('submit(product-save)', function (data) {
+            data.field.config = "{\"fieldList\":"+JSON.stringify(table.getData("common-table"))+",\"ruleList\":"+JSON.stringify(table.getData("rule-table"))+"}";
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+
+        let fieldList=[];
+        let ruleList=[];
+        if(""!=$("[name='config']").val()){
+            let config=JSON.parse($("[name='config']").val());
+            fieldList=config.fieldList;
+            ruleList=config.ruleList;
+        }
+        let cols = [
+            [
+                {
+                    field: 'fieldName',
+                    title: '字段名称'
+                },
+                {
+                    field: 'fieldId',
+                    title: '字段标识'
+                },
+                {
+                    field: 'fieldUnit',
+                    title: '计量单位'
+                },
+                //{
+                    //field: 'fieldType',
+                    //title: '字段类型'
+                //},
+                {fixed: 'right',title: '操作', toolbar: '#common-bar', align: 'center', width: 130}
+            ]
+        ];
+
+        table.render({
+            elem: '#common-table',
+            data: fieldList,
+            limit:1000,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 400,
+            toolbar: false,
+            defaultToolbar: []
+        });
+
+        table.on('tool(common-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj.data);
+            }
+        });
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+
+        let _HTML=function(){
+            let arrHTML=['<div class="layui-form" style="padding:15px 10px" lay-filter="common-form">'];
+            arrHTML.push('<div class="layui-row">');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">字段名称：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" lay-verify="required" name="fieldName" autocomplete="off"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">字段标识：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" lay-verify="required" name="fieldId" autocomplete="off"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">计量单位：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" name="fieldUnit"/></div></div>');
+            //arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">字段类型：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" name="fieldType"/></div></div>');
+            arrHTML.push('</div>');
+            arrHTML.push('<div class="layui-row" style="margin-top:10px;text-align: center">');
+            arrHTML.push('<button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="common-ok" lay-submit="" type="submit"><i class="layui-icon layui-icon-ok"></i>确定</button>');
+            arrHTML.push('</div></div>');
+            return arrHTML.join("")
+        }
+        window.edit = function (obj) {
+            layer.open({
+                type: 1,
+                title: false,
+                shade: 0.1,
+                area: ['400px', '240px'],
+                content: _HTML(),
+                success: function(){
+                    form.val('common-form',obj);
+                }
+            });
+        }
+        form.on('submit(common-ok)', function(data){
+            let obj=data.field;
+            let dataBak=[];
+            let isNew=true;
+            table.getData("common-table").forEach(item=>{
+                if(obj.fieldId==item.fieldId){
+                    isNew=false;
+                    dataBak.push(obj);
+                }else{
+                    dataBak.push(item);
+                }
+            });
+            if(isNew){
+                dataBak.push(obj);
+            }
+            table.reload("common-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+            layer.closeAll();
+            return false;
+        });
+
+        let cols1 = [
+            [
+                {
+                    field: 'status',
+                    title: '状态',
+                    templet: '#common-status'
+                },
+                {
+                    field: 'fieldName',
+                    title: '字段名称'
+                },
+                {
+                    field: 'formula',
+                    title: '逻辑关系'
+                },
+                {
+                    field: 'value',
+                    title: '值'
+                },
+                {
+                    field: 'filedId',
+                    hide: true
+                },
+                {
+                    field: 'formulaId',
+                    hide: true
+                },
+                {fixed: 'right',title: '操作', toolbar: '#rule-bar', align: 'center', width: 130}
+            ]
+        ];
+
+        table.render({
+            elem: '#rule-table',
+            data: ruleList,
+            page: false,
+            limit:1000,
+            cols: cols1,
+            skin: 'line',
+            height: 400,
+            toolbar: false,
+            defaultToolbar: []
+        });
+
+        table.on('tool(rule-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.removeRule(obj);
+            }else if (obj.event === 'edit') {
+                window.editRule(obj.data);
+            }
+        });
+        let _HTML1=function(){
+            let rule=[
+                {name:"等于",value:"=="},
+                {name:"不等于",value:"!="},
+                {name:"小等于",value:"<="},
+                {name:"小于",value:"<"},
+                {name:"大于",value:">"},
+                {name:"大等于",value:">="}
+            ];
+            let arrHTML=['<div class="layui-form" style="padding:15px 10px" lay-filter="rule-form">'];
+            arrHTML.push('<div class="layui-row">');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label layui-required">状态：</label><div class="layui-input-inline" style="width:180px">');
+            arrHTML.push('<select name="status" lay-verify="required"><option value="1">运行</option><option value="0">离线</option><option value="2">待机</option><option value="3">故障</option></select></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label layui-required">字段名称：</label><div class="layui-input-inline" style="width:180px">');
+            arrHTML.push('<input type="hidden" name="fieldName"/><select name="fieldId" lay-verify="required" lay-filter="fieldId"><option value=""></option>');
+            table.getData("common-table").forEach(item=>{
+                arrHTML.push('<option value="'+item.fieldId+'">'+item.fieldName+'</option>');
+            });
+            arrHTML.push('</select>');
+            arrHTML.push('</div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label layui-required">逻辑符号：</label><div class="layui-input-inline" style="width:180px">');
+            arrHTML.push('<input type="hidden" name="formula"/><select name="formulaId" lay-verify="required" lay-filter="formula"><option value=""></option>');
+            rule.forEach(item=>{
+                arrHTML.push('<option value="'+item.value+'">'+item.name+'</option>');
+            });
+            arrHTML.push('</select>');
+            arrHTML.push('</div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label layui-required">值：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" lay-verify="required" name="value" autocomplete="off"/></div></div>');
+            arrHTML.push('</div>');
+            arrHTML.push('<div class="layui-row" style="margin-top:10px;text-align: center">');
+            arrHTML.push('<button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="rule-ok" lay-submit="" type="submit"><i class="layui-icon layui-icon-ok"></i>确定</button>');
+            arrHTML.push('</div></div>');
+            return arrHTML.join("")
+        }
+        window.editRule = function (obj) {
+            layer.open({
+                type: 1,
+                title: false,
+                shade: 0.1,
+                area: ['400px', '440px'],
+                content: _HTML1(),
+                success: function(){
+                    form.val('rule-form',obj);
+                }
+            });
+        }
+        window.removeRule = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+        form.on('submit(rule-ok)', function(data){
+            let obj=data.field;
+            let dataBak=[];
+            let isNew=true;
+            table.getData("rule-table").forEach(item=>{
+                if(obj.status==item.status){
+                    isNew=false;
+                    dataBak.push(obj);
+                }else{
+                    dataBak.push(item);
+                }
+            });
+            if(isNew){
+                dataBak.push(obj);
+            }
+            table.reload("rule-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+            layer.closeAll();
+            return false;
+        });
+        form.on('select(fieldId)', function(data){
+            $('[name="fieldName"]').val($(data.elem).find("option:selected").text());
+        });
+        form.on('select(formula)', function(data){
+            $('[name="formula"]').val($(data.elem).find("option:selected").text());
+        });
+    });
+</script>
+</html>

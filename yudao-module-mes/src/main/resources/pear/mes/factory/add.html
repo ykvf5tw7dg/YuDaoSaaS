@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('新增')"/>
+</head>
+<body>
+<form action="" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="main-container">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">上级</label>
+                    <div class="layui-input-block">
+                        <ul class="dtree" data-id="-1" id="selectParent" name="parentId"></ul>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">名称</label>
+                    <div class="layui-input-block">
+                        <input autocomplete="off" class="layui-input" lay-verify="required" name="deptName" placeholder="请输入名称"/>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">简称</label>
+                    <div class="layui-input-block">
+                        <input autocomplete="off" class="layui-input" name="name" placeholder="请输入简称"/>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">类别：</label>
+                    <div class="layui-input-block">
+                        <input type="hidden" name="factoryTypeCode"/>
+                        <input class="layui-input" lay-verify="required" name="factoryType" readonly placeholder="请选择类别"
+                               ondblclick="selectDialog({dictType:'mes_factory_type',fieldsMap:this.name,columns:'工厂类别'})"/>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">负责人</label>
+                    <div class="layui-input-block">
+                        <input autocomplete="off" class="layui-input" lay-verify="title" name="leader" placeholder="请输入负责人"/>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">手机号</label>
+                    <div class="layui-input-block">
+                        <input autocomplete="off" class="layui-input" lay-verify="phone" name="phone" placeholder="请输入手机号"/>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">排序</label>
+                    <div class="layui-input-block">
+                        <input autocomplete="off" class="layui-input" name="orderNum" placeholder="请输入排序号" lay-verify="required|number"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="dept-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['form', 'jquery', 'dtree'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let dtree = layui.dtree;
+
+        let strPath=window.location.pathname.substr(window.location.pathname.lastIndexOf("/")+1);
+        dtree.renderSelect({
+            elem: "#selectParent",
+            method: "get",
+            url: "/mes/factory/treeData",
+            selectInputName: {nodeId: "parentId"},
+            dataFormat: "list",
+            skin: "laySimple",
+            dataStyle: "layuiStyle",
+            icon: "-1",
+            selectTips:"无",
+            response: {treeId: "id", parentId: "pId",statusCode:0,message:"msg"},
+            selectInitVal: (strPath==""?"0":strPath)
+        });
+
+        form.on('submit(dept-save)', function (data) {
+            $.ajax({
+                url: '/mes/factory/add',
+                data: data.field,
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.treetable.reload("#dept-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+    })
+</script>
+<script>
+</script>
+</body>
+</html>

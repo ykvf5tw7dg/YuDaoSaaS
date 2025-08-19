@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.line.returm.mapper.LineReturnMapper">
+
+    <resultMap type="LineReturn" id="LineReturnResult">
+        <result property="id"    column="id"    />
+        <result property="returnCode"    column="return_code"    />
+        <result property="issueCode"    column="issue_code"    />
+        <result property="materialCode"    column="material_code"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="issueNum"    column="issue_num"    />
+        <result property="returnNum"    column="return_num"    />
+        <result property="returnType"    column="return_type"    />
+        <result property="batchNumber"    column="batch_number"    />
+        <result property="craftId"    column="craft_id"    />
+        <result property="craftName"    column="craft_name"    />
+        <result property="applyId"    column="apply_id"    />
+        <result property="applyName"    column="apply_name"    />
+        <result property="status"    column="status"    />
+        <result property="result"    column="result"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="remark"    column="remark"   />
+    </resultMap>
+
+    <sql id="selectLineReturnVo">
+        select id,return_code, issue_code, material_code, material_name, issue_num,return_num, return_type,
+            batch_number,craft_id,craft_name,apply_id,apply_name,status,result,
+        create_by, create_time, remark from mes_line_material_return
+    </sql>
+
+    <select id="selectList" parameterType="LineReturn" resultMap="LineReturnResult">
+        <include refid="selectLineReturnVo"/>
+        <where>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <if test="returnType != null  and returnType != ''"> and return_type = #{returnType}</if>
+            <if test="applyId != null  and applyId != ''"> and apply_id = #{applyId}</if>
+            <if test="materialCode != null  and materialCode != ''"> and material_code = #{materialCode}</if>
+            <!--<if test="checkModel != null  and checkModel != ''"> and check_model = #{checkModel}</if>
+            <if test="jobType != null  and jobType != ''"> and job_type = #{jobType}</if>-->
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="Long" resultMap="LineReturnResult">
+        <include refid="selectLineReturnVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="LineReturn">
+        insert into mes_line_material_return
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="returnCode != null">return_code,</if>
+            <if test="issueCode != null">issue_code,</if>
+            <if test="materialCode != null">material_code,</if>
+            <if test="materialName != null">material_name,</if>
+            <if test="issueNum != null">issue_num,</if>
+            <if test="returnNum != null">return_num,</if>
+            <if test="returnType != null">return_type,</if>
+            <if test="batchNumber != null">batch_number,</if>
+            <if test="craftId != null">craft_id,</if>
+            <if test="craftName != null">craft_name,</if>
+            <if test="applyId != null">apply_id,</if>
+            <if test="applyName != null">apply_name,</if>
+            <if test="status != null">status,</if>
+            <if test="result != null">result,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="returnCode != null">#{returnCode},</if>
+            <if test="issueCode != null">#{issueCode},</if>
+            <if test="materialCode != null">#{materialCode},</if>
+            <if test="materialName != null">#{materialName},</if>
+            <if test="issueNum != null">#{issueNum},</if>
+            <if test="returnNum != null">#{returnNum},</if>
+            <if test="returnType != null">#{returnType},</if>
+            <if test="batchNumber != null">#{batchNumber},</if>
+            <if test="craftId != null">#{craftId},</if>
+            <if test="craftName != null">#{craftName},</if>
+            <if test="applyId != null">#{applyId},</if>
+            <if test="applyName != null">#{applyName},</if>
+            <if test="status != null">#{status},</if>
+            <if test="result != null">#{result},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="update" parameterType="LineReturn">
+        update mes_line_material_return
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="returnCode != null">return_code = #{returnCode},</if>
+            <if test="issueCode != null">issue_code = #{issueCode},</if>
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="issueNum != null">issue_num = #{issueNum},</if>
+            <if test="returnNum != null">return_num = #{returnNum},</if>
+            <if test="returnType != null">return_type = #{returnType},</if>
+            <if test="batchNumber != null">batch_number = #{batchNumber},</if>
+            <if test="craftId != null">craft_id = #{craftId},</if>
+            <if test="craftName != null">craft_name = #{craftName},</if>
+            <if test="applyId != null">apply_id = #{applyId},</if>
+            <if test="applyName != null">apply_name = #{applyName},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="result != null">result = #{result},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_line_material_return where id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_line_material_return where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+</mapper>

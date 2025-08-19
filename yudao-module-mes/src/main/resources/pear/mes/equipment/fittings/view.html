@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('备件使用记录')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-inline">
+                    <input class="layui-input" name="equName" placeholder="请输入标题" type="text"/>
+                </div>
+                <div class="layui-inline">
+                    <label class="layui-form-label">工单日期：</label>
+                    <div class="layui-inline" id="workData">
+                        <div class="layui-input-inline">
+                            <input type="text" id="startDate" name="params[beginTime]" class="layui-input" placeholder="开始日期">
+                        </div>
+                        <span>-</span>
+                        <div class="layui-input-inline">
+                            <input type="text" id="endDate" name="params[endTime]" class="layui-input" placeholder="结束日期">
+                        </div>
+                    </div>
+                </div>
+                <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="fault-query" lay-submit>
+                    <i class="layui-icon layui-icon-search"></i>
+                    查询
+                </button>
+                <button class="pear-btn pear-btn-md" type="reset">
+                    <i class="layui-icon layui-icon-refresh"></i>
+                    重置
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="layui-col-md6">
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <table id="fault-table" lay-filter="fault-table"></table>
+        </div>
+    </div>
+</div>
+<div class="layui-col-md6">
+    <div class="layui-card">
+        <div class="layui-card-body">
+            <div id="echarts_fittings" style="background-color:#ffffff;min-height:400px;padding: 10px;height: 660px"></div>
+        </div>
+    </div>
+</div>
+<script id="fault-type" type="text/html">
+    <button class="layui-btn layui-btn-warm layui-btn-xs" style="font-size:13px !important;background-color: {{objEquStatus[d.status].color}}">{{objEquStatus[d.status].label}}</button>
+</script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var objEquStatus={};
+    [[${@dict.getType("mes_operation_status")}]].forEach(item=>{
+        objEquStatus[item.dictValue]={"label":item.dictLabel,"color":item.listClass};
+    });
+    /*]]>*/
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery','echarts','echartsTheme'], function () {
+        let table = layui.table,echarts = layui.echarts;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let fittingsMap;
+        let amounts;
+        let names;
+
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '#workData' //开始时间和结束时间所在 input 框的父选择器
+            //设置开始日期、日期日期的 input 选择器
+            ,range: ['#startDate', '#endDate']
+        });
+
+        let prefix = "/mes/equ/maintain/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 60
+                },
+                {
+                    field: 'workDate',
+                    title: '工单日期',
+                    width: 120
+                },
+                {
+                    field: 'equNameCode',
+                    title: '设备编号',
+                    width: 100
+                },
+                {
+                    field: 'equName',
+                    title: '设备名称',
+                    width: 160
+                },
+                {
+                    field: 'contact',
+                    title: '申请人',
+                    width: 80
+                },
+                {
+                    field: 'operator',
+                    title: '维修人',
+                    width: 80
+                },
+                {
+                    field: 'fittings',
+                    title: '使用配件',
+                    width: 100
+                },
+                {
+                    field: 'phone',
+                    title: '联系方式',
+                    width: 120
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    templet: "#fault-type",
+                    width: 100
+                },
+                {
+                    field: 'stoppagePhenomena',
+                    title: '故障现象',
+                    width: 100
+                },
+                {
+                    field: 'content',
+                    title: '维修内容及要求'
+                },
+                {
+                    field: 'remark',
+                    title: '维修结果'
+                },
+                {
+                    field: 'createTime',
+                    title: '创建时间',
+                    width: 160
+                }
+            ]
+        ];
+
+        table.render({
+            elem: '#fault-table',
+            url: prefix + 'listWithfitting',
+            page: true,
+            limit:1000,
+            limits:[1000],
+            cols: cols,
+            height: 655,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#fault-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                if (res.rows && res.rows.length > 0 && res.rows[0].fittingsList){
+                    fittingsMap = new Map();
+                    amounts = [];
+                    names = [];
+                    let fittingsList = res.rows[0].fittingsList;
+                    for (const f of fittingsList) {
+                        let name = f.name;
+                        let thisAmount = f.amount;
+                        if (fittingsMap.has(name)){
+                            let amount = fittingsMap.get(name);
+                            amount += thisAmount;
+                            fittingsMap.set(name,amount);
+                        }else {
+                            fittingsMap.set(name,thisAmount);
+                        }
+                    }
+                    for (const [key,value] of fittingsMap) {
+                        names.push(key);
+                        amounts.push(value);
+                    }
+                    echartsFittingsInit();
+                }
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        form.on('submit(fault-query)', function (data) {
+            table.reload('fault-table', {where: data.field})
+            return false;
+        });
+
+        //行双击事件
+        table.on('rowDouble(fault-table)', function(obj){
+            layer.open({
+                type: 2,
+                title: '设备维护单详情',
+                shade: 0.1,
+                area: ['600px', '700px'],
+                content: prefix + 'detail/' + obj.data['id']
+            });
+        });
+
+        window.refresh = function (param) {
+            table.reload('fault-table', {where: param});
+        }
+
+        let echarts_fittings = echarts.init(document.getElementById('echarts_fittings'), 'walden');
+        function echartsFittingsInit() {
+            let option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    }
+                },
+                calculable: true,
+                dataZoom: [//给x轴设置滚动条
+                    {
+                        start:0,//默认为0
+                        end: (4 / names.length) * 100,
+                        type: 'slider',
+                        show: true,
+                        bottom:0,
+                        handleSize:0, // 两边手柄尺寸
+                        showDetail: false, // 拖拽时是否展示滚动条两侧的文字
+                        height: 7
+                    }
+                ],
+                xAxis: [
+                    {
+                        type: 'category',
+                        data: names
+                    }
+                ],
+                yAxis: {
+                    type: 'value'
+                },
+                series: [
+                    {
+                        data: amounts,
+                        type: 'bar',
+                        label: {
+                            show: true,
+                            position: 'top'
+                        },
+                    }
+                ]
+            };
+            echarts_fittings.setOption(option);
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改计量单位')"/>
+</head>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="macNo" placeholder="请输入设备编号" th:value="${collect.collectDTO.macNo}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">厂家：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="sendObj" placeholder="请输入厂家" th:value="${collect.sendObj}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">溯源一维码：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="a1" placeholder="请输入溯源一维码" th:value="${collect.collectDTO.a1}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">瓶身二维码：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="a2" placeholder="请输入瓶身二维码" th:value="${collect.collectDTO.a2}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">采集时间：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="updateTime" readonly placeholder="请输入采集时间" th:value="${collect.collectDTO.updateTime}"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                关闭
+            </button>
+
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let prefix = "/mes/report/collect/";
+
+        form.on('submit(notice-update)',function (){
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+        })
+
+
+    });
+    //自动清除非正整数字符串
+    function justInt(value){
+
+        value = value.replace(/\D/g,'').replace('-','');
+        if(''!==value){
+            value = parseInt(value);
+        }
+        return value;
+    }
+</script>
+</html>

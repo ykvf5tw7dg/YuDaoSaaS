@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockInMapper">
+
+    <resultMap type="MesStockIn" id="MesStockInResult">
+        <result property="id"    column="id"    />
+        <result property="stockInNo"    column="stock_in_no"    />
+        <result property="stockInStatus"    column="stock_in_status"    />
+        <result property="stockInType"    column="stock_in_type"    />
+        <result property="whseId"    column="whse_id"    />
+        <result property="whseName"    column="whse_name"    />
+        <result property="supplierCode"    column="supplier_code"    />
+        <result property="supplier"    column="supplier"    />
+        <result property="arrivalDate"    column="arrival_date" />
+        <result property="receiveDate"    column="receive_date" />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="stockMoveId"    column="stock_move_id"    />
+        <result property="item1"    column="item1"    />
+    </resultMap>
+
+    <sql id="selectMesStockInVo">
+        select id, stock_in_no, stock_in_status, stock_in_type,whse_id,whse_name, supplier_code, supplier, arrival_date, receive_date,
+               create_by, create_time, update_by, update_time, remark,stock_move_id,item1
+        from mes_wms_stock_in
+    </sql>
+
+    <select id="selectMesStockInList" parameterType="MesStockIn" resultMap="MesStockInResult">
+        <include refid="selectMesStockInVo"/>
+        <where>
+            <if test="stockInNo != null  and stockInNo != ''"> and stock_in_no like concat('%', #{stockInNo}, '%')</if>
+            <if test="stockInStatus != null and stockInStatus != ''"> and stock_in_status = #{stockInStatus}</if>
+            <if test="supplier != null  and supplier != ''"> and supplier like concat('%',  #{supplier}, '%')</if>
+            <if test="whseId != null"> and whse_id = #{whseId}</if>
+            <if test="item1 != null"> and item1 = #{item1}</if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectMesStockInById" parameterType="Long" resultMap="MesStockInResult">
+        <include refid="selectMesStockInVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesStockIn" useGeneratedKeys="true" keyProperty="id" parameterType="MesStockIn">
+        insert into mes_wms_stock_in
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockInNo != null and stockInNo != ''">stock_in_no,</if>
+            <if test="stockInStatus != null and stockInStatus != ''">stock_in_status,</if>
+            <if test="stockInType != null and stockInType != ''">stock_in_type,</if>
+            <if test="whseId != null">whse_id,</if>
+            <if test="whseName != null">whse_name,</if>
+            <if test="supplierCode != null ">supplier_code,</if>
+            <if test="supplier != null and supplier != ''">supplier,</if>
+            <if test="arrivalDate != null">arrival_date,</if>
+            <if test="receiveDate != null">receive_date,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="stockMoveId != null">stock_move_id,</if>
+            <if test="item1 != null">item1,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockInNo != null and stockInNo != ''">#{stockInNo},</if>
+            <if test="stockInStatus != null and stockInStatus != ''">#{stockInStatus},</if>
+            <if test="stockInType != null and stockInType != ''">#{stockInType},</if>
+            <if test="whseId != null">#{whseId},</if>
+            <if test="whseName != null">#{whseName},</if>
+            <if test="supplierCode != null">#{supplierCode},</if>
+            <if test="supplier != null and supplier != ''">#{supplier},</if>
+            <if test="arrivalDate != null">#{arrivalDate},</if>
+            <if test="receiveDate != null">#{receiveDate},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="stockMoveId != null">#{stockMoveId},</if>
+            <if test="item1 != null">#{item1},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesStockIn" parameterType="MesStockIn">
+        update mes_wms_stock_in
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="stockInNo != null and stockInNo != ''">stock_in_no = #{stockInNo},</if>
+            <if test="stockInStatus != null">stock_in_status = #{stockInStatus},</if>
+            <if test="stockInType != null">stock_in_type = #{stockInType},</if>
+            <if test="whseId != null">whse_id = #{whseId},</if>
+            <if test="whseName != null">whse_name = #{whseName},</if>
+            <if test="supplierCode != null">supplier_code = #{supplierCode},</if>
+            <if test="supplier != null">supplier = #{supplier},</if>
+            <if test="arrivalDate != null">arrival_date = #{arrivalDate},</if>
+            <if test="receiveDate != null">receive_date = #{receiveDate},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="stockMoveId != null">stock_move_id = #{stockMoveId},</if>
+            <if test="item1 != null">item1 = #{item1},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesStockInById" parameterType="Long">
+        delete from mes_wms_stock_in where id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockInByIds" parameterType="String">
+        delete from mes_wms_stock_in where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getMaxNo" parameterType="String" resultType="java.lang.String">
+        select max(substr(stock_in_no,9,3)) from mes_wms_stock_in where substr(stock_in_no,1,8)=#{datetime }
+    </select>
+</mapper>

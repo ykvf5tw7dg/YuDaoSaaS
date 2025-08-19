@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('产品管理列表')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">编码：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input"name="valveNum"/>
+                    </div>
+                    <label class="layui-form-label">产品名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" autocomplete="off" name="productName"/>
+                    </div>
+                    <label class="layui-form-label">产品型号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" autocomplete="off" name="model"/>
+                    </div>
+                    <label class="layui-form-label">二维码查询：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="shortCode"/>
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">日期范围：</label>
+                        <div class="layui-inline" id="rangeLinked">
+                            <div class="layui-input-inline">
+                                <input type="layui-input" name="startDate" autocomplete="off" id="startDate"
+                                       class="layui-input" placeholder="开始日期">
+                            </div>
+                            <div class="layui-form-mid">-</div>
+                            <div class="layui-input-inline">
+                                <input type="layui-input" name="endDate" autocomplete="off" id="endDate"
+                                       class="layui-input" placeholder="结束日期">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <label class="layui-form-label">月份选择：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" id="productionDate" name="productionDate"
+                                   placeholder="yyyy-MM">
+                        </div>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="common-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div>
+    <table id="common-table" lay-filter="common-table"></table>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+        <script id="notice-bar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"><i
+                    class="layui-icon layui-icon-edit"></i>
+            </button>
+        </script>
+    </div>
+</div>
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">启用</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">禁用</button>
+    {{# } }}
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'popup', 'dropdown', 'laydate', 'util'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+        let dropdown = layui.dropdown;
+        let laydate = layui.laydate;
+        let util = layui.util;
+        //同时绑定多个
+        $('.jsdate').each(function () {
+            laydate.render({
+                elem: this
+                , trigger: 'click'
+            });
+        });
+
+        laydate.render({
+            elem: '#productionDate',
+            type: 'month'
+        });
+
+        laydate.render({
+            elem: '#ID-laydate-demo'
+        });
+
+        // 初始化日期选择器
+        // laydate.render({
+        //     elem: '#startDate',
+        //     done: function(value) {
+        //         validateEndDate(value);
+        //     }
+        // });
+        //
+        // laydate.render({
+        //     elem: '#endDate',
+        //     done: function(value) {
+        //         validateStartDate(value);
+        //     }
+        // });
+
+        laydate.render({
+            elem: '#rangeLinked',
+            type: 'datetime',
+            range: ['#startDate', '#endDate'],
+            rangeLinked: true, // 开启日期范围选择时的区间联动标注模式 ---  2.8+ 新增
+            disabledDate: function(date, type){
+                return date.getTime() > Date.now();
+            }
+        });
+
+
+        // // 日期验证逻辑
+        // function validateEndDate(startDate) {
+        //     let endDate = $('#endDate').val();
+        //     if (endDate && new Date(startDate) > new Date(endDate)) {
+        //         alert('结束日期不得早于开始日期');
+        //         $('#endDate').val('');
+        //     }
+        // }
+        //
+        // function validateStartDate(endDate) {
+        //     let startDate = $('#startDate').val();
+        //     if (startDate && new Date(startDate) > new Date(endDate)) {
+        //         alert('开始日期不得晚于结束日期');
+        //         $('#startDate').val('');
+        //     }
+        // }
+
+        // 渲染
+        let prefix = "/mes/report/valve/";
+        let cols = [
+            [
+                {
+                    field: 'id',
+                    width: 80,
+                    hide: true
+                },
+                {type: 'checkbox', width: 50},
+                {
+                    field: 'num',
+                    title: '序号',
+                    width: 30,
+                    templet: function (data) {
+                        return data.LAY_INDEX + 1;
+                    },
+                },
+                {field: 'certCode', title: '电子合格证编号', class: 'column', width: 150},
+                {field: 'valveNum', title: '编码', class: 'column',width: 120},
+                {field: 'checkBy', title: '检验人', class: 'column',width: 100},
+                {field: 'productCode', title: '产品代码', class: 'column',width: 100},
+                {field: 'productName', title: '产品名称', class: 'column', width: 120},
+                {field: 'model', title: '产品型号', class: 'column',width: 120},
+                {field: 'nominalPressure', title: '公称压力', class: 'column',width: 120},
+                {field: 'material', title: '部件材料', class: 'column',width: 120},
+                {field: 'durableYears', title: '设计年限', class: 'column',width: 80},
+                {field: 'standard', title: '制造标准', class: 'column',width: 120},
+                // {field: 'certExplain', title: '产品描述', class: 'column',width: 120},
+                {field: 'temperature', title: '适用温度', class: 'column',width: 120},
+                // {field: 'medium', title: '适用介质', class: 'column',width: 120},
+                {field: 'factoryName', title: '制造厂商', class: 'column',width: 120},
+                // {field: 'licenseKey', title: '许可证编号', class: 'column',width: 120},
+                // {field: 'licenseUrl', title: '许可证文件', class: 'column',width: 120},
+                {field: 'shortCode', title: '手轮二维码', class: 'column',width: 200},
+                // {field: 'certUrl', title: '特种设备试验证书', class: 'column',width: 120},
+                // {field: 'diameter', title: '公称通径', class: 'column',width: 100},
+                {field: 'weight', title: '设计重量', class: 'column',width: 120},
+                // {field: 'sealUrl', title: '检验印章', class: 'column',width: 120}
+                {field: 'checkDate', title: '检验日期', class: 'column',width: 120},
+                {field: 'productionDate', title: '生产时间', class: 'column',width: 150},
+                {title: '操作', toolbar: '#notice-bar', fixed: 'right', align: 'center', width: 130}
+            ]
+        ]
+
+        table.render({
+            elem: '#common-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'grid',
+            method: 'post',
+            toolbar: '#common-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function (res) {
+                return {
+                    "code": res.code,
+                    "msg": res.msg,
+                    "count": res.total,
+                    "data": res.rows
+                };
+            }
+        });
+
+        table.on('toolbar(common-table)', function (obj) {
+            if (obj.event === 'difference') {
+                window.difference();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'export') {
+                window.export(obj);
+            } else if (obj.event === 'sync') {
+                window.refresh();
+            }
+        });
+
+        form.on('submit(common-query)', function (data) {
+            table.reload('common-table', {where: data.field})
+            return false;
+        });
+
+        window.difference = function (obj) {
+            table.reload('common-table', {where: {difference: 'true'}})
+        }
+
+
+        window.export = function (obj) {
+            layer.open({
+                type: 1,
+                area: ['400px', '330px'],
+                shade: 0.3,
+                title: '导出数据',
+                content: `
+                    <div class="layui-form" lay-filter="filter-test-layer" style="margin: 16px;">
+                          <div class="layui-form-item">
+                            <div class="layui-input-wrap">
+                              <div class="layui-input-prefix">
+                                <i class="layui-icon layui-icon-username"></i>
+                              </div>
+                              <input type="text" class="layui-input" name="createTime" id="ID-laydate-type-month" placeholder="yyyy-MM">
+                            </div>
+                          </div>
+                          <div class="layui-form-item">
+                            <select id="sendObj" name="sendObject">
+                                <option value="">请选择软件厂商</option>
+                            </select>
+                          </div>
+                          <div class="layui-form-item">
+                            <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="form-submit">导出</button>
+                          </div>
+                    </div>
+                `
+            })
+            laydate.render({
+                elem: '#ID-laydate-type-month',
+                type: 'month'
+            })
+            form.render('select');
+            $.get('/mes/report/jinYue/sendObj', function (d) {
+                const select = $('#sendObj');
+                select.empty();
+                select.append('<option value="">请选择软件厂商</option>');
+                d.data.forEach(function (item) {
+                    select.append('<option value="' + item.name + '">' + item.name + '</option>');
+                });
+                form.render('select')
+            })
+            form.on('submit(form-submit)', function (data) {
+                $.get(prefix + 'exportData?sendObject=' + data.field.sendObject + '&createTime=' + data.field.createTime, function (result) {
+                    window.location.href = "/common/download?fileName=" + encodeURI(result.msg) + "&delete=" + true;
+                })
+            })
+        }
+
+
+        window.refresh = function (param) {
+            table.reload('common-table', {where: param});
+        }
+
+        table.on('tool(common-table)', function (obj) {
+            if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+        window.edit = function (obj) {
+            console.log('1111111111111111',obj.data)
+            layer.open({
+                type: 2,
+                title: '查看角阀数据详情',
+                shade: 0.1,
+                maxmin:true,
+                area: ['1200px', '750px'],
+                content: prefix + 'edit/' + obj.data['id'] + '/' + obj.data['productionDate'].substring(0,10),
+                success: function(layero, index){
+                    layer.full(index)
+                }
+            });
+        }
+
+    })
+</script>
+</body>
+</html>

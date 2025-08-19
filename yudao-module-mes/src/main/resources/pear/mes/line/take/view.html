@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('发料单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">物料名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="materialName" placeholder="请输入物料名称" type="text"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+
+        <script id="notice-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add">
+                <i class="layui-icon layui-icon-add-1"></i>
+                新增
+            </button>
+            <!--<button class="pear-btn pear-btn-md" lay-event="batchRemove">
+                <i class="layui-icon layui-icon-delete"></i>
+                删除
+            </button>-->
+            <!--
+            <button class="pear-btn pear-btn-md" lay-event="import">
+                <i class="layui-icon layui-icon-upload-circle"></i>
+                导入
+            </button>
+            -->
+        </script>
+
+        <script id="notice-bar" type="text/html">
+            <!--<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"><i
+                    class="layui-icon layui-icon-edit"></i>
+            </button>
+            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove"><i
+                    class="layui-icon layui-icon-delete"></i>
+            </button>-->
+        </script>
+    </div>
+</div>
+
+<script id="list-type" type="text/html">
+    {{#if (d.issueType == 1) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">线边库发放</button>
+    {{# }else if(d.issueType == 2){ }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">工位领用</button>
+    {{# } }}
+</script>
+
+
+<script id="list-status" type="text/html">
+    {{#if (d.status == 1) { }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">待发放</button>
+    {{# }else if(d.status == 2){ }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">已发放</button>
+    {{# } }}
+</script>
+
+<!-- 导入区域 -->
+<script id="importTpl" type="text/template">
+    <form enctype="multipart/form-data" style="margin-top:20px;margin-bottom: 10px" id="importForm">
+        <div style="margin-left:8%">
+            <input type="file" id="file" name="file"/>
+            <div class="mt10 pt5" style="margin-top: 10px;padding-top:5px">
+                &nbsp;<a onclick="importTemplate()" class="layui-btn layui-btn-primary layui-btn-xs"><i class="layui-inline layui-icon layui-icon-upload-circle"></i> 下载模板</a>
+            </div>
+            <p color="red" style="margin-top:10px ">
+                提示：仅允许导入“xls”或“xlsx”格式文件！
+            </p>
+        </div>
+    </form>
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery','popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+
+        let prefix = "/mes/line/take/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide:true
+                },
+                {
+                    field: 'issueCode',
+                    title: '发料单号',
+                    width: 160
+                },
+                {
+                    field: 'issueType',
+                    title: '类型',
+                    width: 120,
+                    templet: '#list-type',
+                },
+                {
+                    field: 'materialCode',
+                    title: '物料编号',
+                    width: 140
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 180
+                },
+                {
+                    field: 'issueNum',
+                    title: '数量',
+                    width: 120
+                },
+                {
+                    field: 'batchNumber',
+                    title: '批号',
+                    width: 140
+                },
+                {
+                    field: 'craftName',
+                    title: '工位',
+                    width: 120
+                },
+                {
+                    field: 'applyName',
+                    title: '领用人',
+                    width: 100
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    width: 100,
+                    templet: '#list-status'
+                },
+                {
+                    field: 'issueTime',
+                    title: '领用时间',
+                    width: 140
+                }/*,
+                {title: '操作', toolbar: '#notice-bar', align: 'center', width: 160}*/
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(notice-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'import') {
+                window.importExcel();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增线边库发放',
+                shade: 0.1,
+                area: ['1000px', '800px'],
+                content: prefix + 'add'
+            });
+        }
+
+        window.edit = function (obj) {
+            layer.open({
+                type: 2,
+                title: '维护线边库发放',
+                shade: 0.1,
+                area: ['1000px', '800px'],
+                content: prefix + 'edit/' + obj.data['id']
+            });
+        }
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data:{ids:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.batchRemove = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.confirm('确定要删除这些消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {"ids": ids},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('notice-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+
+        
+        
+    })
+</script>
+</body>
+</html>

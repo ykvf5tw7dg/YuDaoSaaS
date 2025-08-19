@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockPickingMaterialMapper">
+
+    <resultMap type="com.ruoyi.mes.wms.domain.MesStockPickingMaterial" id="MesStockPickingMaterialResult">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="stockPickingId" column="stock_picking_id" jdbcType="INTEGER"/>
+        <result property="materialId" column="material_id" jdbcType="INTEGER"/>
+        <result property="materialName" column="material_name" jdbcType="VARCHAR"/>
+        <result property="materialType" column="material_type" jdbcType="VARCHAR"/>
+        <result property="materialTypeCode" column="material_type_code" jdbcType="VARCHAR"/>
+        <result property="groupName" column="group_name" jdbcType="VARCHAR"/>
+        <result property="groupNameCode" column="group_name_code" jdbcType="VARCHAR"/>
+        <result property="num" column="num" jdbcType="INTEGER"/>
+        <result property="unitName" column="unit_name" jdbcType="VARCHAR"/>
+        <result property="batchId" column="batch_id" jdbcType="VARCHAR"/>
+        <result property="supplierCode" column="supplier_code" jdbcType="VARCHAR"/>
+        <result property="allStockId" column="all_stock_id" jdbcType="VARCHAR"/>
+        <result property="allPosNo" column="all_pos_no" jdbcType="VARCHAR"/>
+        <result property="allNum" column="all_num" jdbcType="VARCHAR"/>
+        <result property="userName" column="user_name" jdbcType="VARCHAR"/>
+        <result property="userNameCode" column="user_name_code" jdbcType="VARCHAR"/>
+        <result property="pickNum" column="pick_num" jdbcType="INTEGER"/>
+        <result property="stockPickingTaskNo" column="stock_picking_task_no" jdbcType="VARCHAR"/>
+        <result property="status" column="status" jdbcType="VARCHAR"/>
+        <result property="outDate" column="out_date"/>
+        <result property="finishDate" column="finish_date"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="selectById" parameterType="Long" resultMap="MesStockPickingMaterialResult">
+        select
+          id, stock_picking_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, num, unit_name, batch_id
+             , supplier_code,all_stock_id,all_pos_no,all_num,user_name,user_name_code, pick_num,stock_picking_task_no,status,out_date,finish_date
+        from mes_wms_stock_picking_material
+        where id = #{id}
+    </select>
+
+    <!--查询列表-->
+    <select id="selectList" parameterType="MesStockPickingMaterial" resultMap="MesStockPickingMaterialResult">
+        select
+          id, stock_picking_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, num, unit_name, batch_id
+             , supplier_code,all_stock_id,all_pos_no,all_num,user_name,user_name_code, pick_num,stock_picking_task_no,status,out_date,finish_date
+        from mes_wms_stock_picking_material
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="stockPickingId != null">
+                and stock_picking_id = #{stockPickingId}
+            </if>
+            <if test="materialId != null">
+                and material_id = #{materialId}
+            </if>
+            <if test="materialName != null and materialName != ''">
+                and material_name = #{materialName}
+            </if>
+            <if test="materialType != null and materialType != ''">
+                and material_type = #{materialType}
+            </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">
+                and material_type_code = #{materialTypeCode}
+            </if>
+            <if test="groupName != null and groupName != ''">
+                and group_name = #{groupName}
+            </if>
+            <if test="groupNameCode != null and groupNameCode != ''">
+                and group_name_code = #{groupNameCode}
+            </if>
+            <if test="num != null">
+                and num = #{num}
+            </if>
+            <if test="unitName != null and unitName != ''">
+                and unit_name = #{unitName}
+            </if>
+            <if test="batchId != null and batchId != ''">
+                and batch_id = #{batchId}
+            </if>
+            <if test="supplierCode != null and supplierCode != ''">
+                and supplier_code = #{supplierCode}
+            </if>
+            <if test="allStockId != null and allStockId != ''">
+                and all_stock_id = #{allStockId}
+            </if>
+            <if test="allPosNo != null and allPosNo != ''">
+                and all_pos_no = #{allPosNo}
+            </if>
+            <if test="allNum != null and allNum != ''">
+                and all_num = #{allNum}
+            </if>
+            <if test="userName != null and userName != ''">
+                and user_name = #{userName}
+            </if>
+            <if test="userNameCode != null and userNameCode != ''">
+                and user_name_code = #{userNameCode}
+            </if>
+            <if test="pickNum != null">
+                and pick_num = #{pickNum}
+            </if>
+            <if test="stockPickingTaskNo != null and stockPickingTaskNo!=''">
+                and stock_picking_task_no like concat('%', #{stockPickingTaskNo}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+            <if test="outDate != null">
+                and out_date = #{outDate}
+            </if>
+            <if test="finishDate != null">
+                and finish_date = #{finishDate}
+            </if>
+        </where>
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into mes_wms_stock_picking_material
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockPickingId != null">stock_picking_id, </if>
+            <if test="materialId != null">material_id, </if>
+            <if test="materialName != null and materialName != ''">material_name, </if>
+            <if test="materialType != null and materialType != ''">material_type, </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">material_type_code, </if>
+            <if test="groupName != null and groupName != ''">group_name, </if>
+            <if test="groupNameCode != null and groupNameCode != ''">group_name_code, </if>
+            <if test="num != null">num, </if>
+            <if test="unitName != null and unitName != ''">unit_name, </if>
+            <if test="batchId != null and batchId != ''">batch_id, </if>
+            <if test="supplierCode != null and supplierCode != ''">supplier_code, </if>
+            <if test="allStockId != null and allStockId != ''">all_stock_id, </if>
+            <if test="allPosNo != null and allPosNo != ''">all_pos_no, </if>
+            <if test="allNum != null and allNum != ''">all_num, </if>
+            <if test="userName != null and userName != ''">user_name, </if>
+            <if test="userNameCode != null and userNameCode != ''">user_name_code, </if>
+            <if test="pickNum != null">pick_num, </if>
+            <if test="stockPickingTaskNo != null">stock_picking_task_no, </if>
+            <if test="status != null">status, </if>
+            <if test="outDate != null">out_date, </if>
+            <if test="finishDate != null">finish_date, </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockPickingId != null">#{stockPickingId}, </if>
+            <if test="materialId != null">#{materialId}, </if>
+            <if test="materialName != null and materialName != ''">#{materialName}, </if>
+            <if test="materialType != null and materialType != ''">#{materialType}, </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">#{materialTypeCode}, </if>
+            <if test="groupName != null and groupName != ''">#{groupName}, </if>
+            <if test="groupNameCode != null and groupNameCode != ''">#{groupNameCode}, </if>
+            <if test="num != null">#{num}, </if>
+            <if test="unitName != null and unitName != ''">#{unitName}, </if>
+            <if test="batchId != null and batchId != ''">#{batchId}, </if>
+            <if test="supplierCode != null and supplierCode != ''">#{supplierCode}, </if>
+            <if test="allStockId != null and allStockId != ''">#{allStockId}, </if>
+            <if test="allPosNo != null and allPosNo != ''">#{allPosNo}, </if>
+            <if test="allNum != null and allNum != ''">#{allNum}, </if>
+            <if test="userName != null and userName != ''">#{userName}, </if>
+            <if test="userNameCode != null and userNameCode != ''">#{userNameCode}, </if>
+            <if test="pickNum != null">#{pickNum}, </if>
+            <if test="stockPickingTaskNo != null">#{stockPickingTaskNo}, </if>
+            <if test="status != null">#{status}, </if>
+            <if test="outDate != null">#{outDate}, </if>
+            <if test="finishDate != null">#{finishDate}, </if>
+        </trim>
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update" parameterType="MesStockPickingMaterial">
+        update mes_wms_stock_picking_material
+        <set>
+            <if test="stockPickingId != null">
+                stock_picking_id = #{stockPickingId},
+            </if>
+            <if test="materialId != null">
+                material_id = #{materialId},
+            </if>
+            <if test="materialName != null and materialName != ''">
+                material_name = #{materialName},
+            </if>
+            <if test="materialType != null and materialType != ''">
+                material_type = #{materialType},
+            </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">
+                material_type_code = #{materialTypeCode},
+            </if>
+            <if test="groupName != null and groupName != ''">
+                group_name = #{groupName},
+            </if>
+            <if test="groupNameCode != null and groupNameCode != ''">
+                group_name_code = #{groupNameCode},
+            </if>
+            <if test="num != null">
+                num = #{num},
+            </if>
+            <if test="unitName != null and unitName != ''">
+                unit_name = #{unitName},
+            </if>
+            <if test="batchId != null and batchId != ''">
+                batch_id = #{batchId},
+            </if>
+            <if test="supplierCode != null and supplierCode != ''">
+                supplier_code = #{supplierCode},
+            </if>
+            <if test="allStockId != null and allStockId != ''">
+                all_stock_id = #{allStockId},
+            </if>
+            <if test="allPosNo != null and allPosNo != ''">
+                all_pos_no = #{allPosNo},
+            </if>
+            <if test="allNum != null and allNum != ''">
+                all_num = #{allNum},
+            </if>
+            <if test="userName != null">
+                user_name = #{userName},
+            </if>
+            <if test="userNameCode != null">
+                user_name_code = #{userNameCode},
+            </if>
+            <if test="pickNum != null">
+                pick_num = #{pickNum},
+            </if>
+            <if test="stockPickingTaskNo != null">
+                stock_picking_task_no = #{stockPickingTaskNo},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="outDate != null">
+                out_date = #{outDate},
+            </if>
+            <if test="finishDate != null">
+                finish_date = #{finishDate},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_wms_stock_picking_material where id = #{id}
+    </delete>
+
+    <!--通过主键删除-->
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_wms_stock_picking_material where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getMaxNo" parameterType="String" resultType="java.lang.String">
+        select max(substr(stock_picking_task_no,9,3)) from mes_wms_stock_picking_material where substr(stock_picking_task_no,1,8)=#{datetime }
+    </select>
+</mapper>
+

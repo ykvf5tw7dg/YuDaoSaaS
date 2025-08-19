@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑销售产品清单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesSalesMaterial}">
+    <div class="mainBox">
+        <div class="main-container">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">销售订单ID：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="salesId" th:field="*{salesId}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="materialCode" th:field="*{materialCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="materialName" th:field="*{materialName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="materialTypeCode" th:field="*{materialTypeCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="specification" th:field="*{specification}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="unitName" th:field="*{unitName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="unitNameCode" th:field="*{unitNameCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="groupName" th:field="*{groupName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="groupNameCode" th:field="*{groupNameCode}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">规格型号：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="model" th:field="*{model}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">销售数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="salesNum" th:field="*{salesNum}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">已完成数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="finishNum" th:field="*{finishNum}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">未完成数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="unfinishNum" th:field="*{unfinishNum}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">权重,值越大等级越高：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="weight" th:field="*{weight}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">是否质检：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="needInspect" th:field="*{needInspect}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">：</label>
+                            <div class="layui-input-block">
+                                    <textarea class="layui-textarea"  name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                            </div>
+                        </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="salesMaterial-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/salesMaterial/";
+        form.on('submit(salesMaterial-save)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+    });
+</script>
+</html>

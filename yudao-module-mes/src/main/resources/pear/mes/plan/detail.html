@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增生产计划')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesPlan}">
+    <div class="mainBox">
+        <div class="main-container layui-col-space5">
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">登记日期：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="registerDate" id="registerDate" th:field="*{registerDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">登记人：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="registrantCode" th:field="*{registrantCode}"/>
+                                    <input class="layui-input" lay-verify="required" name="registrant" placeholder="请选择登记人" readonly th:field="*{registrant}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="planCode" id="planCode" th:field="*{planCode}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划标题：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="plan" th:field="*{plan}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!--<div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">开始时间：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="startDate" th:field="*{startDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">结束时间：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="endDate" th:field="*{endDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>-->
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划总计：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="planSum" value="0" th:field="*{planSum}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划年月：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" placeholder="yyyy-MM" autocomplete="off" name="planDate" id="planDate" th:field="*{planDate}"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">产线：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="lineName" th:field="*{lineName}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="layui-row">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">补充内容：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" autocomplete="off" name="remark" placeholder="请输入补充内容" th:field="*{remark}"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <table id="material-table" lay-filter="material-table"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-sm" onclick="winClose()">
+                <i class="layui-icon layui-icon-close"></i>关闭
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="materialList" th:field="*{materialList}"/>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let laydate = layui.laydate;
+        //年月选择器
+        laydate.render({
+            elem: '#planDate'
+            ,type: 'month'
+        });
+        let cols = [
+            [
+                {
+                    field: 'materialCode',
+                    title: '产品编码',
+                    width: 120,
+                    totalRowText: '合  计：',
+                    fixed:'left'
+                },
+                {
+                    field: 'material',
+                    title: '产品名称',
+                    width: 180,
+                    fixed:'left'
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 180
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 60
+                },
+                {
+                    field: 'salesOutput',
+                    title: '待产数量',
+                    width: 130,
+                    totalRow: true
+                },
+                {
+                    field: 'planOutput',
+                    title: '计划产量',
+                    width: 120,
+                    totalRow: true
+                },
+                {
+                    field: 'planStartdate',
+                    title: '预计开工日',
+                    width: 120
+                },
+                {
+                    field: 'planEnddate',
+                    title: '预计结束日',
+                    width: 120
+                },
+                {
+                    field: 'auditor',
+                    title: '审核人',
+                    width: 120
+                },
+                {
+                    field: 'process',
+                    title: '工艺名称',
+                    minWidth: 150
+                },
+                {
+                    field: 'customer',
+                    title: '客户名称',
+                    minWidth: 150
+                },
+                {
+                    field: 'saleOrderCode',
+                    title: '销售订单号',
+                    minWidth: 150
+                },
+                {
+                    field: 'orderType',
+                    title: '生产类型',
+                    width: 150,
+                    hide:true
+                },
+                {
+                    field: 'planCode',
+                    hide:true
+                },
+                {
+                    field: 'salesCodes',
+                    hide:true
+                }
+            ]
+        ];
+
+        let materialList=[];
+        if(""!=$("[name='materialList']").val()){
+            materialList=JSON.parse($("[name='materialList']").val())
+        }
+        table.render({
+            elem: '#material-table',
+            data: materialList,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 300,
+            toolbar: false,
+            totalRow: true,
+            defaultToolbar: []
+        });
+    });
+</script>
+</html>

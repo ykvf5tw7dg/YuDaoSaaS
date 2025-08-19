@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑抽样方案')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesCheckSample}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">抽样编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="sampleCode" readonly th:field="*{sampleCode}"/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">抽样名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="sample" th:field="*{sample}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">抽样类型：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="groupName" th:field="*{groupNameCode}" />
+                            <select name="groupNameCode" lay-verify="required" lay-filter="selectOnchange" disabled>
+                                <option value="" th:selected="*{groupNameCode}==''"></option>
+                                <option value="0" th:selected="*{groupNameCode}=='0'">全检</option>
+                                <option value="1" th:selected="*{groupNameCode}=='1'">固定数量</option>
+                                <option value="2" th:selected="*{groupNameCode}=='2'">按百分比抽样</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">备注：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" placeholder="请输入内容" autocomplete="off" name="remark" th:field="*{remark}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <table id="sample-table" lay-filter="sample-table"></table>
+                <script id="sample-bar" type="text/html">
+                    <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                        <i class="layui-icon layui-icon-edit"></i>
+                    </button>
+                </script>
+                <script id="sample-bar1" type="text/html">
+                    <button class="pear-btn pear-btn-success pear-btn-sm" lay-event="add">
+                        <i class="layui-icon layui-icon-add-1"></i>
+                    </button>
+                    <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                        <i class="layui-icon layui-icon-edit"></i>
+                    </button>
+                    <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                        <i class="layui-icon layui-icon-delete"></i>
+                    </button>
+                </script>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="sample-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:field="*{id}"/>
+    <input type="hidden" name="sampleList" th:field="*{sampleList}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let prefix = "/mes/check/sample/";
+        form.on('submit(sample-save)', function (data) {
+            data.field.sampleList = JSON.stringify(table.cache["sample-table"]);
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+        let sampleList=[];
+        if(""!=$("[name='sampleList']").val()){
+            sampleList=JSON.parse($("[name='sampleList']").val())
+        }
+        let initTable=function (){
+            let options={
+                elem: '#sample-table',
+                data:sampleList,
+                page: false,
+                limit:1000,
+                skin: 'line',
+                height: 320,
+                defaultToolbar: []
+            };
+            let cols = [
+                [
+                    {
+                        type:'numbers',
+                        title:'序号',
+                        fixed:"left"
+                    },
+                    {
+                        field: 'pls',
+                        title: '批量',
+                        width: 100
+                    },
+                    {
+                        field: 'ybs',
+                        title: '样本量比例（%）',
+                        width: 150
+                    },
+                    {
+                        field: 'yxs',
+                        title: '允许数'
+                    },
+                    {title: '操作', toolbar: '#sample-bar', align: 'center', width: 200}
+                ]
+            ];
+            let val=$("[name='groupNameCode']").val();
+            if(val=="0"){
+                //options.data=[{pls:1,ybs:100,yxs:0}];
+            }else if(val=="1"){
+                cols[0][2]["title"]="样本量";
+            }else if(val=="2"){
+                cols[0][4]["toolbar"]="#sample-bar1";
+            }else{
+                cols[0][4]["toolbar"]="";
+                //options.data=[];
+            }
+            options.cols=cols;
+            table.render(options);
+        }
+        table.on('tool(sample-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj.data);
+            }else{
+                window.edit({id:(new Date().getTime()),pls:1,ybs:0,yxs:0});
+            }
+        });
+        /*
+        form.on('select(selectOnchange)', function (data) {
+            let code=data.elem.name;
+            let name=code.substr(0,code.lastIndexOf("Code"));
+            let strText=$("[name='"+code+"']").find("option:selected").text();
+            $("[name='"+name+"']").val(strText);
+            initTable();
+        });
+         */
+        initTable();
+        let _HTML=function(){
+            let val=$("[name='groupNameCode']").val();
+            let arrHTML=['<div class="layui-form" style="padding:20px" lay-filter="sample-form"><div class="layui-row">'];
+            if(val=="0"){
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">批量：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" disabled name="pls"/></div></div>');
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">样本量比例（%）：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" disabled name="ybs" value="100"/></div></div>');
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">允许数：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" lay-verify="required|number" autocomplete="off" name="yxs"/></div></div>');
+            }else if(val=="1"){
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">批量：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" disabled name="pls" value="1"/></div></div>');
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">样本数：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" lay-verify="required|number" autocomplete="off" name="ybs"/></div></div>');
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">允许数：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" lay-verify="required|number" autocomplete="off" name="yxs"/></div></div>');
+            }else if(val=="2"){
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">批量：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" lay-verify="required|number" autocomplete="off" name="pls"/></div></div>');
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">样本量比例（%）：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" lay-verify="required|number" autocomplete="off" name="ybs"/></div></div>');
+                arrHTML.push('<div class="layui-form-item"><label class="layui-form-label" style="width:160px !important">允许数：</label><div class="layui-input-inline" style="width:80px"><input class="layui-input" lay-verify="required|number" autocomplete="off" name="yxs"/></div></div>');
+            }else{
+            }
+            arrHTML.push('</div>');
+            arrHTML.push('<div class="layui-row" style="margin-top:10px;text-align: center"><input type="hidden" name="id"/>');
+            arrHTML.push('<button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="sample-ok" lay-submit="" type="submit"><i class="layui-icon layui-icon-ok"></i>确定</button>');
+            arrHTML.push('</div></div>');
+            return arrHTML.join("")
+        }
+        window.edit = function (obj) {
+            layer.open({
+                type: 1,
+                title: false,
+                shade: 0.1,
+                area: ['380px', '250px'],
+                content: _HTML(),
+                success: function(){
+                    form.val('sample-form',obj);
+                }
+            });
+        }
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+        form.on('submit(sample-ok)', function(data){
+            let obj=data.field;
+            let dataBak=[];
+            let isNew=true;
+            table.cache["sample-table"].forEach(item=>{
+                if(obj.id==item.id){
+                    isNew=false;
+                    dataBak.push(obj);
+                }else{
+                    dataBak.push(item);
+                }
+            });
+            if(isNew){
+                dataBak.push(obj);
+            }
+            table.reload("sample-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+            layer.closeAll();
+            return false;
+        });
+    });
+</script>
+</html>

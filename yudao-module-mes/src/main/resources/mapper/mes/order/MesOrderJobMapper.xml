@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.orderjob.mapper.MesOrderJobMapper">
+
+    <resultMap type="MesOrderJob" id="MesOrderJobResult">
+        <result property="id"    column="id"    />
+        <result property="orderCode"    column="order_code"    />
+        <result property="craft"    column="craft"    />
+        <result property="craftCode"    column="craft_code"    />
+        <result property="post"    column="post"    />
+        <result property="postCode"    column="post_code"    />
+        <result property="planOutput"    column="plan_output"    />
+        <result property="planStartdate"    column="plan_startdate"    />
+        <result property="planEnddate"    column="plan_enddate"    />
+        <result property="workTime"    column="work_time"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesOrderJobVo">
+        select id,order_code, craft,craft_code,plan_output, plan_startdate, plan_enddate, work_time,status, create_by, create_time, update_by, update_time, remark,post,post_code from mes_order_job
+    </sql>
+
+    <select id="selectMesOrderJobList" parameterType="MesOrderJob" resultMap="MesOrderJobResult">
+        <include refid="selectMesOrderJobVo"/>
+        <where>
+            <if test="orderCode != null  and orderCode != ''"> and order_code = #{orderCode}</if>
+            <if test="planOutput != null  and planOutput != ''"> and plan_output = #{planOutput}</if>
+            <if test="planStartdate != null  and planStartdate != ''"> and plan_startdate = #{planStartdate}</if>
+            <if test="planEnddate != null "> and plan_enddate = #{planEnddate}</if>
+            <if test="status != null  and status != ''"> and status = #{status}</if>
+        </where>
+    </select>
+
+    <select id="selectMesOrderJobById" parameterType="Long" resultMap="MesOrderJobResult">
+        <include refid="selectMesOrderJobVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesOrderJob" parameterType="MesOrderJob">
+        insert into mes_order_job
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderCode != null">order_code,</if>
+            <if test="craft != null">craft,</if>
+            <if test="craftCode != null">craft_code,</if>
+            <if test="post != null">post,</if>
+            <if test="postCode != null">post_code,</if>
+            <if test="planOutput != null">plan_output,</if>
+            <if test="planStartdate != null">plan_startdate,</if>
+            <if test="planEnddate != null">plan_enddate,</if>
+            <if test="workTime != null">work_time,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="orderCode != null">#{orderCode},</if>
+            <if test="craft != null">#{craft},</if>
+            <if test="craftCode != null">#{craftCode},</if>
+            <if test="post != null">#{post},</if>
+            <if test="postCode != null">#{postCode},</if>
+            <if test="planOutput != null">#{planOutput},</if>
+            <if test="planStartdate != null">#{planStartdate},</if>
+            <if test="planEnddate != null">#{planEnddate},</if>
+            <if test="workTime != null">#{workTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMesOrderJob" parameterType="MesOrderJob">
+        update mes_order_job
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderCode != null">order_code=#{orderCode},</if>
+            <if test="craft != null">craft=#{craft},</if>
+            <if test="craftCode != null">craft_code=#{craftCode},</if>
+            <if test="post != null">post=#{post},</if>
+            <if test="postCode != null">post_code=#{postCode},</if>
+            <if test="planOutput != null">plan_output = #{planOutput},</if>
+            <if test="planStartdate != null">plan_startdate = #{planStartdate},</if>
+            <if test="planEnddate != null">plan_enddate = #{planEnddate},</if>
+            <if test="workTime != null">work_time = #{workTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesOrderJobById" parameterType="Long">
+        delete from mes_order_job where id = #{id}
+    </delete>
+
+    <delete id="deleteMesOrderJobByIds" parameterType="String">
+        delete from mes_order_job where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

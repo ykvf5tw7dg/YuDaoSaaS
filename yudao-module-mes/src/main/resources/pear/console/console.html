@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('首页')"/>
+    <link rel="stylesheet" th:href="@{/admin/css/other/console1.css}"/>
+    <style>
+        ::-webkit-scrollbar-track {
+            -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            background-color: #F5F5F5;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            background-color: #F5F5F5;
+        }
+        ::-webkit-scrollbar-thumb {
+            border-radius: 10px;
+            -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, .3);
+            background-color: #9a9a9a;
+        }
+        /**-------最上方登录 --------***/
+        .top_log {
+            margin-bottom: 10px;
+            height: 150px;color: #333;
+            border-radius: 20px;position: relative;
+        }
+        .top_log .console_bg {
+            width: 100%;
+            height: 150px;
+        }
+        .top_content {
+            position: absolute;top: 0;left: 0;padding: 0 40px;
+            width: calc(100% - 80px);height: 150px;
+            display: flex;
+            align-items: center;justify-content: space-between;
+        }
+        .top_content .log_left {
+            display: flex;align-items: center;
+        }
+        .top_content .log_left .layui-icon {
+            font-size: 60px;margin-right: 20px;
+        }
+        .top_content .log_left ._txt p {
+            line-height: 40px;
+        }
+        .top_content .log_left ._txt ._txt_1 {
+            font-size: 18px;
+        }
+        .top_content .log_right {
+            margin-left: 50px;line-height: 22px;
+        }
+        /**-------环缝焊机运行状态 --------***/
+        .box_nav {
+            display: flex;flex-wrap: wrap;height: 208px;padding: 30px 20px;
+        }
+        .box_list {
+            width: calc(50% - 46px);
+            min-width: 70px;
+            margin: 5px 3px;padding:20px 20px;
+            background: linear-gradient(45deg, #e0eaff 0%, #ffffff 100%);
+            border-radius: 20px;
+            display: flex;justify-content: space-between;align-items: center;
+            box-shadow: 0 4px 2px 0 rgba(0,0,0,.05);
+        }
+        .box_list .box_list_left {
+            width: 50px;
+        }
+        .box_list .box_list_left .num {
+            font-size: 24px;margin-bottom: 5px;
+        }
+        .box_list .box_list_left .txt {
+            font-size: 12px;
+            color: #9E9E9E;
+            width: calc(100%);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .box_list .box_list_right {
+            width: calc(100% - 50px);
+            min-width: 30px;
+        }
+        .box_list .box_list_right img {
+            max-width: 50px;
+            width: 100%;float: right;
+        }
+        /**-------数据接收 --------***/
+        ._message {
+            padding: 5px 20px;
+            background: linear-gradient(45deg, #e0eaff 0%, #ffffff 100%);
+            border-radius: 6px;
+            text-align: center;
+            box-shadow: 0 4px 2px 0 rgba(0, 0, 0, .05);
+        }
+        ._message i {
+            color: #3c9aff;font-size: 18px;margin: 0 4px;
+        }
+        ._message span {
+            color: #333;
+        }
+        ._message p {
+            color: #9E9E9E;
+        }
+        ._yichang {
+            margin-top: 10px;
+        }
+        ._yichang p {
+            color: #9E9E9E;
+        }
+        ._yichang ._yichang_list {
+            display: flex;
+        }
+        ._yichang ._yichang_list:nth-of-type(2n) {
+            background: #f7f7f7;
+        }
+        ._yichang ._yichang_list p {
+            color: #333;
+            line-height: 32px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        ._yichang ._yichang_list ._index {
+            width: 30px;text-align: center;
+        }
+        ._yichang ._yichang_list ._time {
+            width: 130px;text-align: right;
+        }
+        ._yichang ._yichang_list ._main {
+            width: calc(100% - 130px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .noData {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #9E9E9E;
+        }
+        .noData i {
+            font-size: 40px;margin-bottom: 10px;color: #dddddd;
+        }
+        /**------------接口管理 --------***/
+        .port .port_list {
+            display: flex;
+            align-items: center;
+            padding: 0 50px;
+        }
+        .port .port_list .txt {
+            width: 50%;
+        }
+        .port .port_list .layui-btn {
+            width: 60px;margin: 0;
+        }
+        .port .port_list .layui-form {
+            width: calc(50% - 60px); margin-top: 0;margin-bottom: 8px;text-align: right;
+        }
+        #jyDataList,#hfhjDataList,#czjlDataList {
+            font-size: 12px;padding-right: 10px;
+        }
+        #czjlDataList ._yichang_list ._index {
+            width: 30px;text-align: center;
+        }
+        #czjlDataList ._yichang_list ._time {
+            width: 160px;text-align: right;
+        }
+        #czjlDataList ._yichang_list ._main {
+            width: calc(100% - 190px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /**------------快捷访问 --------***/
+        .menu_box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 270px;
+        }
+        .menu_box .menu_box_list {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            border-radius: 10px;
+            padding: 10px;
+            position: relative;
+        }
+        .menu_box .menu_box_list ._bg {
+            background: #e8efff;
+            height: 60px;width: 60px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 5px;
+        }
+        .menu_box .menu_box_list ._bg i {
+            font-size: 24px;
+        }
+        .menu_box .menu_box_list .close_bn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: none;
+            z-index: 111111;
+        }
+        .menu_box .menu_box_list .close_bn:hover {
+            color: #e90d0d;
+        }
+        .menu_box .menu_box_list:hover {
+            background: #efefef;
+            transition: all .5s;
+        }
+        .menu_box .menu_box_list:hover .close_bn{
+            display: block;
+        }
+        .menu_box .menu_box_list:nth-child(1) ._bg i {
+            color: #ff9800;
+        }
+        .menu_box .menu_box_list:nth-child(2) ._bg i {
+            color: #00bcd4;
+        }
+        .menu_box .menu_box_list:nth-child(3) ._bg i {
+            color: #8bc34a;
+        }
+        .menu_box .menu_box_list:nth-child(4) ._bg i {
+            color: #ff5722;
+        }
+        .menu_box_bg {
+            padding: 20px;display: flex;flex-wrap: wrap;
+        }
+        .menu_box_bg .menu_box_list {
+            line-height: 40px;cursor: pointer;
+            background: #efefef;
+            margin: 10px;width: calc(16.6666% - 20px);text-align: center;
+            border-radius: 10px;
+        }
+        .menu_box_bg .menu_box_list:hover {
+            background: #e4eeff;
+            transition: all .5s;
+        }
+        .menu-active {
+            background: #1e9fff !important;
+            color: #FFFFFF;
+        }
+        .layui-form-onswitch {
+            border-color: #16b777 !important;
+            background-color: #16b777 !important;
+        }
+    </style>
+</head>
+<body class="pear-container">
+<div>
+    <div class="top_log">
+        <img class="console_bg" src="component/console/image/console_bg.png">
+        <div class="top_content">
+            <div style="display: flex;align-items: center;">
+                <div class="log_left">
+                    <i class="layui-icon layui-icon-username"></i>
+                    <div class="_txt">
+                        <p class="_txt_1">你好！<span id="loginName"></span></p>
+                        <p>江苏民生重工有限公司</p>
+                    </div>
+                </div>
+                <div class="log_right">
+                    <p class="">今天：<span id="today"></span></p>
+                    <p class="">上次登录时间：<span id="loginTime"></span></p>
+                    <p class="">登录IP：<span id="loginIp"></span></p>
+                </div>
+            </div>
+            <img src="admin/images/header_logo.png" style="width:230px;margin-right: 50px"/>
+        </div>
+    </div>
+    <div class="layui-row layui-col-space12">
+        <!-------环缝焊机运行状态 -------->
+        <div class="layui-col-xs6 layui-col-md4">
+            <div class="layui-card">
+                <div class="layui-card-header">环缝焊机采集模块</div>
+                <div class="layui-card-body box_nav">
+                    <div class="box_list">
+                        <div class="box_list_left">
+                            <div class="num" id="equ_1" style="color: #16b777">0</div>
+                            <div class="txt" id="aaaaaaa">运行设备</div>
+                        </div>
+                        <div class="box_list_right">
+                            <img src="component/console/image/icon-1.png">
+                        </div>
+                    </div>
+                    <div class="box_list">
+                        <div class="box_list_left">
+                            <div class="num" id="equ_2" style="color: #f56c6c">0</div>
+                            <div class="txt">故障设备</div>
+                        </div>
+                        <div class="box_list_right">
+                            <img src="component/console/image/icon-2.png">
+                        </div>
+                    </div>
+                    <div class="box_list">
+                        <div class="box_list_left">
+                            <div class="num" id="equ_3">0</div>
+                            <div class="txt">待机设备</div>
+                        </div>
+                        <div class="box_list_right">
+                            <img src="component/console/image/icon-3.png">
+                        </div>
+                    </div>
+                    <div class="box_list">
+                        <div class="box_list_left">
+                            <div class="num" id="equ_5" style="color: #9E9E9E">0</div>
+                            <div class="txt">离线设备</div>
+                        </div>
+                        <div class="box_list_right">
+                            <img src="component/console/image/icon-5.png">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-------金悦数据接收 -------->
+        <div class="layui-col-xs6 layui-col-md4">
+            <div class="layui-card">
+                <div class="layui-card-header">上传设备接口数据接收</div>
+                <div class="layui-card-body">
+                    <div class="_message">
+                        <p>今日接收<i id="jyCount">0</i>条记录</p>
+                        <p>上次接收时间：<span id="jyTime"></span></p>
+                    </div>
+                    <div class="_yichang">
+                        <p>异常提醒：</p>
+                        <div id="jyDataList" style="height: 155px;overflow-y: auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-------环缝焊机数据接收 -------->
+        <div class="layui-col-xs6 layui-col-md4">
+            <div class="layui-card">
+                <div class="layui-card-header">环缝焊机数据接收</div>
+                <div class="layui-card-body">
+                    <div class="_message">
+                        <p>今日接收<i id="hfCount">0</i>条记录</p>
+                        <p>上次接收时间：<span id="hfTime"></span></p>
+                    </div>
+                    <div class="_yichang">
+                        <p>异常提醒：</p>
+                        <div id="hfhjDataList" style="height: 155px;overflow-y: auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-row layui-col-space12">
+        <!-------快捷访问 -------->
+        <div class="layui-col-xs6 layui-col-md6">
+            <div class="layui-card">
+                <div class="layui-card-header">快捷访问</div>
+                <div class="layui-card-body">
+                    <button id="allMenu" type="button" class="layui-btn layui-btn-sm layui-btn-normal" style="float:right;">编辑</button>
+                    <div class="menu_box" id="menu_box"></div>
+                </div>
+            </div>
+        </div>
+        <!-------接口管理 -------->
+        <div class="layui-col-xs6 layui-col-md6">
+            <div class="layui-card">
+                <div class="layui-card-header">接口管理</div>
+                <div class="layui-card-body">
+                    <div class="port">
+                        <div class="port_list">
+                            <span class="txt">上传设备数据同步接口</span>
+                            <button id="buttonBlue" class="layui-btn layui-btn-xs layui-btn-primary layui-border-green layui-btn-radius">运行中</button>
+                            <button id="buttonDefault" class="layui-btn layui-btn-xs layui-btn-primary layui-btn-radius">挂起</button>
+                            <div class="layui-form" lay-filter="formOne">
+                                <input type="checkbox" id="jySwitch" name="jySwitch" lay-skin="switch" lay-filter="jySwitch">
+                            </div>
+                        </div>
+                        <div class="port_list">
+                            <span class="txt">环缝焊机同步接口</span>
+                            <button id="buttonBlueTwo" class="layui-btn layui-btn-xs layui-btn-primary layui-border-green layui-btn-radius">运行中</button>
+                            <button id="buttonDefaultTwo" class="layui-btn layui-btn-xs layui-btn-primary layui-btn-radius">挂起</button>
+                            <div class="layui-form" lay-filter="formTwo">
+                                <input type="checkbox" id="hfhjSwitch" name="hfhjSwitch" lay-skin="switch" lay-filter="hfhjSwitch">
+                            </div>
+                        </div>
+                        <div class="_yichang">
+                            <p>操作记录：</p>
+                            <div id="czjlDataList" style="height: 155px;overflow-y: auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['jquery','layer', 'echarts','echartsTheme', 'element', 'count', 'topBar','form'], function () {
+        let $=layui.jquery;
+        let count = layui.count;
+        var form = layui.form;
+
+        let prefix = "/mes/indexApi/"
+
+        let today = new Date();
+        let year = today.getFullYear();
+        let month = today.getMonth() + 1; // 月份从0开始，需要加1
+        let day = today.getDate();
+        $("#today").html(`${year}-${month}-${day}`)
+
+
+
+        //-------
+        //------------------获取登录-----------------------
+        //--------
+        $.ajax({
+            url:prefix + 'login',
+            method: 'get',
+            dataType: 'json',
+            success: function(res){
+                if(res.code == 0) {
+                    let loginIp = res.data.loginIp ? res.data.loginIp : '-';
+                    let loginName = res.data.loginName ? res.data.loginName : '-';
+                    let loginTime = res.data.loginTime ? res.data.loginTime : '-';
+                    $('#loginIp').html(loginIp)
+                    $('#loginName').html(loginName)
+                    $('#loginTime').html(loginTime)
+                }
+            }
+        })
+        //-------
+        //------------------今日次数,上次时间-----------------------
+        //--------
+        $.ajax({
+            url:prefix + 'count',
+            method: 'post',
+            dataType: 'json',
+            success: function(res){
+                if(res.code == 0) {
+                    let jyCount = res.data.jyCount ? res.data.jyCount : '0';
+                    let jyTime = res.data.jyTime ? res.data.jyTime : '-';
+                    let hfCount = res.data.hfCount ? res.data.hfCount : '0';
+                    let hfTime = res.data.hfTime ? res.data.hfTime : '-';
+                    $('#jyCount').html(jyCount)
+                    $('#jyTime').html(jyTime)
+                    $('#hfCount').html(hfCount)
+                    $('#hfTime').html(hfTime)
+                }
+            }
+        })
+
+        //-------
+        //------------------环缝焊机运行状态-----------------------
+        //--------
+        deviceStateFun()
+        function deviceStateFun() {
+            let status=[0,0,0,0];
+            $.ajax({
+                url:"/emqx/getEquStatus",
+                async:false,
+                dataType:"json",
+                success: function(msg){
+                    if(msg.code==0){
+                        allNum=msg.total;
+                        $.each(msg.rows,function(idx,item){
+                            if(item.status=="0"){
+                                status[3]++;
+                            }else if(item.status=="1"){
+                                status[0]++;
+                            }else if(item.status=="2"){
+                                status[2]++;
+                            }else{
+                                status[1]++;
+                            }
+                        });
+                    }
+                }
+            });
+            count.up("equ_1", {time: 4000, num: status[0],bit: 0,regulator: 50});
+            count.up("equ_2", {time: 4000,num:  status[1],bit: 0,regulator: 50 });
+            count.up("equ_3", {time: 4000, bit: 0,num:  status[2], regulator: 50});
+            count.up("equ_5", { time: 4000,bit: 0,num: status[3],regulator: 50});
+        }
+        //-------
+        //------------------金悦数据接收-----------------------
+        //--------
+        jyDataReviceFun()
+        function jyDataReviceFun() {
+            let list = [];
+            let _html = '';
+            $.ajax({
+                url: prefix + "jyData",
+                method:"post",
+                dataType:"json",
+                data: {
+                    code: 1
+                },
+                success: function(res){
+                    if(res.code == 0) {
+                        list = res.data
+                        if(list.length !== 0) {
+                            $.each(list,function(idx,item){
+                                _html += '<div class="_yichang_list">' +
+                                    '<p class="_index">' + (idx+1) + '</p>' +
+                                    '<p class="_main">' + item.title + '：' + item.msg + '</p>' +
+                                    '<p class="_time">' + item.create_time + '</p>' +
+                                    '</div>';
+                            });
+                        }else {
+                            _html = '<p class="noData"><i class="layui-icon layui-icon-survey"></i>暂无数据</p>'
+                        }
+                        $("#jyDataList").html(_html);
+                    }
+                }
+            })
+
+
+        }
+
+        //-------
+        //------------------环缝焊机数据接收-----------------------
+        //--------
+        hfhjDataReviceFun()
+        function hfhjDataReviceFun() {
+            let list = []
+            var _html = '';
+            $.ajax({
+                url: prefix + "hfData",
+                method:"post",
+                dataType:"json",
+                data: {
+                    code: 2
+                },
+                success: function(res){
+                    if(res.code == 0) {
+                        list = res.data ? res.data : []
+                        if(list.length !== 0) {
+                            $.each(list,function(idx,item){
+                                _html += '<div class="_yichang_list">' +
+                                    '<p class="_index">' + (idx+1) + '</p>' +
+                                    '<p class="_main">' + item.title + '：' + item.msg + '</p>' +
+                                    '<p class="_time">' + item.create_time + '</p>' +
+                                    '</div>';
+                            });
+                        }else {
+                            _html = '<p class="noData"><i class="layui-icon layui-icon-survey"></i>暂无数据</p>'
+                        }
+                        $("#hfhjDataList").html(_html);
+                    }
+                }
+            })
+        }
+
+        //-------
+        //------------------接口管理  操作记录list-----------------------
+        //--------
+        caozuoRecordFun()
+        function caozuoRecordFun() {
+            let list = [];
+            var _html = '';
+            $.ajax({
+                url: prefix + "editData",
+                method:"post",
+                dataType:"json",
+                data: {
+                    code: 3
+                },
+                success: function(res){
+                    if(res.code == 0) {
+                        list = res.data ? res.data : []
+                        if(list.length !== 0) {
+                            $.each(list,function(idx,item){
+                                _html += '<div class="_yichang_list">' +
+                                    '<p class="_index">' + (idx+1) + '</p>' +
+                                    '<p class="_main">' + item.title + '：' + item.msg + '</p>' +
+                                    '<p class="_time">' + item.create_time + '</p>' +
+                                    '</div>';
+                            });
+                        }else {
+                            _html = '<p class="noData"><i class="layui-icon layui-icon-survey"></i>暂无数据</p>'
+                        }
+                        $("#czjlDataList").html(_html);
+                    }
+                }
+            })
+        }
+
+
+        let jySwitch;
+        let hfhjSwitch;
+        $.get('mes/indexApi/apiSwitch', function (res) {
+            if (res.code == 0){
+                jySwitch = res.data.jySwitch;
+                hfhjSwitch = res.data.hfSwitch;
+            }
+            //-------
+            //------------------金悦数据同步接口 开关-----------------------
+            //--------
+            form.val('formOne', {
+                'jySwitch': jySwitch
+            })
+            if(!jySwitch) {
+                $("#buttonDefault").show()
+                $("#buttonBlue").hide()
+            }else {
+                $("#buttonDefault").hide()
+                $("#buttonBlue").show()
+            }
+            form.on('switch(jySwitch)', function(data){
+                var elem = data.elem; // 获得 checkbox 原始 DOM 对象
+                var checked = elem.checked; // 获得 checkbox 选中状态
+                jySwitch = checked
+                let status = !checked ? 0 : 1;
+                $.ajax({
+                    url: prefix + "jyEdit",
+                    method:"post",
+                    dataType:"json",
+                    data: {
+                        code: 3,
+                        status: status,
+                        title: '上传设备数据同步接口'
+                    },
+                    success: function(res){
+                        if(res.code == 0) {
+                            if(!checked) {
+                                $("#buttonDefault").show()
+                                $("#buttonBlue").hide()
+                                layer.msg(res.msg + '，上传设备同步接口已挂起！', {icon: 1})
+                            }else {
+                                $("#buttonDefault").hide()
+                                $("#buttonBlue").show()
+                                layer.msg(res.msg + '，上传设备同步接口已运行！', {icon: 1})
+                            }
+                        }
+                    }
+                })
+            });
+
+            //-------
+            //------------------环缝焊机同步接口 开关-----------------------
+            //--------
+            form.val('formTwo', {
+                'hfhjSwitch': hfhjSwitch
+            })
+            if(!hfhjSwitch) {
+                $("#buttonDefaultTwo").show()
+                $("#buttonBlueTwo").hide()
+            }else {
+                $("#buttonDefaultTwo").hide()
+                $("#buttonBlueTwo").show()
+            }
+            form.on('switch(hfhjSwitch)', function(data){
+                var elem = data.elem; // 获得 checkbox 原始 DOM 对象
+                var checked = elem.checked; // 获得 checkbox 选中状态
+                hfhjSwitch = checked
+                let status = !checked ? 0 : 1;
+                $.ajax({
+                    url: prefix + "hfEdit",
+                    method:"post",
+                    dataType:"json",
+                    data: {
+                        code: 3,
+                        status: status,
+                        title: '环缝焊机同步接口'
+                    },
+                    success: function(res){
+                        if(res.code == 0) {
+                            if(!checked) {
+                                $("#buttonDefaultTwo").show()
+                                $("#buttonBlueTwo").hide()
+                                layer.msg(res.msg + '，环缝焊机同步接口已挂起！', {icon: 1})
+                            }else {
+                                $("#buttonDefaultTwo").hide()
+                                $("#buttonBlueTwo").show()
+                                layer.msg(res.msg + '，环缝焊机同步接口已运行！', {icon: 1})
+                            }
+                        }
+                    }
+                })
+            });
+        })
+
+
+        //-------
+        //------------------快捷访问-----------------------
+        //--------
+        menuBoxFun()
+        function menuBoxFun() {
+            let haslist = []
+            var has_html = '';
+            $.ajax({
+                url: prefix + "fAccess",
+                method:"get",
+                dataType:"json",
+                data: {},
+                success: function(res){
+                    if(res.code == 0) {
+                        haslist = res.data
+                        if(haslist.length !== 0) {
+                            $.each(haslist,function(idx,item){
+                                has_html += '<div class="menu_box_list">' +
+                                    '<i class="layui-icon layui-icon-close close_bn" id="closeBn' + idx + '"></i>' +
+                                    '<a href="' + item.url + '" target="_blank">' +
+                                    '<div class="_bg">' +
+                                    '<i class="' +  item.icon + '"></i>' +
+                                    '</div>' +
+                                    '<span>' +  item.name + '</span></a>' +
+                                    '</div>';
+                            });
+                            $("#menu_box").html(has_html);
+                            //点击关闭按钮
+                            $("#menu_box .menu_box_list .close_bn").click(function () {
+                                idxss = $(this).parent().index();
+                                $.ajax({
+                                    url: prefix + "delFAccess/" + haslist[idxss].menu_id,
+                                    method: "get",
+                                    dataType: "json",
+                                    success: function(addres){
+                                        if(addres.code == 0) {
+                                            layer.msg("菜单已删除", {icon: 1})
+                                            setTimeout(function (){
+                                                location.reload();
+                                            },500)
+                                        }else {
+                                            layer.msg(res.msg, {icon: 2})
+                                        }
+                                    }
+                                })
+                            })
+                        }else {
+                            _html = '<p class="noData"><i class="layui-icon layui-icon-face-smile"></i>请添加快捷访问菜单</p>'
+                            $("#menu_box").html(_html);
+                        }
+                        //-----------新增menu-------------
+                        $('#allMenu').click(function (){
+                            if(haslist.length == 6) {
+                                layer.msg("最多可添加6个快捷菜单！请先删除已有菜单！", {icon: 0})
+                                return false
+                            }else {
+                                let menu_html = '<div class="menu_box_bg">';
+                                console.log('11111111111111111')
+                                $.ajax({
+                                    url: prefix + "menu",
+                                    method:"post",
+                                    dataType:"json",
+                                    success: function(res){
+                                        let menuList = [];
+                                        let commitMenuList = {};
+                                        let new_html = '';
+                                        if(res.code == 0){
+                                            menuList = res.data
+                                            $.each(menuList,function(idx,item){
+                                                menu_html += '<div class="menu_box_list" id="menu' + idx + '">' + (idx + 1 ) + '.' + item.name + '</div>';
+                                            });
+                                            menu_html += '</div>' +
+                                                '<div style="text-align: center">' +
+                                                '<button id="commitMenu" type="button" class="layui-btn layui-bg-blue">确定</button>' +
+                                                '<button id="closeMenu" type="button" class="layui-btn layui-btn-primary layui-border">取消</button>' +
+                                                '</div>';
+
+                                            layer.open({
+                                                type: 1,
+                                                title: '编辑快捷访问菜单',
+                                                area: ['900px', '700px'],
+                                                shade: 0.2,
+                                                shadeClose: true,
+                                                content: menu_html,
+                                                success: function(layero, index, that){
+                                                    //删除按钮
+                                                    $(".menu_box_bg .menu_box_list").click(function () {
+                                                        idxss = $(this).index();
+                                                        $('#menu' + idxss).addClass('menu-active');
+                                                        $("#menu" + idxss).siblings().removeClass('menu-active');
+                                                        commitMenuList = menuList[idxss]
+                                                    })
+                                                    //提交按钮
+                                                    $("#commitMenu").click(function () {
+                                                        $.ajax({
+                                                            url: prefix + "saveFAccess/" + commitMenuList.menu_id,
+                                                            method: "get",
+                                                            dataType: "json",
+                                                            success: function(addres){
+                                                                if(addres.code == 0) {
+                                                                    layer.msg(res.msg, {icon: 1})
+                                                                    setTimeout(function (){
+                                                                        location.reload();
+                                                                    },500)
+                                                                }else {
+                                                                    layer.msg(res.msg, {icon: 2})
+                                                                    layer.closeAll()
+                                                                }
+                                                            }
+                                                        })
+                                                    })
+                                                    //关闭按钮
+                                                    $("#closeMenu").click(function () {
+                                                        layer.closeAll()
+                                                    })
+                                                }
+                                            });
+                                        }else {
+                                            layer.msg(res.msg, {icon: 2})
+                                            layer.closeAll()
+                                            return false
+                                        }
+                                    }
+                                })
+                            }
+                        })
+                    }
+                }
+            })
+        }
+    });
+</script>
+
+</body>
+</html>

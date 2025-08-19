@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑生产任务管理')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesMission}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-tab layui-tab-brief">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">基本信息</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">气瓶名称：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="productName" th:field="*{productName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">规格型号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="model" th:field="*{model}"/>
+                            </div>
+                        </div>
+<!--                        <div class="layui-form-item">-->
+<!--                            <label class="layui-form-label layui-required">规格：</label>-->
+<!--                            <div class="layui-input-block">-->
+<!--                                <input class="layui-input" lay-verify="required" autocomplete="off" name="specification" th:field="*{specification}"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">数量：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" type="number" lay-verify="required" name="num" id="editNum" autocomplete="off" th:field="*{num}"/>
+                            </div>
+                        </div>
+
+<!--                        <div class="layui-form-item">-->
+<!--                            <label class="layui-form-label layui-required">产线：</label>-->
+<!--                            <div class="layui-input-block">-->
+<!--                                <input class="layui-input" lay-verify="required" autocomplete="off" name="lineName" th:field="*{lineName}"/>-->
+<!--                            </div>-->
+<!--                        </div>-->
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">序号：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" name="number" id="editNumber" autocomplete="off" th:field="*{number}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">序号范围：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" name="numberRange" id="editNumberRange" readonly autocomplete="off" th:field="*{numberRange}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label layui-required">加工人员：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="worker" th:field="*{worker}"/>
+                            </div>
+                        </div>
+<!--                        <div class="layui-form-item">-->
+<!--                            <label class="layui-form-label">加工时间：</label>-->
+<!--                            <div class="layui-input-block">-->
+<!--                                <input type="text" class="layui-input jsdate" name="processingTime" th:field="*{processingTime}" autocomplete="off" />-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                        <div class="layui-form-item">-->
+<!--                            <label class="layui-form-label">备注：</label>-->
+<!--                            <div class="layui-input-block">-->
+<!--                                <textarea class="layui-textarea" name="remark" placeholder="请输入内容" th:field="*{remark}">[[*{remark}]]</textarea>-->
+<!--                            </div>-->
+<!--                        </div>-->
+                    </div>
+                    <div class="layui-tab-item">
+                        <table id="common-table" lay-filter="common-table"></table>
+                        <script id="common-bar" type="text/html">
+                            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                                <i class="layui-icon layui-icon-edit"></i>
+                            </button>
+                            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                                <i class="layui-icon layui-icon-delete"></i>
+                            </button>
+                        </script>
+                    </div>
+                    <div class="layui-tab-item">
+                        <table id="rule-table" lay-filter="rule-table"></table>
+                        <script id="rule-bar" type="text/html">
+                            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                                <i class="layui-icon layui-icon-edit"></i>
+                            </button>
+                        </script>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="mission-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">启用</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">禁用</button>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let table = layui.table;
+        let $ = layui.jquery;
+        let prefix = "/mes/mission/";
+
+        // 监听编辑页面中的数量和序号输入框的变化
+        $('#editNum, #editNumber').on('input', function() {
+            let quantity = parseInt($('#editNum').val()) || 0; // 获取数量，默认为0
+            let number = parseInt($('#editNumber').val()) || 0; // 获取序号，默认为0
+
+            // 计算序号范围的起始和结束值
+            let start = number;
+            let end = number + quantity;
+
+            // 更新序号范围的输入框
+            if (quantity > 0 && number > 0) {
+                $('#editNumberRange').val(start + '-' + end);
+            } else {
+                $('#editNumberRange').val(''); // 清空序号范围
+            }
+        });
+
+        form.on('submit(mission-save)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

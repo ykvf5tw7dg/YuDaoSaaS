@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改库位')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesPosition.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">库区：</label>
+                <div class="layui-input-block">
+                    <input name="warehouse.id" type="hidden" th:value="${mesPosition.warehouse.id}"/>
+                    <select name="area.id" lay-verify="" lay-filter="areaSelect">
+                        <option value="">请选择库区</option>
+                        <option
+                                th:each="area:${areas}"
+                                th:value="${area.id}"
+                                th:text="${area.areaName}+'('+${area.areaNo}+')'"
+                                th:areano="${area.areaNo}"
+                                th:whseid="${area.warehouse.id}"
+                                th:selected="${mesPosition.area!=null}?${mesPosition.area.id eq area.id}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">库位名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="posName" placeholder="请输入名称"  th:value="${mesPosition.posName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">编码：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="posNo" placeholder="请输入编码" th:value="${mesPosition.posNo}"/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[${mesPosition.remark}]]</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/wms/position/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+        form.on('select(areaSelect)',function(data){
+            let elem = data.elem;
+            let option = elem.options[elem.selectedIndex];
+            let text = option.text
+            if(text.indexOf("(")>-1){
+                text = text.substr(0,text.indexOf("("))
+            }
+            $("input[name=posName]").val(text)
+            //默认库房编码开头
+            $("input[name=posNo]").val($(option).attr("areano")+"-")
+            $("input[name='warehouse.id']").val($(option).attr("whseid"))
+        })
+    });
+</script>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('工序绑定物料')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" lay-filter="common-form">
+    <input type="hidden" name="id" th:value="${craft.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <!--<div class="layui-form-item">
+                <label class="layui-form-label">物料名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="craft" onclick="selectMaterial()" placeholder="请选择物料" th:value="${craft.craft}"/>
+                </div>
+            </div>-->
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    物料清单
+                </div>
+                <div class="layui-card-body">
+                    <input type="hidden" name="fittings" th:value="${craft.craftMaterial}"/>
+                    <table id="material-table" lay-filter="material-table"></table>
+                    <script id="material-bar" type="text/html">
+                        <!--<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                            <i class="layui-icon layui-icon-edit"></i>
+                        </button>-->
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectMaterial()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加物料
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+
+        let prefix = "/mes/craft/";
+        form.on('submit(notice-update)', function (data) {
+            let formDate = data.field;
+            formDate.list = table.getData("material-table");
+            data.field.craftMaterial=JSON.stringify(formDate.list);
+            $.ajax({
+                url: prefix + 'bindingSave',
+                contentType: "application/json;charset=UTF-8",
+                data: JSON.stringify(formDate),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+
+
+        let cols = [
+            [
+                {type: 'numbers'},
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 300
+                },
+                {
+                    field: 'materialCode',
+                    title: '物料编码',
+                    width: 200
+                }/*,
+                {
+                    field: 'id',
+                    hide: true
+                }*/
+            ]
+        ];
+
+
+
+        //cols[0][2]["edit"]="text";
+        cols[0].push({title: '操作', toolbar: '#material-bar', align: 'center', width: 130})
+
+
+
+        let fittingsList=[];
+        if(""!=$("[name='fittings']").val()){
+            try{
+                fittingsList=JSON.parse($("[name='fittings']").val());
+            }catch (e){
+
+            }
+        }
+
+        table.render({
+            elem: '#material-table',
+            data:fittingsList,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 400,
+            toolbar: false,
+            defaultToolbar: []
+        });
+
+        table.on('tool(material-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                //window.edit(obj.data);
+            }
+        });
+
+        window.selectMaterial = function (){
+            layer.open({
+                type: 2,
+                title: '选择物料',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: '/mes/material/selectMaterial'
+            });
+        }
+
+        window.addMaterial = function (rows){
+            debugger
+            let dataBak = [];
+            let ids=[];
+            table.getData("material-table").forEach(item=>{
+                    dataBak.push(item);
+                ids.push(item.materialCode);
+            });
+            rows.forEach(item=>{
+                 if(ids.indexOf(item.id)<0){
+                    let newRow={};
+                    //newRow.id=item.id;
+                    newRow.materialName=item.materialName;
+                    newRow.materialCode=item.id;
+                    //newRow.amount=0;
+                    dataBak.push(newRow);
+                }
+            });
+            table.reload("material-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        }
+
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+
+
+    });
+
+</script>
+</html>

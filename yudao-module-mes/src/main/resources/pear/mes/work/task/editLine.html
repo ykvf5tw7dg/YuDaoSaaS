@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑任务')"/>
+    <style>
+        .layui-form-label {
+            width: 150px !important;
+        }
+        .layui-input-block {
+            margin-left: 180px !important;
+        }
+    </style>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <input type="hidden" name="ids" th:value="${ids}"/>
+    <div class="mainBox">
+        <div class="main-container">
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">产线：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="lineId"/>
+                            <input class="layui-input" lay-verify="required" name="lineName" placeholder="请选择产线" readonly
+                                   onclick="selectDialog({
+                               tableName:'mes_factory',
+                               fieldsMap:[{field:'lineName',column:['dept_name'],code:1},
+                                            {field:'lineId',column:['dept_id'],code:1}],
+                               columns:[{field:'dept_name',title:'产线名称',width:180},
+                                        {field:'dept_id',hidden:1}],
+                               where:'parent_id != 0'
+                           })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/work/task/";
+
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'editLineSave',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.refresh();
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+
+        });
+    });
+</script>
+</html>

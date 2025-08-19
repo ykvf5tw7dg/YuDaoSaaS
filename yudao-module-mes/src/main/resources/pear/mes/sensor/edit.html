@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改计量单位')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesSensor.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">传感器编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="sensorCode" placeholder="请输入编号" th:value="${mesSensor.sensorCode}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">传感器名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="sensorName" placeholder="请输入名称" th:value="${mesSensor.sensorName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">路由器名称：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="groupNameCode" th:value="${mesSensor.groupNameCode}"/>
+                    <input class="layui-input" lay-verify="required" name="groupName" placeholder="请选择路由器" readonly
+                           ondblclick="selectDialog({dictType:'mes_sensor_group',fieldsMap:this.name,columns:'路由器名称'})" th:value="${mesSensor.groupName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">类型：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="typeNameCode" th:value="${mesSensor.typeNameCode}"/>
+                    <input class="layui-input" lay-verify="required" name="typeName" placeholder="请选择类型" readonly
+                           ondblclick="selectDialog({dictType:'mes_sensor_type',fieldsMap:this.name,columns:'类型名称'})" th:value="${mesSensor.typeName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[${mesSensor.remark}]]</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/sensor/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+    });
+</script>
+</html>

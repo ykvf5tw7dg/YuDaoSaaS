@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.common.mapper.EmqxMapper">
+
+    <resultMap type="MesEmqx" id="MesEmqxResult">
+        <result property="onlinetag"    column="onlinetag"    />
+        <result property="newtime"    column="newtime"    />
+        <result property="subDeviceId"    column="sub_device_id"    />
+        <result property="dy"    column="dy"    />
+        <result property="dl"    column="dl"    />
+        <result property="cl"    column="cl"    />
+        <result property="zs"    column="zs"    />
+    </resultMap>
+
+
+    <select id="selectList" parameterType="MesEmqx" resultMap="MesEmqxResult">
+        select onlinetag,newtime,sub_device_id,dy,dl from mes_emqx order by newtime desc
+    </select>
+
+    <insert id="insertMesEmqx" parameterType="MesEmqx">
+        insert into mes_emqx
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="onlinetag != null">onlinetag,</if>
+            <if test="newtime != null">newtime,</if>
+            <if test="subDeviceId != null">sub_device_id,</if>
+            <if test="dy != null">dy,</if>
+            <if test="dl != null">dl,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="onlinetag != null">#{onlinetag},</if>
+            <if test="newtime != null">#{newtime},</if>
+            <if test="subDeviceId != null">#{subDeviceId},</if>
+            <if test="dy != null">#{dy},</if>
+            <if test="dl != null">#{dl},</if>
+         </trim>
+    </insert>
+
+</mapper>

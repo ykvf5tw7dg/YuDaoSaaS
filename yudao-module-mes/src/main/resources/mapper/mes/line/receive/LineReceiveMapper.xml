@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.line.receive.mapper.LineReceiveMapper">
+
+    <resultMap type="LineReceive" id="LineReceiveResult">
+        <result property="id"    column="id"    />
+        <result property="receiveCode"    column="receive_code"    />
+        <result property="materialCode"    column="material_code"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="receiveNum"    column="receive_num"    />
+        <result property="leaveNum"    column="leave_num"    />
+        <result property="returnNum"    column="return_num"    />
+        <result property="receiveType"    column="receive_type"    />
+        <result property="batchNumber"    column="batch_number"    />
+        <result property="warehouseTime"    column="warehouse_time"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectLineReceiveVo">
+        select id, receive_code, material_code, material_name, receive_num,leave_num,return_num, receive_type,batch_number,warehouse_time,
+        create_by, create_time, remark from mes_line_material_receive
+    </sql>
+
+    <select id="selectList" parameterType="LineReceive" resultMap="LineReceiveResult">
+        <include refid="selectLineReceiveVo"/>
+        <where>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <if test="materialCode != null  and materialCode != ''"> and material_code = #{materialCode}</if>
+            <if test="batchNumber != null  and batchNumber != ''"> and batch_number = #{batchNumber}</if>
+            <if test="receiveNum != null  and receiveNum != ''"> and receive_num = #{receiveNum}</if>
+            <!--<if test="checkModel != null  and checkModel != ''"> and check_model = #{checkModel}</if>
+            <if test="jobType != null  and jobType != ''"> and job_type = #{jobType}</if>-->
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="Long" resultMap="LineReceiveResult">
+        <include refid="selectLineReceiveVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="LineReceive">
+        insert into mes_line_material_receive
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="receiveCode != null">receive_code,</if>
+            <if test="materialCode != null">material_code,</if>
+            <if test="materialName != null">material_name,</if>
+            <if test="receiveNum != null">receive_num,</if>
+            <if test="leaveNum != null">leave_num,</if>
+            <if test="returnNum != null">return_num,</if>
+            <if test="receiveType != null">receive_type,</if>
+            <if test="batchNumber != null">batch_number,</if>
+            <if test="warehouseTime != null">warehouse_time,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="receiveCode != null">#{receiveCode},</if>
+            <if test="materialCode != null">#{materialCode},</if>
+            <if test="materialName != null">#{materialName},</if>
+            <if test="receiveNum != null">#{receiveNum},</if>
+            <if test="leaveNum != null">#{leaveNum},</if>
+            <if test="returnNum != null">#{returnNum},</if>
+            <if test="receiveType != null">#{receiveType},</if>
+            <if test="batchNumber != null">#{batchNumber},</if>
+            <if test="warehouseTime != null">#{warehouseTime},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="update" parameterType="LineReceive">
+        update mes_line_material_receive
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="receiveCode != null">receive_code = #{receiveCode},</if>
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="receiveNum != null">receive_num = #{receiveNum},</if>
+            <if test="leaveNum != null">leave_num = #{leaveNum},</if>
+            <if test="returnNum != null">return_num = #{returnNum},</if>
+            <if test="receiveType != null">receive_type = #{receiveType},</if>
+            <if test="batchNumber != null">batch_number = #{batchNumber},</if>
+            <if test="warehouseTime != null">warehouse_time = #{warehouseTime},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_line_material_receive where id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_line_material_receive where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+
+</mapper>

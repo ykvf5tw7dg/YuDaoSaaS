@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑项目')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" lay-filter="result">
+    <input type="hidden" name="resultCode"/>
+    <input type="hidden" name="checkCode"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">状态：</label>
+                        <div class="layui-input-block">
+                            <select name="status" lay-verify="required" lay-filter="status">
+                                <option value="0" selected>合格</option>
+                                <option value="1">不合格</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">数量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="workDate" lay-verify="required|number" placeholder="请输入数量" autocomplete="off"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">缺陷类型：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="defectCode"/>
+                            <input class="layui-input" name="defect" placeholder="请选择缺陷类型" readonly
+                                   onclick="selectDialog({
+                                   tableName:'mes_defect',
+                                   width:'400px',
+                                   fieldsMap:[{field:'defectCode',column:'defect_code'},{field:'defect',column:'defect'}],
+                                   columns:[{field:'defect_code',title:'缺陷编号',width:150,fixed:'left'},{field:'defect',title:'缺陷名称',search:1,width:200}]
+                                   })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">不良原因：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="blightCode"/>
+                            <input class="layui-input" name="blight" placeholder="请选择不良原因" readonly
+                                   onclick="selectDialog({
+                                   tableName:'mes_blight',
+                                   width:'400px',
+                                   fieldsMap:[{field:'blightCode',column:'blight_code'},{field:'blight',column:'blight'}],
+                                   columns:[{field:'blight_code',title:'不良原因编号',width:150,fixed:'left'},{field:'blight',title:'不良原名称',search:1,width:200}]
+                                   })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">缺陷等级：</label>
+                        <div class="layui-input-block">
+                            <select name="defectLevel">
+                                <option value=""></option>
+                                <option value="轻缺陷">轻缺陷</option>
+                                <option value="重缺陷">重缺陷</option>
+                                <option value="致命缺陷">致命缺陷</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">处理方式：</label>
+                        <div class="layui-input-block">
+                            <select name="doType">
+                                <option value=""></option>
+                                <option value="报废">报废</option>
+                                <option value="返工">返工</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">缺陷后果：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="defectResult" placeholder="请输入缺陷后果"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">备注：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="remark" placeholder="请输入内容"></input>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="result-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                确认
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        form.on('submit(result-save)', function (data) {
+            parent.updateTable(data.field);
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+            return false;
+        });
+        //赋值
+        form.val('result', parent.objCheckResult);
+        function loadStatus(obj){
+            let arrField=["defect","blight","defectLevel","doType","defectResult"];
+            if(obj.value=="0"){
+                arrField.forEach(function (item){
+                    $('[name="'+item+'"]').prop({'disabled':'disabled','value':''});
+                });
+            }else{
+                arrField.forEach(function (item){
+                    $('[name="'+item+'"]').prop('disabled', '');
+                });
+            }
+            form.render(null, 'result'); // 渲染所在容器内的全部表单
+        }
+        form.on('select(status)', function(data){
+            loadStatus(data);
+        });
+        loadStatus({value:$('[name="status"]').val()});
+    });
+</script>
+</html>

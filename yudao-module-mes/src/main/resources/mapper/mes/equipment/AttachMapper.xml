@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.AttachMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.Attach" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="attach_name" property="attachName" jdbcType="VARCHAR" />
+    <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+    <result column="attach_number" property="attachNumber" jdbcType="INTEGER" />
+    <result column="attch_wms" property="attchWms" jdbcType="VARCHAR" />
+    <result column="remark" property="remark" jdbcType="VARCHAR" />
+    <result column="update_time" property="updateTime" jdbcType="TIMESTAMP" />
+    <result column="create_time" property="createTime" jdbcType="TIMESTAMP" />
+    <result column="status" property="status" jdbcType="VARCHAR" />
+    <result column="number_warn" property="numberWarn" jdbcType="VARCHAR" />
+    <result column="attach_code" property="attachCode" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    id, attach_name, equ_name, attach_number, attch_wms, remark, update_time, create_time,
+    status,number_warn,attach_code
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer" >
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_attach
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectAttachList" parameterType="attach" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from mes_equipment_attach
+    <where>
+      <if test="attachName!=null and attachName!=''">
+        and attach_name like concat('%',#{attachName},'%')
+      </if>
+    </where>
+    order by id desc
+  </select>
+  <select id="selectAttachByCode" parameterType="java.lang.String" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"></include>
+    from mes_equipment_attach
+    where attach_code = #{attachCode}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer" >
+    delete from mes_equipment_attach
+    where id in
+    <foreach collection="array" item="id" open="(" close=")" separator=",">
+      #{id}
+    </foreach>
+  </delete>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.Attach" >
+    insert into mes_equipment_attach
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="attachName != null" >
+        attach_name,
+      </if>
+      <if test="equName != null" >
+        equ_name,
+      </if>
+      <if test="attachNumber != null" >
+        attach_number,
+      </if>
+      <if test="attchWms != null" >
+        attch_wms,
+      </if>
+      <if test="remark != null" >
+        remark,
+      </if>
+      <if test="updateTime != null" >
+        update_time,
+      </if>
+      <if test="createTime != null" >
+        create_time,
+      </if>
+      <if test="status != null" >
+        status,
+      </if>
+      <if test="numberWarn != null" >
+        number_warn,
+      </if>
+      <if test="attachCode != null" >
+        attach_code,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="attachName != null" >
+        #{attachName,jdbcType=VARCHAR},
+      </if>
+      <if test="equName != null" >
+        #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="attachNumber != null" >
+        #{attachNumber,jdbcType=INTEGER},
+      </if>
+      <if test="attchWms != null" >
+        #{attchWms,jdbcType=VARCHAR},
+      </if>
+      <if test="remark != null" >
+        #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null" >
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createTime != null" >
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="status != null" >
+        #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="numberWarn != null" >
+        #{numberWarn},
+      </if>
+      <if test="attachCode != null" >
+        #{attachCode},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.Attach" >
+    update mes_equipment_attach
+    <set >
+      <if test="attachName != null" >
+        attach_name = #{attachName,jdbcType=VARCHAR},
+      </if>
+      <if test="equName != null" >
+        equ_name = #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="attachNumber != null" >
+        attach_number = #{attachNumber,jdbcType=INTEGER},
+      </if>
+      <if test="attchWms != null" >
+        attch_wms = #{attchWms,jdbcType=VARCHAR},
+      </if>
+      <if test="remark != null" >
+        remark = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="updateTime != null" >
+        update_time = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="createTime != null" >
+        create_time = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="status != null" >
+        status = #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="numberWarn != null" >
+        number_warn = #{numberWarn},
+      </if>
+      <if test="attachCode != null" >
+        attach_code = #{attachCode},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+
+</mapper>

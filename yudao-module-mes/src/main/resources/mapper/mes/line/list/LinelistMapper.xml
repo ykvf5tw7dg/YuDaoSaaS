@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.line.list.mapper.LinelistMapper">
+
+    <resultMap type="Linelist" id="LinelistResult">
+        <result property="id"    column="id"    />
+        <result property="listCode"    column="list_code"    />
+        <result property="materialCode"    column="material_code"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="needNum"    column="need_num"    />
+        <result property="applyId"    column="apply_id"    />
+        <result property="applyName"    column="apply_name"    />
+        <result property="craftId"    column="craft_id"    />
+        <result property="craftName"    column="craft_name"    />
+        <result property="needTime"    column="need_time"    />
+        <result property="status"    column="status"    />
+        <result property="result"    column="result"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectLinelistVo">
+        select id, list_code, material_code, material_name, need_num, apply_id,apply_name,craft_id,craft_name,need_time,status,result,
+        create_by, create_time, remark from mes_line_material_list
+    </sql>
+
+    <select id="selectList" parameterType="Linelist" resultMap="LinelistResult">
+        <include refid="selectLinelistVo"/>
+        <where>
+            <if test="materialCode != null  and materialCode != ''"> and material_code = #{materialCode}</if>
+            <if test="applyId != null  and applyId != ''"> and apply_id = #{applyId}</if>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <!--<if test="checkModel != null  and checkModel != ''"> and check_model = #{checkModel}</if>
+            <if test="jobType != null  and jobType != ''"> and job_type = #{jobType}</if>-->
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="Long" resultMap="LinelistResult">
+        <include refid="selectLinelistVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="Linelist">
+        insert into mes_line_material_list
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="listCode != null">list_code,</if>
+            <if test="materialCode != null">material_code,</if>
+            <if test="materialName != null">material_name,</if>
+            <if test="needNum != null">need_num,</if>
+            <if test="applyId != null">apply_id,</if>
+            <if test="applyName != null">apply_name,</if>
+            <if test="craftId != null">craft_id,</if>
+            <if test="craftName != null">craft_name,</if>
+            <if test="needTime != null">need_time,</if>
+            <if test="status != null">status,</if>
+            <if test="result != null">result,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="listCode != null">#{listCode},</if>
+            <if test="materialCode != null">#{materialCode},</if>
+            <if test="materialName != null">#{materialName},</if>
+            <if test="needNum != null">#{needNum},</if>
+            <if test="applyId != null">#{applyId},</if>
+            <if test="applyName != null">#{applyName},</if>
+            <if test="craftId != null">#{craftId},</if>
+            <if test="craftName != null">#{craftName},</if>
+            <if test="needTime != null">#{needTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="result != null">#{result},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="update" parameterType="Linelist">
+        update mes_line_material_list
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="listCode != null">list_code = #{listCode},</if>
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="needNum != null">need_num = #{needNum},</if>
+            <if test="applyId != null">apply_id = #{applyId},</if>
+            <if test="applyName != null">apply_name = #{applyName},</if>
+            <if test="craftId != null">craft_id = #{craftId},</if>
+            <if test="craftName != null">craft_name = #{craftName},</if>
+            <if test="needTime != null">need_time = #{needTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="result != null">result = #{result},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_line_material_list where id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_line_material_list where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <update id="chehuiById" parameterType="Long">
+        update mes_line_material_list set status = '10' where id = #{id}
+    </update>
+
+</mapper>

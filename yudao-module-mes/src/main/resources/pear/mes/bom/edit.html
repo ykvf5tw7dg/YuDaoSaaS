@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑BOM清单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesBom}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">BOM编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" readonly name="bomCode" th:field="*{bomCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">版本号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="bomVersion" th:field="*{bomVersion}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">物料名称：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="materialCode" th:field="*{materialCode}"/>
+                            <input class="layui-input" lay-verify="required" autocomplete="off" readonly name="materialName" onclick="selectMaterial()" th:field="*{materialName}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">规格型号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" readonly name="materialModel" th:field="*{materialModel}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">工艺名称：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="processCode" th:field="*{processCode}"/>
+                            <input class="layui-input" name="process" lay-verify="required" placeholder="请选择工艺" readonly  th:field="*{process}"
+                                   onclick="selectDialog({
+                               tableName:'mes_process',width:'400px',height:'500px',
+                               fieldsMap:[{field:'process',column:['process_name','process_code'],code:1}],
+                               columns:[{field:'process_code',title:'工艺编码',width:120},{field:'process_name',title:'工艺名称',search:1}]
+                               })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">分组：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="groupNameCode" th:field="*{groupNameCode}"/>
+                            <input class="layui-input" name="groupName" lay-verify="required" placeholder="请选择分组" readonly th:field="*{groupName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">备注：</label>
+                    <div class="layui-input-block">
+                        <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <table id="material-table" lay-filter="material-table"></table>
+
+                <script id="material-bar" type="text/html">
+                    {{#  if(d.isParent == true){ }}
+                        <a class="layui-icon layui-icon-up layui-disabled"></a>
+                        <a class="layui-icon layui-icon-down layui-disabled"></a>
+                    {{# }else{ }}
+                        <a class="layui-icon layui-icon-up" lay-event="move" data-direction="up"></a>
+                        <a class="layui-icon layui-icon-down" lay-event="move" data-direction="down"></a>
+                    {{# } }}
+                    <a class="layui-icon layui-icon-edit" lay-event="edit"></a>
+                    <a class="layui-icon layui-icon-delete" lay-event="remove"></a>
+                    <!--
+                    <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                        <i class="layui-icon layui-icon-edit"></i>
+                    </button>
+                    <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                        <i class="layui-icon layui-icon-delete"></i>
+                    </button>
+                    -->
+                </script>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="add()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加物料
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="bom-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="materialList" th:field="*{materialList}"/>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','treeTable'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let treeTable = layui.treeTable;
+
+        let prefix = "/mes/bom/";
+        form.on('submit(bom-save)', function (data) {
+            let newList=[];
+            treeTable.getData("material-table",true).forEach(item=> {
+                let copy=Object.assign({}, item);
+                for(var key in copy){
+                    //只遍历对象自身的属性，而不包含继承于原型链上的属性。
+                    if (copy.hasOwnProperty(key) === true){
+                        if(key.indexOf("LAY_")>-1){
+                            delete copy[key]
+                        }
+                    }
+                }
+                newList.push(copy);
+            });
+            data.field.materialList = JSON.stringify(newList);
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+
+        let cols = [
+            [
+                {
+                    type: 'radio',
+                    fixed:"left"
+                },
+                {
+                    field: 'materialCode',
+                    title: '物料编号',
+                    width: 160,
+                    fixed:"left"
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 350,
+                    fixed:"left"
+                },
+                {
+                    field: 'model',
+                    title: '规格型号'
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 100
+                },
+                {
+                    field: 'materialNum',
+                    title: '数量',
+                    width: 120
+                },
+                {
+                    field: 'craft',
+                    title: '工序名称',
+                    width: 120,
+                    hide: true
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 100
+                },
+                {title: '操作', toolbar: '#material-bar', align: 'center', width: 130,fixed:"right"}
+            ]
+        ];
+        let materialList=[];
+        if(""!=$("[name='materialList']").val()){
+            materialList=JSON.parse($("[name='materialList']").val())
+        }
+        treeTable.render({
+            tree:{
+                customName: {
+                    name:"materialName",
+                    id:"mid",
+                    pid:"pid"
+                },
+                data:{
+                    isSimpleData:true
+                }
+            },
+            skin:'line',
+            elem: '#material-table',
+            height: 320,
+            data: materialList,
+            page: false,
+            cols: cols
+        });
+        treeTable.expandAll("material-table", true);
+        treeTable.on('tool(material-table)', function (obj) {
+            let btnElem = $(this);
+            let dataCache = treeTable.getData("material-table",false);
+            let dataIndex = obj.index;
+            let newCache=[];
+            let isParent=false;
+            debugger
+            if(dataIndex.indexOf("-")>-1){
+                isParent=true;
+                let pDataIndex=dataIndex.substring(0,dataIndex.lastIndexOf("-"));
+                dataCache.forEach(item=>{
+                   if(item.LAY_DATA_INDEX==pDataIndex){
+                       newCache=item.children;
+                   }
+                });
+                dataIndex=parseInt(dataIndex.substring(dataIndex.lastIndexOf("-")+1),10);
+            }
+            let btnEvent = obj.event;
+            switch (btnEvent) {
+                case 'move':
+                    let direction = btnElem.data('direction');
+                    if(direction === 'up'){
+                        if (dataIndex==0) {
+                            layer.msg('无需上移');
+                            return;
+                        }
+                    }else{
+                        let tmpCache=[];
+                        if(isParent){
+                            tmpCache=newCache;
+                        }else{
+                            tmpCache=dataCache;
+                        }
+                        if (dataIndex==tmpCache.length-1) {
+                            layer.msg('无需下移');
+                            return;
+                        }
+                    }
+                    let dataMove = [];
+                    let indexNew = dataIndex + (direction === 'up' ? -1 : 1);
+                    if(isParent){
+                        dataMove = newCache.splice(dataIndex, 1);
+                        newCache.splice(indexNew, 0, dataMove[0]);
+                    }else{
+                        dataMove = dataCache.splice(dataIndex, 1);
+                        dataCache.splice(indexNew, 0, dataMove[0]);
+                    }
+                    treeTable.reloadData("material-table", {tree:{data:{isSimpleData:false}},data: dataCache});
+                    break;
+                case "remove":
+                    window.remove(obj);
+                    break;
+                case "edit":
+                    window.edit(obj);
+                    break;
+                case "add":
+                    window.add();
+                    break;
+                default:
+                    break;
+            }
+        });
+        let selectType="list";
+        window.add = function () {
+            selectType="list";
+            layer.open({
+                type: 2,
+                title: '添加物料',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: '/mes/material/selectMaterial'
+            });
+        }
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del()
+            });
+        }
+        window.objMaterial={};
+        window.edit = function (obj) {
+            window.objMaterial=obj.data;
+            layer.open({
+                type: 2,
+                title: '维护物料',
+                shade: 0.1,
+                area: ['500px', '650px'],
+                content: '/mes/bom/editMaterial'
+            });
+        }
+        window.selectMaterial = function (){
+            selectType="add";
+            layer.open({
+                type: 2,
+                title: '选择物料',
+                shade: 0.1,
+                area: ['1000px', '650px'],
+                content: '/mes/material/selectMaterial'
+            });
+        }
+        let _newItem=function (item,pid) {
+            let newItem={};
+            newItem.mid=parseInt(item.id,10)+pid;
+            newItem.pid=pid;
+
+            newItem.materialCode=item.id;
+            newItem.materialName=item.materialName;
+
+            newItem.unitName=item.unitName;
+            newItem.unitNameCode=item.unitNameCode;
+
+            newItem.groupName=item.groupName;
+            newItem.groupNameCode=item.groupNameCode;
+
+            newItem.materialType=item.materialType;
+            newItem.materialTypeCode=item.materialTypeCode;
+
+            newItem.craft="";
+            newItem.craftCode="";
+
+            newItem.model=item.model;
+            newItem.needInspect=item.needInspect;
+            newItem.materialNum=1;
+
+            return newItem;
+        }
+        window.addMaterial = function (rows){
+            if(selectType=="list"){
+                let checkStatus = treeTable.checkStatus('material-table');
+                let pid=0;
+
+                if(checkStatus.data.length>0){
+                    pid=parseInt(checkStatus.data[0].mid,10);
+                }else{
+                    layer.msg("请先进行物料名称选择！", {icon: 2, time: 1000});
+                    return
+                }
+
+                let dataBak = [];
+                let ids="";
+                treeTable.getData("material-table",true).forEach(item=>{
+                    if(item.hasOwnProperty("isParent")){
+                        delete item.isParent;
+                    }
+                    dataBak.push(item);
+                    ids+=","+item.mid;
+                });
+                rows.forEach(item=>{
+                    if(ids.indexOf(","+item.id)<0){
+                        dataBak.push(_newItem(item,pid));
+                    }
+                });
+                treeTable.reloadData("material-table", {data:dataBak});
+            }else{
+                if(rows.length>0){
+                    let ids="";
+                    treeTable.getData("material-table",true).forEach(item=>{
+                        ids+=","+item.mid;
+                    });
+                    let item=rows[0];
+                    if(ids.indexOf(","+item.id)<0) {
+                        $("[name='materialCode']").val(item.id);
+                        $("[name='materialName']").val(item.materialName);
+                        $("[name='groupName']").val(item.groupName);
+                        $("[name='groupNameCode']").val(item.groupNameCode);
+                        $("[name='materialModel']").val(item.model);
+
+                        let dataBak = [];
+                        dataBak.push(_newItem(item,0));
+
+                        treeTable.reloadData("material-table", {data:dataBak});
+                    }
+                }
+            }
+        }
+
+        window.updateTable=function (data) {
+            let index=data.LAY_DATA_INDEX;
+            let node=treeTable.getNodeDataByIndex("material-table",index);
+            if(node){
+                treeTable.updateNode("material-table", index, {"materialNum":data.materialNum,"craftCode":data.craftCode,"craft":data.craft});
+            }
+        }
+    });
+</script>
+</html>

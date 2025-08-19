@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.report.mapper.CollectMapper">
+
+    <select id="listCollect" resultType="com.ruoyi.mes.report.domain.po.Collect">
+        select id, mes_code as mesCode, remark, update_time as updateTime, work_status as workStatus from ${tableName}
+        <where>
+            <if test="updateTime != null and updateTime != ''">and update_time like concat('%',#{updateTime},'%')</if>
+            <if test="mesCode != null and mesCode != ''">and mes_code = #{mesCode}</if>
+            <if test="workStatus != null and workStatus != ''">and work_status = #{workStatus}</if>
+            <if test="remark != null and remark != ''">and remark like concat('%',#{remark},'%')</if>
+        </where>
+    </select>
+
+    <select id="getCollect" resultType="com.ruoyi.mes.report.domain.po.Collect">
+        select id,remark from ${tableName} where id = #{id}
+    </select>
+
+
+
+</mapper>

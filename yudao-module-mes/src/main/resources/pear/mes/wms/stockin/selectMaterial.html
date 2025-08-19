@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('选择物料')"/>
+</head>
+<body class="pear-container">
+<div class="searchInfo">
+    搜索：
+    <div class="layui-inline">
+        <input class="layui-input" name="materialName" id="materialName" autocomplete="off">
+    </div>
+    <button class="layui-btn" data-type="reload">搜索</button>
+</div>
+<table class="layui-hide" id="notice-table" lay-filter="notice-table"></table>
+</div>
+<th:block th:include="include :: footer"/>
+<script type="text/html" id="notice-toolbar">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="okClick">确定</button>
+        <button class="layui-btn layui-btn-sm" lay-event="fnClose">关闭</button>
+        <button class="layui-btn layui-btn-sm" lay-event="addClick">新建物料</button>
+    </div>
+</script>
+<script>
+    layui.use(['table'], function () {
+        let table = layui.table;
+
+        let prefix = "/mes/material/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 300
+                },
+                {
+                    field: 'materialType',
+                    title: '类型（套装）',
+                    width: 300
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 300
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 300
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 300
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            let id = obj.config.id;
+            let checkStatus = table.checkStatus(id);
+            if (obj.event === 'okClick') {
+                let data = checkStatus.data;
+                parent.addRow(data)
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            } else if (obj.event === 'fnClose') {
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            } else if (obj.event === 'addClick') {
+                window.add()
+            }
+        });
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增物料',
+                shade: 0.1,
+                area: ['600px', '700px'],
+                content: '/mes/material/add'
+            });
+        }
+
+        let $ = layui.$, active = {
+            reload: function(){
+                let materialName = $('#materialName');
+                //执行重载查询
+                table.reload('notice-table', {
+                    page: {
+                        curr: 1 //重新从第 1 页开始
+                    }
+                    ,where: {
+                        materialName: materialName.val()
+                    }
+                });
+            }
+        };
+
+        $('.searchInfo .layui-btn').on('click', function(){
+            let type = $(this).data('type');
+            active[type] ? active[type].call(this) : '';
+        });
+    })
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑任务')"/>
+    <style>
+        .layui-form-label {
+            width: 150px !important;
+        }
+        .layui-input-block {
+            margin-left: 180px !important;
+        }
+    </style>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <input type="hidden" name="id" th:value="${mesTask.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">关联岗位：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="postCode" th:value="${mesTask.postCode}"/>
+                            <input class="layui-input" lay-verify="required" name="post" placeholder="请选择岗位" readonly
+                                   onclick="selectDialog({
+                               tableName:'sys_post',
+                               fieldsMap:[{field:'post',column:['post_name','post_code'],code:1}],
+                               columns:[{field:'post_code',title:'岗位编号',width:100},{field:'post_name',title:'岗位名称',search:1,width:120}]
+                               })" th:value="${mesTask.post}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">加工人员：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="workerNameCode" th:value="${mesTask.workerNameCode}"/>
+                            <input class="layui-input" lay-verify="required" name="workerName" placeholder="请选择人员" readonly
+                            onclick="selectDialog({
+                            beforeEvent:checkPost,
+                            tableName:'V_USER',
+                            fieldsMap:[{field:'workerName',column:['user_name','login_name'],code:1}],
+                            columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'login_name',hidden:1}]
+                            })" th:value="${mesTask.workerName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    function checkPost(obj){
+        let $ = layui.jquery;
+        if($.trim($("[name='post']").val())==""){
+            layer.msg("请先选择【关联岗位】！", {icon: 2, time: 1000});
+            return false;
+        }else{
+            obj.where="post_code='" + $.trim($("[name='postCode']").val()) +"'";
+        }
+        return true;
+    }
+
+
+
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+
+        let prefix = "/mes/work/task/";
+
+        form.on('submit(notice-save)', function (data) {
+            //let _save=function (data){
+                $.ajax({
+                    url: prefix + 'editWorkerSave',
+                    data: (data.field),
+                    dataType: 'json',
+                    type: 'post',
+                    success: function (result) {
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                parent.layer.close(parent.layer.getFrameIndex(window.name));
+                                parent.refresh();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            //};
+
+        });
+    });
+</script>
+</html>

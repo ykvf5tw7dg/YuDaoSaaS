@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockInInspectMapper">
+
+    <resultMap type="com.ruoyi.mes.wms.domain.MesStockInInspect" id="MesStockInInspectResult">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="stockInId" column="stock_in_id" jdbcType="INTEGER"/>
+        <result property="stockInNo" column="stock_in_no" jdbcType="VARCHAR"/>
+        <result property="stockInMaterialId" column="stock_in_material_id" jdbcType="INTEGER"/>
+        <result property="materialId" column="material_id" jdbcType="INTEGER"/>
+        <result property="materialName" column="material_name" jdbcType="VARCHAR"/>
+        <result property="materialType" column="material_type" jdbcType="VARCHAR"/>
+        <result property="materialTypeCode" column="material_type_code" jdbcType="VARCHAR"/>
+        <result property="groupName" column="group_name" jdbcType="VARCHAR"/>
+        <result property="groupNameCode" column="group_name_code" jdbcType="VARCHAR"/>
+        <result property="model" column="model" jdbcType="VARCHAR"/>
+        <result property="unitName" column="unit_name" jdbcType="VARCHAR"/>
+        <result property="inspectNum" column="inspect_num" jdbcType="INTEGER"/>
+        <result property="status" column="status" jdbcType="VARCHAR"/>
+        <result property="stockRejectId" column="stock_reject_id" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="selectById" parameterType="Long" resultMap="MesStockInInspectResult">
+        select
+          id, stock_in_id, stock_in_no, stock_in_material_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, model, unit_name, inspect_num,status,stock_reject_id
+        from mes_wms_stock_in_inspect
+        where id = #{id}
+    </select>
+
+    <select id="selectByStockInMaterialId" parameterType="Long" resultMap="MesStockInInspectResult">
+        select
+            id, stock_in_id, stock_in_no, stock_in_material_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, model, unit_name, inspect_num,status,stock_reject_id
+        from mes_wms_stock_in_inspect
+        where stock_in_material_id = #{id}
+    </select>
+
+    <!--查询列表-->
+    <select id="selectList" parameterType="MesStockInInspect" resultMap="MesStockInInspectResult">
+        select
+          id, stock_in_id, stock_in_no, stock_in_material_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, model, unit_name, inspect_num,status,stock_reject_id
+        from mes_wms_stock_in_inspect
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="stockInId != null">
+                and stock_in_id = #{stockInId}
+                and status = '0'
+                and stock_reject_id is null
+            </if>
+            <if test="stockInNo != null and stockInNo != ''">
+                and stock_in_no = #{stockInNo}
+            </if>
+            <if test="stockInMaterialId != null">
+                and stock_in_material_id = #{stockInMaterialId}
+            </if>
+            <if test="materialId != null">
+                and material_id = #{materialId}
+            </if>
+            <if test="materialName != null and materialName != ''">
+                and material_name = #{materialName}
+            </if>
+            <if test="materialType != null and materialType != ''">
+                and material_type = #{materialType}
+            </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">
+                and material_type_code = #{materialTypeCode}
+            </if>
+            <if test="groupName != null and groupName != ''">
+                and group_name = #{groupName}
+            </if>
+            <if test="groupNameCode != null and groupNameCode != ''">
+                and group_name_code = #{groupNameCode}
+            </if>
+            <if test="model != null and model != ''">
+                and model = #{model}
+            </if>
+            <if test="unitName != null and unitName != ''">
+                and unit_name = #{unitName}
+            </if>
+            <if test="inspectNum != null">
+                and inspect_num = #{inspectNum}
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+            <if test="stockRejectId != null">
+                and stock_reject_id = #{stockRejectId}
+            </if>
+
+        </where>
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into mes_wms_stock_in_inspect
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockInId != null">stock_in_id, </if>
+            <if test="stockInNo != null and stockInNo != ''">stock_in_no, </if>
+            <if test="stockInMaterialId != null">stock_in_material_id, </if>
+            <if test="materialId != null">material_id, </if>
+            <if test="materialName != null and materialName != ''">material_name, </if>
+            <if test="materialType != null and materialType != ''">material_type, </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">material_type_code, </if>
+            <if test="groupName != null and groupName != ''">group_name, </if>
+            <if test="groupNameCode != null and groupNameCode != ''">group_name_code, </if>
+            <if test="model != null and model != ''">model, </if>
+            <if test="unitName != null and unitName != ''">unit_name, </if>
+            <if test="inspectNum != null">inspect_num, </if>
+            <if test="status != null">status, </if>
+            <if test="stockRejectId != null">stock_reject_id, </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockInId != null">#{stockInId}, </if>
+            <if test="stockInNo != null and stockInNo != ''">#{stockInNo}, </if>
+            <if test="stockInMaterialId != null">#{stockInMaterialId}, </if>
+            <if test="materialId != null">#{materialId}, </if>
+            <if test="materialName != null and materialName != ''">#{materialName}, </if>
+            <if test="materialType != null and materialType != ''">#{materialType}, </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">#{materialTypeCode}, </if>
+            <if test="groupName != null and groupName != ''">#{groupName}, </if>
+            <if test="groupNameCode != null and groupNameCode != ''">#{groupNameCode}, </if>
+            <if test="model != null and model != ''">#{model}, </if>
+            <if test="unitName != null and unitName != ''">#{unitName}, </if>
+            <if test="inspectNum != null">#{inspectNum}, </if>
+            <if test="status != null">#{status}, </if>
+            <if test="stockRejectId != null">#{stockRejectId}, </if>
+        </trim>
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update" parameterType="MesStockInInspect">
+        update mes_wms_stock_in_inspect
+        <set>
+            <if test="stockInId != null">
+                stock_in_id = #{stockInId},
+            </if>
+            <if test="stockInNo != null and stockInNo != ''">
+                stock_in_no = #{stockInNo},
+            </if>
+            <if test="stockInMaterialId != null">
+                stock_in_material_id = #{stockInMaterialId},
+            </if>
+            <if test="materialId != null">
+                material_id = #{materialId},
+            </if>
+            <if test="materialName != null and materialName != ''">
+                material_name = #{materialName},
+            </if>
+            <if test="materialType != null and materialType != ''">
+                material_type = #{materialType},
+            </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">
+                material_type_code = #{materialTypeCode},
+            </if>
+            <if test="groupName != null and groupName != ''">
+                group_name = #{groupName},
+            </if>
+            <if test="groupNameCode != null and groupNameCode != ''">
+                group_name_code = #{groupNameCode},
+            </if>
+            <if test="model != null and model != ''">
+                model = #{model},
+            </if>
+            <if test="unitName != null and unitName != ''">
+                unit_name = #{unitName},
+            </if>
+            <if test="inspectNum != null">
+                inspect_num = #{inspectNum},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="stockRejectId != null">
+                stock_reject_id = #{stockRejectId},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_wms_stock_in_inspect where id = #{id}
+    </delete>
+    <delete id="deleteByStockInMaterialIds" parameterType="String">
+        delete from mes_wms_stock_in_inspect where stock_in_material_id  in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <delete id="deleteByStockInId" parameterType="Long">
+        delete from mes_wms_stock_in_inspect where stock_in_id = #{id}
+    </delete>
+    <delete id="deleteByStockInIds" parameterType="String">
+        delete from mes_wms_stock_in_inspect where stock_in_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <!--通过主键删除-->
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_wms_stock_in_inspect where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
+

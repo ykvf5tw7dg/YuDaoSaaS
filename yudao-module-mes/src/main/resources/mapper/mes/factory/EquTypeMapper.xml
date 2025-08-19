@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.factory.mapper.EquTypeMapper">
+
+	<resultMap type="EquType" id="EquTypeResult">
+		<id     property="id"     column="id"     />
+		<result property="factoryId"   column="factory_id"   />
+		<result property="factoryName"  column="factory_name"   />
+		<result property="factoryNameAbb"   column="factory_name_abb"   />
+		<result property="equTypeName"   column="equ_type_name"   />
+		<result property="equTypeNameAbb"   column="equ_type_name_abb"   />
+	</resultMap>
+
+	<sql id="equVo">
+        select id, factory_id, factory_name, factory_name_abb, equ_type_name, equ_type_name_abb from mes_equ_type
+    </sql>
+
+	<select id="selectEquTypeList" parameterType="EquType" resultMap="EquTypeResult">
+        <include refid="equVo"/>
+        <where>
+			<if test="factoryName != null and factoryName != ''">
+				AND factory_name = #{factoryName}
+			</if>
+			<if test="factoryNameAbb != null and factoryNameAbb != ''">
+				AND factory_name_abb = #{factoryNameAbb}
+			</if>
+			<if test="equTypeName != null and equTypeName != ''">
+				AND equ_type_name like concat('%', #{equTypeName}, '%')
+			</if>
+			<if test="equTypeNameAbb != null and equTypeNameAbb != ''">
+				AND equ_type_name_abb = #{equTypeNameAbb}
+			</if>
+		</where>
+    </select>
+
+
+
+	<select id="selectEquTypeById" parameterType="Long" resultMap="EquTypeResult">
+		<include refid="equVo"/>
+		where id = #{id}
+	</select>
+
+
+	<insert id="insertEquType" parameterType="EquType">
+ 		insert into mes_equ_type(
+ 			<if test="factoryId != null and factoryId != ''">factory_id,</if>
+ 			<if test="factoryName != null and factoryName != ''">factory_name,</if>
+ 			<if test="factoryNameAbb != null and factoryNameAbb != ''">factory_name_abb,</if>
+ 			<if test="equTypeName != null and equTypeName != ''">equ_type_name,</if>
+ 			<if test="equTypeNameAbb != null and equTypeNameAbb != ''">equ_type_name_abb,</if>
+ 		)values(
+ 			<if test="factoryId != null and factoryId != ''">#{factoryId},</if>
+ 			<if test="factoryName != null and factoryName != ''">#{factoryName},</if>
+ 			<if test="factoryNameAbb != null and factoryNameAbb != ''">#{factoryNameAbb},</if>
+ 			<if test="equTypeName != null and equTypeName != ''">#{equTypeName},</if>
+ 			<if test="equTypeNameAbb != null and equTypeNameAbb != ''">#{equTypeNameAbb},</if>
+ 		)
+	</insert>
+
+	<update id="updateEquType" parameterType="EquType">
+ 		update mes_equ_type
+ 		<set>
+ 			<if test="factoryId != null and factoryId != ''">factory_id = #{factoryId},</if>
+ 			<if test="factoryName != null and factoryName != ''">factory_name = #{factoryName},</if>
+ 			<if test="factoryNameAbb != null and factoryNameAbb != ''">factory_name_abb = #{factoryNameAbb},</if>
+ 			<if test="equTypeName != null">equ_type_name = #{equTypeName},</if>
+ 			<if test="equTypeNameAbb != null and equTypeNameAbb != ''">equ_type_name_abb = #{equTypeNameAbb},</if>
+ 		</set>
+ 		where id = #{id}
+	</update>
+
+	<delete id="deleteEquTypeById" parameterType="Long">
+		delete from mes_equ_type where id = #{id}
+	</delete>
+
+	<delete id="deleteEquTypeByIds" parameterType="String">
+		delete from mes_equ_type where id in
+		<foreach item="id" collection="array" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+
+</mapper>

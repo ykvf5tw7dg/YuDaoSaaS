@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.mission.mapper.MesMissionPdfMapper">
+
+    <resultMap type="com.ruoyi.mes.mission.domain.MissionPdf" id="MissionPdfResult">
+        <result property="id"    column="id"    />
+        <result property="infoId"    column="info_id"    />
+        <result property="prCode"    column="pr_code"    />
+        <result property="path"    column="path"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="customerName"    column="customer_name"    />
+        <result property="ownershipUnit"    column="ownership_unit"    />
+    </resultMap>
+
+    <sql id="selectInfoPdfVO">
+        select
+            mip.id,
+            mip.info_id,
+            mip.pr_code,
+            mip.path,
+            mip.create_time,
+            mc.full_name as customer_name,
+            mc.ownership_unit
+        from mes_mission_info_pdf mip left join mes_mission_info mi on mip.info_id = mi.id
+        left join mes_customer mc on mi.customer_id = mc.id
+    </sql>
+
+    <select id="listMissionPdf" parameterType="com.ruoyi.mes.mission.domain.MissionPdf" resultMap="MissionPdfResult">
+        <include refid="selectInfoPdfVO"/>
+        <where>
+            <if test="prCode != null  and prCode != ''"> and mip.pr_code like concat('%', #{prCode}, '%')</if>
+            <if test="startTime != null  and startTime != ''"> and mip.create_time >= #{startTime}</if>
+            <if test="endTime != null  and endTime != ''"><![CDATA[ and mip.create_time <= #{endTime} ]]></if>
+            <if test="customerName != null  and customerName != ''"> and mc.full_name like concat('%', #{customerName}, '%')</if>
+            <if test="ownershipUnit != null  and ownershipUnit != ''"> and mc.ownership_unit like concat('%', #{ownershipUnit}, '%')</if>
+        </where>
+    </select>
+
+    <select id="getMissionPdfById" parameterType="java.lang.Long" resultMap="MissionPdfResult">
+        select mip.id,
+               mip.info_id,
+               mip.pr_code,
+               mip.path,
+               mip.create_time
+        from mes_mission_info_pdf mip where id = #{id}
+    </select>
+
+    <insert id="insertMissionPdf" parameterType="com.ruoyi.mes.mission.domain.MissionPdf">
+        insert into mes_mission_info_pdf
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="infoId != null">info_id,</if>
+            <if test="prCode != null">pr_code,</if>
+            <if test="path != null">path,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="infoId != null">#{infoId},</if>
+            <if test="prCode != null">#{prCode},</if>
+            <if test="path != null">#{path},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <delete id="deleteMissionPdf" parameterType="String">
+        delete from mes_mission_info_pdf where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+</mapper>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增物料')"/>
+    <style>
+        .layui-form-label {
+            width: 150px !important;
+        }
+        .layui-input-block {
+            margin-left: 180px !important;
+        }
+    </style>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">物料名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="materialName" placeholder="请输入名称"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">计量单位：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="unitNameCode"/>
+                    <input class="layui-input" lay-verify="required" name="unitName" placeholder="请输入名称" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_unitname',
+                           fieldsMap:[{field:'unitName',column:['unit_name','id'],code:1}],
+                           columns:[{field:'unit_name',title:'计量单位',width:120},{field:'group_name',title:'分组',width:80},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">物料类型（套装）：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="materialTypeCode"/>
+                    <input class="layui-input" name="materialType" placeholder="请选择名称" readonly
+                           onclick="selectDialog({dictType:'mes_material_type',fieldsMap:this.name,columns:'类型'})"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">分组：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="groupNameCode"/>
+                    <input class="layui-input" name="groupName" placeholder="请选择分组" readonly
+                           onclick="selectDialog({dictType:'mes_material_group',fieldsMap:this.name,columns:'分组'})"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">规格型号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="" name="model" placeholder="请输入型号"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">单价：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" type="number" lay-verify="" name="price" placeholder="请输入单价" autocomplete="off" min="0" step="1" lay-affix="number">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">是否质检：</label>
+                <div class="layui-input-block">
+                    <select name="needInspect" lay-verify="required" >
+                        <option value="0" selected>否</option>
+                        <option value="1">是</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/material/";
+        form.on('click(equName)', function (data) {
+            console.log(data);
+        });
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                            parent.layui.table.reload("group-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+    });
+</script>
+</html>

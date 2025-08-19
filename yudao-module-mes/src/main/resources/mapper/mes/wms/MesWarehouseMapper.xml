@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesWarehouseMapper">
+
+    <resultMap type="MesWarehouse" id="MesWarehouseResult">
+        <result property="id"    column="id"    />
+        <result property="whseName"    column="whse_name"    />
+        <result property="whseNo"    column="whse_no"    />
+        <result property="address"    column="address"    />
+        <result property="contact"    column="contact"    />
+        <result property="manager"    column="manager"    />
+        <result property="managerCode"    column="manager_code"    />
+        <result property="phone"    column="phone"    />
+        <result property="inspector"    column="inspector"    />
+        <result property="inspectorCode"    column="inspector_code"    />
+        <result property="inspectorPhone"    column="inspector_phone"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesWarehouseVo">
+        select id, whse_name, whse_no, address, contact, manager,manager_code, phone,
+               inspector,inspector_code,inspector_phone,create_by, create_time, update_by, update_time, remark from mes_wms_warehouse
+    </sql>
+
+    <select id="selectMesWarehouseList" parameterType="MesWarehouse" resultMap="MesWarehouseResult">
+        <include refid="selectMesWarehouseVo"/>
+        <where>
+            <if test="whseName != null  and whseName != ''"> and whse_name like concat('%', #{whseName}, '%')</if>
+            <if test="whseNo != null and whseNo != ''"> and whse_no like concat('%', #{whseNo}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectMesWarehouseById" parameterType="Long" resultMap="MesWarehouseResult">
+        <include refid="selectMesWarehouseVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesWarehouse" parameterType="MesWarehouse">
+        insert into mes_wms_warehouse
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="whseName != null and whseName != ''">whse_name,</if>
+            <if test="whseNo != null and whseNo !=''">whse_no,</if>
+            <if test="address != null and address != ''">address,</if>
+            <if test="contact != null and contact != ''">contact,</if>
+            <if test="manager != null and manager != ''">manager,</if>
+            <if test="managerCode != null and managerCode != ''">manager_code,</if>
+            <if test="phone != null and phone != ''">phone,</if>
+            <if test="inspector != null">inspector,</if>
+            <if test="inspectorCode != null">inspector_code,</if>
+            <if test="inspectorPhone != null">inspector_phone,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="whseName != null and whseName != ''">#{whseName},</if>
+            <if test="whseNo != null and whseNo != ''">#{whseNo},</if>
+            <if test="address != null and address != ''">#{address},</if>
+            <if test="contact != null and contact != ''">#{contact},</if>
+            <if test="manager != null and manager != ''">#{manager},</if>
+            <if test="managerCode != null and managerCode != ''">#{managerCode},</if>
+            <if test="phone != null and phone != ''">#{phone},</if>
+            <if test="inspector != null">#{inspector},</if>
+            <if test="inspectorCode != null">#{inspectorCode},</if>
+            <if test="inspectorPhone != null">#{inspectorPhone},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesWarehouse" parameterType="MesWarehouse">
+        update mes_wms_warehouse
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="whseName != null and whseName != ''">whse_name = #{whseName},</if>
+            <if test="whseNo != null and whseNo != ''">whse_no = #{whseNo},</if>
+            <if test="address != null and address != ''">address = #{address},</if>
+            <if test="contact != null and contact != ''">contact = #{contact},</if>
+            <if test="manager != null and manager != ''">manager = #{manager},</if>
+            <if test="managerCode != null and managerCode != ''">manager_code = #{managerCode},</if>
+            <if test="phone != null and phone != ''">phone = #{phone},</if>
+            <if test="inspector != null">inspector = #{inspector},</if>
+            <if test="inspectorCode != null">inspector_code = #{inspectorCode},</if>
+            <if test="inspectorPhone != null">inspector_phone = #{inspectorPhone},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesWarehouseById" parameterType="Long">
+        delete from mes_wms_warehouse where id = #{id}
+    </delete>
+
+    <delete id="deleteMesWarehouseByIds" parameterType="String">
+        delete from mes_wms_warehouse where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

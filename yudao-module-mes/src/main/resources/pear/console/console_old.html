@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('首页')"/>
+    <link rel="stylesheet" th:href="@{/admin/css/other/console1.css}"/>
+    <style>
+        body > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div > div.layui-card-body > div > div > div.layui-table-header {
+            display: none;
+        }
+
+        body > div:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div > div.layui-card-body > div {
+            margin-top: 3px;
+            margin-bottom: 6px;
+        }
+        .box_nav {
+            display: flex;
+        }
+        .box_list {
+            width: calc(16.667% - 24px);
+            min-width: 70px;
+            margin: 5px 2px;padding:20px 10px;
+            background: #FFFFFF;
+            border-radius: 4px;
+            display: flex;justify-content: space-between;align-items: center;
+            box-shadow: 0 1px 2px 0 rgba(0,0,0,.05);
+        }
+        .box_list .box_list_left {
+            width: 50px;
+        }
+        .box_list .box_list_left .num {
+            font-size: 24px;margin-bottom: 5px;
+        }
+        .box_list .box_list_left .txt {
+            font-size: 12px;
+            color: #9E9E9E;
+            width: calc(100%);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .box_list .box_list_right {
+            width: calc(100% - 50px);
+            min-width: 30px;
+        }
+        .box_list .box_list_right img {
+            max-width: 50px;
+            width: 100%;float: right;
+        }
+    </style>
+</head>
+<body class="pear-container">
+<div>
+    <div class="layui-row layui-col-space10">
+        <div class="layui-col-xs12 layui-col-md12">
+            <div class="layui-row layui-col-space5 box_nav">
+                <div class="box_list">
+                    <div class="box_list_left">
+                        <div class="num" id="equ_0">0</div>
+                        <div class="txt">设备总量</div>
+                    </div>
+                    <div class="box_list_right">
+                        <img src="component/console/image/icon-0.png">
+                    </div>
+                </div>
+                <div class="box_list">
+                    <div class="box_list_left">
+                        <div class="num" id="equ_1" style="color: #16b777">0</div>
+                        <div class="txt">运行设备</div>
+                    </div>
+                    <div class="box_list_right">
+                        <img src="component/console/image/icon-1.png">
+                    </div>
+                </div>
+                <div class="box_list">
+                    <div class="box_list_left">
+                        <div class="num" id="equ_2" style="color: #f56c6c">0</div>
+                        <div class="txt">故障设备</div>
+                    </div>
+                    <div class="box_list_right">
+                        <img src="component/console/image/icon-2.png">
+                    </div>
+                </div>
+                <div class="box_list">
+                    <div class="box_list_left">
+                        <div class="num" id="equ_3">0</div>
+                        <div class="txt">待机设备</div>
+                    </div>
+                    <div class="box_list_right">
+                        <img src="component/console/image/icon-3.png">
+                    </div>
+                </div>
+                <div class="box_list">
+                    <div class="box_list_left">
+                        <div class="num" id="equ_4">0</div>
+                        <div class="txt">调机设备</div>
+                    </div>
+                    <div class="box_list_right">
+                        <img src="component/console/image/icon-4.png">
+                    </div>
+                </div>
+                <div class="box_list">
+                    <div class="box_list_left">
+                        <div class="num" id="equ_5" style="color: #9E9E9E">0</div>
+                        <div class="txt">离线设备</div>
+                    </div>
+                    <div class="box_list_right">
+                        <img src="component/console/image/icon-5.png">
+                    </div>
+                </div>
+            </div>
+        </div>
+<!--        <div class="layui-col-xs6 layui-col-md6">-->
+<!--            <div class="layui-card">-->
+<!--                <div class="layui-card-header">系统消息</div>-->
+<!--                <div class="layui-card-body">-->
+<!--&lt;!&ndash;                    <ul class="list">&ndash;&gt;-->
+<!--&lt;!&ndash;                        <li class="list-item"><span class="title">1、以信息价值发现与转化为特征的企业信息化涉及三个领域问题</span><span class="footer">2022-06-04 11:28</span></li>&ndash;&gt;-->
+<!--&lt;!&ndash;                        <li class="list-item"><span class="title">2、MES的应用目标决定了信息管理方式、信息管理方式又决定了信息的组织方式</span><span class="footer">2022-06-01 04:23</span></li>&ndash;&gt;-->
+<!--&lt;!&ndash;                        <li class="list-item"><span class="title">3、管理模型确定管理规则，管理制度确立管理秩序，管理方法决定管理水平</span><span class="footer">2022-05-22 21:38</span></li>&ndash;&gt;-->
+<!--&lt;!&ndash;                        <li class="list-item"><span class="title">4、信息只有在应用中得到转化、物化、价值化才是MES追求的管理境界</span><span class="footer">2022-05-15 14:26</span></li>&ndash;&gt;-->
+<!--&lt;!&ndash;                    </ul>&ndash;&gt;-->
+<!--                    <table id="notice" lay-filter="notice"></table>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--        </div>-->
+    </div>
+    <div class="layui-row layui-col-space10">
+        <div class="layui-col-xs6 layui-col-md5">
+            <div class="layui-card">
+                <div class="layui-card-header">设备运行分析</div>
+                <div class="layui-card-body">
+                    <div id="echarts-yxfx" style="background-color:#ffffff;min-height:400px;padding: 10px"></div>
+                </div>
+            </div>
+        </div>
+        <div class="layui-col-xs6 layui-col-md7">
+            <div class="layui-card">
+                <div class="layui-card-header">设备运行统计</div>
+                <div class="layui-card-body">
+                    <div id="echarts-yxtj" style="background-color:#ffffff;min-height:400px;padding: 10px"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="layui-row layui-col-space10">
+        <div class="layui-col-xs6 layui-col-md7">
+            <div class="layui-card">
+                <div class="layui-card-header">设备故障统计</div>
+                <div class="layui-card-body">
+                    <div id="echarts-gztj" style="background-color:#ffffff;min-height:400px;padding: 10px"></div>
+                </div>
+            </div>
+        </div>
+        <div class="layui-col-xs6 layui-col-md5">
+            <div class="layui-card">
+                <div class="layui-card-header">设备产量分析</div>
+                <div class="layui-card-body">
+                    <div id="echarts-clfx" style="background-color:#ffffff;min-height:400px;padding: 10px"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<iframe style="display: none" id="ifmLogin"></iframe>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    function getDay(day){
+        var today = new Date();
+        var targetday_milliseconds=today.getTime() + 1000*60*60*24*day;
+        today.setTime(targetday_milliseconds); //注意，这行是关键代码
+        var tYear = today.getFullYear();
+        var tMonth = today.getMonth();
+        var tDate = today.getDate();
+        tMonth = doHandleMonth(tMonth + 1);
+        tDate = doHandleMonth(tDate);
+        return tYear+"-"+tMonth+"-"+tDate;
+    }
+    function doHandleMonth(month){
+        var m = month;
+        if(month.toString().length == 1){
+            m = "0" + month;
+        }
+        return m;
+    }
+    function RandomNumBoth(Min,Max){
+        var Range = Max - Min;
+        var Rand = Math.random();
+        var num = Min + Math.round(Rand * Range); //四舍五入
+        return num;
+    }
+
+    //系统消息
+    var noticeTitle,noticeContent,noticeType;
+    layui.use('table', function(){
+        let table = layui.table;
+        let prefix = "/system/notice/";
+
+        let cols = [
+            [
+                {type: 'numbers',width: 20},
+                {field: 'noticeTitle'},
+                {field: 'noticeContent',hide:true},
+                {field: 'noticeType',hide:true},
+                {field: 'createTime',width: 160}
+            ]
+        ];
+
+        table.render({
+            elem: '#notice',
+            url: prefix + 'listTop4',
+            cols: cols,
+            method: 'get',
+            skin: 'line',
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        //行双击事件
+        table.on('rowDouble(notice)', function(obj){
+            noticeTitle = obj.data.noticeTitle;
+            noticeContent = obj.data.noticeContent;
+            noticeType = obj.data.noticeType;
+            layer.open({
+                type: 2,
+                title: '消息详情',
+                shade: 0.1,
+                area: ['650px', '350px'],
+                content: '/system/notice/view'
+            });
+        });
+    });
+
+    var arrName=[];
+    var arrCLFX=[];
+    layui.use(['jquery','layer', 'echarts','echartsTheme', 'element', 'count', 'topBar'], function () {
+        let count = layui.count,echarts = layui.echarts,$=layui.jquery;
+        let allNum=0;
+        let status=[0,0,0,0];
+        $.ajax({
+            url:"/emqx/getEquStatus",
+            async:false,
+            dataType:"json",
+            success: function(msg){
+                if(msg.code==0){
+                    allNum=msg.total;
+                    $.each(msg.rows,function(idx,item){
+                        if(item.status=="0"){
+                            status[3]++;
+                        }else if(item.status=="1"){
+                            status[0]++;
+                        }else if(item.status=="2"){
+                            status[2]++;
+                        }else{
+                            status[1]++;
+                        }
+                        arrName.push(item.equ_name);
+                    });
+                }
+            }
+        });
+        let statusTotal=0;
+            status.forEach(item=>{
+                statusTotal+=item;
+            });
+        count.up("equ_0", {
+            time: 4000,
+            num: allNum,
+            bit: 0,
+            regulator: 50
+        });
+
+        count.up("equ_1", {
+            time: 4000,
+            num: status[0],
+            bit: 0,
+            regulator: 50
+        });
+
+        count.up("equ_2", {
+            time: 4000,
+            num:  status[1],
+            bit: 0,
+            regulator: 50
+        });
+
+        count.up("equ_3", {
+            time: 4000,
+            bit: 0,
+            num:  status[2],
+            regulator: 50
+        });
+
+        count.up("equ_4", {
+            time: 4000,
+            bit: 0,
+            num: 0,
+            regulator: 50
+        });
+        count.up("equ_5", {
+            time: 4000,
+            bit: 0,
+            num: status[3],
+            regulator: 50
+        });
+
+        const basicColors = [
+            ['#81FBB8', '#28C76F'],
+            ['#FCCF31', '#F55555'],
+            ['#ABDCFF', '#0396FF'],
+            ['#f6be93', '#f34242'],
+            ['#dbdcdc', '#a8aaaa'],
+        ];
+        // 生成渐变色
+        function genLinearGradient(colors) {
+            let color = {
+                type: 'linear',
+                x: 0,y: 0,x2: 0,y2: 1,
+                colorStops: [
+                    {offset: 0,color: colors[0]},
+                    {offset: 1,color: colors[1]}
+                ],
+                global: false
+            }
+            return color;
+        }
+        let echarts_yxfx = echarts.init(document.getElementById('echarts-yxfx'), 'walden');
+
+        let option = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b} : {c} ({d}%)'
+            },
+            legend: {},
+            series: [
+                {
+                    type: 'pie',
+                    radius: ['46%', '53%'],
+                    center: ['50%', '50%'],
+                    itemStyle:{
+                        normal:{
+                            borderWidth: 2, borderRadius: 10, borderColor: '#fff',
+                            color:function (params) {
+                                // 给出颜色
+                                return genLinearGradient(basicColors[params.dataIndex])
+                            },
+                        }
+                    },
+                    label: {
+                        position: 'outside',
+                        lineHeight: 20,
+                        formatter: '{name|{b}}\n{num| {c}个}',
+                        rich: {
+                            name: {
+                                color: '#656A73', align: 'left', fontSize: 12,
+                            },
+                            num: {
+                                fontSize: 12, align: 'left', color: '#999',
+                            },
+                        },
+                    },
+                    data: [
+                        { value: (status[0]), name: '运行' },
+                        { value: (status[2]), name: '待机' },
+                        { value: 0, name: '调机' },
+                        { value: (status[1]), name: '故障' },
+                        { value: (status[3]), name: '离线' }
+                    ],
+                    labelLine: {
+                        normal: {
+                            length: 40, length2: 10,
+                            lineStyle: { width: 1, },
+                        },
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                },
+                {
+                    type: 'pie',
+                    radius: ['37%', '47%'],
+                    center: ['50%', '50%'],
+                    itemStyle:{
+                        normal:{
+                            borderWidth: 2, borderColor: '#fff', opacity: 0.2,
+                            color:function (params) {
+                                // 给出颜色
+                                return genLinearGradient(basicColors[params.dataIndex])
+                            },
+
+                        }
+                    },
+                    gap: 1.71, silent: true,
+                    label: { show: false },
+                    labelLine: { show: false },
+                    data: [
+                        { value: (status[0]), name: '运行' },
+                        { value: (status[2]), name: '待机' },
+                        { value: 0, name: '调机' },
+                        { value: (status[1]), name: '故障' },
+                        { value: (status[3]), name: '离线' }
+                    ],
+                }
+            ]
+        };
+        echarts_yxfx.setOption(option);
+        //------------------
+        let arrYXTJ4Date=[];
+        let arrYXTJ40=[];
+        let arrYXTJ41=[];
+        let arrYXTJ42=[];
+        let arrYXTJ43=[];
+        let arrYXTJ44=[];
+        $.ajax({
+            url:"/emqx/getEquTJ",
+            async:false,
+            dataType:"json",
+            success: function(msg){
+                if(msg.code==0){
+                    allNum=msg.total;
+                    $.each(msg.rows,function(idx,item){
+                        arrYXTJ4Date=item.date;
+                        arrYXTJ40=item['0'];
+                        arrYXTJ41=item['1'];
+                        arrYXTJ42=item['2'];
+                        arrYXTJ43=item['3'];
+                        arrYXTJ44=item['4'];
+                    });
+                }
+            }
+        });
+        var echarts_yxtj= echarts.init(document.getElementById('echarts-yxtj'), 'walden');
+        option = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'shadow'
+                }
+            },
+            legend: {},
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            xAxis: [
+                {
+                    type: 'category',
+                    splitLine:{
+                        show: false,
+                    },
+                    data: arrYXTJ4Date
+                }
+            ],
+            yAxis: [
+                {
+                    type: 'value'
+                }
+            ],
+            series: [
+                {
+                    name: '运行',
+                    type: 'bar',
+                    stack: 'Ad',barWidth: "30%",
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    itemStyle: {
+                        color: genLinearGradient(basicColors[0]),
+                    },
+                    data: arrYXTJ41
+                },
+                {
+                    name: '待机',
+                    type: 'bar',
+                    stack: 'Ad',
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    itemStyle: {
+                        color: genLinearGradient(basicColors[1]),
+                    },
+                    data: arrYXTJ42
+                },
+                {
+                    name: '调机',
+                    type: 'bar',
+                    stack: 'Ad',
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    itemStyle: {
+                        color: genLinearGradient(basicColors[2]),
+                    },
+                    data: arrYXTJ44
+                },
+                {
+                    name: '故障',
+                    type: 'bar',
+                    stack: 'Ad',
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    itemStyle: {
+                        color: genLinearGradient(basicColors[3]),
+                    },
+                    data: arrYXTJ43
+                },
+                {
+                    name: '离线',
+                    type: 'bar',
+                    stack: 'Ad',
+                    emphasis: {
+                        focus: 'series'
+                    },
+                    itemStyle: {
+                        color: genLinearGradient(basicColors[4]),
+                    },
+                    data: arrYXTJ40
+                }
+            ]
+        };
+        echarts_yxtj.setOption(option);
+
+        //---------故障统计
+        let arrOne=arrSeven=arrThree=[];
+        $.ajax({
+            url:"/emqx/getEquGZTJ",
+            async:false,
+            dataType:"json",
+            success: function(msg){
+                if(msg.code==0){
+                    allNum=msg.total;
+                    $.each(msg.rows,function(idx,item){
+                        arrOne=item.one;
+                        arrSeven=item.seven;
+                        arrThree=item.three;
+                        arrName=item.name;
+                    });
+                }
+            }
+        });
+        var echarts_gztj= echarts.init(document.getElementById('echarts-gztj'), 'walden');
+        option = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['最近24小时', '最近七天','最近一个月']
+            },
+            toolbox: {
+                show: false,
+                feature: {}
+            },
+            calculable: true,
+            dataZoom: [//给x轴设置滚动条
+                {
+                    start:0,//默认为0
+                    end: (4 / arrName.length) * 100,
+                    type: 'slider',
+                    show: true,
+                    bottom:0,
+                    handleSize:0, // 两边手柄尺寸
+                    showDetail: false, // 拖拽时是否展示滚动条两侧的文字
+                    height: 7
+                }
+            ],
+            xAxis: [
+                {
+                    type: 'category',
+                    splitLine:{
+                        show: false,
+                    },
+                    // prettier-ignore
+                    data: arrName
+                }
+            ],
+            yAxis: [
+                {
+                    type: 'value'
+                }
+            ],
+            series: [
+                {
+                    name: '最近24小时',
+                    type: 'bar',
+                    data: arrOne,
+                    barWidth: 20,
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0.1, color: '#fd8484' },
+                                { offset: 1, color: '#d52e2e' }
+                            ]
+                        },
+                        barBorderRadius: [20, 20, 20, 20],
+                    },
+                },
+                {
+                    name: '最近七天',
+                    type: 'bar',
+                    data: arrSeven,
+                    barWidth: 20,
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0.1, color: '#fce236' },
+                                { offset: 1, color: '#f5a937' }
+                            ]
+                        },
+                        barBorderRadius: [20, 20, 20, 20],
+                    },
+                },
+                {
+                    name: '最近一个月',
+                    type: 'bar',
+                    data: arrThree,
+                    barWidth: 20,
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0, y: 0, x2: 0, y2: 1,
+                            colorStops: [
+                                { offset: 0.1, color: '#13D5FC' },
+                                { offset: 1, color: '#2059B8' }
+                            ]
+                        },
+                        barBorderRadius: [20, 20, 20, 20],
+                    },
+                }
+            ]
+        };
+        echarts_gztj.setOption(option);
+
+        //---------产量分析
+        $.ajax({
+            url:"/rest/equ/zonglan/getEquZCL",
+            async:false,
+            dataType:"json",
+            success: function(json){
+                $.each(json,function(idx,item){
+                    arrCLFX.push({
+                        "name":(item.code + '\n' + item.name+"("+item.zcl+")"),
+                        "value":item.zcl
+                    });
+                });
+            }
+        });
+        var echarts_clfx= echarts.init(document.getElementById('echarts-clfx'), 'walden');
+        option = {
+            series: [
+                {
+                    type: 'pie',
+                    radius: ['44%', '52%'],
+                    center: ['50%', '50%'],
+                    roundCap: true,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 4,
+                    },
+                    labelLine: {
+                        length: 30,
+                        length2: 10,
+                        lineStyle: {  width: 1, },
+                    },
+                    color: ['#5957C2','#5158FA','#0643FF', '#0072FF','#06B3FF','#39D1FA',],
+                    data: arrCLFX
+                },
+                {
+                    type: 'pie',
+                    radius: ['35%', '45%'],
+                    center: ['50%', '50%'],
+                    gap: 1.71,
+                    silent: true,
+                    label: { show: false },
+                    labelLine: { show: false },
+                    itemStyle: {
+                        opacity: 0.2,
+                        borderWidth: 2, borderColor: '#fff',
+                    },
+                    //color:['#2d8cf0','#e1a41b','#937859','#15c208', '#fa0303','#DC3545','#2C627B','#8D6C33'],
+                    color:  ['#115FEA', '#10ebe3', '#10A9EB', '#EB9C10', '#2E10EB', '#9B10EB'],
+
+                    data: arrCLFX
+                },
+            ]
+        };
+        echarts_clfx.setOption(option);
+        window.onresize = function () {
+            echarts_yxfx.resize();
+            echarts_yxtj.resize();
+            echarts_gztj.resize();
+            echarts_clfx.resize();
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('质检')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesStockInMaterialBox.id}"/>
+    <input type="hidden" name="stockInId" th:value="${mesStockInMaterialBox.stockInId}"/>
+    <input type="hidden" name="needInspect" th:value="${mesStockInMaterialBox.needInspect}"/>
+    <input type="hidden" name="status" th:value="${mesStockInMaterialBox.status}"/>
+    <input type="hidden" name="inspectStatus" th:value="${mesStockInMaterialBox.inspectStatus}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">物料名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="materialName" placeholder="请输入名称"
+                           th:value="${mesStockInMaterialBox.materialName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">类型：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="materialType" placeholder="请输入类型"
+                           th:value="${mesStockInMaterialBox.materialType}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">分组：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="groupName" placeholder="请选择分组"
+                           th:value="${mesStockInMaterialBox.groupName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">箱号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly name="boxNo" placeholder="请输入箱号"
+                           th:value="${mesStockInMaterialBox.boxNo}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">本箱数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="number||required" readonly name="boxNum" placeholder="请输入数量"
+                           th:value="${mesStockInMaterialBox.boxNum}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">质检员：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="inspectorCode" th:value="${mesStockInMaterialBox.inspectorCode}"/>
+                    <input class="layui-input" lay-verify="required" name="inspector" readonly placeholder="请选择质检员"
+                           onclick="selectDialog({
+                           tableName:'V_USER',
+                           fieldsMap:[{field:'inspector',column:['user_name','login_name'],code:1}],
+                           columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'login_name',hidden:1}]
+                           })"
+                           th:value="${mesStockInMaterialBox.inspector}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">质检结果：</label>
+                <div class="layui-input-block">
+                    <select name="inspectResult" lay-verify="required" lay-filter="">
+                        <option value="">选择状态</option>
+                        <option value="0" th:selected="${mesStockInMaterialBox.inspectResult!=null}?${mesStockInMaterialBox.inspectResult eq '0'}">未通过</option>
+                        <option value="1" th:selected="${mesStockInMaterialBox.inspectResult!=null}?${mesStockInMaterialBox.inspectResult eq '1'}">通过</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">质检日期：</label>
+                <div class="layui-input-block">
+                    <input type="text" class="layui-input jsDate" name="inspectDate"
+                           lay-verify="required" placeholder="选择质检日期" autocomplete="off"
+                           th:value="${#dates.format(mesStockInMaterialBox.inspectDate,'yyyy-MM-dd HH:mm:ss')}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">不合格数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="" name="inspectNum" placeholder="" autocomplete="off"
+                           th:value="${mesStockInMaterialBox.inspectNum}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">质检结果描述：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="" name="inspectRemark" placeholder="" autocomplete="off"
+                           th:value="${mesStockInMaterialBox.inspectRemark}"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" th:if="${mesStockInMaterialBox.status=='1'}">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '.jsDate',
+            type: 'datetime',
+            format: 'yyyy-MM-dd HH:mm:ss'
+        });
+
+        let prefix = "/mes/wms/stockinmaterial/box/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+    });
+</script>
+</html>

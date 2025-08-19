@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.mission.mapper.MesMissionInfoMapper">
+    
+    <resultMap type="MesMissionInfo" id="MesMissionInfoResult">
+        <result property="id"    column="id"    />
+        <result property="number"    column="number"    />
+        <result property="weight"    column="weight"    />
+        <result property="prCode"    column="pr_code"    />
+        <result property="valveCode"    column="valve_code"    />
+        <result property="missionId"    column="mission_id"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="scanned"    column="scanned"    />
+        <result property="scannedSecond"    column="scanned_second"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="isChange"    column="is_change"    />
+        <result property="scannedTime"    column="scanned_time"    />
+        <result property="scannedSecondTime"    column="scanned_second_time"    />
+        <result property="isOffline"    column="is_offline"    />
+        <result property="imgPath"    column="img_path"    />
+        <result property="checkBoom"    column="check_boom"    />
+        <result property="checkNewton"    column="check_newton"    />
+        <result property="customerId"    column="customer_id"    />
+    </resultMap>
+
+    <sql id="selectMesMissionInfoVo">
+        select id, number, weight, pr_code, valve_code, mission_id, scanned, line_id, line_name, scanned_second, create_time, update_time,
+               is_change,scanned_time, scanned_second_time, is_offline,img_path, check_boom, check_newton,customer_id from mes_mission_info
+    </sql>
+
+    <select id="selectMesMissionInfoList" parameterType="MesMissionInfo" resultMap="MesMissionInfoResult">
+        <include refid="selectMesMissionInfoVo"/>
+        <where>
+            and is_change = 0
+            <if test="number != null and number != ''"> and number like concat('%',#{number},'%')</if>
+            <if test="weight != null "> and weight = #{weight}</if>
+            <if test="prCode != null  and prCode != ''"> and pr_code like concat('%', #{prCode}, '%')</if>
+            <if test="valveCode != null  and valveCode != ''"> and valve_code like concat('%', #{valveCode}, '%')</if>
+            <if test="missionId != null and missionId != ''"> and mission_id = #{missionId}</if>
+            <if test="scannedSecond != null and scannedSecond != ''"> and scanned_second = #{scannedSecond}</if>
+            <if test="scanned != null and scanned != ''"> and scanned = #{scanned}</if>
+        </where>
+        order by id
+    </select>
+
+    <select id="getinfoLastList" parameterType="java.lang.Long" resultMap="MesMissionInfoResult">
+        <include refid="selectMesMissionInfoVo"/>
+        where mission_id = #{missionId} order by id desc limit 2
+    </select>
+
+    <select id="getInfoByCode" parameterType="java.lang.String" resultMap="MesMissionInfoResult">
+        <include refid="selectMesMissionInfoVo"/>
+        where pr_code = #{code}
+    </select>
+
+    <select id="getMissionInfoCount" parameterType="MesMissionInfo" resultType="java.lang.Integer">
+        select count(*) from mes_mission_info where is_change = 0 and mission_id = #{missionId}
+    </select>
+
+    <select id="selectMesMissionInfoById" parameterType="Long" resultMap="MesMissionInfoResult">
+        <include refid="selectMesMissionInfoVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesMissionInfo" parameterType="MesMissionInfo" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_mission_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="number != null">number,</if>
+            <if test="weight != null">weight,</if>
+            <if test="prCode != null and prCode != ''">pr_code,</if>
+            <if test="valveCode != null and valveCode != ''">valve_code,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="number != null">#{number},</if>
+            <if test="weight != null">#{weight},</if>
+            <if test="prCode != null and prCode != ''">#{prCode},</if>
+            <if test="valveCode != null and valveCode != ''">#{valveCode},</if>
+         </trim>
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO mes_mission_info (number, mission_id, line_id, line_name)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.number}, #{item.missionId}, #{item.lineId}, #{item.lineName})
+        </foreach>
+    </insert>
+
+    <update id="updateMesMissionInfo" parameterType="MesMissionInfo">
+        update mes_mission_info
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="number != null">number = #{number},</if>
+            <if test="weight != null">weight = #{weight},</if>
+            <if test="prCode != null and prCode != ''">pr_code = #{prCode},</if>
+            <if test="valveCode != null and valveCode != ''">valve_code = #{valveCode},</if>
+            <if test="lineId != null and lineId != ''" >line_id = #{lineId},</if>
+            <if test="lineName != null and lineName != ''">line_name = #{lineName},</if>
+            <if test="scanned != null and scanned != ''">scanned = #{scanned},</if>
+            <if test="scannedTime != null">scanned_time = #{scannedTime},</if>
+            <if test="scannedSecondTime != null">scanned_second_time = #{scannedSecondTime},</if>
+            <if test="scannedSecond != null and scannedSecond != ''">scanned_second = #{scannedSecond},</if>
+            <if test="imgPath != null and imgPath != ''">img_path = #{imgPath},</if>
+            <if test="checkBoom != null and checkBoom != ''">check_boom = #{checkBoom},</if>
+            <if test="checkNewton != null and checkNewton != ''">check_newton = #{checkNewton},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <update id="updateMesMissionInfoByNumber" parameterType="MesMissionInfo">
+        update mes_mission_info
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="weight != null">weight = #{weight},</if>
+            <if test="prCode != null and prCode != ''">pr_code = #{prCode},</if>
+            <if test="valveCode != null and valveCode != ''">valve_code = #{valveCode},</if>
+            <if test="lineId != null and lineId != ''" >line_id = #{lineId},</if>
+            <if test="lineName != null and lineName != ''">line_name = #{lineName},</if>
+        </trim>
+        where number = #{number}
+    </update>
+
+    <delete id="deleteMesMissionInfoById" parameterType="Long">
+        delete from mes_mission_info where id = #{id}
+    </delete>
+
+    <delete id="deleteMesMissionInfoByIds" parameterType="String">
+        delete from mes_mission_info where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteMesMissionInfoByMissionIds" parameterType="String">
+        delete from mes_mission_info where mission_id in
+        <foreach item="missionId" collection="array" open="(" separator="," close=")">
+            #{missionId}
+        </foreach>
+    </delete>
+
+    <update id="changeMesMissionInfoNum" parameterType="MesMissionInfo">
+        update mes_mission_info
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="number != null and number != ''">
+                number = LPAD((CAST(number AS UNSIGNED) - 1), LENGTH(number), '0'),
+            </if>
+            <if test="lineId != null and lineId != ''">line_id = #{lineId},</if>
+            <if test="lineName != null and lineName != ''">line_name = #{lineName},</if>
+        </trim>
+        where mission_id = #{missionId}
+    </update>
+
+    <select id="selectMesMissionInfoByNumbers" parameterType="java.util.Set" resultType="MesMissionInfo">
+        SELECT * FROM mes_mission_info WHERE number IN
+        <foreach collection="arg0" item="number" open="(" separator="," close=")">
+            #{number}
+        </foreach>
+    </select>
+
+</mapper>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增班组管理')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label ">设备编号：</label>
+                <div class="layui-input-block">
+                <input class="layui-input" lay-required lay-verify="" autocomplete="off" name="equCode"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label ">设备类型：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-required  autocomplete="off" name="equTypeName" readonly
+                           onclick="selectDialog({
+                                           tableName:'sys_dict_data',
+                                           width:'400px',
+                                           fieldsMap:[{field:'equTypeName',column:['dict_label','id'],code:1},{field:'equTypeNameAbb',column:['dict_value','id'],code:2}],
+                                           columns:[
+                                               {field:'dict_label',title:'设备类型',search:1,width:150},
+                                               {field:'dict_value',title:'设备类型编码',search:1,width:150},
+                                           ],
+                                           where:'dict_type = \'equ_type\'',
+                                           })"/>
+                    <input class="layui-input" type="hidden" name="equTypeNameAbb"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label ">所属车间：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-required  autocomplete="off" name="factoryName" readonly
+                           onclick="selectDialog({
+                                           tableName:'mes_factory',
+                                           width:'400px',
+                                           fieldsMap:[{field:'factoryName',column:['dept_name','id'],code:1},{field:'factoryNameAbb',column:['name','id'],code:2}],
+                                           columns:[
+                                               {field:'dept_name',title:'车间名称',search:1,width:150},
+                                               {field:'name',title:'车间简称',search:1,width:150},
+                                           ],
+                                           where:'factory_type_code = \'30\'',
+                                           })"/>
+                    <input class="layui-input" type="hidden" name="factoryNameAbb"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label ">设备厂家：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" autocomplete="off" name="sendObj"/>
+                </div>
+            </div>
+<!--            <div class="layui-form-item">-->
+<!--                <label class="layui-form-label ">状态：</label>-->
+<!--                <div class="layui-input-block">-->
+<!--                    <select name="status" lay-verify="required">-->
+<!--                        <option value="0" selected>启用</option>-->
+<!--                        <option value="1">禁用</option>-->
+<!--                    </select>-->
+<!--                </div>-->
+<!--            </div>-->
+            <div class="layui-form-item">
+                <label class="layui-form-label ">备注：</label>
+                <div class="layui-input-block">
+                <textarea class="layui-textarea" name="remark" placeholder="请输入内容"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="banzu-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/report/QREqu/";
+        form.on('submit(banzu-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+    });
+</script>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('出库单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+<input type="hidden" id="orderId" th:value="${orderId}">
+<table id="notice-table" lay-filter="notice-table"></table>
+    </div>
+</div>
+<script type="text/html" id="stockininfo">
+    <ul>
+        <li><strong>入库单编号：</strong> {{= d.stockInNo }}，<strong>业务类型：</strong> {{= (d.stockInType=='30'?'生产入库':'其他入库') }} </li>
+        <li><strong>入库时间：</strong> {{= d.receiveDate }}，<strong>创建人：</strong> {{= d.createBy }} </li>
+        <li><strong>目标库房：</strong> {{= d.whseId==19?'成品库01区01位':d.whseId==17?'原材料库01区01位':'半成品库01区01位' }} </li>
+    </ul>
+</script>
+<script type="text/html" id="stockinmaterila">
+    <ul>
+        <li><strong>物料名称：</strong> {{= d.materialName }}，<strong>物料分类：</strong> {{= d.materialType }} </li>
+        <li><strong>物料分组：</strong> {{= d.groupName }}，<strong>单位：</strong> {{= d.unitName }}</li>
+        <li><strong>入库数量：</strong> <b style="color:blue">{{= d.num }}</b>，<strong>状态：</strong> <b style="color:red">{{= d.stockInStatus=='0'?'未入库':'已入库' }}</b></li>
+    </ul>
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'jquery'], function () {
+        let table = layui.table;
+        let $ = layui.jquery;
+        let orderId=$("#orderId").val();
+
+        let prefix = "/mes/wms/stockin/";
+        let cols = [
+            [
+                {
+                    templet: '#stockininfo',
+                    title: '入库单信息'
+                },
+                {
+                    templet: '#stockinmaterila',
+                    title: '物料信息'
+                },
+                {
+                    align: 'center',
+                    width: 70,
+                    templet: function(d){
+                        let edit='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"><i class="layui-icon layui-icon-cart"></i></button>';
+
+                        <!--如果状态结束：就只有查看详情的按钮-->
+                        if (d.stockInStatus=='0') {
+                            return edit;
+                        }else{
+                            return ""
+                        }
+                    }
+                }
+            ]
+        ];
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list4order',
+            page: false,
+            limit:1000,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            where: {"item1":orderId},
+            lineStyle: 'height: 120px;', // 定义表格的多行样式
+            toolbar: false,
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(notice-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+
+        window.edit=function(obj){
+            layer.prompt({
+                formType: 0,
+                value: obj.data.num,
+                title: '请核对【入库数量】'
+            }, function(value, index){
+                // 值的校验
+                if(/^([1-9][0-9]*)+(.[0-9]{1,2})?$/.test(value)==false){
+                    layer.tips('请输入数字', this, {tips: 1});
+                    return;
+                }
+                let mesStock=Object.assign({},obj.data);
+                mesStock.stockInNo=obj.data.stockInNo;
+                mesStock.stockCurrent=mesStock.num;
+                mesStock.stockStatus="2";
+                mesStock.inspectResult="1";
+                mesStock.params={orderCode:mesStock.item1};
+
+                delete mesStock.item1;
+                delete mesStock.stockInStatus;
+                delete mesStock.stockInType;
+                delete mesStock.createBy;
+                delete mesStock.receiveDate;
+                delete mesStock.num;
+                $.ajax({
+                    url: prefix + 'edit4order',
+                    data: mesStock,
+                    dataType: 'json',
+                    type: 'post',
+                    success: function (result) {
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1}, function () {
+                                winClose("notice-table");
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2});
+                        }
+                        layer.close(index); // 关闭层
+                    }
+                });
+            });
+        }
+    })
+</script>
+</body>
+</html>

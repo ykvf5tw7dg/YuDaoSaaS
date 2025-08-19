@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增供应商')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="equNameCode"/>
+                    <input class="layui-input" lay-verify="required" name="equName" placeholder="请选择设备名称" readonly
+                           onclick="selectDialog({
+                           tableName:'V_EQU_SCHEME',
+                           width:'400px',
+                           fieldsMap:[{field:'equName',column:['equ_name','id'],code:1},{field:'content',column:['remark_spot']}],
+                           columns:[{field:'equ_name',title:'设备名称',search:1,width:90},{field:'equ_location',title:'设备位置'},{field:'remark_spot',hidden:1},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">班组名称：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="banzuNameCode"/>
+                    <input class="layui-input" lay-verify="required" name="banzuName" placeholder="请选择班组名称" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_banzu',
+                           width:'400px',
+                           fieldsMap:[{field:'banzuName',column:['banzu_name','id'],code:1}],
+                           columns:[{field:'banzu_name',title:'班组名称',search:1,width:90},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">班次名称：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="groupNameCode"/>
+                    <input class="layui-input" lay-verify="required" name="groupName" placeholder="请选择班次名称" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_group',
+                           width:'400px',
+                           fieldsMap:[{field:'groupName',column:['group_name','id'],code:1}],
+                           columns:[{field:'group_name',title:'班此名称',search:1,width:90},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">关联岗位：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="postCode"/>
+                    <input class="layui-input" lay-verify="required" name="post" placeholder="请选择岗位" readonly
+                           onclick="selectDialog({
+                           tableName:'sys_post',
+                           fieldsMap:[{field:'post',column:['post_name','post_code'],code:1}],
+                           columns:[{field:'post_code',title:'岗位编号',width:100},{field:'post_name',title:'岗位名称',search:1,width:120}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">加工人员：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="workerNameCode"/>
+                    <input class="layui-input" lay-verify="required" name="workerName" placeholder="请选择人员" readonly
+                           onclick="selectDialog({
+                           beforeEvent:checkPost,
+                           tableName:'V_USER',
+                           fieldsMap:[{field:'workerName',column:['user_name','login_name'],code:1}],
+                           columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'login_name',hidden:1}],
+                           afterEvent: SelectUser
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">加工日期：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input jsDate" name="overTime" lay-verify="date" placeholder="yyyy-MM-dd" autocomplete="off"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">生产订单号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="orderCode" placeholder="请选择生产订单号" readonly
+                           onclick="selectDialog({
+                           width:'500px',
+                           tableName:'V_ORDER',
+                           fieldsMap:[
+                               {field:'orderCode',column:'order_code'},
+                               {field:'customer',column:'customer'},
+                               {field:'material',column:'material'},
+                               {field:'jobCode',column:'craft_code'},
+                               {field:'jobName',column:'craft'},
+                               {field:'planOutput',column:'plan_output'}
+                           ],
+                           columns:[
+                               {field:'order_code',title:'生产订单号',search:1,width:80},
+                               {field:'customer',title:'客户名称',width:120},
+                               {field:'material',title:'产品名称',width:120},
+                               {field:'craft',title:'工序名称',width:120},
+                               {field:'craft_code',hidden:1},
+                               {field:'plan_output',hidden:1},
+                               {field:'craft_code',hidden:1}
+                               ]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">客户名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="customer" readonly/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">产品名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="material" readonly/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">工序名称：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="jobCode"/>
+                    <input class="layui-input" name="jobName" readonly/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">计划产量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="planOutput" readonly/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    function SelectUser(rows){
+        console.log(rows)
+    }
+    function checkPost(obj){
+        let $ = layui.jquery;
+        if($.trim($("[name='post']").val())==""){
+            layer.msg("请先选择对应岗位！", {icon: 2, time: 1000});
+            return false;
+        }else{
+            obj.where="post_code='" + $.trim($("[name='postCode']").val()) +"'";
+        }
+        return true;
+    }
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '.jsDate'
+        });
+        let prefix = "/mes/work/task/";
+        form.on('click(equName)', function (data) {
+            console.log(data);
+        });
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+    });
+</script>
+</html>

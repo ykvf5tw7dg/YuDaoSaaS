@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改出库单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesStockIn.id}"/>
+    <div class="mainBox" >
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">入库单编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="stockInNo" placeholder="自动生成" th:value="${mesStockIn.stockInNo}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">供应商：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="supplier" placeholder="选择供应商" th:value="${mesStockIn.supplier}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">目标库房：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="whseId" th:value="${mesStockIn.whseId}"/>
+                            <input class="layui-input" readonly="true" name="whseName" placeholder="选择库房" th:value="${mesStockIn.whseName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">创建日期：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="receiveDate" placeholder="选择收货日期" th:value="${#dates.format(mesStockIn.receiveDate,'yyyy-MM-dd')}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">创建人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="createBy" readonly th:value="${mesStockIn.createBy}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6" style="padding:5px">
+                    <table id="material_table" lay-filter="material_table"></table>
+                    <script type="text/html" id="toolbar-material">
+                        <div class="layui-btn-container">
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="initBoxList">初始化</button>
+                        </div>
+                    </script>
+                </div>
+                <div class="layui-col-md6" style="padding:5px">
+                    <table id="material_table_box" lay-filter="material_table_box"></table>
+                    <script type="text/html" id="toolbar-material_box">
+                        <div class="layui-btn-container">
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="copyData">复制</button>
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="delData">删除</button>
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="saveData">保存</button>
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="printData">打印</button>
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="cancelPrint">取消打印</button>
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="shelves">批量上架</button>
+                            <button type="button" class="layui-btn layui-btn-sm" lay-event="cancelShelves">取消上架</button>
+                        </div>
+                    </script>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script type="text/html" id="statusTpl">
+    {{#if (d.status == "0") { }}
+    <span>初始</span>
+    {{# }else if(d.status == "1"){ }}
+    <span>已打标签</span>
+    {{# }else if(d.status == "2"){ }}
+    <span>已收货</span>
+    {{# }else if(d.status == "3"){ }}
+    <span>已上架</span>
+    {{# }else if(!d.status || !d.id){ }}
+    <span>请保存</span>
+    {{# } }}
+</script>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table
+
+        //入库明细
+        let stockInId = $("input[name='id']").val();
+        let stockInNo = $("input[name='stockInNo']").val();
+        table.render({
+            elem: '#material_table',
+            url: '/mes/wms/stockinmaterial/list',
+            where: {'stockInId':stockInId},
+            page: false,
+            cols: [
+                [
+                    {type:'radio'},
+                    {field:'id', title:'ID', width:80, hide: true},
+                    {field:'stockInId', title:'stockInId', width:80, hide: true},
+                    {field:'materialId', title:'materialId', width:80, hide: true},
+                    {field:'materialName', title:'物料名称', width:120, },
+                    {field:'materialType', title:'物料分类',  width: 100},
+                    {field:'materialTypeCode', title:'物料分类id',  width: 100, hide: true},
+                    {field:'groupName', title:'物料分组',  width: 100},
+                    {field:'groupNameCode', title:'物料分组id',  width: 100, hide: true},
+                    {field:'model', title:'图号',  width: 100, hide: true},
+                    {field:'num', title:'入库数量', width:100},
+                    {field:'price', title:'单价', width:100, hide: true},
+                    {field:'boxNum', title:'已装箱数量', width:100}
+                ]
+            ],
+            limit: 100,
+            method: 'post',
+            toolbar: '#toolbar-material',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        table.render({
+            elem: '#material_table_box',
+            page: false,
+            cols: [
+                [
+                    {type:'radio'},
+                    {field:'id', title:'ID', width:80, hide: true},
+                    {field:'stockInId', title:'stockInId', width:80, hide: true},
+                    {field:'whseId', title:'whseId', width:80, hide: true},
+                    {field:'whseName', title:'whseName', width:80, hide: true},
+                    {field:'materialId', title:'materialId', width:80, hide: true},
+                    {field:'status', title:'状态', width:120, templet: '#statusTpl'},
+                    {field:'materialName', title:'物料名称', width:120, },
+                    {field:'materialType', title:'物料分类',  width: 100, hide: true},
+                    {field:'materialTypeCode', title:'物料分类id',  width: 100, hide: true},
+                    {field:'groupName', title:'物料分组',  width: 120, hide: true},
+                    {field:'groupNameCode', title:'物料分组id',  width: 100, hide: true},
+                    {field:'model', title:'图号',  width: 100, hide: true},
+                    {field:'unitName', title:'单位',  width: 100, hide: true},
+                    {field:'needInspect', title:'是否质检',  width: 100, hide: true},
+                    {field:'boxNum', title:'该箱数量', edit: 'text', width:120},
+                    {field:'price', title:'单价', width:120, hide: true},
+                    {field:'amount', title:'金额', width:120, hide: true}
+                ]
+            ],
+            data: [],
+            limit: 100,
+            toolbar: '#toolbar-material_box',
+            defaultToolbar: [],
+        });
+
+        let objData = null;
+        /*
+        table.on('row(material_table)', function(obj){
+            objData = obj.data
+            $.ajax({
+                url: "/mes/wms/stockinmaterial/box/listAjax",
+                dataType: 'json',
+                data: {"stockInId": stockInId,'materialId':obj.data.materialId},
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        table.reload('material_table_box', {
+                            data: result.data
+                        });
+                        checked_index = []
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            //标注选中样式
+            obj.tr.addClass('layui-table-click').siblings().removeClass('layui-table-click');
+        });
+
+        let checked_index = []
+        //监听表格复选框选择
+        table.on('checkbox(material_table_box)', function (obj) {
+            if(obj.type=="all"){//全选
+                if(obj.checked == true){
+                    checked_index = []
+                    let data = table.getData("material_table_box");
+                    for (let i = 0; i < data.length; i++) {
+                        checked_index.push(i)
+                    }
+                }else{
+                    checked_index = []
+                }
+            }else{
+                let data_index = $("div[lay-id='material_table_box'] " + obj.tr['selector']).attr("data-index")
+                data_index = Number(data_index)
+                if(obj.checked == true){
+                    checked_index.push(data_index);
+                }else{
+                    // 从列表删除
+                    let index = checked_index.indexOf(data_index);
+                    checked_index.splice(index,1)
+                }
+            }
+        });
+        */
+        table.on('row(material_table)', function(obj) {
+            objData = obj.data
+            $.ajax({
+                url: "/mes/wms/stockinmaterial/box/listAjax",
+                dataType: 'json',
+                data: {"stockInId": stockInId,'materialId':obj.data.materialId},
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        table.reload('material_table_box', {
+                            data: result.data
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+            obj.setRowChecked({type: "radio"});
+        });
+        table.on('row(material_table_box)', function(obj) {
+            obj.setRowChecked({type: "radio"});
+        });
+        //单元格编辑事件
+        table.on('edit(material_table_box)', function(obj){
+            let field = obj.field; //当前编辑的字段名
+            let val = obj.value; //修改后的值
+            let data = obj.data; //所在行的所有相关数据
+            if(field == "boxNum"){
+                //编辑数量
+                if(val!=""){
+                    if(!isNaN(val)){
+                        if(data.price!="" && !isNaN(data.price)){
+                            //计算金额
+                            obj.update({amount:Number(val) * Number(data.price)});
+                        }
+                    }else{
+                        //无效数据，重置为空
+                        $(this).val("")
+                        obj.update({amount:""});
+                        layer.msg("请填写数字", {icon: 2, time: 1000});
+                    }
+                }else{
+                    obj.update({amount:""});
+                }
+            }
+        });
+        //工具栏事件
+        table.on('toolbar(material_table_box)', function(obj){
+            switch(obj.event){
+                case 'copyData':
+                    let copyData = table.checkStatus(obj.config.id).data;
+                    if (copyData.length === 0) {
+                        layer.msg("未选中数据", {icon: 3, time: 1000});
+                        return false;
+                    }
+                    let newData = {}
+                    newData.stockInId = stockInId
+                    newData.stockInNo = stockInNo
+                    newData.whseId = copyData[0].whseId
+                    newData.whseName = copyData[0].whseName
+                    newData.stockInMaterialId = objData.id
+                    newData.materialId = copyData[0].materialId
+                    newData.materialName = copyData[0].materialName
+                    newData.materialType = copyData[0].materialType
+                    newData.materialTypeCode = copyData[0].materialTypeCode
+                    newData.groupName = copyData[0].groupName
+                    newData.groupNameCode = copyData[0].groupNameCode
+                    newData.model = copyData[0].model
+                    newData.unitName = copyData[0].unitName
+                    newData.needInspect = copyData[0].needInspect
+                    newData.boxNum = 0
+                    newData.price = copyData[0].price
+                    newData.amount = 0
+                    window.addRow(newData)
+
+                    break;
+                case 'delData':
+                    let delData = table.checkStatus(obj.config.id).data;
+                    let ids = delData[0].id;
+                    let dataBak = [];
+                    if (delData.length === 0) {
+                        layer.msg("未选中数据", {icon: 3, time: 1000});
+                        return false;
+                    }else{
+                        dataBak=table.getData(obj.config.id);
+                        if (dataBak.length === 1) {
+                            layer.msg("至少保留一条数据", {icon: 3, time: 1000});
+                            return false;
+                        }else{
+                            dataBak = dataBak.filter(function (item) {
+                                return item.id !== ids;
+                            });
+                        }
+                    }
+                    layer.confirm('确定要删除选中数据', {icon: 3, title: '提示'}, function (index) {
+                        layer.close(index);
+                        $.ajax({
+                            url: "/mes/wms/stockinmaterial/box/remove",
+                            dataType: 'json',
+                            data: {"ids": ids},
+                            type: 'post',
+                            success: function (result) {
+                                if (result.code==0) {
+                                    layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                        table.reloadData(obj.config.id, {data:dataBak})
+                                    });
+                                } else {
+                                    layer.msg(result.msg, {icon: 2, time: 1000});
+                                }
+                            }
+                        });
+                    });
+
+                    break;
+                case 'saveData':
+                    let saveData = table.getData(obj.config.id);
+                    let loading2 = layer.load();
+                    $.ajax({
+                        url: "/mes/wms/stockinmaterial/box/addSaveBatch",
+                        dataType: 'json',
+                        data: {"boxList": JSON.stringify(saveData)},
+                        type: 'post',
+                        success: function (result) {
+                            layer.close(loading2);
+                            if (result.code==0) {
+                                $.ajax({
+                                    url: "/mes/wms/stockinmaterial/box/listAjax",
+                                    dataType: 'json',
+                                    data: {"stockInId": stockInId,'materialId':objData.materialId},
+                                    type: 'post',
+                                    success: function (result) {
+                                        if (result.code==0) {
+                                            table.reload('material_table_box', {
+                                                data: result.data
+                                            });
+                                            table.reload('material_table');
+                                        } else {
+                                            layer.msg(result.msg, {icon: 2, time: 1000});
+                                        }
+                                    }
+                                })
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                    break;
+                case 'printData':
+                    let printData = table.checkStatus(obj.config.id).data;
+                    if (printData.length === 0) {
+                        layer.msg("未选中数据", {icon: 3, time: 1000});
+                        return false;
+                    }
+                    let printIds = "";
+                    for (let i = 0; i < printData.length; i++) {
+                        if(!printData[i].id || printData[i].id==""){
+                            layer.msg("请先保存数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        if(printData[i].status !="0"){
+                            layer.msg("只能选择状态为初始的数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        printIds += printData[i].id+","
+                    }
+                    printIds = printIds.substr(0, printIds.length - 1);
+                    let loading3 = layer.load();
+                    $.ajax({
+                        url: "/mes/wms/stockinmaterial/box/printLabel",
+                        dataType: 'json',
+                        data: {"ids": printIds},
+                        type: 'post',
+                        success: function (result) {
+                            layer.close(loading3);
+                            if (result.code==0) {
+                                $.ajax({
+                                    url: "/mes/wms/stockinmaterial/box/listAjax",
+                                    dataType: 'json',
+                                    data: {"stockInId": stockInId,'materialId':objData.materialId},
+                                    type: 'post',
+                                    success: function (result) {
+                                        if (result.code==0) {
+                                            table.reload('material_table_box', {
+                                                data: result.data
+                                            });
+                                        } else {
+                                            layer.msg(result.msg, {icon: 2, time: 1000});
+                                        }
+                                    }
+                                })
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                    break;
+                case 'cancelPrint':
+                    let cancelPrintData = table.checkStatus(obj.config.id).data;
+                    if (cancelPrintData.length === 0) {
+                        layer.msg("未选中数据", {icon: 3, time: 1000});
+                        return false;
+                    }
+                    let cancelIds = "";
+                    for (let i = 0; i < cancelPrintData.length; i++) {
+                        if(!cancelPrintData[i].id || cancelPrintData[i].id==""){
+                            layer.msg("请先保存数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        if(cancelPrintData[i].status !="1"){
+                            layer.msg("只能选择状态为已打标签的数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        cancelIds += cancelPrintData[i].id+","
+                    }
+                    cancelIds = cancelIds.substr(0, cancelIds.length - 1);
+                    let loading4 = layer.load();
+                    $.ajax({
+                        url: "/mes/wms/stockinmaterial/box/cancelPrint",
+                        dataType: 'json',
+                        data: {"ids": cancelIds},
+                        type: 'post',
+                        success: function (result) {
+                            layer.close(loading4);
+                            if (result.code==0) {
+                                $.ajax({
+                                    url: "/mes/wms/stockinmaterial/box/listAjax",
+                                    dataType: 'json',
+                                    data: {"stockInId": stockInId,'materialId':objData.materialId},
+                                    type: 'post',
+                                    success: function (result) {
+                                        if (result.code==0) {
+                                            table.reload('material_table_box', {
+                                                data: result.data
+                                            });
+                                        } else {
+                                            layer.msg(result.msg, {icon: 2, time: 1000});
+                                        }
+                                    }
+                                })
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                    break;
+                case 'shelves':
+                    let shelvesData = table.checkStatus(obj.config.id).data;
+                    if (shelvesData.length === 0) {
+                        layer.msg("未选中数据", {icon: 3, time: 1000});
+                        return false;
+                    }
+                    let shelvesIds = "";
+                    for (let i = 0; i < shelvesData.length; i++) {
+                        if(!shelvesData[i].id || shelvesData[i].id==""){
+                            layer.msg("请先保存数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        if(shelvesData[i].status !="1"){
+                            layer.msg("只能选择状态为已打标签的数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        shelvesIds += shelvesData[i].id+","
+                    }
+                    shelvesIds = shelvesIds.substr(0, shelvesIds.length - 1);
+                    layer.open({
+                        title: '选择库位',
+                        type: 2,
+                        area: ['550px','500px'],
+                        content: '/mes/wms/stockinmaterial/box/selectPos?shelvesIds='+shelvesIds+"&whseId="+$("input[name=whseId]").val()
+                    });
+                    break;
+                case 'cancelShelves':
+                    let cancelShelvesData = table.checkStatus(obj.config.id).data;
+                    if (cancelShelvesData.length === 0) {
+                        layer.msg("未选中数据", {icon: 3, time: 1000});
+                        return false;
+                    }
+                    let cancelShelvesIds = "";
+                    for (let i = 0; i < cancelShelvesData.length; i++) {
+                        if(!cancelShelvesData[i].id || cancelShelvesData[i].id==""){
+                            layer.msg("请先保存数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        if(cancelShelvesData[i].status !="3"){
+                            layer.msg("只能选择状态为已上架的数据", {icon: 2, time: 1000});
+                            return false
+                        }
+                        cancelShelvesIds += cancelShelvesData[i].id+","
+                    }
+                    cancelShelvesIds = cancelShelvesIds.substr(0, cancelShelvesIds.length - 1);
+                    let loading5 = layer.load();
+                    $.ajax({
+                        url: "/mes/wms/stockinmaterial/box/cancelShelves",
+                        dataType: 'json',
+                        data: {"ids": cancelShelvesIds},
+                        type: 'post',
+                        success: function (result) {
+                            layer.close(loading5);
+                            if (result.code==0) {
+                                $.ajax({
+                                    url: "/mes/wms/stockinmaterial/box/listAjax",
+                                    dataType: 'json',
+                                    data: {"stockInId": stockInId,'materialId':objData.materialId},
+                                    type: 'post',
+                                    success: function (result) {
+                                        if (result.code==0) {
+                                            table.reload('material_table_box', {
+                                                data: result.data
+                                            });
+                                        } else {
+                                            layer.msg(result.msg, {icon: 2, time: 1000});
+                                        }
+                                    }
+                                })
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                    break;
+            };
+        });
+        let prefix = "/mes/wms/stockin/";
+        //工具栏事件
+        table.on('toolbar(material_table)', function(obj){
+            switch(obj.event){
+                case 'initBoxList':
+                    let loading = layer.load();
+                    $.ajax({
+                        url: prefix + "initBoxList",
+                        dataType: 'json',
+                        data: {"id": stockInId},
+                        type: 'post',
+                        success: function (result) {
+                            layer.close(loading);
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    table.reload('material_table');
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                    break;
+
+            };
+        });
+        window.addRow=function(row){
+            let dataBak = [];
+            let tableBak = table.cache.material_table_box;
+            for (let i = 0; i < tableBak.length; i++) {
+                dataBak.push(tableBak[i]);      //将之前的数组备份
+            }
+            dataBak.push(row)
+            table.reload("material_table_box",{
+                data:dataBak   // 将新数据重新载入表格
+            })
+        }
+
+        window.shelves=function(shelvesIds,posId){
+            let loading = layer.load();
+            $.ajax({
+                url: "/mes/wms/stockinmaterial/box/shelves",
+                dataType: 'json',
+                data: {"ids": shelvesIds,"posId":posId},
+                type: 'post',
+                success: function (result) {
+                    layer.close(loading);
+                    if (result.code==0) {
+                        $.ajax({
+                            url: "/mes/wms/stockinmaterial/box/listAjax",
+                            dataType: 'json',
+                            data: {"stockInId": stockInId,'materialId':objData.materialId},
+                            type: 'post',
+                            success: function (result) {
+                                if (result.code==0) {
+                                    table.reload('material_table_box', {
+                                        data: result.data
+                                    });
+                                } else {
+                                    layer.msg(result.msg, {icon: 2, time: 1000});
+                                }
+                            }
+                        })
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        }
+    });
+</script>
+</html>

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.RepairConfigMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.RepairConfig" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="level_repair" property="levelRepair" jdbcType="VARCHAR" />
+    <result column="repair_cyl" property="repairCyl" jdbcType="VARCHAR" />
+    <result column="repair_issue" property="repairIssue" jdbcType="VARCHAR" />
+    <result column="approver" property="approver" jdbcType="VARCHAR" />
+    <result column="create_time" property="createTime" jdbcType="TIMESTAMP" />
+    <result column="update_time" property="updateTime" jdbcType="TIMESTAMP" />
+    <result column="status" property="status" jdbcType="VARCHAR" />
+    <result column="remark" property="remark" jdbcType="VARCHAR" />
+    <result column="days" property="days" jdbcType="VARCHAR" />
+    <result column="equ_code" property="equCode" jdbcType="VARCHAR" />
+    <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+    <result column="repair_remind" property="repairRemind" jdbcType="VARCHAR" />
+    <result column="repair_time_next" property="repairTimeNext" jdbcType="VARCHAR" />
+    <result column="repair_time_last" property="repairTimeLast" jdbcType="VARCHAR" />
+    <result column="approval_status" property="approvalStatus" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    id, level_repair, repair_cyl, repair_issue, approver, create_time, update_time, status,
+    remark,days,equ_code,equ_name,repair_remind,repair_time_next,repair_time_last,approval_status
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer" >
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_repair_config
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectRepairConfigList" parameterType="RepairConfig" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List"/>
+    from mes_equipment_repair_config
+    <where>
+      <if test="levelRepair != null and levelRepair != ''">
+        level_repair like concat('%', #{levelRepair}, '%')
+      </if>
+    </where>
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.String" >
+    delete from mes_equipment_repair_config
+    where id in
+    <foreach collection="array" item="id" separator="," open="(" close=")">
+      #{id}
+    </foreach>
+  </delete>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.RepairConfig" >
+    insert into mes_equipment_repair_config
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="levelRepair != null" >
+        level_repair,
+      </if>
+      <if test="repairCyl != null" >
+        repair_cyl,
+      </if>
+      <if test="repairIssue != null" >
+        repair_issue,
+      </if>
+      <if test="approver != null" >
+        approver,
+      </if>
+      <if test="createTime != null" >
+        create_time,
+      </if>
+      <if test="updateTime != null" >
+        update_time,
+      </if>
+      <if test="status != null" >
+        status,
+      </if>
+      <if test="remark != null" >
+        remark,
+      </if>
+      <if test="days != null" >
+        days,
+      </if>
+      <if test="equCode != null" >
+        equ_code,
+      </if>
+      <if test="equName != null" >
+        equ_name,
+      </if>
+      <if test="repairRemind != null" >
+        repair_remind,
+      </if>
+      <if test="repairTimeNext != null" >
+        repair_time_next,
+      </if>
+      <if test="repairTimeLast != null" >
+        repair_time_last,
+      </if>
+      <if test="approvalStatus != null" >
+        approval_status,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="levelRepair != null" >
+        #{levelRepair,jdbcType=VARCHAR},
+      </if>
+      <if test="repairCyl != null" >
+        #{repairCyl,jdbcType=VARCHAR},
+      </if>
+      <if test="repairIssue != null" >
+        #{repairIssue,jdbcType=VARCHAR},
+      </if>
+      <if test="approver != null" >
+        #{approver,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null" >
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null" >
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="status != null" >
+        #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="remark != null" >
+        #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="days != null" >
+        #{days,jdbcType=VARCHAR},
+      </if>
+      <if test="equCode != null" >
+        #{equCode},
+      </if>
+      <if test="equName != null" >
+        #{equName},
+      </if>
+      <if test="repairRemind != null" >
+        #{repairRemind},
+      </if>
+      <if test="repairTimeNext != null" >
+        #{repairTimeNext},
+      </if>
+      <if test="repairTimeLast != null" >
+        #{repairTimeLast},
+      </if>
+      <if test="approvalStatus != null" >
+        #{approvalStatus},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.RepairConfig" >
+    update mes_equipment_repair_config
+    <set >
+      <if test="levelRepair != null" >
+        level_repair = #{levelRepair,jdbcType=VARCHAR},
+      </if>
+      <if test="repairCyl != null" >
+        repair_cyl = #{repairCyl,jdbcType=VARCHAR},
+      </if>
+      <if test="repairIssue != null" >
+        repair_issue = #{repairIssue,jdbcType=VARCHAR},
+      </if>
+      <if test="approver != null" >
+        approver = #{approver,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null" >
+        create_time = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null" >
+        update_time = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="status != null" >
+        status = #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="remark != null" >
+        remark = #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="days != null" >
+        days = #{days,jdbcType=VARCHAR},
+      </if>
+      <if test="equCode != null" >
+        equ_code = #{equCode},
+      </if>
+      <if test="equName != null" >
+        equ_name = #{equName},
+      </if>
+      <if test="repairRemind != null" >
+        repair_remind = #{repairRemind},
+      </if>
+      <if test="repairTimeNext != null" >
+        repair_time_next = #{repairTimeNext},
+      </if>
+      <if test="repairTimeLast != null" >
+        repair_time_last = #{repairTimeLast},
+      </if>
+      <if test="approvalStatus != null" >
+        approval_status = #{approvalStatus},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+  <update id="updStatus" parameterType="int">
+    update mes_equipment_repair_config
+    <set>
+      approval_status = 1
+    </set>
+    <where>
+      id in
+      <foreach collection="list" item="item" separator="," open="(" close=")">
+        #{item}
+      </foreach>
+    </where>
+  </update>
+
+</mapper>

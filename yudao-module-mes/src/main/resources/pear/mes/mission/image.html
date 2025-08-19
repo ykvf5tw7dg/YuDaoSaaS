@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改计量单位')"/>
+</head>
+
+<style>
+    .thumbnail {
+        width: 300px; /* 或者你想要的任何尺寸 */
+        height: 200px; /* 保持宽高比 */
+        cursor: pointer; /* 鼠标悬停时显示为手形 */
+    }
+
+    .form-border {
+        border: 1px solid #ccc;
+        padding: 10px;
+    }
+
+    .form-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px; /* 设置元素之间的间距为 20px */
+    }
+
+    /* 缩小上传图片的大小 */
+    .layui-upload-img.thumbnail {
+        width: 235px; /* 调整图片宽度 */
+        height: auto; /* 保持图片比例 */
+    }
+
+</style>
+
+<body>
+<form class="layui-form" enctype="multipart/form-data">
+    <input type="hidden" name="id" id="missionId" th:value="${missionId}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-tab layui-tab-brief">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">检验证书上传</li>
+                    <li id="certificate-tab">合格证电子章上传</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <div class="form-container">
+                            <div class="form-border">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">检验监督证书：</label>
+                                    <div class="layui-upload-list">
+                                        <img class="layui-upload-img thumbnail" id="imagePath-1"
+                                             th:src="${mission.imgPath1 != null and mission.imgPath1 != ''} ? ${mission.imgPath1} : @{/admin/other/upload.png}"
+                                             style="cursor:pointer"/>
+                                        <input type="file" name="imgPath1" id="file1" style="display: none;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-border">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">检验质量证书：</label>
+                                    <div class="layui-upload-list">
+                                        <img class="layui-upload-img thumbnail" id="imagePath-2"
+                                             th:src="${mission.imgPath2 != null and mission.imgPath2 != ''}? ${mission.imgPath2} : @{/admin/other/upload.png}"
+                                             style="cursor:pointer"/>
+                                        <input type="file" name="imgPath2" id="file2" style="display: none;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-tab-item">
+                        <div class="form-container">
+                            <div class="form-border">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">检验责任工程师（章）：</label>
+                                    <div class="layui-upload-list">
+                                        <img class="layui-upload-img thumbnail" id="imagePath-3"
+                                             th:src="${mission.imgPath3 != null and mission.imgPath3 != ''}? ${mission.imgPath3} : @{/admin/other/upload.png}"
+                                             style="cursor:pointer"/>
+                                        <input type="file" name="imgPath3" id="file3" style="display: none;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-border">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">质量检验专用章：</label>
+                                    <div class="layui-upload-list">
+                                        <img class="layui-upload-img thumbnail" id="imagePath-4"
+                                             th:src="${mission.imgPath4 != null and mission.imgPath4 != ''}? ${mission.imgPath4} : @{/admin/other/upload.png}"
+                                             style="cursor:pointer"/>
+                                        <input type="file" name="imgPath4" id="file4" style="display: none;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-border">
+                                <div class="layui-form-item">
+                                    <label class="layui-form-label">出厂检验标记：</label>
+                                    <div class="layui-upload-list">
+                                        <img class="layui-upload-img thumbnail" id="imagePath-5"
+                                             th:src="${mission.imgPath5 != null and mission.imgPath5 != ''}? ${mission.imgPath5} : @{/admin/other/upload.png}"
+                                             style="cursor:pointer"/>
+                                        <input type="file" name="imgPath5" id="file5" style="display: none;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" id="uploadImg"
+                    lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+
+<script th:inline="javascript">
+
+
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let upload = layui.upload;
+        let prefix = "/mes/mission/";
+
+        let files = [];
+
+        function check() {
+            $.get(prefix + "check/" + $('#missionId').val(), function (res) {
+                if (res.code !== 0) {
+                    $('#certificate-tab').css('display', 'none');
+                }
+            })
+        }
+
+        $(document).ready(function () {
+            check()
+        })
+
+        form.on('submit(notice-update)', function (data) {
+            let formData = new FormData();
+            formData.append('id', data.field.id);
+            if (files[0]) {
+                formData.append('imgPath1', files[0]);
+            }
+            if (files[1]) {
+                formData.append('imgPath2', files[1]);
+            }
+            if (files[2]) {
+                formData.append('imgPath3', files[2]);
+            }
+            if (files[3]) {
+                formData.append('imgPath4', files[3]);
+            }
+            if (files[4]) {
+                formData.append('imgPath5', files[4]);
+            }
+            $.ajax({
+                url: prefix + 'imgSave',
+                data: formData,
+                dataType: 'json',
+                type: 'post',
+                contentType: false, // 让浏览器自动设置 Content-Type 为 multipart/form-data
+                processData: false, // 不处理数据
+                success: function (result) {
+                    if (result.code === 0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+            return false;
+        });
+
+        upload.render({
+            elem: '#imagePath-1',
+            auto: false, //选择文件后不自动上传
+            field: 'imgPath1',
+            bindAction: '#uploadImg',
+            choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-1').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+
+                });
+                let selectedFile = Object.values(obj.pushFile())[0];
+                if (files.length === 0) {
+                    files[0] = selectedFile;
+                } else {
+                    files[0] = selectedFile;
+                }
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-2',
+            auto: false, //选择文件后不自动上传
+            field: 'imgPath2',
+            bindAction: '#uploadImg',
+            choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-2').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+
+                });
+                let selectedFile = Object.values(obj.pushFile())[0];
+                if (files.length < 2) {
+                    files[1] = selectedFile;
+                } else {
+                    files[1] = selectedFile;
+                }
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-3',
+            auto: false, //选择文件后不自动上传
+            field: 'imgPath3',
+            bindAction: '#uploadImg',
+            choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-3').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+
+                });
+                let selectedFile = Object.values(obj.pushFile())[0];
+                if (files.length < 3) {
+                    files[2] = selectedFile;
+                } else {
+                    files[2] = selectedFile;
+                }
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-4',
+            auto: false, //选择文件后不自动上传
+            field: 'imgPath4',
+            bindAction: '#uploadImg',
+            choose: function (obj) {
+
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-4').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）\
+                });
+                let selectedFile = Object.values(obj.pushFile())[0];
+                if (files.length < 4) {
+                    files[3] = selectedFile;
+                } else {
+                    files[3] = selectedFile;
+                }
+            }
+        });
+
+        upload.render({
+            elem: '#imagePath-5',
+            auto: false, //选择文件后不自动上传
+            field: 'imgPath5',
+            bindAction: '#uploadImg',
+            choose: function (obj) {
+                // 预读 本地文件示例，不支持ie8
+                obj.preview(function (index, file, result) {
+                    $('#imagePath-5').attr('src', result).css({maxWidth: 400, maxHeight: 300, cursor: "pointer"}); //图片链接（base64）
+
+                });
+                let selectedFile = Object.values(obj.pushFile())[0];
+                if (files.length < 5) {
+                    files[4] = selectedFile;
+                } else {
+                    files[4] = selectedFile;
+                }
+            }
+        });
+    });
+</script>
+</html>

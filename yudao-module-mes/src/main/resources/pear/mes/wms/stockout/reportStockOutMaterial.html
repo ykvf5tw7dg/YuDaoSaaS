@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('入库明细单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">开始日期：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input jsDate" name="startDate" placeholder="" type="text"
+                               autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">结束日期</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input jsDate" name="endDate" placeholder="" type="text" autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">出库单编号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="stockOutNo" placeholder="" type="text"
+                               autocomplete="off"/>
+                    </div>
+                    <label class="layui-form-label">物料名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="materialName" placeholder="" type="text"
+                               autocomplete="off"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" style="margin-left: 450px;" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+    </div>
+</div>
+<script type="text/html" id="stockOutStatusTpl">
+    {{#if (d.stockOutStatus == "0") { }}
+    <span>初始</span>
+    {{# }else if(d.stockOutStatus == "1"){ }}
+    <span>已分配库存</span>
+    {{# }else if(d.stockOutStatus == "2"){ }}
+    <span>已激活</span>
+    {{# }else if(d.stockOutStatus == "3"){ }}
+    <span>拣货完成</span>
+    {{# }else if(d.stockOutStatus == "4"){ }}
+    <span>已完成</span>
+    {{# } }}
+</script>
+<script type="text/html" id="stockOutTypeTpl">
+    {{#if (d.stockOutType == "10") { }}
+    <span>生产领料</span>
+    {{# }else if(d.stockOutType == "20"){ }}
+    <span>销售出库</span>
+    {{# }else if(d.stockOutType == "30"){ }}
+    <span>调拨出库</span>
+    {{# }else if(d.stockOutType == "40"){ }}
+    <span>其他出库</span>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'laydate', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '.jsDate'
+        });
+
+        let prefix = "/mes/wms/stockoutmaterial/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'outDate',
+                    title: '日期',
+                    width: 120
+                },
+                {
+                    field: 'stockOutNo',
+                    title: '出库单编号',
+                    width: 120
+                },
+                {
+                    field: 'stockOutStatus',
+                    title: '状态',
+                    width: 100,
+                    templet: '#stockOutStatusTpl'
+                },
+                {
+                    field: 'stockOutType',
+                    title: '业务类型',
+                    width: 100,
+                    templet: '#stockOutTypeTpl'
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 140
+                },
+                {
+                    field: 'groupName',
+                    title: '物料分组',
+                    width: 100
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 80
+                },
+                {
+                    field: 'num',
+                    title: '数量',
+                    width: 100
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'listReportStockOutMaterial',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            defaultToolbar: [],
+            parseData: function (res) { //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+    })
+</script>
+</body>
+</html>

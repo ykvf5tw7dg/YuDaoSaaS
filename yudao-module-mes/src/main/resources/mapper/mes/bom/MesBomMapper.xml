@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.bom.mapper.MesBomMapper">
+
+    <resultMap type="MesBom" id="MesBomResult">
+        <result property="id"    column="id"    />
+        <result property="processCode"    column="process_code"    />
+        <result property="process"    column="process"    />
+        <result property="materialCode"    column="material_code"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialModel"    column="material_model"    />
+        <result property="bomCode"    column="bom_code"    />
+        <result property="bomVersion"    column="bom_version"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="materialList"    column="material_list"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+    </resultMap>
+
+    <sql id="selectMesBomVo">
+        select id, process_code, process, material_code, material_name, material_model, bom_code, bom_version, create_by, material_list, create_time, update_by, update_time, remark, group_name, group_name_code from mes_bom
+    </sql>
+
+    <select id="selectMesBomList" parameterType="MesBom" resultMap="MesBomResult">
+        <include refid="selectMesBomVo"/>
+        <where>
+            <if test="processCode != null  and processCode != ''"> and process_code = #{processCode}</if>
+            <if test="process != null  and process != ''"> and process = #{process}</if>
+            <if test="materialCode != null  and materialCode != ''"> and material_code = #{materialCode}</if>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <if test="materialModel != null  and materialModel != ''"> and material_model = #{materialModel}</if>
+            <if test="bomCode != null  and bomCode != ''"> and bom_code = #{bomCode}</if>
+            <if test="bomVersion != null  and bomVersion != ''"> and bom_version = #{bomVersion}</if>
+            <if test="materialList != null  and materialList != ''"> and material_list = #{materialList}</if>
+            <if test="groupName != null  and groupName != ''"> and group_name like concat(#{groupName}, '%')</if>
+            <if test="groupNameCode != null  and groupNameCode != ''"> and group_name_code = #{groupNameCode}</if>
+        </where>
+        order by bom_code desc
+    </select>
+
+    <select id="selectMesBomById" parameterType="Long" resultMap="MesBomResult">
+        <include refid="selectMesBomVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectObjectByCode" parameterType="String" resultMap="MesBomResult">
+        <include refid="selectMesBomVo"/>
+        where bom_code = #{code}
+    </select>
+
+    <insert id="insertMesBom" parameterType="MesBom" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_bom
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="processCode != null">process_code,</if>
+            <if test="process != null">process,</if>
+            <if test="materialCode != null and materialCode != ''">material_code,</if>
+            <if test="materialName != null and materialName != ''">material_name,</if>
+            <if test="materialModel != null">material_model,</if>
+            <if test="bomCode != null and bomCode != ''">bom_code,</if>
+            <if test="bomVersion != null and bomVersion != ''">bom_version,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="materialList != null">material_list,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="processCode != null">#{processCode},</if>
+            <if test="process != null">#{process},</if>
+            <if test="materialCode != null and materialCode != ''">#{materialCode},</if>
+            <if test="materialName != null and materialName != ''">#{materialName},</if>
+            <if test="materialModel != null">#{materialModel},</if>
+            <if test="bomCode != null and bomCode != ''">#{bomCode},</if>
+            <if test="bomVersion != null and bomVersion != ''">#{bomVersion},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="materialList != null">#{materialList},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMesBom" parameterType="MesBom">
+        update mes_bom
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="processCode != null">process_code = #{processCode},</if>
+            <if test="process != null">process = #{process},</if>
+            <if test="materialCode != null and materialCode != ''">material_code = #{materialCode},</if>
+            <if test="materialName != null and materialName != ''">material_name = #{materialName},</if>
+            <if test="materialModel != null">material_model = #{materialModel},</if>
+            <if test="bomCode != null and bomCode != ''">bom_code = #{bomCode},</if>
+            <if test="bomVersion != null and bomVersion != ''">bom_version = #{bomVersion},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="materialList != null">material_list = #{materialList},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesBomById" parameterType="Long">
+        delete from mes_bom where id = #{id}
+    </delete>
+
+    <delete id="deleteMesBomByIds" parameterType="String">
+        delete from mes_bom where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

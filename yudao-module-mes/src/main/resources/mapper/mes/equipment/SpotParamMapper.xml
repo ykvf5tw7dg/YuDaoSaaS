@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.SpotParamMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.SpotParam" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="equ_id" property="equId" jdbcType="INTEGER" />
+    <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+    <result column="equ_code" property="equCode" jdbcType="VARCHAR" />
+    <result column="parameter" property="parameter" jdbcType="VARCHAR" />
+    <result column="required_value" property="requiredValue" jdbcType="VARCHAR" />
+    <result column="set_value" property="setValue" jdbcType="VARCHAR" />
+    <result column="real_value" property="realValue" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    id, equ_id, equ_name, equ_code, parameter, required_value, set_value, real_value
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer" >
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_plan_spotparam
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectSpotParamList" parameterType="com.ruoyi.mes.equipment.domain.SpotParam" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_plan_spotparam
+    <where>
+      <if test="equName != null and equName != ''">
+        AND equ_name like concat('%', #{equName}, '%')
+      </if>
+    </where>
+    order by equ_id
+  </select>
+  <select id="selectSpotParamListByEquId" parameterType="int" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_plan_spotparam
+    where equ_id = #{equId}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer" >
+    delete from mes_equipment_plan_spotparam
+    where id in
+    <foreach item="id" collection="array" open="(" separator="," close=")">
+      #{id}
+    </foreach>
+  </delete>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.SpotParam" >
+    insert into mes_equipment_plan_spotparam
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="equId != null" >
+        equ_id,
+      </if>
+      <if test="equName != null" >
+        equ_name,
+      </if>
+      <if test="equCode != null" >
+        equ_code,
+      </if>
+      <if test="parameter != null" >
+        parameter,
+      </if>
+      <if test="requiredValue != null" >
+        required_value,
+      </if>
+      <if test="setValue != null" >
+        set_value,
+      </if>
+      <if test="realValue != null" >
+        real_value,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="equId != null" >
+        #{equId,jdbcType=INTEGER},
+      </if>
+      <if test="equName != null" >
+        #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="equCode != null" >
+        #{equCode,jdbcType=VARCHAR},
+      </if>
+      <if test="parameter != null" >
+        #{parameter,jdbcType=VARCHAR},
+      </if>
+      <if test="requiredValue != null" >
+        #{requiredValue,jdbcType=VARCHAR},
+      </if>
+      <if test="setValue != null" >
+        #{setValue,jdbcType=VARCHAR},
+      </if>
+      <if test="realValue != null" >
+        #{realValue,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.SpotParam" >
+    update mes_equipment_plan_spotparam
+    <set >
+      <if test="equId != null" >
+        equ_id = #{equId,jdbcType=INTEGER},
+      </if>
+      <if test="equName != null" >
+        equ_name = #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="equCode != null" >
+        equ_code = #{equCode,jdbcType=VARCHAR},
+      </if>
+      <if test="parameter != null" >
+        parameter = #{parameter,jdbcType=VARCHAR},
+      </if>
+      <if test="requiredValue != null" >
+        required_value = #{requiredValue,jdbcType=VARCHAR},
+      </if>
+      <if test="setValue != null" >
+        set_value = #{setValue,jdbcType=VARCHAR},
+      </if>
+      <if test="realValue != null" >
+        real_value = #{realValue,jdbcType=VARCHAR},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+
+</mapper>

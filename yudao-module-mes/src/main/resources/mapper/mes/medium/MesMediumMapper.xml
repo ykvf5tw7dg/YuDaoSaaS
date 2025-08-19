@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.medium.mapper.MesMediumMapper">
+
+    <resultMap type="MesMedium" id="MesMediumResult">
+        <result property="id"    column="id"    />
+        <result property="mediumName"    column="medium_name"    />
+        <result property="yearLimit"    column="year_limit"    />
+        <result property="cycle"    column="cycle"    />
+    </resultMap>
+
+    <sql id="selectMediumVO">
+        select id, medium_name, year_limit, cycle from mes_medium
+    </sql>
+
+    <select id="listMedium" parameterType="MesMedium" resultMap="MesMediumResult">
+        <include refid="selectMediumVO"/>
+        <where>
+            <if test="mediumName != null  and mediumName != ''"> and medium_name like concat('%', #{mediumName}, '%')</if>
+            <if test="yearLimit != null  and yearLimit != ''"> and year_limit = #{yearLimit}</if>
+            <if test="cycle != null  and cycle != ''"> and cycle = #{cycle}</if>
+        </where>
+    </select>
+
+    <select id="getMediumById" parameterType="Long" resultMap="MesMediumResult">
+        <include refid="selectMediumVO"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMedium" parameterType="MesMedium">
+        insert into mes_medium
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="mediumName != null">medium_name,</if>
+            <if test="yearLimit != null">year_limit,</if>
+            <if test="cycle != null">cycle,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="mediumName != null">#{mediumName},</if>
+            <if test="yearLimit != null">#{yearLimit},</if>
+            <if test="cycle != null">#{cycle},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMedium" parameterType="MesMedium">
+        update mes_medium
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="mediumName != null">medium_name = #{mediumName},</if>
+            <if test="yearLimit != null">year_limit = #{yearLimit},</if>
+            <if test="cycle != null">cycle = #{cycle},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMedium" parameterType="Long">
+        delete from mes_medium where id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_medium where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+</mapper>
