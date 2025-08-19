@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+		PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.material.mapper.MaterialMapper">
+
+	<resultMap type="Material" id="MaterialResult">
+		<result property="id"            column="id"       />
+		<result property="materialName"  column="material_name"    />
+		<result property="unitName"      column="unit_name"  />
+		<result property="unitNameCode"       column="unit_name_code"  />
+		<result property="groupName"  	      column="group_name"  />
+		<result property="groupNameCode"     column="group_name_code"  />
+		<result property="materialType"        column="material_type"  />
+		<result property="materialTypeCode"    column="material_type_code"  />
+		<result property="model"    column="model"  />
+		<result property="needInspect"    column="need_inspect"  />
+		<result property="createBy"       	column="create_by"       />
+		<result property="createTime"     	column="create_time"     />
+		<result property="remark"         	column="remark"          />
+		<result property="price"         	column="price"          />
+		<result property="materialCode"         	column="material_code"          />
+	</resultMap>
+
+	<resultMap type="Material" id="MaterialResultWithBatchAndSupplier">
+		<result property="id"            column="id"       />
+		<result property="materialName"  column="material_name"    />
+		<result property="unitName"      column="unit_name"  />
+		<result property="unitNameCode"       column="unit_name_code"  />
+		<result property="groupName"  	      column="group_name"  />
+		<result property="groupNameCode"     column="group_name_code"  />
+		<result property="materialType"        column="material_type"  />
+		<result property="materialTypeCode"    column="material_type_code"  />
+		<result property="model"    column="model"  />
+		<result property="needInspect"    column="need_inspect"  />
+		<result property="price"    column="price"  />
+		<collection property="batchList" javaType="java.util.List" ofType="MesBatch">
+			<id property="id" column="batch_id"></id>
+			<result property="batchNo" column="batch_no"/>
+		</collection>
+
+		<collection property="supplierList" javaType="java.util.List" ofType="Supplier">
+			<id property="id" column="supplier_code"></id>
+			<result property="fullName" column="supplier"/>
+		</collection>
+	</resultMap>
+	<sql id="selectMaterialVo">
+		select id, material_name, unit_name,unit_name_code, group_name, group_name_code, material_type,
+		       material_type_code, model,need_inspect,create_by, create_time, remark,price,material_code
+		from mes_material
+	</sql>
+
+	<select id="selectMaterialById" parameterType="Long" resultMap="MaterialResult">
+		<include refid="selectMaterialVo"/>
+		where id = #{id}
+	</select>
+
+	<select id="selectMaterialList" parameterType="Material" resultMap="MaterialResult">
+		<include refid="selectMaterialVo"/>
+		<where>
+			<if test="materialName != null and materialName != '' ">
+				AND material_name like concat('%', #{materialName}, '%')
+			</if>
+			<if test="materialCode != null and materialCode != '' ">
+				AND material_code like concat('%', #{materialCode}, '%')
+			</if>
+			<if test="groupName != null and groupName != '' ">
+				AND group_name = #{groupName}
+			</if>
+			<if test="groupNameCode != null and groupNameCode != '' ">
+				AND group_name_code = #{groupNameCode}
+			</if>
+		</where>
+	</select>
+	<select id="selectMaterialListWithBatchAndSupplier" parameterType="Material" resultMap="MaterialResultWithBatchAndSupplier">
+		select m.id, m.material_name, m.unit_name, m.group_name, m.group_name_code, m.material_type, m.material_type_code,m.model,m.need_inspect,m.price, t.batch_id, t.batch_no,s.supplier_code,s.supplier
+		from mes_material m
+		left join (
+		SELECT material_id,batch_id,batch_no FROM mes_wms_stock GROUP BY batch_id,batch_no,material_id
+		) t on t.material_id = m.id
+		left join (
+		SELECT material_id,supplier_code,supplier FROM mes_wms_stock GROUP BY supplier_code,supplier,material_id
+		) s on s.material_id = m.id
+		<where>
+			<if test="materialName != null and materialName != '' ">
+				AND m.material_name like concat('%', #{materialName}, '%')
+			</if>
+			<if test="groupName != null and groupName != '' ">
+				AND m.group_name = #{groupName}
+			</if>
+		</where>
+	</select>
+    <select id="selectGroupNameList" resultType="Material">
+		select distinct group_name groupName from mes_material
+	</select>
+
+    <insert id="insertMaterial" parameterType="Material">
+		insert into mes_material (
+		<if test="materialName != null and materialName != '' ">material_name, </if>
+		<if test="unitName != null and unitName != '' ">unit_name, </if>
+		<if test="unitNameCode != null and unitNameCode != '' ">unit_name_code, </if>
+		<if test="groupName != null and groupName != '' ">group_name, </if>
+		<if test="groupNameCode != null and groupNameCode != '' ">group_name_code, </if>
+		<if test="materialType != null and materialType != '' ">material_type, </if>
+		<if test="materialTypeCode != null and materialTypeCode != '' ">material_type_code, </if>
+		<if test="model != null and model != '' ">model, </if>
+		<if test="needInspect != null and needInspect != '' ">need_inspect, </if>
+		<if test="createBy != null and createBy != ''">create_by,</if>
+		<if test="remark != null and remark != ''">remark,</if>
+		<if test="price != null and price != ''">price,</if>
+		create_time
+		)values(
+		<if test="materialName != null and materialName != '' ">#{materialName}, </if>
+		<if test="unitName != null and unitName != '' ">#{unitName}, </if>
+		<if test="unitNameCode != null and unitNameCode != '' ">#{unitNameCode}, </if>
+		<if test="groupName != null and groupName != '' ">#{groupName}, </if>
+		<if test="groupNameCode != null and groupNameCode != '' ">#{groupNameCode}, </if>
+		<if test="materialType != null and materialType != '' ">#{materialType}, </if>
+		<if test="materialTypeCode != null and materialTypeCode != '' ">#{materialTypeCode}, </if>
+		<if test="model != null and model != '' ">#{model}, </if>
+		<if test="needInspect != null and needInspect != '' ">#{needInspect}, </if>
+		<if test="createBy != null and createBy != ''">#{createBy},</if>
+		<if test="remark != null and remark != ''">#{remark},</if>
+		<if test="price != null and price != ''">#{price},</if>
+		sysdate()
+		)
+	</insert>
+
+	<update id="updateMaterial" parameterType="Material">
+		update mes_material
+		<set>
+			<if test="materialName != null and materialName != '' ">material_name=#{materialName}, </if>
+			<if test="unitName != null and unitName != '' ">unit_name=#{unitName}, </if>
+			<if test="unitNameCode != null ">unit_name_code=#{unitNameCode}, </if>
+			<if test="groupName != null and groupName != '' ">group_name=#{groupName}, </if>
+			<if test="groupNameCode != null  ">group_name_code=#{groupNameCode}, </if>
+			<if test="materialType != null">material_type=#{materialType}, </if>
+			<if test="materialTypeCode != null ">material_type_code=#{materialTypeCode}, </if>
+			<if test="model != null">model=#{model}, </if>
+			<if test="needInspect != null">need_inspect=#{needInspect}, </if>
+			<if test="remark != null">remark=#{remark},</if>
+			<if test="price != null">price=#{price},</if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			update_time = sysdate()
+		</set>
+		where id = #{id}
+	</update>
+
+	<delete id="deleteMaterialByIds" parameterType="String">
+		delete from mes_material where id in
+		<foreach item="id" collection="array" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+
+	<select id="getHaoyueIds" parameterType="Material" resultType="com.ruoyi.mes.material.domain.Material">
+		select material_id as id,haoyue_id as haoyueId from mes_material_haoyue where haoyue_id like concat('%', #{haoyueId}, '%')
+	</select>
+
+</mapper>

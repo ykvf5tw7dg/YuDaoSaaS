@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesBatchMapper">
+
+    <resultMap type="MesBatch" id="MesBatchResult">
+        <result property="id"    column="id"    />
+        <result property="stockInId"    column="stock_in_id"    />
+        <result property="batchNo"    column="batch_no"    />
+        <result property="supplier"    column="supplier"    />
+        <result property="receiveDate"    column="receive_date"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesBatchVo">
+        select id, stock_in_id, batch_no, supplier, receive_date, create_by, create_time, update_by, update_time, remark from mes_wms_batch
+    </sql>
+
+    <select id="selectMesBatchList" parameterType="MesBatch" resultMap="MesBatchResult">
+        <include refid="selectMesBatchVo"/>
+        <where>
+            <if test="stockInId != null"> and stock_in_id = #{stockInId}</if>
+            <if test="batchNo != null and batchNo !=''"> and batch_no like concat('%', #{batchNo}, '%')</if>
+            <if test="supplier != null  and supplier != ''"> and supplier like concat('%', #{supplier}, '%')</if>
+            <if test="receiveDate != null  and receiveDate != ''"> and receive_date = #{receiveDate}</if>
+        </where>
+    </select>
+
+    <select id="selectMesBatchById" parameterType="Long" resultMap="MesBatchResult">
+        <include refid="selectMesBatchVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectMesBatchByStockInId" parameterType="Long" resultMap="MesBatchResult">
+        <include refid="selectMesBatchVo"/>
+        where stock_in_id = #{id}
+    </select>
+
+    <insert id="insertMesBatch" useGeneratedKeys="true" keyProperty="id" parameterType="MesBatch">
+        insert into mes_wms_batch
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockInId != null">stock_in_id,</if>
+            <if test="batchNo != null">batch_no,</if>
+            <if test="supplier != null">supplier,</if>
+            <if test="receiveDate != null">receive_date,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockInId != null">#{stockInId},</if>
+            <if test="batchNo != null">#{batchNo},</if>
+            <if test="supplier != null">#{supplier},</if>
+            <if test="receiveDate != null">#{receiveDate},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesBatch" parameterType="MesBatch">
+        update mes_wms_batch
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="stockInId != null">stock_in_id = #{stockInId},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="supplier != null">supplier = #{supplier},</if>
+            <if test="receiveDate != null">receive_date = #{receiveDate},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesBatchById" parameterType="Long">
+        delete from mes_wms_batch where id = #{id}
+    </delete>
+
+    <delete id="deleteMesBatchByIds" parameterType="String">
+        delete from mes_wms_batch where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

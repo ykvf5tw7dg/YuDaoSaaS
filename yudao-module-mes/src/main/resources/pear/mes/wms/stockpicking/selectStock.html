@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('选择物料')"/>
+</head>
+<body class="pear-container">
+<div class="searchInfo">
+    搜索：
+    <div class="layui-inline">
+        <input class="layui-input" name="materialName" id="materialName" autocomplete="off">
+    </div>
+    <button class="layui-btn" data-type="reload">搜索</button>
+</div>
+<table class="layui-hide" id="material-table" lay-filter="material-table"></table>
+</div>
+<th:block th:include="include :: footer"/>
+<script type="text/html" id="material-toolbar">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="okClick">确定</button>
+        <button class="layui-btn layui-btn-sm" lay-event="fnClose">关闭</button>
+    </div>
+</script>
+
+<script>
+    layui.use(['table'], function () {
+        let table = layui.table;
+
+        let prefix = "/mes/wms/stock/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'materialId',
+                    title: '物料编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'boxNo',
+                    title: '箱号',
+                    width: 180
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 180
+                },
+                {
+                    field: 'materialType',
+                    title: '物料分类',
+                    width: 100
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 100
+                },
+                {
+                    field: 'stockCurrent',
+                    title: '当前库存',
+                    width: 150
+                },
+                {
+                    field: 'stockAllotment',
+                    title: '已预分配数量',
+                    width: 150,
+                    hide: true
+                },
+                {
+                    field: 'stockPicking',
+                    title: '拣货数量',
+                    width: 150,
+                    hide: true
+                },
+                {
+                    field: 'stockFrozen',
+                    title: '冻结数量',
+                    width: 150,
+                    hide: true
+                },
+                {
+                    field: 'canPickNum',
+                    title: '可拣数量',
+                    width: 150,
+                    templet: function(d, obj){
+                        return parseInt(d.stockCurrent)-parseInt(d.stockPicking)-parseInt(d.stockFrozen)
+                    }
+                },
+                {
+                    field: 'posNo',
+                    title: '库位号',
+                    width: 150
+                },
+                {
+                    field: 'supplier',
+                    title: '供应商',
+                    width: 150
+                },
+                {
+                    field: 'batchNo',
+                    title: '批次',
+                    width: 150
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#material-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#material-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }],
+            parseData: function(res){ //res 即为原始返回的数据
+
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('toolbar(material-table)', function (obj) {
+            let id = obj.config.id;
+            let checkStatus = table.checkStatus(id);
+            if (obj.event === 'okClick') {
+                let data = checkStatus.data;
+                parent.addRow(data)
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            } else if (obj.event === 'fnClose') {
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            }
+        });
+
+
+        let $ = layui.$, active = {
+            reload: function(){
+                let materialName = $('#materialName');
+                //执行重载查询
+                table.reload('material-table', {
+                    page: {
+                        curr: 1 //重新从第 1 页开始
+                    }
+                    ,where: {
+                        materialName: materialName.val()
+                    }
+                });
+            }
+        };
+
+        $('.searchInfo .layui-btn').on('click', function(){
+            let type = $(this).data('type');
+            active[type] ? active[type].call(this) : '';
+        });
+    })
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockInMaterialMapper">
+
+    <resultMap type="MesStockInMaterial" id="MesStockInMaterialResult">
+        <result property="id"    column="id"    />
+        <result property="stockInId"    column="stock_in_id"    />
+        <result property="whseId"    column="whse_id"    />
+        <result property="whseName"    column="whse_Name"    />
+        <result property="materialId"    column="material_id"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialType"    column="material_type"    />
+        <result property="materialTypeCode"    column="material_type_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="model"    column="model"    />
+        <result property="num"    column="num"    />
+        <result property="inspectNum"    column="inspect_num"    />
+        <result property="price"    column="price"    />
+        <result property="amount"    column="amount"    />
+        <result property="boxNum"    column="box_num"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="needInspect"    column="need_inspect"    />
+    </resultMap>
+
+    <sql id="selectMesStockInMaterialVo">
+        select id, stock_in_id,whse_id,whse_Name, material_id, material_name, material_type, material_type_code, group_name, group_name_code,model, num,inspect_num,price,amount, box_num, unit_name, need_inspect from mes_wms_stock_in_material
+    </sql>
+
+    <select id="selectMesStockInMaterialList" parameterType="MesStockInMaterial" resultMap="MesStockInMaterialResult">
+        <include refid="selectMesStockInMaterialVo"/>
+        <where>
+            <if test="stockInId != null and stockInId != ''"> and stock_in_id = #{stockInId}</if>
+            <if test="whseId != null"> and whse_id = #{whseId}</if>
+            <if test="materialId != null and stockInId != ''"> and material_id = #{materialId}</if>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectMesStockInMaterialById" parameterType="Long" resultMap="MesStockInMaterialResult">
+        <include refid="selectMesStockInMaterialVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesStockInMaterial" useGeneratedKeys="true" keyProperty="id" parameterType="MesStockInMaterial">
+        insert into mes_wms_stock_in_material
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockInId != null">stock_in_id,</if>
+            <if test="whseId != null">whse_id,</if>
+            <if test="whseName != null">whse_name,</if>
+            <if test="materialId != null">material_id,</if>
+            <if test="materialName != null and materialName != ''">material_name,</if>
+            <if test="materialType != null">material_type,</if>
+            <if test="materialTypeCode != null">material_type_code,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="model != null">model,</if>
+            <if test="num != null">num,</if>
+            <if test="inspectNum != null">inspect_num,</if>
+            <if test="price != null">price,</if>
+            <if test="amount != null">amount,</if>
+            <if test="boxNum != null">box_num,</if>
+            <if test="unitName != null">unit_name,</if>
+            <if test="needInspect != null">need_inspect,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockInId != null">#{stockInId},</if>
+            <if test="whseId != null">#{whseId},</if>
+            <if test="whseName != null">#{whseName},</if>
+            <if test="materialId != null">#{materialId},</if>
+            <if test="materialName != null and materialName != ''">#{materialName},</if>
+            <if test="materialType != null">#{materialType},</if>
+            <if test="materialTypeCode != null">#{materialTypeCode},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="model != null">#{model},</if>
+            <if test="num != null">#{num},</if>
+            <if test="inspectNum != null">#{inspectNum},</if>
+            <if test="price != null">#{price},</if>
+            <if test="amount != null">#{amount},</if>
+            <if test="boxNum != null">#{boxNum},</if>
+            <if test="unitName != null">#{unitName},</if>
+            <if test="needInspect != null">#{needInspect},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesStockInMaterial" parameterType="MesStockInMaterial">
+        update mes_wms_stock_in_material
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="stockInId != null">stock_in_id = #{stockInId},</if>
+            <if test="whseId != null">whse_id = #{whseId},</if>
+            <if test="whseName != null">whse_name = #{whseName},</if>
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="materialName != null and materialName != ''">material_name = #{materialName},</if>
+            <if test="materialType != null">material_type = #{materialType},</if>
+            <if test="materialTypeCode != null">material_type_code = #{materialTypeCode},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="model != null">model = #{model},</if>
+            <if test="num != null">num = #{num},</if>
+            <if test="inspectNum != null">inspect_num = #{inspectNum},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="boxNum != null">box_num = #{boxNum},</if>
+            <if test="unitName != null">unit_name = #{unitName},</if>
+            <if test="needInspect != null">need_inspect = #{needInspect},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesStockInMaterialById" parameterType="Long">
+        delete from mes_wms_stock_in_material where id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockInMaterialByIds" parameterType="String">
+        delete from mes_wms_stock_in_material where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteMesStockInMaterialByStockInId" parameterType="Long">
+        delete from mes_wms_stock_in_material where stock_in_id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockInMaterialByStockInIds" parameterType="String">
+        delete from mes_wms_stock_in_material where stock_in_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <resultMap type="com.ruoyi.mes.wms.vo.ReportStockInMaterial" id="ReportStockInMaterialResult">
+        <result property="stockInId"    column="stock_in_id"    />
+        <result property="stockInNo"    column="stock_in_no"    />
+        <result property="stockInStatus"    column="stock_in_status"    />
+        <result property="stockInType"    column="stock_in_type"    />
+        <result property="whseId"    column="whse_id"    />
+        <result property="whseName"    column="whse_name"    />
+        <result property="supplierCode"    column="supplier_code"    />
+        <result property="supplier"    column="supplier"    />
+        <result property="receiveDate"    column="receive_date"    />
+        <result property="materialId"    column="material_id"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialType"    column="material_type"    />
+        <result property="materialTypeCode"    column="material_type_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="model"    column="model"    />
+        <result property="num"    column="num"    />
+        <result property="inspectNum"    column="inspect_num"    />
+        <result property="price"    column="price"    />
+        <result property="amount"    column="amount"    />
+        <result property="boxNum"    column="box_num"    />
+        <result property="needInspect"    column="need_inspect"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="createBy"    column="create_by"    />
+    </resultMap>
+    <select id="listReportStockInMaterial" parameterType="com.ruoyi.mes.wms.vo.ReportStockInMaterial" resultMap="ReportStockInMaterialResult">
+        SELECT i.receive_date,i.stock_in_no,i.stock_in_status,m.material_name,i.supplier,i.whse_name, m.group_name, m.model,m.unit_name,m.price,m.amount,i.stock_in_type,i.create_by
+        ,m.num,m.box_num
+        FROM mes_wms_stock_in_material m LEFT JOIN mes_wms_stock_in i ON m.stock_in_id = i.id
+        <where>
+            <if test="stockInNo != null and stockInNo != ''"> and i.stock_in_no like concat('%', #{stockInNo}, '%')</if>
+            <if test="startDate != null"> and i.receive_date &gt;= #{startDate}</if>
+            <if test="endDate != null"> and i.receive_date &lt;= #{endDate}</if>
+            <if test="stockInStatus != null"> and i.stock_in_status = #{stockInStatus}</if>
+            <if test="stockInType != null"> and i.stock_in_type = #{stockInType}</if>
+            <if test="supplier != null and supplier != ''"> and i.supplier like concat('%', #{supplier}, '%')</if>
+            <if test="materialName != null and materialName != ''"> and m.material_name like concat('%', #{materialName}, '%')</if>
+        </where>
+    </select>
+</mapper>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+		PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.equipment.mapper.EquSchemeMapper">
+
+	<resultMap type="EquScheme" id="EquSchemeResult">
+		<result property="id"             column="id"  />
+		<result property="schemeName"    	  column="scheme_name"  />
+		<result property="equName"        column="equ_name" />
+		<result property="equNameCode"    column="equ_name_code"  />
+		<result property="createBy"       column="create_by"  />
+		<result property="createTime"     column="create_time"  />
+		<result property="remarkMaintain"         column="remark_maintain" />
+		<result property="remarkSpot"         column="remark_spot" />
+		<result property="remarkRepair"         column="remark_repair"  />
+
+		<result property="spotCycle"         column="spot_cycle"  />
+		<result property="spotTimeLast"         column="spot_time_last"  />
+		<result property="spotRemind"         column="spot_remind"  />
+		<result property="spotTimeNext"         column="spot_time_next"  />
+		<result property="repairCycle"         column="repair_cycle"  />
+		<result property="repairTimeLast"         column="repair_time_last"  />
+		<result property="repairRemind"         column="repair_remind"  />
+		<result property="repairTimeNext"         column="repair_time_next"  />
+
+	</resultMap>
+
+	<sql id="selectEquSchemeVo">
+		select id, scheme_name, equ_name,equ_name_code,remark_maintain,remark_spot,remark_repair, create_by, create_time, remark,
+		spot_cycle,spot_time_last,spot_remind,spot_time_next,repair_cycle,repair_time_last,repair_remind,repair_time_next
+		from mes_equipment_scheme
+	</sql>
+
+	<select id="selectEquSchemeById" parameterType="Long" resultMap="EquSchemeResult">
+		<include refid="selectEquSchemeVo"/>
+		where id = #{id}
+	</select>
+
+	<select id="selectEquSchemeList" parameterType="EquScheme" resultMap="EquSchemeResult">
+		<include refid="selectEquSchemeVo"/>
+		<where>
+			<if test="equName != null and equName != ''">
+				AND equ_name like concat('%', #{equName}, '%')
+			</if>
+			<if test="schemeName != null and schemeName != ''">
+				AND scheme_name = #{schemeName}
+			</if>
+			<if test="createBy != null and createBy != ''">
+				AND create_by like concat('%', #{createBy}, '%')
+			</if>
+		</where>
+	</select>
+
+	<insert id="insertEquScheme" parameterType="EquScheme">
+		insert into mes_equipment_scheme (
+		<if test="schemeName != null and schemeName != '' ">scheme_name, </if>
+		<if test="equName != null and equName != '' ">equ_name, </if>
+		<if test="equNameCode != null and equNameCode != '' ">equ_name_code, </if>
+		<if test="remarkMaintain != null and remarkMaintain != ''">remark_maintain,</if>
+		<if test="remarkRepair != null and remarkRepair != ''">remark_repair,</if>
+		<if test="remarkSpot != null and remarkSpot != ''">remark_spot,</if>
+		<if test="createBy != null and createBy != ''">create_by,</if>
+
+		<if test="spotCycle != null and spotCycle != ''">spot_cycle,</if>
+		<if test="spotTimeLast != null and spotTimeLast != ''">spot_time_last,</if>
+		<if test="spotRemind != null and spotRemind != ''">spot_remind,</if>
+		<if test="spotTimeNext != null and spotTimeNext != ''">spot_time_next,</if>
+
+		<if test="repairCycle != null and repairCycle != ''">repair_cycle,</if>
+		<if test="repairTimeLast != null and repairTimeLast != ''">repair_time_last,</if>
+		<if test="repairRemind != null and repairRemind != ''">repair_remind,</if>
+		<if test="repairTimeNext != null and repairTimeNext != ''">repair_time_next,</if>
+		create_time
+		)values(
+		<if test="schemeName != null and schemeName != ''">#{schemeName}, </if>
+		<if test="equName != null and equName != ''">#{equName}, </if>
+		<if test="equNameCode != null and equNameCode != ''">#{equNameCode}, </if>
+		<if test="remarkMaintain != null and remarkMaintain != ''">#{remarkMaintain},</if>
+		<if test="remarkRepair != null and remarkRepair != ''">#{remarkRepair},</if>
+		<if test="remarkSpot != null and remarkSpot != ''">#{remarkSpot},</if>
+		<if test="createBy != null and createBy != ''">#{createBy},</if>
+
+		<if test="spotCycle != null and spotCycle != ''">#{spotCycle},</if>
+		<if test="spotTimeLast != null and spotTimeLast != ''">#{spotTimeLast},</if>
+		<if test="spotRemind != null and spotRemind != ''">#{spotRemind},</if>
+		<if test="spotTimeNext != null and spotTimeNext != ''">#{spotTimeNext},</if>
+
+		<if test="repairCycle != null and repairCycle != ''">#{repairCycle},</if>
+		<if test="repairTimeLast != null and repairTimeLast != ''">#{repairTimeLast},</if>
+		<if test="repairRemind != null and repairRemind != ''">#{repairRemind},</if>
+		<if test="repairTimeNext != null and repairTimeNext != ''">#{repairTimeNext},</if>
+		sysdate()
+		)
+	</insert>
+
+	<update id="updateEquScheme" parameterType="EquScheme">
+		update mes_equipment_scheme
+		<set>
+			<if test="schemeName != null and schemeName != ''">scheme_name = #{schemeName}, </if>
+			<if test="equName != null and equName != ''">equ_name = #{equName}, </if>
+			<if test="equNameCode != null and equNameCode != ''">equ_name_code = #{equNameCode}, </if>
+			<if test="remarkSpot != null and remarkSpot != ''">remark_spot = #{remarkSpot}, </if>
+			<if test="remarkRepair != null and remarkRepair != ''">remark_repair = #{remarkRepair}, </if>
+			<if test="remarkMaintain != null and remarkMaintain != ''">remark_maintain = #{remarkMaintain}, </if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+
+			<if test="spotCycle != null and spotCycle != ''">spot_cycle = #{spotCycle},</if>
+			<if test="spotTimeLast != null and spotTimeLast != ''">spot_time_last = #{spotTimeLast},</if>
+			<if test="spotRemind != null and spotRemind != ''">spot_remind = #{spotRemind},</if>
+			<if test="spotTimeNext != null and spotTimeNext != ''">spot_time_next = #{spotTimeNext},</if>
+
+			<if test="repairCycle != null and repairCycle != ''">repair_cycle = #{repairCycle},</if>
+			<if test="repairTimeLast != null and repairTimeLast != ''">repair_time_last = #{repairTimeLast},</if>
+			<if test="repairRemind != null and repairRemind != ''">repair_remind = #{repairRemind},</if>
+			<if test="repairTimeNext != null and repairTimeNext != ''">repair_time_next = #{repairTimeNext},</if>
+			update_time = sysdate()
+		</set>
+		where id = #{id}
+	</update>
+
+	<delete id="deleteEquSchemeByIds" parameterType="String">
+		delete from mes_equipment_scheme where id in
+		<foreach item="id" collection="array" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+</mapper>

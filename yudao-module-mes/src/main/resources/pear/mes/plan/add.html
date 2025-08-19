@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增生产计划')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" lay-filter="plan">
+    <div class="mainBox">
+        <div class="main-container layui-col-space5">
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">登记日期：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input jsdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="registerDate" id="registerDate"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">登记人：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="registrantCode"/>
+                                    <input class="layui-input" lay-verify="required" name="registrant" placeholder="请选择登记人" readonly
+                                           onclick="selectDialog({
+                           tableName:'V_USER',
+                           fieldsMap:[{field:'registrant',column:['user_name','login_name'],code:1}],
+                           columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'login_name',hidden:1}]
+                           })"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划编号：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="planCode" id="planCode"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划标题：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="plan"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!--<div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">开始时间：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input jsdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="startDate" id="startDate"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">结束时间：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input jsdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" name="endDate"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>-->
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划总计：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required|number" autocomplete="off" name="planSum" value="0"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">计划年月：</label>
+                                <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" placeholder="yyyy-MM" autocomplete="off" name="planDate" id="planDate"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">产线：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="lineId"/>
+                                    <input class="layui-input" lay-verify="required" name="lineName" placeholder="请选择产线" readonly
+                                           onclick="selectDialog({
+                               tableName:'mes_factory',
+                               fieldsMap:[{field:'lineName',column:['dept_name'],code:1},
+                                            {field:'lineId',column:['dept_id'],code:1}],
+                               columns:[{field:'dept_name',title:'产线名称',width:180},
+                                        {field:'dept_id',hidden:1}],
+                               where:'parent_id != 0'
+                           })"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="layui-row">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">补充内容：</label>
+                            <div class="layui-input-block">
+                                <input class="layui-input" autocomplete="off" name="remark" placeholder="请输入补充内容"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <table id="material-table" lay-filter="material-table"></table>
+                    <script id="material-bar" type="text/html">
+                        <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                            <i class="layui-icon layui-icon-edit"></i>
+                        </button>
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectMaterial()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加产品
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="plan-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table','util'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let laydate = layui.laydate;
+        let util=layui.util;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this,
+                trigger: 'click',
+                value: new Date()
+            });
+        });
+        //年月选择器
+        laydate.render({
+            elem: '#planDate',
+            type: 'month',
+            value: new Date()
+        });
+        laydate.render({
+            elem: '#startDate',
+            //value: new Date(),
+            done: function(value){
+                $("#planDate").val(value.substr(0,7));
+            }
+        });
+        let prefix = "/mes/plan/";
+        form.on('submit(plan-save)', function (data) {
+            if(data.field.startDate>data.field.endDate){
+                layer.msg("开始时间不能大于结束时间", {icon:2});
+                return;
+            };
+            let arrMaterial=table.getData("material-table");
+            if(arrMaterial.length==0){
+                layer.msg("请添加产品", {icon:3});
+                return;
+            }
+            let errorItem;
+            if(arrMaterial.some(function (item){
+                errorItem=item;
+                return item.planStartdate=="" || item.planOutput=="" || item.planEnddate=="" || item.auditor=="" || item.process==""
+            })){
+                let tipInfo="</b> 必填！";
+                if(errorItem.planStartdate==""){
+                    tipInfo="预计开工日"+tipInfo;
+                }else if(errorItem.planEnddate==""){
+                    tipInfo="预计完工日"+tipInfo;
+                }else if(errorItem.planOutput==""){
+                    tipInfo="计划产量"+tipInfo;
+                }else if(errorItem.auditor==""){
+                    tipInfo = "审核人" + tipInfo;
+                }else{
+                    tipInfo = "工艺名称" + tipInfo;
+                }
+                layer.msg("产品 <b>"+errorItem.material+"</b> 中，<br/><b>"+tipInfo, {icon:2});
+                return;
+            }else{
+                if(arrMaterial.some(function (item){
+                    errorItem=item;
+                    return item.planStartdate>item.planEnddate
+                })){
+                    layer.msg("产品 <b>"+errorItem.material+"</b> 中，<br/><b>开工日</b> 不能大于 <b>完工日</b>", {icon:2});
+                    return;
+                }
+            }
+
+            layer.msg('请您仔细确认填写信息！<p>【提交】后将无法修改！</p>', {
+                shade:0.3,
+                icon: 6,
+                time: 0, //不自动关闭
+                btn: ['提交', '取消'],
+                yes: function(index){
+                    data.field.status="1";
+                    let planSum=0;
+                    arrMaterial.forEach(item=>{
+                        let tmpNum=0;
+                        if(item.salesOutput!=""){
+                            tmpNum=item.planOutput;
+                        }
+                        planSum=Decimal.add(planSum,tmpNum).toNumber();
+                    });
+                    data.field.planSum = planSum.toFixed(2);
+                    data.field.materialList = JSON.stringify(arrMaterial);
+                    $.ajax({
+                        url: prefix + 'add',
+                        data: (data.field),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    winClose("common-table");
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2});
+                            }
+                        }
+                    });
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                }
+            });
+        });
+        form.val("plan",{"registrant":gUserName,"registrantCode":gLoginName,"plan":"【"+util.toDateString(new Date().getTime(), 'yyyy年MM月')+"】生产计划"});
+        $("#planCode").val(TIMEUUID());
+        let cols = [
+            [
+                {
+                    field: 'materialCode',
+                    title: '产品编码',
+                    width: 120,
+                    totalRowText: '合  计：',
+                    fixed:'left'
+                },
+                {
+                    field: 'material',
+                    title: '产品名称',
+                    width: 200,
+                    fixed:'left'
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 160
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 60
+                },
+                {
+                    field: 'salesOutput',
+                    title: '待产数量',
+                    width: 130,
+                    totalRow: true
+                },
+                {
+                    field: 'planOutput',
+                    title: '计划产量',
+                    width: 120,
+                    totalRow: true
+                },
+                /*{
+                    field: 'planStartdate',
+                    title: '预计开工日',
+                    width: 120
+                },
+                {
+                    field: 'planEnddate',
+                    title: '预计完工日',
+                    width: 120
+                },*/
+                {
+                    field: 'auditor',
+                    title: '审核人',
+                    width: 120
+                },
+                {
+                    field: 'process',
+                    title: '工艺名称',
+                    minWidth: 130
+                },
+                {
+                    field: 'customer',
+                    title: '客户名称',
+                    minWidth: 120
+                },
+                {
+                    field: 'saleOrderCode',
+                    title: '销售订单号',
+                    minWidth: 150
+                },
+                /*{
+                    field: 'orderType',
+                    title: '生产类型',
+                    width: 150
+                },*/
+                {
+                    field: 'planCode',
+                    hide:true
+                },
+                {
+                    field: 'salesCodes',
+                    hide:true
+                },
+                {fixed: 'right',title: '操作', toolbar: '#material-bar', align: 'center', width: 130}
+            ]
+        ];
+
+        table.render({
+            elem: '#material-table',
+            data:[],
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 300,
+            toolbar: false,
+            totalRow: true,
+            defaultToolbar: []
+        });
+
+        table.on('tool(material-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj.data);
+            }
+        });
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+
+        window.objMaterial={};
+        window.edit = function (obj) {
+            window.objMaterial=obj;
+            layer.open({
+                type: 2,
+                title: false,
+                shade: 0.1,
+                maxmin:true,
+                closeBtn:0,
+                min: function(){return false},
+                area: ['1000px', '600px'],
+                content:"/mes/work/order/editOrder"
+            });
+        }
+        window.selectMaterial = function (){
+            let planCode=$("#planCode").val();
+            if(planCode==""){
+                layer.msg("生产计划编号不能为空", {icon:2});
+                return;
+            }
+            layer.open({
+                type: 2,
+                title: false,
+                shade: 0.1,
+                maxmin:true,
+                closeBtn:0,
+                min: function(){return false},
+                area: ['1500px', '700px'],
+                content: '/mes/sales/material/selectSalesMaterial'
+            });
+        }
+        window.addMaterial = function (rows){
+            /*if (rows.length >1){
+                layer.msg("请选择一条记录", {icon: 5});
+                return;
+            }*/
+            if(rows.length>0) {
+                let dataBak = [];
+                for (var i = 0;i<rows.length;i++){
+                    let planCode = $("#planCode").val();
+                    let orderCode=TIMEUUID();
+                    let newRow=Object.assign({},rows[i]);
+                    $.ajaxSettings.async = false;
+                    newRow.orderCode=orderCode;
+                    newRow.planCode=planCode;
+                    let unfinishNum=0;
+                    let arrCustomer=[];
+                    let arrCustomerCode=[];
+                    let arrSalesCode=[];
+
+                    arrCustomer.push(rows[i].customer);
+                    arrCustomerCode.push(rows[i].customerCode);
+                    if(arrSalesCode.indexOf(rows[i].salesId)<0){
+                        arrSalesCode.push(rows[i].salesId);
+                    }
+                    if(rows[i].unfinishNum==""){
+                        rows[i].unfinishNum="0";
+                    }
+                    unfinishNum=Decimal.add(unfinishNum,rows[i].unfinishNum).toNumber();
+                    /*rows.forEach(item => {
+                        arrCustomer.push(item.customer);
+                        arrCustomerCode.push(item.customerCode);
+                        if(arrSalesCode.indexOf(item.salesId)<0){
+                            arrSalesCode.push(item.salesId);
+                        }
+                        if(item.unfinishNum==""){
+                            item.unfinishNum="0";
+                        }
+                        unfinishNum=Decimal.add(unfinishNum,item.unfinishNum).toNumber();
+                    });*/
+                    newRow.salesCodes=arrSalesCode.join(",");
+                    newRow.customer=arrCustomer.join("，");
+                    newRow.customerCode=arrCustomerCode.join("，");
+                    newRow.salesOutput=unfinishNum;
+                    newRow.planEnddate=newRow.preFinishDate;
+                    newRow.planOutput=unfinishNum;
+                    newRow.planStartdate=newRow.preStartDate;
+                    newRow.auditorCode = "admin";
+                    newRow.auditor="管理员";
+                    newRow.process="";
+                    newRow.saleOrderCode = newRow.saleOrderCode;
+                    $.post("/mes/process/getProcess", {"materialCode":newRow.materialCode} ,function(result) {
+                        if (result != null) {
+                            newRow.process=result.process;
+                            newRow.processCode=result.processCode;
+                        }
+                    });
+                    let isNew=true;
+                    /*table.getData("material-table").forEach(item=>{
+                        if(newRow.materialCode==item.materialCode){
+                            newRow.orderCode=item.orderCode;
+                            isNew=false;
+                            dataBak.push(newRow);
+                        }else{
+                            dataBak.push(item);
+                        }
+                    });*/
+
+
+                    if(isNew){
+                        dataBak.push(newRow);
+                    }
+                }
+
+                let temp = [];
+                for (var d= 0;d<dataBak.length;d++){
+                    temp.push(dataBak[d].saleOrderCode);
+                }
+
+                table.getData("material-table").forEach(item=>{
+                    if(temp.includes(item.saleOrderCode)){
+
+                    }else{
+                        dataBak.push(item);
+                    }
+                });
+
+                /*if (dataBak.length > 1){
+                    layer.msg("只能添加一行记录", {icon:2});
+                    return false;
+                }*/
+                table.reload("material-table", {
+                    data: dataBak   // 将新数据重新载入表格
+                });
+            }
+        }
+
+        window.updateTable=function (data) {
+            let dataBak = [];
+            table.getData("material-table").forEach(item=>{
+                if(data.materialCode==item.materialCode){
+                    dataBak.push(data);
+                }else{
+                    dataBak.push(item);
+                }
+            });
+            table.reload("material-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        }
+
+    });
+</script>
+</html>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesWmsPalletMapper">
+
+    <resultMap type="com.ruoyi.mes.wms.domain.MesWmsPallet" id="MesWmsPalletResult">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="palletType" column="pallet_type" jdbcType="INTEGER"/>
+        <result property="palletNo" column="pallet_no" jdbcType="VARCHAR"/>
+        <result property="whseId" column="whse_id" jdbcType="INTEGER"/>
+        <result property="whseName" column="whse_name" jdbcType="VARCHAR"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="selectById" parameterType="Long" resultMap="MesWmsPalletResult">
+        select
+          id, pallet_type, pallet_no, whse_id, whse_name, remark
+        from mes_wms_pallet
+        where id = #{id}
+    </select>
+
+    <!--查询列表-->
+    <select id="selectList" parameterType="MesWmsPallet" resultMap="MesWmsPalletResult">
+        select
+          id, pallet_type, pallet_no, whse_id, whse_name, remark
+        from mes_wms_pallet
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="palletType != null">
+                and pallet_type = #{palletType}
+            </if>
+            <if test="palletNo != null and palletNo != ''">
+                and pallet_no = #{palletNo}
+            </if>
+            <if test="whseId != null">
+                and whse_id = #{whseId}
+            </if>
+            <if test="whseName != null">
+                and whse_name = #{whseName}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
+            </if>
+        </where>
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into mes_wms_pallet
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="palletType != null">pallet_type, </if>
+            <if test="palletNo != null and palletNo != ''">pallet_no, </if>
+            <if test="whseId != null">whse_id, </if>
+            <if test="whseName != null">whse_name, </if>
+            <if test="remark != null and remark != ''">remark, </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="palletType != null">#{palletType}, </if>
+            <if test="palletNo != null and palletNo != ''">#{palletNo}, </if>
+            <if test="whseId != null">#{whseId}, </if>
+            <if test="whseName != null">#{whseName}, </if>
+            <if test="remark != null and remark != ''">#{remark}, </if>
+        </trim>
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update" parameterType="MesWmsPallet">
+        update mes_wms_pallet
+        <set>
+            <if test="palletType != null">
+                pallet_type = #{palletType},
+            </if>
+            <if test="palletNo != null and palletNo != ''">
+                pallet_no = #{palletNo},
+            </if>
+            <if test="whseId != null">
+                whse_id = #{whseId},
+            </if>
+            <if test="whseName != null">
+                whse_name = #{whseName},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_wms_pallet where id = #{id}
+    </delete>
+
+    <!--通过主键删除-->
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_wms_pallet where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getMaxNo" resultType="java.lang.String">
+        select max(substr(pallet_no,2,6)) from mes_wms_pallet
+    </select>
+</mapper>
+

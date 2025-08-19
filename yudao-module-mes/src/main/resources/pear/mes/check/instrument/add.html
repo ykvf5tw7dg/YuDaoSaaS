@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增检验仪器')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">检验仪器编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="instrumentCode"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">检验仪器名称：</label>
+                <div class="layui-input-block">
+                <input class="layui-input" lay-verify="required" autocomplete="off" name="instrument"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">分组名称：</label>
+                <div class="layui-input-block">
+                <input type="hidden" name="groupNameCode"/>
+                <input class="layui-input" lay-verify="required" name="groupName" readonly placeholder="请分组名称" onclick="selectDialog({dictType:'mes_check_instrument_group',fieldsMap:this.name,columns:'分组名称'})"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">购入日期：</label>
+                <div class="layui-input-block">
+                <input class="layui-input jsdate" name="buyDate" lay-verify="date" placeholder="yyyy-MM-dd" autocomplete="off"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">使用日期：</label>
+                <div class="layui-input-block">
+                <input class="layui-input jsdate" lay-verify="date" autocomplete="off" placeholder="yyyy-MM-dd" name="useDate"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">检准日期：</label>
+                <div class="layui-input-block">
+                <input class="layui-input jsdate" lay-verify="date" autocomplete="off" placeholder="yyyy-MM-dd" name="checkDate"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                <textarea class="layui-textarea" name="remark" placeholder="请输入内容"></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="instrument-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/check/instrument/";
+        form.on('submit(instrument-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+    });
+</script>
+</html>

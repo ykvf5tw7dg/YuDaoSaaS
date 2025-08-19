@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('销售订单详情')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container layui-col-space15">
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    基本信息
+                </div>
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">订单编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="salesCode" readonly th:value="${sales.salesCode}" id="salesCode"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">客户名称：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="customer" placeholder="请选择客户" autocomplete="off" th:value="${sales.customer}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">销售人员：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="salesman" readonly th:value="${sales.salesman}" autocomplete="off"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">销售日期：</label>
+                                <div class="layui-input-block">
+                                    <input name="salesDate" id="salesDate" placeholder="yyyy-MM-dd" autocomplete="off" readonly class="layui-input" th:value="${sales.salesDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">销售方式：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="salesType" placeholder="请选择" readonly th:value="${sales.salesType}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">交货方式：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="deliveryTypeCode"/>
+                                    <input class="layui-input" name="deliveryType" placeholder="请选择" readonly th:value="${sales.deliveryType}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">结算方式：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="payTypeCode"/>
+                                    <input class="layui-input" name="payType" placeholder="请选择" readonly th:value="${sales.payType}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">结算日期：</label>
+                                <div class="layui-input-block">
+                                    <input name="payDate" id="payDate" lay-verify="date" placeholder="yyyy-MM-dd" readonly autocomplete="off" class="layui-input" th:value="${sales.payDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item" style="display:none">
+                                <label class="layui-form-label">发货地点：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="sendAddr" readonly placeholder="请输入发货地点" th:value="${sales.sendAddr}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item" style="display:none">
+                                <label class="layui-form-label">收货地址：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="receiveAddr" readonly placeholder="请输入收货地址" th:value="${sales.receiveAddr}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">摘要：</label>
+                            <div class="layui-input-block">
+                                <textarea class="layui-textarea" name="remark" readonly placeholder="请输入摘要">[[${sales.remark}]]</textarea>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="layui-col-md6">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">合同编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="contractCode" placeholder="请输入合同编号" th:value="${sales.contractCode}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    产品清单
+                </div>
+                <div class="layui-card-body">
+                    <table id="material-table" lay-filter="material-table"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+    </div>
+    <input type="hidden" name="materialList" th:field="*{sales.materialList}"/>
+    <input type="hidden" name="id" th:field="*{sales.id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['jquery','table'], function () {
+        let table = layui.table;
+        let $ = layui.jquery;
+        let cols = [
+            [
+                {type: 'numbers'},
+                {
+                    field: 'materialCode',
+                    title: '物料编码',
+                    width: 120
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 200
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 200
+                },
+                {
+                    field: 'salesNum',
+                    title: '数量',
+                    width: 150
+                },
+                {
+                    field: 'payDate',
+                    title: '交货日期',
+                    width: 120
+                },
+                {
+                    field: 'remark',
+                    title: '备注'
+                }
+            ]
+        ];
+
+        let materialList=[];
+        if(""!=$("[name='materialList']").val()){
+            materialList=JSON.parse($("[name='materialList']").val())
+        }
+        table.render({
+            elem: '#material-table',
+            data: materialList,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 400,
+            toolbar: false,
+            defaultToolbar: []
+        });
+    });
+</script>
+</html>

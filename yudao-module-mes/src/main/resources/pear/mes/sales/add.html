@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('销售订单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container layui-col-space15">
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">订单编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" autocomplete="off" name="salesCode" id="salesCode"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">订单类型：</label>
+                                <div class="layui-input-block">
+                                    <input type="radio" name="orderType" value="产品订单" title="产品订单" checked>
+                                    <input type="radio" name="orderType" value="备货订单" title="备货订单">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">客户名称：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="customerCode"/>
+                                    <input class="layui-input" name="customer" lay-verify="required" placeholder="请选择客户" autocomplete="off" readonly
+                                           onclick="selectDialog({
+                                               tableName:'mes_customer',
+                                               width:'400px',
+                                               fieldsMap:[{field:'customer',column:['full_name','id'],code:1}],
+                                               columns:[
+                                                   {field:'full_name',title:'客户名称',search:1,width:300},
+                                                   {field:'id',hidden:1}
+                                                   ]
+                                               })"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">销售人员：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="required" name="salesman" autocomplete="off"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">销售日期：</label>
+                                <div class="layui-input-block">
+                                    <input name="salesDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input jsdate"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">销售方式：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="salesTypeCode"/>
+                                    <input class="layui-input" name="salesType" placeholder="请选择" readonly
+                                           onclick="selectDialog({
+                                               checkbox: false,
+                                               dictType:'mes_sales_type',
+                                               fieldsMap:this.name,
+                                               columns:'销售方式'
+                                               })"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">交货方式：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="deliveryTypeCode"/>
+                                    <input class="layui-input" name="deliveryType" placeholder="请选择" readonly
+                                           onclick="selectDialog({
+                                               checkbox: false,
+                                               dictType:'mes_sales_delivery',
+                                               fieldsMap:this.name,
+                                               columns:'交货方式'
+                                               })"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">结算方式：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="payTypeCode"/>
+                                    <input class="layui-input" name="payType" placeholder="请选择" readonly
+                                           onclick="selectDialog({
+                                               checkbox: false,
+                                               dictType:'mes_sales_pay',
+                                               fieldsMap:this.name,
+                                               columns:'结算方式'
+                                               })"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item" style="display:none">
+                                <label class="layui-form-label">发货地点：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="sendAddr" placeholder="请输入发货地点"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">结算日期：</label>
+                                <div class="layui-input-block">
+                                    <input name="payDate" lay-verify="date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input jsdate"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item" style="display:none">
+                                <label class="layui-form-label">收货地址：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="receiveAddr" placeholder="请输入收货地址"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">合同编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="contractCode" placeholder="请输入合同编号"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm8">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">摘要：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="remark" placeholder="请输入摘要"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <table id="material-table" lay-filter="material-table"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectBom()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加BOM
+            </button>
+            <!--
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectMaterial()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加物料
+            </button>
+            -->
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="status" value="0"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','treeTable'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let treeTable = layui.treeTable;
+
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this,
+                trigger: 'click',
+                value: new Date()
+            });
+        });
+        let prefix = "/mes/sales/";
+        form.on('submit(notice-save)', function (data) {
+            if(treeTable.getData("material-table",true).length==0){
+                layer.msg("请添加产品", {icon: 2, time: 1000});
+                return;
+            }else{
+                let data=treeTable.getData("material-table",true)[0];
+                if(data.payDate=="" || data.salesNum==""){
+                    layer.msg("成品或半成品数量或交货日期不能为空", {icon: 2, time: 1000});
+                    return;
+                }
+            }
+            let newList=[];
+            treeTable.getData("material-table",true).forEach(item=> {
+                let copy=Object.assign({}, item);
+                for(var key in copy){
+                    //只遍历对象自身的属性，而不包含继承于原型链上的属性。
+                    if (copy.hasOwnProperty(key) === true){
+                        if(key.indexOf("LAY_")>-1){
+                            delete copy[key]
+                        }
+                    }
+                }
+                newList.push(copy);
+            });
+            data.field.materialList = JSON.stringify(newList);
+            let formDate = data.field;
+            $.ajax({
+                url: prefix + 'add',
+                data: formDate,
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+        $("#salesCode").val(TIMEUUID());
+        let cols = [
+            [
+                //{type: 'radio',width: 50,fixed: 'left'},
+                {
+                    field: 'materialCode',
+                    title: '物料编码',
+                    width: 100,
+                    fixed: 'left'
+                },
+                {
+                    field: 'materialName',
+                    title: '物料名称',
+                    width: 240,
+                    fixed: 'left'
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 200
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 80
+                },
+                {
+                    field: 'groupName',
+                    title: '分组',
+                    width: 100
+                },
+                {
+                    field: 'salesNum',
+                    title: '销售数量',
+                    /*
+                    templet: function (d) {
+                        let value=d.salesNum || 0;
+                        if (d.isParent) {
+                            return '<input type="number" value="'+value+'" autocomplete="off" class="layui-input"  lay-filter="layui-number" min="1" step="1" lay-affix="number">';
+                        }else{
+                            return value;
+                        }
+                    },*/
+                    edit:function(d){
+                        if(d.hasOwnProperty("pid")) {
+                            if (d.pid==0) {
+                                return 'text';
+                            }
+                        }else{
+                            return 'text';
+                        }
+                    },
+                    width: 150
+                },
+                {
+                    field: 'unfinishNum',
+                    title: '待产数量',
+                    hide: true
+                },
+                {
+                    field: 'finishNum',
+                    title: '已销数量',
+                    hide: true
+                },
+                {
+                    field: 'payDate',
+                    title: '交货日期',
+                    templet: function (d) {
+                        let value=d.payDate || "";
+                        let sDate='<input class="layui-input laydate-demo" placeholder="选择日期" readonly value="'+value+'"/>';
+                        if(d.hasOwnProperty("pid")) {
+                            if (d.pid==0) {
+                                return sDate;
+                            }
+                        }else{
+                            return sDate;
+                        }
+                        return "";
+                    },
+                    width: 120
+                },
+                {
+                    title: '操作',align: 'center',width: 160,fixed: 'right',
+                    templet: function(d){
+                        //let edit='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit" title="编辑"><i class="layui-icon layui-icon-edit"></i></button>';
+                        //let list='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="list" title="出库情况"><i class="layui-icon layui-icon-templeate-1"></i></button>';
+                        let remove='<button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove" title="删除"><i class="layui-icon layui-icon-delete"></i></button>';
+
+                        <!--如果状态结束：就只有查看详情的按钮-->
+                        if(d.hasOwnProperty("pid")) {
+                            if (d.pid==0) {
+                                return remove;
+                            }
+                        }else{
+                            return remove;
+                        }
+                        return ""
+                    }
+                }
+            ]
+        ];
+        let _dateRender=function () {
+            laydate.render({
+                elem: ".laydate-demo",
+                done: function (value) {
+                    if (selectedRow) {
+                        treeTable.updateNode("material-table", selectedRow.LAY_DATA_INDEX, {payDate: value});
+                        _dateRender();
+                    }
+                }
+            });
+        };
+        treeTable.render({
+            tree:{
+                customName: {
+                    name:"materialName",
+                    id:"mid",
+                    pid:"pid"
+                },
+                data:{
+                    isSimpleData:true
+                }
+            },
+            skin:'line',
+            elem: '#material-table',
+            height: 350,
+            data:[],
+            page: false,
+            cols: cols,
+            css: ".layui-table-cell{height: 40px; line-height: 40px; overflow: visible;}",
+            done: function(res){
+                    /* layui form select 事件
+                    form.on('input-affix(layui-number)', function(obj){
+                        let value=obj.elem.value; // 获取选中项数据
+                        console.log(selectedRow);
+                        if(selectedRow) {
+                            treeTable.updateNode("material-table", selectedRow.LAY_DATA_INDEX, {
+                                "salesNum": value,
+                                "unfinishNum": value
+                            });
+                            if (selectedRow.children.length > 0) {
+                                //let salesNum = Decimal(value).toFixed(0);
+                                if (bomRules.hasOwnProperty(selectedRow.mid)) {
+                                    let curBomRules = bomRules[selectedRow.mid];
+                                    selectedRow.children.forEach(item => {
+                                        if (curBomRules.hasOwnProperty(item.mid)) {
+                                            let total = Decimal.mul(value, curBomRules[item.mid]).toFixed(0);
+                                            treeTable.updateNode("material-table", item.LAY_DATA_INDEX, {
+                                                "salesNum": total,
+                                                "unfinishNum": total
+                                            });
+                                        }
+                                    })
+                                }
+                            }
+                        }
+                    });
+                    */
+                _dateRender();
+            }
+        });
+        let selectedRow=null;
+        treeTable.on('row(material-table)', function(obj){
+            selectedRow = obj.data; // 获取当前行数据
+        });
+        treeTable.on('tool(material-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj.data);
+            }
+        });
+        // 单元格编辑后的事件
+        treeTable.on('edit(material-table)', function(obj){
+            let value = obj.value // 得到修改后的值
+            let data = obj.data // 得到所在行所有键值
+            // 值的校验
+            if(/^([1-9][0-9]*)+(.[0-9]{1,2})?$/.test(value)==false){
+                layer.tips('请输入数字', this, {tips: 1});
+                return obj.reedit();
+            }
+            // 更新数据中对应的字段
+            let total = Decimal(value).toFixed(2);
+            treeTable.updateNode("material-table", data.LAY_DATA_INDEX, {"salesNum": total,"unfinishNum": total});
+            // 编辑后续操作，如提交更新请求，以完成真实的数据更新
+
+            if (data.children.length > 0) {
+                if (bomRules.hasOwnProperty(data.mid)) {
+                    let curBomRules = bomRules[data.mid];
+                    data.children.forEach(item => {
+                        if (curBomRules.hasOwnProperty(item.mid)) {
+                            let total = Decimal.mul(value, curBomRules[item.mid]).toFixed(2);
+                            treeTable.updateNode("material-table", item.LAY_DATA_INDEX, {
+                                "salesNum": total,
+                                "unfinishNum": total
+                            });
+                        }
+                    });
+                }else{
+                    layer.tips('规则公式异常', this, {tips: 1});
+                }
+            }
+
+            _dateRender();
+        });
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+
+        /*
+        let _HTML=function(){
+            let arrHTML=['<div class="layui-form" style="padding:15px 10px" lay-filter="material-form">'];
+            arrHTML.push('<div class="layui-row"><input type="hidden" name="LAY_DATA_INDEX"/>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">物料编码：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="materialCode"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">物料名称：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="materialName"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">规格型号：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="model"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">单位：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="unitName"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">交货数量：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" lay-verify="required|number" autocomplete="off"  placeholder="请输入数量" name="salesNum"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">交货日期：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" autocomplete="off"  placeholder="yyyy-MM-dd" id="payDate" name="payDate"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">备注：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" autocomplete="off" placeholder="请输入内容" name="remark"/></div></div>');
+            arrHTML.push('</div>');
+            arrHTML.push('<div class="layui-row" style="margin-top:10px;text-align: center">');
+            arrHTML.push('<button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="material-ok" lay-submit="" type="submit"><i class="layui-icon layui-icon-ok"></i>确定</button>');
+            arrHTML.push('</div></div>');
+            return arrHTML.join("")
+        }
+        window.edit = function (obj) {
+            layer.open({
+                type: 1,
+                title: false,
+                shade: 0.1,
+                area: ['400px', '450px'],
+                content: _HTML(),
+                success: function(){
+                    form.val('material-form',obj);
+                    laydate.render({
+                        elem: "#payDate"
+                        ,trigger: 'click'
+                    });
+                }
+            });
+        }
+        window.selectMaterial = function (){
+            let salesId=$("#salesCode").val();
+            if(salesId==""){
+                layer.msg("销售订单编号不能为空", {icon: 2, time: 1000});
+                return;
+            }
+            layer.open({
+                type: 2,
+                title: '选择物料',
+                shade: 0.1,
+                area: ['1000px', '650px'],
+                content: '/mes/material/selectMaterial'
+            });
+        }*/
+        window.addMaterial = function (rows){
+            let checkStatus = treeTable.checkStatus('material-table');
+            let dataBak = [];
+            let ids="";
+            let pid=0;
+            if(checkStatus.data.length>0){
+                pid=parseInt(checkStatus.data[0].mid,10);
+            }
+            let salesId=$("#salesCode").val();
+            treeTable.getData("material-table",true).forEach(item=>{
+                dataBak.push(item);
+                ids+=","+item.mid;
+            });
+            rows.forEach(item=>{
+                if(ids.indexOf(","+item.mid)<0){
+                    let newItem={};
+                    newItem.mid=item.mid;
+                    if(item.hasOwnProperty("pid")){
+                        newItem.pid=item.pid;
+                    }else{
+                        newItem.pid=pid;
+                    }
+
+                    newItem.materialCode=item.materialCode;
+                    newItem.materialName=item.materialName;
+
+                    newItem.unitName=item.unitName;
+                    newItem.unitNameCode=item.unitNameCode;
+
+                    newItem.groupName=item.groupName;
+                    newItem.groupNameCode=item.groupNameCode;
+
+                    newItem.materialType=item.materialType;
+                    newItem.materialTypeCode=item.materialTypeCode;
+
+                    newItem.craft=item.craft;
+                    newItem.craftCode=item.craftCode;
+
+                    newItem.model=item.model;
+                    newItem.needInspect=item.needInspect;
+
+                    newItem["salesId"]=salesId;
+                    if(item.hasOwnProperty("materialNum")){
+                        newItem["salesNum"]=item.materialNum;
+                        newItem.materialNum=item.materialNum;
+                        newItem.unfinishNum=item.materialNum;
+                    }else{
+                        newItem["salesNum"]=1;
+                        newItem.materialNum=1;
+                        newItem.unfinishNum=1;
+                    }
+                    newItem.finishNum=0;
+                    newItem["payDate"]="";
+
+                    dataBak.push(newItem);
+                }
+            });
+            treeTable.reloadData("material-table",{data:dataBak});
+        }
+        window.selectBom = function (){
+            let salesId=$("#salesCode").val();
+            if(salesId==""){
+                layer.msg("销售订单编号不能为空", {icon: 2, time: 1000});
+                return;
+            }
+            layer.open({
+                type: 2,
+                title: '选择BOM清单',
+                shade: 0.1,
+                area: ['1000px', '650px'],
+                content: '/mes/bom/selectBom'
+            });
+        }
+        //BOM清单产品与物料直接的比例规则，如：一套产品需要2个配件，其中1个需要1份，另一个需要2份；1=1:2
+        let bomRules={};
+        window.addBom = function (rows){
+            rows.forEach(item=>{
+                if(item.materialList!=""&&item.materialList.indexOf("[")>-1) {
+                    let newRows = JSON.parse(item.materialList);
+                    if(newRows.length>0) {
+                        if (newRows.length > 1) {
+                            newRows.forEach(item => {
+                                if (item["isParent"]) {
+                                    bomRules[item.mid] = {};
+                                } else {
+                                    bomRules[item.pid][item.mid] = Decimal(item.materialNum).toFixed(2);
+                                }
+                            });
+                        }
+                        addMaterial(newRows);
+                    }
+                }
+            });
+        }
+        /*
+        form.on('submit(material-ok)', function(data){
+            let obj=data.field;
+            let index=obj.LAY_DATA_INDEX;
+            let node=treeTable.getNodeDataByIndex("material-table",index);
+            if(node){
+                treeTable.updateNode("material-table", index, {"salesNum":obj.salesNum,"unfinishNum":obj.salesNum,"payDate":obj.payDate});
+                if(node.children.length>0){
+                    let salesNum=Decimal(obj.salesNum).toFixed(0);
+                    if(bomRules.hasOwnProperty(node.mid)) {
+                        let curBomRules=bomRules[node.mid];
+                        node.children.forEach(item => {
+                            if (curBomRules.hasOwnProperty(item.mid)) {
+                                let total=Decimal.mul(salesNum,curBomRules[item.mid]).toFixed(0);
+                                treeTable.updateNode("material-table", item.LAY_DATA_INDEX, {"salesNum": total,"unfinishNum":total});
+                            }
+                        })
+                    }
+                }
+            }
+            layer.closeAll();
+            return false;
+        });
+        */
+    });
+</script>
+</html>

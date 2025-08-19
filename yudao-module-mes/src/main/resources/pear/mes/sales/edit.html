@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('销售订单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container layui-col-space15">
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <div class="layui-row">
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">订单编号：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" th:field="${sales.id}"/>
+                                    <input class="layui-input" lay-verify="" name="salesCode" readonly th:value="${sales.salesCode}" id="salesCode"/>
+                                </div>
+                            </div>
+                        </div>
+                        <!--<div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">订单类型：</label>
+                                <div class="layui-input-block">
+                                    <input type="radio" name="orderType" value="产品订单" title="产品订单" th:checked="${sales.orderType eq '产品订单'}" th:disabled="${sales.status!='0'}">
+                                    <input type="radio" name="orderType" value="备货订单" title="备货订单" th:checked="${sales.orderType eq '备货订单'}" th:disabled="${sales.status!='0'}">
+                                </div>
+                            </div>
+                        </div>-->
+                        <!--<div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">客户名称：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="customerCode" th:value="${sales.customerCode}"/>
+                                    <input class="layui-input" name="customer" lay-verify="required" placeholder="请选择客户" autocomplete="off"
+                                        onclick="selectDialog({
+                                        checkbox: false,
+                                        tableName:'mes_customer',
+                                        width:'400px',
+                                        fieldsMap:[{field:'customer',column:['full_name','id'],code:1}],
+                                        columns:[
+                                           {field:'full_name',title:'客户名称',search:1,width:300},
+                                           {field:'id',hidden:1}
+                                           ]
+                                        })"  th:value="${sales.customer}" th:disabled="${sales.status!='0'}"/>
+                                </div>
+                            </div>
+                        </div>-->
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">生产加工单编号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="moOrderCode" lay-verify="" placeholder="" autocomplete="off"
+                                           th:value="${sales.moOrderCode}" readonly/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">客户名称：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="customer" lay-verify="" placeholder="" autocomplete="off"
+                                           th:value="${sales.customer}"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="layui-row">
+                        <!--<div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label ">销售人员：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" name="salesman" th:value="${sales.salesman}" autocomplete="off"/>
+                                </div>
+                            </div>
+                        </div>-->
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label ">单据日期：</label>
+                                <div class="layui-input-block">
+                                    <input name="salesDate" id="salesDate" lay-verify="" placeholder="yyyy-MM-dd" autocomplete="off" readonly class="layui-input" th:value="${sales.salesDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label ">产品编码：</label>
+                                <div class="layui-input-block">
+                                    <input name="productCode" id="productCode" lay-verify="" placeholder="" autocomplete="off" readonly class="layui-input" th:value="${sales.productCode}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label ">产品名称：</label>
+                                <div class="layui-input-block">
+                                    <input name="productName" id="productName" lay-verify="" placeholder="" autocomplete="off" readonly class="layui-input" th:value="${sales.productName}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <!--<div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">销售方式：</label>
+                                <div class="layui-input-block">
+                                    <input type="hidden" name="salesTypeCode"/>
+                                    <input class="layui-input" name="salesType" placeholder="请选择" readonly
+                                           onclick="selectDialog({
+                                           checkbox: false,
+                                           dictType:'mes_sales_type',
+                                           fieldsMap:this.name,
+                                           columns:'销售方式'
+                                           })" th:value="${sales.salesType}" th:disabled="${sales.status!='0'}"/>
+                                </div>
+                            </div>
+                        </div>-->
+                    </div>
+                    <div class="layui-row">
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">预开工日：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="preStartDate" placeholder="" readonly th:value="${sales.preStartDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">预完工日：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="preFinishDate" placeholder="" readonly th:value="${sales.preFinishDate}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">预估产量：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="preNum" placeholder="" readonly th:value="${sales.preNum}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label layui-required">销售订单号：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="saleOrderCode" lay-verify="required" placeholder="" th:value="${sales.saleOrderCode}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">实际完成时间：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsdate" name="completeTime" id="completeTime" lay-verify="" placeholder="" th:value="${sales.completeTime}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm4">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">实际开始时间：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input jsdate" name="startTime" id="startTime" lay-verify="" placeholder="" th:value="${sales.startTime}"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="layui-col-sm12">
+                            <div class="layui-form-item">
+                                <label class="layui-form-label">备注：</label>
+                                <div class="layui-input-block">
+                                    <input class="layui-input" name="remark" placeholder="请输入备注" th:value="${sales.remark}"/>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-body">
+                    <table id="material-table" lay-filter="material-table"></table>
+                    <script id="material-bar" type="text/html">
+                        <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                            <i class="layui-icon layui-icon-edit"></i>
+                        </button>
+                    </script>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <!--
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectMaterial()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加产品
+            </button>
+        </div>
+        -->
+        <div class="button-container" th:if="${sales.status=='0'}">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" th:field="*{sales.materialList}"/>
+    <input type="hidden" th:field="*{sales.id}"/>
+    <input type="hidden" th:field="*{sales.status}"/>
+    <input type="hidden" id="moOrderCode" th:field="*{sales.moOrderCode}"/>
+
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','treeTable','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let treeTable = layui.treeTable;
+
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click',
+                format: 'yyyy-MM-dd'
+            });
+        });
+        let prefix = "/mes/sales/";
+        form.on('submit(notice-save)', function (data) {
+            if(treeTable.getData("material-table",true).length==0){
+                layer.msg("请添加产品", {icon: 2, time: 1000});
+                return;
+            }else{
+                let data=treeTable.getData("material-table",true)[0];
+                if(data.payDate=="" || data.salesNum==""){
+                    layer.msg("成品或半成品数量或交货日期不能为空", {icon: 2, time: 1000});
+                    return;
+                }
+            }
+            let newList=[];
+            treeTable.getData("material-table",true).forEach(item=> {
+                let copy=Object.assign({}, item);
+                for(var key in copy){
+                    //只遍历对象自身的属性，而不包含继承于原型链上的属性。
+                    if (copy.hasOwnProperty(key) === true){
+                        if(key.indexOf("LAY_")>-1){
+                            delete copy[key]
+                        }
+                    }
+                }
+                newList.push(copy);
+            });
+            data.field.materialList = JSON.stringify(newList);
+            let formDate = data.field;
+
+
+            layer.confirm('您确定已处理完毕么？<br/>【确定】后无法再修改', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                formDate.status="1";
+                $.ajax({
+                    url: prefix + 'edit',
+                    data: formDate,
+                    dataType: 'json',
+                    type: 'post',
+                    success: function (result) {
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                winClose("notice-table")
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                });
+            });
+
+
+            /*layer.msg('您确定已处理完毕么？<br/>【确定】后无法再修改', {
+                icon: 6,
+                time: 0, //不自动关闭
+                shade: 0.3,
+                btn: ['确定', '取消'],
+                yes: function(index){
+                    data.field.status="1";
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                },
+                end: function (){
+                    $.ajax({
+                        url: prefix + 'edit',
+                        data: formDate,
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    winClose("notice-table")
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    });
+                }
+            });*/
+
+        });
+        let cols = [
+            [
+                {
+                    field: 'productName',
+                    title: '材料名称',
+                    width: 500,
+                    fixed: 'left'
+                },
+                {
+                    field: 'productCode',
+                    title: '材料编码',
+                    width: 160
+                },
+                {
+                    field: 'productModel',
+                    title: '规格型号',
+                    align: "center",
+                    width: 160
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 80
+                },
+                {
+                    field: 'salesNum',
+                    title: '需要数量',
+                    width: 120
+                },
+                {
+                    field: 'unfinishNum',
+                    title: '待产数量',
+                    width: 100
+                },
+                {
+                    field: 'finishNum',
+                    title: '已完成数量',
+                    width: 100
+                },
+                {
+                    field: 'payDate',
+                    title: '交货日期',
+                    templet: function (d) {
+                        let value=d.payDate || "";
+                        let status=$("[name='status']").val();
+                        let sDate='<input class="layui-input laydate-demo" placeholder="选择日期" readonly value="'+value+'"/>';
+                        if(d.hasOwnProperty("pid")) {
+                            if (d.pid==0) {
+                                if(status=="0") {
+                                    return sDate;
+                                }
+                            }
+                        } else {
+                            if (status == "0") {
+                                return sDate;
+                            }
+                        }
+                        return ""
+                    },
+                    width: 120,
+                    hide: true
+                },
+                {
+                    title: '操作',align: 'center',width: 100,fixed: 'right',
+                    templet: function(d){
+                        //let edit='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"><i class="layui-icon layui-icon-edit"></i></button>';
+                        //let list='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="list"><i class="layui-icon layui-icon-templeate-1"></i></button>';
+                        //let remove='<button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove"><i class="layui-icon layui-icon-delete"></i></button>';
+                        //let status=$("[name='status']").val();
+                        let detail='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="detail"><i class="layui-icon layui-icon-templeate-1"></i></button>';
+
+                        <!--如果状态结束：就只有查看详情的按钮-->
+                        /*if(d.hasOwnProperty("pid")) {
+                            if (d.pid==0) {
+                                return list;
+                            }
+                        }else{
+                            return list;
+                        }*/
+                        if(d.hasOwnProperty("pid")) {
+                            if (d.pid==0) {
+                                return detail;
+                            }
+                        }else{
+                            return detail;
+                        }
+                        return '';
+                    }
+                }
+            ]
+        ];
+        //cols[0][2]["edit"]="text";
+        //cols[1].push({ toolbar: '#material-bar', align: 'center', width: 130});
+
+
+        //BOM清单产品与物料直接的比例规则，如：一套产品需要2个配件，其中1个需要1份，另一个需要2份；1=1:2
+        //let bomRules={};
+        let materialList=[];
+        if(""!=$("[name='materialList']").val()){
+            materialList=JSON.parse($("[name='materialList']").val());
+        };
+        window.getMaterialList=function (){
+            return materialList;
+        };
+        treeTable.render({
+            tree:{
+                customName: {
+                    name:"productName",
+                    id:"mid",
+                    pid:"pid"
+                },
+                data:{
+                    isSimpleData:true
+                }
+            },
+            skin:'line',
+            elem: '#material-table',
+            height: 400,
+            data: materialList,
+            page: false,
+            cols: cols,
+            css: ".layui-table-cell{height: 40px; line-height: 40px; overflow: visible;}",
+            done: function(){
+                /*
+                treeTable.getData("material-table",true).forEach(item=> {
+                    if (item.hasOwnProperty("isParent")) {
+                        if (item["isParent"]) {
+                            bomRules[item.mid] = {};
+                        } else {
+                            if (item.hasOwnProperty("pid")) {
+                                bomRules[item.pid][item.mid] = Decimal(item.materialNum).toFixed(0);
+                            }
+                        }
+                    }
+                });*/
+                let _dateRender=function (){
+                    laydate.render({
+                        elem: ".laydate-demo",
+                        done: function(value){
+                            if(selectedRow){
+                                treeTable.updateNode("material-table", selectedRow.LAY_DATA_INDEX, {payDate:value});
+                                _dateRender();
+                            }
+                        }
+                    });
+                };
+                _dateRender();
+            }
+        });
+        treeTable.on('tool(material-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj.data);
+            }else if (obj.event === 'list') {
+                window.stockOut(obj.data);
+            }else if (obj.event === 'detail'){
+                window.detailProduct(obj.data);
+            }
+        });
+
+
+        window.detailProduct = function (obj) {
+            var moOrderCode = $('#moOrderCode').val();
+            layer.open({
+                title: '产品明细',
+                type: 2,
+                resize: false,
+                content: prefix + 'toProductDetail?moOrderCode=' + moOrderCode,
+                shade: 0.1,
+                area: ['1100px', '700px'],
+            });
+        }
+
+        //触发行双击事件
+        /*treeTable.on('rowDouble(material-table)', function (obj) {
+            if (obj.data.chanpingCode !== "") {
+                var chanpingCode = obj.data.chanpingCode;//零部件
+                var zongchenCode = $('#zongchenCode').val();
+                var erpOrder = $('#erpOrder').val();
+                var sortSeq = $('#sortSeq').val();
+                layer.open({
+                    title: '调拨明细',
+                    type: 2,
+                    resize: false,
+                    content: prefix + 'toDiaoboDetail?erpOrder=' + erpOrder + "&sortSeq=" + sortSeq + "&zongchenCode=" + zongchenCode + "&chanpingCode=" + chanpingCode,
+                    shade: 0.1,
+                    area: ['1200px', '700px'],
+                });
+            }
+
+        });*/
+
+
+        let selectedRow=null;
+        treeTable.on('row(material-table)', function(obj){
+            selectedRow = obj.data; // 获取当前行数据
+        });
+        window.getCurRow=function(){
+            return selectedRow;
+        };
+        window.stockOut=function (obj){
+            let salesId=$("#salesCode").val();
+            selectedRow=obj;
+            layer.open({
+                type: 2,
+                title: '出库清单',
+                shade: 0.1,
+                maxmin:true,
+                min: function(){
+                    return false;
+                },
+                area: ['900px', '600px'],
+                content: '/mes/wms/stockout/view4sales/'+salesId,
+                end: function(){
+                    window.location.reload();
+                }
+            });
+        }
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                $.ajax({
+                    url: prefix + "/material/removeOther",
+                    dataType: 'json',
+                    data: obj.data,
+                    type: 'post',
+                    success: function (result) {
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                        layer.close(index);
+                    }
+                });
+            });
+        }
+        /*
+        let _HTML=function(){
+            let arrHTML=['<div class="layui-form" style="padding:15px 10px" lay-filter="material-form">'];
+            arrHTML.push('<div class="layui-row"><input type="hidden" name="LAY_DATA_INDEX"/>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">物料编码：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="materialCode"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">物料名称：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="materialName"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">规格型号：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="model"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">单位：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" disabled name="unitName"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">待产数量：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" lay-verify="required|number" autocomplete="off"  placeholder="请输入数量" name="unfinishNum"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">交货日期：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" autocomplete="off"  placeholder="yyyy-MM-dd" id="payDate" name="payDate"/></div></div>');
+            arrHTML.push('<div class="layui-form-item"><label class="layui-form-label">备注：</label><div class="layui-input-inline" style="width:180px"><input class="layui-input" autocomplete="off" placeholder="请输入内容" name="remark"/></div></div>');
+            arrHTML.push('</div>');
+            arrHTML.push('<div class="layui-row" style="margin-top:10px;text-align: center">');
+            arrHTML.push('<button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="material-ok" lay-submit="" type="submit"><i class="layui-icon layui-icon-ok"></i>确定</button>');
+            arrHTML.push('</div></div>');
+            return arrHTML.join("")
+        }
+        window.edit = function (obj) {
+            layer.open({
+                type: 1,
+                title: false,
+                shade: 0.1,
+                area: ['400px', '450px'],
+                content: _HTML(),
+                success: function(){
+                    form.val('material-form',obj);
+                    laydate.render({
+                        elem: "#payDate"
+                        ,trigger: 'click'
+                    });
+                }
+            });
+        }
+        form.on('submit(material-ok)', function(data){
+            let obj=data.field;
+            let index=obj.LAY_DATA_INDEX;
+            let node=treeTable.getNodeDataByIndex("material-table",index);
+            if(node){
+                treeTable.updateNode("material-table", index, {"salesNum":obj.salesNum,"payDate":obj.payDate});
+                if(node.children.length>0){
+                    let salesNum=parseInt(obj.salesNum,10);
+                    if(bomRules.hasOwnProperty(node.mid)) {
+                        let curBomRules=bomRules[node.mid];
+                        node.children.forEach(item => {
+                            if (curBomRules.hasOwnProperty(item.mid)) {
+                                treeTable.updateNode("material-table", item.LAY_DATA_INDEX, {"salesNum": (salesNum * curBomRules[item.mid])});
+                            }
+                        })
+                    }
+                }
+            }
+            layer.closeAll();
+            return false;
+        });*/
+    });
+</script>
+</html>

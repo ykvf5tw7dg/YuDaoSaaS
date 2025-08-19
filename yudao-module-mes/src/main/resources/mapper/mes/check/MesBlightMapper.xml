@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.check.mapper.MesBlightMapper">
+
+    <resultMap type="MesBlight" id="MesBlightResult">
+        <result property="id"    column="id"    />
+        <result property="blightCode"    column="blight_code"    />
+        <result property="blight"    column="blight"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesBlightVo">
+        select id, blight_code, blight, group_name_code, group_name, create_by, create_time, update_by, update_time, remark from mes_blight
+    </sql>
+
+    <select id="selectMesBlightList" parameterType="MesBlight" resultMap="MesBlightResult">
+        <include refid="selectMesBlightVo"/>
+        <where>
+            <if test="blight != null  and blight != ''"> and blight like concat('%', #{blight}, '%')</if>
+            <if test="groupName != null  and groupName != ''"> and group_name like concat('%', #{groupName}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectMesBlightById" parameterType="Long" resultMap="MesBlightResult">
+        <include refid="selectMesBlightVo"/>
+        where id = #{id}
+    </select>
+    <select id="selectObjectByCode" parameterType="String" resultMap="MesBlightResult">
+        <include refid="selectMesBlightVo"/>
+        where blight_code = #{code}
+    </select>
+    <insert id="insertMesBlight" parameterType="MesBlight" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_blight
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="blightCode != null and blightCode != ''">blight_code,</if>
+            <if test="blight != null">blight,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="blightCode != null and blightCode != ''">#{blightCode},</if>
+            <if test="blight != null">#{blight},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMesBlight" parameterType="MesBlight">
+        update mes_blight
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="blightCode != null and blightCode != ''">blight_code = #{blightCode},</if>
+            <if test="blight != null">blight = #{blight},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesBlightById" parameterType="Long">
+        delete from mes_blight where id = #{id}
+    </delete>
+
+    <delete id="deleteMesBlightByIds" parameterType="String">
+        delete from mes_blight where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

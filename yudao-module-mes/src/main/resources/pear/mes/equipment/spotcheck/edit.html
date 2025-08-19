@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维保方案')"/>
+</head>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">申请人：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="contact" readonly th:value="${spotCheck.contact}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" style="display:none">
+                <label class="layui-form-label">工单编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly th:field="${spotCheck.id}" />
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">工单日期：</label>
+                <div class="layui-input-block">
+                    <input name="workDate" id="workDate"  lay-verify="required|date"  placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${spotCheck.workDate}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" style="display:none">
+                <label class="layui-form-label">设备编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" readonly name="equNameCode" id="equNameCode" placeholder="请双击选择设备名称" th:value="${spotCheck.equNameCode}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="equName" readonly placeholder="请选择设备名称" th:value="${spotCheck.equName}"
+                           onclick="selectDialog({
+                           tableName:'V_EQU_SCHEME',
+                           width:'400px',
+                           fieldsMap:[{field:'equName',column:['equ_name','id'],code:1},{field:'content',column:['remark_spot']}],
+                           columns:[{field:'equ_name',title:'设备名称',search:1,width:90},{field:'equ_location',title:'设备位置'},{field:'remark_spot',hidden:1},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <input type="hidden" name="spotSchemes" th:value="${spotCheck.spotSchemes}"/>
+                <label class="layui-form-label">点检项目列表：</label>
+                <div class="layui-input-block">
+                    <table class="layui-table" id="spotScheme-table"></table>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <input type="hidden" name="spotParams" th:value="${spotCheck.spotParams}"/>
+                <label class="layui-form-label">项目参数列表：</label>
+                <div class="layui-input-block">
+                    <table class="layui-table" id="spotParam-table"></table>
+                </div>
+            </div>
+<!--            <div class="layui-form-item">-->
+<!--                <label class="layui-form-label">是否审批：</label>-->
+<!--                <div class="layui-input-block">-->
+<!--                    <input type="radio" name="status" value="1" title="是" th:checked="${spotCheck.status=='1'}"/>-->
+<!--                    <input type="radio" name="status" value="0" title="否" th:checked="${spotCheck.status=='0'}"/>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--            <input type="hidden" name="status"  th:value="${spotCheck.status}"/>-->
+        </div>
+    </div>
+    <div class="bottom">
+<!--        <div class="button-container" style="left:20px">-->
+<!--            <button class="layui-btn layui-btn-primary" id="getSpotForm">-->
+<!--                点我查看点检表单-->
+<!--            </button>-->
+<!--        </div>-->
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit="" type="submit" id="submitOk">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let table = layui.table;
+        laydate.render({
+            elem: '#workDate'
+        });
+        laydate.render({
+            elem: '#solveDate'
+            ,value: new Date()
+        });
+        let prefix = "/mes/equ/spotcheck/";
+        form.on('submit(notice-update)', function (data) {
+            layer.msg('您确定已处理完毕么？', {
+                icon: 6,
+                time: 0 //不自动关闭
+                ,btn: ['是', '否']
+                ,yes: function(index){
+                    // data.field.status="1";
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                },
+                end: function (){
+                    let formDate = data.field;
+                    formDate.spotSchemeList = table.getData("spotScheme-table");
+                    formDate.spotParamList = table.getData("spotParam-table");
+                    data.field.spotSchemes=JSON.stringify(formDate.spotSchemeList);
+                    data.field.spotParams=JSON.stringify(formDate.spotParamList);
+                    $.ajax({
+                        url: prefix + 'edit',
+                        data: JSON.stringify(formDate),
+                        dataType: 'json',
+                        type: 'post',
+                        contentType:'application/json',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    parent.layer.close(parent.layer.getFrameIndex(window.name));
+                                    parent.layui.table.reload("notice-table");
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    });
+                }
+            });
+            return false;
+        });
+        if($('[name="status"]').val()=="1"){
+            if(gRoleKey.indexOf("admin")<0){
+                $("#submitOk").css("display","none");
+            }
+        }
+        if($('[name="operatorCode"]').val()==gLoginName){
+            let arrName=[
+                "contact","equNameCode","equName","workDate","content","operator","phone"
+            ];
+            arrName.forEach(item=>{
+                $('[name="'+item+'"]').attr("disabled",true);
+            });
+            form.render(); //更新全部
+        }
+        let cols1 = [
+            [
+                {
+                    field: 'spotName',
+                    title: '检查项目',
+                    width: '33%',
+                    fixed:'left'
+                },
+                {
+                    field: 'spotRemark',
+                    title: '检查情况',
+                    width: '33%',
+                    fixed:'left',
+                    edit: 'text'
+                },
+                {
+                    field: 'spotResult',
+                    title: '检查结果',
+                    width: '33%',
+                    fixed:'left',
+                    edit: 'text'
+                }
+            ]
+        ];
+
+        let cols2 = [
+            [
+                {
+                    field: 'parameter',
+                    title: '参数控制',
+                    width: '25%',
+                    fixed:'left'
+                },
+                {
+                    field: 'requiredValue',
+                    title: '要求值',
+                    width: '25%',
+                    fixed:'left'
+                },
+                {
+                    field: 'setValue',
+                    title: '设定值',
+                    width: '25%',
+                    fixed:'left'
+                },
+                {
+                    field: 'realValue',
+                    title: '实际值',
+                    width: '25%',
+                    fixed:'left',
+                    edit: 'text'
+                }
+            ]
+        ];
+
+        let spotSchemeList=[];
+        let spotParamList=[];
+        if(""!=$("[name='spotSchemes']").val()){
+            try{
+                spotSchemeList=JSON.parse($("[name='spotSchemes']").val());
+            }catch (e){
+
+            }
+        }
+        if(""!=$("[name='spotParams']").val()){
+            try{
+                spotParamList=JSON.parse($("[name='spotParams']").val());
+            }catch (e){
+
+            }
+        }
+        let equId;
+
+
+        //$('#getSpotForm').on('click',function getSpotForm(){
+            equId = $('#equNameCode').val()
+            // console.log(equId)
+            if (equId.length>0){
+                table.render({
+                    elem: '#spotScheme-table',
+                    data:spotSchemeList,
+                    method: 'get',
+                    page: false,
+                    cols: cols1,
+                    skin: 'grid',
+                    height: 400,
+                    toolbar: false,
+                    defaultToolbar: [],
+                    parseData: function(res){ // res 即为原始返回的数据
+                        return {
+                            "code": res.code, // 解析接口状态
+                            "msg": res.msg, // 解析提示文本
+                            "count": res.total, // 解析数据长度
+                            "data": res.rows // 解析数据列表
+                        };
+                    },
+                })
+
+                table.render({
+                    elem: '#spotParam-table',
+                    method:'get',
+                    data:spotParamList,
+                    page: false,
+                    cols: cols2,
+                    skin: 'grid',
+                    height: 400,
+                    toolbar: false,
+                    defaultToolbar: [],
+                    parseData: function(res){ // res 即为原始返回的数据
+                        return {
+                            "code": res.code, // 解析接口状态
+                            "msg": res.msg, // 解析提示文本
+                            "count": res.total, // 解析数据长度
+                            "data": res.rows // 解析数据列表
+                        };
+                    },
+                })
+            }
+        //})
+    });
+</script>
+</html>

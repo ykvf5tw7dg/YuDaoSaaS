@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockPickingMapper">
+
+    <resultMap type="com.ruoyi.mes.wms.domain.MesStockPicking" id="MesStockPickingResult">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="stockOutId" column="stock_out_id" jdbcType="INTEGER"/>
+        <result property="stockOutNo" column="stock_out_no" jdbcType="VARCHAR"/>
+        <result property="stockPickingNo" column="stock_picking_no" jdbcType="VARCHAR"/>
+        <result property="stockPickingStatus" column="stock_picking_status" jdbcType="VARCHAR"/>
+        <result property="outDate" column="out_date" jdbcType="TIMESTAMP"/>
+        <result property="receiver" column="receiver" jdbcType="VARCHAR"/>
+        <result property="receiverPhone" column="receiver_phone" jdbcType="VARCHAR"/>
+        <result property="userName" column="user_name" jdbcType="VARCHAR"/>
+        <result property="userNameCode" column="user_name_code" jdbcType="VARCHAR"/>
+        <result property="finishDate" column="finish_date" jdbcType="TIMESTAMP"/>
+        <result property="createBy" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateBy" column="update_by" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="selectById" parameterType="Long" resultMap="MesStockPickingResult">
+        select
+          id, stock_out_id, stock_out_no, stock_picking_no, stock_picking_status, out_date, receiver, receiver_phone, user_name, user_name_code, finish_date, create_by, create_time, update_by, update_time, remark
+        from mes_wms_stock_picking
+        where id = #{id}
+    </select>
+
+    <select id="selectByStockOutId" parameterType="Long" resultMap="MesStockPickingResult">
+        select
+            id, stock_out_id, stock_out_no, stock_picking_no, stock_picking_status, out_date, receiver, receiver_phone, user_name, user_name_code, finish_date, create_by, create_time, update_by, update_time, remark
+        from mes_wms_stock_picking
+        where stock_out_id = #{id}
+    </select>
+
+    <!--查询列表-->
+    <select id="selectList" parameterType="MesStockPicking" resultMap="MesStockPickingResult">
+        select
+          id, stock_out_id, stock_out_no, stock_picking_no, stock_picking_status, out_date, receiver, receiver_phone, user_name, user_name_code, finish_date, create_by, create_time, update_by, update_time, remark
+        from mes_wms_stock_picking
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="stockOutId != null">
+                and stock_out_id = #{stockOutId}
+            </if>
+            <if test="stockOutNo != null and stockOutNo != ''">
+                and stock_out_no = #{stockOutNo}
+            </if>
+            <if test="stockPickingNo != null and stockPickingNo != ''">
+                and stock_picking_no = #{stockPickingNo}
+            </if>
+            <if test="stockPickingStatus != null and stockPickingStatus != ''">
+                and stock_picking_status = #{stockPickingStatus}
+            </if>
+            <if test="outDate != null">
+                and out_date = #{outDate}
+            </if>
+            <if test="receiver != null and receiver != ''">
+                and receiver = #{receiver}
+            </if>
+            <if test="receiverPhone != null and receiverPhone != ''">
+                and receiver_phone = #{receiverPhone}
+            </if>
+            <if test="userName != null and userName != ''">
+                and user_name = #{userName}
+            </if>
+            <if test="userNameCode != null and userNameCode != ''">
+                and user_name_code = #{userNameCode}
+            </if>
+            <if test="finishDate != null">
+                and finish_date = #{finishDate}
+            </if>
+            <if test="createBy != null and createBy != ''">
+                and create_by = #{createBy}
+            </if>
+            <if test="createTime != null">
+                and create_time = #{createTime}
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                and update_by = #{updateBy}
+            </if>
+            <if test="updateTime != null">
+                and update_time = #{updateTime}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
+            </if>
+        </where>
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into mes_wms_stock_picking
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockOutId != null">stock_out_id, </if>
+            <if test="stockOutNo != null and stockOutNo != ''">stock_out_no, </if>
+            <if test="stockPickingNo != null and stockPickingNo != ''">stock_picking_no, </if>
+            <if test="stockPickingStatus != null and stockPickingStatus != ''">stock_picking_status, </if>
+            <if test="outDate != null">out_date, </if>
+            <if test="receiver != null and receiver != ''">receiver, </if>
+            <if test="receiverPhone != null and receiverPhone != ''">receiver_phone, </if>
+            <if test="userName != null and userName != ''">user_name, </if>
+            <if test="userNameCode != null and userNameCode != ''">user_name_code, </if>
+            <if test="finishDate != null">finish_date, </if>
+            <if test="createBy != null and createBy != ''">create_by, </if>
+            <if test="createTime != null">create_time, </if>
+            <if test="updateBy != null and updateBy != ''">update_by, </if>
+            <if test="updateTime != null">update_time, </if>
+            <if test="remark != null and remark != ''">remark, </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockOutId != null">#{stockOutId}, </if>
+            <if test="stockOutNo != null and stockOutNo != ''">#{stockOutNo}, </if>
+            <if test="stockPickingNo != null and stockPickingNo != ''">#{stockPickingNo}, </if>
+            <if test="stockPickingStatus != null and stockPickingStatus != ''">#{stockPickingStatus}, </if>
+            <if test="outDate != null">#{outDate}, </if>
+            <if test="receiver != null and receiver != ''">#{receiver}, </if>
+            <if test="receiverPhone != null and receiverPhone != ''">#{receiverPhone}, </if>
+            <if test="userName != null and userName != ''">#{userName}, </if>
+            <if test="userNameCode != null and userNameCode != ''">#{userNameCode}, </if>
+            <if test="finishDate != null">#{finishDate}, </if>
+            <if test="createBy != null and createBy != ''">#{createBy}, </if>
+            <if test="createTime != null">#{createTime}, </if>
+            <if test="updateBy != null and updateBy != ''">#{updateBy}, </if>
+            <if test="updateTime != null">#{updateTime}, </if>
+            <if test="remark != null and remark != ''">#{remark}, </if>
+        </trim>
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update" parameterType="MesStockPicking">
+        update mes_wms_stock_picking
+        <set>
+            <if test="stockOutId != null">
+                stock_out_id = #{stockOutId},
+            </if>
+            <if test="stockOutNo != null and stockOutNo != ''">
+                stock_out_no = #{stockOutNo},
+            </if>
+            <if test="stockPickingNo != null and stockPickingNo != ''">
+                stock_picking_no = #{stockPickingNo},
+            </if>
+            <if test="stockPickingStatus != null and stockPickingStatus != ''">
+                stock_picking_status = #{stockPickingStatus},
+            </if>
+            <if test="outDate != null">
+                out_date = #{outDate},
+            </if>
+            <if test="receiver != null and receiver != ''">
+                receiver = #{receiver},
+            </if>
+            <if test="receiverPhone != null and receiverPhone != ''">
+                receiver_phone = #{receiverPhone},
+            </if>
+            <if test="userName != null and userName != ''">
+                user_name = #{userName},
+            </if>
+            <if test="userNameCode != null and userNameCode != ''">
+                user_name_code = #{userNameCode},
+            </if>
+            <if test="finishDate != null">
+                finish_date = #{finishDate},
+            </if>
+            <if test="createBy != null and createBy != ''">
+                create_by = #{createBy},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime},
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                update_by = #{updateBy},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_wms_stock_picking where id = #{id}
+    </delete>
+
+    <!--通过主键删除-->
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_wms_stock_picking where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getMaxNo" parameterType="String" resultType="java.lang.String">
+        select max(substr(stock_picking_no,9,3)) from mes_wms_stock_picking where substr(stock_picking_no,1,8)=#{datetime }
+    </select>
+</mapper>
+

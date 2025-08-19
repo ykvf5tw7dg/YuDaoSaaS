@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('选择出库单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">出库单编号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="stockOutNo" placeholder="请输入出库单编号" type="text"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+        <script id="notice-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="okClick">
+                确定
+            </button>
+            <button class="pear-btn pear-btn-md" lay-event="fnClose">
+                关闭
+            </button>
+        </script>
+    </div>
+</div>
+<script type="text/html" id="stockOutStatusTpl">
+    {{#if (d.stockOutStatus == "0") { }}
+    <span>初始</span>
+    {{# }else if(d.stockOutStatus == "1"){ }}
+    <span>已分配库存</span>
+    {{# }else if(d.stockOutStatus == "2"){ }}
+    <span>已激活</span>
+    {{# }else if(d.stockOutStatus == "3"){ }}
+    <span>拣货完成</span>
+    {{# } }}
+</script>
+<script type="text/html" id="stockOutTypeTpl">
+    {{#if (d.stockOutType == "10") { }}
+    <span>生产领料</span>
+    {{# }else if(d.stockOutType == "20"){ }}
+    <span>销售出库</span>
+    {{# }else if(d.stockOutType == "30"){ }}
+    <span>其他出库</span>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery','popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let prefix = "/mes/wms/stockout/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'stockOutNo',
+                    title: '出库单编号',
+                    width: 150
+                },
+                {
+                    field: 'stockOutStatus',
+                    title: '状态',
+                    width: 150,
+                    templet: '#stockOutStatusTpl'
+                },
+                {
+                    field: 'stockOutType',
+                    title: '业务类型',
+                    width: 150,
+                    templet: '#stockOutTypeTpl'
+                },
+                {
+                    field: 'outDate',
+                    title: '出库时间',
+                    width: 150
+                },
+                {
+                    field: 'destination',
+                    title: '目的地',
+                    width: 250
+                },
+                {
+                    field: 'createTime',
+                    title: '创建时间',
+                    width: 150
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            where:{"stockOutStatus":"3"},
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'okClick') {
+                window.okClick(obj);
+            } else if (obj.event === 'fnClose') {
+                window.fnClose();
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.okClick = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            if (data.length > 1) {
+                layer.msg("只能选择一条数据", {icon: 3, time: 1000});
+                return false;
+            }
+            parent.addRow(data[0])
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+        }
+
+        window.fnClose = function(){
+            parent.layer.close(parent.layer.getFrameIndex(window.name));
+        }
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+    })
+</script>
+</body>
+</html>

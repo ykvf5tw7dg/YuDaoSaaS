@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑工艺流程')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesProcess}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工艺编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" readonly name="processCode" th:field="*{processCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工艺名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="processName" th:field="*{processName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">物料编码：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" name="materialCode" readonly th:field="*{materialCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">物料名称：</label>
+                        <div class="layui-input-block">
+
+                            <input class="layui-input" lay-verify="" name="materialName" readonly placeholder="请物料名称" onclick="selectMaterial()" th:field="*{materialName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">备注：</label>
+                    <div class="layui-input-block">
+                        <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    工艺路线
+                </div>
+                <div class="layui-card-body">
+                    <table id="craft-table" lay-filter="craft-table"></table>
+                    <script id="craft-bar" type="text/html">
+                        <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                            <i class="layui-icon layui-icon-edit"></i>
+                        </button>
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="add()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加工序
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="process-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="craftList" th:field="*{craftList}"/>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['table','form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let prefix = "/mes/process/";
+        form.on('submit(process-save)', function (data) {
+            data.field.craftList = JSON.stringify(table.getData("craft-table"));
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+
+        let cols = [
+            [
+                {
+                    field: 'id',
+                    title: '',
+                    width: 120,
+                    hide:true
+                },
+                {
+                    field: 'craftId',
+                    title: '工序编号',
+                    width: 120
+                },
+                {
+                    field: 'craft',
+                    title: '工序名称'
+                },
+                {
+                    field: 'equNameCode',
+                    title: '设备编码'
+                },
+                {
+                    field: 'equName',
+                    title: '设备'
+                },
+                {
+                    field: 'equValue',
+                    title: '设备参数',
+                    width: 330
+                },
+                /*{
+                    field: 'remark',
+                    title: '备注'
+                },*/
+                {title: '操作', toolbar: '#craft-bar', align: 'center', width: 130,fixed:"right"}
+            ]
+        ];
+        /*let craftList=[];
+        if(""!=$("[name='craftList']").val()){
+            craftList=JSON.parse($("[name='craftList']").val())
+        }*/
+        let processCode=$("input[name='processCode']").val();
+        let table = layui.table;
+        table.render({
+            elem: '#craft-table',
+            url: prefix + 'craftEqu/list',
+            //data:craftList,
+            page: false,
+            limit:1000,
+            where:{processCode:(processCode==""?"0":processCode)},
+            method: 'post',
+            cols: cols,
+            skin: 'line',
+            height: 320,
+            //toolbar: '#craft-toolbar',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        table.on('tool(craft-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit'){
+                window.editCraft(obj);
+            }
+        });
+        table.on('toolbar(craft-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            }
+        });
+
+        /*window.add = function () {
+            layer.open({
+                type: 2,
+                title: '添加工序',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: prefix + 'addCraft'
+            });
+        }*/
+
+        window.add = function () {
+            let processCode=$("input[name='processCode']").val();
+            if(processCode==""){
+                layer.msg("工艺编号不能空", {icon: 2, time: 1000});
+                return;
+            }
+            layer.open({
+                type: 2,
+                title: '添加工序',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: prefix + 'addCraft/'+processCode
+            });
+        }
+
+        window.editCraft = function (obj) {
+            layer.open({
+                type: 2,
+                title: '工序',
+                shade: 0.1,
+                area: ['800px', '600px'],
+                content: prefix + 'editCraft/'+obj.data['id']
+            });
+        }
+
+
+        window.refresh = function (param) {
+            let processCode=$("input[name='processCode']").val();
+            param.processCode=(processCode==""?"0":processCode);
+            table.reload('craft-table', {where: param});
+        }
+
+        window.remove = function (obj) {
+            /*layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });*/
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "removeCraftEqu",
+                    dataType: 'json',
+                    data:{id:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+        window.addRow = function (rows) {
+            let dataBak = [];
+            let ids="";
+            table.cache["craft-table"].forEach(item=>{
+                dataBak.push(item);
+                ids+=","+item.id;
+            });
+            rows.forEach(item=>{
+                if(ids.indexOf(","+item.id)<0){
+                    dataBak[dataBak.length]=item;
+                }
+            });
+            table.reload("craft-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        };
+        window.selectMaterial = function (){
+            layer.open({
+                type: 2,
+                title: '选择物料',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: '/mes/material/selectMaterial'
+            });
+        }
+        window.addMaterial = function (obj){
+            if(obj.length>0){
+                let row=obj[0];
+                $("[name='materialName']").val(row.materialName);
+                $("[name='materialCode']").val(row.id);
+            }
+        }
+    });
+</script>
+</html>

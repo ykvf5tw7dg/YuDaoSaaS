@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.MainTainConfigMapper" >
+    <resultMap id="maintainConfigMap" type="com.ruoyi.mes.equipment.domain.MainTainConfig" >
+        <id column="id" property="id" jdbcType="INTEGER" />
+        <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+        <result column="equ_code" property="equCode" jdbcType="VARCHAR" />
+        <result column="work_station" property="workStation" jdbcType="VARCHAR" />
+        <result column="maintain_issue" property="maintainIssue" jdbcType="VARCHAR" />
+        <result column="approver" property="approver" jdbcType="VARCHAR" />
+        <result column="create_time" property="createTime" jdbcType="VARCHAR" />
+        <result column="remark" property="remark" jdbcType="VARCHAR" />
+        <result column="status" property="status" jdbcType="VARCHAR" />
+    </resultMap>
+    <sql id="maintainConfigVo" >
+        id, equ_name, equ_code,work_station,maintain_issue,status,approver,create_time,remark,status,remark
+    </sql>
+    <select id="selectByPrimaryKey" resultMap="maintainConfigMap" parameterType="java.lang.Integer" >
+        SELECT
+        <include refid="maintainConfigVo"/>
+        FROM `mes_equipment_maintain_config`
+        WHERE id = #{id,jdbcType=INTEGER}
+    </select>
+    <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer" >
+        delete from mes_equipment_maintain_config
+        where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <insert id="insert" parameterType="com.ruoyi.mes.equipment.domain.MainTainConfig" >
+        insert into mes_equipment_maintain_config
+        (
+        id, equ_name, equ_code,work_station,maintain_issue,
+        status,approver,remark
+        )
+        values
+        (
+         #{id,jdbcType=INTEGER}, #{equName,jdbcType=VARCHAR}, #{equCode,jdbcType=VARCHAR},
+         #{workStation,jdbcType=VARCHAR}, #{maintainIssue,jdbcType=VARCHAR},#{status,jdbcType=VARCHAR},
+         #{approver,jdbcType=VARCHAR},#{remark,jdbcType=VARCHAR}
+        )
+    </insert>
+    <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.MainTainConfig" >
+        insert into mes_equipment_maintain_config
+        <trim prefix="(" suffix=")" suffixOverrides="," >
+            <if test="id != null" >
+                id,
+            </if>
+            <if test="equName != null" >
+                equ_name,
+            </if>
+            <if test="equCode != null" >
+                equ_code,
+            </if>
+            <if test="workStation != null" >
+                work_station,
+            </if>
+            <if test="maintainIssue != null" >
+                maintain_issue,
+            </if>
+            <if test="status != null" >
+                status,
+            </if>
+            <if test="approver != null" >
+                approver,
+            </if>
+            <if test="remark != null" >
+                remark,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides="," >
+            <if test="id != null" >
+                #{id,jdbcType=INTEGER},
+            </if>
+            <if test="equName != null" >
+                #{equName,jdbcType=VARCHAR},
+            </if>
+            <if test="equCode != null" >
+                #{equCode,jdbcType=VARCHAR},
+            </if>
+            <if test="workStation != null" >
+                #{workStation,jdbcType=VARCHAR},
+            </if>
+            <if test="maintainIssue != null" >
+                #{maintainIssue,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null" >
+                #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="approver != null" >
+                #{approver,jdbcType=VARCHAR},
+            </if>
+            <if test="remark != null" >
+                #{remark,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </insert>
+    <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.MainTainConfig" >
+        update mes_equipment_maintain_config
+        <set >
+            <if test="equName != null" >
+                equ_name = #{equName,jdbcType=VARCHAR},
+            </if>
+            <if test="equCode != null" >
+                equ_code = #{equCode,jdbcType=VARCHAR},
+            </if>
+            <if test="workStation != null" >
+                work_station = #{workStation,jdbcType=VARCHAR},
+            </if>
+            <if test="maintainIssue != null" >
+                maintain_issue = #{maintainIssue,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null" >
+                status = #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="approver != null" >
+                approver = #{approver,jdbcType=VARCHAR},
+            </if>
+            <if test="remark != null" >
+                remark = #{remark,jdbcType=VARCHAR},
+            </if>
+        </set>
+        where id = #{id,jdbcType=INTEGER}
+    </update>
+    <select id="selectMainTainConfigConfigList" parameterType="MainTainConfig" resultMap="maintainConfigMap">
+        SELECT
+        <include refid="maintainConfigVo"/>
+        FROM mes_equipment_maintain_config
+        <where>
+            <if test="equName != null and equName != ''">
+                equ_name like concat('%', #{equName}, '%')
+            </if>
+        </where>
+    </select>
+</mapper>

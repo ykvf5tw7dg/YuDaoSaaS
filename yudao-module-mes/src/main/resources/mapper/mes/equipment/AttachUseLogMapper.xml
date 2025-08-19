@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.AttachUseLogMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.AttachUseLog" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="attach_id" property="attachId" jdbcType="INTEGER" />
+    <result column="maintain_id" property="maintainId" jdbcType="INTEGER" />
+    <result column="use_type" property="useType" jdbcType="INTEGER" />
+    <result column="create_time" property="createTime" jdbcType="TIMESTAMP" />
+    <result column="update_time" property="updateTime" jdbcType="TIMESTAMP" />
+    <result column="remark" property="remark" jdbcType="VARCHAR" />
+    <result column="status" property="status" jdbcType="VARCHAR" />
+    <result column="use_number" property="useNumber" jdbcType="INTEGER" />
+    <result column="attach_number" property="attachNumber" jdbcType="INTEGER" />
+    <result column="picker" property="picker" jdbcType="VARCHAR" />
+    <result column="use_time" property="useTime" jdbcType="VARCHAR" />
+    <result column="attach_name" property="attachName" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    id, attach_id, maintain_id, use_type, create_time, update_time, remark, status,
+    use_number, picker, use_time,attach_name,attach_number
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Integer" >
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_attach_uselog
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectAttachUseLog" resultMap="BaseResultMap" parameterType="com.ruoyi.mes.equipment.domain.AttachUseLog">
+    SELECT
+    <include refid="Base_Column_List"></include>
+    from `mes_equipment_attach_uselog`
+    <where>
+      <if test="useType!=null">
+        and use_type = #{useType}
+      </if>
+      <if test="attachName!=null and attachName!=''">
+        and attach_name like concat('%',#{attachName},'%')
+      </if>
+    </where>
+  </select>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.AttachUseLog" >
+    insert into mes_equipment_attach_uselog
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="attachId != null" >
+        attach_id,
+      </if>
+      <if test="maintainId != null" >
+        maintain_id,
+      </if>
+      <if test="useType != null" >
+        use_type,
+      </if>
+      <if test="createTime != null" >
+        create_time,
+      </if>
+      <if test="updateTime != null" >
+        update_time,
+      </if>
+      <if test="remark != null" >
+        remark,
+      </if>
+      <if test="status != null" >
+        status,
+      </if>
+      <if test="useNumber != null" >
+        use_number,
+      </if>
+      <if test="attachNumber != null" >
+        attach_number,
+      </if>
+      <if test="picker != null" >
+        picker,
+      </if>
+      <if test="useTime != null" >
+        use_time,
+      </if>
+      <if test="attachName != null" >
+        attach_name,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="attachId != null" >
+        #{attachId,jdbcType=INTEGER},
+      </if>
+      <if test="maintainId != null" >
+        #{maintainId,jdbcType=INTEGER},
+      </if>
+      <if test="useType != null" >
+        #{useType,jdbcType=INTEGER},
+      </if>
+      <if test="createTime != null" >
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null" >
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="remark != null" >
+        #{remark,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null" >
+        #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="useNumber != null" >
+        #{useNumber,jdbcType=INTEGER},
+      </if>
+      <if test="attachNumber != null" >
+        #{attachNumber,jdbcType=INTEGER},
+      </if>
+      <if test="picker != null" >
+        #{picker,jdbcType=VARCHAR},
+      </if>
+      <if test="useTime != null" >
+        #{useTime,jdbcType=VARCHAR},
+      </if>
+      <if test="attachName != null" >
+        #{attachName,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+</mapper>

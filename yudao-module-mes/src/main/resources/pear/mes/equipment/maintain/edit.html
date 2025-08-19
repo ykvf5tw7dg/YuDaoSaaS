@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维保方案')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" lay-filter="common-form">
+    <div class="mainBox">
+        <input type="hidden" th:field="${mainTain.id}" />
+
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">申请人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="contact" readonly th:value="${mainTain.contact}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工单日期：</label>
+                        <div class="layui-input-block">
+                            <input name="workDate" id="workDate" lay-verify="required" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${mainTain.workDate}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">设备编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly name="equNameCode" placeholder="请选择设备名称" th:value="${mainTain.equNameCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">设备名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="equName" placeholder="请选择设备名称" readonly
+                                   onclick="selectDialog({
+                                   tableName:'V_EQU_SCHEME',
+                                   width:'400px',
+                                   fieldsMap:[{field:'equName',column:['equ_name','id'],code:1},{field:'content',column:['remark_maintain']}],
+                                   columns:[{field:'equ_name',title:'设备名称',search:1,width:90},{field:'equ_location',title:'设备位置'},{field:'remark_maintain',hidden:1},{field:'id',hidden:1}]
+                                   })" th:value="${mainTain.equName}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <input type="hidden" name="troubleLocation" placeholder="请输入部位名称"/>
+                <div class="layui-col-md12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">故障现象：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="stoppagePhenomena" placeholder="请输入故障现象" th:value="${mainTain.stoppagePhenomena}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">维修人：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="operatorCode" th:value="${mainTain.operatorCode}"/>
+                            <input class="layui-input" lay-verify="required" name="operator" placeholder="请选择维修人" readonly
+                                   onclick="selectDialog({
+                                   tableName:'V_USER',
+                                   fieldsMap:[{field:'operator',column:['user_name','login_name'],code:1},{field:'phone',column:['phonenumber']}],
+                                   columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'phonenumber',hidden:1},{field:'login_name',hidden:1}]
+                                   })" th:value="${mainTain.operator}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">联系方式：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="phone" placeholder="请输入联系方式" readonly th:value="${mainTain.phone}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">维修日期：</label>
+                        <div class="layui-input-block">
+                            <input name="solveDate" id="solveDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${mainTain.solveDate}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">维修内容：</label>
+                        <div class="layui-input-block">
+                            <textarea class="layui-textarea" name="content" placeholder="请输入内容及要求">[[${mainTain.content}]]</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">结果反馈：</label>
+                        <div class="layui-input-block">
+                            <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[${mainTain.remark}]]</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    配件清单
+                </div>
+                <div class="layui-card-body">
+                    <input type="hidden" name="fittings" th:value="${mainTain.fittings}"/>
+                    <table id="attach-table" lay-filter="attach-table"></table>
+                    <script id="material-bar" type="text/html">
+<!--                        <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">-->
+<!--                            <i class="layui-icon layui-icon-edit"></i>-->
+<!--                        </button>-->
+                        <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                            <i class="layui-icon layui-icon-delete"></i>
+                        </button>
+                    </script>
+                </div>
+            </div>
+            <!--
+            <div class="layui-form-item">
+                <label class="layui-form-label">状态：</label>
+                <div class="layui-input-block">
+                    <select name="status" th:with="type=${@dict.getType('mes_operation_status')}">
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}" th:selected="${dict.dictValue==mainTain.status}"></option>
+                    </select>
+                </div>
+            </div>
+            -->
+            <input type="hidden" name="status"  th:value="${mainTain.status}"/>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectMaterial()" id="btnFittings">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加配件
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit="" type="submit" id="submitOk">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '#workDate'
+        });
+        laydate.render({
+            elem: '#solveDate'
+            ,value: new Date()
+        });
+        let prefix = "/mes/equ/maintain/";
+        form.on('submit(notice-update)', function (data) {
+            let formDate = data.field;
+            formDate.fittingsList = table.getData("attach-table");
+            data.field.fittings=JSON.stringify(formDate.fittingsList);
+            let stoppages = formDate.stoppagePhenomena.split(";");
+            let stoppageList = [];
+            for (const e of stoppages){
+                let stoppage = {name:e};
+                stoppageList.push(stoppage);
+            }
+            if (stoppageList.length > 0){
+                formDate.stoppagesList = stoppageList;
+            }
+            layer.msg('您确定已处理完毕么？', {
+                icon: 6,
+                time: 0 //不自动关闭
+                ,btn: ['是', '否']
+                ,yes: function(index){
+                    // data.field.status="1";
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                },
+                end: function (){
+                    $.ajax({
+                        url: prefix + 'edit',
+                        data: JSON.stringify(formDate),
+                        dataType: 'json',
+                        type: 'post',
+                        contentType: 'application/json',
+                        success: function (result) {
+                            if (result.code == 0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    parent.layer.close(parent.layer.getFrameIndex(window.name));
+                                    parent.layui.table.reload("notice-table");
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    });
+                }
+            });
+            return false;
+        });
+
+        let cols = [
+            [
+                {type: 'numbers'},
+                {
+                    field: 'name',
+                    title: '备件名称',
+                    width: 200
+                },
+                {
+                    field: 'amount',
+                    title: '数量',
+                    width: 150
+                },
+                {
+                    field: 'id',
+                    hide: true
+                },
+                {
+                    field: 'attachNumber',
+                    title: '剩余备件数量',
+                    hide: true
+                }
+            ]
+        ];
+
+        if($('[name="status"]').val()=="1"){
+            if(gRoleKey.indexOf("admin")<0){
+                $("#submitOk").css("display","none");
+                $("#btnFittings").css("display","none");
+            }
+        }else{
+            cols[0][2]["edit"]="text";
+            cols[0].push({title: '操作', toolbar: '#material-bar', align: 'center', width: 130})
+        }
+
+        if($('[name="operatorCode"]').val()==gLoginName){
+            let arrName=[
+                "contact","equNameCode","equName","fittings","workDate","stoppagePhenomena","troubleLocation","operator","phone"
+            ];
+            arrName.forEach(item=>{
+                $('[name="'+item+'"]').attr("disabled",true);
+            });
+            form.render(); //更新全部
+        }
+
+        let fittingsList=[];
+        if(""!=$("[name='fittings']").val()){
+            try{
+                fittingsList=JSON.parse($("[name='fittings']").val());
+            }catch (e){
+
+            }
+        }
+
+        table.render({
+            elem: '#attach-table',
+            data:fittingsList,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 400,
+            toolbar: false,
+            defaultToolbar: []
+        });
+
+        table.on('tool(attach-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                //window.edit(obj.data);
+            }
+        });
+
+        window.selectMaterial = function (){
+            layer.open({
+                type: 2,
+                title: '选择产品',
+                shade: 0.1,
+                area: ['800px', '600px'],
+                // content: '/mes/material/selectMaterial'
+                content: '/mes/equ/attach/selectAttach'
+            });
+        }
+        window.addAttach = function (rows){
+            let dataBak = [];
+            let ids=[];
+            table.getData("attach-table").forEach(item=>{
+                dataBak.push(item);
+                ids.push(item.id);
+            });
+            rows.forEach(item=>{
+                if(ids.indexOf(item.id)<0){
+                    let newRow={};
+                    newRow.id=item.id;
+                    newRow.name=item.attachName;
+                    newRow.amount=0;
+                    newRow.attachNumber=item.attachNumber
+                    dataBak.push(newRow);
+                }
+            });
+            table.reload("attach-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        }
+        table.on('edit(attach-table)',function (d){
+            if (d.data.amount>d.data.attachNumber){
+                layer.confirm('备件数量不足，请重新输入', {icon: 3, title: '提示'}, function (index) {
+                    layer.close(index);
+                });
+            }
+        })
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+
+    });
+</script>
+</html>

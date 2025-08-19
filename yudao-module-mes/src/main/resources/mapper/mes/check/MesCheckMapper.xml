@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.check.mapper.MesCheckMapper">
+
+    <resultMap type="MesCheck" id="MesCheckResult">
+        <result property="id"    column="id"    />
+        <result property="taskId"    column="task_id"    />
+        <result property="checkTime"    column="check_time"    />
+        <result property="checkBy"    column="check_by"    />
+        <result property="badCause"    column="bad_cause"    />
+        <result property="qualifiedNum"    column="qualified_num"    />
+        <result property="unQualifiedNum"    column="un_qualified_num"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <resultMap type="MesTask" id="MesTaskResult">
+        <result property="id"    column="id"    />
+        <result property="equName"    column="equ_name"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="workerName"    column="worker_name"    />
+        <result property="overTime"    column="over_time"    />
+        <result property="orderCode"    column="order_code"    />
+        <result property="jobCode"    column="job_code"    />
+        <result property="customer"    column="customer"    />
+        <result property="material"    column="material"    />
+        <result property="jobName"    column="job_name"    />
+        <result property="planOutput"    column="plan_output"    />
+        <result property="realOutput"    column="real_output"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <association property="check" javaType="MesCheck">
+            <id property="id" column="check_id"/>
+            <result property="checkTime"    column="check_time"    />
+            <result property="checkBy"    column="check_by"    />
+            <result property="badCause"    column="bad_cause"    />
+            <result property="qualifiedNum"    column="qualified_num"    />
+            <result property="unQualifiedNum"    column="un_qualified_num"    />
+        </association>
+    </resultMap>
+    <sql id="selectMesCheckVo">
+        select id, task_id, check_time, check_by, bad_cause, qualified_num, un_qualified_num, status,create_by, create_time, update_by, update_time, remark from mes_check
+    </sql>
+
+    <select id="selectMesTaskList" parameterType="MesTask" resultMap="MesTaskResult">
+        select t.*,c.id as check_id, c.check_time, c.check_by, c.bad_cause, c.qualified_num, c.un_qualified_num from mes_task t
+        left join mes_check c on c.task_id = t.id
+        where ( t.status='2' or t.status='3' )
+        <if test="equName != null  and equName != ''"> and t.equ_name like concat('%', #{equName}, '%')</if>
+        <if test="equNameCode != null  and equNameCode != ''"> and t.equ_name_code = #{equNameCode}</if>
+        <if test="groupName != null  and groupName != ''"> and t.group_name like concat('%', #{groupName}, '%')</if>
+        <if test="customer != null  and customer != ''"> and t.customer = #{customer}</if>
+        <if test="material != null  and material != ''"> and t.material = #{material}</if>
+        <if test="status != null  and status != '' "> and t.status = #{status}</if>
+    </select>
+
+    <select id="selectMesCheckById" parameterType="Long" resultMap="MesCheckResult">
+        select * from mes_check
+        where id = #{id}
+    </select>
+
+    <select id="selectMesCheckByTaskId" parameterType="Long" resultMap="MesCheckResult">
+        select * from mes_check
+        where task_id = #{id}
+    </select>
+
+    <insert id="insertMesCheck" parameterType="MesCheck">
+        insert into mes_Check
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">task_id,</if>
+            <if test="checkTime != null">check_time,</if>
+            <if test="checkBy != null">check_by,</if>
+            <if test="badCause != null">bad_cause,</if>
+            <if test="qualifiedNum != null">qualified_num,</if>
+            <if test="unQualifiedNum != null">un_qualified_num,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">#{taskId},</if>
+            <if test="checkTime != null">#{checkTime},</if>
+            <if test="checkBy != null">#{checkBy},</if>
+            <if test="badCause != null">#{badCause},</if>
+            <if test="qualifiedNum != null">#{qualifiedNum},</if>
+            <if test="unQualifiedNum != null">#{unQualifiedNum},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesCheck" parameterType="MesCheck">
+        update mes_check
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="checkTime != null">check_time = #{checkTime},</if>
+            <if test="checkBy != null">check_by = #{checkBy},</if>
+            <if test="badCause != null">bad_cause = #{badCause},</if>
+            <if test="qualifiedNum != null">qualified_num = #{qualifiedNum},</if>
+            <if test="unQualifiedNum != null">un_qualified_num = #{unQualifiedNum},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesCheckById" parameterType="Long">
+        delete from mes_check where id = #{id}
+    </delete>
+
+    <delete id="deleteMesCheckByIds" parameterType="String">
+        delete from mes_check where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

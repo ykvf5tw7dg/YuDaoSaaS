@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.dbdetail.mapper.DbDetailMapper">
+
+    <resultMap type="DbDetail" id="DbDetailResult">
+        <result property="id"    column="id"    />
+        <result property="cInvCode"    column="cInvCode"    />
+        <result property="qty"    column="qty"    />
+        <result property="materialCode"    column="materialCode"    />
+        <result property="cTVBatch"    column="cTVBatch"    />
+        <result property="InvCode"    column="InvCode"    />
+        <result property="MoCode"    column="MoCode"    />
+        <result property="SortSeq"    column="SortSeq"    />
+        <result property="salesId"    column="salesId"    />
+        <result property="dbdbh"    column="cTVCode"    />
+    </resultMap>
+
+    <sql id="selectDbDetailVo">
+        select id,cInvCode,FORMAT(qty, 3) as qty, materialCode, cTVBatch, InvCode, MoCode, SortSeq, salesId,cTVCode from mes_db_detail
+    </sql>
+
+
+    <select id="selectDbDetailList" parameterType="DbDetail" resultMap="DbDetailResult">
+        <include refid="selectDbDetailVo"/>
+        <where>
+            <if test="MoCode != null  and MoCode != ''"> and MoCode = #{MoCode}</if>
+            <if test="SortSeq != null  and SortSeq != ''"> and SortSeq = #{SortSeq}</if>
+            <if test="InvCode != null  and InvCode != ''"> and InvCode = #{InvCode}</if>
+            <if test="cInvCode != null  and cInvCode != ''"> and cInvCode = #{cInvCode}</if>
+            <if test="dbdbh != null  and dbdbh != ''"> and cTVCode = #{dbdbh}</if>
+
+        </where>
+    </select>
+
+
+
+</mapper>

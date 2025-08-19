@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>环缝焊机总览数据统计</title>
+    <th:block th:include="include :: header('环缝焊机总览数据统计（设备）')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-header">环缝焊机总览数据统计</div>
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">选择月份</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" name="month" id="ID-laydate-type-month" placeholder="yyyy-MM">
+                        </div>
+                    </div>
+<!--                    <div class="layui-inline">-->
+<!--                        <label class="layui-form-label">选择日期</label>-->
+<!--                        <div class="layui-input-inline">-->
+<!--                            <input type="text" class="layui-input" name="month" id="ID-laydate-demo" placeholder="yyyy-MM-dd">-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                    <label class="layui-form-label">选择日期</label>-->
+<!--                    <div class="layui-input-inline">-->
+<!--                        <input class="layui-input" name="month" placeholder="请选择月份" type="month">-->
+<!--                    </div>-->
+                    <button class="pear-btn pear-btn-md pear-btn-primary" id="queryButton" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+<!--    <div class="layui-card-header">查询结果</div>-->
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+    </div>
+</div>
+
+<script id="notice-type" type="text/html">
+    {{#if (d.status == '0') { }}
+    <button class="layui-btn layui-btn-xs">启用</button>
+    {{# }else if(d.status == '1'){ }}
+    <button class="layui-btn layui-btn-primary layui-btn-xs">停用</button>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary','echarts', 'popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let popup = layui.popup;
+
+        let prefix = "/mes/total/collect/";
+
+        // 年月选择器
+        laydate.render({
+            elem: '#ID-laydate-type-month',
+            type: 'month'
+        });
+
+        laydate.render({
+            elem: '#ID-laydate-demo'
+        });
+
+        // 动态生成表格列
+        function generateColumns(data) {
+            const columns = [
+                {field: 'updateTime', title: '日期', width: 100},
+            ];
+
+            for (let i = 1; i <= 16; i++) {
+                columns.push({
+                    field: `machine${i}`, // 假设后端返回的数据格式是 machine2, machine3, ...
+                    title: `环焊设备${i}`,
+                    width: 120,
+                    templet: function(d) {
+                        if (d.updateTime) {
+                            const record = d.records.find(record => record.mesCode === i.toString());
+                            return record ? record.productCount || 0 : 0;
+                        }
+                        return '';
+                    }
+                });
+            }
+
+            return [columns];
+        }
+
+        // 渲染表格
+        function renderTable(data) {
+            // 组织数据
+            const organizedData = {};
+            data.forEach(item => {
+                if (!organizedData[item.updateTime]) {
+                    organizedData[item.updateTime] = [];
+                }
+                organizedData[item.updateTime].push(item);
+            });
+
+            const cols = generateColumns(data);
+            const rows = Object.keys(organizedData).map(date => ({
+                updateTime: date,
+                records: organizedData[date]
+            }));
+
+            table.render({
+                elem: '#notice-table',
+                data: rows,
+                page: true,
+                cols: cols,
+                skin: 'line',
+                toolbar: '#notice-toolbar',
+                defaultToolbar: [{
+                    title: '刷新',
+                    layEvent: 'refresh',
+                    icon: 'layui-icon-refresh',
+                }],
+                parseData: function(res){
+                    // res 即为原始返回的数据
+                    return {
+                        "code": res.code, // 解析接口状态
+                        "msg": res.msg, // 解析提示文本
+                        "count": res.total, // 解析数据长度
+                        "data": res.rows // 解析数据列表
+                    };
+                },
+            });
+        }
+
+        form.on('submit(notice-query)', function (data) {
+            // 获取表单数据
+            const formData = data.field;
+
+            // 构造查询参数
+            const queryData = {
+                year: formData.year,
+                month: formData.month,
+            };
+
+            // 发送请求
+            $.ajax({
+                url: prefix + 'list',
+                type: 'POST',
+                data: queryData,
+                success: function(res) {
+                    if (res.code === 0) {
+                        renderTable(res.rows);
+                    } else {
+                        layer.alert(res.msg);
+                    }
+                },
+                error: function() {
+                    layer.alert('请求失败，请稍后再试！');
+                }
+            });
+            return false;
+        });
+
+        //进入页面进行一次查询
+        $(function() {
+            // 页面加载时触发查询事件
+            $('#queryButton').trigger('click');
+        });
+
+        // 刷新表格数据
+        window.refresh = function (param) {
+            form.on('submit(notice-query)', function (data) {
+                renderTable(param);
+                return false;
+            });
+        }
+
+
+    });
+</script>
+</body>
+</html>

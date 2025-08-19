@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.report.mapper.JinYueMapper">
+
+    <sql id="result1">
+        select id,imgId,equCode,productNumber,barCode,qrCode,valveCode,sendObject,emptyCode,dataFrom,isRepeat,isDeletion,createTime,localPath
+    </sql>
+
+    <sql id="result2">
+        select id,imgId,equCode,productNumber,barCode,qrCode,valveCode,sendObject,emptyCode,dataFrom,isRepeat,isDeletion,imagePath1,imagePath2,imagePath3,imagePath4,imagePath5,imagePath,createTime,localPath,customerName,propertySign
+    </sql>
+
+    <select id="listJinYue" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        <include refid="result1"></include>
+        from ${tableName}
+        <where>
+            <if test="createTime != null and createTime != '' and startTime == '' and endTime == ''">and createTime like concat('%',#{createTime},'%')</if>
+            <if test="sendObject != null and sendObject != ''">and sendObject = #{sendObject}</if>
+            <if test="emptyCode != null and emptyCode != ''">and emptyCode like concat('%',#{emptyCode},'%')</if>
+            <if test="qrCode != null and qrCode != ''">and qrCode like concat('%',#{qrCode},'%') </if>
+            <if test="barCode != null and barCode != ''">and barCode like concat('%',#{barCode},'%')</if>
+            <if test="equCode != null and equCode != ''">and equCode = #{equCode}</if>
+            <if test="isRepeat != null and isRepeat != ''">and isRepeat = #{isRepeat}</if>
+            <if test="isDeletion != null and isDeletion != ''">and isDeletion = #{isDeletion}</if>
+            <if test="startTime != null and startTime != ''">AND createTime >= #{startTime}</if>
+            <if test="endTime != null and endTime != ''">AND createTime <![CDATA[<=]]> #{endTime}</if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="listJinYueByEquCode" parameterType="java.lang.String" resultType="com.ruoyi.mes.report.domain.dto.JinYueFourDTO">
+        select id ,equCode, emptyCode, valveCode as valveCode1, valveNumber as valveNumber1, createTime from ${tableName}
+       <where>
+           equCode = #{equCode}
+           <if test="startTime != null and startTime != ''">and createTime <![CDATA[>=]]> #{startTime}</if>
+           <if test="endTime != null and endTime != ''">and createTime <![CDATA[<=]]> #{endTime}</if>
+       </where>
+        order by createTime desc
+    </select>
+
+    <select id="listJinYueNextMonth" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        <foreach collection="list" item="item" separator="union all">
+            <include refid="result1"></include>
+            from ${item.tableName}
+            <where>
+                <if test="item.startTime != null and item.startTime != ''">and createTime <![CDATA[>=]]> #{item.startTime}</if>
+                <if test="item.endTime != null and item.endTime != ''">and createTime <![CDATA[<=]]> #{item.endTime}</if>
+            </where>
+        </foreach>
+    </select>
+
+    <select id="listJinYueDESC" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        <include refid="result1"></include>
+        from ${tableName}
+        <where>
+            <if test="createTime != null and createTime != '' and startTime == '' and endTime == ''">and createTime like concat('%',#{createTime},'%')</if>
+            <if test="sendObject != null and sendObject != ''">and sendObject = #{sendObject}</if>
+            <if test="emptyCode != null and emptyCode != ''">and emptyCode like concat('%',#{emptyCode},'%')</if>
+            <if test="qrCode != null and qrCode != ''">and qrCode like concat('%',#{qrCode},'%')</if>
+            <if test="barCode != null and barCode != ''">and barCode like concat('%',#{barCode},'%')</if>
+            <if test="equCode != null and equCode != ''">and equCode = #{equCode}</if>
+            <if test="isRepeat != null and isRepeat != ''">and isRepeat = #{isRepeat}</if>
+            <if test="isDeletion != null and isDeletion != ''">and isDeletion = #{isDeletion}</if>
+            <if test="startTime != null and startTime != ''">AND createTime >= #{startTime}</if>
+            <if test="endTime != null and endTime != ''">AND createTime <![CDATA[<=]]> #{endTime}</if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="repeat" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        <include refid="result1"></include>
+        from ${tableName} where emptyCode in (select emptyCode from  ${tableName} GROUP BY emptyCode HAVING count(*) > 1)
+    </select>
+
+
+    <select id="getJinYue" resultType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        <include refid="result2"></include>
+        from ${tableName} where id = #{id}
+    </select>
+
+    <select id="getJinYueByCode" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO" resultType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        <include refid="result2"></include>
+        from ${tableName}
+        <where>
+            <if test="barCode != null and barCode != ''">or barCode = #{barCode}</if>
+            <if test="qrCode != null and qrCode != ''">or qrCode = #{qrCode}</if>
+            <if test="emptyCode != null and emptyCode != ''">or emptyCode = #{emptyCode}</if>
+        </where>
+    </select>
+
+
+    <select id="listJInYueErr" parameterType="com.ruoyi.mes.report.domain.po.JInYueErr" resultType="com.ruoyi.mes.report.domain.po.JInYueErr">
+        select id , title, msg, create_time as createTime, code, status from mes_index
+        <where>
+            code = '1' and status = '1'
+            <if test="title != null and title != ''">and title like concat('%',#{title},'%')</if>
+            <if test="createTime != null and createTime != ''">and create_time like concat('%',#{createTime},'%')</if>
+            <if test="startTime != null and startTime != ''">and create_time >= #{startTime}</if>
+            <if test="endTime != null and endTime != ''">and create_time <![CDATA[<=]]>  #{endTime}</if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <update id="updateJinYue" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        update ${tableName}
+        <set>
+            <if test="equCode != null and equCode != ''">equCode = #{equCode},</if>
+            <if test="emptyCode != null and emptyCode != ''">emptyCode = #{emptyCode},</if>
+            <if test="sendObject != null and sendObject != ''">sendObject = #{sendObject},</if>
+            <if test="barCode != null and barCode != ''">barCode = #{barCode},</if>
+            <if test="qrCode != null and qrCode != ''">qrCode = #{qrCode},</if>
+            <if test="imagePath1 != null and imagePath1 != ''">imagePath1 = #{imagePath1},</if>
+            <if test="imagePath2 != null and imagePath2 != ''">imagePath2 = #{imagePath2},</if>
+            <if test="imagePath3 != null and imagePath3 != ''">imagePath3 = #{imagePath3},</if>
+            <if test="imagePath4 != null and imagePath4 != ''">imagePath4 = #{imagePath4},</if>
+            <if test="imagePath5 != null and imagePath5 != ''">imagePath5 = #{imagePath5},</if>
+            <if test="customerName != null and customerName != ''">customerName = #{customerName},</if>
+            <if test="propertySign != null and propertySign != ''">propertySign = #{propertySign},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <insert id="addJinYue" parameterType="com.ruoyi.mes.report.domain.dto.JinYueDTO">
+        insert into ${tableName}
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="equCode != null and equCode != ''">equCode,</if>
+            <if test="emptyCode != null and emptyCode != ''">emptyCode,</if>
+            <if test="sendObject != null and sendObject != ''">sendObject,</if>
+            <if test="barCode != null and barCode != ''">barCode,</if>
+            <if test="qrCode != null and qrCode != ''">qrCode,</if>
+            <if test="valveCode != null and valveCode != ''">valveCode,</if>
+            <if test="imagePath1 != null and imagePath1 != ''">imagePath1,</if>
+            <if test="imagePath2 != null and imagePath2 != ''">imagePath2,</if>
+            <if test="imagePath3 != null and imagePath3 != ''">imagePath3,</if>
+            <if test="imagePath4 != null and imagePath4 != ''">imagePath4,</if>
+            <if test="imagePath5 != null and imagePath5 != ''">imagePath5,</if>
+            <if test="imagePath != null and imagePath != ''">imagePath,</if>
+            <if test="createTime != null and createTime != ''">createTime,</if>
+            <if test="localPath != null and localPath != ''">localPath,</if>
+            <if test="dataFrom != null and dataFrom != ''">dataFrom,</if>
+            <if test="customerName != null and customerName != ''">customerName,</if>
+            <if test="propertySign != null and propertySign != ''">propertySign,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="equCode != null and equCode != ''">#{equCode},</if>
+            <if test="emptyCode != null and emptyCode != ''">#{emptyCode},</if>
+            <if test="sendObject != null and sendObject != ''">#{sendObject},</if>
+            <if test="barCode != null and barCode != ''">#{barCode},</if>
+            <if test="qrCode != null and qrCode != ''">#{qrCode},</if>
+            <if test="valveCode != null and valveCode != ''">#{valveCode},</if>
+            <if test="imagePath1 != null and imagePath1 != ''">#{imagePath1},</if>
+            <if test="imagePath2 != null and imagePath2 != ''">#{imagePath2},</if>
+            <if test="imagePath3 != null and imagePath3 != ''">#{imagePath3},</if>
+            <if test="imagePath4 != null and imagePath4 != ''">#{imagePath4},</if>
+            <if test="imagePath5 != null and imagePath5 != ''">#{imagePath5},</if>
+            <if test="imagePath != null and imagePath != ''">#{imagePath},</if>
+            <if test="createTime != null and createTime != ''">#{createTime},</if>
+            <if test="localPath != null and localPath != ''">#{localPath},</if>
+            <if test="dataFrom != null and dataFrom != ''">#{dataFrom},</if>
+            <if test="customerName != null and customerName != ''">#{customerName},</if>
+            <if test="propertySign != null and propertySign != ''">#{propertySign},</if>
+        </trim>
+    </insert>
+
+    <delete id="deleteJinYue" parameterType="java.lang.Long">
+        delete from ${tableName} where id = #{id}
+    </delete>
+</mapper>

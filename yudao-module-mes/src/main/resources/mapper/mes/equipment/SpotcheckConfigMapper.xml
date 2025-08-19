@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.SpotcheckConfigMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.SpotcheckConfig" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="spotcheck_id" property="spotcheckId" jdbcType="VARCHAR" />
+    <result column="spotcheck_cycle" property="spotcheckCycle" jdbcType="INTEGER" />
+    <result column="spotcheck_form_id" property="spotcheckFormId" jdbcType="VARCHAR" />
+    <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+    <result column="equ_name_code" property="equNameCode" jdbcType="VARCHAR" />
+    <result column="work_station" property="workStation" jdbcType="VARCHAR" />
+    <result column="status" property="status" jdbcType="VARCHAR" />
+    <result column="approval_status" property="approvalStatus" jdbcType="VARCHAR" />
+    <result column="spotcheck_form" property="spotcheckForm" jdbcType="VARCHAR" />
+    <result column="spotcheck_approveprocess" property="spotcheckApproveprocess" jdbcType="VARCHAR" />
+    <result column="spot_time_last" property="spotTimeLast" jdbcType="VARCHAR" />
+    <result column="spot_time_next" property="spotTimeNext" jdbcType="VARCHAR" />
+    <result column="spot_remind" property="spotRemind" jdbcType="VARCHAR" />
+    <result column="equ_id" property="equId" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="spotCheckConfigVo" >
+    id, spotcheck_id, spotcheck_cycle,equ_name,equ_name_code,work_station,status,approval_status,spotcheck_form,spotcheck_approveprocess,spot_time_last,spot_time_next,spot_remind,equ_id
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="spotcheckConfigMap" parameterType="java.lang.Integer" >
+    SELECT
+    <include refid="spotCheckConfigVo"/>
+    FROM `mes_equipment_spotcheck_config`
+    WHERE id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectByEquId" parameterType="int" resultMap="spotcheckConfigMap">
+    select
+        <include refid="spotCheckConfigVo"></include>
+    from `mes_equipment_spotcheck_config`
+    where equ_id = #{equId,jdbcType=INTEGER} limit 1
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer" >
+    delete from mes_equipment_spotcheck_config
+    where id in
+      <foreach item="id" collection="array" open="(" separator="," close=")">
+        #{id}
+      </foreach>
+  </delete>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.SpotcheckConfig" >
+    insert into mes_equipment_spotcheck_config
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="spotcheckId != null" >
+        spotcheck_id,
+      </if>
+      <if test="spotcheckCycle != null" >
+        spotcheck_cycle,
+      </if>
+      <if test="spotcheckFormId != null" >
+        spotcheck_form_id,
+      </if>
+      <if test="spotcheckApproveprocessId != null" >
+        spotcheck_approveprocess_id,
+      </if>
+      <if test="equName != null" >
+        equ_name,
+      </if>
+      <if test="equNameCode != null" >
+        equ_name_code,
+      </if>
+      <if test="workStation != null" >
+        work_station,
+      </if>
+        status,
+      <if test="approvalStatus != null" >
+        approval_status,
+      </if>
+      <if test="spotcheckForm != null" >
+        spotcheck_form,
+      </if>
+      <if test="spotcheckApproveprocess != null" >
+        spotcheck_approveprocess,
+      </if>
+      <if test="spotRemind != null" >
+        spot_remind,
+      </if>
+      <if test="spotTimeNext != null" >
+        spot_time_next,
+      </if>
+      <if test="spotTimeLast != null" >
+        spot_time_last,
+      </if>
+      <if test="equId != null" >
+        equ_id,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="spotcheckId != null" >
+        #{spotcheckId,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckCycle != null" >
+        #{spotcheckCycle,jdbcType=INTEGER},
+      </if>
+      <if test="spotcheckFormId != null" >
+        #{spotcheckFormId,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckApproveprocessId != null" >
+        #{spotcheckApproveprocessId,jdbcType=VARCHAR},
+      </if>
+      <if test="equName != null" >
+        #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="equNameCode != null" >
+        #{equNameCode,jdbcType=VARCHAR},
+      </if>
+      <if test="workStation != null" >
+        #{workStation,jdbcType=VARCHAR},
+      </if>
+      0,
+      <if test="approvalStatus != null" >
+        #{approvalStatus,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckForm != null" >
+        #{spotcheckForm,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckApproveprocess != null" >
+        #{spotcheckApproveprocess,jdbcType=VARCHAR},
+      </if>
+      <if test="spotRemind != null" >
+        #{spotRemind,jdbcType=VARCHAR},
+      </if>
+      <if test="spotTimeNext != null" >
+        #{spotTimeNext,jdbcType=VARCHAR},
+      </if>
+      <if test="spotTimeLast != null" >
+        #{spotTimeLast,jdbcType=VARCHAR},
+      </if>
+      <if test="equId != null" >
+        #{equId,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.SpotcheckConfig" >
+    update mes_equipment_spotcheck_config
+    <set >
+      <if test="spotcheckId != null" >
+        spotcheck_id = #{spotcheckId,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckCycle != null" >
+        spotcheck_cycle = #{spotcheckCycle,jdbcType=INTEGER},
+      </if>
+      <if test="spotcheckFormId != null" >
+        spotcheck_form_id = #{spotcheckFormId,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckApproveprocessId != null" >
+        spotcheck_approveprocess_id = #{spotcheckApproveprocessId,jdbcType=VARCHAR},
+      </if>
+      <if test="equName != null" >
+        equ_name = #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="equNameCode != null" >
+        equ_name_code = #{equNameCode,jdbcType=VARCHAR},
+      </if>
+      <if test="workStation != null" >
+        work_station = #{workStation,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null" >
+        status = #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="approvalStatus != null" >
+        approval_status = #{approvalStatus,jdbcType=VARCHAR},
+      </if>
+      <if test="spotRemind != null" >
+        spot_remind = #{spotRemind,jdbcType=VARCHAR},
+      </if>
+      <if test="spotTimeNext != null" >
+        spot_time_next = #{spotTimeNext,jdbcType=VARCHAR},
+      </if>
+      <if test="spotTimeLast != null" >
+        spot_time_last = #{spotTimeLast,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckForm != null" >
+        spotcheck_form = #{spotcheckForm,jdbcType=VARCHAR},
+      </if>
+      <if test="equId != null" >
+        equ_id = #{equId,jdbcType=VARCHAR},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+  <resultMap id="spotcheckConfigMap" type="com.ruoyi.mes.equipment.domain.SpotcheckConfig" extends="BaseResultMap">
+    <association property="spotCheck" column="spotcheck_id" select="com.ruoyi.mes.equipment.mapper.SpotCheckMapper.selectSpotCheckById"/>
+  </resultMap>
+  <select id="selectSpotCheckConfigList" parameterType="SpotCheck" resultMap="spotcheckConfigMap">
+    SELECT
+    <include refid="spotCheckConfigVo"/>
+    FROM mes_equipment_spotcheck_config
+    <where>
+      <if test="equName != null and equName != ''">
+        equ_name like concat('%', #{equName}, '%')
+      </if>
+    </where>
+  </select>
+</mapper>

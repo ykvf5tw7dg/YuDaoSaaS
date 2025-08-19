@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增托盘')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">所属库房：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="whseName"/>
+                    <select name="whseId" lay-verify="required" lay-filter="whseSelect">
+                        <option value="">请选择库房</option>
+                        <option
+                                th:each="warehouse:${warehouses}"
+                                th:value="${warehouse.id}"
+                                th:text="${warehouse.whseName}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">出入库类型：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="palletTypeText"/>
+                    <select name="palletType" lay-verify="required">
+                        <option
+                                th:each="palletType:${palletTypes}"
+                                th:value="${palletType.dictValue}"
+                                th:text="${palletType.dictLabel}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">新增数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="number|required" name="num" placeholder="请输入数量"/>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/wms/pallet/";
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+        form.on('select(whseSelect)',function(data){
+            let elem = data.elem;
+            let option = elem.options[elem.selectedIndex];
+            $("input[name=whseName]").val(option.text)
+        })
+    });
+</script>
+</html>

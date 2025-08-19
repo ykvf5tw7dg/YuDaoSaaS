@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('出库单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+        <input type="hidden" id="salesId" th:value="${salesId}">
+        <script id="notice-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add">
+                <i class="layui-icon layui-icon-add-1"></i>
+                新增
+            </button>
+        </script>
+
+        <script id="notice-bar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"><i
+                    class="layui-icon layui-icon-edit"></i>
+            </button>
+        </script>
+    </div>
+</div>
+<script type="text/html" id="stockoutinfo">
+    <ul>
+        <li><strong>出库单编号：</strong> {{= d.stockOutNo }}，<strong>业务类型：</strong> {{= (d.stockOutType=='10'?'生产领料':d.stockOutType=='20'?'销售出库':d.stockOutType=='30'?'调拨出库':'其他出库') }} </li>
+        <li><strong>出库时间：</strong> {{= d.outDate }}，<strong>目的地：</strong> {{= d.destination }} </li>
+        <li><strong>收货人：</strong> {{= d.receiver }}，<strong>收货人电话：</strong> {{= d.receiverPhone }} </li>
+    </ul>
+</script>
+<script type="text/html" id="stockoutmaterila">
+    <ul>
+        <li><strong>物料名称：</strong> {{= d.materialName }} ，<strong>物料分类：</strong> {{= d.materialType }} </li>
+        <li><strong>物料分组：</strong> {{= d.groupName }} ，<strong>单位：</strong> {{= d.unitName }}， <strong>状态：</strong> <b style="color:red">{{= d.stockOutStatus=='0'?'未出库':'已出库' }}</b></li>
+        <li><strong>出库数量：</strong> {{= d.num }} ，<strong>库房：</strong> {{= d.whseId==19?'成品库01区01位':d.whseId==17?'原材料库01区01位':'半成品库01区01位' }} </li>
+    </ul>
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let salesId=$("#salesId").val();
+        let materialCode="";
+        let isFinish=false;
+        try{
+            let row=parent.getCurRow();
+            materialCode=row.materialCode;
+            if(row.unfinishNum=="0") {
+                isFinish = true;
+            }
+        }catch(e){
+            //
+        }
+        let prefix = "/mes/wms/stockout/";
+        let cols = [
+            [
+                {type:'numbers', title:'序号',width:60},
+                {
+                    templet: '#stockoutinfo',
+                    title: '出库单信息'
+                },
+                {
+                    templet: '#stockoutmaterila',
+                    title: '物料信息'
+                },
+                {
+                    align: 'center',
+                    width: 70,
+                    templet: function(d){
+                        let edit='<button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit"><i class="layui-icon layui-icon-edit"></i></button>';
+
+                        <!--如果状态结束：就只有查看详情的按钮-->
+                        if (d.stockOutStatus=='0') {
+                            return edit;
+                        }else{
+                            return ""
+                        }
+                    }
+                }
+                /*
+                {
+                    field: 'stockOutNo',
+                    title: '出库单编号',
+                    width: 130,
+                    fixed:'left'
+                },
+                {
+                    field: 'stockOutType',
+                    title: '业务类型',
+                    width: 100,
+                    templet: '#stockOutTypeTpl'
+                },
+                {
+                    field: 'outDate',
+                    title: '出库时间',
+                    width: 150
+                },
+                {
+                    field: 'destination',
+                    title: '目的地',
+                    width: 250
+                },
+                {
+                    field: 'createTime',
+                    title: '创建时间',
+                    width: 180
+                },
+                {title: '操作', toolbar: '#notice-bar', align: 'center', width: 80,fixed:'right'}*/
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list4sales',
+            page: false,
+            limit:1000,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            where: {"salesId":salesId,"materialCode":materialCode},
+            lineStyle: 'height: 120px;', // 定义表格的多行样式
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(notice-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'add') {
+                if(isFinish){
+                    layer.msg("此物品已完成", {icon: 0});
+                }else{
+                    window.add();
+                }
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            }
+        });
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增出库单',
+                shade: 0.1,
+                maxmin:true,
+                min: function(){
+                    return false;
+                },
+                area: ['800px', '450px'],
+                content: prefix + 'add4sales/'+salesId,
+                success: function(layero, index){
+                    layer.full(index)
+                },
+                end: function(){
+                    window.location.reload();
+                }
+            });
+        }
+        window.edit = function (obj) {
+            let bC=false
+            $.ajax({
+                url: "/mes/work/order/checkStatus",
+                dataType: 'json',
+                data:{salesCodes:obj.data['item1'],materialCode:obj.data['materialId'],status:"50"},
+                type: 'post',
+                async: false,
+                success: function (result) {
+                    if(result && result.code==0){
+                        bC=true;
+                    }
+                }
+            });
+            if(bC) {
+                layer.open({
+                    type: 2,
+                    title: '出库单确认',
+                    shade: 0.1,
+                    maxmin: true,
+                    min: function () {
+                        return false;
+                    },
+                    area: ['800px', '450px'],
+                    content: prefix + 'edit4sales/' + obj.data['id'],
+                    success: function (layero, index) {
+                        layer.full(index)
+                    },
+                    end: function () {
+                        window.location.reload();
+                    }
+                });
+            }else{
+                layer.msg("生产订单还未完成", {icon: 2});
+            }
+        }
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data:{ids:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+
+    })
+</script>
+</body>
+</html>

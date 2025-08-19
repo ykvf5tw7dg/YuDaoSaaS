@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('工序列表')"/>
+</head>
+<body>
+    <div class="mainBox" id="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="col-sm-12 search-collapse">
+                    <form class="layui-form" id="formId">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">工序名称：</label>
+                            <div class="layui-input-inline">
+                                <input class="layui-input" lay-required name="craft" placeholder="请输入工序名称" autocomplete="off" type="text"/>
+                            </div>
+                            <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                                <i class="layui-icon layui-icon-search"></i>
+                                查询
+                            </button>
+                            <button class="pear-btn pear-btn-md" type="reset">
+                                <i class="layui-icon layui-icon-refresh"></i>
+                                重置
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="col-sm-12">
+                    <table id="notice-table" lay-filter="notice-table"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom" id="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" id="confirm">
+                <i class="layui-icon layui-icon-ok"></i>
+                确定
+            </button>
+        </div>
+    </div>
+    <script id="user-sex" type="text/html">
+        {{#if (d.outsource == 0) { }}
+        <button class="layui-btn layui-btn-normal layui-btn-xs">否</button>
+        {{# }else if(d.outsource == 1){ }}
+        <button class="layui-btn layui-btn-warm layui-btn-xs">是</button>
+        {{# } }}
+    </script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/craft/";
+        let cols = [
+            [
+                {
+                    type: 'checkbox',
+                    fixed: 'left'
+                },
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    fixed: 'left'
+
+                },
+                {
+                    field: 'craft',
+                    title: '工序名称',
+                    width: 200,
+                    fixed: 'left'
+                },
+                {
+                    field: 'outsource',
+                    title: '是否委外',
+                    templet: '#user-sex',
+                    width: 120
+                },
+                {
+                    field: 'checkModel',
+                    title: '校验模式',
+                    width: 200
+                },
+                {
+                    field: 'workhour',
+                    title: '标准工时',
+                    width: 120
+                },
+                {
+                    field: 'jobType',
+                    title: '作业模式',
+                    width: 200
+                },
+                {
+                    field: 'createTime',
+                    title: '创建时间',
+                    width: 180
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        $('#confirm').on('click',function(){
+            let checkStatus = table.checkStatus('notice-table');
+            if(checkStatus.data!=undefined){
+                let obj=checkStatus.data;
+                parent.addRow(obj);
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            }
+        });
+    });
+</script>
+</body>
+</html>

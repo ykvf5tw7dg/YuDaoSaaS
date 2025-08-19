@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockMoveMaterialMapper">
+
+    <resultMap type="com.ruoyi.mes.wms.domain.MesStockMoveMaterial" id="MesStockMoveMaterialResult">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="stockMoveId" column="stock_move_id" jdbcType="INTEGER"/>
+        <result property="materialId" column="material_id" jdbcType="INTEGER"/>
+        <result property="materialName" column="material_name" jdbcType="VARCHAR"/>
+        <result property="materialType" column="material_type" jdbcType="VARCHAR"/>
+        <result property="materialTypeCode" column="material_type_code" jdbcType="VARCHAR"/>
+        <result property="groupName" column="group_name" jdbcType="VARCHAR"/>
+        <result property="groupNameCode" column="group_name_code" jdbcType="VARCHAR"/>
+        <result property="num" column="num" jdbcType="INTEGER"/>
+        <result property="unitName" column="unit_name" jdbcType="VARCHAR"/>
+        <result property="batchId" column="batch_id" jdbcType="VARCHAR"/>
+        <result property="supplierCode" column="supplier_code" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="selectById" parameterType="Long" resultMap="MesStockMoveMaterialResult">
+        select
+          id, stock_move_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, num, unit_name, batch_id, supplier_code
+        from mes_wms_stock_move_material
+        where id = #{id}
+    </select>
+
+    <!--查询列表-->
+    <select id="selectList" parameterType="MesStockMoveMaterial" resultMap="MesStockMoveMaterialResult">
+        select
+          id, stock_move_id, material_id, material_name, material_type, material_type_code, group_name, group_name_code, num, unit_name, batch_id, supplier_code
+        from mes_wms_stock_move_material
+        <where>
+            <if test="id != null">
+                and id = #{id}
+            </if>
+            <if test="stockMoveId != null">
+                and stock_move_id = #{stockMoveId}
+            </if>
+            <if test="materialId != null">
+                and material_id = #{materialId}
+            </if>
+            <if test="materialName != null and materialName != ''">
+                and material_name = #{materialName}
+            </if>
+            <if test="materialType != null and materialType != ''">
+                and material_type = #{materialType}
+            </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">
+                and material_type_code = #{materialTypeCode}
+            </if>
+            <if test="groupName != null and groupName != ''">
+                and group_name = #{groupName}
+            </if>
+            <if test="groupNameCode != null and groupNameCode != ''">
+                and group_name_code = #{groupNameCode}
+            </if>
+            <if test="num != null">
+                and num = #{num}
+            </if>
+            <if test="unitName != null and unitName != ''">
+                and unit_name = #{unitName}
+            </if>
+            <if test="batchId != null and batchId != ''">
+                and batch_id = #{batchId}
+            </if>
+            <if test="supplierCode != null and supplierCode != ''">
+                and supplier_code = #{supplierCode}
+            </if>
+        </where>
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into mes_wms_stock_move_material
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockMoveId != null">stock_move_id, </if>
+            <if test="materialId != null">material_id, </if>
+            <if test="materialName != null and materialName != ''">material_name, </if>
+            <if test="materialType != null and materialType != ''">material_type, </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">material_type_code, </if>
+            <if test="groupName != null and groupName != ''">group_name, </if>
+            <if test="groupNameCode != null and groupNameCode != ''">group_name_code, </if>
+            <if test="num != null">num, </if>
+            <if test="unitName != null and unitName != ''">unit_name, </if>
+            <if test="batchId != null and batchId != ''">batch_id, </if>
+            <if test="supplierCode != null and supplierCode != ''">supplier_code, </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockMoveId != null">#{stockMoveId}, </if>
+            <if test="materialId != null">#{materialId}, </if>
+            <if test="materialName != null and materialName != ''">#{materialName}, </if>
+            <if test="materialType != null and materialType != ''">#{materialType}, </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">#{materialTypeCode}, </if>
+            <if test="groupName != null and groupName != ''">#{groupName}, </if>
+            <if test="groupNameCode != null and groupNameCode != ''">#{groupNameCode}, </if>
+            <if test="num != null">#{num}, </if>
+            <if test="unitName != null and unitName != ''">#{unitName}, </if>
+            <if test="batchId != null and batchId != ''">#{batchId}, </if>
+            <if test="supplierCode != null and supplierCode != ''">#{supplierCode}, </if>
+        </trim>
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update" parameterType="MesStockMoveMaterial">
+        update mes_wms_stock_move_material
+        <set>
+            <if test="stockMoveId != null">
+                stock_move_id = #{stockMoveId},
+            </if>
+            <if test="materialId != null">
+                material_id = #{materialId},
+            </if>
+            <if test="materialName != null and materialName != ''">
+                material_name = #{materialName},
+            </if>
+            <if test="materialType != null and materialType != ''">
+                material_type = #{materialType},
+            </if>
+            <if test="materialTypeCode != null and materialTypeCode != ''">
+                material_type_code = #{materialTypeCode},
+            </if>
+            <if test="groupName != null and groupName != ''">
+                group_name = #{groupName},
+            </if>
+            <if test="groupNameCode != null and groupNameCode != ''">
+                group_name_code = #{groupNameCode},
+            </if>
+            <if test="num != null">
+                num = #{num},
+            </if>
+            <if test="unitName != null and unitName != ''">
+                unit_name = #{unitName},
+            </if>
+            <if test="batchId != null and batchId != ''">
+                batch_id = #{batchId},
+            </if>
+            <if test="supplierCode != null and supplierCode != ''">
+                supplier_code = #{supplierCode},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_wms_stock_move_material where id = #{id}
+    </delete>
+
+    <!--通过主键删除-->
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_wms_stock_move_material where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>
+

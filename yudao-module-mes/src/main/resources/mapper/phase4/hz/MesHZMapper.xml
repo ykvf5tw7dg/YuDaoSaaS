@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.phase4.hz.mapper.MesHZMapper">
+
+	<resultMap type="MesHZ" id="HZResult">
+		<id     property="id"     column="id"     />
+		<result property="itemName"   column="item_name"   />
+		<result property="itemModel"  column="item_model"   />
+		<result property="propertyLogotype"   column="property_logotype"   />
+		<result property="u9Order"   column="u9_order"   />
+		<result property="oaOrder"   column="oa_order"   />
+		<result property="startSort"     column="start_sort"      />
+		<result property="endSort"      column="end_sort"       />
+		<result property="qty"     column="qty"   />
+		<result property="orderDate"     column="order_date"   />
+		<result property="syNum"    column="sy_num"    />
+		<result property="bpNum" column="bp_num" />
+		<result property="createBy"   column="create_by"   />
+		<result property="createTime" column="create_time" />
+		<result property="updateBy"   column="update_by"   />
+		<result property="updateTime" column="update_time" />
+		<result property="note" column="note" />
+		<result property="status" column="status" />
+	</resultMap>
+
+	<sql id="selectHZVo">
+        select id, item_name, item_model, property_logotype, u9_order, oa_order, start_sort, end_sort, qty, order_date, sy_num, bp_num, create_time, create_by, status, note, update_time, update_by
+        from mes_hz
+    </sql>
+
+	<select id="selectAll" parameterType="com.ruoyi.phase4.hz.domain.MesHZ" resultMap="HZResult">
+        <include refid="selectHZVo"/>
+		<where>
+			<if test="itemName != null and itemName != ''">
+				AND item_name = #{itemName}
+			</if>
+		</where>
+    </select>
+
+
+	<insert id="insert" parameterType="com.ruoyi.phase4.hz.domain.MesHZ" keyProperty="id" useGeneratedKeys="true">
+ 		insert into mes_hz(
+ 			<if test="itemName != null and itemName != ''">item_name,</if>
+ 			<if test="itemModel != null and itemModel != ''">item_model,</if>
+ 			<if test="propertyLogotype != null and propertyLogotype != ''">property_logotype,</if>
+ 			<if test="u9Order != null and u9Order != ''">u9_order,</if>
+ 			<if test="oaOrder != null and oaOrder != ''">oa_order,</if>
+ 			<if test="startSort != null and startSort != ''">start_sort,</if>
+ 			<if test="endSort != null and endSort != ''">end_sort,</if>
+ 			<if test="qty != null and qty != ''">qty,</if>
+ 			<if test="orderDate != null">order_date,</if>
+ 			<if test="syNum != null">sy_num,</if>
+ 			<if test="bpNum != null and bpNum != ''">bp_num,</if>
+ 			<if test="createBy != null and createBy != ''">create_by,</if>
+ 			<if test="status != null and status != ''">status,</if>
+ 			<if test="note != null and note != ''">note,</if>
+ 			<if test="tableName != null and tableName != ''">table_name,</if>
+ 			create_time
+ 		)values(
+ 			<if test="itemName != null and itemName != ''">#{itemName},</if>
+ 			<if test="itemModel != null and itemModel != ''">#{itemModel},</if>
+ 			<if test="propertyLogotype != null and propertyLogotype != ''">#{propertyLogotype},</if>
+ 			<if test="u9Order != null and u9Order != ''">#{u9Order},</if>
+ 			<if test="oaOrder != null and oaOrder != ''">#{oaOrder},</if>
+ 			<if test="startSort != null and startSort != ''">#{startSort},</if>
+ 			<if test="endSort != null and endSort != ''">#{endSort},</if>
+ 			<if test="qty != null and qty != ''">#{qty},</if>
+ 			<if test="orderDate != null">#{orderDate},</if>
+ 			<if test="syNum != null">#{syNum},</if>
+ 			<if test="bpNum != null and bpNum != ''">#{bpNum},</if>
+ 			<if test="createBy != null and createBy != ''">#{createBy},</if>
+ 			<if test="status != null and status != ''">#{status},</if>
+ 			<if test="note != null and note != ''">#{note},</if>
+ 			<if test="tableName != null and tableName != ''">#{tableName},</if>
+ 			sysdate()
+ 		)
+	</insert>
+
+	<update id="update" parameterType="com.ruoyi.phase4.hz.domain.MesHZ">
+ 		update mes_hz
+ 		<set>
+ 			<if test="parentId != null and parentId != 0">parent_id = #{parentId},</if>
+ 			<if test="deptName != null and deptName != ''">dept_name = #{deptName},</if>
+ 			<if test="name != null and name != ''">name = #{name},</if>
+ 			<if test="ancestors != null and ancestors != ''">ancestors = #{ancestors},</if>
+ 			<if test="orderNum != null and orderNum != ''">order_num = #{orderNum},</if>
+ 			<if test="leader != null">leader = #{leader},</if>
+ 			<if test="phone != null">phone = #{phone},</if>
+ 			<if test="factoryType != null and factoryType != ''">factory_type = #{factoryType},</if>
+ 			<if test="factoryTypeCode != null and factoryTypeCode != ''">factory_type_code = #{factoryTypeCode},</if>
+ 			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+ 			update_time = sysdate()
+ 		</set>
+ 		where id = #{id}
+	</update>
+
+
+
+</mapper>

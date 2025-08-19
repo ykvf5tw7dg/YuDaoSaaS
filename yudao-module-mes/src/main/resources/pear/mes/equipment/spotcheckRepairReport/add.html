@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('设备点检')"/>
+    <script>
+        function disableButton() {
+            document.getElementById("submitBtn").disabled = true;
+        }
+    </script>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" onsubmit="disableButton()">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">发起人：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="spotcheckMan" readonly th:value="${userName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item" >
+                <label class="layui-form-label">设备编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="equCode" readonly placeholder="请输入设备编号"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="equName" placeholder="请选择设备名称" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_equipment',
+                           orderBy: 'create_time desc',
+                           width:'400px',
+                           fieldsMap:[{field:'equName',column:['equ_name','id'],code:1},{field:'equCode',column:['equ_code']}],
+                           columns:[{field:'equ_name',title:'设备名称',search:1,width:90},{field:'equ_code',title:'设备编号',width:90},{field:'create_time',title:'创建时间',width:90},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">关联工位：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="workStation"/>
+                    <input class="layui-input" lay-verify="required" name="workStation" placeholder="请双击选择工位" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_craft',
+                           fieldsMap:[{field:'workStation',column:['craft','id'],code:1}],
+                           columns:[{field:'craft',title:'工位名称',search:1,width:80},{field:'check_model',title:'校验模式',width:80},{field:'job_type',title:'作业模式',width:80}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">故障原因：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="faultCause" lay-verify="required" placeholder="请输入故障原因及问题"></textarea>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">审批人：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="approver"/>
+                    <input class="layui-input" name="approver" placeholder="请选择审批人" readonly
+                           onclick="selectDialog({
+                       tableName:'V_USER',
+                       fieldsMap:[{field:'approver',column:['user_name','login_name'],code:1}],
+                       columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'login_name',hidden:1}]
+                       })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">上报时间：</label>
+                <div class="layui-input-block">
+                    <input name="createTime" id="createTime" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" disabled/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" id="submitBtn" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        // if ($('#startDate').val()!=null && $('#startDate').val()!='' && $('#endDate').val()!=null && $('#endDate').val()!=''){
+        //     laydate.render({
+        //         elem: '#workDate'
+        //         ,value: $('#startDate').val()+'至'+$('#endDate').val()
+        //     });
+        // }
+
+        // laydate.render({
+        //     elem: '#spotcheckCycle'
+        //     ,value: $('#startDate').val()+'至'+$('#endDate').val()
+        // });
+        // var workDate = $('#startDate').val()+'至'+$('#endDate').val();
+        // $('#spotcheckCycle').val(workDate);
+        laydate.render({
+            elem: '#createTime',
+            type: 'datetime',
+            value: new Date(),
+            format: 'yyyy-MM-dd HH:mm:ss'
+        });
+        // laydate.render({
+        //     elem: '#ID-laydate-rangeLinked',
+        //     range: ['#startDate', '#endDate'],
+        //     rangeLinked: true// 开启日期范围选择时的区间联动标注模式 ---  2.8+ 新增,
+        //     ,done: function (){
+        //         let workDate = $('#startDate').val()+' 至 '+$('#endDate').val();
+        //         $('#spotcheckCycle').val(workDate);
+        //     }
+        // });
+
+        let prefix = "/mes/equ/spotcheckRepairReport/";
+        form.on('submit(notice-save)', function (data) {
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+    });
+</script>
+</html>

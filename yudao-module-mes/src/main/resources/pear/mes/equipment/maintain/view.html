@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('设备台账')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">设备名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" lay-required name="equName" placeholder="请输入标题" type="text"/>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+
+        <script id="notice-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add"  shiro:hasPermission="mes:maintain:add">
+                <i class="layui-icon layui-icon-add-1"></i>
+                新增
+            </button>
+            <button class="pear-btn pear-btn-md" lay-event="batchRemove"  shiro:hasPermission="mes:maintain:remove">
+                <i class="layui-icon layui-icon-delete"></i>
+                删除
+            </button>
+            <button class="pear-btn pear-btn-md layui-border-green" lay-event="approval" shiro:hasPermission="mes:repairConfig:updStatus">
+                <i class="layui-icon layui-icon-ok"></i>
+                一键审批
+            </button>
+        </script>
+
+        <script id="notice-bar" type="text/html">
+            <button class="pear-btn layui-border-green pear-btn-sm" lay-event="ok" shiro:hasPermission="mes:maintain:edit">
+                <i class="layui-icon layui-icon-ok"></i>
+            </button>
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit" shiro:hasPermission="mes:maintain:edit">
+                <i class="layui-icon layui-icon-edit"></i>
+            </button>
+            <button class="pear-btn pear-btn-sm" lay-event="detail">
+                <i class="icon pear-icon pear-icon-file-common"></i>
+            </button>
+            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove" shiro:hasPermission="mes:maintain:remove">
+                <i class="layui-icon layui-icon-delete"></i>
+            </button>
+        </script>
+    </div>
+</div>
+<script id="notice-type" type="text/html">
+    <button class="layui-btn layui-btn-warm layui-btn-xs" style="font-size:13px !important;background-color: {{objEquStatus[d.status].color}}">{{objEquStatus[d.status].label}}</button>
+</script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var objEquStatus={};
+    [[${@dict.getType("mes_operation_status")}]].forEach(item=>{
+        objEquStatus[item.dictValue]={"label":item.dictLabel,"color":item.listClass};
+    });
+    /*]]>*/
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/equ/maintain/";
+        let cols = [
+            [
+                {
+                    type: 'checkbox',
+                    fixed:'left'
+                },
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 60,
+                    fixed:'left'
+                },
+                {
+                    field: 'maintainCode',
+                    title: '维修单号',
+                    width: 160,
+                    fixed:'left'
+                },
+                {
+                    field: 'workDate',
+                    title: '工单日期',
+                    width: 160,
+                    fixed:'left'
+                },
+                {
+                    field: 'equNameCode',
+                    title: '设备编号',
+                    width: 100,
+                    fixed:'left'
+                },
+                {
+                    field: 'equName',
+                    title: '设备名称',
+                    width: 160,
+                    fixed:'left'
+                },
+                {
+                    field: 'contact',
+                    title: '申请人',
+                    width: 80
+                },
+                {
+                    field: 'approvalStatus',
+                    title: '审批状态',
+                    templet: function (s) {
+                        switch (s.approvalStatus) {
+                            case "0":
+                                return "<button type=\"button\" class=\"layui-btn layui-btn-danger layui-btn-xs layui-btn-radius\">未审核</button>";
+                            case "1":
+                                return "<button type=\"button\" class=\"layui-btn layui-btn-xs  layui-btn-radius\">已审核</button>";
+                            default:
+                                return "未知状态";
+                        }
+                    },
+                    width: 100,
+                },
+                {
+                    field: 'operator',
+                    title: '维修人',
+                    width: 120
+                },
+                {
+                    field: 'planDate',
+                    title: '计划完成时间',
+                    width: 160
+                },
+                {
+                    field: 'solveDate',
+                    title: '维修日期',
+                    width: 150
+                },
+                {
+                    field: 'stoppagePhenomena',
+                    title: '故障现象',
+                    width: 100
+                },
+                {
+                    field: 'content',
+                    title: '维修内容',
+                    width: 140
+                },
+                {
+                    field: 'remark',
+                    title: '维修结果',
+                    width: 140
+                },
+                {
+                    field: 'status',
+                    title: '状态',
+                    templet: "#notice-type",
+                    width: 100
+                },
+                {title: '操作', toolbar: '#notice-bar', align: 'center', width: 200,fixed:'right'}
+            ]
+        ];
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(notice-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            } else if (obj.event === 'detail') {
+                window.detail(obj);
+            }else if (obj.event === 'ok') {
+                window.ok(obj);
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            }else if (obj.event === 'approval') {
+                window.approval(obj);
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增设备维修单',
+                shade: 0.1,
+                area: ['1000px', '780px'],
+                content: prefix + 'add'
+            });
+        }
+
+        window.edit = function (obj) {
+            layer.open({
+                type: 2,
+                title: '维护设备维修单',
+                shade: 0.1,
+                area: ['1000px', '780px'],
+                content: prefix + 'edit/' + obj.data['id']
+            });
+        }
+        window.approval = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            // let ids = "";
+            // for (let i = 0; i < data.length; i++) {
+            //     ids += data[i].id + ",";
+            // }
+            // ids = ids.substr(0, ids.length - 1);
+            let ids = [];
+            for (let i = 0;i<data.length;i++) {
+                ids.push(data[i].id)
+            }
+            layer.confirm('要一键审批这些消息吗', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "updStatus",
+                    dataType: 'json',
+                    data: JSON.stringify(ids),
+                    contentType: 'application/json',
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('notice-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+        window.detail = function (obj) {
+            layer.open({
+                type: 2,
+                title: '设备维护单详情',
+                shade: 0.1,
+                area: ['600px', '780px'],
+                content: prefix + 'detail/' + obj.data['id']
+            });
+        }
+        window.ok = function (obj) {
+            if (obj.data['approvalStatus']==1){
+                layer.confirm('确认完成维修吗', {icon: 3, title: '提示'}, function (index) {
+                    layer.close(index);
+                    let loading = layer.load();
+                    $.ajax({
+                        url: prefix + "updOkStatus?id="  + obj.data['id'],
+                        dataType: 'json',
+                        type: 'get',
+                        success: function (result) {
+                            layer.close(loading);
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    table.reload('notice-table')
+                                    // obj.del()
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                });
+            }else {
+                layer.msg('尚未审核，请先审核', {icon: 3})
+            }
+        }
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data:{ids:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.batchRemove = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.confirm('确定要删除这些消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {"ids": ids},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('notice-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+    })
+</script>
+</body>
+</html>

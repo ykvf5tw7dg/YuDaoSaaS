@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('生产任务单')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">气瓶名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" autocomplete="off" name="productName"/>
+                    </div>
+                    <label class="layui-form-label">规格型号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" autocomplete="off" name="model"/>
+                    </div>
+                    <label class="layui-form-label">数量：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" autocomplete="off" name="num"/>
+                    </div>
+
+
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">产线：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" autocomplete="off" name="lineName"/>
+                    </div>
+                    <label class="layui-form-label">证书状态：</label>
+                    <div class="layui-input-inline">
+                        <select name="existStatus">
+                            <option value="">请选择</option>
+                            <option value="1">已上传</option>
+                            <option value="0">未上传</option>
+                        </select>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="common-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="common-table" lay-filter="common-table"></table>
+
+        <script id="common-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add" shiro:hasPermission="mes:mission:add">
+                <i class="layui-icon layui-icon-add-1"></i>
+                新增
+            </button>
+            <button class="pear-btn pear-btn-md" lay-event="batchRemove" shiro:hasPermission="mes:mission:remove">
+                <i class="layui-icon layui-icon-delete"></i>
+                删除
+            </button>
+            <button class="pear-btn pear-btn-sm" lay-event="image">
+                <i class="layui-icon layui-icon-upload-drag"></i>
+                证书上传
+            </button>
+        </script>
+
+        <script id="common-bar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="down">
+                <i class="layui-icon layui-icon-down"></i>
+            </button>
+            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                <i class="layui-icon layui-icon-delete"></i>
+            </button>
+        </script>
+
+    </div>
+</div>
+
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">启用</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">禁用</button>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+
+<script>
+    function callBack(val) {
+        // console.log('aaaaaaa',val)
+    }
+
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+        let dropdown = layui.dropdown;
+
+        let prefix = "/mes/mission/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    title: '序号',
+                    width: 60,
+                    type: 'numbers',
+                    align: 'center'
+                },
+                {
+                    field: 'id',
+                    title: '任务ID',
+                    width: 80,
+                    align: 'center'
+                },
+                {
+                    field: 'batchCode',
+                    title: '任务批号',
+                    align: 'center',
+                    width: 100,
+                },
+                {
+                    field: 'productName',
+                    title: '气瓶名称',
+                    width: 120,
+                    align: 'center'
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 90,
+                    align: 'center'
+                },
+                {
+                    field: 'num',
+                    title: '数量',
+                    width: 60,
+                    align: 'center'
+                },
+                {
+                    field: 'lineName',
+                    title: '产线',
+                    width: 80,
+                    align: 'center'
+                },
+                {
+                    field: 'mediumName',
+                    title: '介质名称',
+                    width: 130,
+                    align: 'center'
+                },
+                {
+                    field: 'numberRange',
+                    width: 210,
+                    title: '序号范围',
+                },
+                {
+                    field: 'worker',
+                    title: '加工人员',
+                    width: 100,
+                    align: 'center'
+                },
+                {
+                    field: 'processingTime',
+                    title: '加工时间',
+                    width: 140,
+                    align: 'center'
+                },
+                {
+                    title: '证书上传',
+                    width: 100,
+                    templet: function (d) {
+                        if (d.existStatus === '1') {
+                            return "<button type=\"button\" class=\"layui-btn layui-btn-green layui-btn-xs layui-btn-radius\">已上传</button>"
+                        }else {
+                            return "<button type=\"button\" class=\"layui-btn layui-btn-danger layui-btn-xs layui-btn-radius\">未上传</button>"
+                        }
+                    }
+                },
+                {title: '操作', toolbar: '#common-bar',width: 125,fixed:'right'}
+            ]
+        ];
+
+        table.render({
+            elem: '#common-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#common-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function (res) { //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(common-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'down') {
+                let that = this
+                dropdown.render({
+                    elem: that,
+                    show: true, // 外部事件触发即显示
+                    data: [
+                        {
+                            title: "发货管理",
+                            id: '1',
+                            child: [
+                                {
+                                    title: '批次绑定',
+                                    id: 'bindingAll'
+                                }, {
+                                    title: '区间绑定',
+                                    id: 'bindingPart',
+                                }]
+                        },
+                        {title: "证书查看", id: 'photo'},
+                        {title: "任务详情", id: 'detail'},
+                    ], click: function (data, othis) {
+                        //根据 id 做出不同操作
+                        if (data.id === 'bindingAll') {
+                            layer.open({
+                                type: 2,
+                                title: '批次绑定',
+                                shade: 0.1,
+                                area: ['100%', '100%'],
+                                content: prefix + 'bindingAll/' + obj.data['id']
+                            });
+                        } else if (data.id === 'bindingPart') {
+                            layer.open({
+                                type: 2,
+                                title: '区间绑定',
+                                shade: 0.1,
+                                area: ['100%', '100%'],
+                                content: prefix + 'bindingPart/' + obj.data['id'],
+                            })
+                        } else if (data.id === 'photo') {
+                            window.photo(obj)
+                        } else if (data.id === 'detail') {
+                            window.detail(obj);
+                        }
+                    },
+                    align: 'right', // 右对齐弹出
+                    style: 'box-shadow: 1px 1px 10px rgb(0 0 0 / 12%);' //设置额外样式
+                })
+            }
+        });
+        table.on('toolbar(common-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            } else if (obj.event === 'image') {
+                window.image(obj);
+            }
+        });
+
+        form.on('submit(common-query)', function (data) {
+            table.reload('common-table', {where: data.field})
+            return false;
+        });
+
+        /**
+         * 图片上传
+         */
+        window.image = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }else if (data.length > 1){
+                layer.msg("只能选择一条数据", {icon: 3, time: 1000});
+                return false;
+            }
+            layer.open({
+                type: 2,
+                title: '证书上传 \&nbsp;\&nbsp;\&nbsp;\&nbsp;【注意：电子章上传后无法修改】',
+                shade: 0.1,
+                area: ['100%', '100%'],
+                content: prefix + 'image/' + data[0].id,
+            });
+        }
+
+
+        window.photo = function (obj) {
+            $.get(prefix + '/image/view/' + obj.data.id, function (d) {
+                if (d.code === 0) {
+                    let imgJson = {
+                        title: "", //相册标题
+                        start: 0, //初始显示的图片序号，默认0
+                        data: [{
+                            alt: "检测监督证书",
+                            pid: 1, //图片id
+                            src: d.data.img1, //原图地址
+                        }, {
+                            alt: "检测质量证书",
+                            pid: 2, //图片id
+                            src: d.data.img2, //原图地址
+                        }]
+                    }
+                    layer.photos({
+                        photos: imgJson
+                        , anim: 5 //0-6的选择，指定弹出图片动画类型，默认随机（请注意，3.0之前的版本用shift参数）
+                    });
+                } else if (d.code === 500) {
+                    layer.msg(d.msg, {icon: 2, time: 1000});
+                }
+            })
+        }
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增生产任务单',
+                shade: 0.1,
+                area: ['1200px', '800px'],
+                maxmin: true,
+                content: prefix + 'add',
+                success: function (layero, index) {
+                    layer.full(index)
+                },
+
+            });
+        }
+
+        window.detail = function (obj) {
+            layer.open({
+                type: 2,
+                title: '生产任务单详情',
+                shade: 0.1,
+                area: ['1200px', '800px'],
+                content: prefix + 'detail/' + obj.data['id'] + "/" + obj.data['number']
+            });
+        };
+
+        window.edit = function (obj) {
+            // if (obj.data.status === '1'){
+            //     layer.msg('该任务单已开工，不能修改！', {icon: 2, time: 1000});
+            //     return false;
+            // }
+            layer.open({
+                type: 2,
+                title: '修改生产任务单',
+                shade: 0.1,
+                maxmin: true,
+                area: ['600px', '750px'],
+                content: prefix + 'edit/' + obj.data['id'],
+                success: function (layero, index) {
+                    layer.full(index)
+                },
+            });
+        };
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该任务吗？', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {ids: obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code == 0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                });
+            });
+        };
+
+        // window.startWork = function (obj) {
+        //     let data = table.checkStatus(obj.config.id).data;
+        //     if (data.length === 0) {
+        //         layer.msg("未选中数据", {icon: 3, time: 1000});
+        //         return false;
+        //     }
+        //     if (data[0].status === '1'){
+        //         layer.msg('该任务单已开工，不能重复开工！', {icon: 2, time: 1000});
+        //         return false;
+        //     }
+        //     if (data.length > 1){
+        //         layer.msg('只能选择一条数据进行开工！', {icon: 2, time: 1000});
+        //     }
+        //     layer.confirm('确定要开工此任务单吗？', {icon: 3, title: '提示'}, function (index) {
+        //         layer.close(index);
+        //         let loading = layer.load();
+        //         $.ajax({
+        //             url:"/mission/missionInfo/startWorkMesMissionInfo",
+        //             dataType: 'json',
+        //             data: {"id": data[0].id},
+        //             type: 'post',
+        //             success: function (result) {
+        //                 layer.close(loading);
+        //                 if (result.code == 0) {
+        //                     layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+        //                         table.reload('common-table');
+        //                     });
+        //                 } else {
+        //                     layer.msg(result.msg, {icon: 2, time: 1000});
+        //                 }
+        //             }
+        //         });
+        //     });
+        // }
+
+        window.batchRemove = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = data.map(item => item.id).join(',');
+            layer.confirm('确定要删除这些任务吗？', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {"ids": ids},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code == 0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('common-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                });
+            });
+        };
+
+        window.refresh = function (param) {
+            table.reload('common-table', {where: param});
+        };
+    });
+</script>
+</body>
+</html>

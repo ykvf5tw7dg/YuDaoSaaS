@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.unitname.mapper.MesUnitnameMapper">
+
+    <resultMap type="MesUnitname" id="MesUnitnameResult">
+        <result property="id"    column="id"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="convertion"    column="convertion"    />
+        <result property="baseUnit"    column="base_unit"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesUnitnameVo">
+        select id, unit_name, convertion, base_unit, group_name, group_name_code, create_by, create_time, update_by, update_time, remark from mes_unitname
+    </sql>
+
+    <select id="selectMesUnitnameList" parameterType="MesUnitname" resultMap="MesUnitnameResult">
+        <include refid="selectMesUnitnameVo"/>
+        <where>
+            <if test="unitName != null  and unitName != ''"> and unit_name like concat('%', #{unitName}, '%')</if>
+            <if test="convertion != null "> and convertion = #{convertion}</if>
+            <if test="baseUnit != null  and baseUnit != ''"> and base_unit = #{baseUnit}</if>
+            <if test="groupName != null  and groupName != ''"> and group_name like concat('%', #{groupName}, '%')</if>
+            <if test="groupNameCode != null  and groupNameCode != ''"> and group_name_code = #{groupNameCode}</if>
+        </where>
+    </select>
+
+    <select id="selectMesUnitnameById" parameterType="Long" resultMap="MesUnitnameResult">
+        <include refid="selectMesUnitnameVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesUnitname" parameterType="MesUnitname">
+        insert into mes_unitname
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="unitName != null and unitName != ''">unit_name,</if>
+            <if test="convertion != null">convertion,</if>
+            <if test="baseUnit != null">base_unit,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="unitName != null and unitName != ''">#{unitName},</if>
+            <if test="convertion != null">#{convertion},</if>
+            <if test="baseUnit != null">#{baseUnit},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesUnitname" parameterType="MesUnitname">
+        update mes_unitname
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="unitName != null and unitName != ''">unit_name = #{unitName},</if>
+            <if test="convertion != null">convertion = #{convertion},</if>
+            <if test="baseUnit != null">base_unit = #{baseUnit},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesUnitnameById" parameterType="Long">
+        delete from mes_unitname where id = #{id}
+    </delete>
+
+    <delete id="deleteMesUnitnameByIds" parameterType="String">
+        delete from mes_unitname where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

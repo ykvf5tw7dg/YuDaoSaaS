@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑报工单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesTaskLog}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label  layui-required">报工人：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="workerNameCode" th:field="*{workerNameCode}"/>
+                    <input class="layui-input" lay-verify="" autocomplete="off" name="workerName" th:field="*{workerName}" readonly/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">报工时间：</label>
+                <div class="layui-input-block">
+                        <input class="layui-input"  th:value="${#dates.format(mesTaskLog.overTime,'yyyy-MM-dd HH:mm:ss')}" readonly/>
+                </div>
+            </div>
+            <!--<div class="layui-form-item">
+                <label class="layui-form-label  layui-required">设备产量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="equOutput" th:field="*{equOutput}" readonly/>
+                </div>
+            </div>-->
+            <div class="layui-form-item">
+                <label class="layui-form-label  layui-required">报工产量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="realOutput" th:field="*{realOutput}"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="log-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="taskId" th:field="*{taskId}"/>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/work/task/log/";
+        form.on('submit(log-save)', function (data) {
+            layer.msg('请您仔细审核报工产量！<p>提交后将无法再修改！</p>', {
+                shade:0.3,
+                icon: 6,
+                time: 0, //不自动关闭
+                btn: ['提交', '取消'],
+                yes: function(index){
+                    data.field.status="1";
+                    $.ajax({
+                        url: prefix + 'edit',
+                        data: (data.field),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                    //winClose("log-table");
+                                    parent.window.location.reload();
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                            layer.close(index);
+                        }
+                    });
+                },
+                btn2: function(index){
+                    layer.close(index);
+                }
+            });
+        });
+    });
+</script>
+</html>

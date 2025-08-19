@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockOutMaterialMapper">
+
+    <resultMap type="MesStockOutMaterial" id="MesStockOutMaterialResult">
+        <result property="id"    column="id"    />
+        <result property="stockOutId"    column="stock_out_id"    />
+        <result property="stockOutNo"    column="stock_out_no"    />
+        <result property="materialId"    column="material_id"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialType"    column="material_type"    />
+        <result property="materialTypeCode"    column="material_type_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="num"    column="num"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="batchId"    column="batch_id"    />
+        <result property="supplierCode"    column="supplier_code"    />
+        <result property="whseId"    column="whse_id"    />
+        <result property="boxId"    column="box_id"    />
+        <result property="boxNum"    column="box_num"    />
+        <result property="boxNo"    column="box_no"    />
+        <collection property="batchList" javaType="java.util.List" ofType="MesBatch">
+            <id property="id" column="batchId"></id>
+            <result property="batchNo" column="batch_no"/>
+        </collection>
+        <collection property="supplierList" javaType="java.util.List" ofType="Supplier">
+            <id property="id" column="supplierCode"></id>
+            <result property="fullName" column="supplier"/>
+        </collection>
+    </resultMap>
+
+    <sql id="selectMesStockOutMaterialVo">
+        select id, stock_out_id,stock_out_no, material_id, material_name, material_type, material_type_code, group_name, group_name_code, num, unit_name,box_id,box_num,box_no
+             ,batch_id,supplier_code,whse_id
+        from mes_wms_stock_out_material
+    </sql>
+
+    <select id="selectMesStockOutMaterialList" parameterType="MesStockOutMaterial" resultMap="MesStockOutMaterialResult">
+        select m.id, m.stock_out_id,m.stock_out_no, m.material_id,
+        m.material_name, m.material_type, m.material_type_code, m.group_name, m.group_name_code,
+        m.num, m.unit_name,m.box_id,m.box_num,m.box_no,m.batch_id,m.supplier_code,m.whse_id, t.batchId, t.batch_no,s.supplierCode,s.supplier
+        from mes_wms_stock_out_material m
+        left join (
+        SELECT material_id,batch_id as batchId,batch_no FROM mes_wms_stock GROUP BY batch_id,batch_no,material_id
+        ) t on t.material_id = m.material_id
+        left join (
+        SELECT material_id,supplier_code as supplierCode,supplier FROM mes_wms_stock GROUP BY supplier_code,supplier,material_id
+        ) s on s.material_id = m.material_id
+        <where>
+            <if test="stockOutId != null and stockOutId != ''"> and m.stock_out_id = #{stockOutId}</if>
+            <if test="stockOutNo != null  and stockOutNo != ''"> and m.stock_out_no like concat('%', #{stockOutNo}, '%')</if>
+            <if test="materialId != null and stockOutId != ''"> and m.material_id = #{materialId}</if>
+            <if test="materialName != null  and materialName != ''"> and m.material_name like concat('%', #{materialName}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectMesStockOutMaterialById" parameterType="Long" resultMap="MesStockOutMaterialResult">
+        <include refid="selectMesStockOutMaterialVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesStockOutMaterial" useGeneratedKeys="true" keyProperty="id" parameterType="MesStockOutMaterial">
+        insert into mes_wms_stock_out_material
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockOutId != null">stock_out_id,</if>
+            <if test="stockOutNo != null">stock_out_no,</if>
+            <if test="materialId != null">material_id,</if>
+            <if test="materialName != null and materialName != ''">material_name,</if>
+            <if test="materialType != null">material_type,</if>
+            <if test="materialTypeCode != null">material_type_code,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="num != null">num,</if>
+            <if test="unitName != null">unit_name,</if>
+            <if test="boxId != null">box_id,</if>
+            <if test="boxNum != null">box_num,</if>
+            <if test="boxNo != null">box_no,</if>
+            <if test="batchId != null">batch_id,</if>
+            <if test="supplierCode != null">supplier_code,</if>
+            <if test="whseId != null">whse_id,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockOutId != null">#{stockOutId},</if>
+            <if test="stockOutNo != null">#{stockOutNo},</if>
+            <if test="materialId != null">#{materialId},</if>
+            <if test="materialName != null and materialName != ''">#{materialName},</if>
+            <if test="materialType != null">#{materialType},</if>
+            <if test="materialTypeCode != null">#{materialTypeCode},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="num != null">#{num},</if>
+            <if test="unitName != null">#{unitName},</if>
+            <if test="boxId != null">#{boxId},</if>
+            <if test="boxNum != null">#{boxNum},</if>
+            <if test="boxNo != null">#{boxNo},</if>
+            <if test="batchId != null">#{batchId},</if>
+            <if test="supplierCode != null">#{supplierCode},</if>
+            <if test="whseId != null">#{whseId},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesStockOutMaterial" parameterType="MesStockOutMaterial">
+        update mes_wms_stock_out_material
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="stockOutId != null">stock_out_id = #{stockOutId},</if>
+            <if test="stockOutNo != null">stock_out_no = #{stockOutNo},</if>
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="materialName != null and materialName != ''">material_name = #{materialName},</if>
+            <if test="materialType != null">material_type = #{materialType},</if>
+            <if test="materialTypeCode != null">material_type_code = #{materialTypeCode},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="num != null">num = #{num},</if>
+            <if test="unitName != null">unit_name = #{unitName},</if>
+            <if test="boxId != null">box_id = #{boxId},</if>
+            <if test="boxNum != null">box_num = #{boxNum},</if>
+            <if test="boxNo != null">box_no = #{boxNo},</if>
+            <if test="batchId != null">batch_id = #{batchId},</if>
+            <if test="supplierCode != null">supplier_code = #{supplierCode},</if>
+            <if test="whseId != null">whse_id = #{whseId},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesStockOutMaterialById" parameterType="Long">
+        delete from mes_wms_stock_out_material where id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockOutMaterialByIds" parameterType="String">
+        delete from mes_wms_stock_out_material where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteMesStockOutMaterialByStockOutId" parameterType="Long">
+        delete from mes_wms_stock_out_material where stock_out_id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockOutMaterialByStockOutIds" parameterType="String">
+        delete from mes_wms_stock_out_material where stock_out_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <resultMap type="com.ruoyi.mes.wms.vo.ReportStockOutMaterial" id="ReportStockOutMaterialResult">
+        <result property="stockOutNo"    column="stock_out_no"    />
+        <result property="stockOutStatus"    column="stock_out_status"    />
+        <result property="stockOutType"    column="stock_out_type"    />
+        <result property="whseId"    column="whse_id"    />
+        <result property="outDate"    column="out_date"    />
+        <result property="materialId"    column="material_id"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="materialType"    column="material_type"    />
+        <result property="materialTypeCode"    column="material_type_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="num"    column="num"    />
+        <result property="createBy"    column="create_by"    />
+    </resultMap>
+    <select id="listReportStockOutMaterial" parameterType="com.ruoyi.mes.wms.vo.ReportStockOutMaterial" resultMap="ReportStockOutMaterialResult">
+        SELECT i.stock_out_no,i.stock_out_status,i.stock_out_type,i.out_date,i.whse_id,m.material_iD,m.material_name,m.material_type, m.group_name,m.unit_name,i.create_by
+        ,m.num
+        FROM mes_wms_stock_out_material m LEFT JOIN mes_wms_stock_out i ON m.stock_out_id = i.id
+        <where>
+            <if test="stockOutNo != null and stockOutNo != ''"> and i.stock_out_no like concat('%', #{stockOutNo}, '%')</if>
+            <if test="startDate != null"> and i.out_date &gt;= #{startDate}</if>
+            <if test="endDate != null"> and i.out_date &lt;= #{endDate}</if>
+            <if test="stockOutStatus != null"> and i.stock_out_status = #{stockOutStatus}</if>
+            <if test="stockOutType != null"> and i.stock_out_type = #{stockOutType}</if>
+            <if test="materialName != null and materialName != ''"> and m.material_name like concat('%', #{materialName}, '%')</if>
+        </where>
+    </select>
+</mapper>

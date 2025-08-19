@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesStockOutMapper">
+
+    <resultMap type="MesStockOut" id="MesStockOutResult">
+        <result property="id"    column="id"    />
+        <result property="stockOutNo"    column="stock_out_no"    />
+        <result property="stockOutStatus"    column="stock_out_status"    />
+        <result property="stockOutType"    column="stock_out_type"    />
+        <result property="outDate"    column="out_date"    />
+        <result property="destination"    column="destination"    />
+        <result property="receiver"    column="receiver"    />
+        <result property="receiverPhone"    column="receiver_phone"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="stockMoveId"    column="stock_move_id"    />
+        <result property="item1"    column="item1"    />
+        <result property="item2"    column="item2"    />
+        <association property="warehouse" javaType="MesWarehouse">
+            <id property="id" column="whse_id"></id>
+            <result property="whseName" column="whse_name"></result>
+        </association>
+    </resultMap>
+
+    <sql id="selectMesStockOutVo">
+        select id, stock_out_no, stock_out_status, stock_out_type, out_date, destination, receiver, receiver_phone,
+               create_by, create_time, update_by, update_time, remark, stock_move_id,item1
+        from mes_wms_stock_out
+    </sql>
+
+    <select id="selectMesStockOutList" parameterType="MesStockOut" resultMap="MesStockOutResult">
+        select o.id, o.stock_out_no, o.stock_out_status, o.stock_out_type, o.out_date, o.destination, o.receiver, o.receiver_phone,
+              o.create_by, o.create_time, o.update_by, o.update_time, o.remark, o.whse_id, h.whse_name, o.stock_move_id, o.item1, o.item2
+        from mes_wms_stock_out o
+            left join mes_wms_warehouse h on o.whse_id = h.id
+        <where>
+            <if test="stockOutNo != null  and stockOutNo != ''"> and o.stock_out_no like concat('%', #{stockOutNo}, '%')</if>
+            <if test="stockOutStatus != null and stockOutStatus != ''"> and o.stock_out_status = #{stockOutStatus}</if>
+            <if test="item1 != null and item1 != ''"> and o.item1 = #{item1}</if>
+            <if test="item2 != null and item2 != ''"> and o.item2 = #{item2}</if>
+        </where>
+        order by o.create_time desc
+    </select>
+
+    <select id="selectMesStockOutListPicking" parameterType="MesStockOut" resultMap="MesStockOutResult">
+        select o.id, o.stock_out_no, o.stock_out_status, o.stock_out_type, o.out_date, o.destination, o.receiver, o.receiver_phone,
+               o.create_by, o.create_time, o.update_by, o.update_time, o.remark, o.whse_id, h.whse_name, o.stock_move_id
+        from mes_wms_stock_out o
+            left join mes_wms_warehouse h on o.whse_id = h.id
+        <where>
+            <if test="stockOutNo != null  and stockOutNo != ''"> and o.stock_out_no like concat('%', #{stockOutNo}, '%')</if>
+            and stockOutStatus != '0' and and stockOutStatus != '1'
+        </where>
+        order by o.create_time desc
+    </select>
+
+    <select id="selectMesStockOutById" parameterType="Long" resultMap="MesStockOutResult">
+        select o.id, o.stock_out_no, o.stock_out_status, o.stock_out_type, o.out_date, o.destination, o.receiver, o.receiver_phone,
+               o.create_by, o.create_time, o.update_by, o.update_time, o.remark, o.whse_id, h.whse_name, o.stock_move_id, o.item1
+        from mes_wms_stock_out o
+            left join mes_wms_warehouse h on o.whse_id = h.id
+        where o.id = #{id}
+    </select>
+
+    <insert id="insertMesStockOut" useGeneratedKeys="true" keyProperty="id" parameterType="MesStockOut">
+        insert into mes_wms_stock_out
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="stockOutNo != null and stockOutNo != ''">stock_out_no,</if>
+            <if test="stockOutStatus != null and stockOutStatus != ''">stock_out_status,</if>
+            <if test="stockOutType != null">stock_out_type,</if>
+            <if test="outDate != null">out_date,</if>
+            <if test="destination != null">destination,</if>
+            <if test="receiver != null">receiver,</if>
+            <if test="receiverPhone != null">receiver_phone,</if>
+            <if test="warehouse != null">whse_id,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="stockMoveId != null">stock_move_id,</if>
+            <if test="item1 != null">item1,</if>
+            <if test="item2 != null">item2,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="stockOutNo != null and stockOutNo != ''">#{stockOutNo},</if>
+            <if test="stockOutStatus != null and stockOutStatus != ''">#{stockOutStatus},</if>
+            <if test="stockOutType != null">#{stockOutType},</if>
+            <if test="outDate != null">#{outDate},</if>
+            <if test="destination != null">#{destination},</if>
+            <if test="receiver != null">#{receiver},</if>
+            <if test="receiverPhone != null">#{receiverPhone},</if>
+            <if test="warehouse != null">#{warehouse.id},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="stockMoveId != null">#{stockMoveId},</if>
+            <if test="item1 != null">#{item1},</if>
+            <if test="item2 != null">#{item2},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesStockOut" parameterType="MesStockOut">
+        update mes_wms_stock_out
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="stockOutNo != null and stockOutNo != ''">stock_out_no = #{stockOutNo},</if>
+            <if test="stockOutStatus != null">stock_out_status = #{stockOutStatus},</if>
+            <if test="stockOutType != null">stock_out_type = #{stockOutType},</if>
+            <if test="outDate != null">out_date = #{outDate},</if>
+            <if test="destination != null">destination = #{destination},</if>
+            <if test="receiver != null">receiver = #{receiver},</if>
+            <if test="receiverPhone != null">receiver_phone = #{receiverPhone},</if>
+            <if test="warehouse != null">whse_id = #{warehouse.id},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="stockMoveId != null">stock_move_id = #{stockMoveId},</if>
+            <if test="item1 != null">item1 = #{item1},</if>
+            <if test="item2 != null">item2 = #{item2},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesStockOutById" parameterType="Long">
+        delete from mes_wms_stock_out where id = #{id}
+    </delete>
+
+    <delete id="deleteMesStockOutByIds" parameterType="String">
+        delete from mes_wms_stock_out where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="getMaxNo" parameterType="String" resultType="java.lang.String">
+        select max(substr(stock_out_no,9,3)) from mes_wms_stock_out where substr(stock_out_no,1,8)=#{datetime}
+    </select>
+</mapper>

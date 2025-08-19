@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增报工单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" lay-filter="baseForm">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label  layui-required">报工人：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" autocomplete="off" name="workerNameCode" th:value="${loginName}"/>
+                    <input class="layui-input"  lay-verify="required" autocomplete="off" name="workerName" readonly th:value="${userName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label  layui-required">报工时间：</label>
+                <div class="layui-input-block">
+                    <input name="overTime" id="overTime" lay-verify="required" placeholder="yyyy-MM-dd HH:dd:ss" autocomplete="off" class="layui-input" disabled/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label  layui-required">关联设备：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="equNameCode"/>
+                    <input class="layui-input" lay-verify="required" name="equName" placeholder="请选择设备" readonly
+                           onclick="selectDialog({
+                            beforeEvent:getEqu,
+                            tableName:'mes_equipment',height:'400px',
+                            fieldsMap:[{field:'equName',column:['equ_name','id'],code:1}],
+                            columns:[{field:'equ_name',title:'设备名称',search:1,width:120},{field:'equ_location',title:'位置',width:120},{field:'id',hidden:1}],
+                            afterEvent:getEquOutput
+                            })"/>
+                </div>
+            </div>
+            <!--<div class="layui-form-item">
+                <label class="layui-form-label  layui-required">设备产量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="equOutput" readonly/>
+                </div>
+            </div>-->
+            <div class="layui-form-item">
+                <label class="layui-form-label  layui-required">报工产量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="realOutput"/>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="log-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="taskId" th:value="${taskId}"/>
+    <input type="hidden" name="orderCode" id="orderCode" th:value="${orderCode}"/>
+</form>
+<input type="hidden" id="equCode" th:value="${equCode}"/>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        laydate.render({
+            elem: '#overTime',
+            type: 'datetime',
+            value: new Date()
+        });
+        let prefix = "/mes/work/task/log/";
+        form.on('submit(log-save)', function (data) {
+            layer.msg('请您仔细填写报工产量！<p>提交将无法再修改！</p>', {
+                shade:0.3,
+                icon: 6,
+                time: 0, //不自动关闭
+                btn: ['提交', '取消'],
+                yes: function(index){
+                    data.field.status="0";
+                    $.ajax({
+                        url: prefix + 'add',
+                        data: (data.field),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                layer.msg(result.msg, {icon: 1}, function () {
+                                    winClose("log-table");
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2});
+                            }
+                        }
+                    });
+                    layer.close(index);
+                },
+                btn2: function(index){
+                    layer.close(index);
+                }
+            });
+        });
+
+        window.getEqu=function(obj){
+            if($("#equCode").val()==""){
+                layer.msg("任务单中未选择【关联设备】！", {icon: 2});
+                return false;
+            }else{
+                obj.where="group_name_code='" + $.trim($("#equCode").val()) +"'";
+            }
+            return true;
+        }
+        window.getEquOutput=function (rows) {
+            if (Array.isArray(rows)){
+            }else{
+                rows=[rows];
+            }
+            let arrName=[];
+            let arrCode=[];
+            if(rows.length>0){
+                rows.forEach(item=>{
+                    arrCode.push(item.id);
+                    arrName.push(item.equ_name);
+                });
+                $("[name='equName']").val(arrName.join("，"));
+                $("[name='equNameCode']").val(arrCode.join("，"));
+                $.ajax({
+                    url: '/rest/app/bggl/getEquJRCL',
+                    data: '{"equCode":"'+rows[0].id+'"}',
+                    contentType: 'application/json',
+                    dataType: 'json',
+                    type: 'post',
+                    success: function (result) {
+                        let data=result[0];
+                        let jrcl=data.jrcl==""?0:data.jrcl;
+                        form.val('baseForm', {
+                            "equOutput": jrcl,
+                            "realOutput": jrcl
+                        });
+                    }
+                });
+            }
+        }
+    });
+</script>
+</html>

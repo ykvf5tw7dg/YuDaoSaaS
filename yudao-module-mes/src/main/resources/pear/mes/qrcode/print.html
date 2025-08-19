@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('设备台账')"/>
+    <style>
+        .layui-table tr .layui-table-cell {
+            height: 60px;
+            line-height: 60px;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body class="pear-container">
+<input type="hidden" name="mainId" th:value="${mainId}"/>
+<div class="mainBox">
+    <div class="layui-card">
+        <div class="layui-card-body">
+<!--            <div id="printHtml">-->
+<!--                &lt;!&ndash; 打印内容区域 &ndash;&gt;-->
+<!--            </div>-->
+<!--            <script type="text/html" id="ID-table-demo-css-user">-->
+<!--                <div class="layui-tab-item">-->
+<!--                    <div class="layui-upload-list">-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </script>-->
+
+            <div class="flow-demo" id="ID-flow"></div>
+
+        </div>
+    </div>
+</div>
+<div class="bottom">
+    <div class="button-container">
+<!--        <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="LAYTABLE_PRINT" id="pointHtml">-->
+<!--            <i class="layui-icon layui-icon-print"></i>-->
+<!--            打印-->
+<!--        </button>-->
+<!--        <button class="pear-btn pear-btn-danger pear-btn-md" onclick="exportPDF()">-->
+<!--            <i class="layui-icon layui-icon-export"></i>-->
+<!--            导出 PDF-->
+<!--        </button>-->
+    </div>
+</div>
+
+<iframe style="position:fixed;left:0;top:0;z-index:-1;" id="printf" src="" width="0" height="0"
+        frameborder="0"></iframe>
+
+<th:block th:include="include :: footer"/>
+<script th:src="@{/component/pear/module/qrcode.js}"></script>
+<script th:src="@{/component/pear/module/JsBarcode.js}"></script>
+<script th:inline="javascript">
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'code'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        var code = layui.code;
+
+        let mainId = $("input[name='mainId']").val();
+        let prefix = "/mes/qrcode/";
+
+        var flow = layui.flow;
+        // 流加载实例
+        flow.load({
+            elem: '#ID-flow', // 流加载容器
+            scrollElem: '#ID-flow', // 滚动条所在元素
+            isLazyimg: true,
+            done: function(page, next){ // 加载下一页
+                $.ajax({
+                    url: prefix + 'getPrintList',
+                    async: false,
+                    data: {
+                        qrId: mainId,
+                        page: page,
+                        limit: 5,
+                    },
+                    type: 'post',
+                    dataType: "json",
+                    success: function (msg) {
+                        if (msg.code == 0) {
+                            console.log(msg.rows);
+                            let _html = '';
+                            $.each(msg.rows, function (idx, item) {
+                                _html += '<div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 50px; page-break-after: always;">' +
+                                    '<p style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">' +
+                                    '<div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">' +
+                                    '<div style="display: flex; flex-direction: column; align-items: center;">' +
+                                    '<span style="margin-bottom: 5px; font-size: 24px;">' + '电子识读' + '</span>' +
+                                    '<svg id="barcode-' + item.id + '" style="margin-right: 20px;"></svg>' +
+                                    '<span style="margin-bottom: 5px; font-size: 24px;">' + item.code + '</span>' +
+                                    '</div>' +
+                                    '<div style="text-align: center;">' +
+                                    '<p id="qrcode-' + item.id + '" style="margin-top: 10px;"></p>' +
+                                    '</div>' +
+                                    '</div>' +
+                                    '</div>';
+
+                                setTimeout(function () {
+
+                                    new QRCode(document.getElementById('qrcode-' + item.id), {
+                                        // text: 'http://wfmes.jsmszg.cn:89/#/h5/?id=' + item.code + '&type=' + item.typeId,
+                                        text: 'http://wfmes.jsmszg.cn:89/#/h5/?id=' + item.code,
+                                        // text: 'http://221.225.81.26:5623/#/h5/?id=' + item.code,
+                                        width: 200,
+                                        height: 200,
+                                        colorDark: "#000",
+                                        colorLight: "#fff",
+                                        correctLevel: QRCode.CorrectLevel.L
+                                    });
+
+                                    JsBarcode("#barcode-" + item.id, item.code, {
+                                        format: "CODE128",
+                                        lineColor: "#000",
+                                        width: 4,
+                                        height: 100,
+                                        colorDark: "#000",
+                                        colorLight: "#fff",
+                                        displayValue: false,
+                                    });
+                                }, 100);
+                            });
+                            let lis = [];
+                            lis.push(_html)
+                            let pageTotal = msg.total%5>0?Math.ceil(msg.total/5):msg.total/5
+                            next(lis.join(''), page < pageTotal); //
+                        }
+                    }
+                });
+            }
+        });
+
+        // $.ajax({
+        //     url: prefix + 'getPrintList',
+        //     async: false,
+        //     data: {
+        //         qrId: mainId
+        //     },
+        //     type: 'post',
+        //     dataType: "json",
+        //     success: function (msg) {
+        //         if (msg.code == 0) {
+        //             $.each(msg.rows, function (idx, item) {
+        //                 _html += '<div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 50px; page-break-after: always;">' +
+        //                     '<p style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">' +
+        //                     '<div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">' +
+        //                     '<div style="display: flex; flex-direction: column; align-items: center;">' +
+        //                     '<span style="margin-bottom: 5px; font-size: 24px;">' + '民生钢瓶' + '</span>' +
+        //                     '<svg id="barcode-' + item.id + '" style="margin-right: 20px;"></svg>' +
+        //                     '<span style="margin-bottom: 5px; font-size: 24px;">' + item.code + '</span>' +
+        //                     '</div>' +
+        //                     '<div style="text-align: center;">' +
+        //                     '<p id="qrcode-' + item.id + '" style="margin-top: 10px;"></p>' +
+        //                     '</div>' +
+        //                     '</div>' +
+        //                     '</div>';
+        //
+        //                 setTimeout(function () {
+        //                     new QRCode(document.getElementById('qrcode-' + item.id), {
+        //                         text: 'http://wfmes.jsmszg.cn:89/#/h5/?id=' + item.code + '&type=' + item.typeId,
+        //                         width: 200,
+        //                         height: 200,
+        //                         colorDark: "#000",
+        //                         colorLight: "#fff",
+        //                         correctLevel: QRCode.CorrectLevel.L
+        //                     });
+        //
+        //                     JsBarcode("#barcode-" + item.id, item.code, {
+        //                         format: "CODE128",
+        //                         lineColor: "#000",
+        //                         width: 4,
+        //                         height: 100,
+        //                         colorDark: "#000",
+        //                         colorLight: "#fff",
+        //                         displayValue: false,
+        //                     });
+        //                 }, 100);
+        //             });
+        //         }
+        //         $("#printHtml").html(_html);
+        //     }
+        // });
+
+        // // 打印功能
+        // $(document).on('click', "#pointHtml", function () {
+        //     var v = document.createElement("div");
+        //     var f = ["<head>", "<style>", "body{font-size: 12px; color: #666;}", "table{width: 100%; border-collapse: collapse; border-spacing: 0;}", "th,td{line-height: 20px; padding: 9px 15px; border: 1px solid #ccc; text-align: left; font-size: 12px; color: #666;}", "a{color: #666; text-decoration:none;}", "*.layui-hide{display: none}", ".picture{ }", "</style>", "</head>"].join("");
+        //     $(v).append($("#printHtml").html() + "</div>");
+        //     var h = window.open("Print_window", "_blank");
+        //     h.document.write(f + $(v).prop("outerHTML"));
+        //     h.document.close();
+        //     h.print();
+        //     h.close();
+        // });
+        //
+        // // 导出PDF功能
+        // window.exportPDF = function () {
+        //     const element = document.getElementById('printHtml');
+        //     html2pdf()
+        //         .from(element)
+        //         .set({
+        //             margin: 0.5,
+        //             filename: '二维码和条形码.pdf',
+        //             html2canvas: {scale: 2},
+        //             jsPDF: {unit: 'in', format: 'letter', orientation: 'portrait'}
+        //         })
+        //         .save();
+        // }
+    });
+</script>
+</body>
+</html>

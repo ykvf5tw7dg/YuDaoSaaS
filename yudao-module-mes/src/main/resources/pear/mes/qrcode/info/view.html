@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('计件工资台账列表')"/>
+</head>
+<body class="pear-container">
+<input type="hidden" name="code" th:value="${code}"/>
+
+<!--<div class="layui-card">-->
+<!--    <div class="layui-card-body">-->
+<!--        <div class="col-sm-12 search-collapse">-->
+<!--            <form class="layui-form" id="formId">-->
+<!--                <div class="layui-form-item">-->
+<!--                    <label class="layui-form-label">批次编码：</label>-->
+<!--                    <div class="layui-input-inline">-->
+<!--                        <input class="layui-input" lay-required name="typeName" placeholder="请输入标题" type="text"/>-->
+<!--                    </div>-->
+<!--                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>-->
+<!--                        <i class="layui-icon layui-icon-search"></i>-->
+<!--                        查询-->
+<!--                    </button>-->
+<!--                    <button class="pear-btn pear-btn-md" type="reset">-->
+<!--                        <i class="layui-icon layui-icon-refresh"></i>-->
+<!--                        重置-->
+<!--                    </button>-->
+<!--                </div>-->
+<!--            </form>-->
+<!--        </div>-->
+<!--    </div>-->
+<!--</div>-->
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+
+<!--        <script id="notice-toolbar" type="text/html">-->
+<!--            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add" shiro:hasPermission="mes:wage:add">-->
+<!--                <i class="layui-icon layui-icon-add-1"></i>-->
+<!--                新增-->
+<!--            </button>-->
+<!--            <button class="pear-btn pear-btn-md" lay-event="batchRemove" shiro:hasPermission="mes:wage:remove">-->
+<!--                <i class="layui-icon layui-icon-delete"></i>-->
+<!--                删除-->
+<!--            </button>-->
+<!--        </script>-->
+    </div>
+</div>
+
+
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary','popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+
+        let prefix = "/qrcode/info/";
+        let cols = [
+            [
+                {title: '序号',fixed:'left',type:'numbers',align:'center'},
+                // {field: 'id',title: '编号',fixed:'left',align:'center'},
+                {field: 'productName',title: '产品类型',fixed:'left',align:'center'},
+                {field: 'code',title: '编码',fixed:'left',align:'center'},
+                // {field: 'lineName',title: '产线',fixed:'left', align:'center'},
+                {field: 'isInStock',title: '是否入库',fixed:'left',align:'center',
+                templet: function (d) {
+                    return d.isInStock === 1 ? '是' : '否';
+                }},
+                // {field: 'isClaimed',title: '是否领用',fixed:'left', align:'center',
+                // templet: function (d) {
+                //     return d.isClaimed === 1 ? '是' : '否';}
+                // },
+                {field: 'updateTime',title: '入库时间',fixed:'left', align:'center'},
+                {field: 'craft',title: '工序',fixed:'left', align:'center'},
+                // {title: '操作', toolbar: '#notice-bar', align: 'center', width: 130,fixed:'right'}
+            ]
+        ]
+
+        let code = $("input[name='code']").val();
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            where:{qrCode:code},
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(notice-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            } else if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'add') {
+                window.add();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'import') {
+                window.importExcel();
+            } else if (obj.event === 'batchRemove') {
+                window.batchRemove(obj);
+            } else if (obj.event === 'print') {
+                window.print(obj);
+            } else if (obj.event === 'printNew') {
+                window.printNew(obj);
+                // window.print(obj);
+            }
+        });
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '新增设备',
+                shade: 0.1,
+                area: ['600px', '550px'],
+                content: prefix + 'add'
+            });
+        }
+
+        window.printNew = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.open({
+                type: 2,
+                title: '列表',
+                shade: 0.1,
+                area: ['600px', '750px'],
+                content: prefix + 'printNew/' + ids,
+                data: {ids}
+            });
+        }
+
+        window.edit = function (obj) {
+            layer.open({
+                type: 2,
+                title: '维护工资类别',
+                shade: 0.1,
+                area: ['600px', '750px'],
+                content: prefix + 'edit/' + obj.data['id']
+
+            });
+        }
+
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data:{ids:obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.batchRemove = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.confirm('确定要删除这些消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {"ids": ids},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                table.reload('notice-table');
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+
+        window.print = function (obj) {
+            let data = table.checkStatus(obj.config.id).data;
+            if (data.length === 0) {
+                layer.msg("未选中数据", {icon: 3, time: 1000});
+                return false;
+            }
+            let ids = "";
+            for (let i = 0; i < data.length; i++) {
+                ids += data[i].id + ",";
+            }
+            ids = ids.substr(0, ids.length - 1);
+            layer.open({
+                type: 2,
+                title: '选择打印机',
+                shade: 0.1,
+                area: ['600px', '750px'],
+                content: prefix + 'print/' + ids
+            });
+
+        }
+
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+
+
+
+
+    })
+</script>
+</body>
+</html>

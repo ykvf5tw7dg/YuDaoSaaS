@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.report.mapper.ReportMapper">
+
+    <resultMap type="com.ruoyi.mes.report.domain.dto.ReportDTO" id="reportResult">
+    </resultMap>
+
+    <sql id="reportSql">
+        select m.id, m.equCode,m.emptyCode,m.barCode,m.qrCode,m.sendObject,m.createTime,a.mesBarCode,m.valveCode,a.mesUpdateTime,a.mesId,b.mesQrCode
+    </sql>
+
+<!--    <select id="listReportY" parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">-->
+<!--        <include refid="reportSql"></include>-->
+<!--        from ${tableName} m left join-->
+<!--        (-->
+<!--        select field_value as mesBarCode, update_time as mesUpdateTime,mes_id as mesId from ${mesOtherTableName} where field_id = 'A1'-->
+<!--        ) a on m.barCode = a.mesBarCode left JOIN-->
+<!--        (-->
+<!--        select field_value as mesQrCode from ${mesOtherTableName} where field_id = 'A2'-->
+<!--        ) b on m.qrCode = b.mesQrCode-->
+<!--        <where>-->
+<!--            m.isRepeat = '0'-->
+<!--            <if test="createTime != null and createTime != ''">-->
+<!--                and m.createTime like concat('%', #{createTime}, '%')-->
+<!--            </if>-->
+<!--            <if test="emptyCode != null and emptyCode != ''">-->
+<!--                and m.emptyCode like concat('%', #{emptyCode}, '%')-->
+<!--            </if>-->
+<!--            <if test="barCode != null and barCode != ''">-->
+<!--                and m.emptyCode like concat('%', #{barCode}, '%')-->
+<!--            </if>-->
+<!--            <if test="sendObject != null and sendObject != ''">-->
+<!--                and m.sendObject like concat('%', #{sendObject}, '%')-->
+<!--            </if>-->
+<!--            <if test="equCode != null and equCode != ''">-->
+<!--                and m.equCode = #{equCode}-->
+<!--            </if>-->
+<!--            <if test="'true' eq difference">-->
+<!--                and b.mesQrCode is null-->
+<!--            </if>-->
+<!--        </where>-->
+<!--        order by m.createTime desc-->
+<!--    </select>-->
+
+    <select id="listReportY" parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">
+        SELECT
+        m.id,
+        m.equCode,
+        m.emptyCode,
+        m.barCode,
+        m.qrCode,
+        m.sendObject,
+        m.createTime,
+        a.field_value as mesBarCode,
+        m.valveCode,
+        a.mes_code as mesCode,
+        a.update_time as mesUpdateTime,
+        a.mes_id as mesId,
+        b.field_value as mesQrCode
+        from ${tableName} m left join
+        ${mesOtherTableName} a
+        ON
+        m.barCode = a.field_value AND a.field_id = 'A1'
+        LEFT JOIN
+        ${mesOtherTableName} b
+        ON
+        m.qrCode = b.field_value AND b.field_id = 'A2'
+        <where>
+            m.isRepeat = '0'
+<!--            <if test="createTime != null and createTime != ''">-->
+<!--                and m.createTime like concat('%', #{createTime}, '%')-->
+<!--            </if>-->
+            <if test="emptyCode != null and emptyCode != ''">
+                and m.emptyCode like concat('%', #{emptyCode}, '%')
+            </if>
+            <if test="barCode != null and barCode != ''">
+                and m.barCode like concat('%', #{barCode}, '%')
+            </if>
+            <if test="qrCode != null and qrCode != ''">
+                and m.qrCode like concat('%', #{qrCode}, '%')
+            </if>
+            <if test="sendObject != null and sendObject != ''">
+                and m.sendObject like concat('%', #{sendObject}, '%')
+            </if>
+            <if test="equCode != null and equCode != ''">
+                and m.equCode = #{equCode}
+            </if>
+            <if test="'true' eq difference">
+                and b.mesQrCode is null
+            </if>
+            <if test="createTime != null and createTime != ''">
+                and m.createTime like concat('%', #{createTime}, '%')
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and m.createTime > #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and m.createTime <![CDATA[<=]]> #{endTime}
+            </if>
+            <if test="codeStart != null and codeStart != ''">
+                and m.emptyCode > #{codeStart}
+            </if>
+            <if test="codeEnd != null and codeEnd != ''">
+                and m.emptyCode <![CDATA[<=]]> #{codeEnd}
+            </if>
+        </where>
+        order by m.createTime desc
+    </select>
+
+
+    <select id="listReportByTime" parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">
+        SELECT
+        m.id,
+        m.equCode,
+        m.emptyCode,
+        m.barCode,
+        m.qrCode,
+        m.sendObject,
+        m.createTime,
+        a.field_value as mesBarCode,
+        m.valveCode,
+        a.mes_code as mesCode,
+        a.update_time as mesUpdateTime,
+        a.mes_id as mesId,
+        b.field_value as mesQrCode
+        from ${tableName} m left join
+        ${mesOtherTableName} a
+        ON
+        m.barCode = a.field_value AND a.field_id = 'A1'
+        LEFT JOIN
+        ${mesOtherTableName} b
+        ON
+        m.qrCode = b.field_value AND b.field_id = 'A2'
+        <where>
+            m.isRepeat = '0'
+            <if test="emptyCode != null and emptyCode != ''">
+                and m.emptyCode like concat('%', #{emptyCode}, '%')
+            </if>
+            <if test="barCode != null and barCode != ''">
+                and m.barCode like concat('%', #{barCode}, '%')
+            </if>
+            <if test="qrCode != null and qrCode != ''">
+                and m.qrCode like concat('%', #{qrCode}, '%')
+            </if>
+            <if test="sendObject != null and sendObject != ''">
+                and m.sendObject like concat('%', #{sendObject}, '%')
+            </if>
+            <if test="equCode != null and equCode != ''">
+                and m.equCode = #{equCode}
+            </if>
+            <if test="'true' eq difference">
+                and b.mesQrCode is null
+            </if>
+            <if test="createTime != null and createTime != ''">
+                and m.createTime like concat('%', #{createTime}, '%')
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and m.createTime <![CDATA[<=]]> #{endTime}
+            </if>
+            <if test="codeStart != null and codeStart != ''">
+                and m.emptyCode > #{codeStart}
+            </if>
+            <if test="codeEnd != null and codeEnd != ''">
+                and m.emptyCode <![CDATA[<=]]> #{codeEnd}
+            </if>
+        </where>
+
+        union all
+
+        SELECT
+        m.id,
+        m.equCode,
+        m.emptyCode,
+        m.barCode,
+        m.qrCode,
+        m.sendObject,
+        m.createTime,
+        a.field_value as mesBarCode,
+        m.valveCode,
+        a.mes_code as mesCode,
+        a.update_time as mesUpdateTime,
+        a.mes_id as mesId,
+        b.field_value as mesQrCode
+        from ${tableName1} m left join
+        ${mesOtherTableName1} a
+        ON
+        m.barCode = a.field_value AND a.field_id = 'A1'
+        LEFT JOIN
+        ${mesOtherTableName1} b
+        ON
+        m.qrCode = b.field_value AND b.field_id = 'A2'
+        <where>
+            m.isRepeat = '0'
+            <if test="emptyCode != null and emptyCode != ''">
+                and m.emptyCode like concat('%', #{emptyCode}, '%')
+            </if>
+            <if test="barCode != null and barCode != ''">
+                and m.barCode like concat('%', #{barCode}, '%')
+            </if>
+            <if test="qrCode != null and qrCode != ''">
+                and m.qrCode like concat('%', #{qrCode}, '%')
+            </if>
+            <if test="sendObject != null and sendObject != ''">
+                and m.sendObject like concat('%', #{sendObject}, '%')
+            </if>
+            <if test="equCode != null and equCode != ''">
+                and m.equCode = #{equCode}
+            </if>
+            <if test="'true' eq difference">
+                and b.mesQrCode is null
+            </if>
+            <if test="createTime != null and createTime != ''">
+                and m.createTime like concat('%', #{createTime}, '%')
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and m.createTime > #{startTime}
+            </if>
+            <if test="codeStart != null and codeStart != ''">
+                and m.emptyCode > #{codeStart}
+            </if>
+            <if test="codeEnd != null and codeEnd != ''">
+                and m.emptyCode <![CDATA[<=]]> #{codeEnd}
+            </if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="listReportY_COUNT" resultType="java.lang.Long">
+        SELECT count(0) FROM ${tableName}
+        <where>
+            isRepeat = '0'
+            <if test="createTime != null and createTime != ''">
+                and createTime like concat('%', #{createTime}, '%')
+            </if>
+            <if test="qrCode != null and qrCode != ''">
+                and qrCode like concat('%', #{qrCode}, '%')
+            </if>
+            <if test="emptyCode != null and emptyCode != ''">
+                and emptyCode like concat('%', #{emptyCode}, '%')
+            </if>
+            <if test="barCode != null and barCode != ''">
+                and barCode like concat('%', #{barCode}, '%')
+            </if>
+            <if test="sendObject != null and sendObject != ''">
+                and sendObject like concat('%', #{sendObject}, '%')
+            </if>
+            <if test="equCode != null and equCode != ''">
+                and equCode = #{equCode}
+            </if>
+            <if test="codeStart != null and codeStart != ''">
+                and emptyCode <![CDATA[>]]> #{codeStart}
+            </if>
+            <if test="codeEnd != null and codeEnd != ''">
+                and emptyCode <![CDATA[<=]]> #{codeEnd}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                and createTime <![CDATA[>]]> #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                and createTime <![CDATA[<=]]> #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <select id="listReport" parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">
+        select id, equCode,emptyCode,barCode,qrCode,sendObject,createTime,valveCode from ${tableName}
+        <where>
+            isRepeat = '0'
+<!--            <if test="createTime != null and createTime != ''">-->
+<!--                and createTime like concat('%', #{createTime}, '%')-->
+<!--            </if>-->
+            <if test="emptyCode != null and emptyCode != ''">
+                and emptyCode like concat('%', #{emptyCode}, '%')
+            </if>
+            <if test="barCode != null and barCode != ''">
+                and barCode like concat('%', #{barCode}, '%')
+            </if>
+            <if test="sendObject != null and sendObject != ''">
+                and sendObject like concat('%', #{sendObject}, '%')
+            </if>
+            <if test="equCode != null and equCode != ''">
+                and equCode = #{equCode}
+            </if>
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="exportList"  parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">
+        select m.id, m.equCode,m.emptyCode,m.barCode,m.qrCode,m.sendObject,m.createTime,m.imagePath1,m.imagePath2,m.imagePath3,m.imagePath4,m.imagePath5,a.mesBarCode,m.valveCode,a.mesUpdateTime,a.mesCode
+        from ${tableName} m left join
+        (
+        select field_value as mesBarCode, update_time as mesUpdateTime,mes_code as mesCode from ${mesOtherTableName} where field_id = 'A1'
+        ) a on m.barCode = a.mesBarCode
+        <where>
+            m.isRepeat = '0'
+            <if test="createTime != null and createTime != ''">
+                and m.createTime like concat('%', #{createTime}, '%')
+            </if>
+            <if test="emptyCode != null and emptyCode != ''">
+                and m.emptyCode like concat('%', #{emptyCode}, '%')
+            </if>
+            <if test="barCode != null and barCode != ''">
+                and m.emptyCode like concat('%', #{barCode}, '%')
+            </if>
+            <if test="sendObject != null and sendObject != ''">
+                and m.qrCode like concat('%', #{sendObject}, '%')
+            </if>
+            <if test="'true' eq difference">
+                and b.mesQrCode is null
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND DATE(STR_TO_DATE(m.createTime, '%Y-%m-%d %H:%i:%s')) >= DATE(#{startTime})
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND DATE(STR_TO_DATE(m.createTime, '%Y-%m-%d %H:%i:%s')) <![CDATA[<=]]> DATE(#{endTime})
+            </if>
+        </where>
+        order by m.createTime desc
+    </select>
+
+    <select id="listReportN" parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">
+        select * from ${tableName} where mes_id = 'undefined'
+    </select>
+
+    <select id="listReportIsRepeat" parameterType="com.ruoyi.mes.report.domain.dto.ReportDTO" resultType="com.ruoyi.mes.report.domain.dto.ReportDTO">
+        select * from ${tableName} where isRepeat = '1'
+    </select>
+
+</mapper>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesPositionMapper">
+
+    <resultMap type="MesPosition" id="MesPositionResult">
+        <result property="id"    column="id"    />
+        <result property="posName"    column="pos_name"    />
+        <result property="posNo"    column="pos_no"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <association property="warehouse" javaType="MesWarehouse">
+            <id property="id" column="whse_id"></id>
+            <result property="whseName" column="whse_name"></result>
+        </association>
+        <association property="area" javaType="MesArea">
+            <id property="id" column="area_id"></id>
+            <result property="areaName" column="area_name"></result>
+        </association>
+    </resultMap>
+
+    <sql id="selectMesPositionVo">
+        select id, pos_name, pos_no, create_by, create_time, update_by, update_time, remark from mes_wms_position
+    </sql>
+
+    <select id="selectMesPositionList" parameterType="MesPosition" resultMap="MesPositionResult">
+        select p.id, p.pos_name, p.pos_no, p.create_by, p.create_time, p.update_by, p.update_time, p.remark, p.whse_id, h.whse_name, p.area_id, a.area_name
+        from mes_wms_position p
+        left join mes_wms_warehouse h on p.whse_id = h.id
+        left join mes_wms_area a on p.area_id = a.id
+        <where>
+            <if test="posName != null and posName != ''"> and p.pos_name like concat('%', #{posName}, '%')</if>
+            <if test="posNo != null  and posNo != ''"> and p.pos_no like concat('%',  #{posNo}, '%')</if>
+            <if test="warehouse != null"> and p.whse_id = #{warehouse.id}</if>
+        </where>
+        order by p.create_time asc
+    </select>
+
+    <select id="selectMesPositionById" parameterType="Long" resultMap="MesPositionResult">
+        select p.id, p.pos_name, p.pos_no, p.create_by, p.create_time, p.update_by, p.update_time, p.remark, p.whse_id, h.whse_name, p.area_id, a.area_name
+        from mes_wms_position p
+                 left join mes_wms_warehouse h on p.whse_id = h.id
+                 left join mes_wms_area a on p.area_id = a.id
+        where p.id = #{id}
+    </select>
+
+    <insert id="insertMesPosition" parameterType="MesPosition">
+        insert into mes_wms_position
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="posName != null and posName != ''">pos_name,</if>
+            <if test="posNo != null and posNo != ''">pos_no,</if>
+            <if test="warehouse != null">whse_id,</if>
+            <if test="area != null">area_id,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="posName != null and posName != ''">#{posName},</if>
+            <if test="posNo != null and posNo != ''">#{posNo},</if>
+            <if test="warehouse != null">#{warehouse.id},</if>
+            <if test="area != null">#{area.id},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesPosition" parameterType="MesPosition">
+        update mes_wms_position
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="posName != null and posName != ''">pos_name = #{posName},</if>
+            <if test="posNo != null and posNo != ''">pos_no = #{posNo},</if>
+            <if test="warehouse != null">whse_id = #{warehouse.id},</if>
+            <if test="area != null">area_id = #{area.id},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesPositionById" parameterType="Long">
+        delete from mes_wms_position where id = #{id}
+    </delete>
+
+    <delete id="deleteMesPositionByIds" parameterType="String">
+        delete from mes_wms_position where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

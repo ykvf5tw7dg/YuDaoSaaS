@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('设备点检')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" >
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">发起人：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="contact" readonly th:value="${userName}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">工单日期：</label>
+                <div class="layui-input-block">
+                    <input name="workDate" id="workDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input"/>
+                </div>
+            </div>
+            <div class="layui-form-item" style="display:none">
+                <label class="layui-form-label">设备id：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" readonly name="equId" id="equId" placeholder="请选择设备名称"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" readonly name="equNameCode" id="equNameCode" placeholder="请选择设备名称" disabled/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">设备名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="equName" id="equName" placeholder="请选择设备名称" readonly
+                           onclick="selectDialog({
+                           tableName:'mes_equipment',
+                           width:'400px',
+                           fieldsMap:[{field:'equName',column:['equ_name','id'],code:1},{field:'equNameCode',column:['equ_code'],code:1},{field:'equId',column:['id'],code:1}],
+                           columns:[{field:'equ_name',title:'设备名称',search:1,width:90},{field:'equ_code',title:'设备编号',width:90},{field:'id',hidden:1}]
+                           })"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">点检项目列表：</label>
+                <div class="layui-input-block">
+                    <table class="layui-table" id="spotScheme-table"></table>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目参数列表：</label>
+                <div class="layui-input-block">
+                    <table class="layui-table" id="spotParam-table"></table>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">上报维修：</label>
+                <div class="layui-input-block">
+                    <input type="radio" name="maintainStatus" value="1" title="是">
+                    <input type="radio" name="maintainStatus" value="0" title="否" checked>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="layui-btn layui-btn-primary" id="getSpotForm">
+                点我查看点检表单
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" id="submitBtn" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let util = layui.util;
+        let table = layui.table;
+        laydate.render({
+            elem: '#workDate'
+            ,value: new Date()
+        });
+        laydate.render({
+            elem: '#solveDate'
+        });
+        let prefix = "/mes/equ/spotcheck/";
+        form.on('submit(notice-save)', function (data) {
+            let formDate = data.field;
+            formDate.spotSchemeList = table.getData("spotScheme-table");
+            formDate.spotParamList = table.getData("spotParam-table");
+            data.field.spotSchemes=JSON.stringify(formDate.spotSchemeList);
+            data.field.spotParams=JSON.stringify(formDate.spotParamList);
+            $.ajax({
+                url: prefix + 'add',
+                data: JSON.stringify(formDate),
+                dataType: 'json',
+                type: 'post',
+                contentType:'application/json',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                    $('#submitBtn').prop('disabled',true)
+                }
+            })
+        });
+
+        let cols1 = [
+            [
+                {
+                    field: 'spotName',
+                    title: '检查项目',
+                    width: '33%',
+                    fixed:'left'
+                },
+                {
+                    field: 'spotRemark',
+                    title: '检查情况',
+                    width: '33%',
+                    fixed:'left',
+                    edit: 'text'
+                },
+                {
+                    field: 'spotResult',
+                    title: '检查结果',
+                    width: '33%',
+                    fixed:'left',
+                    edit: 'text'
+                }
+            ]
+        ];
+
+        let cols2 = [
+            [
+                {
+                    field: 'parameter',
+                    title: '参数控制',
+                    width: '25%',
+                    fixed:'left'
+                },
+                {
+                    field: 'requiredValue',
+                    title: '要求值',
+                    width: '25%',
+                    fixed:'left'
+                },
+                {
+                    field: 'setValue',
+                    title: '设定值',
+                    width: '25%',
+                    fixed:'left',
+                    edit: 'text'
+                },
+                {
+                    field: 'realValue',
+                    title: '实际值',
+                    width: '25%',
+                    fixed:'left',
+                    edit: 'text'
+                }
+            ]
+        ];
+
+        let equId;
+
+        $('#getSpotForm').on('click',function getSpotForm(){
+            equId = $('#equId').val()
+            if (equId.length>0){
+                table.render({
+                    elem: '#spotScheme-table',
+                    url: '/mes/equ/spotScheme/getList/'+equId,
+                    data:[],
+                    method: 'get',
+                    page: false,
+                    cols: cols1,
+                    skin: 'grid',
+                    height: 400,
+                    toolbar: false,
+                    defaultToolbar: [],
+                    parseData: function(res){ // res 即为原始返回的数据
+                        return {
+                            "code": res.code, // 解析接口状态
+                            "msg": res.msg, // 解析提示文本
+                            "count": res.total, // 解析数据长度
+                            "data": res.rows // 解析数据列表
+                        };
+                    },
+                })
+
+                table.render({
+                    elem: '#spotParam-table',
+                    url: '/mes/equ/spotParam/getList/'+equId,
+                    method:'get',
+                    data:[],
+                    page: false,
+                    cols: cols2,
+                    skin: 'grid',
+                    height: 400,
+                    toolbar: false,
+                    defaultToolbar: [],
+                    parseData: function(res){ // res 即为原始返回的数据
+                        return {
+                            "code": res.code, // 解析接口状态
+                            "msg": res.msg, // 解析提示文本
+                            "count": res.total, // 解析数据长度
+                            "data": res.rows // 解析数据列表
+                        };
+                    },
+                })
+            }else {
+                layer.alert('设备名称不存在', {icon: 5,shadeClose: true,title: '提示: '});
+                // layer.msg('内置图标演示完毕', {icon: 1})
+
+            }
+        })
+    });
+</script>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('角阀数据明细')"/>
+    <style>
+        .readonly-input {
+            pointer-events: none; /* 使input框不可编辑 */
+            background-color: #f5f5f5;
+        }
+    </style>
+</head>
+<body>
+<form class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">电子合格证编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.certCode}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">制造唯一编码：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.valveNum}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.checkBy}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验日期：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.checkDate}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">生产时间：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.productionDate}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">产品代码：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.productCode}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">产品名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.productName}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">产品型号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.model}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">公称压力：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.nominalPressure}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">部件材料：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.material}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">设计年限：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.durableYears}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">制造标准：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.standard}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">产品描述：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.certExplain}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">适用温度：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.temperature}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">适用介质：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.medium}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">制造厂商：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.factoryName}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">制造许可证编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.licenseKey}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">制造许可证文件：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.licenseUrl}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">手轮二维码：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.shortCode}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">特种设备试验证书：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.certUrl}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">公称通径：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.diameter}" />
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">设计重量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.weight}" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验印章：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input readonly-input" lay-verify="required" th:field="${valve.sealUrl}" />
+                        </div>
+                    </div>
+                </div>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+    });
+</script>
+</html>

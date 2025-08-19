@@ -1,0 +1,108 @@
+<!-- 通用 CSS -->
+<head th:fragment=header(title)>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="IE=edge" http-equiv="X-UA-Compatible">
+    <meta content="" name="keywords">
+    <meta content="" name="description">
+    <link rel="shortcut icon" type="image/vnd.microsoft.icon" th:href="@{/admin/images/favicon.ico}" />
+    <title th:text="${title}"></title>
+    <link rel="stylesheet" th:href="@{/component/pear/css/pear.css}">
+    <link rel="stylesheet" th:href="@{/component/layui/css/formSelects-v4.css}">
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        var gRoleKey=[];
+        [[${@permission.getPrincipalProperty('roles')}]].forEach(item=>{
+            gRoleKey.push(item.roleKey);
+        });
+        /*]]>*/
+    </script>
+    <script>
+        var gLoginName = "[[${@permission.getPrincipalProperty('loginName')}]]";
+        var gUserName = "[[${@permission.getPrincipalProperty('userName')}]]";
+        window.afterEvent=null;
+        function selectDialog(obj) {
+            /**
+             * beforeEvent:function选择之前事件名
+             * width:弹出框宽度
+             * height:弹出框高度
+             * title:窗口标题
+             * dictType:字典类型
+             * fieldsMap:页面字段与弹框字段关联表,field:页面字段属性,column:弹框列属性,code:是否含编码，若是，field+"Code"
+             * columns:弹框所有列属性
+             * tableName:表名与字典类型不能共存
+             * page:弹出框数据是否翻页 true|flase
+             * checkbox：true为多选，false为单选，默认false单选
+             * afterEvent:function选择之后事件名
+             */
+            let isContinue=true;
+            if(obj.beforeEvent!==undefined) {
+                isContinue=obj.beforeEvent(obj);
+            }
+            if(obj.afterEvent!==undefined) {
+                window.afterEvent=obj.afterEvent;
+            }else{
+                window.afterEvent=null;
+            }
+            if(isContinue){
+                window.localStorage.setItem("selectParms", JSON.stringify(obj));
+                let width = obj.width || '400px';
+                let height = obj.height || '500px';
+                //let title = obj.title || false;
+                layer.open({
+                    type: 2,
+                    title: false,
+                    shade: 0.1,
+                    maxmin:true,
+                    closeBtn:0,
+                    min: function(){
+                        return false;
+                    },
+                    area: [width, height],
+                    content: '/common/selectDict4Type'
+                });
+            }
+        }
+        function TIMEUUID(){
+            try{
+                return layui.util.toDateString(new Date(),"yyyyMMdd-HHmmss").substr(2)+"-"+(Math.random()+"").substr(3,2)
+            }catch (e){
+                return new Date().getTime();
+            }
+        }
+        //回调选择框点击确定后调用自定义事件名，并将窗口中选中的行数据作为参数传回
+        function callBack4SelectDialog(obj){
+            if (window.afterEvent){
+                window.afterEvent(obj)
+            }
+        }
+        function winClose(){
+            var index = parent.layer.getFrameIndex(window.name); // 先得到当前 iframe 层的索引
+            parent.layer.close(index); // 再执行关闭
+            if(arguments.length>0){
+                parent.layui.table.reload(arguments[0]);
+            }
+        }
+    </script>
+    <style>
+        .layui-form-label {
+            width: 120px !important;
+            text-align: center !important;
+        }
+        .layui-input-block {
+            margin-left: 150px !important;
+        }
+        .layui-form-label.layui-required:after{
+            content:"*"; color:red; position: absolute; top:12px; left:30px;
+        }
+    </style>
+</head>
+
+<!-- 通用 JAVASCRIPT -->
+<div th:fragment="footer">
+    <script th:src="@{/component/layui/layui.js}"></script>
+    <script th:src="@{/component/pear/pear.js}"></script>
+    <script th:src="@{/js/decimal.min.js}"></script>
+    <script th:src="@{/component/layui/formSelects-v4.js}"></script>
+</div>
+

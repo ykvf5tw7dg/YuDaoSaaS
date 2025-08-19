@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增质检单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <input type="hidden" name="id" th:value="${mesCheck.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-tab layui-tab-brief">
+                <ul class="layui-tab-title">
+                    <li class="layui-this">质检信息</li>
+                    <li>加工任务信息</li>
+                </ul>
+                <div class="layui-tab-content">
+                    <div class="layui-tab-item layui-show">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">合格数量：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesCheck.qualifiedNum}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">不合格数量：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesCheck.unQualifiedNum}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">质检不良原因：</label>
+                            <div class="layui-input-block">
+                                <input lay-skin="primary" disabled th:each="badCause:${badCauses}"
+                                       th:title="${badCause.dictLabel}" th:value="${badCause.dictValue}" type="checkbox"
+                                       th:checked="${#strings.contains(mesCheck.badCause, badCause.dictValue)}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">检测时间：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesCheck.checkTime}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">检测人：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesCheck.checkBy}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">备注：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesCheck.remark}"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layui-tab-item">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">设备名称：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.equName}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">班组名称：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.groupName}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">加工人员：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.workerName}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">生产订单号：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.orderCode}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">客户名称：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.customer}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">产品名称：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.material}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">工序名称：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.jobName}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">计划产量：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.planOutput}"></span>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">实际产量：</label>
+                            <div class="layui-input-block">
+                                <span th:text="${mesTask.realOutput}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+    });
+</script>
+</html>

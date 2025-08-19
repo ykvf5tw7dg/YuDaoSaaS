@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>设备产量统计表</title>
+    <th:block th:include="include :: header('环缝焊接车间产量对照')"/>
+<!--    <style>-->
+<!--        .container {-->
+<!--            display: flex;-->
+<!--        }-->
+
+<!--        .panel {-->
+<!--            flex: 2; /* 让两个面板平分空间 */-->
+<!--            padding: 10px; /* 可以添加一些内边距 */-->
+<!--        }-->
+
+<!--        .chart-panel {-->
+<!--            width: 100%;-->
+<!--            margin-top: 100px-->
+<!--        }-->
+<!--    </style>-->
+
+    <style>
+        .container {
+            /* 移除flex布局，使用默认的block布局 */
+            /* display: block; 可以省略，因为这是默认设置 */
+        }
+
+        .panel {
+            /* 移除flex属性 */
+            padding: 10px; /* 保留内边距 */
+            margin-bottom: 40px; /* 可选：为了在两个面板之间添加一些垂直间距 */
+        }
+
+        .chart-panel {
+            width: 100%; /* 保留宽度设置 */
+            /* 如果需要，可以添加或调整height属性 */
+            /* height: 500px; 或其他您想要的高度 */
+        }
+    </style>
+
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-header">环缝焊接车间产量对照</div>
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <!--用来调整表格显示宽度的div -->
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">选择月份</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" name="month" id="ID-laydate-type-month"
+                                   placeholder="月份">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <label class="layui-form-label">开始时间</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" name="startDate" id="ID-laydate-type-startDate"
+                                   placeholder="开始时间">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <label class="layui-form-label">结束时间</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" name="endDate" id="ID-laydate-type-endDate"
+                                   placeholder="结束时间">
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <label class="layui-form-label">是否去重</label>
+                        <div class="layui-input-inline">
+                            <select name="isDistinct" id="isDistinct" class="layui-select">
+                                <option value="false">否</option>
+                                <option value="true">是</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" id="queryButton" lay-filter="notice-query"
+                            lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+    <div class="container">
+        <div class="layui-card panel">
+            <div class="layui-card-body">
+                <table id="notice-table" lay-filter="notice-table"></table>
+            </div>
+        </div>
+        <div class="layui-card panel chart-panel">
+            <div class="layui-card-body">
+                <!-- 为 ECharts 准备一个定义了宽高的 DOM -->
+                <div id="main" style="width: 100%;height:500px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 查询加载用的动画 -->
+<div id="loading"
+     style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.5); z-index: 1000; text-align: center; padding-top: 20%;">
+    <img src="/images/loading.gif" alt="Loading..." style="width: 100px; height: 100px;"/>
+</div>
+
+<script id="notice-type" type="text/html">
+    {{#if (d.status == '0') { }}
+    <button class="layui-btn layui-btn-xs">启用</button>
+    {{# }else if(d.status == '1'){ }}
+    <button class="layui-btn layui-btn-primary layui-btn-xs">停用</button>
+    {{# } }}
+</script>
+
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'echarts', 'popup'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        let popup = layui.popup;
+        // 定义图表
+        let echarts = layui.echarts;
+        // 设备名称变量集合
+        let reportEquName = [];
+
+        let prefix = "/mes/total/equCollect/";
+
+        //用来调用查询总数的接口路径
+        let newPrefix = '/mes/total/collect/';
+        // 年月选择器
+        laydate.render({
+            elem: '#ID-laydate-type-month',
+            type: 'month',
+            done: function (value, date) {
+                // 选择月份后清空日期
+                $('#ID-laydate-type-startDate').val('');
+                $('#ID-laydate-type-endDate').val('');
+            }
+        });
+
+        laydate.render({
+            elem: '#ID-laydate-type-startDate',
+            type: 'date',
+            done: function (value, date, endDate) {
+                $('#ID-laydate-type-month').val('');
+            }
+        });
+
+        laydate.render({
+            elem: '#ID-laydate-type-endDate',
+            type: 'date',
+            done: function (value, date, endDate) {
+                $('#ID-laydate-type-month').val('');
+            }
+        });
+
+
+        // 初始化 ECharts 实例
+        var myChart = echarts.init(document.getElementById('main'));
+
+        // 指定图表的配置项
+        var option = {
+            color:['#2196F3','#38d2d7','#ffdd57','#ff9724','#ffa1a1','#7fafff','#65e9ec','#ffa1a1',],
+            title: {
+                text: '环缝焊接车间产量对照',
+                left: '45%'
+            },
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['设备001', '数采总产量'],
+                right: '4%' ,
+            },
+            // 用来显示图表下侧信息的
+            xAxis: {
+                type: 'category',
+                data: []
+            },
+            yAxis: {
+                type: 'value',
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            series: [
+                {
+                    name: '设备001',
+                    type: 'bar',
+                    data: [],
+                    barWidth: 20,
+                    itemStyle: {
+                        borderRadius: [10, 10, 0, 0]
+                    }
+                },
+                {
+                    name: '数采总产量',
+                    type: 'bar',
+                    data: [],
+                    barWidth: 20,
+                    itemStyle: {
+                        borderRadius: [10, 10, 0, 0]
+                    }
+                },
+            ]
+        };
+
+        // 使用刚指定的配置项和数据显示图表。
+        myChart.setOption(option, true);
+
+        // 更新图表数据
+        function updateEcharts(data) {
+            var xAxisData = [];
+            var firstLineSeriesData = [];
+
+            // 遍历数据并计算每个生产线的产量之和
+            data.forEach(item => {
+                xAxisData.push(item.createTime);
+                for (const itemElement of item.records) {
+                    if (itemElement.equCode === '001') {
+                        firstLineSeriesData.push(itemElement.productCount);
+                    } else {
+                        continue;
+                    }
+                }
+
+            });
+
+            // 更新图表配置项
+            option.xAxis.data = xAxisData;
+            option.series[0].data = firstLineSeriesData;
+
+
+            // 使用新的配置项更新图表
+            myChart.setOption(option, true);
+        }
+
+        laydate.render({
+            elem: '#ID-laydate-demo'
+        });
+
+        // 动态生成表格列
+        function generateColumns(data) {
+            const columns = [
+                {field: 'createTime', title: '日期'},
+            ];
+            //跟据数据库中的设备编码来确定系统设备的编码，进而设置列表名称
+            for (let i = 1; i <= reportEquName.length; i++) {
+                columns.push({
+                    field: `machine${i}`,
+                    title: `设备${reportEquName[i - 1].equCode}`,
+                    // width: 120,
+                    templet: function (d) {
+                        if (d.createTime) {
+                            const record = d.records.find(record => record.equCode === reportEquName[i - 1].equCode);
+                            return record ? record.productCount || 0 : 0;
+                        }
+                        return '';
+                    }
+                });
+            }
+
+            return [columns];
+        }
+
+        //处理第第二个请求数据
+        function upDateTotalProductionCountByDay(firstRequestResult, secondRequestResult) {
+            var TotalProductionCount = [];
+            for (const firstRequestResultElement of firstRequestResult) {
+                for (const secondRequestResultElement of secondRequestResult) {
+                    if (firstRequestResultElement.createTime === secondRequestResultElement.updateTime) {
+                        TotalProductionCount.push(secondRequestResultElement.productCount);
+                        break;
+                    }
+                }
+            }
+            option.series[1].data = TotalProductionCount;
+            // 重新渲染一遍
+            myChart.setOption(option, true);
+        }
+
+        // 渲染表格
+        function renderTable(firstRequestResult, secondRequestResult) {
+            // 组织数据
+            const organizedData = {};
+            firstRequestResult.forEach(item => {
+                if (!organizedData[item.createTime]) {
+                    organizedData[item.createTime] = [];
+                }
+                organizedData[item.createTime].push(item);
+            });
+
+            const cols = generateColumns(firstRequestResult);
+            const rows = Object.keys(organizedData).map(date => ({
+                createTime: date,
+                records: organizedData[date]
+            }));
+
+            table.render({
+                elem: '#notice-table',
+                data: rows,
+                page: true,
+                cols: cols,
+                skin: 'line',
+                toolbar: '#notice-toolbar',
+                defaultToolbar: [{
+                    title: '刷新',
+                    layEvent: 'refresh',
+                    icon: 'layui-icon-refresh',
+                }],
+                parseData: function (res) {
+                    // res 即为原始返回的数据
+                    return {
+                        "code": res.code,
+                        "msg": res.msg,
+                        "count": res.total,
+                        "data": res.rows
+                    };
+                },
+                done: function (res) {
+                    updateEcharts(res.data);
+                    upDateTotalProductionCountByDay(res.data, secondRequestResult);
+                }
+            });
+        }
+
+        form.on('submit(notice-query)', function (data) {
+            let month;
+            // 获取表单数据
+            const formData = data.field;
+            // 校验用户选择的日期是不是同一月份
+            if (formData.startDate !== '' && formData.endDate !== '') {
+                const startDate = new Date(formData.startDate);
+                const endDate = new Date(formData.endDate);
+                if (startDate > endDate) {
+                    layer.msg('开始时间不能大于结束时间');
+                    return false;
+                }
+                if (startDate.getMonth() !== endDate.getMonth()) {
+                    layer.msg('请选择同一月份的日期');
+                    return false;
+                }
+                month = formData.startDate
+            }
+            // 开始日期跟结束日期有一个有数据的时候提示选择完整日期
+            else if ((formData.startDate !== '' && formData.endDate === '') || (formData.startDate === '' && formData.endDate !== '')) {
+                layer.msg('请选择完整的日期');
+                return false;
+            } else {
+                month = formData.month;
+            }
+            // 构造查询参数
+            const queryData = {
+                month: month,
+                isDistinct: formData.isDistinct,
+                startDate: formData.startDate,
+                endDate: formData.endDate
+            };
+            // 显示加载动画
+            $('#loading').show();
+
+            // 发送请求
+            $.ajax({
+                url: prefix + 'list',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(queryData),
+                success: function (res) {
+                    console.log('9999', queryData)
+                    if (res.code === 0) {
+                        // 存储第一次请求的结果
+                        var firstRequestResult = res.rows;
+                        // 发送请求获取总产量数据
+                        $.ajax({
+                            url: newPrefix + 'getTotalProductionCountByDay',
+                            type: 'POST',
+                            data: queryData,
+                            success: function (data) {
+                                if (data.code === 0) {
+                                    // 处理第二次请求的结果
+                                    var secondRequestResult = data.rows;
+                                    // 传递第二个参数到表格渲染
+                                    renderTable(firstRequestResult, secondRequestResult);
+                                } else {
+                                    layer.alert(data.msg);
+                                }
+                            },
+                            error: function () {
+                                layer.alert('请求总产量数据失败，请稍后再试！');
+                            }
+                        });
+                    } else {
+                        layer.alert(res.msg);
+                    }
+                },
+                error: function () {
+                    layer.alert('请求失败，请稍后再试！');
+                },
+                complete: function () {
+                    // 隐藏加载动画
+                    $('#loading').hide();
+                }
+            });
+
+            return false;
+        });
+
+        //进入页面进行一次查询
+        $(function () {
+            // 页面加载时触发查询事件
+            $('#queryButton').trigger('click');
+        });
+
+        // 进入页面的时候查询出表中存在的机器码
+        $.ajax({
+            url: prefix + 'getReportEquCodeList',
+            type: 'POST',
+            success: function (res) {
+                if (res.code === 0) {
+                    reportEquName = res.data;
+                } else {
+                    layer.alert(res.msg);
+                }
+            },
+            error: function () {
+                layer.alert('请求失败，请稍后再试！');
+            }
+        });
+
+        // 刷新表格数据
+        window.refresh = function (param) {
+            form.on('submit(notice-query)', function (data) {
+                renderTable(param);
+                return false;
+            });
+        }
+
+    });
+</script>
+</body>
+</html>

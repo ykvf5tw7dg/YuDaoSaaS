@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑采集任务日志')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesCollectTaskLog}">
+    <div class="mainBox">
+        <div class="main-container">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">设备编号：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="macNo" th:field="*{macNo}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">生产日期：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="planDate" th:field="*{planDate}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">文件名称：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="fileName" th:field="*{fileName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">排版方案：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="drawingName" th:field="*{drawingName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">教程方案：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="techName" th:field="*{techName}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">单片计划用时秒：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="planUseTime" th:field="*{planUseTime}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">计划生产数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="planCount" th:field="*{planCount}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">开始生产时生产总数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="beginWorkCount" th:field="*{beginWorkCount}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">当前任务总打孔数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="totalPierceCount" th:field="*{totalPierceCount}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">开始生产时总的打孔数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="beginTotalPierceCount" th:field="*{beginTotalPierceCount}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">开始生产时总的切割长度：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="beginTotalCutLength" th:field="*{beginTotalCutLength}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">当前任务切割长度：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="totalCutLength" th:field="*{totalCutLength}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">开始生产时总的切割时长秒：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="beginTotalPierceSecs" th:field="*{beginTotalPierceSecs}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">当前任务切割时长秒：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="totalPierceSecs" th:field="*{totalPierceSecs}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">当前任务生产总数量：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="workCount" th:field="*{workCount}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">刷新时间：</label>
+                            <div class="layui-input-block">
+                                    <input class="layui-input" lay-verify="" autocomplete="off" name="flushTime" th:field="*{flushTime}"/>
+                            </div>
+                        </div>
+                        <div class="layui-form-item">
+                            <label class="layui-form-label ">：</label>
+                            <div class="layui-input-block">
+                                    <textarea class="layui-textarea"  name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                            </div>
+                        </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="equlog-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/equlog/";
+        form.on('submit(equlog-save)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+    });
+</script>
+</html>

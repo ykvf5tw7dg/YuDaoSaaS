@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ruoyi.mes.equipment.mapper.SpotcheckRepairReportMapper" >
+  <resultMap id="BaseResultMap" type="com.ruoyi.mes.equipment.domain.SpotcheckRepairReport" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="equ_code" property="equCode" jdbcType="VARCHAR" />
+    <result column="equ_name" property="equName" jdbcType="VARCHAR" />
+    <result column="work_station" property="workStation" jdbcType="VARCHAR" />
+    <result column="spotcheck_man" property="spotcheckMan" jdbcType="VARCHAR" />
+    <result column="fault_cause" property="faultCause" jdbcType="VARCHAR" />
+    <result column="create_time" property="createTime" jdbcType="VARCHAR" />
+    <result column="status" property="status" jdbcType="VARCHAR" />
+    <result column="ident_code" property="identCode" jdbcType="VARCHAR" />
+    <result column="operator_code" property="operatorCode" jdbcType="VARCHAR" />
+    <result column="approver" property="approver" jdbcType="VARCHAR" />
+  </resultMap>
+  <sql id="Base_Column_List" >
+    id, equ_code, equ_name, work_station, spotcheck_man, fault_cause, create_time, status,ident_code,operator_code,approver
+  </sql>
+  <select id="selectByPrimaryKey" resultMap="BaseResultMap" parameterType="java.lang.Long" >
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_spotcheck_repair_report
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <select id="selectSpotcheckRepairReportList" resultMap="BaseResultMap" parameterType="com.ruoyi.mes.equipment.domain.SpotcheckRepairReport">
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_spotcheck_repair_report
+    <where>
+      <if test="equName != null and equName != ''">
+        AND equ_name like concat('%', #{equName}, '%')
+      </if>
+    </where>
+    order by status,create_time desc
+  </select>
+  <select id="getSpotcheckRepairReportByUUID" parameterType="java.lang.String" resultMap="BaseResultMap">
+    select
+    <include refid="Base_Column_List" />
+    from mes_equipment_spotcheck_repair_report
+    where ident_code = #{uuid}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="int" >
+    delete from mes_equipment_spotcheck_repair_report
+    where id = #{id}
+  </delete>
+  <insert id="insertSelective" parameterType="com.ruoyi.mes.equipment.domain.SpotcheckRepairReport" >
+    insert into mes_equipment_spotcheck_repair_report
+    <trim prefix="(" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        id,
+      </if>
+      <if test="equCode != null" >
+        equ_code,
+      </if>
+      <if test="equName != null" >
+        equ_name,
+      </if>
+      <if test="workStation != null" >
+        work_station,
+      </if>
+      <if test="spotcheckMan != null" >
+        spotcheck_man,
+      </if>
+      <if test="faultCause != null" >
+        fault_cause,
+      </if>
+      <if test="createTime != null" >
+        create_time,
+      </if>
+      <if test="status != null" >
+        status,
+      </if>
+      <if test="identCode != null" >
+        ident_code,
+      </if>
+      <if test="operatorCode != null" >
+        operator_code,
+      </if>
+      <if test="approver != null" >
+        approver,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides="," >
+      <if test="id != null" >
+        #{id,jdbcType=INTEGER},
+      </if>
+      <if test="equCode != null" >
+        #{equCode,jdbcType=VARCHAR},
+      </if>
+      <if test="equName != null" >
+        #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="workStation != null" >
+        #{workStation,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckMan != null" >
+        #{spotcheckMan,jdbcType=VARCHAR},
+      </if>
+      <if test="faultCause != null" >
+        #{faultCause,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null" >
+        #{createTime,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null" >
+        #{status,jdbcType=VARCHAR},
+      </if>
+      <if test="identCode != null" >
+        #{identCode,jdbcType=VARCHAR},
+      </if>
+      <if test="operatorCode != null" >
+        #{operatorCode,jdbcType=VARCHAR},
+      </if>
+      <if test="approver != null" >
+        #{approver,jdbcType=VARCHAR},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.ruoyi.mes.equipment.domain.SpotcheckRepairReport" >
+    update mes_equipment_spotcheck_repair_report
+    <set >
+      <if test="equCode != null" >
+        equ_code = #{equCode,jdbcType=VARCHAR},
+      </if>
+      <if test="equName != null" >
+        equ_name = #{equName,jdbcType=VARCHAR},
+      </if>
+      <if test="workStation != null" >
+        work_station = #{workStation,jdbcType=VARCHAR},
+      </if>
+      <if test="spotcheckMan != null" >
+        spotcheck_man = #{spotcheckMan,jdbcType=VARCHAR},
+      </if>
+      <if test="faultCause != null" >
+        fault_cause = #{faultCause,jdbcType=VARCHAR},
+      </if>
+      <if test="createTime != null" >
+        create_time = #{createTime,jdbcType=VARCHAR},
+      </if>
+      <if test="status != null" >
+        status = #{status,jdbcType=VARCHAR},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+</mapper>

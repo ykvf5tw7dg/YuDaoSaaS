@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.check.mapper.MesCheckInstrumentMapper">
+    
+    <resultMap type="MesCheckInstrument" id="MesCheckInstrumentResult">
+        <result property="id"    column="id"    />
+        <result property="instrumentCode"    column="instrument_code"    />
+        <result property="instrument"    column="instrument"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="buyDate"    column="buy_date"    />
+        <result property="useDate"    column="use_date"    />
+        <result property="checkDate"    column="check_date"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesCheckInstrumentVo">
+        select id, instrument_code, instrument, group_name_code, group_name, buy_date, use_date, check_date, status, create_by, create_time, update_by, update_time, remark from mes_check_instrument
+    </sql>
+
+    <select id="selectMesCheckInstrumentList" parameterType="MesCheckInstrument" resultMap="MesCheckInstrumentResult">
+        <include refid="selectMesCheckInstrumentVo"/>
+        <where>  
+            <if test="instrument != null  and instrument != ''"> and instrument like concat('%', #{instrument}, '%')</if>
+        </where>
+    </select>
+    
+    <select id="selectMesCheckInstrumentById" parameterType="Long" resultMap="MesCheckInstrumentResult">
+        <include refid="selectMesCheckInstrumentVo"/>
+        where id = #{id}
+    </select>
+        
+    <insert id="insertMesCheckInstrument" parameterType="MesCheckInstrument" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_check_instrument
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="instrumentCode != null and instrumentCode != ''">instrument_code,</if>
+            <if test="instrument != null and instrument != ''">instrument,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="groupName != null and groupName != ''">group_name,</if>
+            <if test="buyDate != null">buy_date,</if>
+            <if test="useDate != null">use_date,</if>
+            <if test="checkDate != null">check_date,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="instrumentCode != null and instrumentCode != ''">#{instrumentCode},</if>
+            <if test="instrument != null and instrument != ''">#{instrument},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="groupName != null and groupName != ''">#{groupName},</if>
+            <if test="buyDate != null">#{buyDate},</if>
+            <if test="useDate != null">#{useDate},</if>
+            <if test="checkDate != null">#{checkDate},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesCheckInstrument" parameterType="MesCheckInstrument">
+        update mes_check_instrument
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="instrumentCode != null and instrumentCode != ''">instrument_code = #{instrumentCode},</if>
+            <if test="instrument != null and instrument != ''">instrument = #{instrument},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="groupName != null and groupName != ''">group_name = #{groupName},</if>
+            <if test="buyDate != null">buy_date = #{buyDate},</if>
+            <if test="useDate != null">use_date = #{useDate},</if>
+            <if test="checkDate != null">check_date = #{checkDate},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesCheckInstrumentById" parameterType="Long">
+        delete from mes_check_instrument where id = #{id}
+    </delete>
+
+    <delete id="deleteMesCheckInstrumentByIds" parameterType="String">
+        delete from mes_check_instrument where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

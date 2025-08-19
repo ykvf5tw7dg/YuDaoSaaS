@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.mission.mapper.MesCylinderTypeMapper">
+    
+    <resultMap type="MesCylinderType" id="MesCylinderTypeResult">
+        <result property="id"    column="id"    />
+        <result property="type"    column="type"    />
+        <result property="typeName"    column="TYPE_NAME"    />
+        <result property="manufacturingPermit"    column="MANUFACTURING_PERMIT"    />
+        <result property="fillingMedium"    column="FILLING_MEDIUM"    />
+        <result property="specificationModel"    column="SPECIFICATION_MODEL"    />
+        <result property="nominalVolume"    column="NOMINAL_VOLUME"    />
+        <result property="wallThickness"    column="WALL_THICKNESS"    />
+        <result property="gasTightnessPressure"    column="GAS_TIGHTNESS_PRESSURE"    />
+        <result property="hydrostaticPressure"    column="HYDROSTATIC_PRESSURE"    />
+        <result property="createTime"    column="CREATE_TIME"    />
+        <result property="updateTime"    column="UPDATE_TIME"    />
+        <result property="codeNumber"    column="code_number"    />
+        <result property="imgPath"    column="img_path"    />
+        <result property="imgPath2"    column="img_path2"    />
+        <result property="maxNumber"    column="max_number"    />
+    </resultMap>
+
+    <sql id="selectMesCylinderTypeVo">
+        select id, type, TYPE_NAME, MANUFACTURING_PERMIT, FILLING_MEDIUM, SPECIFICATION_MODEL, NOMINAL_VOLUME, WALL_THICKNESS, GAS_TIGHTNESS_PRESSURE, HYDROSTATIC_PRESSURE, CREATE_TIME, UPDATE_TIME, code_number, max_number from mes_cylinder_type
+    </sql>
+
+    <select id="selectMesCylinderTypeList" parameterType="MesCylinderType" resultMap="MesCylinderTypeResult">
+        <include refid="selectMesCylinderTypeVo"/>
+        <where>  
+            <if test="typeName != null  and typeName != ''"> and TYPE_NAME like concat('%', #{typeName}, '%')</if>
+            <if test="manufacturingPermit != null  and manufacturingPermit != ''"> and MANUFACTURING_PERMIT = #{manufacturingPermit}</if>
+            <if test="fillingMedium != null  and fillingMedium != ''"> and FILLING_MEDIUM = #{fillingMedium}</if>
+            <if test="specificationModel != null  and specificationModel != ''"> and SPECIFICATION_MODEL = #{specificationModel}</if>
+            <if test="nominalVolume != null "> and NOMINAL_VOLUME = #{nominalVolume}</if>
+            <if test="wallThickness != null "> and WALL_THICKNESS = #{wallThickness}</if>
+            <if test="gasTightnessPressure != null "> and GAS_TIGHTNESS_PRESSURE = #{gasTightnessPressure}</if>
+            <if test="hydrostaticPressure != null "> and HYDROSTATIC_PRESSURE = #{hydrostaticPressure}</if>
+            <if test="createTime != null "> and CREATE_TIME = #{createTime}</if>
+            <if test="updateTime != null "> and UPDATE_TIME = #{updateTime}</if>
+            <if test="codeNumber != null  and codeNumber != ''"> and code_number = #{codeNumber}</if>
+        </where>
+    </select>
+    
+    <select id="selectMesCylinderTypeByID" parameterType="Long" resultMap="MesCylinderTypeResult">
+        select id, type, TYPE_NAME, MANUFACTURING_PERMIT, FILLING_MEDIUM, SPECIFICATION_MODEL, NOMINAL_VOLUME, WALL_THICKNESS, GAS_TIGHTNESS_PRESSURE, HYDROSTATIC_PRESSURE, CREATE_TIME, UPDATE_TIME, code_number, img_path, img_path2, max_number from mes_cylinder_type
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesCylinderType" parameterType="MesCylinderType" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_cylinder_type
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="type != null">type,</if>
+            <if test="typeName != null">TYPE_NAME,</if>
+            <if test="manufacturingPermit != null and manufacturingPermit != ''">MANUFACTURING_PERMIT,</if>
+            <if test="fillingMedium != null and fillingMedium != ''">FILLING_MEDIUM,</if>
+            <if test="specificationModel != null and specificationModel != ''">SPECIFICATION_MODEL,</if>
+            <if test="nominalVolume != null">NOMINAL_VOLUME,</if>
+            <if test="wallThickness != null">WALL_THICKNESS,</if>
+            <if test="gasTightnessPressure != null">GAS_TIGHTNESS_PRESSURE,</if>
+            <if test="hydrostaticPressure != null">HYDROSTATIC_PRESSURE,</if>
+            <if test="createTime != null">CREATE_TIME,</if>
+            <if test="updateTime != null">UPDATE_TIME,</if>
+            <if test="codeNumber != null">code_number,</if>
+            <if test="imgPath != null">img_path,</if>
+            <if test="imgPath2 != null">img_path2,</if>
+            <if test="maxNumber != null">max_number,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="type != null">#{type},</if>
+            <if test="typeName != null">#{typeName},</if>
+            <if test="manufacturingPermit != null and manufacturingPermit != ''">#{manufacturingPermit},</if>
+            <if test="fillingMedium != null and fillingMedium != ''">#{fillingMedium},</if>
+            <if test="specificationModel != null and specificationModel != ''">#{specificationModel},</if>
+            <if test="nominalVolume != null">#{nominalVolume},</if>
+            <if test="wallThickness != null">#{wallThickness},</if>
+            <if test="gasTightnessPressure != null">#{gasTightnessPressure},</if>
+            <if test="hydrostaticPressure != null">#{hydrostaticPressure},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="codeNumber != null">#{codeNumber},</if>
+            <if test="imgPath != null">#{imgPath},</if>
+            <if test="imgPath2 != null">#{imgPath2},</if>
+            <if test="maxNumber != null">#{maxNumber},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesCylinderType" parameterType="MesCylinderType">
+        update mes_cylinder_type
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="type != null">type = #{type},</if>
+            <if test="typeName != null">TYPE_NAME = #{typeName},</if>
+            <if test="manufacturingPermit != null and manufacturingPermit != ''">MANUFACTURING_PERMIT = #{manufacturingPermit},</if>
+            <if test="fillingMedium != null and fillingMedium != ''">FILLING_MEDIUM = #{fillingMedium},</if>
+            <if test="specificationModel != null and specificationModel != ''">SPECIFICATION_MODEL = #{specificationModel},</if>
+            <if test="nominalVolume != null">NOMINAL_VOLUME = #{nominalVolume},</if>
+            <if test="wallThickness != null">WALL_THICKNESS = #{wallThickness},</if>
+            <if test="gasTightnessPressure != null">GAS_TIGHTNESS_PRESSURE = #{gasTightnessPressure},</if>
+            <if test="hydrostaticPressure != null">HYDROSTATIC_PRESSURE = #{hydrostaticPressure},</if>
+            <if test="createTime != null">CREATE_TIME = #{createTime},</if>
+            <if test="updateTime != null">UPDATE_TIME = #{updateTime},</if>
+            <if test="codeNumber != null">code_number = #{codeNumber},</if>
+            <if test="imgPath != null">img_path = #{imgPath},</if>
+            <if test="imgPath2 != null">img_path2 = #{imgPath2},</if>
+            <if test="maxNumber != null">max_number = #{maxNumber},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesCylinderTypeByID" parameterType="Long">
+        delete from mes_cylinder_type where id  = #{id}
+    </delete>
+
+    <delete id="deleteMesCylinderTypeByIDs" parameterType="String">
+        delete from mes_cylinder_type where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

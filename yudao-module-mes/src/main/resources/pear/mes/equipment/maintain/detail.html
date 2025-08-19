@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维保方案')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" lay-filter="common-form">
+    <div class="mainBox">
+        <input type="hidden" th:field="${mainTain.id}" />
+
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">申请人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="contact" th:value="${mainTain.contact}" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工单日期：</label>
+                        <div class="layui-input-block">
+                            <input name="workDate" id="workDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${mainTain.workDate}" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">设备编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="equNameCode" placeholder="请选择设备名称" th:value="${mainTain.equNameCode}" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">设备名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="equName" placeholder="请选择设备名称" th:value="${mainTain.equName}" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <input type="hidden" name="troubleLocation" placeholder="请输入部位名称" th:value="${mainTain.troubleLocation}" readonly/>
+                <div class="layui-col-md12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">故障现象：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="stoppagePhenomena" placeholder="请选择故障现象" th:value="${mainTain.stoppagePhenomena}" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">内容及要求：</label>
+                        <div class="layui-input-block">
+                            <textarea class="layui-textarea" name="content" placeholder="请输入内容及要求" readonly>[[${mainTain.content}]]</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">维修人：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="operatorCode" th:value="${mainTain.operatorCode}"/>
+                            <input class="layui-input" lay-verify="required" name="operator" placeholder="请选择维修人"  th:value="${mainTain.operator}" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">联系方式：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="phone" placeholder="请输入联系方式" th:value="${mainTain.phone}" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">维修日期：</label>
+                        <div class="layui-input-block">
+                            <input name="solveDate" id="solveDate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off" class="layui-input" th:value="${mainTain.solveDate}" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">结果反馈：</label>
+                        <div class="layui-input-block">
+                            <textarea class="layui-textarea" name="remark" placeholder="请输入内容" readonly>[[${mainTain.remark}]]</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-card">
+                <div class="layui-card-header">
+                    配件清单
+                </div>
+                <div class="layui-card-body">
+                    <input type="hidden" name="fittings" th:value="${mainTain.fittings}"/>
+                    <table id="material-table" lay-filter="material-table"></table>
+                </div>
+            </div>
+            <!--
+            <div class="layui-form-item">
+                <label class="layui-form-label">状态：</label>
+                <div class="layui-input-block">
+                    <select name="status" th:with="type=${@dict.getType('mes_operation_status')}">
+                        <option th:each="dict : ${type}" th:text="${dict.dictLabel}" th:value="${dict.dictValue}" th:selected="${dict.dictValue==mainTain.status}"></option>
+                    </select>
+                </div>
+            </div>
+            -->
+            <input type="hidden" name="status"  th:value="${mainTain.status}"/>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let cols = [
+            [
+                {type: 'numbers'},
+                {
+                    field: 'name',
+                    title: '物料名称',
+                    width: 200
+                },
+                {
+                    field: 'amount',
+                    title: '数量',
+                    width: 150
+                },
+                {
+                    field: 'id',
+                    hide: true
+                }
+            ]
+        ];
+
+        let fittingsList=[];
+        if(""!=$("[name='fittings']").val()){
+            try{
+                fittingsList=JSON.parse($("[name='fittings']").val());
+            }catch (e){
+
+            }
+        }
+
+        table.render({
+            elem: '#material-table',
+            data:fittingsList,
+            page: false,
+            cols: cols,
+            skin: 'line',
+            height: 400,
+            toolbar: false,
+            defaultToolbar: []
+        });
+
+    });
+</script>
+</html>

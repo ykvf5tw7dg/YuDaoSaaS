@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('物料列表')"/>
+</head>
+<body>
+<div class="mainBox" id="mainBox">
+    <div class="main-container">
+        <div class="layui-row layui-col-space15">
+            <div class="layui-col-sm4">
+                <div class="layui-tab layui-tab-brief">
+                    <ul class="layui-tab-title">
+                        <li class="layui-this">成品</li>
+                        <!--<li>半成品</li>-->
+                    </ul>
+                    <div class="layui-tab-content">
+                        <div class="layui-tab-item layui-show">
+                            <table id="group-table4" lay-filter="group-table4"></table>
+                        </div>
+                        <!--<div class="layui-tab-item">
+                            <table id="group-table" lay-filter="group-table"></table>
+                        </div>-->
+                    </div>
+                </div>
+            </div>
+            <div class="layui-col-sm8">
+                <div class="layui-tab layui-tab-brief">
+                    <ul class="layui-tab-title">
+                        <li class="layui-this">产品来源-销售订单</li>
+                    </ul>
+                    <div class="layui-tab-content">
+                        <form class="layui-form">
+                            <label class="layui-form-label">销售订单号：</label>
+                            <div class="layui-input-inline">
+                                <input class="layui-input" autocomplete="off" name="saleOrderCode" id="saleOrderCode"/>
+                            </div>
+                            <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="common-query" lay-submit>
+                                <i class="layui-icon layui-icon-search"></i>
+                                查询
+                            </button>
+                        </form>
+                        <div class="layui-tab-item layui-show">
+                            <table id="common-table" lay-filter="common-table"></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="bottom" id="bottom">
+    <div class="button-container">
+        <button class="pear-btn pear-btn-primary pear-btn-sm" id="confirm">
+            <i class="layui-icon layui-icon-ok"></i>确定
+        </button>
+        <button class="pear-btn pear-btn-sm" onclick="winClose()">
+            <i class="layui-icon layui-icon-close"></i>关闭
+        </button>
+    </div>
+</div>
+<script type="text/html" id="barDemo">
+    <a class="layui-icon layui-icon-up" style="cursor:pointer;font-size:14px !important;;font-weight: bold" lay-event="move" data-direction="up"></a>
+    <a class="layui-icon layui-icon-down" style="font-size:14px !important;font-weight: bold;cursor: pointer" lay-event="move" data-direction="down"></a>
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let prefix = "/mes/sales/material/select/";
+        let cols = [
+            [
+                {
+                    type:"checkbox",
+                    width:50
+                },
+                {
+                    field: 'customer',
+                    title: '客户名称',
+                    totalRowText: '合  计：',
+                    width: 100
+                },
+                /*{
+                    field: 'moOrderCode',
+                    title: '生产工单编号',
+                    width: 150,
+                    totalRow: true
+                },*/
+                {
+                    field: 'coverType',
+                    title: '帽盖类型',
+                    width: 230,
+                    totalRow: true
+                },
+                {
+                    field: 'coverColor',
+                    title: '帽盖颜色',
+                    width: 180,
+                    totalRow: true
+                },
+                {
+                    field: 'pipe',
+                    title: '管径',
+                    width: 80,
+                    totalRow: true
+                },
+                {
+                    field: 'saleOrderCode',
+                    title: '销售订单号',
+                    width: 150,
+                    totalRow: true
+                },
+                {
+                    field: 'unfinishNum',
+                    title: '待产数量',
+                    width: 120,
+                    totalRow: true
+                },
+                {
+                    field: 'payDate',
+                    title: '交货日期',
+                    width: 120,
+                    hide: true
+                },
+                {title: '优先级', align: 'center',width: 80,toolbar: '#barDemo',fixed:'right'},
+                {
+                    field: 'weight',
+                    title: '优先级',
+                    hide:true
+                },
+                {
+                    field: 'customerCode',
+                    hide:true
+                },
+                {
+                    field: 'salesId',
+                    hide:true
+                },
+                {
+                    field: 'material',
+                    hide:true
+                },
+                {
+                    field: 'materialCode',
+                    hide:true
+                },
+                {
+                    field: 'mid',
+                    hide:true
+                },
+                {
+                    field: 'model',
+                    hide:true
+                },
+                {
+                    field: 'unitName',
+                    hide:true
+                }
+            ]
+        ]
+        table.render({
+            elem: '#common-table',
+            url: prefix + 'list',
+            page: false,
+            limit: 1000,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            where : {saleOrderCode:$('#saleOrderCode').val()},
+            toolbar: false,
+            defaultToolbar: [],
+            totalRow: true,
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": 0, //解析接口状态
+                    "msg": "", //解析提示文本
+                    "count": res.length, //解析数据长度
+                    "data": res //解析数据列表
+                };
+            }
+            , done: function (res, curr, count) {
+                let tableView = this.elem.next();
+                tableView.find('tr[data-index="0"] .layui-icon[lay-event="move"][data-direction="up"]').addClass('layui-disabled');
+                tableView.find('tr[data-index="' + (res.data.length - 1) + '"] .layui-icon[lay-event="move"][data-direction="down"]').addClass('layui-disabled');
+            }
+        });
+        table.on('tool', function (obj) {
+            let btnElem = $(this);
+            let tableId = obj.config.id;
+            let dataCache = table.cache[tableId];
+            let dataIndex = obj.index;
+
+            let btnEvent = obj.event;
+            switch (btnEvent) {
+                case 'move':
+                    if (btnElem.hasClass('layui-disabled')) {
+                        return;
+                    }
+                    let direction = btnElem.data('direction');
+                    let dataMove = dataCache.splice(dataIndex, 1);
+                    let indexNew = dataIndex + (direction === 'up' ? -1 : 1);
+                    dataCache.splice(indexNew, 0, dataMove[0]);
+                    //table.renderData(tableId);
+                    let loadIndex = layer.load(0);
+                    let arrList=[];
+                    dataCache.forEach((item,idx)=>{
+                        arrList.push({"weight":idx,"id":item.id});
+                    });
+                    $.ajax({
+                        url: '/mes/sales/material/updateWeight',
+                        contentType:"application/json",
+                        data: JSON.stringify(arrList),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            table.reload('common-table', {
+                                where : {materialCode:obj.data.materialCode}
+                            });
+                        },
+                        complete:function () {
+                            setTimeout(function () {
+                                layer.close(loadIndex)
+                            }, 3000);
+                        }
+                    })
+                    break;
+                default:
+                    break;
+            }
+        });
+        //监听单元格编辑
+        table.on('edit(common-table)', function(obj){
+            var value = obj.value //得到修改后的值
+                ,data = obj.data; //得到所在行所有键值
+            var reg = /(^[0-9]*$)/;
+            if(!reg.test(value)){
+                layer.msg('请输入正整数');
+            }else{
+                $.ajax({
+                    url: '/mes/sales/material/edit',
+                    data: data,
+                    dataType: 'json',
+                    type: 'post',
+                    success: function (result) {
+                        table.reload('common-table', {
+                            where : {materialCode:obj.data.materialCode}
+                        });
+                    }
+                })
+            }
+        });
+        table.on('row(common-table)', function(obj) {
+            obj.setRowChecked({type: "checkbox"});
+        });
+        //左侧分组列表
+        let groupCols = [
+            [
+                {
+                    field: 'material',
+                    title: '产品名称'
+                },
+                {
+                    field: 'model',
+                    title: '规格型号',
+                    width: 180,
+                    hide: true
+                },
+                {
+                    field: 'unitName',
+                    title: '单位',
+                    width: 60,
+                    hide: true
+                },
+                {
+                    field: 'materialCode',
+                    hide: true
+                },
+                {
+                    field: 'mid',
+                    hide: true
+                }
+            ]
+        ];
+        table.render({
+            elem: '#group-table4',
+            url: prefix + 'group',
+            page: false,
+            method: 'post',
+            limit: 1000,
+            cols: groupCols,
+            height:"full-280",
+            skin: 'line',
+            where : {groupNameCode:""},
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": 0, //解析接口状态
+                    "msg": "", //解析提示文本
+                    "count": res.length, //解析数据长度
+                    "data": res //解析数据列表
+                };
+            }
+        });
+        //触发行单击事件
+        table.on('row(group-table4)', function(obj){
+            table.reloadData('common-table',
+                {
+                    where : {materialCode:obj.data.materialCode}
+                }
+            );
+        });
+        table.render({
+            elem: '#group-table',
+            url: prefix + 'group',
+            page: false,
+            method: 'post',
+            limit: 1000,
+            cols: groupCols,
+            height:"full-160",
+            skin: 'line',
+            where : {groupNameCode:""},
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": 0, //解析接口状态
+                    "msg": "", //解析提示文本
+                    "count": res.length, //解析数据长度
+                    "data": res //解析数据列表
+                };
+            }
+        });
+        //触发行单击事件
+        table.on('row(group-table)', function(obj){
+            table.reloadData('common-table',
+                {
+                    where : {materialCode:obj.data.materialCode}
+                }
+            );
+        });
+
+        form.on('submit(common-query)', function (data) {
+            table.reload('common-table', {where: data.field})
+            return false;
+        });
+        window.refresh = function (param) {
+            table.reload('common-table', {where: param});
+        }
+
+        $('#confirm').on('click',function(){
+            let checkStatus = table.checkStatus('common-table');
+            if(checkStatus.data!=undefined){
+                let obj=checkStatus.data;
+                parent.addMaterial(obj);
+                winClose()
+            }
+        });
+    });
+</script>
+</body>
+</html>

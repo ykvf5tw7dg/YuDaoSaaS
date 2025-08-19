@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+		PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.sales.mapper.SalesMapper">
+	<resultMap type="Sales" id="SalesResult">
+		<result property="id"             column="id"       />
+		<result property="orderType" 		column="order_type"  />
+		<result property="salesCode"    	  column="sales_code"    />
+		<result property="customer"        column="customer"  />
+		<result property="customerCode"    column="customer_code"  />
+		<result property="salesType" 		column="sales_type"  />
+		<result property="salesTypeCode"    column="sales_type_code"          />
+		<result property="payType"         column="pay_type"     />
+		<result property="payTypeCode"     column="pay_type_code"          />
+		<result property="payDate"         column="pay_date"          />
+		<result property="deliveryType"         column="delivery_type"          />
+		<result property="deliveryTypeCode"         column="delivery_type_code"          />
+		<result property="sendAddr"         column="send_addr"          />
+		<result property="receiveAddr"         column="receive_addr"          />
+		<result property="salesman"         column="salesman"          />
+		<result property="salesDate"         column="sales_date"          />
+		<result property="createBy"       column="create_by"       />
+		<result property="createTime"     column="create_time"     />
+		<result property="remark"         column="remark"          />
+		<result property="materialList"    column="material_list"    />
+		<result property="status"  	      column="status"  />
+		<result property="contractCode"  	      column="contract_code"  />
+		<result property="completeStatus"  	      column="complete_status"  />
+		<result property="erpOrder"  	      column="erp_order"  />
+		<result property="sortSeq"  	      column="sort_seq"  />
+		<result property="moOrderCode"  	      column="mo_order_code"  />
+		<result property="saleOrderCode"  	      column="sale_order_code"  />
+		<result property="preStartDate"  	      column="pre_start_date"  />
+		<result property="preFinishDate"  	      column="pre_finish_date"  />
+		<result property="productCode"  	      column="product_code"  />
+		<result property="productName"  	      column="product_name"  />
+		<result property="preNum"  	      column="pre_num"  />
+		<result property="completeTime"  	      column="complete_time"  />
+		<result property="startTime"  	      column="start_time"  />
+	</resultMap>
+
+	<sql id="selectSalesVo">
+		select
+			id, order_type, sales_code, customer,customer_code, sales_type, sales_type_code,
+			pay_type,pay_type_code,pay_date,delivery_type,delivery_type_code,send_addr,receive_addr,salesman,
+			DATE_FORMAT(sales_date,'%Y-%m-%d %H:%i:%s') sales_date,material_list,
+			create_by, create_time,remark,status,contract_code,complete_status,erp_order,sort_seq,
+			mo_order_code,DATE_FORMAT(pre_start_date,'%Y-%m-%d') pre_start_date,DATE_FORMAT(pre_finish_date,'%Y-%m-%d') pre_finish_date,
+			product_code,product_name,pre_num,sale_order_code,complete_time,start_time
+		from mes_sales
+	</sql>
+
+	<select id="selectSalesById" parameterType="Long" resultMap="SalesResult">
+		<include refid="selectSalesVo"/>
+		where id = #{id}
+	</select>
+
+	<select id="selectSalesByCode" parameterType="String" resultMap="SalesResult">
+		<include refid="selectSalesVo"/>
+		where sales_code = #{code}
+	</select>
+
+	<select id="selectSalesBySaleOrderCode" parameterType="String" resultMap="SalesResult">
+		<include refid="selectSalesVo"/>
+		where sale_order_code = #{code}
+	</select>
+
+	<select id="selectSalesList" parameterType="Sales" resultMap="SalesResult">
+		<include refid="selectSalesVo"/>
+		<where>
+			<if test="orderType != null  and orderType != ''"> and order_type = #{orderType}</if>
+			<if test="status != null and status != ''">
+				AND status = #{status}
+			</if>
+			<if test="saleOrderCode != null and saleOrderCode != ''">
+				AND sale_order_code = #{saleOrderCode}
+			</if>
+			<if test="salesCode != null and salesCode != ''">
+				AND sales_code like concat('%', #{salesCode}, '%')
+			</if>
+			<if test="moOrderCode != null and moOrderCode != ''">
+				AND mo_order_code like concat('%', #{moOrderCode}, '%')
+			</if>
+			<if test="productCode != null and productCode != ''">
+				AND product_code like concat('%', #{productCode}, '%')
+			</if>
+			<if test="productName != null and productName != ''">
+				AND product_name like concat('%', #{productName}, '%')
+			</if>
+			<if test="customer != null and customer != ''">
+				AND customer like concat('%', #{customer}, '%')
+			</if>
+			<if test="createBy != null and createBy != ''">
+				AND create_by like concat('%', #{createBy}, '%')
+			</if>
+		</where>
+		order by sales_date desc
+	</select>
+
+	<insert id="insertSales" parameterType="Sales">
+		insert into mes_sales (
+		<if test="orderType != null and orderType != '' ">order_type, </if>
+		<if test="salesCode != null and salesCode != '' ">sales_code, </if>
+		<if test="customerCode != null and customerCode != '' ">customer_code, </if>
+		<if test="customer != null and customer != '' ">customer, </if>
+		<if test="salesType != null and salesType != '' ">sales_type, </if>
+		<if test="salesTypeCode != null and salesTypeCode != '' ">sales_type_code, </if>
+		<if test="payType != null and payType != '' ">pay_type, </if>
+		<if test="payTypeCode != null and payTypeCode != '' ">pay_type_code, </if>
+		<if test="payDate != null and payDate != '' ">pay_date, </if>
+		<if test="deliveryType != null and deliveryType != '' ">delivery_type, </if>
+		<if test="deliveryTypeCode != null and deliveryTypeCode != '' ">delivery_type_code, </if>
+		<if test="sendAddr != null and sendAddr != '' ">send_addr, </if>
+		<if test="receiveAddr != null and receiveAddr != '' ">receive_addr, </if>
+		<if test="salesman != null and salesman != '' ">salesman, </if>
+		<if test="salesDate != null and salesDate != '' ">sales_date, </if>
+		<if test="status != null">status,</if>
+		<if test="remark != null and remark != ''">remark,</if>
+		<if test="materialList != null">material_list,</if>
+		<if test="contractCode != null">contract_code,</if>
+		<if test="createBy != null and createBy != ''">create_by,</if>
+		<if test="startTime != null and startTime != ''">start_time,</if>
+		<if test="completeTime != null and completeTime != ''">complete_time,</if>
+		create_time
+		)values(
+		<if test="orderType != null and orderType != ''">#{orderType}, </if>
+		<if test="salesCode != null and salesCode != ''">#{salesCode}, </if>
+		<if test="customerCode != null and customerCode != ''">#{customerCode}, </if>
+		<if test="customer != null and customer != ''">#{customer}, </if>
+		<if test="salesType != null and salesType != ''">#{salesType}, </if>
+		<if test="salesTypeCode != null and salesTypeCode != ''">#{salesTypeCode}, </if>
+		<if test="payType != null and payType != ''">#{payType}, </if>
+		<if test="payTypeCode != null and payTypeCode != ''">#{payTypeCode}, </if>
+		<if test="payDate != null and payDate != ''">#{payDate}, </if>
+		<if test="deliveryType != null and deliveryType != ''">#{deliveryType}, </if>
+		<if test="deliveryTypeCode != null and deliveryTypeCode != ''">#{deliveryTypeCode}, </if>
+		<if test="sendAddr != null and sendAddr != ''">#{sendAddr}, </if>
+		<if test="receiveAddr != null and receiveAddr != ''">#{receiveAddr}, </if>
+		<if test="salesman != null and salesman != ''">#{salesman}, </if>
+		<if test="salesDate != null and salesDate != ''">#{salesDate}, </if>
+		<if test="status != null">#{status},</if>
+		<if test="remark != null and remark != ''">#{remark},</if>
+		<if test="materialList != null">#{materialList},</if>
+		<if test="contractCode != null">#{contractCode},</if>
+		<if test="createBy != null and createBy != ''">#{createBy},</if>
+		<if test="startTime != null and startTime != ''">#{startTime},</if>
+		<if test="completeTime != null and completeTime != ''">#{completeTime},</if>
+		sysdate()
+		)
+	</insert>
+
+	<update id="updateSales" parameterType="Sales">
+		update mes_sales
+		<set>
+			<if test="orderType != null and orderType != ''">order_type = #{orderType}, </if>
+			<if test="salesCode != null and salesCode != ''">sales_code = #{salesCode}, </if>
+			<if test="customerCode != null">customer_code = #{customerCode}, </if>
+			<if test="customer != null">customer = #{customer}, </if>
+			<if test="salesType != null">sales_type = #{salesType}, </if>
+			<if test="salesTypeCode != null">sales_type_code = #{salesTypeCode}, </if>
+			<if test="payType != null">pay_type = #{payType}, </if>
+			<if test="payTypeCode != null">pay_type_code = #{payTypeCode}, </if>
+			<if test="payDate != null">pay_date = #{payDate}, </if>
+			<if test="deliveryType != null">delivery_type = #{deliveryType}, </if>
+			<if test="deliveryTypeCode != null">delivery_type_code = #{deliveryTypeCode}, </if>
+			<if test="sendAddr != null">send_addr = #{sendAddr}, </if>
+			<if test="receiveAddr != null">receive_addr = #{receiveAddr}, </if>
+			<if test="salesman != null">salesman = #{salesman}, </if>
+			<if test="salesDate != null ">sales_date = #{salesDate}, </if>
+			<if test="status != null and status != ''">status = #{status}, </if>
+			<if test="remark != null ">remark = #{remark}, </if>
+			<if test="materialList != null">material_list = #{materialList},</if>
+			<if test="contractCode != null">contract_code = #{contractCode},</if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			<if test="saleOrderCode != null and saleOrderCode != ''">sale_order_code = #{saleOrderCode},</if>
+			<if test="preNum != null and preNum != ''">pre_num = #{preNum},</if>
+			<if test="startTime != null and startTime != ''">start_time = #{startTime},</if>
+			<if test="completeTime != null and completeTime != ''">complete_time = #{completeTime},</if>
+			update_time = sysdate()
+		</set>
+		where id = #{id} or sales_code = #{salesCode}
+	</update>
+
+	<delete id="deleteSalesByIds" parameterType="String">
+		delete from mes_sales where id in
+		<foreach item="id" collection="array" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+
+	<update id="queren" parameterType="java.lang.String">
+		update mes_sales set complete_status = '0' where id = #{ids}
+	</update>
+
+</mapper>

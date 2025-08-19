@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.task.mapper.TaskAttachMapper">
+    
+    <resultMap type="TaskAttach" id="TaskAttachResult">
+        <result property="id"    column="id"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="month"    column="month"    />
+        <result property="quantity"    column="quantity"    />
+        <result property="saleOrderCode"    column="sale_order_code"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectVo">
+        select id, line_id, line_name, create_by, create_time, month, quantity, sale_order_code from mes_task_attach
+    </sql>
+
+    <select id="selectList" parameterType="TaskAttach" resultMap="TaskAttachResult">
+        <include refid="selectVo"/>
+        <where>  
+            <if test="lineName != null  and lineName != ''"> and line_name = #{lineName}</if>
+            <if test="saleOrderCode != null  and saleOrderCode != ''"> and sale_order_code = #{saleOrderCode}</if>
+            <if test="month != null  and month != ''"> and month = #{month}</if>
+        </where>
+    </select>
+    
+    <select id="selectById" parameterType="Long" resultMap="TaskAttachResult">
+        <include refid="selectVo"/>
+        where id = #{id}
+    </select>
+        
+    <insert id="insert" parameterType="TaskAttach" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_task_attach
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="lineId != null">line_id,</if>
+            <if test="lineName != null">line_name,</if>
+            <if test="month != null">month,</if>
+            <if test="saleOrderCode != null">sale_order_code,</if>
+            <if test="quantity != null">quantity,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="lineId != null">#{lineId},</if>
+            <if test="lineName != null">#{lineName},</if>
+            <if test="month != null">#{month},</if>
+            <if test="saleOrderCode != null">#{saleOrderCode},</if>
+            <if test="quantity != null">#{quantity},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <update id="update" parameterType="TaskAttach">
+        update mes_task_attach
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="lineId != null">line_id = #{lineId},</if>
+            <if test="lineName != null">line_name = #{lineName},</if>
+            <if test="month != null">month = #{month},</if>
+            <if test="saleOrderCode != null">sale_order_code = #{saleOrderCode},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_task_attach where id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_task_attach where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

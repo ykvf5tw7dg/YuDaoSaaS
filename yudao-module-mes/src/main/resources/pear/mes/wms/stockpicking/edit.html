@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改拣货任务单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesStockPicking.id}"/>
+    <div class="mainBox" >
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">拣货单编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="stockPickingNo" placeholder="自动生成" th:value="${mesStockPicking.stockPickingNo}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">状态：</label>
+                        <div class="layui-input-block">
+                            <select name="stockPickingStatus" lay-verify="" disabled>
+                                <option value="">系统自动生成</option>
+                                <option value="0" th:selected="${mesStockPicking.stockPickingStatus!=null}?${mesStockPicking.stockPickingStatus eq '0'}">初始</option>
+                                <option value="1" th:selected="${mesStockPicking.stockPickingStatus!=null}?${mesStockPicking.stockPickingStatus eq '1'}">已分配人员</option>
+                                <option value="2" th:selected="${mesStockPicking.stockPickingStatus!=null}?${mesStockPicking.stockPickingStatus eq '2'}">拣货中</option>
+                                <option value="3" th:selected="${mesStockPicking.stockPickingStatus!=null}?${mesStockPicking.stockPickingStatus eq '3'}">拣货完成</option>
+                                <option value="4" th:selected="${mesStockPicking.stockPickingStatus!=null}?${mesStockPicking.stockPickingStatus eq '4'}">已交接</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">需求日期：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" readonly name="outDate" placeholder="请输入需求日期"
+                                   th:value="${#dates.format(mesStockPicking.outDate,'yyyy-MM-dd')}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">收货人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="receiver" placeholder="请填写收货人" th:value="${mesStockPicking.receiver}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">拣货人：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="userNameCode" th:value="${mesStockPicking.userNameCode}"/>
+                            <input class="layui-input" lay-verify="required" readonly name="userName" placeholder="请选择人员"
+                                   onclick="selectUserList()"
+                                   th:value="${mesStockPicking.userName}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">完成日期：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly name="finishDate" placeholder="系统自动计算"
+                                   th:value="${#dates.format(mesStockPicking.finishDate,'yyyy-MM-dd')}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <table id="material_table" lay-filter="material_table"></table>
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit" th:if="${mesStockPicking.stockPickingStatus=='0'}">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset" th:if="${mesStockPicking.stockPickingStatus=='0'}">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table
+
+        //明细
+        let stockPickingId = $("input[name='id']").val();
+        table.render({
+            elem: '#material_table',
+            url: '/mes/wms/stockpickingmaterial/list',
+            where: {'stockPickingId':stockPickingId},
+            page: false,
+            cols: [
+                [
+                    {type:'checkbox'},
+                    {field:'id', title:'ID', width:80, hide: true},
+                    {field:'materialName', title:'物料名称', width:150, },
+                    {field:'materialType', title:'物料分类',  width: 150},
+                    {field:'unitName', title:'单位', width:150},
+                    {field:'num', title:'需求数量', width:150},
+                    {field:'allPosNo', title:'推荐货位',  width:200},
+                    {field:'userName', title:'拣货人',  width:100,event: 'userNameEvent', style:'cursor: pointer;'},
+                    {field:'userNameCode', title:'拣货人ID',  width:200,hide: true}
+                ]
+            ],
+            limit: 100,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#toolbar-material',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        //单元格事件
+        table.on('tool(material_table)', function(obj){
+            if(obj.event === 'userNameEvent'){
+                layer.open({
+                    title: '选择人员',
+                    type: 2,
+                    area: ['815px','600px'],
+                    content: '/mes/wms/stockpicking/selectUser',
+                    btn:['确定','关闭'],
+                    yes:function(index, layero){
+                        let iframeWin = layero.find('iframe')[0].contentWindow
+                        let res = iframeWin.getData()
+                        obj.update({
+                            "userName": res.text,
+                            "userNameCode": res.value
+                        });
+                        layer.close(index)
+                    }
+                });
+            }
+        });
+        let prefix = "/mes/wms/stockpicking/";
+        form.on('submit(notice-update)', function (data) {
+            let arrData = table.cache.material_table
+            data.field.materialList = JSON.stringify(arrData)
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            //parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            //parent.layui.table.reload("notice-table");
+                            //获取当前iframe-id
+                            let layId = self.frameElement.getAttribute('id');
+                            layId = layId.substring(layId.indexOf("-")+1,layId.lastIndexOf("-"))
+                            //刷新父页面
+                            let topWindow = $(window.parent.document);
+                            let $contentWindow = $('iframe[data-frameid="' + layId + '"]', topWindow)[0].contentWindow;
+                            $contentWindow.refresh();
+
+                            //关闭当前页面
+                            let admin = parent.layui.admin;
+                            admin.closeCurrentTab();
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+
+        window.selectUserList = function(){
+            layer.open({
+                title: '选择人员',
+                type: 2,
+                area: ['815px','600px'],
+                content: '/mes/wms/stockpicking/selectUser',
+                btn:['确定','关闭'],
+                yes:function(index, layero){
+                    let iframeWin = layero.find('iframe')[0].contentWindow
+                    let res = iframeWin.getData()
+                    $("input[name=userName]").val(res.text)
+                    $("input[name=userNameCode]").val(res.value)
+                    layer.close(index)
+                }
+            });
+        }
+    });
+</script>
+</html>

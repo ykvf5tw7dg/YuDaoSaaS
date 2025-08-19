@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改托盘')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesWmsPallet.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-form-item">
+                <label class="layui-form-label">所属库房：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="whseName" th:value="${mesWmsPallet.whseName}"/>
+                    <select name="whseId" lay-verify="">
+                        <option value="">请选择库房</option>
+                        <option
+                                th:each="warehouse:${warehouses}"
+                                th:value="${warehouse.id}"
+                                th:text="${warehouse.whseName}"
+                                th:selected="${mesWmsPallet.whseId!=null}?${mesWmsPallet.whseId eq warehouse.id}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">出入库类型：</label>
+                <div class="layui-input-block">
+                    <select name="palletType" lay-verify="">
+                        <option
+                                th:each="palletType:${palletTypes}"
+                                th:value="${palletType.dictValue}"
+                                th:text="${palletType.dictLabel}"
+                                th:selected="${mesWmsPallet.palletType!=null}?${mesWmsPallet.palletType eq palletType.dictValue}"
+                        ></option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">托盘编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" name="palletNo" placeholder="请输入编号"
+                           th:value="${mesWmsPallet.palletNo}"/>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">备注：</label>
+                <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[${mesWmsPallet.remark}]]</textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/wms/pallet/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+    });
+</script>
+</html>

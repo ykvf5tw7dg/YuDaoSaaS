@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+		PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.equipment.mapper.SpotCheckMapper">
+
+	<resultMap type="SpotCheck" id="SpotCheckResult">
+		<result property="id"             column="id"       />
+		<result property="workDate"    	  column="work_date"    />
+		<result property="solveDate"    	  column="solve_date"    />
+		<result property="equName"      column="equ_name"  />
+		<result property="equNameCode"         column="equ_name_code"  />
+		<result property="troubleLocation"         column="trouble_location"  />
+		<result property="content"        column="content"  />
+		<result property="contact"        column="contact"  />
+		<result property="operator"    column="operator"  />
+		<result property="operatorCode"        column="operator_code"  />
+		<result property="phone"          column="phone"  />
+		<result property="status"  	      column="status"  />
+		<result property="createBy"       column="create_by"       />
+		<result property="createTime"     column="create_time"     />
+		<result property="remark"         column="remark"          />
+		<result property="spotParams"         column="spot_param"          />
+		<result property="spotSchemes"         column="spot_scheme"          />
+		<result property="orderCode"         column="order_code"          />
+		<result property="maintainStatus"         column="maintain_status"          />
+		<result property="equId"         column="equ_id"          />
+	</resultMap>
+
+	<sql id="selectSpotCheckVo">
+		select id, work_date,solve_date, equ_name,equ_name_code,content,trouble_location,
+		       contact,operator,operator_code, phone, status, create_by, create_time,
+		       remark,spot_param,spot_scheme,order_code,maintain_status,equ_id
+		from mes_equipment_spotcheck
+	</sql>
+
+	<select id="selectSpotCheckById" parameterType="Long" resultMap="SpotCheckResult">
+		<include refid="selectSpotCheckVo"/>
+		where id = #{id}
+	</select>
+
+	<select id="getSpotCheckByOrderCode" parameterType="java.lang.String" resultMap="SpotCheckResult">
+		<include refid="selectSpotCheckVo"></include>
+		where order_code = #{orderCode} order by create_time desc limit 1
+	</select>
+
+	<select id="getSpotCheckByTime" resultMap="SpotCheckResult">
+		<include refid="selectSpotCheckVo"></include>
+		order by create_time desc LIMIT 1
+	</select>
+
+	<select id="selectSpotCheckList" parameterType="SpotCheck" resultMap="SpotCheckResult">
+		<include refid="selectSpotCheckVo"/>
+		<where>
+			<if test="equName != null and equName != ''">
+				AND equ_name like concat('%', #{equName}, '%')
+			</if>
+			<if test="workDate != null and workDate != ''">
+				AND work_date = #{workDate}
+			</if>
+<!--			<if test="createBy != null and createBy != ''">-->
+<!--				AND create_by like concat('%', #{createBy}, '%')-->
+<!--			</if>-->
+<!--			<if test="params.loginName != null and params.loginName != '' and params.loginName != 'admin'">-->
+<!--				AND (create_by = #{params.loginName} OR operator_code = #{params.loginName})-->
+<!--			</if>-->
+		</where>
+		order by status,create_time desc
+	</select>
+
+	<insert id="insertSpotCheck" parameterType="SpotCheck">
+		insert into mes_equipment_spotcheck (
+		<if test="workDate != null and workDate != '' ">work_date, </if>
+		<if test="solveDate != null and solveDate != '' ">solve_date, </if>
+		<if test="equName != null and equName != '' ">equ_name, </if>
+		<if test="equNameCode != null and equNameCode != '' ">equ_name_code, </if>
+		<if test="troubleLocation != null and troubleLocation != '' ">trouble_location, </if>
+		<if test="content != null and content != '' ">content, </if>
+		<if test="contact != null and contact != '' ">contact, </if>
+		<if test="operator != null and operator != '' ">operator, </if>
+		<if test="operatorCode != null and operatorCode != '' ">operator_code, </if>
+		<if test="phone != null and phone != '' ">phone, </if>
+		status,
+		<if test="remark != null and remark != ''">remark,</if>
+		<if test="createBy != null and createBy != ''">create_by,</if>
+		<if test="spotParams != null and spotParams != ''">spot_param,</if>
+		<if test="spotSchemes != null and spotSchemes != ''">spot_scheme,</if>
+		<if test="orderCode != null and orderCode != ''">order_code,</if>
+		<if test="maintainStatus != null and maintainStatus != ''">maintain_status,</if>
+		<if test="equId != null and equId != ''">equ_id,</if>
+		create_time
+		)values(
+		<if test="workDate != null and workDate != ''">#{workDate}, </if>
+		<if test="solveDate != null and solveDate != ''">#{solveDate}, </if>
+		<if test="equName != null and equName != ''">#{equName}, </if>
+		<if test="equNameCode != null and equNameCode != ''">#{equNameCode}, </if>
+		<if test="troubleLocation != null and troubleLocation != ''">#{troubleLocation}, </if>
+		<if test="content != null and content != ''">#{content}, </if>
+		<if test="contact != null and contact != ''">#{contact}, </if>
+		<if test="operator != null and operator != '' ">#{operator}, </if>
+		<if test="operatorCode != null and operatorCode != '' ">#{operatorCode}, </if>
+		<if test="phone != null and phone != ''">#{phone}, </if>
+		0,
+		<if test="remark != null and remark != ''">#{remark},</if>
+		<if test="createBy != null and createBy != ''">#{createBy},</if>
+		<if test="spotParams != null and spotParams != ''">#{spotParams},</if>
+		<if test="spotSchemes != null and spotSchemes != ''">#{spotSchemes},</if>
+		<if test="orderCode != null and orderCode != ''">#{orderCode},</if>
+		<if test="maintainStatus != null and maintainStatus != ''">#{maintainStatus},</if>
+		<if test="equId != null and equId != ''">#{equId},</if>
+		sysdate()
+		)
+	</insert>
+
+	<update id="updateSpotCheck" parameterType="SpotCheck">
+		update mes_equipment_spotcheck
+		<set>
+			<if test="workDate != null and workDate != ''">work_date = #{workDate}, </if>
+			<if test="solveDate != null and solveDate != ''">solve_date = #{solveDate}, </if>
+			<if test="equName != null and equName != ''">equ_name = #{equName}, </if>
+			<if test="equNameCode != null and equNameCode != ''"> equ_name_code= #{equNameCode}, </if>
+			<if test="troubleLocation != null and troubleLocation != ''"> trouble_location= #{troubleLocation}, </if>
+			<if test="content != null and content != ''">content = #{content}, </if>
+			<if test="contact != null and contact != ''">contact = #{contact}, </if>
+			<if test="operator != null and operator != ''">operator = #{operator}, </if>
+			<if test="operatorCode != null and operatorCode != ''">operator_code = #{operatorCode}, </if>
+			<if test="phone != null and phone != ''">phone = #{phone}, </if>
+			<if test="status != null and status != ''">status = #{status}, </if>
+			<if test="remark != null and remark != ''">remark = #{remark}, </if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			<if test="spotParams != null and spotParams != ''">spot_param = #{spotParams},</if>
+			<if test="spotSchemes != null and spotSchemes != ''">spot_scheme = #{spotSchemes},</if>
+			<if test="maintainStatus != null and maintainStatus != ''">maintain_status = #{maintainStatus},</if>
+			<if test="equId != null and equId != ''">equ_id = #{equId},</if>
+			update_time = sysdate()
+		</set>
+		where id = #{id}
+	</update>
+
+	<update id="updStatus" parameterType="int">
+		update mes_equipment_spotcheck
+		<set>
+			status = 1
+		</set>
+		<where>
+			id in
+			<foreach collection="list" item="item" separator="," open="(" close=")">
+				#{item}
+			</foreach>
+		</where>
+	</update>
+
+	<delete id="deleteSpotCheckByIds" parameterType="String">
+		delete from mes_equipment_spotcheck where id in
+		<foreach item="id" collection="array" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+</mapper>

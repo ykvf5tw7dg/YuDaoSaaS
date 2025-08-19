@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改发料单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${medium.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">介质名称：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" name="mediumName" lay-verify="required" placeholder="" th:value="${medium.mediumName}"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">设计年限：</label>
+                <div class="layui-input-group">
+                    <div class="layui-input-block">
+                        <input class="layui-input" lay-verify="required" name="yearLimit" placeholder="请输入设计年限" th:value="${medium.yearLimit}"/>
+                    </div>
+                    <div class="layui-input-split layui-input-suffix">
+                        年
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">检测周期：</label>
+                <div class="layui-input-group">
+                    <div class="layui-input-block">
+                        <input class="layui-input" lay-verify="required" name="cycle" placeholder="" th:value="${medium.cycle}"/>
+                    </div>
+                    <div class="layui-input-split layui-input-suffix">
+                        年
+                    </div>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+
+        let prefix = "/mes/medium/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+    });
+    //自动清除非正整数字符串
+    function justInt(value){
+
+        value = value.replace(/\D/g,'').replace('-','');
+        if(''!==value){
+            value = parseInt(value);
+        }
+        return value;
+    }
+</script>
+</html>

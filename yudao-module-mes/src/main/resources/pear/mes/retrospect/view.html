@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('成品追溯')"/>
+    <style>
+        .layuiadmin-order-progress{
+            position: relative;
+            top: 12px;
+        }
+    </style>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form" id="formId">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">设备名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="equName" placeholder="请输入设备名称"/>
+                    </div>
+                    <!--<label class="layui-form-label">班次名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="groupName" placeholder="请输入班次名称"/>
+                    </div>-->
+                    <label class="layui-form-label">加工工位：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="station" placeholder="请输入加工工位"/>
+                    </div>
+                    <label class="layui-form-label">客户名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="customer" placeholder="请输入客户名称"/>
+                    </div>
+                    <label class="layui-form-label">产品名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="material" placeholder="请输入产品名称"/>
+                    </div>
+
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">产品编码：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="haoyueId" placeholder="请输入产品编码"/>
+                    </div>
+                    <label class="layui-form-label">ERP订单号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="erpOrder" placeholder="请输入ERP订单号"/>
+                    </div>
+                    <label class="layui-form-label">生产订单号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="orderCode" placeholder="请输入生产订单号"/>
+                    </div>
+                    <label class="layui-form-label">工序名称：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="craft" placeholder="请输入工序名称"/>
+                    </div>
+                    <!--<label class="layui-form-label">批号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="batchNumbers" placeholder="请输入批号"/>
+                    </div>-->
+                    <!--<label class="layui-form-label">产品序列号：</label>
+                    <div class="layui-input-inline">
+                        <input class="layui-input" name="qrCode" placeholder="请输入产品序列号"/>
+                    </div>-->
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="notice-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+
+        <script id="notice-toolbar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-md" lay-event="add" shiro:hasPermission="mes:task:edit">
+                <i class="layui-icon layui-icon-add-1"></i>
+                新增
+            </button>
+            <button class="pear-btn pear-btn-md" lay-event="batchRemove" shiro:hasPermission="mes:task:remove">
+                <i class="layui-icon layui-icon-delete"></i>
+                删除
+            </button>
+        </script>
+
+        <script id="notice-bar" type="text/html">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit" shiro:hasPermission="mes:task:edit"><i
+                    class="layui-icon layui-icon-edit"></i>
+            </button>
+            <button class="pear-btn pear-btn-sm" lay-event="detail">
+                <i class="icon pear-icon pear-icon-file-common"></i>
+            </button>
+            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove" shiro:hasPermission="mes:order:remove"><i
+                    class="layui-icon layui-icon-delete"></i>
+            </button>
+        </script>
+    </div>
+</div>
+
+<script id="notice-type" type="text/html">
+    {{#if (d.status == '0') { }}
+    <button class="layui-btn layui-btn-xs">启用</button>
+    {{# }else if(d.status == '1'){ }}
+    <button class="layui-btn layui-btn-primary layui-btn-xs">停用</button>
+    {{# } }}
+</script>
+<script type="text/html" id="buttonTpl">
+    <button class="layui-btn layui-btn-warm layui-btn-xs" style="font-size:13px !important;background-color: {{objTaskStatus[d.status].color}}">{{objTaskStatus[d.status].label}}</button>
+</script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var objTaskStatus={};
+    [[${@dict.getType('mes_task_status')}]].forEach(item=>{
+        objTaskStatus[item.dictValue]={"label":item.dictLabel,"color":item.listClass};
+    });
+    /*]]>*/
+</script>
+<script type="text/html" id="progressTpl">
+    <div class="layui-progress layuiadmin-order-progress" lay-filter="progress-"+ {{ d.orderCode }}+"">
+        <div class="layui-progress-bar layui-bg-blue" style={{ 'width:'+(d.realOutput/d.planOutput*100)+'%' }}></div>
+    </div>
+</script>
+<script type="text/html" id="progressTpl1">
+    <span>{{ (d.realOutput/d.planOutput*100)+'%' }}</span>
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/retrospect/";
+        let cols = [
+            [
+                {
+                    type: 'numbers',
+                    fixed: "left",
+                    rowspan:"2"
+                },
+                {
+                    field: 'material',
+                    title: '产品名称',
+                    width: 200,
+                    fixed: "left",
+                    rowspan:"2"
+                },
+                {
+                    title: '<b>加工任务</b>',
+                    colspan:"10"
+                },
+                {
+                    title: '<b>生产工单</b>',
+                    colspan:"8"
+                },
+                {
+                    title: '<b>生产计划</b>',
+                    colspan:"6"
+                },
+                {
+                    title: '<b>生产订单</b>',
+                    colspan:"5"
+                }
+            ],
+            [
+                {
+                    field: 'equName',
+                    title: '设备名称',
+                    width: 150,
+                    style:'background-color: #eee;'
+                },
+                {
+                    field: 'banzuName',
+                    title: '班组名称',
+                    width: 100
+                },
+                {
+                    field: 'groupName',
+                    title: '班次名称',
+                    width: 100
+                },
+                /*{
+                    field: 'jobName',
+                    title: '工序名称',
+                    width: 120
+                },*/
+                {
+                    field: 'craft',
+                    title: '工序名称',
+                    width: 120
+                },
+                {
+                    title: '进度',
+                    templet: "#progressTpl",
+                    width: 150,
+                },
+                {
+                    field: 'station',
+                    title: '加工工位',
+                    width: 100
+                },
+                /*{
+                    field: 'workerName',
+                    title: '受理人员',
+                    width: 100
+                },
+                {
+                    field: 'post',
+                    title: '岗位',
+                    width: 100
+                },*/
+                {
+                    field: 'overTime',
+                    title: '加工日期',
+                    width: 130
+                },
+                {
+                    field: 'planOutput',
+                    title: '计划产量',
+                    width: 90
+                },
+                {
+                    field: 'realOutput',
+                    title: '实际产量',
+                    width: 90
+                },
+                /*{
+                    field: 'batchNumbers',
+                    title: '批次',
+                    width: 120
+                },*/
+                {
+                    field: 'status',
+                    title: '状态',
+                    templet: "#buttonTpl",
+                    width: 100
+                },
+                {
+                    field: 'salesCode',
+                    title: '订单编号',
+                    width: 150,
+                    style:'background-color: #eee;'
+                },
+                {
+                    field: 'salesDate',
+                    title: '订单日期',
+                    width: 150
+                },
+                {
+                    field: 'customer',
+                    title: '客户名称',
+                    width: 200
+                },
+                {
+                    field: 'erpOrder',
+                    title: 'ERP订单号',
+                    width: 150
+                },
+                {
+                    field: 'sortSeq',
+                    title: 'ERP行号',
+                    width: 100
+                },
+                {
+                    field: 'chanpingCode',
+                    title: '产品编码',
+                    width: 150
+                },
+                {
+                    field: 'materialName',
+                    title: '产品名称',
+                    width: 180
+                },
+                {
+                    field: 'qty',
+                    title: '产品数量',
+                    width: 150
+                },
+                /*{
+                    field: 'salesType',
+                    title: '销售方式',
+                    width: 120
+                },
+                {
+                    field: 'deliveryType',
+                    title: '交货方式',
+                    width: 120
+                },
+                {
+                    field: 'payType',
+                    title: '结算方式',
+                    width: 120
+                },
+                {
+                    field: 'payDate',
+                    title: '结算日期',
+                    width: 150
+                },
+                {
+                    field: 'salesman',
+                    title: '销售员',
+                    width: 180
+                },*/
+                {
+                    field: 'planCode',
+                    title: '计划单号',
+                    width: 150,
+                    style:'background-color: #eee;'
+                },
+                {
+                    field: 'plan',
+                    title: '计划标题',
+                    width: 200
+                },
+                {
+                    field: 'startDate',
+                    title: '计划开始时间',
+                    width: 150
+                },
+                {
+                    field: 'endDate',
+                    title: '计划结束时间',
+                    width: 150
+                },
+                {
+                    field: 'planSum',
+                    title: '计划总计',
+                    width: 150
+                },
+                {
+                    field: 'planDate',
+                    title: '计划年月',
+                    width: 150
+                },
+                {
+                    field: 'orderCode',
+                    title: '生产单号',
+                    width: 150,
+                    style:'background-color: #eee;'
+                },
+                {
+                    field: 'customerOrder',
+                    title: '客户名称',
+                    width: 200
+                },
+                {
+                    field: 'planStartdate',
+                    title: '预计开工日',
+                    width: 130
+                },
+                {
+                    field: 'planEnddate',
+                    title: '预计结束日',
+                    width: 130
+                },
+                {
+                    field: 'auditor',
+                    title: '审核人',
+                    width: 150
+                }
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+
+        form.on('submit(notice-query)', function (data) {
+            table.reload('notice-table', {where: data.field})
+            return false;
+        });
+
+
+
+        table.on('rowDouble(notice-table)', function (obj) {
+            if (obj.data.chanpingCode !== "") {
+                var chanpingCode = obj.data.chanpingCode;
+                var erpOrder = obj.data.erpOrder;
+                var sortSeq = obj.data.sortSeq;
+                /*var zongchenCode = $('#zongchenCode').val();
+                var erpOrder = $('#erpOrder').val();
+                var sortSeq = $('#sortSeq').val();*/
+                //chanpingCode = 'C1294004';
+                layer.open({
+                    title: '产品明细',
+                    type: 2,
+                    resize: false,
+                    content: prefix + 'toDetail?chanpingCode=' + chanpingCode + '&erpOrder='+erpOrder +'&sortSeq=' +sortSeq,
+                    shade: 0.1,
+                    area: ['1200px', '700px'],
+                });
+            }
+
+        });
+
+
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+    })
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑检验项目')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesCheckItem}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">项目编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" placeholder="请输入项目编号" autocomplete="off" readonly name="itemCode" th:field="*{itemCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验项目：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" placeholder="请输入检验项目" autocomplete="off" name="item" th:field="*{item}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">项目类别：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="groupNameCode" th:field="*{groupNameCode}"/>
+                            <input class="layui-input" name="groupName" placeholder="请选择项目类别" readonly lay-verify="required" th:field="*{groupName}"
+                                   onclick="selectDialog({dictType:'mes_check_item_group',fieldsMap:this.name,columns:'类别名称'})"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验方式：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="checkTypeCode" th:field="*{checkTypeCode}"/>
+                            <input class="layui-input" name="checkType" placeholder="请选择检验方式" readonly lay-verify="required" th:field="*{checkType}"
+                                   onclick="selectDialog({dictType:'mes_check_item_type',fieldsMap:this.name,columns:'方式名称'})"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验标准：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="standardCode" th:field="*{standardCode}"/>
+                            <input class="layui-input" name="standard" placeholder="请选择检验标准" readonly th:field="*{standard}"
+                                   onclick="selectDialog({
+                               tableName:'mes_check_standard',width:'400px',height:'500px',
+                               fieldsMap:[{field:'standard',column:['standard','standard_code'],code:1}],
+                               columns:[{field:'standard_code',title:'标准编号',width:100},{field:'standard',title:'标准名称',search:1}]
+                               })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验方法：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="methodCode" th:field="*{methodCode}"/>
+                            <input class="layui-input" name="method" placeholder="请选择检验方法" readonly th:field="*{method}"
+                                   onclick="selectDialog({
+                               tableName:'mes_check_method',width:'400px',height:'500px',
+                               fieldsMap:[{field:'method',column:['method','method_code'],code:1}],
+                               columns:[{field:'method_code',title:'方法编号',width:100},{field:'method',title:'方法名称',search:1}]
+                               })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验仪器：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="instrumentCode" th:field="*{instrumentCode}"/>
+                            <input class="layui-input" name="instrument" placeholder="请选择检验仪器" readonly th:field="*{instrument}"
+                                   onclick="selectDialog({
+                               tableName:'mes_check_instrument',width:'400px',height:'500px',
+                               fieldsMap:[{field:'instrument',column:['instrument','instrument_code'],code:1}],
+                               columns:[{field:'instrument_code',title:'仪器编号',width:100},{field:'instrument',title:'仪器名称',search:1}]
+                               })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">抽样方案：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="sampleCode" th:field="*{sampleCode}"/>
+                            <input class="layui-input" name="sample" placeholder="请选择抽样方案" readonly th:field="*{sample}"
+                                   onclick="selectDialog({
+                               tableName:'mes_check_sample',width:'400px',height:'500px',
+                               fieldsMap:[{field:'sample',column:['sample','sample_code'],code:1}],
+                               columns:[{field:'sample_code',title:'方案编号',width:100},{field:'sample',title:'方案名称',search:1}]
+                               })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">备注：</label>
+                    <div class="layui-input-block">
+                        <textarea class="layui-textarea" name="remark" placeholder="请输入内容">[[*{remark}]]</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="checkitem-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:field="*{id}"/>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/check/item/";
+        form.on('submit(checkitem-save)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+    });
+</script>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('维护生产订单')"/>
+</head>
+<body>
+
+<style>
+    .layui-form-label {
+        width: 130px !important;
+    }
+    .layui-input-block {
+        margin-left: 160px !important;
+    }
+</style>
+
+<form action="javascript:void(0);" class="layui-form" lay-filter="order">
+    <input type="hidden" name="status" value="10"/>
+    <input type="hidden" name="model"/>
+    <input type="hidden" name="unitName"/>
+    <input type="hidden" name="salesCodes"/>
+    <input type="hidden" name="planCode"/>
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">订单号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="orderCode" autocomplete="off" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">产品名称：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="materialCode"/>
+                            <input class="layui-input" lay-verify="required" name="material" placeholder="请选择设备名称" autocomplete="off" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">客户名称：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="customerCode"/>
+                            <input class="layui-input" name="customer" lay-verify="" placeholder="请选择客户" autocomplete="off" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">销售订单号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="saleOrderCode" lay-verify="required" placeholder="销售订单号" autocomplete="off" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">待产总数量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="salesOutput" lay-verify="required" placeholder="销售总产量" autocomplete="off" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">计划产量：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="planOutput" lay-verify="required|number" placeholder="计划产量" autocomplete="off" value="0"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">预计开工日：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input jsDate" name="planStartdate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">预计结束日：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input jsDate" name="planEnddate" lay-verify="required|date" placeholder="yyyy-MM-dd" autocomplete="off"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">审核人：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="auditorCode"/>
+                            <input class="layui-input" lay-verify="required" name="auditor" placeholder="请选择审核人" readonly
+                                   onclick="selectDialog({
+                                   tableName:'V_USER',
+                                   fieldsMap:[{field:'auditor',column:['user_name','login_name'],code:1},{field:'phone',column:['phonenumber']}],
+                                   columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'phonenumber',hidden:1},{field:'login_name',hidden:1}]
+                                   })"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">工艺流程：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="processCode"/>
+                            <input class="layui-input" name="process" placeholder="请选择工艺" readonly
+                                   onclick="selectDialog({
+                                           tableName:'mes_process',width:'500px',height:'500px',
+                                           fieldsMap:[{field:'process',column:['process_name','process_code'],code:1}],
+                                           columns:[{field:'process_code',title:'工艺编码',width:100},{field:'process_name',title:'工艺名称',search:1},{field:'material_name',title:'产品名称',search:1}]
+                                           })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!--<div class="layui-row">
+                <div class="layui-col-sm12">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label layui-required">生产类型：</label>
+                        <div class="layui-input-block">
+                            <input type="radio" name="orderType" value="成品后道" title="成品后道" checked>
+                            <input type="radio" name="orderType" value="成品前道" title="成品前道" >
+                            <input type="radio" name="orderType" value="配件生产" title="配件生产" >
+                        </div>
+                    </div>
+                </div>
+            </div>-->
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="order-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>确定
+            </button>
+            <button class="pear-btn pear-btn-sm" onclick="winClose()">
+                <i class="layui-icon layui-icon-close"></i>关闭
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        laydate.render({
+            elem: '.jsDate'
+        });
+        form.on('submit(order-save)', function (data) {
+            let zcl=data.field.salesOutput==""?0:data.field.salesOutput;
+            let jhcl=data.field.planOutput==""?0:data.field.planOutput;
+            if(Decimal.sub(jhcl,zcl).toNumber()>0){
+                layer.msg("【计划产量】不能大于【待产总数量】", {icon:2});
+            }else{
+                parent.updateTable(data.field);
+                winClose();
+            }
+            return false;
+        });
+        //赋值
+        form.val('order', parent.objMaterial);
+        /*
+        $(function (){
+            $.ajax({
+                url: '/mes/wms/stock/list',
+                data: {"materialId":parent.objMaterial.materialCode},
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        let stockCurrent=0;
+                        result.rows.forEach(item=>{
+                            stockCurrent+=parseInt(item.stockCurrent,10);
+                        });
+                        $("#stockCurrent").html(stockCurrent)
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });*/
+    });
+</script>
+</html>

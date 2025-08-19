@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.wms.mapper.MesAreaMapper">
+
+    <resultMap type="MesArea" id="MesAreaResult">
+        <result property="id"    column="id"    />
+        <result property="areaName"    column="area_name"    />
+        <result property="areaNo"    column="area_no"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <association property="warehouse" javaType="MesWarehouse">
+            <id property="id" column="whse_id"></id>
+            <result property="whseName" column="whse_name"></result>
+        </association>
+    </resultMap>
+
+    <sql id="selectMesAreaVo">
+        select id, area_name, area_no, create_by, create_time, update_by, update_time, remark from mes_wms_area
+    </sql>
+
+    <select id="selectMesAreaList" parameterType="MesArea" resultMap="MesAreaResult">
+        select a.id, a.area_name, a.area_no, a.create_by, a.create_time, a.update_by, a.update_time, a.remark, a.whse_id, h.whse_name
+        from mes_wms_area a
+        left join mes_wms_warehouse h on a.whse_id = h.id
+        <where>
+            <if test="areaName != null and areaName != ''"> and a.area_name like concat('%', #{areaName}, '%')</if>
+            <if test="areaNo != null and areaNo != ''"> and a.area_no  like concat('%', #{areaNo}, '%')</if>
+        </where>
+        order by a.create_time asc
+    </select>
+
+    <select id="selectMesAreaById" parameterType="Long" resultMap="MesAreaResult">
+        select a.id, a.area_name, a.area_no, a.create_by, a.create_time, a.update_by, a.update_time, a.remark, a.whse_id, h.whse_name
+        from mes_wms_area a
+                 left join mes_wms_warehouse h on h.id = a.whse_id
+        where a.id = #{id}
+    </select>
+
+    <insert id="insertMesArea" parameterType="MesArea">
+        insert into mes_wms_area
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="areaName != null and areaName != ''">area_name,</if>
+            <if test="areaNo != null and areaNo != ''">area_no,</if>
+            <if test="warehouse != null">whse_id,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="areaName != null and areaName != ''">#{areaName},</if>
+            <if test="areaNo != null and areaNo != ''">#{areaNo},</if>
+            <if test="warehouse != null">#{warehouse.id},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesArea" parameterType="MesArea">
+        update mes_wms_area
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="areaName != null and areaName != ''">area_name = #{areaName},</if>
+            <if test="areaNo != null and areaNo != ''">area_no = #{areaNo},</if>
+            <if test="warehouse != null">whse_id = #{warehouse.id},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesAreaById" parameterType="Long">
+        delete from mes_wms_area where id = #{id}
+    </delete>
+
+    <delete id="deleteMesAreaByIds" parameterType="String">
+        delete from mes_wms_area where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

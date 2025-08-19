@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增工艺流程')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${craftEqu}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工艺编号：</label>
+                        <div class="layui-input-block">
+                        <input class="layui-input" lay-verify="required" autocomplete="off" name="processCode" th:field="*{processCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工序编码：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" readonly autocomplete="off" name="craftId"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">工序名称：</label>
+                        <div class="layui-input-block">
+                        <input type="hidden" name="craftId"/>
+                        <input class="layui-input" lay-verify="required" placeholder="选择工序" autocomplete="off" name="craft" readonly onclick="selectDialog({
+                                               page:true,
+                                               tableName:'mes_craft',
+                                               fieldsMap:[
+                                                   {field:'craft',column:'craft'},
+                                                   {field:'craftId',column:'id'},
+                                               ],
+                                               columns:[
+                                                   {field:'craft',title:'工序名称',search:1},
+                                                   {field:'id',title:'工序编码'}
+                                               ],
+                                               height:'600px',
+                                               width:'600px',
+                                               page:true
+                                               })"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">设备编码：</label>
+                            <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" autocomplete="off" readonly name="equNameCode"/>
+                            </div>
+                        </div>
+                </div>
+                <div class="layui-col-md6">
+                        <div class="layui-form-item">
+                            <label class="layui-form-label">设备名称：</label>
+                            <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="" name="equName" onclick="selectDialog({
+                                               page:true,
+                                               tableName:'mes_equipment',
+                                               fieldsMap:[
+                                                   {field:'equName',column:'equ_name'},
+                                                   {field:'equNameCode',column:'equ_code'},
+                                               ],
+                                               columns:[
+                                                   {field:'equ_name',title:'设备名称',search:1},
+                                                   {field:'equ_code',title:'设备编码'},
+                                                   {field:'equ_type',title:'设备类型'}
+                                               ],
+                                               height:'600px',
+                                               width:'600px',
+                                               page:true
+                                               })" readonly placeholder="选择设备名称"/>
+                            </div>
+                        </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">设备参数：</label>
+                    <div class="layui-input-block">
+                    <textarea class="layui-textarea" name="equValue" placeholder="请输入设备参数"></textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <div class="bottom">
+
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="process-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['table','form', 'jquery'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let prefix = "/mes/process/";
+        form.on('submit(process-save)', function (data) {
+            //data.field.craftList = JSON.stringify(table.getData("craft-table"));
+            $.ajax({
+                url: prefix + 'addCraftSave',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("craft-table");
+                            //parent.refresh();
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+
+
+    });
+</script>
+</html>

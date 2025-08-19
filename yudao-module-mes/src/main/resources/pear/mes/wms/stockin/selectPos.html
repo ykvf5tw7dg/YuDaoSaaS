@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('选择库位')"/>
+</head>
+<body class="pear-container">
+<input type="hidden" name="shelvesIds" th:value="${shelvesIds}"/>
+<input type="hidden" name="whseId" th:value="${whseId}"/>
+<div class="searchInfo">
+    搜索：
+    <div class="layui-inline">
+        <input class="layui-input" name="posName" id="posName" autocomplete="off">
+    </div>
+    <button class="layui-btn" data-type="reload">搜索</button>
+</div>
+<table class="layui-hide" id="notice-table" lay-filter="notice-table"></table>
+</div>
+<th:block th:include="include :: footer"/>
+<script type="text/html" id="notice-toolbar">
+    <div class="layui-btn-container">
+        <button class="layui-btn layui-btn-sm" lay-event="okClick">确定</button>
+        <button class="layui-btn layui-btn-sm" lay-event="fnClose">关闭</button>
+    </div>
+</script>
+<script>
+    layui.use(['table', 'jquery'], function () {
+        let table = layui.table;
+        let $ = layui.jquery;
+        let prefix = "/mes/wms/position/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'id',
+                    title: '编码',
+                    width: 80,
+                    hide: true
+                },
+                {
+                    field: 'posName',
+                    title: '库位名称',
+                    width: 300
+                },
+                {
+                    field: 'posNo',
+                    title: '库位编码',
+                    width: 150
+                }
+            ]
+        ]
+        let whseId = $("input[name=whseId]").val()
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#notice-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }],
+            where: {
+                'warehouse.id': whseId
+            },
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            let id = obj.config.id;
+            let checkStatus = table.checkStatus(id);
+            if (obj.event === 'okClick') {
+                let data = checkStatus.data;
+                if (data.length === 0) {
+                    layer.msg("请选择库位", {icon: 3, time: 1000});
+                    return false;
+                }
+                if (data.length > 1) {
+                    layer.msg("只能选择一个库位", {icon: 3, time: 1000});
+                    return false;
+                }
+                let shelvesIds = $("input[name=shelvesIds]").val();
+                parent.shelves(shelvesIds,data[0].id)
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            } else if (obj.event === 'fnClose') {
+                parent.layer.close(parent.layer.getFrameIndex(window.name));
+            }
+        });
+
+        let active = {
+            reload: function(){
+                let posName = $('#posName');
+                //执行重载查询
+                table.reload('notice-table', {
+                    page: {
+                        curr: 1 //重新从第 1 页开始
+                    }
+                    ,where: {
+                        posName: posName.val(),
+                        'warehouse.id': whseId
+                    }
+                });
+            }
+        };
+
+        $('.searchInfo .layui-btn').on('click', function(){
+            let type = $(this).data('type');
+            active[type] ? active[type].call(this) : '';
+        });
+    })
+</script>
+</body>
+</html>

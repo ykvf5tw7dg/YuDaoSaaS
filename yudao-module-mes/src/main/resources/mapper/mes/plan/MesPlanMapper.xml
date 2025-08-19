@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.plan.mapper.MesPlanMapper">
+    
+    <resultMap type="MesPlan" id="MesPlanResult">
+        <result property="id"    column="id"    />
+        <result property="planCode"    column="plan_code"    />
+        <result property="plan"    column="plan"    />
+        <result property="startDate"    column="start_date"    />
+        <result property="endDate"    column="end_date"    />
+        <result property="planSum"    column="plan_sum"    />
+        <result property="planDate"    column="plan_date"    />
+        <result property="materialList"    column="material_list"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="registrant"    column="registrant"    />
+        <result property="registrantCode"    column="registrant_code"    />
+        <result property="registerDate"    column="register_date"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="lineName"    column="line_name"    />
+    </resultMap>
+
+    <sql id="selectMesPlanVo">
+        select id, plan_code, plan, start_date, end_date, plan_sum, plan_date, material_list,
+               create_by, create_time, update_by, update_time, remark,register_date,registrant,
+               registrant_code,line_id,line_name from mes_plan
+    </sql>
+
+    <select id="selectMesPlanList" parameterType="MesPlan" resultMap="MesPlanResult">
+        <include refid="selectMesPlanVo"/>
+        <where>  
+            <if test="plan != null  and plan != ''"> and plan = #{plan}</if>
+        </where>
+        order by create_time desc
+    </select>
+
+
+    <select id="selectMesPlanListCheck" parameterType="MesPlan" resultMap="MesPlanResult">
+        <include refid="selectMesPlanVo"/>
+        <where>
+            <if test="planCode != null  and planCode != ''"> and plan_code = #{planCode}</if>
+        </where>
+    </select>
+
+
+    
+    <select id="selectMesPlanById" parameterType="Long" resultMap="MesPlanResult">
+        <include refid="selectMesPlanVo"/>
+        where id = #{id}
+    </select>
+        
+    <insert id="insertMesPlan" parameterType="MesPlan" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_plan
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="planCode != null and planCode != ''">plan_code,</if>
+            <if test="plan != null and plan != ''">plan,</if>
+            <if test="startDate != null and startDate != ''">start_date,</if>
+            <if test="endDate != null and endDate != ''">end_date,</if>
+            <if test="planSum != null and planSum != ''">plan_sum,</if>
+            <if test="planDate != null and planDate != ''">plan_date,</if>
+            <if test="materialList != null">material_list,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="registrant != null">registrant,</if>
+            <if test="registrantCode != null">registrant_code,</if>
+            <if test="registerDate != null">register_date,</if>
+            <if test="lineId != null">line_id,</if>
+            <if test="lineName != null">line_name,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="planCode != null and planCode != ''">#{planCode},</if>
+            <if test="plan != null and plan != ''">#{plan},</if>
+            <if test="startDate != null and startDate != ''">#{startDate},</if>
+            <if test="endDate != null and endDate != ''">#{endDate},</if>
+            <if test="planSum != null and planSum != ''">#{planSum},</if>
+            <if test="planDate != null and planDate != ''">#{planDate},</if>
+            <if test="materialList != null">#{materialList},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="registrant != null">#{registrant},</if>
+            <if test="registrantCode != null">#{registrantCode},</if>
+            <if test="registerDate != null">#{registerDate},</if>
+            <if test="lineId != null">#{lineId},</if>
+            <if test="lineName != null">#{lineName},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesPlan" parameterType="MesPlan">
+        update mes_plan
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="planCode != null and planCode != ''">plan_code = #{planCode},</if>
+            <if test="plan != null and plan != ''">plan = #{plan},</if>
+            <if test="startDate != null and startDate != ''">start_date = #{startDate},</if>
+            <if test="endDate != null and endDate != ''">end_date = #{endDate},</if>
+            <if test="planSum != null and planSum != ''">plan_sum = #{planSum},</if>
+            <if test="planDate != null and planDate != ''">plan_date = #{planDate},</if>
+            <if test="materialList != null">material_list = #{materialList},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="registrant != null">registrant = #{registrant},</if>
+            <if test="registrantCode != null">registrant_code = #{registrantCode},</if>
+            <if test="registerDate != null">register_date = #{registerDate},</if>
+            <if test="lineId != null">line_id = #{lineId},</if>
+            <if test="lineName != null">line_name = #{lineName},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesPlanById" parameterType="Long">
+        delete from mes_plan where id = #{id}
+    </delete>
+
+    <delete id="deleteMesPlanByIds" parameterType="String">
+        delete from mes_plan where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

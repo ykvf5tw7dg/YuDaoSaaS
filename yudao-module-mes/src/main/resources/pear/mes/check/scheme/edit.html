@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('编辑校验方案')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form" th:object="${mesCheckScheme}">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">校验方案编号：</label>
+                        <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="schemeCode" th:field="*{schemeCode}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">校验方案名称：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="scheme" th:field="*{scheme}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">检验类型名称：</label>
+                        <div class="layui-input-block">
+                            <input type="hidden" name="groupNameCode" th:field="*{groupNameCode}" />
+                            <input class="layui-input" lay-verify="required" name="groupName" readonly  th:field="*{groupName}" placeholder="请检验类型名称" onclick="selectDialog({dictType:'mes_check_type',fieldsMap:this.name,columns:'检验类型名称'})"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">方案开始时间：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" autocomplete="off" name="startDate" th:field="*{startDate}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">方案结束时间：</label>
+                        <div class="layui-input-block">
+                                <input class="layui-input" lay-verify="required" autocomplete="off" name="endDate" th:field="*{endDate}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">备注：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify=""  placeholder="请输入内容" autocomplete="off" name="remark" th:field="*{remark}"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="layui-row">
+            <table id="item-table" lay-filter="item-table"></table>
+            <script id="scheme-bar" type="text/html">
+                <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                    <i class="layui-icon layui-icon-edit"></i>
+                </button>
+                <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove">
+                    <i class="layui-icon layui-icon-delete"></i>
+                </button>
+            </script>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container" style="left:20px">
+            <button class="pear-btn pear-btn-success pear-btn-sm" onclick="selectItem()">
+                <i class="layui-icon layui-icon-add-1"></i>
+                添加项目
+            </button>
+        </div>
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="scheme-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+    <input type="hidden" name="id" th:field="*{id}"/>
+    <input type="hidden" name="itemList" th:field="*{itemList}" />
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsdate').each(function(){
+            laydate.render({
+                elem: this
+                ,trigger: 'click'
+            });
+        });
+        let prefix = "/mes/check/scheme/";
+        form.on('submit(scheme-save)', function (data) {
+            data.field.itemList = JSON.stringify(table.cache["item-table"]);
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("common-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            });
+        });
+
+        let cols = [
+            [
+                {
+                    field: 'itemCode',
+                    title: '项目编号',
+                    width: 100,
+                    fixed:"left"
+                },
+                {
+                    field: 'item',
+                    title: '项目名称',
+                    width: 150,
+                    fixed:"left"
+                },
+                {
+                    field: 'groupName',
+                    title: '类别名称'
+                },
+                {
+                    field: 'checkType',
+                    title: '检验方式'
+                },
+                {
+                    field: 'standard',
+                    title: '检验标准'
+                },
+                {
+                    field: 'method',
+                    title: '检验方法'
+                },
+                {
+                    field: 'instrument',
+                    title: '检验仪器'
+                },
+                {
+                    field: 'sample',
+                    title: '抽样方案'
+                },
+                {title: '操作', toolbar: '#scheme-bar', align: 'center', width: 130}
+            ]
+        ];
+        let itemList=[];
+        if(""!=$("[name='itemList']").val()){
+            itemList=JSON.parse($("[name='itemList']").val())
+        }
+        table.render({
+            elem: '#item-table',
+            data: itemList,
+            page: false,
+            cols: cols,
+            limit:1000,
+            skin: 'line',
+            height: 320,
+            defaultToolbar: []
+        });
+        table.on('tool(item-table)', function (obj) {
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+        window.remove = function (obj) {
+            layer.confirm('确定要删除此记录', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                obj.del();
+            });
+        }
+        window.objItem={};
+        window.edit = function (obj) {
+            window.objItem=obj.data;
+            layer.open({
+                type: 2,
+                title: '维护项目',
+                shade: 0.1,
+                area: ['500px', '650px'],
+                content: '/mes/check/item/editItem'
+            });
+        }
+        window.selectItem = function (){
+            layer.open({
+                type: 2,
+                title: '选择项目',
+                shade: 0.1,
+                area: ['1000px', '650px'],
+                content: '/mes/check/item/selectItem'
+            });
+        }
+        window.addItem = function (rows){
+            let dataBak = [];
+            let ids="";
+            table.cache["item-table"].forEach(item=>{
+                dataBak.push(item);
+                ids+=","+item.itemCode;
+            });
+            rows.forEach(item=>{
+                if(ids.indexOf(","+item.itemCode)<0){
+                    dataBak[dataBak.length]=item;
+                }
+            });
+            table.reload("item-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        }
+
+        window.updateTable=function (data) {
+            let dataBak = [];
+            table.cache["item-table"].forEach(item=>{
+                if(data.itemCode==item.itemCode){
+                    dataBak.push(data);
+                }else{
+                    dataBak.push(item);
+                }
+            });
+            table.reload("item-table",{
+                data:dataBak   // 将新数据重新载入表格
+            });
+        }
+    });
+</script>
+</html>

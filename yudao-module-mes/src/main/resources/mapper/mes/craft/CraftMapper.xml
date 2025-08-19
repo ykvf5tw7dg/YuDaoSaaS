@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.craft.mapper.CraftMapper">
+
+    <resultMap type="Craft" id="CraftResult">
+        <result property="id"    column="id"    />
+        <result property="craft"    column="craft"    />
+        <result property="outsource"    column="outsource"    />
+        <result property="checkModel"    column="check_model"    />
+        <result property="jobType"    column="job_type"    />
+        <result property="workhour"    column="workhour"    />
+        <result property="postCode"    column="post_code"    />
+        <result property="post"    column="post"    />
+        <result property="craftMaterial"    column="craft_material"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="station"    column="station"    />
+    </resultMap>
+
+    <sql id="selectCraftVo">
+        select id, craft, outsource, check_model, job_type, workhour,post_code,post,craft_material,create_by, create_time, remark,station from mes_craft
+    </sql>
+
+    <select id="selectCraftList" parameterType="Craft" resultMap="CraftResult">
+        <include refid="selectCraftVo"/>
+        <where>
+            <if test="craft != null  and craft != ''"> and craft = #{craft}</if>
+            <if test="outsource != null "> and outsource = #{outsource}</if>
+            <if test="checkModel != null  and checkModel != ''"> and check_model = #{checkModel}</if>
+            <if test="jobType != null  and jobType != ''"> and job_type = #{jobType}</if>
+        </where>
+    </select>
+
+    <select id="selectCraftById" parameterType="Long" resultMap="CraftResult">
+        <include refid="selectCraftVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertCraft" parameterType="Craft">
+        insert into mes_craft
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="craft != null">craft,</if>
+            <if test="outsource != null">outsource,</if>
+            <if test="checkModelCode != null">check_model_code,</if>
+            <if test="checkModel != null">check_model,</if>
+            <if test="jobType != null">job_type,</if>
+            <if test="jobTypeCode != null">job_type_code,</if>
+            <if test="workhour != null">workhour,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="postCode != null">post_code,</if>
+            <if test="post != null">post,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="craft != null">#{craft},</if>
+            <if test="outsource != null">#{outsource},</if>
+            <if test="checkModelCode != null">#{checkModelCode},</if>
+            <if test="checkModel != null">#{checkModel},</if>
+            <if test="jobType != null">#{jobType},</if>
+            <if test="jobTypeCode != null">#{jobTypeCode},</if>
+            <if test="workhour != null">#{workhour},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="postCode != null">#{postCode},</if>
+            <if test="post != null">#{post},</if>
+         </trim>
+    </insert>
+
+    <update id="updateCraft" parameterType="Craft">
+        update mes_craft
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="craft != null">craft = #{craft},</if>
+            <if test="outsource != null">outsource = #{outsource},</if>
+            <if test="checkModelCode != null">check_model_code = #{checkModelCode},</if>
+            <if test="checkModel != null">check_model = #{checkModel},</if>
+            <if test="jobType != null">job_type = #{jobType},</if>
+            <if test="jobTypeCode != null">job_type_code = #{jobTypeCode},</if>
+            <if test="workhour != null">workhour = #{workhour},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="postCode != null">post_code = #{postCode},</if>
+            <if test="post != null">post = #{post},</if>
+            <if test="craftMaterial != null">craft_material = #{craftMaterial},</if>
+            <if test="station != null">station = #{station},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteCraftById" parameterType="Long">
+        delete from mes_craft where id = #{id}
+    </delete>
+
+    <delete id="deleteCraftByIds" parameterType="String">
+        delete from mes_craft where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <insert id="insertFittings" parameterType="Fitting">
+        insert into mes_craft_material (
+        craft_id,
+        material_code,
+        material_name,
+        create_by,
+        create_time,
+        update_by,
+        update_time
+        )
+        values
+        <foreach collection="fittingList" item="item" separator=",">
+            (
+            #{item.craftId},
+            #{item.materialCode},
+            #{item.materialName},
+            #{item.createBy},
+            sysdate(),
+            #{item.updateBy},
+            #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+
+
+    <delete id="deleteFittingsById" parameterType="long">
+		delete from mes_craft_material where craft_id = #{craftId}
+	</delete>
+
+
+    <select id="selectCraftMaterial" parameterType="long" resultType="com.ruoyi.mes.craft.domain.CraftMaterial">
+        select id,material_name materialName,material_code materialCode from mes_craft_material where craft_id = #{craftId}
+    </select>
+
+
+</mapper>

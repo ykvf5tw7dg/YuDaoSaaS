@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改调拨单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${mesStockMove.id}"/>
+    <div class="mainBox" >
+        <div class="main-container">
+            <div class="layui-row">
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">调拨单编号：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" readonly="true" name="stockMoveNo" placeholder="自动生成" th:value="${mesStockMove.stockMoveNo}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">状态：</label>
+                        <div class="layui-input-block">
+                            <select name="stockMoveStatus" disabled lay-verify="">
+                                <option value="">自动生成</option>
+                                <option
+                                        th:each="stockMoveStatus:${stockMoveStatuss}"
+                                        th:value="${stockMoveStatus.dictValue}"
+                                        th:text="${stockMoveStatus.dictLabel}"
+                                        th:selected="${mesStockMove.stockMoveStatus!=null}?${mesStockMove.stockMoveStatus eq stockMoveStatus.dictValue}"
+                                ></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">调出库房：</label>
+                        <div class="layui-input-block">
+                            <input name="outWhseName" type="hidden" th:value="${mesStockMove.outWhseName}"/>
+                            <select name="outWhseId" lay-verify="required" lay-filter="outWhseSelect"
+                                    th:disabled="${mesStockMove.stockMoveStatus != '0'}" >
+                                <option value="">请选择库房</option>
+                                <option
+                                        th:each="warehouse:${warehouses}"
+                                        th:value="${warehouse.id}"
+                                        th:text="${warehouse.whseName}"
+                                        th:selected="${mesStockMove.outWhseId!=null}?${mesStockMove.outWhseId eq warehouse.id}"
+                                ></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">调入库房：</label>
+                        <div class="layui-input-block">
+                            <input name="inWhseName" type="hidden"  th:value="${mesStockMove.inWhseName}"/>
+                            <select name="inWhseId" lay-verify="required" lay-filter="inWhseSelect"
+                                    th:disabled="${mesStockMove.stockMoveStatus != '0'}" >
+                                <option value="">请选择库房</option>
+                                <option
+                                        th:each="warehouse:${warehouses}"
+                                        th:value="${warehouse.id}"
+                                        th:text="${warehouse.whseName}"
+                                        th:selected="${mesStockMove.inWhseId!=null}?${mesStockMove.inWhseId eq warehouse.id}"
+                                ></option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-md4">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">调拨人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" lay-verify="required" name="createBy" readonly th:value="${mesStockMove.createBy}"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md8">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">备注：</label>
+                        <div class="layui-input-block">
+                            <textarea class="layui-textarea" th:disabled="${mesStockMove.stockMoveStatus != '0'}"
+                                      placeholder="请输入内容" name="remark">[[${mesStockMove.remark}]]</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <table id="material_table" lay-filter="material_table"></table>
+            <script type="text/html" id="toolbar-material">
+                <div class="layui-btn-container" th:if="${mesStockMove.stockMoveStatus=='0'}">
+                    <button type="button" class="layui-btn layui-btn-sm" lay-event="addData">新增明细</button>
+                    <button type="button" class="layui-btn layui-btn-sm" lay-event="delData">删除明细</button>
+                </div>
+            </script>
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit" th:if="${mesStockMove.stockMoveStatus=='0'}">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset" th:if="${mesStockMove.stockMoveStatus=='0'}">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        let table = layui.table
+        laydate.render({
+            elem: '.jsDate'
+        });
+
+        form.on('select(outWhseSelect)', function (data) {
+            let elem = data.elem
+            $("input[name=outWhseName]").val(elem.options[elem.selectedIndex].text)
+        })
+        form.on('select(inWhseSelect)', function (data) {
+            let elem = data.elem
+            $("input[name=inWhseName]").val(elem.options[elem.selectedIndex].text)
+        })
+
+        //调拨明细
+        let stockMoveId = $("input[name='id']").val();
+        table.render({
+            elem: '#material_table',
+            url: '/mes/wms/stockmovematerial/list',
+            where: {'stockMoveId':stockMoveId},
+            page: false,
+            cols: [
+                [
+                    {type:'checkbox'},
+                    {field:'id', title:'ID', width:80, hide: true},
+                    {field:'stockMoveId', title:'stockMoveId', width:80, hide: true},
+                    {field:'materialId', title:'materialId', width:80, hide: true},
+                    {field:'materialName', title:'物料名称', width:120, },
+                    {field:'materialType', title:'物料分类',  width: 100},
+                    {field:'materialTypeCode', title:'物料分类id',  width: 80, hide: true},
+                    {field:'groupName', title:'物料分组',  width: 100},
+                    {field:'groupNameCode', title:'物料分组id',  width: 80, hide: true},
+                    {field:'unitName', title:'单位', width:80},
+                    {field:'num', title:'数量', edit: 'text', width:100}
+                ]
+            ],
+            limit: 100,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#toolbar-material',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        let prefix = "/mes/wms/stockmove/";
+        //工具栏事件
+        table.on('toolbar(material_table)', function(obj){
+            switch(obj.event){
+                case 'addData':
+                    layer.open({
+                        title: '新增明细',
+                        type: 2,
+                        area: ['90%','90%'],
+                        content: prefix + 'selectMaterial'
+                    });
+                    break;
+                case 'delData':
+
+                    break;
+
+            };
+        });
+
+        form.on('submit(notice-update)', function (data) {
+            let outWhseId = $("select[name=outWhseId] option:selected").val();
+            let inWhseId = $("select[name=inWhseId] option:selected").val();
+            if(outWhseId == inWhseId){
+                layer.msg('不能选择同一库房', {icon: 2, time: 1000});
+                return false;
+            }
+            //稍微处理一下table数据
+            let arrData = table.cache.material_table
+            let newArr = []
+            arrData.forEach((item)=>{
+                let json = {
+                    'id':item.id,
+                    'stockMoveId':item.stockMoveId,
+                    'materialId':item.materialId,
+                    'materialName':item.materialName,
+                    'materialType':item.materialType,
+                    'materialTypeCode':item.materialTypeCode,
+                    'groupName':item.groupName,
+                    'groupNameCode':item.groupNameCode,
+                    'unitName':item.unitName,
+                    'num':item.num
+                }
+                newArr.push(json)
+            })
+            data.field.materialList = JSON.stringify(newArr)
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            //parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            //parent.layui.table.reload("notice-table");
+                            //获取当前iframe-id
+                            let layId = self.frameElement.getAttribute('id');
+                            layId = layId.substring(layId.indexOf("-")+1,layId.lastIndexOf("-"))
+                            //刷新父页面
+                            let topWindow = $(window.parent.document);
+                            let $contentWindow = $('iframe[data-frameid="' + layId + '"]', topWindow)[0].contentWindow;
+                            $contentWindow.refresh();
+
+                            //关闭当前页面
+                            let admin = parent.layui.admin;
+                            admin.closeCurrentTab();
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+        window.addRow=function(rows){
+            let dataBak = [];
+            let tableBak = table.cache.material_table;
+            for (let i = 0; i < tableBak.length; i++) {
+                dataBak.push(tableBak[i]);      //将之前的数组备份
+            }
+            for (let i = 0; i < rows.length; i++) {
+                let isExist = false
+                for (let j = 0; j < dataBak.length; j++) {
+                    if(rows[i].id == dataBak[j].materialId){
+                        isExist = true
+                        break
+                    }
+                }
+                if(!isExist){
+                    $.ajax({
+                        url: '/mes/wms/stockmovematerial/add',
+                        data: ({
+                            "stockMoveId": stockMoveId,
+                            "materialId": rows[i].id,
+                            "materialName": rows[i].materialName,
+                            "materialType": rows[i].materialType,
+                            "materialTypeCode": rows[i].materialTypeCode,
+                            "groupName": rows[i].groupName,
+                            "groupNameCode": rows[i].groupNameCode,
+                            'unitName':rows[i].unitName,
+                            "num": ""
+                        }),
+                        dataType: 'json',
+                        type: 'post',
+                        success: function (result) {
+                            if (result.code==0) {
+                                table.reloadData('material_table', {
+                                    scrollPos: 'fixed'  // 保持滚动条位置不变 - v2.7.3 新增
+                                });
+                            } else {
+                                layer.msg(result.msg, {icon: 2, time: 1000});
+                            }
+                        }
+                    })
+                }
+
+            }
+        }
+    });
+</script>
+</html>

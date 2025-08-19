@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.QRcode.mapper.MesQrcodeInfoMapper">
+
+    <resultMap type="MesQrcodeInfo" id="MesQrcodeInfoResult">
+        <result property="id"    column="id"    />
+        <result property="qrId"    column="qr_id"    />
+        <result property="code"    column="code"    />
+        <result property="productId"    column="product_id"    />
+        <result property="productType"    column="product_type"    />
+        <result property="num"    column="num"    />
+        <result property="imgPath"    column="img_path"    />
+        <result property="barPath"    column="bar_path"    />
+        <result property="qrPath"    column="qr_path"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="remark"    column="remark"    />
+        <result property="qrCode"    column="qrCode"    />
+        <result property="scanned"    column="scanned"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="isInStock" column="is_in_stock" />
+        <result property="isClaimed" column="is_claimed" />
+        <result property="craft" column="craft" />
+        <result property="typeId" column="type_id" />
+    </resultMap>
+
+    <sql id="selectMesQrcodeInfoVo">
+        select id, qr_id, code, product_id, product_type,type_id, num, img_path, bar_path, qr_path, create_by, update_by, remark,
+               qrCode, scanned, line_id, line_name, create_time, update_time, is_in_stock, is_claimed, craft from mes_qrcode_info
+    </sql>
+
+    <select id="selectMesQrcodeInfoList" parameterType="MesQrcodeInfo" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        <where>
+            <if test="qrId != null "> and qr_id = #{qrId}</if>
+            <if test="code != null  and code != ''"> and code = #{code}</if>
+            <if test="productId != null  and productId != ''"> and product_id = #{productId}</if>
+            <if test="productType != null  and productType != ''"> and product_type like concat('%', #{productType}, '%')</if>
+            <if test="num != null "> and num = #{num}</if>
+            <if test="imgPath != null  and imgPath != ''"> and img_path = #{imgPath}</if>
+            <if test="barPath != null  and barPath != ''"> and bar_path = #{barPath}</if>
+            <if test="qrPath != null  and qrPath != ''"> and qr_path = #{qrPath}</if>
+            <if test="qrCode != null  and qrCode != ''"> and qrCode = #{qrCode}</if>
+            <if test="typeId != null  and typeId != ''"> and type_id = #{typeId}</if>
+        </where>
+    </select>
+
+    <select id="selectMesQrcodeInfoById" parameterType="Long" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        where id = #{id}
+    </select>
+
+
+    <select id="selectMesQrcodeInfoByProductId" parameterType="String" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        where product_id = #{productId}
+        order by remark desc
+        limit 1
+    </select>
+
+    <select id="selectMesQrcodeInfoByQrcode" parameterType="String" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        where qrCode = #{qrCode}
+    </select>
+
+    <select id="listInfoByQrId" parameterType="java.lang.Long" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        where qr_id = #{qrId}
+    </select>
+
+    <select id="selectMesQrcodeInfoByCode" parameterType="String" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        where code = #{code}
+    </select>
+
+    <select id="getMesQrcodeInfoMax" resultMap="MesQrcodeInfoResult">
+        <include refid="selectMesQrcodeInfoVo"/>
+        where code like concat('%', #{code}, '%')
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="selectDetailsByCode" resultType="java.util.Map">
+        SELECT MQI.CODE, MQI.QRCODE, MQI.LINE_NAME , MQI.CREATE_TIME createTime,MCT.*,MMI.number,mc.ownership_unit as OWNERSHIP_UNIT
+        FROM MES_QRCODE_INFO MQI
+                 LEFT JOIN MES_CYLINDER_TYPE MCT ON MQI.TYPE_ID = MCT.ID
+                 LEFT JOIN MES_MISSION_INFO MMI on MMI.pr_code = MQI.code
+                 left join mes_customer mc on mc.id = mmi.customer_id
+        WHERE MQI.CODE = #{code}
+    </select>
+
+    <insert id="insertMesQrcodeInfo" parameterType="MesQrcodeInfo" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_qrcode_info
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="qrId != null">qr_id,</if>
+            <if test="code != null">code,</if>
+            <if test="productId != null">product_id,</if>
+            <if test="productType != null">product_type,</if>
+            <if test="num != null">num,</if>
+            <if test="imgPath != null">img_path,</if>
+            <if test="barPath != null">bar_path,</if>
+            <if test="qrPath != null">qr_path,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="qrCode != null">qrCode,</if>
+            <if test="scanned != null">scanned,</if>
+            <if test="lineName != null">line_name,</if>
+            <if test="lineId != null">line_id,</if>
+            <if test="typeId != null">type_id,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="qrId != null">#{qrId},</if>
+            <if test="code != null">#{code},</if>
+            <if test="productId != null">#{productId},</if>
+            <if test="productType != null">#{productType},</if>
+            <if test="num != null">#{num},</if>
+            <if test="imgPath != null">#{imgPath},</if>
+            <if test="barPath != null">#{barPath},</if>
+            <if test="qrPath != null">#{qrPath},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="qrCode != null">#{qrCode},</if>
+            <if test="scanned != null">#{scanned},</if>
+            <if test="lineName != null">#{lineName},</if>
+            <if test="lineId != null">#{lineId},</if>
+            <if test="typeId != null">#{typeId},</if>
+        </trim>
+    </insert>
+
+    <insert id="batchMesQrCodeInfo" parameterType="MesQrcodeInfo" >
+
+            insert into mes_qrcode_info (qr_id, code, product_id, product_type, bar_path, qr_path, create_by, remark, qrCode, scanned, line_name, line_id, type_id)
+            values
+           <foreach collection="list" item="item" separator="," >
+                (#{item.qrId},
+                #{item.code},
+                #{item.productId},
+                #{item.productType},
+                #{item.barPath},
+                #{item.qrPath},
+                #{item.createBy},
+                #{item.remark},
+                #{item.qrCode},
+                #{item.scanned},
+                #{item.lineName},
+                #{item.lineId},
+                #{item.typeId})
+            </foreach>
+    </insert>
+
+    <update id="updateMesQrcodeInfo" parameterType="MesQrcodeInfo">
+        update mes_qrcode_info
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="qrId != null">qr_id = #{qrId},</if>
+            <if test="code != null">code = #{code},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="productType != null">product_type = #{productType},</if>
+            <if test="num != null">num = #{num},</if>
+            <if test="imgPath != null">img_path = #{imgPath},</if>
+            <if test="barPath != null">bar_path = #{barPath},</if>
+            <if test="qrPath != null">qr_path = #{qrPath},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="qrCode != null">qrCode = #{qrCode},</if>
+            <if test="scanned != null">scanned = #{scanned},</if>
+            <if test="lineName != null">line_name = #{lineName},</if>
+            <if test="lineId != null">line_id = #{lineId},</if>
+            <if test="isClaimed != null">is_claimed = #{isClaimed},</if>
+            <if test="craft != null">craft = #{craft},</if>
+            <if test="isInStock != null">is_in_stock = #{isInStock},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesQrcodeInfoById" parameterType="Long">
+        delete from mes_qrcode_info where id = #{id}
+    </delete>
+
+    <delete id="deleteMesQrcodeInfoByIds" parameterType="String">
+        delete from mes_qrcode_info where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

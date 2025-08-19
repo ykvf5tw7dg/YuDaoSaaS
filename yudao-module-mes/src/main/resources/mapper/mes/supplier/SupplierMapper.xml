@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+		PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+		"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.supplier.mapper.SupplierMapper">
+
+	<resultMap type="Supplier" id="SupplierResult">
+		<result property="id"             column="id"       />
+		<result property="fullName"    	  column="full_name"    />
+		<result property="shortName"      column="short_name"  />
+		<result property="enName"         column="en_name"  />
+		<result property="area"  	      column="area"  />
+		<result property="address"        column="address"  />
+		<result property="contact"        column="contact"  />
+		<result property="phone"          column="phone"  />
+		<result property="email"          column="email"  />
+		<result property="createBy"       column="create_by"       />
+		<result property="createTime"     column="create_time"     />
+		<result property="remark"         column="remark"          />
+	</resultMap>
+
+	<sql id="selectSupplierVo">
+		select id, full_name, short_name,en_name, area, address,contact, phone, email, create_by, create_time, remark
+		from mes_supplier
+	</sql>
+
+	<select id="selectSupplierById" parameterType="Long" resultMap="SupplierResult">
+		<include refid="selectSupplierVo"/>
+		where id = #{id}
+	</select>
+
+	<select id="selectSupplierList" parameterType="Supplier" resultMap="SupplierResult">
+		<include refid="selectSupplierVo"/>
+		<where>
+			<if test="fullName != null and fullName != ''">
+				AND full_name like concat('%', #{fullName}, '%')
+			</if>
+			<if test="shortName != null and shortName != ''">
+				AND short_name = #{shortName}
+			</if>
+			<if test="enName != null and enName != ''">
+				AND en_name like concat('%',#{enName},'%')
+			</if>
+			<if test="createBy != null and createBy != ''">
+				AND create_by like concat('%', #{createBy}, '%')
+			</if>
+		</where>
+	</select>
+
+	<insert id="insertSupplier" parameterType="Supplier">
+		insert into mes_supplier (
+		<if test="fullName != null and fullName != '' ">full_name, </if>
+		<if test="shortName != null and shortName != '' ">short_name, </if>
+		<if test="enName != null and enName != '' ">en_name, </if>
+		<if test="area != null and area != '' ">area, </if>
+		<if test="address != null and address != '' ">address, </if>
+		<if test="contact != null and contact != '' ">contact, </if>
+		<if test="phone != null and phone != '' ">phone, </if>
+		<if test="email != null and email != '' ">email, </if>
+		<if test="remark != null and remark != ''">remark,</if>
+		<if test="createBy != null and createBy != ''">create_by,</if>
+		create_time
+		)values(
+		<if test="fullName != null and fullName != ''">#{fullName}, </if>
+		<if test="shortName != null and shortName != ''">#{shortName}, </if>
+		<if test="enName != null and enName != ''">#{enName}, </if>
+		<if test="area != null and area != ''">#{area}, </if>
+		<if test="address != null and address != ''">#{address}, </if>
+		<if test="contact != null and contact != ''">#{contact}, </if>
+		<if test="phone != null and phone != ''">#{phone}, </if>
+		<if test="email != null and email != ''">#{email}, </if>
+		<if test="remark != null and remark != ''">#{remark},</if>
+		<if test="createBy != null and createBy != ''">#{createBy},</if>
+		sysdate()
+		)
+	</insert>
+
+	<update id="updateSupplier" parameterType="Supplier">
+		update mes_supplier
+		<set>
+			<if test="fullName != null and fullName != ''">full_name = #{fullName}, </if>
+			<if test="shortName != null and shortName != ''">short_name = #{shortName}, </if>
+			<if test="enName != null and enName != ''"> en_name= #{enName}, </if>
+			<if test="area != null and area != ''">area = #{area}, </if>
+			<if test="address != null and address != ''">address = #{address}, </if>
+			<if test="contact != null">contact = #{contact}, </if>
+			<if test="phone != null and phone != ''">phone = #{phone}, </if>
+			<if test="email != null and email != ''">email = #{email}, </if>
+			<if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+			update_time = sysdate()
+		</set>
+		where id = #{id}
+	</update>
+
+	<delete id="deleteSupplierByIds" parameterType="String">
+		delete from mes_supplier where id in
+		<foreach item="id" collection="array" open="(" separator="," close=")">
+			#{id}
+		</foreach>
+	</delete>
+
+</mapper>

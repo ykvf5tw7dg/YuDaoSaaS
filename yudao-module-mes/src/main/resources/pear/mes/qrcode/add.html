@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('设备点检')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">气瓶类型：</label>
+                <div class="layui-input-block">
+                    <input type="hidden" name="productId"/>
+                    <input type="hidden" name="typeId"/>
+                    <input class="layui-input" name="productType" placeholder="请选择气瓶类型" readonly lay-verify="required"
+                           onclick="selectDialog({
+                               tableName:'mes_cylinder_type',
+                               fieldsMap:[{field:'productType',column:['TYPE_NAME'],code:1},
+                               {field:'productId',column:['ID'],code:1},{field:'productCode',column:['code_number'],code:1},{field:'typeId',column:['ID']}],
+                               columns:[{field:'TYPE_NAME',title:'气瓶类型',width:180},
+                                {field:'ID',hidden:1},
+                                {field:'code_number',hidden:1}],afterEvent:addItem
+                           })"/>
+                </div>
+            </div>
+
+<!--            <div class="layui-form-item">-->
+<!--                <label class="layui-form-label layui-required">产线：</label>-->
+<!--                <div class="layui-input-block">-->
+<!--                    <input type="hidden" name="lineId"/>-->
+<!--                    <input class="layui-input" lay-verify="required" name="lineName" placeholder="请选择产线" readonly-->
+<!--                           onclick="selectDialog({-->
+<!--                               tableName:'mes_factory',-->
+<!--                               fieldsMap:[{field:'lineName',column:['dept_name'],code:1},-->
+<!--                                            {field:'lineId',column:['dept_id'],code:1}],-->
+<!--                               columns:[{field:'dept_name',title:'产线名称',width:180},-->
+<!--                                        {field:'dept_id',hidden:1}],-->
+<!--                               where:'parent_id != 0'-->
+<!--                           })"/>-->
+<!--                </div>-->
+<!--            </div>-->
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">气瓶编号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="productCode" readonly/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">序列号：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="remark" id="remark" readonly
+                           placeholder="请输入(0-9999999)整数" oninput="validateInput(this)"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">颈圈数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" autocomplete="off" name="num" id="num" oninput="validateInput(this)"/>
+                </div>
+            </div>
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">编码预览：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" id="collectedValuesInput" style="text-align: left;" readonly/>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+
+
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['table','form', 'jquery', 'laydate'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate
+        let prefix = "/mes/qrcode/";
+        form.on('submit(notice-save)', function (data) {
+            let loading = layer.load();
+            $.ajax({
+                url: prefix + 'add',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    layer.close(loading)
+                    if (result.code == 0 && result.data == 1) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg("当前序列号已经存在,目前最大值为" + result.data, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+
+        // 调用接口获取最大序列号
+        function fetchMaxNum(codeHeader) {
+            $.ajax({
+                url: '/qrcode/info/getMaxNum/' + codeHeader,
+                type: 'get',
+                contentType: 'application/json',
+                success: function(maxNum) {
+                    $('#remark').val(maxNum==''?'1':parseInt(maxNum)+1); // 填充到输入框中
+                    const remark = document.querySelector('input[name="remark"]').value;
+                    let remarkValue = remark.padStart(7, '0');
+                    // 拼接结果
+                    const result = codeHeader + remarkValue;
+                    // 将值显示在输入框中
+                    collectedValuesInput.value = result;
+                },
+            });
+        }
+
+        // 在页面加载时调用
+        // $(document).ready(function() {
+        //     fetchMaxNum();
+        // });
+
+
+        /**
+         * 气瓶类型选择后事件
+         * @param row
+         */
+        window.addItem = function (row) {
+            collectValues();
+
+        };
+
+        function collectValues() {
+            // 获取产品编号和序列号的值
+            const productCode = document.querySelector('input[name="productCode"]').value || '00';
+            fetchMaxNum('011' + productCode);
+        }
+
+        // 为每个输入框添加事件监听器
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', collectValues);
+        });
+    });
+
+    function validateInput(input) {
+        // 获取输入的值
+        let value = input.value;
+        // 验证输入的值是否为整数
+        if (!/^\d+$/.test(value)) {
+            input.value = '';
+            alert('请输入有效的整数');
+        }
+        if (parseInt(value) > 9999999) {
+            input.value = '';
+            alert('请输入有效的整数，范围为0到9999999');
+        }
+        // 获取两个输入框的值
+        var serialNumber = parseInt(document.getElementById('remark').value) || 0;
+        var quantity = parseInt(document.getElementById('num').value) || 0;
+
+        // 计算它们的和
+        var sum = serialNumber + quantity;
+
+        // 检查和是否大于10000000
+        if (sum > 10000000) {
+            input.value = '';
+            alert('序列号和数量的和不能大于10000000，请重新输入！');
+        }
+
+
+    }
+</script>
+</html>

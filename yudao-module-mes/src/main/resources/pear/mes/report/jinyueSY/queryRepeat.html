@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('产品管理列表')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="jinYue-table" lay-filter="jinYue-table"></table>
+
+        <input type="hidden" id="emptyCode" th:value="${emptyCode}"/>
+
+        <script id="common-bar" type="text/html">
+            {{#if (d.isRepeat == 1) { }}
+            <button class="pear-btn pear-btn-sm" lay-event="queryRepeat">
+                <i class="layui-icon layui-icon-search"></i>
+            </button>
+            {{# }}}
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-event="edit">
+                <i class="layui-icon layui-icon-down"></i>
+            </button>
+            <button class="pear-btn pear-btn-danger pear-btn-sm" lay-event="remove"
+                    shiro:hasPermission="mes:product:remove">
+                <i class="layui-icon layui-icon-delete"></i>
+            </button>
+        </script>
+
+    </div>
+</div>
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">启用</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">禁用</button>
+    {{# } }}
+</script>
+<!-- 导入区域 -->
+<script id="importTpl" type="text/template">
+    <form enctype="multipart/form-data" style="margin-top:20px;margin-bottom: 10px" id="importForm">
+        <div style="margin-left:8%">
+            <input type="file" id="file" name="file"/>
+            <div class="mt10 pt5" style="margin-top: 10px;padding-top:5px">
+                &nbsp;<a onclick="importTemplate()" class="layui-btn layui-btn-primary layui-btn-xs"><i
+                    class="layui-inline layui-icon layui-icon-upload-circle"></i> 下载模板</a>
+            </div>
+            <p color="red" style="margin-top:10px ">
+                提示：仅允许导入“xls”或“xlsx”格式文件！
+            </p>
+        </div>
+    </form>
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'popup', 'laydate', 'util'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+        let laydate = layui.laydate;
+        let dropdown = layui.dropdown;
+        let util = layui.util;
+
+        let emptyCode = $('#emptyCode').val();
+
+        //同时绑定多个
+        $('.jsdate').each(function () {
+            laydate.render({
+                elem: this
+                , trigger: 'click'
+            });
+        });
+        laydate.render({
+            elem: '#rangeLinked',
+            type: 'datetime',
+            range: ['#ID-laydate-start-date-1', '#ID-laydate-end-date-1'],
+            rangeLinked: true // 开启日期范围选择时的区间联动标注模式 ---  2.8+ 新增
+        });
+
+        laydate.render({
+            elem: '#ID-laydate-type-month',
+            type: 'month'
+        });
+
+        laydate.render({
+            elem: '#ID-laydate-demo'
+        });
+
+        a();
+
+        function a() {
+            $.get("/mes/report/jinYueSY/sendObj", function (d) {
+                if (d.code == 0) {
+                    d.data.forEach(function (item) {
+                        $('#workStatus').append('<option value="' + item.name + '">' + item.name + '</option>')
+                    })
+                    form.render('select');
+                }
+            })
+        }
+
+        let prefix = "/mes/report/jinYueSY/";
+        let cols = [
+            [
+                {type: 'checkbox'},
+                {
+                    field: 'equCode',
+                    title: '扫码机编号1'
+                },
+                {
+                    field: 'emptyCode',
+                    title: '镂空编码'
+                },
+                // {
+                //     field: 'barCode',
+                //     title: '溯源一维码'
+                // },
+                // {
+                //     field: 'qrCode',
+                //     title: '气瓶二维码'
+                // },
+                // {
+                //     field: 'valveCode',
+                //     title: '瓶阀二维码'
+                // },
+                // {
+                //     field: 'sendObject',
+                //     title: '气瓶二维码厂家名称'
+                // },
+                {
+                    field: 'createTime',
+                    title: '同步时间'
+                },
+                {title: '操作', toolbar: '#common-bar', align: 'center'}
+            ]
+        ]
+
+        table.render({
+            elem: '#jinYue-table',
+            url: prefix + 'queryRepeat',
+            page: true,
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            toolbar: '#common-toolbar',
+            where: {emptyCode: emptyCode},
+            defaultToolbar: false,
+            parseData: function (res) {//res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+        table.on('tool(jinYue-table)', function (obj) {
+
+            var that = this
+
+            if (obj.event === 'remove') {
+                window.remove(obj);
+            }else if (obj.event === 'queryRepeat') {
+                window.queryRepeat(obj);
+            }else if (obj.event === 'edit') {
+                dropdown.render({
+                    elem: that,
+                    show: true, // 外部事件触发即显示
+                    data: [
+                        {
+                            title: '设备修改',
+                            id: 'jinyue'
+                        }, {
+                            title: '图片查看',
+                            id: 'image',
+                            child: [
+                                {
+                                    title: '图片一查看',
+                                    id: '1',
+                                }
+                                // , {
+                                //     title: '瓶阀二维码图片查看',
+                                //     id: '2'
+                                // }, {
+                                //     title: '瓶身二维码图片查看',
+                                //     id: '3'
+                                // }, {
+                                //     title: '其他图片一',
+                                //     id: '4'
+                                // }, {
+                                //     title: '其他图片二',
+                                //     id: '5'
+                                // }
+                            ]
+                        }, {
+                            title: '新增图片',
+                            id: 'image'
+                        }
+                    ], click: function (data, othis) {
+                        //根据 id 做出不同操作
+                        if (data.id === 'jinyue') {
+                            layer.open({
+                                type: 2,
+                                title: '数据维护',
+                                shade: 0.1,
+                                area: ['700px', '650px'],
+                                content: prefix + 'edit/' + obj.data['id'] + '/createTime/' + obj.data['createTime']
+                            });
+                        } else if (data.id === 'image') {
+                            layer.open({
+                                type: 2,
+                                title: '新增图片',
+                                shade: 0.1,
+                                area: ['600px', '650px'],
+                                content: prefix + 'image/' + obj.data['id'] + '/createTime/' + obj.data['createTime']
+                            })
+                        } else {
+                            $.get('/mes/report/jinYueSY/getOne/' + obj.data['id'] + '/createTime/' + obj.data['createTime'], function (d) {
+                                jinYue = d.data
+                                switch (data.id) {
+                                    case '1':
+                                        layer.open({
+                                            type: 1,
+                                            title: '图片一查看',
+                                            shade: 0.1,
+                                            area: ['600px', '620px'],
+                                            content: `<img src="${jinYue.imagePath1}" style="width: 100%">`
+                                        });
+                                        break;
+                                    // case '2':
+                                    //     layer.open({
+                                    //         type: 1,
+                                    //         title: '瓶阀二维码图片查看',
+                                    //         shade: 0.1,
+                                    //         area: ['600px', '620px'],
+                                    //         content: `<img src="${jinYue.imagePath2}" style="width: 100%">`
+                                    //     });
+                                    //     break;
+                                    // case '3':
+                                    //     layer.open({
+                                    //         type: 1,
+                                    //         title: '瓶身二维码图片查看',
+                                    //         shade: 0.1,
+                                    //         area: ['600px', '620px'],
+                                    //         content: `<img src="${jinYue.imagePath3}" style="width: 100%">`
+                                    //     });
+                                    //     break;
+                                    // case '4':
+                                    //     layer.open({
+                                    //         type: 1,
+                                    //         title: '其他图片一',
+                                    //         shade: 0.1,
+                                    //         area: ['600px', '620px'],
+                                    //         content: `<img src="${jinYue.imagePath4}" style="width: 100%">`
+                                    //     });
+                                    //     break;
+                                    // case '5':
+                                    //     layer.open({
+                                    //         type: 1,
+                                    //         title: '其他图片二',
+                                    //         shade: 0.1,
+                                    //         area: ['600px', '620px'],
+                                    //         content: `<img src="${jinYue.imagePath5}" style="width: 100%">`
+                                    //     });
+                                    //     break;
+                                }
+                            })
+                        }
+                    },
+                    align: 'right', // 右对齐弹出
+                    style: 'box-shadow: 1px 1px 10px rgb(0 0 0 / 12%);' //设置额外样式
+                })
+
+            }
+        });
+
+        table.on('toolbar(jinYue-table)', function (obj) {
+            if (obj.event === 'export') {
+                window.export();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'upload') {
+                window.upload();
+            } else if (obj.event === 'download') {
+                window.download(obj);
+            } else if (obj.event === 'repeat') {
+                window.repeat(obj);
+            } else if (obj.event === 'deletion') {
+                window.deletion(obj);
+            } else if (obj.event === 'add') {
+                window.add();
+            }
+        });
+
+        form.on('submit(common-query)', function (data) {
+            table.reload('jinYue-table', {where: data.field})
+            return false;
+        });
+
+
+        /**
+         * 修改记录导出
+         * @param param
+         */
+        window.export = function (param) {
+            $.get(prefix + 'exportUpdateData', function (result) {
+                if (result.code == 0) {
+                    window.location.href = "/common/download?fileName=" + encodeURI(result.msg) + "&delete=" + true;
+                }
+            })
+        }
+
+
+        /**
+         * 下载
+         * @param obj
+         */
+        window.download = function (obj) {
+            layer.open({
+                type: 1,
+                area: ['400px', '330px'],
+                shade: 0.3,
+                title: '导出数据',
+                content: `
+                    <div class="layui-form" lay-filter="filter-test-layer" style="margin: 16px;">
+                          <div class="layui-form-item">
+                            <div class="layui-input-wrap">
+                              <div class="layui-input-prefix">
+                                <i class="layui-icon layui-icon-username"></i>
+                              </div>
+                              <input type="text" class="layui-input" name="createTime" id="ID-laydate-type-month" placeholder="yyyy-MM">
+                            </div>
+                          </div>
+<!--                          <div class="layui-form-item">-->
+<!--                            <select id="sendObj" name="sendObject">-->
+<!--                                <option value="">请选择软件厂商</option>-->
+<!--                            </select>-->
+<!--                          </div>-->
+                          <div class="layui-form-item">
+                            <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="form-submit">导出</button>
+                          </div>
+                    </div>
+                `
+            })
+            laydate.render({
+                elem: '#ID-laydate-type-month',
+                type: 'month'
+            })
+            form.render('select');
+            $.get(prefix + 'sendObj', function (d) {
+                const select = $('#sendObj');
+                select.empty();
+                select.append('<option value="">请选择软件厂商</option>');
+                d.data.forEach(function (item) {
+                    select.append('<option value="' + item.sendObject + '">' + item.sendObject + '</option>');
+                });
+                form.render('select')
+            })
+            form.on('submit(form-submit)', function (data) {
+                $.get(prefix + 'exportData?sendObject=' + data.field.sendObject + '&createTime=' + data.field.createTime, function (result) {
+                    window.location.href = "/common/download?fileName=" + encodeURI(result.msg) + "&delete=" + true;
+                })
+            })
+        }
+
+
+        /**
+         * 重复数据筛选
+         * @param obj
+         */
+        window.repeat = function (obj) {
+            let startTime = $('#ID-laydate-start-date-1').val();
+            let endTime = $('#ID-laydate-end-date-1').val();
+            let formData = form.val('form-val-filter')
+            if (startTime != '' && endTime != '') {
+                formData['isRepeat'] = 1
+                table.reload('jinYue-table', {where: formData})
+            }else {
+                layer.msg('请选择时间范围');
+            }
+        }
+
+        /**
+         * 镂空编码校验
+         * @param obj
+         */
+        window.deletion = function (obj) {
+            let data = {
+                isDeletion: 1
+            }
+            table.reload('jinYue-table', {where: data})
+        }
+        window.remove = function (obj) {
+            layer.confirm('确定要删除该消息', {icon: 3, title: '提示'}, function (index) {
+                layer.close(index);
+                let loading = layer.load();
+                $.ajax({
+                    url: prefix + "remove",
+                    dataType: 'json',
+                    data: {id: obj.data['id']},
+                    type: 'post',
+                    success: function (result) {
+                        layer.close(loading);
+                        if (result.code == 0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                obj.del();
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    }
+                })
+            });
+        }
+
+        window.refresh = function (param) {
+            table.reload('jinYue-table', {where: param});
+        }
+
+        /**
+         * 修改导入模板
+         */
+        window.importTemplate = function () {
+            $.get(prefix + "importTemplate", function (result) {
+                if (result.code == 0) {
+                    window.location.href = "/common/download?fileName=" + encodeURI(result.msg) + "&delete=" + true;
+                }
+            });
+        }
+
+    })
+</script>
+</body>
+</html>

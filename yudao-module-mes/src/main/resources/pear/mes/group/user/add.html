@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:include="include :: header('选择字典')"/>
+    <style>
+        .layui-table-tool-temp{padding:0}
+        .layui-table, .layui-table-view{margin:0}
+    </style>
+</head>
+<body>
+<div class="mainBox">
+    <table id="notice-table" lay-filter="notice-table"></table>
+    <script id="notice-toolbar" type="text/html">
+        <div class="layui-input-inline" id="toolbar">
+            <input class="layui-input" id="keyValue" placeholder="请输入" style="float:left;width:82%"/>
+            <button class="pear-btn pear-btn-md" style="float:right" lay-event="search">
+                <i class="layui-icon layui-icon-search"></i>
+            </button>
+        </div>
+    </script>
+</div>
+<div class="bottom">
+    <div class="button-container">
+        <button class="pear-btn pear-btn-primary pear-btn-sm" id="confirm">
+            <i class="layui-icon layui-icon-ok"></i>
+            确定
+        </button>
+    </div>
+</div>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['form', 'jquery'], function () {
+        let table = layui.table;
+        let $=layui.jquery;
+        let objParms={
+            page:true,
+            tableName:'V_USER',
+            columns:[{field:'user_name',title:'用户名',search:1,width:80},{field:'dept_name',title:'部门名称',width:120},{field:'user_id',hidden:1}]
+        };
+        let groupId="[[${groupId}]]";
+        let objSelectData={};
+        let cols = [
+            [
+                {type:'checkbox',width:60}
+            ]
+        ];
+        let searchField="";//查询字段名
+        let objColumn=objParms.columns || '未定义';
+        let isShowPage=objParms.page||false;
+        if(typeof(objColumn)=="object"){
+            objSelectData.tableName=objParms.tableName||'';
+            if(objSelectData.tableName!=''){
+                let fields="";
+                objParms.columns.forEach(column=> {
+                    fields += "," + column.field;
+                    let hidden = column.hidden || 0;
+                    if (hidden == 0){
+                        let objField = {field: column.field, title: column.title, width: (column.width || 200)};
+                        cols[0].push(objField);
+                    }
+                    let search = column.search || 0;
+                    if(search==1){
+                        searchField=column.field;
+                    }
+                });
+                objSelectData.fields=fields==""?"":fields.substr(1);
+                objSelectData.where=objParms.where||'';
+                objSelectData.orderBy=objParms.orderBy||'';
+            }
+        }else{
+            let objField={field: 'dictLabel',title: objColumn,width: 200};
+            cols[0].push(objField);
+        }
+        let options={
+            elem: '#notice-table',
+            url: '/common/dict/getDictData',
+            cols: cols,
+            contentType:"application/json",
+            method: 'post',
+            where: objSelectData,
+            toolbar:'#notice-toolbar',
+            height: 'full-50',
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        }
+        if(isShowPage){
+            options.page={layout:['prev', 'page', 'next']};
+        }
+
+        table.render(options);
+        $('#confirm').on('click',function(){
+            let checkStatus = table.checkStatus('notice-table');
+            if(checkStatus.data!=undefined){
+                let obj=checkStatus.data;
+                let arrUserIds=[];
+                obj.forEach((item)=>{
+                    arrUserIds.push(item.user_id);
+                });
+                $.ajax({
+                    url: '/mes/group/user/add',
+                    data: {"groupId":groupId,"userIds":arrUserIds.join(",")},
+                    dataType: 'json',
+                    type: 'post',
+                    success: function (result) {
+                        if (result.code==0) {
+                            layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                                winClose("dict-data-table");
+                            });
+                        } else {
+                            layer.msg(result.msg, {icon: 2, time: 1000});
+                        }
+                    },
+                    error:function(){
+                        winClose()
+                    }
+                });
+            }
+        });
+
+        table.on('toolbar(notice-table)', function (obj) {
+            if (obj.event === 'search') {
+                window.search();
+            }
+        });
+
+        window.search=function(){
+            if($("#keyValue").val()==""||searchField==""){
+                table.reload('notice-table',{where:objSelectData});
+            }else{
+                let newObj=Object.assign({},objSelectData);
+                //默认不带查询条件
+                if(newObj.where==""){
+                    newObj.where=searchField + " like '%" + $("#keyValue").val() +"%'";
+                }else{
+                    newObj.where+=" and " + searchField + " like '%" + $("#keyValue").val() +"%'";
+                }
+                table.reload('notice-table', {where:newObj});
+            }
+        }
+    })
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.task.mapper.MesTaskLogMapper">
+    
+    <resultMap type="MesTaskLog" id="MesTaskLogResult">
+        <result property="id"    column="id"    />
+        <result property="taskId"    column="task_id"    />
+        <result property="workerName"    column="worker_name"    />
+        <result property="workerNameCode"    column="worker_name_code"    />
+        <result property="overTime"    column="over_time"    />
+        <result property="realOutput"    column="real_output"    />
+        <result property="equOutput"    column="equ_output"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="auditor"    column="auditor"    />
+        <result property="auditorCode"    column="auditor_code"    />
+        <result property="equName"    column="equ_name"    />
+        <result property="equNameCode"    column="equ_name_code"    />
+        <result property="orderCode"    column="order_code"    />
+    </resultMap>
+
+    <sql id="selectMesTaskLogVo">
+        select l.*,t.auditor,t.auditor_code,t.order_code from mes_task_log l left join mes_task t on l.task_id=t.id
+    </sql>
+
+    <select id="selectMesTaskLogList" parameterType="MesTaskLog" resultMap="MesTaskLogResult">
+        <include refid="selectMesTaskLogVo"/>
+        <where>
+            <if test="workerName != null  and workerName != ''"> and l.worker_name like concat('%', #{workerName}, '%')</if>
+            <if test="status != null  and status != ''"> and l.status=#{status}</if>
+            <if test="taskId != null  and taskId != ''"> and l.task_id=#{taskId}</if>
+            <if test="params.loginName != null and params.loginName != '' and params.loginName != 'admin'">
+                AND (l.create_by = #{params.loginName} OR l.worker_name_code = #{params.loginName} OR t.auditor_code = #{params.loginName})
+            </if>
+        </where>
+    </select>
+    
+    <select id="selectMesTaskLogById" parameterType="Long" resultMap="MesTaskLogResult">
+        <include refid="selectMesTaskLogVo"/>
+        where l.id = #{id}
+    </select>
+        
+    <insert id="insertMesTaskLog" parameterType="MesTaskLog" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_task_log
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">task_id,</if>
+            <if test="workerName != null">worker_name,</if>
+            <if test="workerNameCode != null">worker_name_code,</if>
+            <if test="overTime != null">over_time,</if>
+            <if test="equOutput != null">equ_output,</if>
+            <if test="realOutput != null">real_output,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="equName != null">equ_name,</if>
+            <if test="equNameCode != null">equ_name_code,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="taskId != null">#{taskId},</if>
+            <if test="workerName != null">#{workerName},</if>
+            <if test="workerNameCode != null">#{workerNameCode},</if>
+            <if test="overTime != null">#{overTime},</if>
+            <if test="equOutput != null">#{equOutput},</if>
+            <if test="realOutput != null">#{realOutput},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="equName != null">#{equName},</if>
+            <if test="equNameCode != null">#{equNameCode},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesTaskLog" parameterType="MesTaskLog">
+        update mes_task_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="workerName != null">worker_name = #{workerName},</if>
+            <if test="workerNameCode != null">worker_name_code = #{workerNameCode},</if>
+            <if test="overTime != null">over_time = #{overTime},</if>
+            <if test="equOutput != null">equ_output = #{equOutput},</if>
+            <if test="realOutput != null">real_output = #{realOutput},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="equName != null">equName = #{equ_name},</if>
+            <if test="equNameCode != null">equNameCode = #{equ_name_code},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesTaskLogById" parameterType="Long">
+        delete from mes_task_log where id = #{id}
+    </delete>
+
+    <delete id="deleteMesTaskLogByIds" parameterType="String">
+        delete from mes_task_log where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

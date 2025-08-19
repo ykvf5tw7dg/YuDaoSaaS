@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('销售订单')"/>
+</head>
+<body class="pear-container">
+
+<input type="hidden" id="dbdbh" th:value="${dbdbh}"/>
+
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="notice-table" lay-filter="notice-table"></table>
+
+    </div>
+</div>
+<script id="notice-type" type="text/html">
+    <button class="layui-btn layui-btn-warm layui-btn-xs" style="font-size:13px !important;background-color: {{objEquStatus[d.status].color}}">{{objEquStatus[d.status].label}}</button>
+</script>
+
+<script id="complete-status" type="text/html">
+    {{#if (d.completeStatus == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">已调拨完毕</button>
+    {{# }else if(d.completeStatus == 1){ }}
+    <button class="layui-btn layui-btn-primary layui-btn-xs">未调拨完毕</button>
+    {{# } }}
+</script>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var objEquStatus={};
+    [[${@dict.getType('mes_sales_status')}]].forEach(item=>{
+        objEquStatus[item.dictValue]={"label":item.dictLabel,"color":item.listClass};
+    });
+    /*]]>*/
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+
+        let prefix = "/mes/retrospect/";
+        let cols = [
+            [
+
+                {
+                    field: 'materialName',
+                    title: '零部件名称',
+                    width: 240,
+                    fixed: "left"
+                },
+                {
+                    field: 'InvCode',
+                    title: '零部件编码',
+                    width: 160,
+                    fixed: "left"
+                },
+                {
+                    field: 'cTVBatch',
+                    title: '批次',
+                    width: 160
+                },
+                {
+                    field: 'qty',
+                    title: '数量',
+                    width: 160
+                }
+
+            ]
+        ]
+
+        table.render({
+            elem: '#notice-table',
+            url: prefix + 'batchList',
+            page: true,
+            where:{
+                "dbdbh": $('#dbdbh').val()
+            },
+            cols: cols,
+            skin: 'line',
+            method: 'post',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+
+
+
+
+        window.refresh = function (param) {
+            table.reload('notice-table', {where: param});
+        }
+    })
+</script>
+</body>
+</html>

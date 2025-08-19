@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.equlog.mapper.MesCollectTaskLogMapper">
+    
+    <resultMap type="MesCollectTaskLog" id="MesCollectTaskLogResult">
+        <result property="id"    column="id"    />
+        <result property="macNo"    column="mac_no"    />
+        <result property="planDate"    column="plan_date"    />
+        <result property="fileName"    column="file_name"    />
+        <result property="drawingName"    column="drawing_name"    />
+        <result property="techName"    column="tech_name"    />
+        <result property="planUseTime"    column="plan_use_time"    />
+        <result property="planCount"    column="plan_count"    />
+        <result property="beginWorkCount"    column="begin_work_count"    />
+        <result property="totalPierceCount"    column="total_pierce_count"    />
+        <result property="beginTotalPierceCount"    column="begin_total_pierce_count"    />
+        <result property="beginTotalCutLength"    column="begin_total_cut_length"    />
+        <result property="totalCutLength"    column="total_cut_length"    />
+        <result property="beginTotalPierceSecs"    column="begin_total_pierce_secs"    />
+        <result property="totalPierceSecs"    column="total_pierce_secs"    />
+        <result property="workCount"    column="work_count"    />
+        <result property="flushTime"    column="flush_time"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesCollectTaskLogVo">
+        select id, mac_no, plan_date, file_name, drawing_name, tech_name, plan_use_time, plan_count, begin_work_count, total_pierce_count, begin_total_pierce_count, begin_total_cut_length, total_cut_length, begin_total_pierce_secs, total_pierce_secs, work_count, flush_time, create_time, update_by, update_time, remark from mes_collect_task_log
+    </sql>
+
+    <select id="selectMesCollectTaskLogList" parameterType="MesCollectTaskLog" resultMap="MesCollectTaskLogResult">
+        <include refid="selectMesCollectTaskLogVo"/>
+        <where>  
+            <if test="macNo != null  and macNo != ''"> and mac_no = #{macNo}</if>
+            <if test="fileName != null  and fileName != ''"> and file_name like concat('%', #{fileName}, '%')</if>
+            <if test="drawingName != null  and drawingName != ''"> and drawing_name like concat('%', #{drawingName}, '%')</if>
+            <if test="techName != null  and techName != ''"> and tech_name like concat('%', #{techName}, '%')</if>
+        </where>
+    </select>
+    
+    <select id="selectMesCollectTaskLogById" parameterType="Long" resultMap="MesCollectTaskLogResult">
+        <include refid="selectMesCollectTaskLogVo"/>
+        where id = #{id}
+    </select>
+        
+    <insert id="insertMesCollectTaskLog" parameterType="MesCollectTaskLog" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_collect_task_log
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="macNo != null">mac_no,</if>
+            <if test="planDate != null">plan_date,</if>
+            <if test="fileName != null">file_name,</if>
+            <if test="drawingName != null">drawing_name,</if>
+            <if test="techName != null">tech_name,</if>
+            <if test="planUseTime != null">plan_use_time,</if>
+            <if test="planCount != null">plan_count,</if>
+            <if test="beginWorkCount != null">begin_work_count,</if>
+            <if test="totalPierceCount != null">total_pierce_count,</if>
+            <if test="beginTotalPierceCount != null">begin_total_pierce_count,</if>
+            <if test="beginTotalCutLength != null">begin_total_cut_length,</if>
+            <if test="totalCutLength != null">total_cut_length,</if>
+            <if test="beginTotalPierceSecs != null">begin_total_pierce_secs,</if>
+            <if test="totalPierceSecs != null">total_pierce_secs,</if>
+            <if test="workCount != null">work_count,</if>
+            <if test="flushTime != null">flush_time,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="macNo != null">#{macNo},</if>
+            <if test="planDate != null">#{planDate},</if>
+            <if test="fileName != null">#{fileName},</if>
+            <if test="drawingName != null">#{drawingName},</if>
+            <if test="techName != null">#{techName},</if>
+            <if test="planUseTime != null">#{planUseTime},</if>
+            <if test="planCount != null">#{planCount},</if>
+            <if test="beginWorkCount != null">#{beginWorkCount},</if>
+            <if test="totalPierceCount != null">#{totalPierceCount},</if>
+            <if test="beginTotalPierceCount != null">#{beginTotalPierceCount},</if>
+            <if test="beginTotalCutLength != null">#{beginTotalCutLength},</if>
+            <if test="totalCutLength != null">#{totalCutLength},</if>
+            <if test="beginTotalPierceSecs != null">#{beginTotalPierceSecs},</if>
+            <if test="totalPierceSecs != null">#{totalPierceSecs},</if>
+            <if test="workCount != null">#{workCount},</if>
+            <if test="flushTime != null">#{flushTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesCollectTaskLog" parameterType="MesCollectTaskLog">
+        update mes_collect_task_log
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="macNo != null">mac_no = #{macNo},</if>
+            <if test="planDate != null">plan_date = #{planDate},</if>
+            <if test="fileName != null">file_name = #{fileName},</if>
+            <if test="drawingName != null">drawing_name = #{drawingName},</if>
+            <if test="techName != null">tech_name = #{techName},</if>
+            <if test="planUseTime != null">plan_use_time = #{planUseTime},</if>
+            <if test="planCount != null">plan_count = #{planCount},</if>
+            <if test="beginWorkCount != null">begin_work_count = #{beginWorkCount},</if>
+            <if test="totalPierceCount != null">total_pierce_count = #{totalPierceCount},</if>
+            <if test="beginTotalPierceCount != null">begin_total_pierce_count = #{beginTotalPierceCount},</if>
+            <if test="beginTotalCutLength != null">begin_total_cut_length = #{beginTotalCutLength},</if>
+            <if test="totalCutLength != null">total_cut_length = #{totalCutLength},</if>
+            <if test="beginTotalPierceSecs != null">begin_total_pierce_secs = #{beginTotalPierceSecs},</if>
+            <if test="totalPierceSecs != null">total_pierce_secs = #{totalPierceSecs},</if>
+            <if test="workCount != null">work_count = #{workCount},</if>
+            <if test="flushTime != null">flush_time = #{flushTime},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesCollectTaskLogById" parameterType="Long">
+        delete from mes_collect_task_log where id = #{id}
+    </delete>
+
+    <delete id="deleteMesCollectTaskLogByIds" parameterType="String">
+        delete from mes_collect_task_log where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.report.mapper.QREquMapper">
+
+    <resultMap type="com.ruoyi.mes.report.domain.po.QREqu" id="qrEquResult">
+        <result property="id"    column="id"    />
+        <result property="equCode"    column="equ_code"    />
+        <result property="equName"    column="equ_name"    />
+        <result property="sendObj"    column="sendObj"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="status"    column="status"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="equCodeAll"    column="equ_code_all"    />
+        <result property="remark"    column="remark"    />
+        <result property="equTypeName"    column="equ_type_name"    />
+        <result property="equTypeNameAbb"    column="equ_type_name_abb"    />
+        <result property="factoryName"    column="factory_name"    />
+        <result property="factoryNameAbb"    column="factory_name_abb"    />
+
+    </resultMap>
+
+    <sql id="selectEquVo">
+        select
+            id,
+            equ_code,
+            equ_name,
+            sendObj,
+            create_time,
+            status,
+            update_time,
+            remark ,
+            equ_code_all ,
+            equ_type_name,
+            equ_type_name_abb,
+            factory_name,
+            factory_name_abb
+        from mes_report_equ
+    </sql>
+
+    <select id="listQREqu" parameterType="com.ruoyi.mes.report.domain.po.QREqu" resultMap="qrEquResult">
+        <include refid="selectEquVo"/>
+        <where>
+            <if test="equName != null  and equName != ''"> and equ_name like concat('%', #{equName}, '%')</if>
+            <if test="equCode != null  and equCode != ''"> and equ_code_all like concat('%', #{equCodeAll}, '%')</if>
+        </where>
+    </select>
+
+    <select id="getQREqu" parameterType="Long" resultMap="qrEquResult">
+        <include refid="selectEquVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="addQREqu" parameterType="com.ruoyi.mes.report.domain.po.QREqu" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_report_equ
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="equCode != null">equ_code,</if>
+            <if test="equName != null">equ_name,</if>
+            <if test="sendObj != null">sendObj,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="status != null">status,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="equTypeName != null">equ_type_name,</if>
+            <if test="equTypeNameAbb != null">equ_type_name_abb,</if>
+            <if test="factoryName != null">factory_name,</if>
+            <if test="factoryNameAbb != null">factory_name_abb,</if>
+            <if test="equCodeAll != null">equ_code_all,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="equCode != null">#{equCode},</if>
+            <if test="equName != null">#{equName},</if>
+            <if test="sendObj != null">#{sendObj},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="equTypeName != null">#{equTypeName},</if>
+            <if test="equTypeNameAbb != null">#{equTypeNameAbb},</if>
+            <if test="factoryName != null">#{factoryName},</if>
+            <if test="factoryNameAbb != null">#{factoryNameAbb},</if>
+            <if test="equCodeAll != null">#{equCodeAll},</if>
+        </trim>
+    </insert>
+
+    <update id="updateQREqu" parameterType="com.ruoyi.mes.report.domain.po.QREqu">
+        update mes_report_equ
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="equCode != null and equCode != ''">equ_code = #{equCode},</if>
+            <if test="equName != null and equName != ''">equ_name = #{equName},</if>
+            <if test="sendObj != null and sendObj != ''">sendObj = #{sendObj},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateTime != null and updateTime != ''">update_time = #{updateTime},</if>
+            <if test="remark != null and remark != ''">remark = #{remark},</if>
+            <if test="equTypeName != null and equTypeName != ''">equ_type_name = #{equTypeName},</if>
+            <if test="equTypeNameAbb != null and equTypeNameAbb != ''">equ_type_name_abb = #{equTypeNameAbb},</if>
+            <if test="factoryName != null and factoryName != ''">factory_name = #{factoryName},</if>
+            <if test="factoryNameAbb != null and factoryNameAbb != ''">factory_name_abb = #{factoryNameAbb},</if>
+            <if test="equCodeAll != null and equCodeAll != ''">equ_code_all = #{equCodeAll},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteQREqu" parameterType="String">
+        delete from mes_report_equ where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

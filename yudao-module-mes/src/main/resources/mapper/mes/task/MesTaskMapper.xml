@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.task.mapper.MesTaskMapper">
+
+    <resultMap type="MesTask" id="MesTaskResult">
+        <result property="id"    column="id"    />
+        <result property="equName"    column="equ_name"    />
+        <result property="equNameCode"    column="equ_name_code"    />
+        <result property="banzuName"    column="banzu_name"    />
+        <result property="banzuNameCode"    column="banzu_name_code"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="groupNameCode"    column="group_name_code"    />
+        <result property="workerName"    column="worker_name"    />
+        <result property="workerNameCode"    column="worker_name_code"    />
+        <result property="overTime"    column="over_time"    />
+        <result property="orderCode"    column="order_code"    />
+        <result property="craftCode"    column="craft_code"    />
+        <result property="customer"    column="customer"    />
+        <result property="material"    column="material"    />
+        <result property="craft"    column="craft"    />
+        <result property="planOutput"    column="plan_output"    />
+        <result property="realOutput"    column="real_output"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="post"    column="post"    />
+        <result property="postCode"    column="post_code"    />
+        <result property="planStartdate"    column="plan_startdate"    />
+        <result property="planEnddate"    column="plan_enddate"    />
+        <result property="workTime"    column="work_time"    />
+        <result property="auditor"    column="auditor"    />
+        <result property="auditorCode"    column="auditor_code"    />
+        <result property="batchNumbers"    column="batch_numbers"    />
+        <result property="station"    column="station"    />
+        <result property="saleOrderCode"    column="sale_order_code"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="saleOrderStatus"    column="sale_order_status"    />
+        <result property="cancleStatus"    column="cancle_status"    />
+        <result property="loss"    column="loss"    />
+    </resultMap>
+
+    <sql id="selectMesTaskVo">
+        select id, equ_name, equ_name_code, group_name, group_name_code,plan_startdate,plan_enddate,work_time,
+        worker_name, worker_name_code, over_time, order_code, craft_code, customer, material, craft, plan_output,
+        real_output, status,create_by, create_time, update_by, update_time, remark,post,post_code,auditor,auditor_code,
+        banzu_name,batch_numbers,station,sale_order_code,line_id,line_name,sale_order_status,loss,cancle_status from mes_task
+    </sql>
+
+    <select id="selectMesTaskList" parameterType="MesTask" resultMap="MesTaskResult">
+        <include refid="selectMesTaskVo"/>
+        <where>
+            craft = '装箱'
+            <if test="equName != null  and equName != ''"> and equ_name like concat('%', #{equName}, '%')</if>
+            <if test="equNameCode != null  and equNameCode != ''"> and equ_name_code = #{equNameCode}</if>
+            <if test="banzuName != null  and banzuName != ''"> and banzu_name like concat('%', #{banzuName}, '%')</if>
+            <if test="groupName != null  and groupName != ''"> and group_name like concat('%', #{groupName}, '%')</if>
+            <if test="workerName != null  and workerName != ''"> and worker_name like concat('%', #{workerName}, '%')</if>
+            <if test="overTime != null "> and over_time = #{overTime}</if>
+            <if test="orderCode != null  and orderCode != ''"> and order_code = #{orderCode}</if>
+            <if test="craftCode != null  and craftCode != ''"> and craft_code = #{craftCode}</if>
+            <if test="customer != null  and customer != ''"> and customer = #{customer}</if>
+            <if test="material != null  and material != ''"> and material = #{material}</if>
+            <if test="craft != null  and craft != ''"> and craft like concat('%', #{craft}, '%')</if>
+            <if test="planOutput != null  and planOutput != ''"> and plan_output = #{planOutput}</if>
+            <if test="realOutput != null  and realOutput != '' "> and real_output = #{realOutput}</if>
+            <if test="saleOrderCode != null  and saleOrderCode != '' "> and sale_order_code = #{saleOrderCode}</if>
+            <if test="status != null  and status != '' "> and status = #{status}</if>
+            <if test="lineId != null  and lineId != '' "> and line_id = #{lineId}</if>
+            <if test="lineName != null  and lineName != '' "> and line_name = #{lineName}</if>
+
+            <if test="params.loginName != null and params.loginName != '' and params.loginName != 'admin'">
+                AND (create_by = #{params.loginName} OR worker_name_code = #{params.loginName} OR auditor_code = #{params.loginName})
+            </if>
+            <if test="params.status != null and params.status != ''">
+                AND (status &gt; #{params.status} )
+            </if>
+        </where>
+        order by status asc,order_code desc
+    </select>
+
+    <select id="selectMesTaskById" parameterType="Long" resultMap="MesTaskResult">
+        <include refid="selectMesTaskVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesTask" parameterType="MesTask">
+        insert into mes_task
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="equName != null">equ_name,</if>
+            <if test="equNameCode != null">equ_name_code,</if>
+            <if test="banzuName != null">banzu_name,</if>
+            <if test="banzuNameCode != null">banzu_name_code,</if>
+            <if test="groupName != null">group_name,</if>
+            <if test="groupNameCode != null">group_name_code,</if>
+            <if test="workerName != null">worker_name,</if>
+            <if test="workerNameCode != null">worker_name_code,</if>
+            <if test="overTime != null">over_time,</if>
+            <if test="orderCode != null">order_code,</if>
+            <if test="craftCode != null">craft_code,</if>
+            <if test="customer != null">customer,</if>
+            <if test="material != null">material,</if>
+            <if test="craft != null">craft,</if>
+            <if test="planOutput != null">plan_output,</if>
+            <if test="realOutput != null">real_output,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+            <if test="post != null">post,</if>
+            <if test="postCode != null">post_code,</if>
+            <if test="planStartdate != null">plan_startdate,</if>
+            <if test="planEnddate != null">plan_enddate,</if>
+            <if test="workTime != null">work_time,</if>
+            <if test="auditor != null">auditor,</if>
+            <if test="auditorCode != null">auditor_code,</if>
+            <if test="batchNumbers != null">batch_numbers,</if>
+            <if test="station != null">station,</if>
+            <if test="saleOrderCode != null">sale_order_code,</if>
+            <if test="lineId != null">line_id,</if>
+            <if test="lineName != null">line_name,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="equName != null">#{equName},</if>
+            <if test="equNameCode != null">#{equNameCode},</if>
+            <if test="banzuName != null">#{banzuName},</if>
+            <if test="banzuNameCode != null">#{banzuNameCode},</if>
+            <if test="groupName != null">#{groupName},</if>
+            <if test="groupNameCode != null">#{groupNameCode},</if>
+            <if test="workerName != null">#{workerName},</if>
+            <if test="workerNameCode != null">#{workerNameCode},</if>
+            <if test="overTime != null">#{overTime},</if>
+            <if test="orderCode != null">#{orderCode},</if>
+            <if test="craftCode != null">#{craftCode},</if>
+            <if test="customer != null">#{customer},</if>
+            <if test="material != null">#{material},</if>
+            <if test="craft != null">#{craft},</if>
+            <if test="planOutput != null">#{planOutput},</if>
+            <if test="realOutput != null">#{realOutput},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="post != null">#{post},</if>
+            <if test="postCode != null">#{postCode},</if>
+            <if test="planStartdate != null">#{planStartdate},</if>
+            <if test="planEnddate != null">#{planEnddate},</if>
+            <if test="workTime != null">#{workTime},</if>
+            <if test="auditor != null">#{auditor},</if>
+            <if test="auditorCode != null">#{auditorCode},</if>
+            <if test="batchNumbers != null">#{batchNumbers},</if>
+            <if test="station != null">#{station},</if>
+            <if test="saleOrderCode != null">#{saleOrderCode},</if>
+            <if test="lineId != null">#{lineId},</if>
+            <if test="lineName != null">#{lineName},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesTask" parameterType="MesTask">
+        update mes_task
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="equName != null">equ_name = #{equName},</if>
+            <if test="equNameCode != null">equ_name_code = #{equNameCode},</if>
+            <if test="banzuName != null">banzu_name = #{banzuName},</if>
+            <if test="banzuNameCode != null">banzu_name_code = #{banzuNameCode},</if>
+            <if test="groupName != null">group_name = #{groupName},</if>
+            <if test="groupNameCode != null">group_name_code = #{groupNameCode},</if>
+            <if test="workerName != null">worker_name = #{workerName},</if>
+            <if test="workerNameCode != null">worker_name_code = #{workerNameCode},</if>
+            <if test="overTime != null">over_time = #{overTime},</if>
+            <if test="orderCode != null">order_code = #{orderCode},</if>
+            <if test="craftCode != null">craft_code = #{craftCode},</if>
+            <if test="customer != null">customer = #{customer},</if>
+            <if test="material != null">material = #{material},</if>
+            <if test="craft != null">craft = #{craft},</if>
+            <if test="planOutput != null">plan_output = #{planOutput},</if>
+            <if test="realOutput != null">real_output = #{realOutput},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="post != null">post=#{post},</if>
+            <if test="postCode != null">post_code=#{postCode},</if>
+            <if test="planStartdate != null">plan_startdate = #{planStartdate},</if>
+            <if test="planEnddate != null">plan_enddate = #{planEnddate},</if>
+            <if test="workTime != null">work_time = #{workTime},</if>
+            <if test="auditor != null">auditor = #{auditor},</if>
+            <if test="auditorCode != null">auditor_code = #{auditorCode},</if>
+            <if test="batchNumbers != null">batch_numbers = #{batchNumbers},</if>
+            <if test="station != null">station = #{station},</if>
+            <if test="saleOrderCode != null">sale_order_code = #{saleOrderCode},</if>
+            <if test="lineId != null">line_id = #{lineId},</if>
+            <if test="lineName != null">line_name = #{lineName},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesTaskById" parameterType="Long">
+        delete from mes_task where id = #{id}
+    </delete>
+
+    <delete id="deleteMesTaskByIds" parameterType="String">
+        delete from mes_task where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+    <update id="updateTaskByOrderCode" parameterType="MesTask">
+        update mes_task set real_output = #{realOutput},status=#{status},loss=#{loss}
+                        where order_code = #{orderCode} and line_name = #{lineName}
+    </update>
+
+
+    <update id="updateTaskByLineAndSaleCode" parameterType="MesTask">
+        update mes_task set real_output = #{realOutput},status=#{status},loss=#{loss}
+                        where sale_order_code = #{saleOrderCode} and line_name = #{lineName}
+    </update>
+
+
+    <update id="updateMesTaskByCode" parameterType="MesTask">
+        update mes_task set status=#{status},sale_order_status = #{saleOrderStatus},restart_time = now(),
+                            plan_output = #{planOutput},loss = #{loss},create_time = now()
+                        where order_code = #{orderCode}
+    </update>
+
+</mapper>

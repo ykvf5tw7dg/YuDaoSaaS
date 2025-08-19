@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.common.mapper.EmqxLogMapper">
+
+    <resultMap type="EmqxLog" id="EmqxLogResult">
+        <result property="equCode"    column="mes_code"    />
+        <result property="equName"    column="equ_name"    />
+        <result property="equModel"    column="equ_model"    />
+        <result property="workStatus"    column="work_status"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+
+    <select id="selectList" parameterType="java.lang.String" resultMap="EmqxLogResult">
+        select b.mes_code,b.update_time,b.work_status from ${tableName} b ORDER BY b.update_time DESC
+    </select>
+
+</mapper>

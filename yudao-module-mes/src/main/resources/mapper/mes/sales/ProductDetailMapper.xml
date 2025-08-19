@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.sales.mapper.ProductDetailMapper">
+
+    <resultMap type="ProductDetail" id="ProductDetailResult">
+        <result property="id"    column="id"    />
+        <result property="productCode"    column="product_code"    />
+        <result property="productName"    column="product_name"    />
+        <result property="productModel"    column="product_model"    />
+        <result property="productColor"    column="product_color"    />
+        <result property="moOrderCode"    column="mo_order_code"    />
+        <result property="saleOrderCode"    column="sale_order_code"    />
+        <result property="quantity"    column="quantity"    />
+
+        <result property="salesCode"    column="sales_code"    />
+        <result property="moOrderbId"    column="mo_orderb_id"    />
+        <result property="idinventory"    column="idinventory"    />
+        <result property="unitName"    column="unit_name"    />
+        <result property="moOrderId"    column="mo_order_id"    />
+    </resultMap>
+
+    <sql id="selectProductDetailVo">
+        select id,product_code,product_name, product_model, product_color, mo_order_code,
+               quantity,sale_order_code,sales_code,mo_orderb_id,idinventory,unit_name,mo_order_id from mes_sales_products
+    </sql>
+
+
+    <select id="selectList" parameterType="ProductDetail" resultMap="ProductDetailResult">
+        <include refid="selectProductDetailVo"/>
+        <where>
+            <if test="moOrderCode != null  and moOrderCode != ''"> and mo_order_code = #{moOrderCode}</if>
+            <if test="saleOrderCode != null  and saleOrderCode != ''"> and sale_order_code = #{saleOrderCode}</if>
+        </where>
+    </select>
+
+
+    <insert id="insert" parameterType="ProductDetail">
+        insert into mes_sales_products
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="productCode != null">product_code,</if>
+            <if test="productName != null">product_name,</if>
+            <if test="productModel != null">product_model,</if>
+            <if test="productColor != null">product_color,</if>
+            <if test="moOrderCode != null">mo_order_code,</if>
+            <if test="saleOrderCode != null">sale_order_code,</if>
+            <if test="quantity != null">quantity,</if>
+            <if test="salesCode != null">sales_code,</if>
+            <if test="moOrderbId != null">mo_orderb_id,</if>
+            <if test="idinventory != null">idinventory,</if>
+            <if test="unitName != null">unit_name,</if>
+            <if test="moOrderId != null">mo_order_id,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="productCode != null">#{productCode},</if>
+            <if test="productName != null">#{productName},</if>
+            <if test="productModel != null">#{productModel},</if>
+            <if test="productColor != null">#{productColor},</if>
+            <if test="moOrderCode != null">#{moOrderCode},</if>
+            <if test="saleOrderCode != null">#{saleOrderCode},</if>
+            <if test="quantity != null">#{quantity},</if>
+            <if test="salesCode != null">#{salesCode},</if>
+            <if test="moOrderbId != null">#{moOrderbId},</if>
+            <if test="idinventory != null">#{idinventory},</if>
+            <if test="unitName != null">#{unitName},</if>
+            <if test="moOrderId != null">#{moOrderId},</if>
+        </trim>
+    </insert>
+
+
+</mapper>

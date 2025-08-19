@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('新增出库单')"/>
+</head>
+<body>
+<form action="javascript:void(0);" class="layui-form">
+    <div class="mainBox">
+        <div class="main-container">
+            <div class="layui-card">
+                <div class="layui-card-body">
+            <input type="hidden" name="id" th:value="${mesStockOut.id}"/>
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">出库日期：</label>
+                        <div class="layui-input-block">
+                            <input type="text" class="layui-input jsDate" name="outDate" lay-verify="required|date" placeholder="选择出库日期" autocomplete="off" readonly/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">目的地：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="destination" placeholder="请填写目的地"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">收货人：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="receiver" placeholder="请填写收货人"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-sm6">
+                    <div class="layui-form-item">
+                        <label class="layui-form-label">收货人电话：</label>
+                        <div class="layui-input-block">
+                            <input class="layui-input" name="receiverPhone" placeholder="请填写收货人电话"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div class="layui-col-sm12">
+                    <table id="material_table" lay-filter="material_table"></table>
+                </div>
+            </div>
+        </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-save" lay-submit="" type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate','table'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let table = layui.table;
+        let laydate = layui.laydate;
+        //同时绑定多个
+        $('.jsDate').each(function(){
+            laydate.render({
+                elem: this,
+                trigger: 'click',
+                value: new Date()
+            });
+        });
+        //入库明细
+        let stockOutId = $("input[name='id']").val();
+        //出库明细
+        table.render({
+            elem: '#material_table',
+            url: '/mes/wms/stockoutmaterial/list',
+            where: {'stockOutId':stockOutId},
+            page: false,
+            cols: [
+                [
+                    {type:'numbers', title:'序号',width:60,fixed:'left'},
+                    {field:'materialName', title:'物料名称', width: 150,fixed:'left'},
+                    {field:'materialType', title:'物料分类', width: 100},
+                    {field:'groupName', title:'物料分组',  width: 100},
+                    {field:'unitName', title:'单位', width:80},
+                    {field:'boxNum', title:'库存数量', width:100},
+                    {field:'salesNum', title:'销售数量', width:100},
+                    {field:'num', title:'出库数量', width:100}
+                ]
+            ],
+            limit: 100,
+            skin: 'line',
+            method: 'post',
+            toolbar: false,
+            defaultToolbar: [],
+            parseData: function(res){ //res 即为原始返回的数据
+                return {
+                    "code": res.code, //解析接口状态
+                    "msg": res.msg, //解析提示文本
+                    "count": res.total, //解析数据长度
+                    "data": res.rows //解析数据列表
+                };
+            }
+        });
+        let _newItem=function (item) {
+            let json = {
+                'boxId':item.boxId,
+                'boxNo':item.boxNo,
+                'materialId':item.materialId,
+                'materialName':item.materialName,
+                'materialType':item.materialType,
+                'materialTypeCode':item.materialTypeCode,
+                'groupName':item.groupName,
+                'groupNameCode':item.groupNameCode,
+                'unitName':item.unitName,
+                'boxNum':item.boxNum,
+                'num':item.num
+            };
+            return json;
+        };
+
+        let prefix = "/mes/wms/stockout/";
+        form.on('submit(notice-save)', function (data) {
+            //稍微处理一下table数据
+            let arrData = table.cache.material_table;
+            let newArr = [];
+            arrData.forEach(item=>{
+                newArr.push(_newItem(item));
+            });
+            data.field.stockOutStatus='4';
+            data.field.materialList = JSON.stringify(newArr);
+            $.ajax({
+                url: prefix + 'edit4Sales',
+                traditional: true,
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            winClose("notice-table")
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        });
+
+        //通过物料ID，获取物料仓库情况
+        let material=parent.parent.getCurRow();
+        if(material){
+            $.ajax({
+                url: '/mes/wms/stock/list',
+                data: {"materialId":material.materialCode},
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        let item=result.rows[0];
+                        let json = [{
+                            'boxId':item.boxId,
+                            'boxNo':item.boxNo,
+                            'materialId':item.materialId,
+                            'materialName':item.materialName,
+                            'materialType':item.materialType,
+                            'materialTypeCode':item.materialTypeCode,
+                            'groupName':item.groupName,
+                            'groupNameCode':item.groupNameCode,
+                            'unitName':item.unitName,
+                            'boxNum': parseInt(item.stockCurrent,10),
+                            'unfinishNum':parseInt(material.unfinishNum,10),
+                            'salesNum':parseInt(material.salesNum,10),
+                            'num':parseInt(material.unfinishNum,10)
+                        }];
+                        table.reloadData("material_table",{data:json});
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+        }
+    });
+</script>
+</html>

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>ruoyi</artifactId>
+        <groupId>com.ruoyi</groupId>
+        <version>4.7.2</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>ruoyi-mes</artifactId>
+    <name>组件-MES平台</name>
+
+    <dependencies>
+        <!-- 核心模块-->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-framework</artifactId>
+        </dependency>
+
+
+        <!-- https://mvnrepository.com/artifact/org.apache.axis/axis -->
+        <dependency>
+            <groupId>org.apache.axis</groupId>
+            <artifactId>axis</artifactId>
+            <version>1.4</version>
+        </dependency>
+
+        <!-- https://mvnrepository.com/artifact/axis/axis-jaxrpc -->
+        <dependency>
+            <groupId>axis</groupId>
+            <artifactId>axis-jaxrpc</artifactId>
+            <version>1.4</version>
+        </dependency>
+        <!--&lt;!&ndash; https://mvnrepository.com/artifact/commons-discovery/commons-discovery &ndash;&gt;-->
+        <dependency>
+            <groupId>commons-discovery</groupId>
+            <artifactId>commons-discovery</artifactId>
+            <version>0.4</version>
+        </dependency>
+
+        <dependency>
+            <groupId>wsdl4j</groupId>
+            <artifactId>wsdl4j</artifactId>
+            <version>1.6.2</version>
+        </dependency>
+
+
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
+            <version>4.5.13</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>itextpdf</artifactId>
+            <version>5.5.13.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>itext-asian</artifactId>
+            <version>5.2.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.4.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.4.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>net.sf.barcode4j</groupId>
+            <artifactId>barcode4j-light</artifactId>
+            <version>2.0</version>
+        </dependency>
+
+
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--<plugin>
+                <groupId>com.github.wvengen</groupId>
+                <artifactId>proguard-maven-plugin</artifactId>
+                <version>2.5.3</version>
+                <executions>
+                    <execution>
+                        &lt;!&ndash;混淆时刻，这里是打包的时候混淆&ndash;&gt;
+                        <phase>package</phase>
+                        <goals>
+                            &lt;!&ndash;使用插件的什么功能，当然是混淆&ndash;&gt;
+                            <goal>proguard</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <proguardVersion>6.2.2</proguardVersion>
+                    <obfuscate>true</obfuscate>
+                    &lt;!&ndash;是否将生成的PG文件安装部署&ndash;&gt;
+                    <attach>true</attach>
+                    &lt;!&ndash;是否混淆&ndash;&gt;
+                    <obfuscate>true</obfuscate>
+                    &lt;!&ndash;指定生成文件分类&ndash;&gt;
+                    <attachArtifactClassifier>pg</attachArtifactClassifier>
+                    <options>
+                        &lt;!&ndash;JDK目标版本1.8&ndash;&gt;
+                        <option>-target 1.8</option>
+                        &lt;!&ndash;不做收缩（删除注释、未被引用代码）&ndash;&gt;
+                        &lt;!&ndash;<option>-dontshrink</option>&ndash;&gt;
+                        &lt;!&ndash;不做优化（变更代码实现逻辑）&ndash;&gt;
+                        &lt;!&ndash;<option>-dontoptimize</option>&ndash;&gt;
+                        &lt;!&ndash;不路过非公用类文件及成员&ndash;&gt;
+                        <option>-dontskipnonpubliclibraryclasses</option>
+                        <option>-dontskipnonpubliclibraryclassmembers</option>
+                        &lt;!&ndash;优化时允许访问并修改有修饰符的类和类的成员&ndash;&gt;
+                        <option>-allowaccessmodification</option>
+                        &lt;!&ndash;确定统一的混淆类的成员名称来增加混淆,防止冲突&ndash;&gt;
+                        <option>-useuniqueclassmembernames</option>
+                        &lt;!&ndash;不混淆所有包名，Spring配置中有大量固定写法的包名&ndash;&gt;
+                        <option>-keeppackagenames</option>
+                        &lt;!&ndash;不混淆所有特殊的类&ndash;&gt;
+                        <option>
+                            -keepattributes
+                            Exceptions,InnerClasses,Signature,Deprecated,SourceFile,LineNumberTable,LocalVariable*Table,*Annotation*,Synthetic,EnclosingMethod
+                        </option>
+                        &lt;!&ndash;不混淆所有的set/get方法，毕竟项目中使用的部分第三方框架（例如Shiro）会用到大量的set/get映射&ndash;&gt;
+                        <option>-keepclassmembers public class *{void set*(***);*** get*();}
+                        </option>
+                        <option>-keep public class * {
+                            public protected *;
+                            }
+                        </option>
+                        &lt;!&ndash;不显示警告信息，如果显示则会出现Error无法完成混淆！&ndash;&gt;
+                        <option>-dontwarn **</option>
+                    </options>
+                    <outjar>${project.build.finalName}-pg.jar</outjar>
+
+                    &lt;!&ndash;添加依赖，这里你可以按你的需要修改，这里测试只需要一个JRE的Runtime包就行了&ndash;&gt;
+                    <libs>
+                        <lib>${java.home}/lib/rt.jar</lib>
+                        <lib>${java.home}/lib/jce.jar</lib>
+                        <lib>${java.home}/lib/security/local_policy.jar</lib>
+                        <lib>${java.home}/lib/security/US_export_policy.jar</lib>
+                        <lib>${java.home}/lib/ext/sunjce_provider.jar</lib>
+                    </libs>
+
+                    &lt;!&ndash;加载文件的过滤器，就是你的工程目录了&ndash;&gt;
+
+                    &lt;!&ndash;<inFilter>com/test/prog/**</inFilter>&ndash;&gt;
+
+                    &lt;!&ndash;<inFilter>com/itdct/es/**</inFilter>&ndash;&gt;
+
+                    &lt;!&ndash;对什么东西进行加载，这里仅有classes成功，毕竟你也不可能对配置文件及JSP混淆吧&ndash;&gt;
+
+                    <injar>classes</injar>
+
+                    &lt;!&ndash;输出目录&ndash;&gt;
+
+                    <outputDirectory>${project.build.directory}</outputDirectory>
+                </configuration>
+
+                <dependencies>
+                    &lt;!&ndash;使用6.2.2版本来混淆&ndash;&gt;
+                    <dependency>
+                        <groupId>net.sf.proguard</groupId>
+                        <artifactId>proguard-base</artifactId>
+                        <version>6.2.2</version>
+                        <scope>runtime</scope>
+                    </dependency>
+                </dependencies>
+
+            </plugin>-->
+        </plugins>
+    </build>
+</project>

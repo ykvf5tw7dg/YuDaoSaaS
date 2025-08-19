@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org"
+      xmlns:shiro="http://www.w3.org/1999/xhtml">
+<head>
+    <th:block th:include="include :: header('产品管理列表')"/>
+</head>
+<body class="pear-container">
+<div class="layui-card">
+    <div class="layui-card-body">
+        <div class="col-sm-12 search-collapse">
+            <form class="layui-form">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">日期范围：</label>
+                        <div class="layui-input-inline">
+                            <input type="text" class="layui-input" name="startDate" id="ID-laydate-range-month" placeholder=" - ">
+                        </div>
+                    </div>
+                    <button class="pear-btn pear-btn-md pear-btn-primary" lay-filter="common-query" lay-submit>
+                        <i class="layui-icon layui-icon-search"></i>
+                        查询
+                    </button>
+                    <button class="pear-btn pear-btn-md" type="reset">
+                        <i class="layui-icon layui-icon-refresh"></i>
+                        重置
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="layui-card">
+    <div class="layui-card-body">
+        <table id="common-table" lay-filter="common-table"></table>
+        <script id="common-toolbar" type="text/html">
+        </script>
+
+    </div>
+</div>
+<script id="common-status" type="text/html">
+    {{#if (d.status == 0) { }}
+    <button class="layui-btn layui-btn-normal layui-btn-xs">启用</button>
+    {{# }else if(d.status == 1){ }}
+    <button class="layui-btn layui-btn-warm layui-btn-xs">禁用</button>
+    {{# } }}
+</script>
+<th:block th:include="include :: footer"/>
+<script>
+    layui.use(['table', 'form', 'jquery', 'dictionary', 'popup', 'dropdown', 'laydate', 'util'], function () {
+        let table = layui.table;
+        let form = layui.form;
+        let $ = layui.jquery;
+        let popup = layui.popup;
+        let dropdown = layui.dropdown;
+        let laydate = layui.laydate;
+        let util = layui.util;
+        // 年月范围
+        laydate.render({
+            elem: '#ID-laydate-range-month',
+            type: 'month',
+            range: true
+        });
+
+        // 渲染
+        let prefix = "/mes/report/valveNew/repeatData/";
+        let cols = [
+            [
+                {
+                    field: 'id',
+                    width: 80,
+                    hide: true
+                },
+                {field: 'certCode', title: '电子合格证编号', class: 'column', width: 170},
+                {field: 'shortCode', title: '手轮二维码', class: 'column', width: 200},
+                {field: 'valveNum', title: '唯一编号', class: 'column', width: 180},
+                {field: 'checkBy', title: '检验人', class: 'column', width: 100},
+                {field: 'productCode', title: '产品代码', class: 'column', width: 100},
+                {field: 'productName', title: '产品名称', class: 'column', width: 120},
+                {field: 'model', title: '产品型号', class: 'column', width: 120},
+                {field: 'nominalPressure', title: '公称压力', class: 'column', width: 120},
+                {field: 'material', title: '部件材料', class: 'column', width: 120},
+                {field: 'durableYears', title: '设计年限', class: 'column', width: 80},
+                {field: 'standard', title: '制造标准', class: 'column', width: 120},
+                {field: 'temperature', title: '适用温度', class: 'column', width: 120},
+                {field: 'factoryName', title: '制造厂商', class: 'column', width: 120},
+                {field: 'weight', title: '设计重量', class: 'column', width: 120},
+                {field: 'checkDate', title: '检验日期', class: 'column', width: 120},
+                {field: 'productionDate', title: '生产时间', class: 'column', width: 150},
+            ]
+        ]
+
+        table.render({
+            elem: '#common-table',
+            url: prefix + 'list',
+            page: true,
+            cols: cols,
+            skin: 'grid',
+            method: 'post',
+            toolbar: '#common-toolbar',
+            defaultToolbar: [{
+                title: '刷新',
+                layEvent: 'refresh',
+                icon: 'layui-icon-refresh',
+            }, 'filter', 'print', 'exports'],
+            parseData: function (res) {
+                return {
+                    "code": res.code,
+                    "msg": res.msg,
+                    "count": res.total,
+                    "data": res.data
+                };
+            }
+        });
+
+        table.on('toolbar(common-table)', function (obj) {
+            if (obj.event === 'difference') {
+                window.difference();
+            } else if (obj.event === 'refresh') {
+                window.refresh();
+            } else if (obj.event === 'export') {
+                window.export(obj);
+            } else if (obj.event === 'sync') {
+                window.refresh();
+            }
+        });
+
+        form.on('submit(common-query)', function (data) {
+            table.reload('common-table', {where: data.field})
+            return false;
+        });
+
+        window.difference = function (obj) {
+            layer.open({
+                type: 2,
+                title: '查看重复角阀数据',
+                shade: 0.1,
+                maxmin: true,
+                area: ['1200px', '750px'],
+                content: prefix + 'repeat',
+                success: function (layero, index) {
+                    layer.full(index)
+                }
+            });
+        }
+
+
+        window.refresh = function (param) {
+            table.reload('common-table', {where: param});
+        }
+
+        table.on('tool(common-table)', function (obj) {
+            if (obj.event === 'edit') {
+                window.edit(obj);
+            }
+        });
+
+
+    })
+</script>
+</body>
+</html>

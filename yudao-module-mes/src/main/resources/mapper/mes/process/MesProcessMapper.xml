@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.process.mapper.MesProcessMapper">
+
+    <resultMap type="MesProcess" id="MesProcessResult">
+        <result property="id"    column="id"    />
+        <result property="processCode"    column="process_code"    />
+        <result property="processName"    column="process_name"    />
+        <result property="materialCode"    column="material_code"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="craftList"    column="craft_list"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+    </resultMap>
+
+    <sql id="selectMesProcessVo">
+        select id, process_code, process_name, material_code, material_name, create_by, craft_list, create_time, update_by, update_time, remark from mes_process
+    </sql>
+
+    <select id="selectMesProcessList" parameterType="MesProcess" resultMap="MesProcessResult">
+        <include refid="selectMesProcessVo"/>
+        <where>
+            <if test="processCode != null  and processCode != ''"> and process_code = #{processCode}</if>
+            <if test="processName != null  and processName != ''"> and process_name like concat('%', #{processName}, '%')</if>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectMesProcessById" parameterType="Long" resultMap="MesProcessResult">
+        <include refid="selectMesProcessVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesProcess" parameterType="MesProcess">
+        insert into mes_process
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="processCode != null">process_code,</if>
+            <if test="processName != null and processName != ''">process_name,</if>
+            <if test="materialCode != null">material_code,</if>
+            <if test="materialName != null and materialName != ''">material_name,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="craftList != null">craft_list,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="processCode != null">#{processCode},</if>
+            <if test="processName != null and processName != ''">#{processName},</if>
+            <if test="materialCode != null">#{materialCode},</if>
+            <if test="materialName != null and materialName != ''">#{materialName},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="craftList != null">#{craftList},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMesProcess" parameterType="MesProcess">
+        update mes_process
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="processCode != null">process_code = #{processCode},</if>
+            <if test="processName != null and processName != ''">process_name = #{processName},</if>
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="materialName != null and materialName != ''">material_name = #{materialName},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="craftList != null">craft_list = #{craftList},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesProcessById" parameterType="Long">
+        delete from mes_process where id = #{id}
+    </delete>
+
+    <delete id="deleteMesProcessByIds" parameterType="String">
+        delete from mes_process where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

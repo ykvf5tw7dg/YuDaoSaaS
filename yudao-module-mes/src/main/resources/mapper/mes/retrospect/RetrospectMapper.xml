@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.retrospect.mapper.RetrospectMapper">
+
+    <resultMap type="Retrospect" id="RetrospectResult">
+        <result property="equName"    column="equ_name"    />
+        <result property="banzuName"    column="banzu_name"    />
+        <result property="groupName"    column="group_name"    />
+        <result property="workerName"    column="worker_name"    />
+        <result property="overTime"    column="over_time"    />
+        <result property="material"    column="material"    />
+        <result property="jobName"    column="job_name"    />
+        <result property="planOutput"    column="plan_output"    />
+        <result property="realOutput"    column="real_output"    />
+        <result property="post"    column="post"    />
+        <result property="craft"    column="craft"    />
+        <result property="status"    column="status"    />
+        <result property="batchNumbers"    column="batch_numbers"    />
+        <result property="station"    column="station"    />
+        <result property="haoyueId"    column="haoyue_id"    />
+
+        <result property="orderCode"    column="order_code"    />
+        <result property="customerOrder"    column="customer_order"    />
+        <result property="planStartdate"    column="plan_startdate"    />
+        <result property="planEnddate"    column="plan_enddate"    />
+        <result property="auditor"    column="auditor"    />
+
+        <result property="planCode"    column="plan_code"    />
+        <result property="plan"    column="plan"    />
+        <result property="startDate"    column="start_date"    />
+        <result property="endDate"    column="end_date"    />
+        <result property="planDate"    column="plan_date"    />
+
+        <result property="salesCode"    column="sales_code"    />
+        <result property="customer"    column="customer"    />
+        <result property="salesType"    column="sales_type"    />
+        <result property="payDate"    column="pay_date"    />
+        <result property="payType"    column="pay_type"    />
+        <result property="deliveryType"    column="delivery_type"    />
+        <result property="salesman"    column="salesman"    />
+        <result property="salesDate"    column="sales_date"    />
+        <result property="erpOrder"    column="erp_order"    />
+        <result property="sortSeq"    column="sort_seq"    />
+    </resultMap>
+
+    <sql id="selectRetrospectVo">
+        select * from (SELECT
+        tt.equ_name,tt.banzu_name,tt.group_name,tt.worker_name,tt.over_time,tt.material,tt.craft,tt.plan_output,tt.real_output,tt.post,tt.`status`,tt.batch_numbers,tt.station,
+        mm.order_code,mm.customer_order,mm.plan_startdate,mm.plan_enddate,mm.auditor,hh.haoyue_id,
+        cc.plan_code,cc.plan,cc.start_date,cc.end_date,cc.plan_date,
+        dd.sales_code,dd.customer,dd.sales_type,dd.pay_date,dd.pay_type,dd.delivery_type,dd.salesman,dd.sales_date,dd.erp_order,dd.sort_seq
+        from mes_task tt
+        left join (
+        SELECT
+        a.id,
+        substring_index(
+        substring_index(
+        a.sales_codes,
+        ',',
+        b.help_topic_id + 1
+        ),
+        ',' ,- 1
+        ) AS sales_code,a.order_code,a.plan_code,a.customer_order,a.plan_startdate,a.plan_enddate,a.auditor,a.material_code
+        FROM
+        (SELECT @rownum := @rownum+1 AS id,t.sales_codes,t.order_code,t.plan_code,t.customer as customer_order,t.plan_startdate,t.plan_enddate,t.auditor,t.material_code
+        FROM (SELECT @rownum:=0)r , mes_order as t
+        ) a
+        JOIN mysql.help_topic b ON b.help_topic_id &lt; (
+        length(a.sales_codes) - length(
+        REPLACE (a.sales_codes, ',', '')
+        ) + 1
+        )
+        ) mm on mm.order_code=tt.order_code
+        LEFT JOIN mes_material_haoyue hh on mm.material_code = hh.material_id
+        LEFT JOIN mes_plan cc on cc.plan_code=mm.plan_code
+        LEFT JOIN mes_sales dd on dd.sales_code=mm.sales_code) as ww
+    </sql>
+
+    <select id="selectRetrospectList" parameterType="Retrospect" resultMap="RetrospectResult">
+        <include refid="selectRetrospectVo"/>
+        <where>
+            <if test="equName != null  and equName != ''"> and equ_name like concat('%', #{equName}, '%')</if>
+            <if test="banzuName != null  and banzuName != ''"> and banzu_name like concat('%', #{banzuName}, '%')</if>
+            <if test="groupName != null  and groupName != ''"> and group_name like concat('%', #{groupName}, '%')</if>
+            <if test="workerName != null  and workerName != ''"> and worker_name like concat('%', #{workerName}, '%')</if>
+            <if test="overTime != null "> and over_time = #{overTime}</if>
+            <if test="orderCode != null  and orderCode != ''"> and order_code = #{orderCode}</if>
+            <if test="customer != null  and customer != ''"> and customer = #{customer}</if>
+            <if test="material != null  and material != ''"> and material = #{material}</if>
+            <if test="jobName != null  and jobName != ''"> and job_name like concat('%', #{jobName}, '%')</if>
+            <if test="planOutput != null  and planOutput != ''"> and plan_output = #{planOutput}</if>
+            <if test="realOutput != null  and realOutput != '' "> and real_output = #{realOutput}</if>
+            <if test="status != null  and status != '' "> and status = #{status}</if>
+            <if test="batchNumbers != null  and batchNumbers != '' "> and batch_numbers = #{batchNumbers}</if>
+            <if test="haoyueId != null  and haoyueId != '' "> and haoyue_id = #{haoyueId}</if>
+            <if test="erpOrder != null  and erpOrder != '' "> and erp_order = #{erpOrder}</if>
+            <if test="craft != null  and craft != '' "> and craft = #{craft}</if>
+            <if test="station != null  and station != '' "> and station = #{station}</if>
+        </where>
+        order by status asc,order_code desc
+    </select>
+
+</mapper>

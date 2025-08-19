@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.common.mapper.ValveNewRestMapper">
+
+	<resultMap id="valveResult" type="com.ruoyi.mes.common.domain.ValveNew">
+        <result column="id" property="id"/>
+        <result column="certCode" property="certCode"/>
+        <result column="valveNum" property="valveNum"/>
+        <result column="checkBy" property="checkBy"/>
+        <result column="checkDate" property="checkDate"/>
+        <result column="productionDate" property="productionDate"/>
+        <result column="productCode" property="productCode"/>
+        <result column="productName" property="productName"/>
+        <result column="model" property="model"/>
+        <result column="nominalPressure" property="nominalPressure"/>
+        <result column="material" property="material"/>
+        <result column="durableYears" property="durableYears"/>
+        <result column="standard" property="standard"/>
+        <result column="certExplain" property="certExplain"/>
+        <result column="temperature" property="temperature"/>
+        <result column="medium" property="medium"/>
+        <result column="factoryName" property="factoryName"/>
+        <result column="licenseKey" property="licenseKey"/>
+        <result column="licenseUrl" property="licenseUrl"/>
+        <result column="shortCode" property="shortCode"/>
+        <result column="certUrl" property="certUrl"/>
+        <result column="diameter" property="diameter"/>
+        <result column="weight" property="weight"/>
+        <result column="sealUrl" property="sealUrl"/>
+    </resultMap>
+
+    <sql id="baseSql">
+        id , certCode, valveNum, checkBy, checkDate, productionDate, productCode, productName, model,
+        nominalPressure, material, durableYears, standard, certExplain, temperature, medium,
+        factoryName, licenseKey, licenseUrl, shortCode, certUrl, diameter, weight, sealUrl
+    </sql>
+
+    <select id="listValveRest" resultMap="valveResult">
+        <foreach collection="tableNameList" item="tableName" separator=" UNION ALL ">
+            SELECT
+            <include refid="baseSql"/>
+            FROM ${tableName}
+            WHERE 1=1
+            <if test="valve.valveNum != null and valve.valveNum != ''">
+                AND valveNum LIKE CONCAT('%', #{valve.valveNum},'%')
+            </if>
+            <if test="valve.productName != null and valve.productName != ''">
+                AND productName LIKE CONCAT('%', #{valve.productName},'%')
+            </if>
+            <if test="valve.startDate != null and valve.startDate != '' and valve.endDate != null and valve.endDate != ''">
+                AND productionDate BETWEEN #{valve.startDate} AND #{valve.endDate}
+            </if>
+            <if test="valve.id != null and valve.id != ''">
+                AND id = #{valve.id}
+            </if>
+            <if test="valve.model != null and valve.model != ''">
+                AND model LIKE CONCAT('%', #{valve.model},'%')
+            </if>
+            <if test="valve.shortCode != null and valve.shortCode != ''">
+                AND shortCode LIKE CONCAT('%', #{valve.shortCode},'%')
+            </if>
+        </foreach>
+        order by productionDate desc
+    </select>
+
+
+
+    <select id="getLastValve" parameterType="java.lang.String" resultMap="valveResult">
+        select id,productionDate,shortCode from ${tableName} order by productionDate desc limit 1
+    </select>
+
+    <select id="getLastValveByUpdateTime" parameterType="java.lang.String" resultMap="valveResult">
+        select id,updateTime,shortCode from ${tableName} order by updateTime desc limit 1
+    </select>
+
+    <insert id="batchInsertValveRest">
+        insert into ${tableName} (
+        certCode, valveNum, checkBy, checkDate, productionDate, productCode, productName, model,
+        nominalPressure, material, durableYears, standard, certExplain, temperature, medium, updateTime,
+        factoryName, licenseKey, licenseUrl, shortCode, certUrl, diameter, weight, sealUrl
+        )
+        values
+        <foreach collection="valves" item="valve" index="index" separator=",">
+            (
+            #{valve.certCode}, #{valve.valveNum}, #{valve.checkBy}, #{valve.checkDate}, #{valve.productionDate}, #{valve.productCode}, #{valve.productName}, #{valve.model},
+            #{valve.nominalPressure}, #{valve.material}, #{valve.durableYears}, #{valve.standard}, #{valve.certExplain}, #{valve.temperature}, #{valve.medium},#{valve.updateTime},
+            #{valve.factoryName}, #{valve.licenseKey}, #{valve.licenseUrl}, #{valve.shortCode}, #{valve.certUrl}, #{valve.diameter}, #{valve.weight}, #{valve.sealUrl}
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        checkBy = VALUES(checkBy),
+        checkDate = VALUES(checkDate),
+        productionDate = VALUES(productionDate),
+        productCode = VALUES(productCode),
+        productName = VALUES(productName),
+        model = VALUES(model),
+        nominalPressure = VALUES(nominalPressure),
+        material = VALUES(material),
+        durableYears = VALUES(durableYears),
+        standard = VALUES(standard),
+        certExplain = VALUES(certExplain),
+        temperature = VALUES(temperature),
+        medium = VALUES(medium),
+        updateTime = VALUES(updateTime),
+        factoryName = VALUES(factoryName),
+        licenseKey = VALUES(licenseKey),
+        licenseUrl = VALUES(licenseUrl),
+        shortCode = VALUES(shortCode),
+        certUrl = VALUES(certUrl),
+        diameter = VALUES(diameter),
+        weight = VALUES(weight),
+        sealUrl = VALUES(sealUrl)
+    </insert>
+
+
+
+</mapper>

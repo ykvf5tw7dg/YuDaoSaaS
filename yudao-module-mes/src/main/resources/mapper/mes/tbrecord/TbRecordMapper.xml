@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.tbrecord.mapper.TbRecordMapper">
+
+    <resultMap type="TbRecord" id="TbRecordResult">
+        <result property="id"    column="id"    />
+        <result property="haoyueId"    column="haoyueId"    />
+        <result property="recordTime"    column="recordTime"    />
+        <result property="recordDate"    column="recordDate"    />
+        <result property="productName"    column="productName"    />
+        <result property="productNum"    column="productNum"    />
+        <result property="checkResult"    column="checkResult"    />
+        <result property="faultDescription"    column="faultDescription"    />
+        <result property="cInvCode"    column="cInvCode"    />
+        <result property="cInvAddCode"    column="cInvAddCode"    />
+        <result property="cInvName"    column="cInvName"    />
+        <result property="remark"    column="remark"    />
+        <result property="DBD_bh"    column="DBD_bh"    />
+    </resultMap>
+
+    <sql id="selectTbRecordVo">
+        select id,haoyueId,recordTime, recordDate, productName, productNum, checkResult, faultDescription,
+        cInvCode, cInvAddCode, cInvName, remark,SUBSTR(DBD_bh,2) as DBD_bh from mes_tb_record
+    </sql>
+
+
+    <select id="selectTbRecordList" parameterType="TbRecord" resultMap="TbRecordResult">
+        <include refid="selectTbRecordVo"/>
+        <where>
+            <if test="cInvCode != null  and cInvCode != ''"> and cInvCode = #{cInvCode}</if>
+            <if test="arr != null  and arr != ''">
+                and DBD_bh in
+                <foreach item="arr" collection="arr" open="(" separator="," close=")">
+                    #{arr}
+                </foreach>
+             </if>
+            <!--<if test="param != null  and param != ''"> and DBD_bh in concat('(', #{param}, ')')</if>-->
+        </where>
+    </select>
+
+
+
+</mapper>

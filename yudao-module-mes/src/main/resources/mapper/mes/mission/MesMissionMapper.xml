@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.mission.mapper.MesMissionMapper">
+    
+    <resultMap type="MesMission" id="MesMissionResult">
+        <result property="id"    column="id"    />
+        <result property="productName"    column="product_name"    />
+        <result property="model"    column="model"    />
+        <result property="specification"    column="specification"    />
+        <result property="num"    column="num"    />
+        <result property="lineName"    column="line_name"    />
+        <result property="lineId"    column="line_id"    />
+        <result property="number"    column="number"    />
+        <result property="numberRange"    column="number_range"    />
+        <result property="worker"    column="worker"    />
+        <result property="processingTime"    column="processing_time"    />
+        <result property="status"    column="status"    />
+        <result property="productId"    column="product_id"    />
+        <result property="batchCode"    column="batch_code"    />
+        <result property="imgPath1"    column="img_path1"    />
+        <result property="imgPath2"    column="img_path2"    />
+        <result property="imgPath3"    column="img_path3"    />
+        <result property="imgPath4"    column="img_path4"    />
+        <result property="imgPath5"    column="img_path5"    />
+        <result property="mediumName"    column="medium_name"    />
+        <result property="mediumId"    column="medium_id"    />
+        <result property="typeId"    column="type_id"    />
+        <result property="existStatus"    column="exist_status"    />
+    </resultMap>
+
+    <sql id="selectMesMissionVo">
+        select id, product_name, model, specification, num, line_name, line_id, number,
+               number_range, worker, processing_time, status,product_id, batch_code,
+               img_path1, img_path2, img_path3, img_path4, img_path5, medium_id,type_id,exist_status
+        from mes_mission
+    </sql>
+
+    <sql id="MesMissionVo">
+        select mm.id, mm.product_name, mm.model, mm.specification, mm.num, mm.line_name, mm.line_id, mm.number,
+               mm.number_range, mm.worker, mm.processing_time, mm.status,product_id, mm.batch_code,mm.img_path1, mm.img_path2,
+               mm.medium_id,mme.medium_name,mm.exist_status
+        from mes_mission mm left join mes_medium mme on mm.medium_id = mme.id
+    </sql>
+
+    <select id="selectMesMissionList" parameterType="MesMission" resultMap="MesMissionResult">
+        <include refid="MesMissionVo"/>
+        <where>  
+            <if test="productName != null  and productName != ''"> and mm.product_name like concat('%', #{productName}, '%')</if>
+            <if test="model != null  and model != ''"> and mm.model like concat('%', #{model}, '%')</if>
+            <if test="specification != null  and specification != ''"> and mm.specification = #{specification}</if>
+            <if test="num != null "> and mm.num = #{num}</if>
+            <if test="lineName != null  and lineName != ''"> and mm.line_name = #{lineName}</if>
+             <if test="lineId != null  and lineId != ''"> and mm.line_id = #{lineId}</if>
+            <if test="number != null  and number != ''"> and mm.number = #{number}</if>
+            <if test="numberRange != null  and numberRange != ''"> and mm.number_range = #{numberRange}</if>
+            <if test="worker != null  and worker != ''"> and mm.worker = #{worker}</if>
+            <if test="processingTime != null "> and mm.processing_time = #{processingTime}</if>
+            <if test="status != null "> and mm.status = #{status}</if>
+            <if test="existStatus != null and existStatus != '' "> and mm.exist_status = #{existStatus}</if>
+        </where>
+        order by mm.processing_time desc
+    </select>
+
+    <select id="getImgByCode" parameterType="MesMission" resultMap="MesMissionResult" >
+        <include refid="selectMesMissionVo"/>
+        where id = (select mission_id from mes_mission_info where pr_code = #{code})
+    </select>
+    
+    <select id="selectMesMissionById" parameterType="Long" resultMap="MesMissionResult">
+        <include refid="selectMesMissionVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertMesMission" parameterType="MesMission" useGeneratedKeys="true" keyProperty="id">
+        insert into mes_mission
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="productName != null and productName != ''">product_name,</if>
+            <if test="model != null and model != ''">model,</if>
+            <if test="specification != null">specification,</if>
+            <if test="productId != null">product_id,</if>
+            <if test="num != null">num,</if>
+            <if test="lineName != null and lineName != ''">line_name,</if>
+            <if test="lineId != null and lineId != ''">line_id,</if>
+            <if test="number != null and number != ''">number,</if>
+            <if test="numberRange != null">number_range,</if>
+            <if test="worker != null">worker,</if>
+            <if test="processingTime != null">processing_time,</if>
+            <if test="batchCode != null">batch_code,</if>
+            <if test="mediumId != null">medium_id,</if>
+            <if test="typeId != null">type_id,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="productName != null and productName != ''">#{productName},</if>
+            <if test="model != null and model != ''">#{model},</if>
+            <if test="specification != null">#{specification},</if>
+            <if test="productId != null">#{productId},</if>
+            <if test="num != null">#{num},</if>
+            <if test="lineName != null and lineName != ''">#{lineName},</if>
+            <if test="lineId != null and lineId != ''">#{lineId},</if>
+            <if test="number != null and number != ''">#{number},</if>
+            <if test="numberRange != null">#{numberRange},</if>
+            <if test="worker != null">#{worker},</if>
+            <if test="processingTime != null">#{processingTime},</if>
+            <if test="batchCode != null">#{batchCode},</if>
+            <if test="mediumId != null">#{mediumId},</if>
+            <if test="typeId != null">#{typeId},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMesMission" parameterType="MesMission">
+        update mes_mission
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="productName != null and productName != ''">product_name = #{productName},</if>
+            <if test="model != null and model != ''">model = #{model},</if>
+            <if test="specification != null">specification = #{specification},</if>
+            <if test="num != null">num = #{num},</if>
+            <if test="lineName != null and lineName != ''">line_name = #{lineName},</if>
+            <if test="lineId != null and lineId != ''">line_id = #{lineId},</if>
+            <if test="number != null and number != ''">number = #{number},</if>
+            <if test="numberRange != null">number_range = #{numberRange},</if>
+            <if test="worker != null">worker = #{worker},</if>
+            <if test="processingTime != null">processing_time = #{processingTime},</if>
+            <if test="status != null || status != ''">status = #{status},</if>
+            <if test="status == null || status == ''">status = '0',</if>
+            <if test="imgPath1 != null and imgPath1 != ''">img_path1 = #{imgPath1},</if>
+            <if test="imgPath2 != null and imgPath2 != ''">img_path2 = #{imgPath2},</if>
+            <if test="imgPath3 != null and imgPath3 != ''">img_path3 = #{imgPath3},</if>
+            <if test="imgPath4 != null and imgPath4 != ''">img_path4 = #{imgPath4},</if>
+            <if test="imgPath5 != null and imgPath5 != ''">img_path5 = #{imgPath5},</if>
+            <if test="mediumId != null and mediumId != ''">medium_id = #{mediumId},</if>
+            <if test="typeId != null and typeId != ''">type_id = #{typeId},</if>
+            <if test="existStatus != null and existStatus != ''">exist_status = #{existStatus},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMesMissionById" parameterType="Long">
+        delete from mes_mission where id = #{id}
+    </delete>
+
+    <delete id="deleteMesMissionByIds" parameterType="String">
+        delete from mes_mission where id in 
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+</mapper>

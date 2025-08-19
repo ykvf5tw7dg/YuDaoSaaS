@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mes.line.opening.mapper.LineOpeningMapper">
+
+    <resultMap type="LineOpening" id="LineOpeningResult">
+        <result property="id"    column="id"    />
+        <result property="materialCode"    column="material_code"    />
+        <result property="materialName"    column="material_name"    />
+        <result property="batchNumber"    column="batch_number"    />
+        <result property="openingNum"    column="opening_num"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="remark"    column="remark"   />
+    </resultMap>
+
+    <sql id="selectLineOpeningVo">
+        select id, material_code, material_name, batch_number,opening_num,
+        create_by, create_time, remark from mes_line_material_opening
+    </sql>
+
+    <select id="selectList" parameterType="LineOpening" resultMap="LineOpeningResult">
+        <include refid="selectLineOpeningVo"/>
+        <where>
+            <if test="materialName != null  and materialName != ''"> and material_name like concat('%', #{materialName}, '%')</if>
+            <if test="materialCode != null  and materialCode != ''"> and material_code = #{materialCode}</if>
+            <!--<if test="checkModel != null  and checkModel != ''"> and check_model = #{checkModel}</if>
+            <if test="jobType != null  and jobType != ''"> and job_type = #{jobType}</if>-->
+        </where>
+    </select>
+
+    <select id="selectById" parameterType="Long" resultMap="LineOpeningResult">
+        <include refid="selectLineOpeningVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="LineOpening">
+        insert into mes_line_material_opening
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="materialCode != null">material_code,</if>
+            <if test="materialName != null">material_name,</if>
+            <if test="batchNumber != null">batch_number,</if>
+            <if test="openingNum != null">opening_num,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="materialCode != null">#{materialCode},</if>
+            <if test="materialName != null">#{materialName},</if>
+            <if test="batchNumber != null">#{batchNumber},</if>
+            <if test="openingNum != null">#{openingNum},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="update" parameterType="LineOpening">
+        update mes_line_material_opening
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="materialCode != null">material_code = #{materialCode},</if>
+            <if test="materialName != null">material_name = #{materialName},</if>
+            <if test="batchNumber != null">batch_number = #{batchNumber},</if>
+            <if test="openingNum != null">opening_num = #{openingNum},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="Long">
+        delete from mes_line_material_opening where id = #{id}
+    </delete>
+
+    <delete id="deleteByIds" parameterType="String">
+        delete from mes_line_material_opening where id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+
+</mapper>

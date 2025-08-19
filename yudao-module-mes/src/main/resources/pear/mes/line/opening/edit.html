@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+<head>
+    <th:block th:include="include :: header('修改期初库存单')"/>
+</head>
+<body>
+<form class="layui-form">
+    <input type="hidden" name="id" th:value="${lineOpening.id}"/>
+    <div class="mainBox">
+        <div class="main-container">
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">物料名称：</label>
+                <div class="layui-input-block">
+                    <!--<input type="hidden" name="materialCode1" />
+                    <input class="layui-input" name="materialName" lay-verify="required" placeholder="请选择物料" readonly
+                           onclick="selectDialog({tableName:'mes_material',
+                           fieldsMap:[{field:'materialName',column:['material_name'],code:1},
+                                        {field:'materialCode1',column:['id']}],
+                           columns:[{field:'material_name',title:'物料名称',width:400,search:1},{field:'id',width:300,title:'物料编号'}],
+                           page:true,
+                           height:'600px',
+                           width:'800px',
+                           afterEvent:addValue
+                           })" th:value="${lineOpening.materialName}"/>-->
+                    <input class="layui-input" name="materialName" lay-verify="required"
+                           onclick="add()" placeholder="请选择物料" th:value="${lineOpening.materialName}" readonly/>
+                    <!--<br>
+                    <button class="pear-btn pear-btn-success pear-btn-sm" type="button" onclick="add()">
+                        <i class="layui-icon layui-icon-add-1"></i>
+                        添加物料
+                    </button>-->
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label">物料编码：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required" readonly th:value="${lineOpening.materialCode}" name="materialCode" id="materialCode" placeholder="请输入物料编码"/>
+                </div>
+            </div>
+
+
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">数量：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" onkeyup="value=justInt(this.value)" lay-verify="required|number"
+                           name="openingNum" placeholder="请输入数量" th:value="${lineOpening.openingNum}"/>
+                </div>
+            </div>
+
+
+            <div class="layui-form-item">
+                <label class="layui-form-label layui-required">批次：</label>
+                <div class="layui-input-block">
+                    <input class="layui-input" lay-verify="required"  placeholder="" autocomplete="off" th:value="${lineOpening.batchNumber}" name="batchNumber"/>
+                </div>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="bottom">
+        <div class="button-container">
+            <button class="pear-btn pear-btn-primary pear-btn-sm" lay-filter="notice-update" lay-submit=""
+                    type="submit">
+                <i class="layui-icon layui-icon-ok"></i>
+                提交
+            </button>
+            <button class="pear-btn pear-btn-sm" type="reset">
+                <i class="layui-icon layui-icon-refresh"></i>
+                重置
+            </button>
+        </div>
+    </div>
+</form>
+</body>
+<th:block th:include="include :: footer"/>
+<script th:inline="javascript">
+    layui.use(['form', 'jquery','laydate'], function () {
+        let form = layui.form;
+        let $ = layui.jquery;
+        let laydate = layui.laydate;
+
+
+        window.addValue = function(){
+            var materialCode1 = $("[name='materialCode1']").val();
+            $("[name='materialCode']").val(materialCode1);
+
+        }
+
+
+        let prefix = "/mes/line/opening/";
+        form.on('submit(notice-update)', function (data) {
+            $.ajax({
+                url: prefix + 'edit',
+                data: (data.field),
+                dataType: 'json',
+                type: 'post',
+                success: function (result) {
+                    if (result.code==0) {
+                        layer.msg(result.msg, {icon: 1, time: 1000}, function () {
+                            parent.layer.close(parent.layer.getFrameIndex(window.name));
+                            parent.layui.table.reload("notice-table");
+                        });
+                    } else {
+                        layer.msg(result.msg, {icon: 2, time: 1000});
+                    }
+                }
+            })
+            return false;
+        });
+
+
+        window.add = function () {
+            layer.open({
+                type: 2,
+                title: '添加物料',
+                shade: 0.1,
+                area: ['1000px', '600px'],
+                content: '/mes/material/selectMaterialRadio'
+            });
+        }
+
+
+
+        window.addMaterial = function (rows){
+            if(rows.length>0){
+                let item=rows[0];
+                $("[name='materialCode']").val(item.id);
+                $("[name='materialName']").val(item.materialName);
+            }
+        }
+
+
+    });
+    //自动清除非正整数字符串
+    function justInt(value){
+
+        value = value.replace(/\D/g,'').replace('-','');
+        if(''!==value){
+            value = parseInt(value);
+        }
+        return value;
+    }
+</script>
+</html>
