@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.business.dal.mysql.order;
 
+import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -17,7 +19,19 @@ import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 @Mapper
 public interface OrderMapper extends BaseMapperX<OrderDO> {
 
+    default LocalDateTime[] parseShipTime(LocalDate[] shipTime) {
+        LocalDateTime[] result = new LocalDateTime[2];
+        if (shipTime == null || shipTime.length < 1) {
+            return result;
+        }
+        // 暂时取第一个日期，
+        result[0] = shipTime[0].atStartOfDay();
+        result[1] = shipTime[1].plusDays(1).atStartOfDay();
+        return result;
+    }
+
     default PageResult<OrderDO> selectPage(OrderPageReqVO reqVO) {
+        LocalDateTime[] shipTime = parseShipTime(reqVO.getShipTime());
         return selectPage(reqVO, new LambdaQueryWrapperX<OrderDO>()
                 .eqIfPresent(OrderDO::getBuyerOpenId, reqVO.getBuyerOpenId())
                 .eqIfPresent(OrderDO::getPlatformId, reqVO.getPlatformId())
@@ -37,10 +51,13 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
+                .geIfPresent(OrderDO::getShipTime, shipTime[0])
+                .ltIfPresent(OrderDO::getShipTime, shipTime[1])
                 .orderByDesc(OrderDO::getId));
     }
 
     default List<OrderDO> selectList(OrderPageReqVO reqVO) {
+        LocalDateTime[] shipTime = parseShipTime(reqVO.getShipTime());
         return selectList(new LambdaQueryWrapperX<OrderDO>()
                 .eqIfPresent(OrderDO::getPlatformId, reqVO.getPlatformId())
                 .eqIfPresent(OrderDO::getStatus, reqVO.getStatus())
@@ -58,6 +75,8 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
+                .geIfPresent(OrderDO::getShipTime, shipTime[0])
+                .ltIfPresent(OrderDO::getShipTime, shipTime[1])
                 .orderByDesc(OrderDO::getId));
     }
 }

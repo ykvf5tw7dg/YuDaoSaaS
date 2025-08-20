@@ -60,4 +60,13 @@ public interface SettlementService {
      */
     PageResult<SettlementDO> getSettlementPage(SettlementPageReqVO pageReqVO);
 
+
+    /**
+     * 获得结算详情
+     *
+     * @param id 编号
+     * @return 结算详情
+     */
+    SettlementDetailVO getSettlementDetail(Long id);
+
 }

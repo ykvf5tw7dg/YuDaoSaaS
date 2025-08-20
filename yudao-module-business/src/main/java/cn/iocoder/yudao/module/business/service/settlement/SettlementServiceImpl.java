@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.business.service.settlement;
 
 import cn.hutool.core.collection.CollUtil;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
@@ -8,6 +9,7 @@ import org.springframework.validation.annotation.Validated;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -23,6 +25,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.settlement.SettlementMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.settlement.SettlementOrderMapper;
 import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
 import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
 import cn.iocoder.yudao.module.business.dal.mysql.order.OrderMapper;
@@ -47,8 +50,16 @@ public class SettlementServiceImpl implements SettlementService {
     private OrderItemMapper orderItemMapper;
     @Resource
     private ShopMapper shopMapper;
+    @Resource
+    private SettlementOrderMapper settlementOrderMapper;
 
+    /**
+     * 创建结算
+     * @param createReqVO
+     * @return
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createSettlement(OrderPageReqVO createReqVO) {
         // 创建结算信息
         // 校验参数，必须传递店铺id， 发货时间
@@ -94,14 +105,12 @@ public class SettlementServiceImpl implements SettlementService {
                 .setSettlementPrice(BigDecimal.ZERO)
                 .setRefundPrice(BigDecimal.ZERO);
 
-            for (OrderItemDO orderItem : orderItemList) {
+            for (OrderItemDO orderItem : orderItems) {
                 if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
                     settlementOrder.setRefundPrice(settlementOrder.getRefundPrice().add(orderItem.getPayment()));
                 }
                 settlementOrder.setPayPrice(settlementOrder.getPayPrice().add(orderItem.getPayment()));
                 settlementOrder.setSettlementPrice(settlementOrder.getSettlementPrice().add(orderItem.getSettlementPrice()));
-
-               
             }
 
             totalAmount = totalAmount.add(settlementOrder.getPayPrice());
@@ -114,17 +123,28 @@ public class SettlementServiceImpl implements SettlementService {
 
         // 创建结算
         // 结算的为指定发货时间
+        LocalDateTime settlementTime = null;
+        if (createReqVO.getShipTime() != null && createReqVO.getShipTime().length > 0) {
+            settlementTime = createReqVO.getShipTime()[0].atStartOfDay();
+        }
         SettlementDO settlement = new SettlementDO()
             .setShopId(shop.getId())
             .setShopOnlineId(shop.getShopId())
-            // .setSettlementTime(createReqVO.getShipTime())
+            .setSettlementTime(settlementTime)
             .setPayTime(null)
             .setTotalSettlementPrice(totalSettlementAmount)
             .setTotalPayPrice(totalAmount)
             .setStatus(OrderSysStatusEnum.UNSETTLED.getCode());
         // settlement.setOrderId(orderList.get(0).getId());
 
-        return null;
+        // 保存结算信息
+        settlementMapper.insert(settlement);
+        // 设置结算单id
+        settlementOrderList.forEach(settlementOrder -> settlementOrder.setSettlementId(settlement.getId()));
+        // 保存结算订单信息
+        settlementOrderMapper.insertBatch(settlementOrderList);
+
+        return settlement.getId();
     }
 
     @Override
@@ -173,6 +193,84 @@ public class SettlementServiceImpl implements SettlementService {
     @Override
     public PageResult<SettlementDO> getSettlementPage(SettlementPageReqVO pageReqVO) {
         return settlementMapper.selectPage(pageReqVO);
+    }
+
+    @Override
+    public SettlementDetailVO getSettlementDetail(Long id) {
+        // 查询结算信息
+        SettlementDO settlement = settlementMapper.selectById(id);
+        if (settlement == null) {
+            throw exception(SETTLEMENT_NOT_EXISTS);
+        }
+
+        // 查询店铺
+        ShopDO shop = shopMapper.selectById(settlement.getShopId());
+        if (shop == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+
+        // 查询结算的订单
+        List<SettlementOrderDO> settlementOrderList = settlementOrderMapper.selectList(new LambdaQueryWrapper<SettlementOrderDO>()
+                .eq(SettlementOrderDO::getSettlementId, id));
+        if (CollUtil.isEmpty(settlementOrderList)) {
+            throw exception(SETTLEMENT_NOT_EXISTS);
+        }
+
+        // 查询订单项
+        List<OrderItemDO> orderItemList = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>()
+                .in(OrderItemDO::getOrderId, settlementOrderList.stream().map(SettlementOrderDO::getOrderId).collect(Collectors.toList())));
+ 
+        // 统计，生成结果
+        SettlementDetailVO detailVO = new SettlementDetailVO()
+            .setId(settlement.getId())
+            .setShopName(shop.getName())
+            .setSettlementTime(settlement.getSettlementTime())
+            .setPayTime(settlement.getPayTime())
+            .setTotalPayPrice(settlement.getTotalPayPrice())
+            .setTotalSettlementPrice(settlement.getTotalSettlementPrice())
+            .setTotalRefundAmount(BigDecimal.ZERO)
+            .setSettlementItems(new ArrayList<>());
+
+        // 退款时不退的总金额
+        BigDecimal totalRefundNotReturn = BigDecimal.ZERO;
+
+        // 统计详情
+        Map<String, SettlementDetailVO.SettlementItemVO> settlementItemMap = new HashMap<>();
+        for (OrderItemDO orderItem : orderItemList) {
+            SettlementDetailVO.SettlementItemVO settlementItem = settlementItemMap.get(orderItem.getSkuId());
+            if (settlementItem == null) {
+                settlementItem = new SettlementDetailVO.SettlementItemVO()
+                    .setQuantity(0)
+                    .setRefundAmount(BigDecimal.ZERO);
+                settlementItemMap.put(orderItem.getSkuId(), settlementItem);
+            }
+            settlementItem.setPrice(orderItem.getSettlementPrice());
+            settlementItem.setQuantity(settlementItem.getQuantity() + orderItem.getNum());
+            settlementItem.setSkuName(orderItem.getOuterSkuId() + " " + orderItem.getSkuShortPropertiesName());
+            if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
+                settlementItem.setRefundAmount(settlementItem.getRefundAmount().add(orderItem.getPayment()));
+                detailVO.setTotalRefundAmount(detailVO.getTotalRefundAmount().add(orderItem.getPayment()));
+                // 退款，结算价减去成本价部分不退
+                if (orderItem.getSettlementPrice() != null && orderItem.getCostPrice() != null) {
+                    totalRefundNotReturn = totalRefundNotReturn.add(orderItem.getSettlementPrice().subtract(orderItem.getCostPrice()).multiply(BigDecimal.valueOf(orderItem.getNum())));
+                }
+            }
+            settlementItem.setSkuId(orderItem.getOuterSkuId());
+        }
+
+        // 计算一次总价
+        settlementItemMap.values().forEach(settlementItem -> {
+            settlementItem.setTotalPrice(settlementItem.getPrice().multiply(BigDecimal.valueOf(settlementItem.getQuantity())));
+        });
+
+        detailVO.setRealSettlementPrice(detailVO.getTotalSettlementPrice().subtract(detailVO.getTotalRefundAmount()).add(totalRefundNotReturn));
+
+        // 设置结算订单
+        settlementItemMap.values().forEach(settlementItem -> {
+            detailVO.getSettlementItems().add(settlementItem);
+        }); 
+
+        return detailVO;
     }
 
 }

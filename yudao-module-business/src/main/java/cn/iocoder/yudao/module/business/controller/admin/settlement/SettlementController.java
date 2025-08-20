@@ -101,4 +101,12 @@ public class SettlementController {
                         BeanUtils.toBean(list, SettlementRespVO.class));
     }
 
+    @GetMapping("/detail")
+    @Operation(summary = "获得结算详情")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('business:settlement:query')")
+    public CommonResult<SettlementDetailVO> getSettlementDetail(@RequestParam("id") Long id) {
+        return success(settlementService.getSettlementDetail(id));
+    }
+
 }

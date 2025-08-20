@@ -92,6 +92,7 @@ public class OrderController {
     @Operation(summary = "获得订单分页")
     @PreAuthorize("@ss.hasPermission('business:order:query')")
     public CommonResult<PageResult<OrderRespVO>> getOrderPage(@Valid OrderPageReqVO pageReqVO) {
+        
         PageResult<OrderDO> pageResult = orderService.getOrderPage(pageReqVO);
         if (pageResult.getList().isEmpty()) {
             return success(BeanUtils.toBean(pageResult, OrderRespVO.class));
