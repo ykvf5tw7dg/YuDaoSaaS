@@ -499,7 +499,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             }
             // 2.2.2 如果存在，判断是否允许更新
             if (!isUpdateSupport) {
-                respVO.getFailureUsernames().put(importUser.getUsername(), USER_USERNAME_EXISTS.getMsg());
+                respVO.getFailureUsernames().put(importUser.getUsername(), USER_USERNAME_EXISTS.msg());
                 return;
             }
             AdminUserDO updateUser = BeanUtils.toBean(importUser, AdminUserDO.class);

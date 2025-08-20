@@ -424,7 +424,7 @@ public class AdminUserServiceImplTest extends BaseDbUnitTest {
         assertEquals(0, respVO.getCreateUsernames().size());
         assertEquals(0, respVO.getUpdateUsernames().size());
         assertEquals(1, respVO.getFailureUsernames().size());
-        assertEquals(DEPT_NOT_FOUND.getMsg(), respVO.getFailureUsernames().get(importUser.getUsername()));
+        assertEquals(DEPT_NOT_FOUND.msg(), respVO.getFailureUsernames().get(importUser.getUsername()));
     }
 
     /**
@@ -488,7 +488,7 @@ public class AdminUserServiceImplTest extends BaseDbUnitTest {
         assertEquals(0, respVO.getCreateUsernames().size());
         assertEquals(0, respVO.getUpdateUsernames().size());
         assertEquals(1, respVO.getFailureUsernames().size());
-        assertEquals(USER_USERNAME_EXISTS.getMsg(), respVO.getFailureUsernames().get(importUser.getUsername()));
+        assertEquals(USER_USERNAME_EXISTS.msg(), respVO.getFailureUsernames().get(importUser.getUsername()));
     }
 
     /**

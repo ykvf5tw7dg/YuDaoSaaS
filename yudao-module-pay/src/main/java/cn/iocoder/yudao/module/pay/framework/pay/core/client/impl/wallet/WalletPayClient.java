@@ -78,8 +78,8 @@ public class WalletPayClient extends AbstractPayClient<NonePayClientConfig> {
                     reqDTO.getOutTradeNo(), transaction);
         } catch (Throwable ex) {
             log.error("[doUnifiedOrder][reqDTO({}) 异常]", reqDTO, ex);
-            Integer errorCode = INTERNAL_SERVER_ERROR.getCode();
-            String errorMsg = INTERNAL_SERVER_ERROR.getMsg();
+            Integer errorCode = INTERNAL_SERVER_ERROR.code();
+            String errorMsg = INTERNAL_SERVER_ERROR.msg();
             if (ex instanceof ServiceException) {
                 ServiceException serviceException = (ServiceException) ex;
                 errorCode = serviceException.getCode();
@@ -103,8 +103,8 @@ public class WalletPayClient extends AbstractPayClient<NonePayClientConfig> {
         PayOrderExtensionDO orderExtension = orderService.getOrderExtensionByNo(outTradeNo);
         // 支付交易拓展单不存在， 返回关闭状态
         if (orderExtension == null) {
-            return PayOrderRespDTO.closedOf(String.valueOf(PAY_ORDER_EXTENSION_NOT_FOUND.getCode()),
-                    PAY_ORDER_EXTENSION_NOT_FOUND.getMsg(), outTradeNo, "");
+            return PayOrderRespDTO.closedOf(String.valueOf(PAY_ORDER_EXTENSION_NOT_FOUND.code()),
+                    PAY_ORDER_EXTENSION_NOT_FOUND.msg(), outTradeNo, "");
         }
         // 关闭状态
         if (PayOrderStatusEnum.isClosed(orderExtension.getStatus())) {
@@ -134,8 +134,8 @@ public class WalletPayClient extends AbstractPayClient<NonePayClientConfig> {
                     reqDTO.getOutRefundNo(), payWalletTransaction);
         } catch (Throwable ex) {
             log.error("[doUnifiedRefund][reqDOT({}) 异常]", reqDTO, ex);
-            Integer errorCode = INTERNAL_SERVER_ERROR.getCode();
-            String errorMsg = INTERNAL_SERVER_ERROR.getMsg();
+            Integer errorCode = INTERNAL_SERVER_ERROR.code();
+            String errorMsg = INTERNAL_SERVER_ERROR.msg();
             if (ex instanceof ServiceException) {
                 ServiceException serviceException = (ServiceException) ex;
                 errorCode =  serviceException.getCode();
@@ -159,7 +159,7 @@ public class WalletPayClient extends AbstractPayClient<NonePayClientConfig> {
         PayRefundDO payRefund = refundService.getRefundByNo(outRefundNo);
         // 支付退款单不存在， 返回退款失败状态
         if (payRefund == null) {
-            return PayRefundRespDTO.failureOf(String.valueOf(REFUND_NOT_FOUND), REFUND_NOT_FOUND.getMsg(),
+            return PayRefundRespDTO.failureOf(String.valueOf(REFUND_NOT_FOUND), REFUND_NOT_FOUND.msg(),
                     outRefundNo, "");
         }
         // 退款失败
@@ -191,8 +191,8 @@ public class WalletPayClient extends AbstractPayClient<NonePayClientConfig> {
                     reqDTO.getOutTransferNo(), transaction);
         } catch (Throwable ex) {
             log.error("[doUnifiedTransfer][reqDTO({}) 异常]", reqDTO, ex);
-            Integer errorCode = INTERNAL_SERVER_ERROR.getCode();
-            String errorMsg = INTERNAL_SERVER_ERROR.getMsg();
+            Integer errorCode = INTERNAL_SERVER_ERROR.code();
+            String errorMsg = INTERNAL_SERVER_ERROR.msg();
             if (ex instanceof ServiceException) {
                 ServiceException serviceException = (ServiceException) ex;
                 errorCode = serviceException.getCode();
@@ -217,8 +217,8 @@ public class WalletPayClient extends AbstractPayClient<NonePayClientConfig> {
         PayTransferDO transfer = transferService.getTransferByNo(outTradeNo);
         // 转账单不存在，返回关闭状态
         if (transfer == null) {
-            return PayTransferRespDTO.closedOf(String.valueOf(PAY_ORDER_EXTENSION_NOT_FOUND.getCode()),
-                    PAY_ORDER_EXTENSION_NOT_FOUND.getMsg(), outTradeNo, "");
+            return PayTransferRespDTO.closedOf(String.valueOf(PAY_ORDER_EXTENSION_NOT_FOUND.code()),
+                    PAY_ORDER_EXTENSION_NOT_FOUND.msg(), outTradeNo, "");
         }
         // 关闭状态
         if (PayTransferStatusEnum.isClosed(transfer.getStatus())) {

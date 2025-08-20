@@ -19,11 +19,11 @@ public class ServiceExceptionUtil {
     // ========== 和 ServiceException 的集成 ==========
 
     public static ServiceException exception(ErrorCode errorCode) {
-        return exception0(errorCode.getCode(), errorCode.getMsg());
+        return exception0(errorCode.code(), errorCode.msg());
     }
 
     public static ServiceException exception(ErrorCode errorCode, Object... params) {
-        return exception0(errorCode.getCode(), errorCode.getMsg(), params);
+        return exception0(errorCode.code(), errorCode.msg(), params);
     }
 
     public static ServiceException exception0(Integer code, String messagePattern, Object... params) {
@@ -32,7 +32,7 @@ public class ServiceExceptionUtil {
     }
 
     public static ServiceException invalidParamException(String messagePattern, Object... params) {
-        return exception0(GlobalErrorCodeConstants.BAD_REQUEST.getCode(), messagePattern, params);
+        return exception0(GlobalErrorCodeConstants.BAD_REQUEST.code(), messagePattern, params);
     }
 
     // ========== 格式化方法 ==========

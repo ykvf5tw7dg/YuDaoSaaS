@@ -39,7 +39,7 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
             o.setRequestUrl("foo");
             o.setBeginTime(buildTime(2021, 3, 13));
             o.setDuration(1000);
-            o.setResultCode(GlobalErrorCodeConstants.SUCCESS.getCode());
+            o.setResultCode(GlobalErrorCodeConstants.SUCCESS.code());
         });
         apiAccessLogMapper.insert(apiAccessLogDO);
         // 测试 userId 不匹配
@@ -64,7 +64,7 @@ public class ApiAccessLogServiceImplTest extends BaseDbUnitTest {
         reqVO.setRequestUrl("foo");
         reqVO.setBeginTime(buildBetweenTime(2021, 3, 13, 2021, 3, 13));
         reqVO.setDuration(1000);
-        reqVO.setResultCode(GlobalErrorCodeConstants.SUCCESS.getCode());
+        reqVO.setResultCode(GlobalErrorCodeConstants.SUCCESS.code());
 
         // 调用
         PageResult<ApiAccessLogDO> pageResult = apiAccessLogService.getApiAccessLogPage(reqVO);

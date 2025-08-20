@@ -22,13 +22,13 @@ public class CommonResult<T> implements Serializable {
     /**
      * 错误码
      *
-     * @see ErrorCode#getCode()
+     * @see ErrorCode#code()
      */
     private Integer code;
     /**
      * 错误提示，用户可阅读
      *
-     * @see ErrorCode#getMsg() ()
+     * @see ErrorCode#msg() ()
      */
     private String msg;
     /**
@@ -50,7 +50,7 @@ public class CommonResult<T> implements Serializable {
     }
 
     public static <T> CommonResult<T> error(Integer code, String message) {
-        Assert.notEquals(GlobalErrorCodeConstants.SUCCESS.getCode(), code, "code 必须是错误的！");
+        Assert.notEquals(GlobalErrorCodeConstants.SUCCESS.code(), code, "code 必须是错误的！");
         CommonResult<T> result = new CommonResult<>();
         result.code = code;
         result.msg = message;
@@ -58,27 +58,27 @@ public class CommonResult<T> implements Serializable {
     }
 
     public static <T> CommonResult<T> error(ErrorCode errorCode, Object... params) {
-        Assert.notEquals(GlobalErrorCodeConstants.SUCCESS.getCode(), errorCode.getCode(), "code 必须是错误的！");
+        Assert.notEquals(GlobalErrorCodeConstants.SUCCESS.code(), errorCode.code(), "code 必须是错误的！");
         CommonResult<T> result = new CommonResult<>();
-        result.code = errorCode.getCode();
-        result.msg = ServiceExceptionUtil.doFormat(errorCode.getCode(), errorCode.getMsg(), params);
+        result.code = errorCode.code();
+        result.msg = ServiceExceptionUtil.doFormat(errorCode.code(), errorCode.msg(), params);
         return result;
     }
 
     public static <T> CommonResult<T> error(ErrorCode errorCode) {
-        return error(errorCode.getCode(), errorCode.getMsg());
+        return error(errorCode.code(), errorCode.msg());
     }
 
     public static <T> CommonResult<T> success(T data) {
         CommonResult<T> result = new CommonResult<>();
-        result.code = GlobalErrorCodeConstants.SUCCESS.getCode();
+        result.code = GlobalErrorCodeConstants.SUCCESS.code();
         result.data = data;
         result.msg = "";
         return result;
     }
 
     public static boolean isSuccess(Integer code) {
-        return Objects.equals(code, GlobalErrorCodeConstants.SUCCESS.getCode());
+        return Objects.equals(code, GlobalErrorCodeConstants.SUCCESS.code());
     }
 
     @JsonIgnore // 避免 jackson 序列化
