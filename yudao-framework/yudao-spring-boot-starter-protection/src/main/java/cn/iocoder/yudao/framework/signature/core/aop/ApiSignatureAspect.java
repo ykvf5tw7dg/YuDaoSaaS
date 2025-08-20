@@ -47,8 +47,8 @@ public class ApiSignatureAspect {
         // 2. 验证不通过，抛出异常
         log.error("[beforePointCut][方法{} 参数({}) 签名失败]", joinPoint.getSignature().toString(),
                 joinPoint.getArgs());
-        throw new ServiceException(BAD_REQUEST.getCode(),
-                StrUtil.blankToDefault(signature.message(), BAD_REQUEST.getMsg()));
+        throw new ServiceException(BAD_REQUEST.code(),
+                StrUtil.blankToDefault(signature.message(), BAD_REQUEST.msg()));
     }
 
     public boolean verifySignature(ApiSignature signature, HttpServletRequest request) {
@@ -74,7 +74,7 @@ public class ApiSignatureAspect {
         if (BooleanUtil.isFalse(signatureRedisDAO.setNonce(appId, nonce, signature.timeout() * 2, signature.timeUnit()))) {
             String timestamp = request.getHeader(signature.timestamp());
             log.info("[verifySignature][appId({}) timestamp({}) nonce({}) sign({}) 存在重复请求]", appId, timestamp, nonce, clientSignature);
-            throw new ServiceException(GlobalErrorCodeConstants.REPEATED_REQUESTS.getCode(), "存在重复请求");
+            throw new ServiceException(GlobalErrorCodeConstants.REPEATED_REQUESTS.code(), "存在重复请求");
         }
         return true;
     }

@@ -330,7 +330,7 @@ public class CrmCustomerServiceImpl implements CrmCustomerService {
             // 情况二：如果存在，判断是否允许更新
             if (!importReqVO.getUpdateSupport()) {
                 respVO.getFailureCustomerNames().put(importCustomer.getName(),
-                        StrUtil.format(CUSTOMER_NAME_EXISTS.getMsg(), importCustomer.getName()));
+                        StrUtil.format(CUSTOMER_NAME_EXISTS.msg(), importCustomer.getName()));
                 return;
             }
             // 2.1 更新客户信息

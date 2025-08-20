@@ -38,7 +38,7 @@ public class AlipayBarPayClient extends AbstractAlipayPayClient {
     public PayOrderRespDTO doUnifiedOrder(PayOrderUnifiedReqDTO reqDTO) throws AlipayApiException {
         String authCode = MapUtil.getStr(reqDTO.getChannelExtras(), "auth_code");
         if (StrUtil.isEmpty(authCode)) {
-            throw exception0(BAD_REQUEST.getCode(), "条形码不能为空");
+            throw exception0(BAD_REQUEST.code(), "条形码不能为空");
         }
 
         // 1.1 构建 AlipayTradePayModel 请求
