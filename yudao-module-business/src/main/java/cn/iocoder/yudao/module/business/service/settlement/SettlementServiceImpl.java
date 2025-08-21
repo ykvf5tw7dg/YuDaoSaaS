@@ -7,6 +7,7 @@ import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -94,7 +95,12 @@ public class SettlementServiceImpl implements SettlementService {
         BigDecimal totalRefundAmount = BigDecimal.ZERO;
         BigDecimal totalSettlementAmount = BigDecimal.ZERO;
 
+        // 收集处理的订单条目，用于更新状态
+        List<Long> orderIds = new ArrayList<>();
+
         for (OrderDO order : orderList) {
+            orderIds.add(order.getId());
+
             List<OrderItemDO> orderItems = orderItemMap.get(order.getId());
             if (CollUtil.isEmpty(orderItems)) {
                 continue;
@@ -143,6 +149,10 @@ public class SettlementServiceImpl implements SettlementService {
         settlementOrderList.forEach(settlementOrder -> settlementOrder.setSettlementId(settlement.getId()));
         // 保存结算订单信息
         settlementOrderMapper.insertBatch(settlementOrderList);
+        // 更新订单条目
+        orderMapper.update(new LambdaUpdateWrapper<OrderDO>()
+            .in(OrderDO::getId, orderIds)
+            .set(OrderDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
 
         return settlement.getId();
     }
@@ -246,7 +256,7 @@ public class SettlementServiceImpl implements SettlementService {
             }
             settlementItem.setPrice(orderItem.getSettlementPrice());
             settlementItem.setQuantity(settlementItem.getQuantity() + orderItem.getNum());
-            settlementItem.setSkuName(orderItem.getOuterSkuId() + " " + orderItem.getSkuShortPropertiesName());
+            settlementItem.setSkuName(orderItem.getSkuShortPropertiesName());
             if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
                 settlementItem.setRefundAmount(settlementItem.getRefundAmount().add(orderItem.getPayment()));
                 detailVO.setTotalRefundAmount(detailVO.getTotalRefundAmount().add(orderItem.getPayment()));
@@ -273,4 +283,14 @@ public class SettlementServiceImpl implements SettlementService {
         return detailVO;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void settlement(Long id) {
+        // 校验存在
+        validateSettlementExists(id);
+        // 更新状态
+        settlementMapper.update(new LambdaUpdateWrapper<SettlementDO>()
+            .eq(SettlementDO::getId, id)
+            .set(SettlementDO::getStatus, OrderSysStatusEnum.SETTLED.getCode()));
+    }
 }

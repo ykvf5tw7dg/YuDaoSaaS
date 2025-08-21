@@ -109,4 +109,14 @@ public class SettlementController {
         return success(settlementService.getSettlementDetail(id));
     }
 
+
+    @PostMapping("/settlement")
+    @Operation(summary = "结算")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('business:settlement:settlement')")
+    public CommonResult<Boolean> settlement(@RequestParam("id") Long id) {
+        settlementService.settlement(id);
+        return success(true);
+    }
+
 }

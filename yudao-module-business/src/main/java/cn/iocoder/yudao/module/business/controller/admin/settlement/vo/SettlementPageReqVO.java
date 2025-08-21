@@ -13,6 +13,9 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class SettlementPageReqVO extends PageParam {
 
+    @Schema(description = "结算单号")
+    private String id;
+
     @Schema(description = "店铺id", example = "21053")
     private Long shopId;
 

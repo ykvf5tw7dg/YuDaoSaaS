@@ -69,4 +69,13 @@ public interface SettlementService {
      */
     SettlementDetailVO getSettlementDetail(Long id);
 
+
+    /**
+     * 结算
+     *
+     * @param id 编号
+     */
+    void settlement(Long id);
+
+
 }

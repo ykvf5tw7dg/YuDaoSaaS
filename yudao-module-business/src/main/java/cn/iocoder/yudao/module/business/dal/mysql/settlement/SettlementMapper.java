@@ -19,6 +19,7 @@ public interface SettlementMapper extends BaseMapperX<SettlementDO> {
 
     default PageResult<SettlementDO> selectPage(SettlementPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<SettlementDO>()
+                .eqIfPresent(SettlementDO::getId, reqVO.getId())
                 .eqIfPresent(SettlementDO::getShopId, reqVO.getShopId())
                 .eqIfPresent(SettlementDO::getShopOnlineId, reqVO.getShopOnlineId())
                 .betweenIfPresent(SettlementDO::getSettlementTime, reqVO.getSettlementTime())

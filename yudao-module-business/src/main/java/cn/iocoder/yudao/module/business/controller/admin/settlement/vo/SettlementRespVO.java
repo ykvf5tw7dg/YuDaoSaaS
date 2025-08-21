@@ -5,11 +5,16 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import com.alibaba.excel.annotation.*;
+import com.fhs.core.trans.anno.Trans;
+import com.fhs.core.trans.constant.TransType;
+import com.fhs.core.trans.vo.VO;
+
+import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 
 @Schema(description = "管理后台 - 结算 Response VO")
 @Data
 @ExcelIgnoreUnannotated
-public class SettlementRespVO {
+public class SettlementRespVO implements VO {
 
     @Schema(description = "结算单id", requiredMode = Schema.RequiredMode.REQUIRED, example = "25224")
     @ExcelProperty("结算单id")
@@ -17,6 +22,7 @@ public class SettlementRespVO {
 
     @Schema(description = "店铺id", requiredMode = Schema.RequiredMode.REQUIRED, example = "21053")
     @ExcelProperty("店铺id")
+    @Trans(type = TransType.SIMPLE, target = ShopDO.class, fields = "name", refs = "shopName")
     private Long shopId;
 
     @Schema(description = "店铺在线id", requiredMode = Schema.RequiredMode.REQUIRED, example = "24464")
@@ -46,5 +52,9 @@ public class SettlementRespVO {
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
+
+    @Schema(description = "店铺名称")
+    @ExcelProperty("店铺名称")
+    private String shopName;
 
 }
