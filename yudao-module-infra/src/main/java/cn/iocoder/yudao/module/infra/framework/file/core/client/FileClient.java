@@ -1,6 +1,10 @@
 package cn.iocoder.yudao.module.infra.framework.file.core.client;
 
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadSession;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.s3.FilePresignedUrlRespDTO;
+
+import java.io.InputStream;
+import java.util.Map;
 
 /**
  * 文件客户端
@@ -41,6 +45,36 @@ public interface FileClient {
      * @return 文件的内容
      */
     byte[] getContent(String path) throws Exception;
+
+    /**
+     * uploadStream  minio分片上传专用
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/16
+     */
+    void uploadStream(String partKey, InputStream partStream, long partSize);
+
+    /**
+     * composeObject  合并分片  minio分片上传专用
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/16
+     */
+    String composeObject(Map<Object, Object> parts, UploadSession session);
+
+    /**
+     * removeObject  删除临时分片  minio分片上传专用
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/16
+     */
+    void removeObject(Map<Object, Object> parts, UploadSession session);
 
     /**
      * 获得文件预签名地址

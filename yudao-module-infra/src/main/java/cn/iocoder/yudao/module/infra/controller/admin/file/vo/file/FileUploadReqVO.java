@@ -25,4 +25,17 @@ public class FileUploadReqVO {
         return !StrUtil.containsAny(directory, "..", "/", "\\");
     }
 
+    @Schema(description = "文件名称")
+    private String fileName;
+
+    @Schema(description = "文件类型")
+    private String fileType;
+
+    @Schema(description = "文件大小")
+    private Integer fileSize;
+
+    @Schema(description = "文件md5值")
+    @NotNull(message = "文件md5值不能为空")
+    private String md5;
+
 }

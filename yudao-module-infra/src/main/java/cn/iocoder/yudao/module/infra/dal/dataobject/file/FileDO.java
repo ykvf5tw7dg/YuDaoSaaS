@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.infra.dal.dataobject.file;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
@@ -53,5 +54,16 @@ public class FileDO extends BaseDO {
      * 文件大小
      */
     private Integer size;
+
+    /**
+     * 文件业务表示
+     */
+    private String fileKey;
+
+    /**
+     * 文件md5值
+     */
+    @TableField(value = "file_MD5")
+    private String fileMD5;
 
 }

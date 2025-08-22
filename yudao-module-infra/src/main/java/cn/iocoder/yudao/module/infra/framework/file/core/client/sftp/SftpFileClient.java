@@ -3,9 +3,12 @@ package cn.iocoder.yudao.module.infra.framework.file.core.client.sftp;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.extra.ssh.Sftp;
 import cn.iocoder.yudao.framework.common.util.io.FileUtils;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadSession;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.AbstractFileClient;
 
 import java.io.File;
+import java.io.InputStream;
+import java.util.Map;
 
 /**
  * Sftp 文件客户端
@@ -52,6 +55,21 @@ public class SftpFileClient extends AbstractFileClient<SftpFileClientConfig> {
         reconnectIfTimeout();
         sftp.download(filePath, destFile);
         return FileUtil.readBytes(destFile);
+    }
+
+    @Override
+    public void uploadStream(String partKey, InputStream partStream, long partSize) {
+
+    }
+
+    @Override
+    public String composeObject(Map<Object, Object> parts, UploadSession session) {
+        return "";
+    }
+
+    @Override
+    public void removeObject(Map<Object, Object> parts, UploadSession session) {
+
     }
 
     private String getFilePath(String path) {

@@ -6,10 +6,13 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.ftp.Ftp;
 import cn.hutool.extra.ftp.FtpException;
 import cn.hutool.extra.ftp.FtpMode;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadSession;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.AbstractFileClient;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.Map;
 
 /**
  * Ftp 文件客户端
@@ -62,6 +65,21 @@ public class FtpFileClient extends AbstractFileClient<FtpFileClientConfig> {
         reconnectIfTimeout();
         ftp.download(dir, fileName, out);
         return out.toByteArray();
+    }
+
+    @Override
+    public void uploadStream(String partKey, InputStream partStream, long partSize) {
+
+    }
+
+    @Override
+    public String composeObject(Map<Object, Object> parts, UploadSession session) {
+        return "";
+    }
+
+    @Override
+    public void removeObject(Map<Object, Object> parts, UploadSession session) {
+
     }
 
     private String getFilePath(String path) {

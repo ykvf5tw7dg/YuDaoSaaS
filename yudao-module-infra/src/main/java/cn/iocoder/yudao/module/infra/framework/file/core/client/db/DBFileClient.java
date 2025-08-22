@@ -2,12 +2,15 @@ package cn.iocoder.yudao.module.infra.framework.file.core.client.db;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.extra.spring.SpringUtil;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadSession;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileContentDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.file.FileContentMapper;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.AbstractFileClient;
 
+import java.io.InputStream;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 基于 DB 存储的文件客户端的配置类
@@ -50,6 +53,21 @@ public class DBFileClient extends AbstractFileClient<DBFileClientConfig> {
         // 排序后，拿 id 最大的，即最后上传的
         list.sort(Comparator.comparing(FileContentDO::getId));
         return CollUtil.getLast(list).getContent();
+    }
+
+    @Override
+    public void uploadStream(String partKey, InputStream partStream, long partSize) {
+
+    }
+
+    @Override
+    public String composeObject(Map<Object, Object> parts, UploadSession session) {
+        return "";
+    }
+
+    @Override
+    public void removeObject(Map<Object, Object> parts, UploadSession session) {
+
     }
 
 }

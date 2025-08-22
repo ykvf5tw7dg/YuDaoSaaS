@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.infra.framework.file.core.client.s3;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadSession;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.AbstractFileClient;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
@@ -17,8 +18,10 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Map;
 
 /**
  * 基于 S3 协议的文件客户端，实现 MinIO、阿里云、腾讯云、七牛云、华为云等云服务
@@ -100,6 +103,21 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
     public FilePresignedUrlRespDTO getPresignedObjectUrl(String path) {
         Duration expiration = Duration.ofHours(24);
         return new FilePresignedUrlRespDTO(getPresignedUrl(path, expiration), config.getDomain() + "/" + path);
+    }
+
+    @Override
+    public void uploadStream(String partKey, InputStream partStream, long partSize) {
+
+    }
+
+    @Override
+    public String composeObject(Map<Object, Object> parts, UploadSession session) {
+        return "";
+    }
+
+    @Override
+    public void removeObject(Map<Object, Object> parts, UploadSession session) {
+
     }
 
     /**

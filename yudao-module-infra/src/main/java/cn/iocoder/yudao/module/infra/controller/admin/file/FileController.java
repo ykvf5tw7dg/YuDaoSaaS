@@ -7,8 +7,11 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadInitResponse;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadProgress;
 import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.*;
 import cn.iocoder.yudao.module.infra.dal.dataobject.file.FileDO;
+import cn.iocoder.yudao.module.infra.service.file.FilePartService;
 import cn.iocoder.yudao.module.infra.service.file.FileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,7 +30,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
+import static cn.iocoder.yudao.framework.common.pojo.CommonResult.error;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.module.infra.framework.file.core.utils.FileTypeUtils.writeAttachment;
 
@@ -40,6 +45,8 @@ public class FileController {
 
     @Resource
     private FileService fileService;
+    @Resource
+    private FilePartService filePartService;
 
     @PostMapping("/upload")
     @Operation(summary = "上传文件", description = "模式一：后端上传文件")
@@ -118,6 +125,91 @@ public class FileController {
     public CommonResult<PageResult<FileRespVO>> getFilePage(@Valid FilePageReqVO pageVO) {
         PageResult<FileDO> pageResult = fileService.getFilePage(pageVO);
         return success(BeanUtils.toBean(pageResult, FileRespVO.class));
+    }
+
+    /**
+     * initUpload  文件上传初始化
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/18
+     */
+    @PostMapping("/init")
+    public CommonResult<?> initUpload(@RequestBody FileUploadReqVO uploadReqVO) {
+        try {
+            UploadInitResponse response = filePartService.initUpload(uploadReqVO);
+
+            if (response.isInstantComplete()) {
+                return success(Map.of(
+                        "status", "instant",
+                        "fileData", response.getFileData()));
+            } else {
+                return success(Map.of(
+                        "status", "upload_required",
+                        "uploadId", response.getUploadId()));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return error(500, e.getMessage());
+        }
+    }
+
+    /**
+     * uploadPart  分片上传附件
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/18
+     */
+    @PostMapping("/upload/{uploadId}/{partNumber}")
+    public CommonResult<?> uploadPart(@PathVariable String uploadId, @PathVariable int partNumber, @RequestParam MultipartFile file) {
+        try {
+            filePartService.uploadPart(uploadId, partNumber, file.getInputStream(), file.getSize());
+            return success(null);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return error(500, e.getMessage());
+        }
+    }
+
+    /**
+     * completeUpload  附件上传完成
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/18
+     */
+    @PostMapping("/complete/{uploadId}")
+    public CommonResult<?> completeUpload(@PathVariable String uploadId) {
+        try {
+            FileRespVO vo = filePartService.completeUpload(uploadId);
+            return success(vo);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return error(500, e.getMessage());
+        }
+    }
+
+    /**
+     * getUploadProgress  获取上传进度
+     *
+     * @param
+     * @return
+     * @author turbo
+     * @date 2025/8/18
+     */
+    @GetMapping("/progress/{uploadId}")
+    public CommonResult<UploadProgress> getUploadProgress(
+            @PathVariable String uploadId) {
+        try {
+            return success(filePartService.getUploadProgress(uploadId));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return error(500, e.getMessage());
+        }
     }
 
 }

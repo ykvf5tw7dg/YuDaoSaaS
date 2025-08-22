@@ -1,9 +1,12 @@
 package cn.iocoder.yudao.module.infra.framework.file.core.client.local;
 
 import cn.hutool.core.io.FileUtil;
+import cn.iocoder.yudao.module.infra.controller.admin.file.dto.UploadSession;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.AbstractFileClient;
 
 import java.io.File;
+import java.io.InputStream;
+import java.util.Map;
 
 /**
  * 本地文件客户端
@@ -39,6 +42,21 @@ public class LocalFileClient extends AbstractFileClient<LocalFileClientConfig> {
     public byte[] getContent(String path) {
         String filePath = getFilePath(path);
         return FileUtil.readBytes(filePath);
+    }
+
+    @Override
+    public void uploadStream(String partKey, InputStream partStream, long partSize) {
+
+    }
+
+    @Override
+    public String composeObject(Map<Object, Object> parts, UploadSession session) {
+        return "";
+    }
+
+    @Override
+    public void removeObject(Map<Object, Object> parts, UploadSession session) {
+
     }
 
     private String getFilePath(String path) {
