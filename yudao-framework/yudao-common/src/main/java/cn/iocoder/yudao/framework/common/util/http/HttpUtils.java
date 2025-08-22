@@ -129,7 +129,7 @@ public class HttpUtils {
         String authorization = request.getHeader("Authorization");
         authorization = StrUtil.subAfter(authorization, "Basic ", true);
         if (StringUtils.hasText(authorization)) {
-            authorization = Base64.decodeStr(authorization);
+            authorization = URLDecoder.decode(Base64.decodeStr(authorization), StandardCharsets.UTF_8);
             clientId = StrUtil.subBefore(authorization, ":", false);
             clientSecret = StrUtil.subAfter(authorization, ":", false);
             // 再从 Param 中获取
