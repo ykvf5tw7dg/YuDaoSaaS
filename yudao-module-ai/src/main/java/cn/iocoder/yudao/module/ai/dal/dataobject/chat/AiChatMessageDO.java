@@ -101,4 +101,11 @@ public class AiChatMessageDO extends BaseDO {
     @TableField(typeHandler = LongListTypeHandler.class)
     private List<Long> segmentIds;
 
+    /**
+     * 文件编号数组
+     *
+     * 冗余 {@link FileDO#getId()} 字段
+     */
+    private String fileIds;
+
 }

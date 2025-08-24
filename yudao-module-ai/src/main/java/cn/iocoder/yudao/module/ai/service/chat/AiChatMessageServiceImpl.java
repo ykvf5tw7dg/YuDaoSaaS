@@ -28,8 +28,11 @@ import cn.iocoder.yudao.module.ai.service.knowledge.bo.AiKnowledgeSegmentSearchR
 import cn.iocoder.yudao.module.ai.service.model.AiChatRoleService;
 import cn.iocoder.yudao.module.ai.service.model.AiModelService;
 import cn.iocoder.yudao.module.ai.service.model.AiToolService;
+import cn.iocoder.yudao.module.infra.controller.admin.file.vo.file.FileRespVO;
+import cn.iocoder.yudao.module.infra.service.file.FileService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -39,6 +42,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.StreamingChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -86,6 +90,13 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     private AiKnowledgeDocumentService knowledgeDocumentService;
     @Resource
     private AiToolService toolService;
+    @Resource
+    private FileService fileService;
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    private static final String OLD_FILE_ATTACHMENT_PROMPT = "以下是用户历史对话上传的多个附件内容，请结合以下内容进行回答:\n\n";
+    private static final String FILE_ATTACHMENT_PROMPT = "以下是用户对话上传的多个附件内容，请结合以下内容进行回答:\n\n";
+    private static final String FILE_CONTENT_CACHE_KEY_PREFIX = "ai:chat:message:document";
 
     @Transactional(rollbackFor = Exception.class)
     public AiChatMessageSendRespVO sendMessage(AiChatMessageSendReqVO sendReqVO, Long userId) {
@@ -106,12 +117,12 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         // 3. 插入 user 发送消息
         AiChatMessageDO userMessage = createChatMessage(conversation.getId(), null, model,
                 userId, conversation.getRoleId(), MessageType.USER, sendReqVO.getContent(), sendReqVO.getUseContext(),
-                null);
+                null,sendReqVO.getFileIds());
 
         // 3.1 插入 assistant 接收消息
         AiChatMessageDO assistantMessage = createChatMessage(conversation.getId(), userMessage.getId(), model,
                 userId, conversation.getRoleId(), MessageType.ASSISTANT, "", sendReqVO.getUseContext(),
-                knowledgeSegments);
+                knowledgeSegments,null);
 
         // 3.2 创建 chat 需要的 Prompt
         Prompt prompt = buildPrompt(conversation, historyMessages, knowledgeSegments, model, sendReqVO);
@@ -155,12 +166,12 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         // 3. 插入 user 发送消息
         AiChatMessageDO userMessage = createChatMessage(conversation.getId(), null, model,
                 userId, conversation.getRoleId(), MessageType.USER, sendReqVO.getContent(), sendReqVO.getUseContext(),
-                null);
-
+                null, sendReqVO.getFileIds());
+        sendReqVO.setUserMessagerId(userMessage.getId());
         // 4.1 插入 assistant 接收消息
         AiChatMessageDO assistantMessage = createChatMessage(conversation.getId(), userMessage.getId(), model,
                 userId, conversation.getRoleId(), MessageType.ASSISTANT, "", sendReqVO.getUseContext(),
-                knowledgeSegments);
+                knowledgeSegments, null);
 
         // 4.2 构建 Prompt，并进行调用
         Prompt prompt = buildPrompt(conversation, historyMessages, knowledgeSegments, model, sendReqVO);
@@ -231,9 +242,25 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
 
         // 1.2 历史 history message 历史消息
         List<AiChatMessageDO> contextMessages = filterContextMessages(messages, conversation, sendReqVO);
-        contextMessages
-                .forEach(message -> chatMessages.add(AiUtils.buildMessage(message.getType(), message.getContent())));
-
+        for(AiChatMessageDO messageDO:contextMessages){
+            chatMessages.add(AiUtils.buildMessage(messageDO.getType(), messageDO.getContent()));
+            if(StringUtils.isNotBlank(messageDO.getFileIds())){
+                List<Long> fileids=Arrays.stream(messageDO.getFileIds().trim().split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .map(Long::valueOf)
+                        .collect(Collectors.toList());
+                List<FileRespVO> historyFileRespVOS=fileService.queryFileList(fileids);
+                if(historyFileRespVOS!=null && historyFileRespVOS.size()>0){
+                    StringBuilder combinedContent = new StringBuilder(OLD_FILE_ATTACHMENT_PROMPT);
+                    buildFileAttachmentContent(historyFileRespVOS,combinedContent);
+                    // 4. 如果有有效内容，添加到 chatMessages
+                    if (combinedContent.length() > OLD_FILE_ATTACHMENT_PROMPT.length()) {
+                        chatMessages.add(AiUtils.buildMessage(messageDO.getType(), combinedContent.toString()));
+                    }
+                }
+            }
+        }
         // 1.3 当前 user message 新发送消息
         chatMessages.add(new UserMessage(sendReqVO.getContent()));
 
@@ -243,6 +270,18 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                     .map(segment -> "<Reference>" + segment.getContent() + "</Reference>")
                     .collect(Collectors.joining("\n\n"));
             chatMessages.add(new UserMessage(String.format(KNOWLEDGE_USER_MESSAGE_TEMPLATE, reference)));
+        }
+        // 1.5 上传的附件信息,当然也可以根据类型判断是录音还是文件，录音也要在上传时处理为文本
+        if(CollUtil.isNotEmpty(sendReqVO.getFileIds())){
+            List<FileRespVO> fileRespVOS =fileService.queryFileList(sendReqVO.getFileIds());
+            if(fileRespVOS!=null && fileRespVOS.size()>0){
+                StringBuilder combinedContent = new StringBuilder(FILE_ATTACHMENT_PROMPT);
+                buildFileAttachmentContent(fileRespVOS,combinedContent);
+                // 4. 如果有有效内容，添加到 chatMessages
+                if (combinedContent.length() > FILE_ATTACHMENT_PROMPT.length()) {
+                    chatMessages.add(new UserMessage(combinedContent.toString()));
+                }
+            }
         }
 
         // 2.1 查询 tool 工具
@@ -305,12 +344,15 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     private AiChatMessageDO createChatMessage(Long conversationId, Long replyId,
             AiModelDO model, Long userId, Long roleId,
             MessageType messageType, String content, Boolean useContext,
-            List<AiKnowledgeSegmentSearchRespBO> knowledgeSegments) {
+            List<AiKnowledgeSegmentSearchRespBO> knowledgeSegments,List<Long> fileIds) {
         AiChatMessageDO message = new AiChatMessageDO().setConversationId(conversationId).setReplyId(replyId)
                 .setModel(model.getModel()).setModelId(model.getId()).setUserId(userId).setRoleId(roleId)
                 .setType(messageType.getValue()).setContent(content).setUseContext(useContext)
                 .setSegmentIds(convertList(knowledgeSegments, AiKnowledgeSegmentSearchRespBO::getId));
         message.setCreateTime(LocalDateTime.now());
+        if(fileIds!=null && fileIds.size()>0){
+            message.setFileIds(CollUtil.join(fileIds, ","));
+        }
         chatMessageMapper.insert(message);
         return message;
     }
@@ -362,5 +404,41 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
     public PageResult<AiChatMessageDO> getChatMessagePage(AiChatMessagePageReqVO pageReqVO) {
         return chatMessageMapper.selectPage(pageReqVO);
     }
+
+    /**
+     * 构建文件附件内容
+     * @param fileRespVOs
+     * @param promptTemplate
+     */
+    private void buildFileAttachmentContent(List<FileRespVO> fileRespVOs, StringBuilder promptTemplate) {
+        for (FileRespVO fileRespVO : fileRespVOs) {
+            StringBuilder conentSbd = new StringBuilder();
+            try {
+                String fileName = fileRespVO.getName();
+                // 3. 添加文件名和内容到合并内容中
+                conentSbd.append("【文件名:").append(fileName).append("】\n");
+                if (stringRedisTemplate.hasKey( FILE_CONTENT_CACHE_KEY_PREFIX + fileRespVO.getId())) {
+                    String fileContent = stringRedisTemplate.opsForValue()
+                            .get(FILE_CONTENT_CACHE_KEY_PREFIX + fileRespVO.getId());
+                    conentSbd.append("对应文件内容:").append(fileContent).append("\n\n");
+                }else {
+                    // 2. 读取文件内容
+                    String fileContent = knowledgeDocumentService.readUrl(fileRespVO.getUrl());
+                    if (StringUtils.isNotBlank(fileContent)) {
+                        conentSbd.append("对应文件内容:").append(fileContent).append("\n\n");
+                    }else {
+                        conentSbd=new StringBuilder();
+                    }
+                }
+            } catch (Exception e) {
+                // 读取文件失败，就过掉该文件
+                conentSbd=new StringBuilder();
+            }
+            if(conentSbd.length()>0){
+                promptTemplate.append(conentSbd);
+            }
+        }
+    }
+
 
 }

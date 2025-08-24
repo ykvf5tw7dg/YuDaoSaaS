@@ -37,5 +37,8 @@ public interface GlobalErrorCodeConstants {
     ErrorCode DEMO_DENY = new ErrorCode(901, "演示模式，禁止写操作");
 
     ErrorCode UNKNOWN = new ErrorCode(999, "未知错误");
+    ErrorCode AI_FILE_SIZE = new ErrorCode(600, "请检查附件大小，超出最大限制");
+    ErrorCode AI_FILE_SUFFIX = new ErrorCode(601, "请检查附件类型，上传附件类型不合规");
+    ErrorCode AI_FILE_WORD_COUNT = new ErrorCode(602, "请检查附件文字数量，超出最大限制");
 
 }

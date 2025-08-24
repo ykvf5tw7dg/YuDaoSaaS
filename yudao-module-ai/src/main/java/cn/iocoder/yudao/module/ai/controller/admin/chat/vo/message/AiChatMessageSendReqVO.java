@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.experimental.Accessors;
 
+import java.util.List;
+
 @Schema(description = "管理后台 - AI 聊天消息发送 Request VO")
 @Data
 public class AiChatMessageSendReqVO {
@@ -22,4 +24,9 @@ public class AiChatMessageSendReqVO {
     @Schema(description = "是否携带上下文", example = "true")
     private Boolean useContext;
 
+    @Schema(description = "附件ID", example = "1024")
+    private List<Long> fileIds;
+
+    @Schema(description = "用户消息编号", example = "1024")
+    private Long userMessagerId;
 }
