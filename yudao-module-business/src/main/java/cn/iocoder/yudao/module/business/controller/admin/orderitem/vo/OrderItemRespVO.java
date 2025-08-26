@@ -111,4 +111,8 @@ public class OrderItemRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
+    @Schema(description = "系统状态")
+    @ExcelProperty("系统状态")
+    private Integer sysStatus;
+
 }

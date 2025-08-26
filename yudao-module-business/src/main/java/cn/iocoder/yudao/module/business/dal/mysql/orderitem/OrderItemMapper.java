@@ -10,6 +10,7 @@ import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
+import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
 
 import org.apache.ibatis.annotations.Mapper;
 
@@ -87,6 +88,20 @@ public interface OrderItemMapper extends BaseMapperX<OrderItemDO> {
                 .leftJoin(OrderDO.class, OrderDO::getId, OrderItemDO::getOrderId)
                 .eq(OrderItemDO::getRefundStatus, OrderRefundStatusEnum.REFUND_SUCCESS.getCode())
                 .between(OrderDO::getShipTime, thirtyDaysAgo, now));
+    }
+
+
+    /**
+     * 查询店铺待退款订单条目
+     * @param platformId 店铺平台id
+     * @return 待退款订单条目列表
+     */
+    default List<OrderItemDO> selectWaitRefundListByShopId(String platformId) {
+        return selectList(new MPJLambdaWrapper<OrderItemDO>()
+                .leftJoin(OrderDO.class, OrderDO::getId, OrderItemDO::getOrderId)
+                .eq(OrderDO::getPlatformId, platformId)
+                .eq(OrderItemDO::getSysStatus, OrderSysStatusEnum.WAIT_REFUND.getCode())
+              );
     }
 
 }

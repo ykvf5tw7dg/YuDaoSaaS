@@ -77,4 +77,8 @@ public class OrderItemPageReqVO extends PageParam {
     @Schema(description = "退款状态")
     private String refundStatus;
 
+
+    @Schema(description = "系统状态")
+    private Integer sysStatus;
+
 }

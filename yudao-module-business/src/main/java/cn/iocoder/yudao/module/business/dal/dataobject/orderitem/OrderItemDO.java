@@ -129,4 +129,10 @@ public class OrderItemDO extends BaseDO {
      */
     private String refundStatusStr;
 
+
+    /**
+     * 系统状态
+     */
+    private Integer sysStatus;
+
 }

@@ -1,9 +1,8 @@
 package cn.iocoder.yudao.module.business.controller.admin.orderitem.vo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
-import java.util.*;
 import jakarta.validation.constraints.*;
+import lombok.*;
 import java.math.BigDecimal;
 
 @Schema(description = "管理后台 - 订单条目新增/修改 Request VO")
@@ -90,5 +89,8 @@ public class OrderItemSaveReqVO {
 
     @Schema(description = "退款状态描述")
     private String refundStatusStr; 
+
+    @Schema(description = "系统状态")
+    private Integer sysStatus;
 
 }

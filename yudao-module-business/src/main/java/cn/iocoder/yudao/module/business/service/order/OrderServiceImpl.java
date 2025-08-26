@@ -29,6 +29,8 @@ import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductSkuMapper;
+import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
+import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -218,7 +220,11 @@ public class OrderServiceImpl implements OrderService {
                         tempDeleteOrderItemList.add(oldOrderItem);
                     } else { // 存在，则复制属性，用于更新，并从新订单条目map中删除
                         BeanUtils.copyProperties(newOrderItem, oldOrderItem);
-                        // TODO 如果订单系统状态为已结算
+                        // 如果订单系统状态为已结算，但订单退款状态为成功，则更新订单条目系统状态为待退款
+                        if(oldOrderItem.getSysStatus() == OrderSysStatusEnum.SETTLED.getCode() 
+                            && oldOrderItem.getRefundStatus() == OrderRefundStatusEnum.REFUND_SUCCESS.getCode()) {
+                            oldOrderItem.setSysStatus(OrderSysStatusEnum.WAIT_REFUND.getCode());
+                        }
                         tempUpdateOrderItemList.add(oldOrderItem);
                         newOrderItemMap.remove(oldOrderItem.getOid());
                     }

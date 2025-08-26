@@ -119,4 +119,12 @@ public class SettlementController {
         return success(true);
     }
 
+    @GetMapping("/refund-stat")
+    @Operation(summary = "获得结算退款统计")
+    @Parameter(name = "shopId", description = "店铺id", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('business:settlement:query')")
+    public CommonResult<SettlementRefundStatRespVO> getSettlementRefundStat(@RequestParam("shopId") Long shopId) {
+        return success(settlementService.getSettlementRefundStat(shopId));
+    }
+
 }

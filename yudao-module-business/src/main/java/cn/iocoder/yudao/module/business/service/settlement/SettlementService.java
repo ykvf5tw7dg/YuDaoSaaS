@@ -81,4 +81,13 @@ public interface SettlementService {
     void markRefundOrder();
 
 
+    /**
+     * 获得结算退款统计
+     * 统计当前店铺应当退款额数据
+     * @param shopId 店铺id
+     * @return 结算退款统计
+     */
+    SettlementRefundStatRespVO getSettlementRefundStat(Long shopId);
+
+
 }

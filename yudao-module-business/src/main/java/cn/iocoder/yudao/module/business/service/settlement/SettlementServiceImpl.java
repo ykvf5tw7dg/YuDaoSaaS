@@ -15,6 +15,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderPageReqVO;
+import cn.iocoder.yudao.module.business.controller.admin.orderitem.vo.OrderItemRespVO;
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
@@ -68,8 +69,7 @@ public class SettlementServiceImpl implements SettlementService {
             throw exception(SETTLEMENT_CREATE_PARAM_ERROR);
         }
         // 查询订单, 指定为未结算的订单
-        createReqVO.setSysStatus(OrderSysStatusEnum.UNSETTLED.getCode());
-        List<OrderDO> orderList = orderMapper.selectList(createReqVO);
+        List<OrderDO> orderList = orderMapper.selectNotSettledList(createReqVO);
         if (CollUtil.isEmpty(orderList)) {
             throw exception(ORDER_NOT_EXISTS);
         }
@@ -156,6 +156,11 @@ public class SettlementServiceImpl implements SettlementService {
         orderMapper.update(new LambdaUpdateWrapper<OrderDO>()
             .in(OrderDO::getId, orderIds)
             .set(OrderDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode()));
+
+        // 更新订单子条目
+        orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
+            .in(OrderItemDO::getOrderId, orderIds)
+            .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode()));
 
         return settlement.getId();
     }
@@ -295,10 +300,26 @@ public class SettlementServiceImpl implements SettlementService {
         settlementMapper.update(new LambdaUpdateWrapper<SettlementDO>()
             .eq(SettlementDO::getId, id)
             .set(SettlementDO::getStatus, OrderSysStatusEnum.SETTLED.getCode()));
+        // 订单信息
+        List<SettlementOrderDO> settlementOrderList = settlementOrderMapper.selectList(new LambdaQueryWrapper<SettlementOrderDO>()
+                .eq(SettlementOrderDO::getSettlementId, id));
+        // 校验结算订单
+        if (CollUtil.isEmpty(settlementOrderList)) {
+            throw exception(SETTLEMENT_NOT_EXISTS);
+        }
+
+        // 订单id
+        List<Long> orderIds = settlementOrderList.stream().map(SettlementOrderDO::getOrderId).collect(Collectors.toList());
+
+        // 更新订单
+        orderMapper.update(new LambdaUpdateWrapper<OrderDO>()
+            .in(OrderDO::getId, orderIds)
+            .set(OrderDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
+
         // 更新订单条目
         orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
-            .in(OrderItemDO::getOrderId, settlementOrderList.stream().map(SettlementOrderDO::getOrderId).collect(Collectors.toList()))
-            .set(OrderItemDO::getOrderRefundTagsStatus, OrderRefundTagsStatusEnum.REFUND_SUCCESS.getCode()));
+            .in(OrderItemDO::getOrderId, orderIds)
+            .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
     }
 
     @Override
@@ -309,5 +330,32 @@ public class SettlementServiceImpl implements SettlementService {
             return;
         }
         
+    }
+
+    @Override
+    public SettlementRefundStatRespVO getSettlementRefundStat(Long shopId) {
+        // 查询店铺
+        ShopDO shop = shopMapper.selectById(shopId);
+        if (shop == null) {
+            throw exception(SHOP_NOT_EXISTS);
+        }
+
+        // 查询店铺已结算带退款的订单条目
+        List<OrderItemDO> orderItemList = orderItemMapper.selectWaitRefundListByShopId(shop.getShopId());
+        if (CollUtil.isEmpty(orderItemList)) {
+            return new SettlementRefundStatRespVO();
+        }
+
+        SettlementRefundStatRespVO respVO = new SettlementRefundStatRespVO()
+            .setTotalRefundPrice(BigDecimal.ZERO)
+            .setOrderItems(BeanUtils.toBean(orderItemList, OrderItemRespVO.class));
+
+        for (OrderItemDO orderItem : orderItemList) {
+            respVO.setTotalRefundPrice(respVO.getTotalRefundPrice().add(orderItem.getCostPrice().multiply(BigDecimal.valueOf(orderItem.getNum()))));
+        }
+
+
+        return respVO;
+
     }
 }

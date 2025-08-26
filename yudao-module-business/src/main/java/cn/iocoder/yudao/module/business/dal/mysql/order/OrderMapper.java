@@ -79,4 +79,29 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .ltIfPresent(OrderDO::getShipTime, shipTime[1])
                 .orderByDesc(OrderDO::getId));
     }
+
+
+    default List<OrderDO> selectNotSettledList(OrderPageReqVO reqVO) {
+        LocalDateTime[] shipTime = parseShipTime(reqVO.getShipTime());
+        return selectList(new LambdaQueryWrapperX<OrderDO>()
+                .eqIfPresent(OrderDO::getPlatformId, reqVO.getPlatformId())
+                .eqIfPresent(OrderDO::getStatus, reqVO.getStatus())
+                .eqIfPresent(OrderDO::getStatusDesc, reqVO.getStatusDesc())
+                .betweenIfPresent(OrderDO::getPayTime, reqVO.getPayTime())
+                .eqIfPresent(OrderDO::getPayment, reqVO.getPayment())
+                .eqIfPresent(OrderDO::getSellerPrice, reqVO.getSellerPrice())
+                .eqIfPresent(OrderDO::getTotalFee, reqVO.getTotalFee())
+                .eqIfPresent(OrderDO::getTotalPromotionAmount, reqVO.getTotalPromotionAmount())
+                .eqIfPresent(OrderDO::getLogisticsInfoList, reqVO.getLogisticsInfoList())
+                .eqIfPresent(OrderDO::getReceiverCity, reqVO.getReceiverCity())
+                .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
+                .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
+                .eqIfPresent(OrderDO::getCreated, reqVO.getCreated())
+                .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
+                .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
+                .geIfPresent(OrderDO::getShipTime, shipTime[0])
+                .ltIfPresent(OrderDO::getShipTime, shipTime[1])
+                .isNull(OrderDO::getSysStatus) // 未结算过的订单
+                .orderByDesc(OrderDO::getId));
+    }
 }
