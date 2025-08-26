@@ -1,13 +1,22 @@
 package cn.iocoder.yudao.module.business.dal.mysql.orderitem;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.*;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
+import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
+
 import org.apache.ibatis.annotations.Mapper;
+
+import com.github.yulichang.wrapper.MPJLambdaWrapper;
+
 import cn.iocoder.yudao.module.business.controller.admin.orderitem.vo.*;
+import cn.iocoder.yudao.framework.common.util.date.DateUtils;
 
 /**
  * 订单条目 Mapper
@@ -64,6 +73,20 @@ public interface OrderItemMapper extends BaseMapperX<OrderItemDO> {
                 .eqIfPresent(OrderItemDO::getPayment, reqVO.getPayment())
                 .eqIfPresent(OrderItemDO::getAdjustAmount, reqVO.getAdjustAmount())
                 .orderByDesc(OrderItemDO::getId));
+    }
+
+
+    /**
+     * 查询31天前退款成功的订单条目
+     * @return
+     */
+    default List<OrderItemDO> select31DaysRefundSuccessOrderItem() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime thirtyDaysAgo = DateUtils.of(DateUtils.addTime(Duration.ofDays(-31)));
+        return selectList(new MPJLambdaWrapper<OrderItemDO>()
+                .leftJoin(OrderDO.class, OrderDO::getId, OrderItemDO::getOrderId)
+                .eq(OrderItemDO::getRefundStatus, OrderRefundStatusEnum.REFUND_SUCCESS.getCode())
+                .between(OrderDO::getShipTime, thirtyDaysAgo, now));
     }
 
 }

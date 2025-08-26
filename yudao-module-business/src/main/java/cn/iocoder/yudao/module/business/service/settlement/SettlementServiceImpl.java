@@ -155,7 +155,7 @@ public class SettlementServiceImpl implements SettlementService {
         // 更新订单条目
         orderMapper.update(new LambdaUpdateWrapper<OrderDO>()
             .in(OrderDO::getId, orderIds)
-            .set(OrderDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
+            .set(OrderDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode()));
 
         return settlement.getId();
     }
@@ -295,10 +295,19 @@ public class SettlementServiceImpl implements SettlementService {
         settlementMapper.update(new LambdaUpdateWrapper<SettlementDO>()
             .eq(SettlementDO::getId, id)
             .set(SettlementDO::getStatus, OrderSysStatusEnum.SETTLED.getCode()));
+        // 更新订单条目
+        orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
+            .in(OrderItemDO::getOrderId, settlementOrderList.stream().map(SettlementOrderDO::getOrderId).collect(Collectors.toList()))
+            .set(OrderItemDO::getOrderRefundTagsStatus, OrderRefundTagsStatusEnum.REFUND_SUCCESS.getCode()));
     }
 
     @Override
     public void markRefundOrder() {
-
+        // 查询31天前退款成功的订单条目
+        List<OrderItemDO> orderItemList = orderItemMapper.select31DaysRefundSuccessOrderItem();
+        if (CollUtil.isEmpty(orderItemList)) {
+            return;
+        }
+        
     }
 }

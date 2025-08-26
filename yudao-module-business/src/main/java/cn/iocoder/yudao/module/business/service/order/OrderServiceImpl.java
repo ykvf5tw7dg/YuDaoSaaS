@@ -218,6 +218,7 @@ public class OrderServiceImpl implements OrderService {
                         tempDeleteOrderItemList.add(oldOrderItem);
                     } else { // 存在，则复制属性，用于更新，并从新订单条目map中删除
                         BeanUtils.copyProperties(newOrderItem, oldOrderItem);
+                        // TODO 如果订单系统状态为已结算
                         tempUpdateOrderItemList.add(oldOrderItem);
                         newOrderItemMap.remove(oldOrderItem.getOid());
                     }
