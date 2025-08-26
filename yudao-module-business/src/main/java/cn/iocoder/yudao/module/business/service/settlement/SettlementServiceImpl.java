@@ -293,4 +293,9 @@ public class SettlementServiceImpl implements SettlementService {
             .eq(SettlementDO::getId, id)
             .set(SettlementDO::getStatus, OrderSysStatusEnum.SETTLED.getCode()));
     }
+
+    @Override
+    public void markRefundOrder() {
+
+    }
 }

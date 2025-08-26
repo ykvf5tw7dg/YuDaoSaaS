@@ -47,4 +47,8 @@ public class SettlementOrderDO extends BaseDO {
     private BigDecimal refundPrice;
 
 
+    /**
+     * 状态（1.正常，2.待退款，3.已退款)
+     */
+    private Integer status;
 }

@@ -18,8 +18,6 @@ import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
-import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
-import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductSkuDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
