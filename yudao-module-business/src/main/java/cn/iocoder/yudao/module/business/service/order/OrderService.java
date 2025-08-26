@@ -75,4 +75,13 @@ public interface OrderService {
      */
     void syncOrderList(List<OrderSyncReqVO> syncReqVOList);
 
+
+    /**
+     * 根据tid获取发货时间
+     *
+     * @param tid tid
+     * @return 发货时间
+     */
+    String getShipTimeByTid(String tid);
+
 }

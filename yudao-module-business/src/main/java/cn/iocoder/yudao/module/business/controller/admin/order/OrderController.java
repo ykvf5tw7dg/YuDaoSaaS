@@ -142,4 +142,13 @@ public class OrderController {
     public CommonResult<OrderSumRespVO> getOrderSum(@Valid OrderPageReqVO pageReqVO) {
         return success(orderService.getOrderSum(pageReqVO));
     }
+
+    @GetMapping("/get-ship-time-by-tid")
+    @Operation(summary = "根据tid获取发货时间")
+    @PermitAll
+    @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
+    public CommonResult<String> getShipTimeByTid(@RequestParam("tid") String tid) {
+        return success(orderService.getShipTimeByTid(tid));
+    }
+
 }

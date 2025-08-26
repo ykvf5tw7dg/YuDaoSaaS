@@ -115,6 +115,9 @@ public class SettlementServiceImpl implements SettlementService {
                 if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
                     settlementOrder.setRefundPrice(settlementOrder.getRefundPrice().add(orderItem.getPayment()));
                 }
+                if (orderItem.getSettlementPrice() == null) {
+                    continue;
+                }
                 settlementOrder.setPayPrice(settlementOrder.getPayPrice().add(orderItem.getPayment()));
                 settlementOrder.setSettlementPrice(settlementOrder.getSettlementPrice().add(orderItem.getSettlementPrice()));
             }

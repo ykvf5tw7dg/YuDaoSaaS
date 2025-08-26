@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -18,8 +19,6 @@ import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
-import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
-import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductSkuDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -307,6 +306,18 @@ public class OrderServiceImpl implements OrderService {
         }
 
         return result;
+    }
+
+    @Override
+    public String getShipTimeByTid(String tid) {
+        OrderDO order = orderMapper.selectOne(new LambdaQueryWrapper<OrderDO>().eq(OrderDO::getTid, tid));
+        if (order == null) {
+            return null;
+        }
+        if (order.getShipTime() == null) {
+            return null;
+        }
+        return order.getShipTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
 }
