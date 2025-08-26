@@ -6,7 +6,6 @@ import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderPageReqVO
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 
 /**
  * 结算 Service 接口
@@ -76,6 +75,10 @@ public interface SettlementService {
      * @param id 编号
      */
     void settlement(Long id);
+
+
+
+    void markRefundOrder();
 
 
 }
