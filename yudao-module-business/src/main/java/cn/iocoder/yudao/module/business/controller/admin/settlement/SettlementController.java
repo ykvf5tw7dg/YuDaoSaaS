@@ -28,6 +28,9 @@ import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderPageReqVO
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
 import cn.iocoder.yudao.module.business.service.settlement.SettlementService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @Tag(name = "管理后台 - 结算")
 @RestController
@@ -126,5 +129,16 @@ public class SettlementController {
     public CommonResult<SettlementRefundStatRespVO> getSettlementRefundStat(@RequestParam("shopId") Long shopId) {
         return success(settlementService.getSettlementRefundStat(shopId));
     }
+
+
+    @PostMapping("/refund-mark")
+    @Operation(summary = "标记退款")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('business:settlement:refund-mark')")
+    public CommonResult<Boolean> refundMark(@RequestBody List<Long> orderItemIds) {
+        settlementService.refundMark(orderItemIds);
+        return success(true);
+    }
+    
 
 }

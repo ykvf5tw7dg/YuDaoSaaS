@@ -94,6 +94,11 @@ public class SettlementServiceImpl implements SettlementService {
         BigDecimal totalAmount = BigDecimal.ZERO;
         BigDecimal totalRefundAmount = BigDecimal.ZERO;
         BigDecimal totalSettlementAmount = BigDecimal.ZERO;
+        // 记录结算订单子项的状态，分类为正常和退款，结算单将以此为快照，记录创建此时订单的状态
+        // 正常订单子项id
+        List<Long> normalItems = new ArrayList<>();
+        // 退款订单子项id
+        List<Long> refundItems = new ArrayList<>();
 
         // 收集处理的订单条目，用于更新状态
         List<Long> orderIds = new ArrayList<>();
@@ -114,6 +119,9 @@ public class SettlementServiceImpl implements SettlementService {
             for (OrderItemDO orderItem : orderItems) {
                 if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
                     settlementOrder.setRefundPrice(settlementOrder.getRefundPrice().add(orderItem.getPayment()));
+                    refundItems.add(orderItem.getId());
+                } else {
+                    normalItems.add(orderItem.getId());
                 }
                 if (orderItem.getSettlementPrice() == null) {
                     continue;
@@ -143,7 +151,9 @@ public class SettlementServiceImpl implements SettlementService {
             .setPayTime(null)
             .setTotalSettlementPrice(totalSettlementAmount)
             .setTotalPayPrice(totalAmount)
-            .setStatus(OrderSysStatusEnum.UNSETTLED.getCode());
+            .setStatus(OrderSysStatusEnum.UNSETTLED.getCode())
+            .setNormalItems(normalItems)
+            .setRefundItems(refundItems);
         // settlement.setOrderId(orderList.get(0).getId());
 
         // 保存结算信息
@@ -221,6 +231,13 @@ public class SettlementServiceImpl implements SettlementService {
             throw exception(SETTLEMENT_NOT_EXISTS);
         }
 
+        // 退款订单map
+        // 以创建退款单时的状态为准，确保结算单的结果总是一致的
+        Map<Long, Boolean> refundItemMap = new HashMap<>();
+        if (CollUtil.isNotEmpty(settlement.getRefundItems())) {
+            settlement.getRefundItems().forEach(item -> refundItemMap.put(item, true));
+        }
+
         // 查询店铺
         ShopDO shop = shopMapper.selectById(settlement.getShopId());
         if (shop == null) {
@@ -249,8 +266,6 @@ public class SettlementServiceImpl implements SettlementService {
             .setTotalRefundAmount(BigDecimal.ZERO)
             .setSettlementItems(new ArrayList<>());
 
-        // 退款时不退的总金额
-        BigDecimal totalRefundNotReturn = BigDecimal.ZERO;
 
         // 统计详情
         Map<String, SettlementDetailVO.SettlementItemVO> settlementItemMap = new HashMap<>();
@@ -259,21 +274,20 @@ public class SettlementServiceImpl implements SettlementService {
             if (settlementItem == null) {
                 settlementItem = new SettlementDetailVO.SettlementItemVO()
                     .setQuantity(0)
-                    .setRefundAmount(BigDecimal.ZERO);
+                    .setRefundAmount(BigDecimal.ZERO)
+                    .setPrice(orderItem.getSettlementPrice())
+                    .setSkuId(orderItem.getOuterSkuId())
+                    .setSkuName(orderItem.getSkuShortPropertiesName());
                 settlementItemMap.put(orderItem.getSkuId(), settlementItem);
             }
-            settlementItem.setPrice(orderItem.getSettlementPrice());
+
             settlementItem.setQuantity(settlementItem.getQuantity() + orderItem.getNum());
-            settlementItem.setSkuName(orderItem.getSkuShortPropertiesName());
-            if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
-                settlementItem.setRefundAmount(settlementItem.getRefundAmount().add(orderItem.getPayment()));
-                detailVO.setTotalRefundAmount(detailVO.getTotalRefundAmount().add(orderItem.getPayment()));
-                // 退款，结算价减去成本价部分不退
-                if (orderItem.getSettlementPrice() != null && orderItem.getCostPrice() != null) {
-                    totalRefundNotReturn = totalRefundNotReturn.add(orderItem.getSettlementPrice().subtract(orderItem.getCostPrice()).multiply(BigDecimal.valueOf(orderItem.getNum())));
-                }
+            
+            if (refundItemMap.containsKey(orderItem.getId())) {
+                BigDecimal refundAmount = orderItem.getCostPrice().multiply(BigDecimal.valueOf(orderItem.getNum()));    
+                settlementItem.setRefundAmount(settlementItem.getRefundAmount().add(refundAmount));
+                detailVO.setTotalRefundAmount(detailVO.getTotalRefundAmount().add(refundAmount));
             }
-            settlementItem.setSkuId(orderItem.getOuterSkuId());
         }
 
         // 计算一次总价
@@ -281,7 +295,7 @@ public class SettlementServiceImpl implements SettlementService {
             settlementItem.setTotalPrice(settlementItem.getPrice().multiply(BigDecimal.valueOf(settlementItem.getQuantity())));
         });
 
-        detailVO.setRealSettlementPrice(detailVO.getTotalSettlementPrice().subtract(detailVO.getTotalRefundAmount()).add(totalRefundNotReturn));
+        detailVO.setRealSettlementPrice(detailVO.getTotalSettlementPrice().subtract(detailVO.getTotalRefundAmount()));
 
         // 设置结算订单
         settlementItemMap.values().forEach(settlementItem -> {
@@ -295,7 +309,10 @@ public class SettlementServiceImpl implements SettlementService {
     @Transactional(rollbackFor = Exception.class)
     public void settlement(Long id) {
         // 校验存在
-        validateSettlementExists(id);
+        SettlementDO settlement = settlementMapper.selectById(id);
+        if (settlement == null) {
+            throw exception(SETTLEMENT_NOT_EXISTS);
+        }
         // 更新状态
         settlementMapper.update(new LambdaUpdateWrapper<SettlementDO>()
             .eq(SettlementDO::getId, id)
@@ -317,9 +334,21 @@ public class SettlementServiceImpl implements SettlementService {
             .set(OrderDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
 
         // 更新订单条目
-        orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
-            .in(OrderItemDO::getOrderId, orderIds)
-            .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
+        // 如果原来就是已退款的，直接标记为退款成功
+        if (CollUtil.isNotEmpty(settlement.getRefundItems())) {
+            orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
+                .in(OrderItemDO::getId, settlement.getRefundItems())
+                .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.REFUND_SUCCESS.getCode()));
+        } 
+
+        // 正常的条目，还没有被标记为退款的，则标记为已结算
+        // 如果已经被同步订单时标记为待退款，则忽略，等待被记录如退款中
+        if (CollUtil.isNotEmpty(settlement.getNormalItems())) {
+            orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
+                .in(OrderItemDO::getId, settlement.getNormalItems())
+                .eq(OrderItemDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode())
+                .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
+        }
     }
 
     @Override
@@ -347,6 +376,9 @@ public class SettlementServiceImpl implements SettlementService {
         }
 
         SettlementRefundStatRespVO respVO = new SettlementRefundStatRespVO()
+            .setShopId(shopId)
+            .setShopName(shop.getName())
+            .setStatTime(LocalDateTime.now())
             .setTotalRefundPrice(BigDecimal.ZERO)
             .setOrderItems(BeanUtils.toBean(orderItemList, OrderItemRespVO.class));
 
@@ -357,5 +389,15 @@ public class SettlementServiceImpl implements SettlementService {
 
         return respVO;
 
+    }
+
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void refundMark(List<Long> orderItemIds) {
+        // 更新订单子项
+        orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
+            .in(OrderItemDO::getId, orderItemIds)
+            .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.REFUND_SUCCESS.getCode()));
     }
 }

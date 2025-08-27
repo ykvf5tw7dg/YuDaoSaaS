@@ -89,5 +89,9 @@ public interface SettlementService {
      */
     SettlementRefundStatRespVO getSettlementRefundStat(Long shopId);
 
-
+    /**
+     * 标记退款
+     * @param orderItemIds 订单子项id
+     */
+    void refundMark(List<Long> orderItemIds);
 }

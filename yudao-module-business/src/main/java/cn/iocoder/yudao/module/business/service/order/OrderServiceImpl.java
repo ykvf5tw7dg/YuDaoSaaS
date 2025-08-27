@@ -221,7 +221,9 @@ public class OrderServiceImpl implements OrderService {
                     } else { // 存在，则复制属性，用于更新，并从新订单条目map中删除
                         BeanUtils.copyProperties(newOrderItem, oldOrderItem);
                         // 如果订单系统状态为已结算，但订单退款状态为成功，则更新订单条目系统状态为待退款
-                        if(oldOrderItem.getSysStatus() == OrderSysStatusEnum.SETTLED.getCode() 
+                        // 注意未结算时不标记，因为未结算标记了会被统计到退款中，造成数据错误
+                        // 当前结算单生成后，订单状态被固定，因此要等到结算后才能退款
+                        if(oldOrderItem.getSysStatus() == OrderSysStatusEnum.SETTLED.getCode()
                             && oldOrderItem.getRefundStatus() == OrderRefundStatusEnum.REFUND_SUCCESS.getCode()) {
                             oldOrderItem.setSysStatus(OrderSysStatusEnum.WAIT_REFUND.getCode());
                         }

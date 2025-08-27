@@ -3,15 +3,18 @@ package cn.iocoder.yudao.module.business.dal.dataobject.settlement;
 import lombok.*;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
+import java.util.List;
+
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 
 /**
  * 结算 DO
  *
  * @author 德鲁艾萌
  */
-@TableName("business_settlement")
+@TableName(value = "business_settlement", autoResultMap = true)
 @KeySequence("business_settlement_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -55,5 +58,16 @@ public class SettlementDO extends BaseDO {
      */
     private BigDecimal totalSettlementPrice;
 
+
+    /**
+     * 正常订单子项id
+     */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<Long> normalItems;
+    /**
+     * 退款订单子项id
+     */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<Long> refundItems;
 
 }
