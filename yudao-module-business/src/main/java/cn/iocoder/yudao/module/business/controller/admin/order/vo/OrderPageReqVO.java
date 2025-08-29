@@ -61,7 +61,8 @@ public class OrderPageReqVO extends PageParam {
     private String receiverState;
 
     @Schema(description = "创建时间")
-    private LocalDateTime created;
+    @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    private LocalDateTime[] created;
 
     @Schema(description = "结束时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)

@@ -47,13 +47,13 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverCity, reqVO.getReceiverCity())
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
-                .eqIfPresent(OrderDO::getCreated, reqVO.getCreated())
+                .betweenIfPresent(OrderDO::getCreated, reqVO.getCreated())
                 .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .geIfPresent(OrderDO::getShipTime, shipTime[0])
                 .ltIfPresent(OrderDO::getShipTime, shipTime[1])
-                .orderByDesc(OrderDO::getId));
+                .orderByDesc(OrderDO::getCreated));
     }
 
     default List<OrderDO> selectList(OrderPageReqVO reqVO) {
@@ -71,13 +71,13 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverCity, reqVO.getReceiverCity())
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
-                .eqIfPresent(OrderDO::getCreated, reqVO.getCreated())
+                .betweenIfPresent(OrderDO::getCreated, reqVO.getCreated())
                 .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .geIfPresent(OrderDO::getShipTime, shipTime[0])
                 .ltIfPresent(OrderDO::getShipTime, shipTime[1])
-                .orderByDesc(OrderDO::getId));
+                .orderByDesc(OrderDO::getCreated));
     }
 
 
@@ -96,7 +96,7 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverCity, reqVO.getReceiverCity())
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
-                .eqIfPresent(OrderDO::getCreated, reqVO.getCreated())
+                .betweenIfPresent(OrderDO::getCreated, reqVO.getCreated())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .geIfPresent(OrderDO::getShipTime, shipTime[0])
