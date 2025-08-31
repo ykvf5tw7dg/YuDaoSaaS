@@ -111,8 +111,12 @@ public class OrderItemRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
-    @Schema(description = "系统状态")
-    @ExcelProperty("系统状态")
-    private Integer sysStatus;
+    @Schema(description = "系统退款状态")
+    @ExcelProperty("系统退款状态")
+    private Integer sysRefundStatus;
+
+    @Schema(description = "系统结算状态")
+    @ExcelProperty("系统结算状态")
+    private Integer sysSettlementStatus;
 
 }

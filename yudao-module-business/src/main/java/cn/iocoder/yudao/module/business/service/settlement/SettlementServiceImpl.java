@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.business.controller.admin.orderitem.vo.OrderItemR
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
+import cn.iocoder.yudao.module.business.dal.dataobject.refundrecord.RefundRecordDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementOrderDO;
 import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
@@ -26,10 +27,12 @@ import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.refundrecord.RefundRecordMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.settlement.SettlementMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.settlement.SettlementOrderMapper;
 import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
-import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
+import cn.iocoder.yudao.module.business.enums.SysRefundStatusEnum;
+import cn.iocoder.yudao.module.business.enums.SysSettlementStatusEnum;
 import cn.iocoder.yudao.module.business.dal.mysql.order.OrderMapper;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -54,7 +57,8 @@ public class SettlementServiceImpl implements SettlementService {
     private ShopMapper shopMapper;
     @Resource
     private SettlementOrderMapper settlementOrderMapper;
-
+    @Resource
+    private RefundRecordMapper refundRecordMapper;
     /**
      * 创建结算
      * @param createReqVO
@@ -117,7 +121,7 @@ public class SettlementServiceImpl implements SettlementService {
                 .setRefundPrice(BigDecimal.ZERO);
 
             for (OrderItemDO orderItem : orderItems) {
-                if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
+                if (orderItem.getSysRefundStatus() == SysRefundStatusEnum.WAIT_REFUND.getCode()) {
                     settlementOrder.setRefundPrice(settlementOrder.getRefundPrice().add(orderItem.getPayment()));
                     refundItems.add(orderItem.getId());
                 } else {
@@ -151,7 +155,7 @@ public class SettlementServiceImpl implements SettlementService {
             .setPayTime(null)
             .setTotalSettlementPrice(totalSettlementAmount)
             .setTotalPayPrice(totalAmount)
-            .setStatus(OrderSysStatusEnum.UNSETTLED.getCode())
+            .setStatus(SysSettlementStatusEnum.SETTLED_IN_PROGRESS.getCode())
             .setNormalItems(normalItems)
             .setRefundItems(refundItems);
         // settlement.setOrderId(orderList.get(0).getId());
@@ -165,12 +169,12 @@ public class SettlementServiceImpl implements SettlementService {
         // 更新订单条目
         orderMapper.update(new LambdaUpdateWrapper<OrderDO>()
             .in(OrderDO::getId, orderIds)
-            .set(OrderDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode()));
+            .set(OrderDO::getSysSettlementStatus, SysSettlementStatusEnum.SETTLED_IN_PROGRESS.getCode()));
 
         // 更新订单子条目
         orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
             .in(OrderItemDO::getOrderId, orderIds)
-            .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode()));
+            .set(OrderItemDO::getSysSettlementStatus, SysSettlementStatusEnum.SETTLED_IN_PROGRESS.getCode()));
 
         return settlement.getId();
     }
@@ -316,7 +320,7 @@ public class SettlementServiceImpl implements SettlementService {
         // 更新状态
         settlementMapper.update(new LambdaUpdateWrapper<SettlementDO>()
             .eq(SettlementDO::getId, id)
-            .set(SettlementDO::getStatus, OrderSysStatusEnum.SETTLED.getCode()));
+            .set(SettlementDO::getStatus, SysSettlementStatusEnum.SETTLED.getCode()));
         // 订单信息
         List<SettlementOrderDO> settlementOrderList = settlementOrderMapper.selectList(new LambdaQueryWrapper<SettlementOrderDO>()
                 .eq(SettlementOrderDO::getSettlementId, id));
@@ -331,23 +335,25 @@ public class SettlementServiceImpl implements SettlementService {
         // 更新订单
         orderMapper.update(new LambdaUpdateWrapper<OrderDO>()
             .in(OrderDO::getId, orderIds)
-            .set(OrderDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
+            .set(OrderDO::getSysSettlementStatus, SysSettlementStatusEnum.SETTLED.getCode()));
 
         // 更新订单条目
         // 如果原来就是已退款的，直接标记为退款成功
+        // 只有原来就是待退款的，才同时更新退款状态和结算状态
         if (CollUtil.isNotEmpty(settlement.getRefundItems())) {
             orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
                 .in(OrderItemDO::getId, settlement.getRefundItems())
-                .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.REFUND_SUCCESS.getCode()));
+                .set(OrderItemDO::getSysSettlementStatus, SysSettlementStatusEnum.SETTLED.getCode())
+                .set(OrderItemDO::getSysRefundStatus, SysRefundStatusEnum.REFUND_SUCCESS.getCode()));
         } 
 
-        // 正常的条目，还没有被标记为退款的，则标记为已结算
-        // 如果已经被同步订单时标记为待退款，则忽略，等待被记录如退款中
+        // 正常的条目，全部标记为结算，因为结算单详情这部分就是按照要正常结算显示的，即使部分已经被退款
+        // 退款的退款状态会被标记为待退款，等到此处标记为结算后，在退款中就能显示出来，再进行退款
+        // 确保结算的价格和展示的价格一致
         if (CollUtil.isNotEmpty(settlement.getNormalItems())) {
             orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
                 .in(OrderItemDO::getId, settlement.getNormalItems())
-                .eq(OrderItemDO::getSysStatus, OrderSysStatusEnum.UNSETTLED.getCode())
-                .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.SETTLED.getCode()));
+                .set(OrderItemDO::getSysSettlementStatus, SysSettlementStatusEnum.SETTLED.getCode()));
         }
     }
 
@@ -369,7 +375,7 @@ public class SettlementServiceImpl implements SettlementService {
             throw exception(SHOP_NOT_EXISTS);
         }
 
-        // 查询店铺已结算带退款的订单条目
+        // 查询店铺已结算待退款的订单条目
         List<OrderItemDO> orderItemList = orderItemMapper.selectWaitRefundListByShopId(shop.getShopId());
         if (CollUtil.isEmpty(orderItemList)) {
             return new SettlementRefundStatRespVO();
@@ -398,6 +404,12 @@ public class SettlementServiceImpl implements SettlementService {
         // 更新订单子项
         orderItemMapper.update(new LambdaUpdateWrapper<OrderItemDO>()
             .in(OrderItemDO::getId, orderItemIds)
-            .set(OrderItemDO::getSysStatus, OrderSysStatusEnum.REFUND_SUCCESS.getCode()));
+            .set(OrderItemDO::getSysRefundStatus, SysRefundStatusEnum.REFUND_SUCCESS.getCode()));
+
+        // 记录退款
+        RefundRecordDO refundRecord = new RefundRecordDO()
+            .setOrderItems(orderItemIds)
+            .setRefundTime(LocalDateTime.now());
+        refundRecordMapper.insert(refundRecord);
     }
 }

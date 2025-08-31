@@ -99,9 +99,14 @@ public class OrderRespVO implements VO {
     @Schema(description = "订单子项列表")
     private List<OrderItemRespVO> orderItems;
 
-    @Schema(description = "系统状态")
-    @ExcelProperty("系统状态")
-    private Integer sysStatus;
+    @Schema(description = "系统结算状态")
+    @ExcelProperty("系统结算状态")
+    private Integer sysSettlementStatus;
+
+    @Schema(description = "系统退款状态")
+    @ExcelProperty("系统退款状态")
+    private Integer sysRefundStatus;
+
 
     @Schema(description = "退款状态")
     @ExcelProperty("退款状态")

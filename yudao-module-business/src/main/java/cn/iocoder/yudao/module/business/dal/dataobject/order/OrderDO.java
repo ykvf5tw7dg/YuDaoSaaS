@@ -94,9 +94,14 @@ public class OrderDO extends BaseDO {
     private String receiverState;
 
     /**
-     * 系统状态
+     * 系统退款状态
      */ 
-    private Integer sysStatus;
+    private Integer sysRefundStatus;
+
+    /**
+     * 系统结算状态
+     */
+    private Integer sysSettlementStatus;
 
     /**
      * 退款状态

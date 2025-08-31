@@ -30,7 +30,8 @@ import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductSkuMapper;
 import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
-import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
+import cn.iocoder.yudao.module.business.enums.SysRefundStatusEnum;
+import cn.iocoder.yudao.module.business.enums.SysSettlementStatusEnum;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -195,6 +196,9 @@ public class OrderServiceImpl implements OrderService {
             if (order == null) {
 
                 OrderDO newOrder = BeanUtils.toBean(syncReqVO, OrderDO.class);
+                // 设置初始结算状态和退款状态
+                newOrder.setSysSettlementStatus(SysSettlementStatusEnum.UNSETTLED.getCode());
+                newOrder.setSysRefundStatus(SysRefundStatusEnum.NO_REFUND.getCode()); // 订单暂直接设置为没有，主要看item的状态
                 insertList.add(newOrder);
                
                 saveOrderItemMap.put(syncReqVO.getTid(), newOrderItemList);
@@ -220,12 +224,9 @@ public class OrderServiceImpl implements OrderService {
                         tempDeleteOrderItemList.add(oldOrderItem);
                     } else { // 存在，则复制属性，用于更新，并从新订单条目map中删除
                         BeanUtils.copyProperties(newOrderItem, oldOrderItem);
-                        // 如果订单系统状态为已结算，但订单退款状态为成功，则更新订单条目系统状态为待退款
-                        // 注意未结算时不标记，因为未结算标记了会被统计到退款中，造成数据错误
-                        // 当前结算单生成后，订单状态被固定，因此要等到结算后才能退款
-                        if( oldOrderItem.getSysStatus() != null && oldOrderItem.getSysStatus() == OrderSysStatusEnum.SETTLED.getCode()
-                            && oldOrderItem.getRefundStatus() == OrderRefundStatusEnum.REFUND_SUCCESS.getCode()) {
-                            oldOrderItem.setSysStatus(OrderSysStatusEnum.WAIT_REFUND.getCode());
+                        // 标记，如果订单条目状态为退款成功，则标记状态为待退款，除非状态已经是退款成功
+                        if(oldOrderItem.getSysRefundStatus() != null && oldOrderItem.getSysRefundStatus() != SysRefundStatusEnum.REFUND_SUCCESS.getCode()) {
+                            oldOrderItem.setSysRefundStatus(SysRefundStatusEnum.WAIT_REFUND.getCode());
                         }
                         tempUpdateOrderItemList.add(oldOrderItem);
                         newOrderItemMap.remove(oldOrderItem.getOid());
@@ -258,6 +259,13 @@ public class OrderServiceImpl implements OrderService {
             List<OrderItemDO> orderItems = entry.getValue();
             for (OrderItemDO orderItem : orderItems) {
                 orderItem.setOrderId(orderId);
+                // 设置初始结算状态和退款状态
+                orderItem.setSysSettlementStatus(SysSettlementStatusEnum.UNSETTLED.getCode());
+                if (OrderRefundStatusEnum.REFUND_SUCCESS.getCode().equals(orderItem.getRefundStatus())) {
+                    orderItem.setSysRefundStatus(SysRefundStatusEnum.WAIT_REFUND.getCode());
+                } else {
+                    orderItem.setSysRefundStatus(SysRefundStatusEnum.NO_REFUND.getCode());
+                }
                 // 添加到新增的订单条目列表
                 insertOrderItemList.add(orderItem);
             }

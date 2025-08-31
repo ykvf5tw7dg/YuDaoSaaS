@@ -8,6 +8,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
+import cn.iocoder.yudao.module.business.enums.SysSettlementStatusEnum;
+
 import org.apache.ibatis.annotations.Mapper;
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 
@@ -48,7 +50,8 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
                 .betweenIfPresent(OrderDO::getCreated, reqVO.getCreated())
-                .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
+                .eqIfPresent(OrderDO::getSysRefundStatus, reqVO.getSysRefundStatus())
+                .eqIfPresent(OrderDO::getSysSettlementStatus, reqVO.getSysSettlementStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .geIfPresent(OrderDO::getShipTime, shipTime[0])
@@ -72,7 +75,8 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getReceiverDistrict, reqVO.getReceiverDistrict())
                 .eqIfPresent(OrderDO::getReceiverState, reqVO.getReceiverState())
                 .betweenIfPresent(OrderDO::getCreated, reqVO.getCreated())
-                .eqIfPresent(OrderDO::getSysStatus, reqVO.getSysStatus())
+                .eqIfPresent(OrderDO::getSysRefundStatus, reqVO.getSysRefundStatus())
+                .eqIfPresent(OrderDO::getSysSettlementStatus, reqVO.getSysSettlementStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .geIfPresent(OrderDO::getShipTime, shipTime[0])
@@ -101,7 +105,7 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
                 .geIfPresent(OrderDO::getShipTime, shipTime[0])
                 .ltIfPresent(OrderDO::getShipTime, shipTime[1])
-                .isNull(OrderDO::getSysStatus) // 未结算过的订单
+                .eq(OrderDO::getSysSettlementStatus, SysSettlementStatusEnum.UNSETTLED.getCode())
                 .orderByDesc(OrderDO::getId));
     }
 }

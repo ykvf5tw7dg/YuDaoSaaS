@@ -90,7 +90,10 @@ public class OrderItemSaveReqVO {
     @Schema(description = "退款状态描述")
     private String refundStatusStr; 
 
-    @Schema(description = "系统状态")
-    private Integer sysStatus;
+    @Schema(description = "系统退款状态")
+    private Integer sysRefundStatus;
+
+    @Schema(description = "系统结算状态")
+    private Integer sysSettlementStatus;
 
 }

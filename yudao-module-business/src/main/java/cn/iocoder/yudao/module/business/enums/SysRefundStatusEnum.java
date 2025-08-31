@@ -1,15 +1,14 @@
 package cn.iocoder.yudao.module.business.enums;
 
-public enum OrderSysStatusEnum {
-    UNSETTLED(0, "未结算"),
-    SETTLED(1, "已结算"),
+public enum SysRefundStatusEnum {
+    NO_REFUND(1, "无退款"),
     WAIT_REFUND(2, "待退款"),
-    REFUND_SUCCESS(3, "退款成功");
+    REFUND_SUCCESS(3, "已退款");
 
     private final int code;
     private final String name;
 
-    OrderSysStatusEnum(int code, String name) { 
+    SysRefundStatusEnum(int code, String name) { 
         this.code = code;
         this.name = name;
     }

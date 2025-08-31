@@ -10,7 +10,8 @@ import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
-import cn.iocoder.yudao.module.business.enums.OrderSysStatusEnum;
+import cn.iocoder.yudao.module.business.enums.SysRefundStatusEnum;
+import cn.iocoder.yudao.module.business.enums.SysSettlementStatusEnum;
 
 import org.apache.ibatis.annotations.Mapper;
 
@@ -49,6 +50,8 @@ public interface OrderItemMapper extends BaseMapperX<OrderItemDO> {
                 .eqIfPresent(OrderItemDO::getPayment, reqVO.getPayment())
                 .eqIfPresent(OrderItemDO::getAdjustAmount, reqVO.getAdjustAmount())
                 .betweenIfPresent(OrderItemDO::getCreateTime, reqVO.getCreateTime())
+                .eqIfPresent(OrderItemDO::getSysRefundStatus, reqVO.getSysRefundStatus())
+                .eqIfPresent(OrderItemDO::getSysSettlementStatus, reqVO.getSysSettlementStatus())
                 .orderByDesc(OrderItemDO::getId));
     }
 
@@ -73,6 +76,8 @@ public interface OrderItemMapper extends BaseMapperX<OrderItemDO> {
                 .eqIfPresent(OrderItemDO::getLogisticCompany, reqVO.getLogisticCompany())
                 .eqIfPresent(OrderItemDO::getPayment, reqVO.getPayment())
                 .eqIfPresent(OrderItemDO::getAdjustAmount, reqVO.getAdjustAmount())
+                .eqIfPresent(OrderItemDO::getSysRefundStatus, reqVO.getSysRefundStatus())
+                .eqIfPresent(OrderItemDO::getSysSettlementStatus, reqVO.getSysSettlementStatus())
                 .orderByDesc(OrderItemDO::getId));
     }
 
@@ -92,7 +97,7 @@ public interface OrderItemMapper extends BaseMapperX<OrderItemDO> {
 
 
     /**
-     * 查询店铺待退款订单条目
+     * 查询店铺已结算待退款订单条目
      * @param platformId 店铺平台id
      * @return 待退款订单条目列表
      */
@@ -100,7 +105,8 @@ public interface OrderItemMapper extends BaseMapperX<OrderItemDO> {
         return selectList(new MPJLambdaWrapper<OrderItemDO>()
                 .leftJoin(OrderDO.class, OrderDO::getId, OrderItemDO::getOrderId)
                 .eq(OrderDO::getPlatformId, platformId)
-                .eq(OrderItemDO::getSysStatus, OrderSysStatusEnum.WAIT_REFUND.getCode())
+                .eq(OrderItemDO::getSysSettlementStatus, SysSettlementStatusEnum.SETTLED.getCode())
+                .eq(OrderItemDO::getSysRefundStatus, SysRefundStatusEnum.WAIT_REFUND.getCode())
               );
     }
 
