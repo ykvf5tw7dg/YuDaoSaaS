@@ -41,10 +41,10 @@ public class SettlementController {
     @Resource
     private SettlementService settlementService;
 
-    @PostMapping("/create")
+    @GetMapping("/create")
     @Operation(summary = "创建结算")
     @PreAuthorize("@ss.hasPermission('business:settlement:create')")
-    public CommonResult<Long> createSettlement(@Valid @RequestBody OrderPageReqVO createReqVO) {
+    public CommonResult<Long> createSettlement(@Valid OrderPageReqVO createReqVO) {
         return success(settlementService.createSettlement(createReqVO));
     }
 

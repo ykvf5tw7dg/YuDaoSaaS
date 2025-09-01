@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.io.IOException;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -20,13 +21,17 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
-
+import cn.iocoder.yudao.framework.signature.core.annotation.ApiSignature;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
+import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
 import cn.iocoder.yudao.module.business.service.product.ProductService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @Tag(name = "管理后台 - 产品管理")
 @RestController
@@ -116,5 +121,16 @@ public class ProductController {
         productService.batchUpdateStatus(productBatchUpdateStatusVO.getIds(), productBatchUpdateStatusVO.getStatus());
         return success(true);
     }
+
+
+    @PostMapping("/17-add")
+    @Operation(summary = "17网上架商品")
+    @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
+    public CommonResult<Long> add17Product(@RequestBody ProductSaveReqVO createReqVO) {
+        // 设置状态为待审核
+        createReqVO.setStatus(ProductStatusEnum.WAIT_AUDIT.getStatus());
+        return success(productService.createProduct(createReqVO));
+    }
+    
 
 }

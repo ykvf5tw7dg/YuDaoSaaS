@@ -69,7 +69,7 @@ public class SettlementServiceImpl implements SettlementService {
     public Long createSettlement(OrderPageReqVO createReqVO) {
         // 创建结算信息
         // 校验参数，必须传递店铺id， 发货时间
-        if (createReqVO.getPlatformId() == null || createReqVO.getShipTime() == null) {
+        if (createReqVO.getPlatformId() == null || createReqVO.getShipTime() == null || createReqVO.getShipTime().length == 0) {
             throw exception(SETTLEMENT_CREATE_PARAM_ERROR);
         }
         // 查询订单, 指定为未结算的订单
