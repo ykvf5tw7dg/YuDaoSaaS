@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
@@ -22,6 +23,7 @@ import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductSkuDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
 
 import cn.iocoder.yudao.module.business.dal.mysql.order.OrderMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.orderitem.OrderItemMapper;
@@ -335,6 +337,56 @@ public class OrderServiceImpl implements OrderService {
             return null;
         }
         return order.getShipTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
+
+    @Override
+    public List<OrderBillOfLadingRespVO> getBillOfLading(OrderPageReqVO pageReqVO) {
+        pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+        List<OrderDO> orderList = orderMapper.selectList(pageReqVO);
+        if (CollUtil.isEmpty(orderList)) {
+            return new ArrayList<>();
+        }
+        List<Long> orderIds = orderList.stream().map(OrderDO::getId).collect(Collectors.toList());
+        List<OrderItemDO> orderItemList = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>().in(OrderItemDO::getOrderId, orderIds));
+        Map<String, Map<String, Integer>> countMap = new HashMap<>();
+
+        
+
+        for (OrderItemDO item : orderItemList) {
+            if (item.getRefundStatus() != null && !"".equals(item.getRefundStatus())) {
+                continue;
+            }
+            Map<String, Integer> skuMap = countMap.get(item.getOuterSkuId());
+            if (skuMap == null) {
+                skuMap = new HashMap<>();
+                countMap.put(item.getOuterSkuId(), skuMap);
+            }
+            Integer num = skuMap.getOrDefault(item.getSkuShortPropertiesName(), 0);
+            if (item.getNum() != null) {
+                num += item.getNum();
+            }
+            skuMap.put(item.getSkuShortPropertiesName(), num);
+        }
+
+        List<OrderBillOfLadingRespVO> result = new ArrayList<>();
+        for (Map.Entry<String, Map<String, Integer>> entry : countMap.entrySet()) {
+            for (Map.Entry<String, Integer> skuEntry : entry.getValue().entrySet()) {
+                OrderBillOfLadingRespVO respVO = new OrderBillOfLadingRespVO();
+                respVO.setSkuCode(entry.getKey());
+                respVO.setAttr(skuEntry.getKey());
+                respVO.setNum(skuEntry.getValue());
+                result.add(respVO);
+            }
+        }
+        
+        // 根据 skuCode 按字母序排序（支持中文）
+        result.sort((o1, o2) -> {
+            Collator collator = Collator.getInstance(Locale.CHINA);
+            return collator.compare(o1.getSkuCode(), o2.getSkuCode());
+        });
+
+        return result;
     }
 
 }

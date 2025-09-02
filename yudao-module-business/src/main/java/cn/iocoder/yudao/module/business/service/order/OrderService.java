@@ -83,4 +83,12 @@ public interface OrderService {
      */
     String getShipTimeByTid(String tid);
 
+    /**
+     * 获得提货单
+     *
+     * @param param 参数
+     * @return 提货单
+     */
+    List<OrderBillOfLadingRespVO> getBillOfLading(OrderPageReqVO pageReqVO);
+
 }

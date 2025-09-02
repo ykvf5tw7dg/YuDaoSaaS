@@ -34,6 +34,12 @@ import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.orderitem.OrderItemDO;
 import cn.iocoder.yudao.module.business.service.order.OrderService;
 import cn.iocoder.yudao.module.business.service.orderitem.OrderItemService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.ORDER_BILL_OF_LADING_PARAM_ERROR;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+
 
 @Tag(name = "管理后台 - 订单")
 @RestController
@@ -149,6 +155,20 @@ public class OrderController {
     @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<String> getShipTimeByTid(@RequestParam("tid") String tid) {
         return success(orderService.getShipTimeByTid(tid));
+    }
+
+
+    @GetMapping("/bill-of-lading")
+    @Operation(summary = "获得提货单")
+    @PreAuthorize("@ss.hasPermission('business:order:bill-of-lading')")
+    public CommonResult<List<OrderBillOfLadingRespVO>> getBillOfLading(@Valid OrderPageReqVO pageReqVO) {
+        // 检查至少要选择支付时间/创建时间/发货时间之一
+        if ((pageReqVO.getPayTime() == null || pageReqVO.getPayTime().length == 0) 
+            && (pageReqVO.getCreated() == null || pageReqVO.getCreated().length == 0) 
+            && (pageReqVO.getShipTime() == null || pageReqVO.getShipTime().length == 0)) {
+            throw exception(ORDER_BILL_OF_LADING_PARAM_ERROR);
+        }
+        return success(orderService.getBillOfLading(pageReqVO));
     }
 
 }
