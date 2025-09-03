@@ -18,6 +18,7 @@ public interface ErrorCodeConstants {
     // ========== 订单 1_001_500_000 ==========
     ErrorCode ORDER_NOT_EXISTS = new ErrorCode(1_001_500_000, "订单不存在");
     ErrorCode ORDER_BILL_OF_LADING_PARAM_ERROR = new ErrorCode(1_001_500_001, "请选择支付时间/创建时间/发货时间之一");
+    ErrorCode ORDER_DEFAULT_SETTLEMENT_PRICE_CONFIG_NOT_EXISTS = new ErrorCode(1_001_500_002, "订单默认结算价格配置不存在");
 
     // ========== 订单条目 1_001_600_000 ==========
     ErrorCode ORDER_ITEM_NOT_EXISTS = new ErrorCode(1_001_600_000, "订单条目不存在");   

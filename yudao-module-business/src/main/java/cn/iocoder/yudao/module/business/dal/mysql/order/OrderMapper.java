@@ -21,19 +21,18 @@ import cn.iocoder.yudao.module.business.controller.admin.order.vo.*;
 @Mapper
 public interface OrderMapper extends BaseMapperX<OrderDO> {
 
-    default LocalDateTime[] parseShipTime(LocalDate[] shipTime) {
-        LocalDateTime[] result = new LocalDateTime[2];
-        if (shipTime == null || shipTime.length < 1) {
-            return result;
-        }
-        // 暂时取第一个日期，
-        result[0] = shipTime[0].atStartOfDay();
-        result[1] = shipTime[1].plusDays(1).atStartOfDay();
-        return result;
-    }
+    // default LocalDateTime[] parseShipTime(LocalDateTime[] shipTime) {
+    //     LocalDateTime[] result = new LocalDateTime[2];
+    //     if (shipTime == null || shipTime.length < 1) {
+    //         return result;
+    //     }
+    //     // 暂时取第一个日期，
+    //     result[0] = shipTime[0];
+    //     result[1] = shipTime[1].plusDays(1).atStartOfDay();
+    //     return result;
+    // }
 
     default PageResult<OrderDO> selectPage(OrderPageReqVO reqVO) {
-        LocalDateTime[] shipTime = parseShipTime(reqVO.getShipTime());
         return selectPage(reqVO, new LambdaQueryWrapperX<OrderDO>()
                 .eqIfPresent(OrderDO::getBuyerOpenId, reqVO.getBuyerOpenId())
                 .eqIfPresent(OrderDO::getPlatformId, reqVO.getPlatformId())
@@ -54,13 +53,11 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getSysSettlementStatus, reqVO.getSysSettlementStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
-                .geIfPresent(OrderDO::getShipTime, shipTime[0])
-                .ltIfPresent(OrderDO::getShipTime, shipTime[1])
+                .betweenIfPresent(OrderDO::getShipTime, reqVO.getShipTime())
                 .orderByDesc(OrderDO::getCreated));
     }
 
     default List<OrderDO> selectList(OrderPageReqVO reqVO) {
-        LocalDateTime[] shipTime = parseShipTime(reqVO.getShipTime());
         return selectList(new LambdaQueryWrapperX<OrderDO>()
                 .eqIfPresent(OrderDO::getPlatformId, reqVO.getPlatformId())
                 .eqIfPresent(OrderDO::getStatus, reqVO.getStatus())
@@ -79,14 +76,12 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .eqIfPresent(OrderDO::getSysSettlementStatus, reqVO.getSysSettlementStatus())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
-                .geIfPresent(OrderDO::getShipTime, shipTime[0])
-                .ltIfPresent(OrderDO::getShipTime, shipTime[1])
+                .betweenIfPresent(OrderDO::getShipTime, reqVO.getShipTime())
                 .orderByDesc(OrderDO::getCreated));
     }
 
 
     default List<OrderDO> selectNotSettledList(OrderPageReqVO reqVO) {
-        LocalDateTime[] shipTime = parseShipTime(reqVO.getShipTime());
         return selectList(new LambdaQueryWrapperX<OrderDO>()
                 .eqIfPresent(OrderDO::getPlatformId, reqVO.getPlatformId())
                 .eqIfPresent(OrderDO::getStatus, reqVO.getStatus())
@@ -103,8 +98,7 @@ public interface OrderMapper extends BaseMapperX<OrderDO> {
                 .betweenIfPresent(OrderDO::getCreated, reqVO.getCreated())
                 .betweenIfPresent(OrderDO::getEndTime, reqVO.getEndTime())
                 .betweenIfPresent(OrderDO::getCreateTime, reqVO.getCreateTime())
-                .geIfPresent(OrderDO::getShipTime, shipTime[0])
-                .ltIfPresent(OrderDO::getShipTime, shipTime[1])
+                .betweenIfPresent(OrderDO::getShipTime, reqVO.getShipTime())
                 .eq(OrderDO::getSysSettlementStatus, SysSettlementStatusEnum.UNSETTLED.getCode())
                 .orderByDesc(OrderDO::getId));
     }

@@ -146,7 +146,7 @@ public class SettlementServiceImpl implements SettlementService {
         // 结算的为指定发货时间
         LocalDateTime settlementTime = null;
         if (createReqVO.getShipTime() != null && createReqVO.getShipTime().length > 0) {
-            settlementTime = createReqVO.getShipTime()[0].atStartOfDay();
+            settlementTime = createReqVO.getShipTime()[0];
         }
         SettlementDO settlement = new SettlementDO()
             .setShopId(shop.getId())

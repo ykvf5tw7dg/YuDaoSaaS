@@ -34,6 +34,8 @@ import cn.iocoder.yudao.module.business.dal.mysql.shopproduct.ShopProductSkuMapp
 import cn.iocoder.yudao.module.business.enums.OrderRefundStatusEnum;
 import cn.iocoder.yudao.module.business.enums.SysRefundStatusEnum;
 import cn.iocoder.yudao.module.business.enums.SysSettlementStatusEnum;
+import cn.iocoder.yudao.module.infra.api.config.ConfigApi;
+import cn.iocoder.yudao.module.infra.service.config.ConfigService;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -64,6 +66,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Resource
     private ShopMapper shopMapper;
+
+    @Resource
+    private ConfigApi configApi;
 
     @Override
     public Long createOrder(OrderSaveReqVO createReqVO) {
@@ -148,6 +153,12 @@ public class OrderServiceImpl implements OrderService {
         if (CollUtil.isEmpty(syncReqVOList)) {
             return;
         }
+        // 查询配置的默认结算价格
+        String defaultSettlementPrice = configApi.getConfigValueByKey("default_settlement_price");
+        if (defaultSettlementPrice == null) {
+            throw exception(ORDER_DEFAULT_SETTLEMENT_PRICE_CONFIG_NOT_EXISTS);
+        }
+        BigDecimal defaultSettlementPriceBigDecimal = new BigDecimal(defaultSettlementPrice);
         // 查询订单是否已经存在
         List<String> tidList = syncReqVOList.stream().map(OrderSyncReqVO::getTid).collect(Collectors.toList());
         List<OrderDO> orderList = orderMapper.selectList(new LambdaQueryWrapper<OrderDO>().in(OrderDO::getTid, tidList));
@@ -190,8 +201,14 @@ public class OrderServiceImpl implements OrderService {
             newOrderItemList.forEach(item -> {
                 ProductDO product = productMap.get(syncReqVO.getPlatformId() + item.getSkuId());
                 if (product != null) {
+                    if (product.getSettlementPrice() == null) {
+                        item.setCostPrice(item.getPayment().subtract(defaultSettlementPriceBigDecimal));
+                    }
                     item.setCostPrice(product.getCostPrice());
                     item.setSettlementPrice(product.getSettlementPrice());
+                } else {
+                    item.setCostPrice(item.getPayment().subtract(defaultSettlementPriceBigDecimal));
+                    item.setSettlementPrice(item.getPayment().subtract(defaultSettlementPriceBigDecimal));
                 }
             });
 
