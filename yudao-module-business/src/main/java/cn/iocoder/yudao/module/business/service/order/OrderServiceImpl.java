@@ -154,7 +154,7 @@ public class OrderServiceImpl implements OrderService {
             return;
         }
         // 查询配置的默认结算价格
-        String defaultSettlementPrice = configApi.getConfigValueByKey("default_settlement_price");
+        String defaultSettlementPrice = configApi.getConfigValueByKey("business_default_settlement_fee");
         if (defaultSettlementPrice == null) {
             throw exception(ORDER_DEFAULT_SETTLEMENT_PRICE_CONFIG_NOT_EXISTS);
         }
@@ -192,7 +192,7 @@ public class OrderServiceImpl implements OrderService {
         Map<String, List<OrderItemDO>> saveOrderItemMap = new HashMap<>();
         Map<String, OrderDO> newOrderMap = new HashMap<>();
 
-        for (OrderSyncReqVO syncReqVO : syncReqVOList) {  
+        for (OrderSyncReqVO syncReqVO : syncReqVOList) { 
             // 获取订单
             OrderDO order = orderMap.get(syncReqVO.getTid());
             // 转换订单条目
@@ -201,9 +201,6 @@ public class OrderServiceImpl implements OrderService {
             newOrderItemList.forEach(item -> {
                 ProductDO product = productMap.get(syncReqVO.getPlatformId() + item.getSkuId());
                 if (product != null) {
-                    if (product.getSettlementPrice() == null) {
-                        item.setCostPrice(item.getPayment().subtract(defaultSettlementPriceBigDecimal));
-                    }
                     item.setCostPrice(product.getCostPrice());
                     item.setSettlementPrice(product.getSettlementPrice());
                 } else {
@@ -241,12 +238,19 @@ public class OrderServiceImpl implements OrderService {
                     OrderItemDO newOrderItem = newOrderItemMap.get(oldOrderItem.getOid());
                     if (newOrderItem == null) { // 如果获取不到，说明这个已经不存在了，删除
                         tempDeleteOrderItemList.add(oldOrderItem);
-                    } else { // 存在，则复制属性，用于更新，并从新订单条目map中删除
-                        BeanUtils.copyProperties(newOrderItem, oldOrderItem);
+                    } else { 
                         // 标记，如果订单条目状态为退款成功，则标记状态为待退款，除非状态已经是退款成功
-                        if(oldOrderItem.getSysRefundStatus() != null && oldOrderItem.getSysRefundStatus() != SysRefundStatusEnum.REFUND_SUCCESS.getCode()) {
+                        if( newOrderItem.getRefundStatus() != null && 
+                            newOrderItem.getRefundStatus().equals(OrderRefundStatusEnum.REFUND_SUCCESS.getCode()) && 
+                            oldOrderItem.getSysRefundStatus() != SysRefundStatusEnum.REFUND_SUCCESS.getCode()) {
                             oldOrderItem.setSysRefundStatus(SysRefundStatusEnum.WAIT_REFUND.getCode());
                         }
+                        // 避免属性被覆盖，新增的属性单独赋值
+                        newOrderItem.setId(oldOrderItem.getId());
+                        newOrderItem.setSysRefundStatus(oldOrderItem.getSysRefundStatus());
+                        // 存在，则复制属性，用于更新，并从新订单条目map中删除
+                        BeanUtils.copyProperties(newOrderItem, oldOrderItem);
+
                         tempUpdateOrderItemList.add(oldOrderItem);
                         newOrderItemMap.remove(oldOrderItem.getOid());
                     }
