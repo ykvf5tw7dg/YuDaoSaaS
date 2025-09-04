@@ -4,8 +4,12 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVO;
+import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVOSortable;
+import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactRespVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo01.Demo01ContactDO;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 示例联系人 Mapper
@@ -22,5 +26,9 @@ public interface Demo01ContactMapper extends BaseMapperX<Demo01ContactDO> {
                 .betweenIfPresent(Demo01ContactDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(Demo01ContactDO::getId));
     }
+
+
+    IPage<Demo01ContactRespVO> getPage(IPage<Demo01ContactRespVO> objectPage, @Param("pageReqVO") Demo01ContactPageReqVOSortable pageReqVO);
+
 
 }
