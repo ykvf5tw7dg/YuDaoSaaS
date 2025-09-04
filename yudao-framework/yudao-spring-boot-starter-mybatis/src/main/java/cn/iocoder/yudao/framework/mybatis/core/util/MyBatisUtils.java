@@ -5,6 +5,7 @@ import cn.hutool.core.lang.func.Func1;
 import cn.hutool.core.lang.func.LambdaUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.pojo.SortablePageParam;
 import cn.iocoder.yudao.framework.common.pojo.SortingField;
 import cn.iocoder.yudao.framework.mybatis.core.enums.DbTypeEnum;
 import com.baomidou.mybatisplus.annotation.DbType;
@@ -19,9 +20,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import net.sf.jsqlparser.expression.Alias;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.schema.Table;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -30,6 +34,9 @@ import java.util.List;
 public class MyBatisUtils {
 
     private static final String MYSQL_ESCAPE_CHARACTER = "`";
+
+    private static final String SQL_PATTERN = "^[a-zA-Z0-9_\\s,\\.]+$";
+
 
     public static <T> Page<T> buildPage(PageParam pageParam) {
         return buildPage(pageParam, null);
@@ -79,6 +86,66 @@ public class MyBatisUtils {
         }
 
     }
+
+
+    /**
+     * 检查字符，防止注入绕过
+     */
+    public static String escapeOrderBySql(String value) {
+        if (StringUtils.isNotBlank(value) && !value.matches(SQL_PATTERN)) {
+            throw new IllegalArgumentException("参数不符合规范，不能进行查询");
+        }
+        return value;
+    }
+
+
+    /**
+     * 构建排序字段
+     */
+    public static List<OrderItem> buildOrderItem(SortablePageParam pageParam) {
+        List<SortingField> sortingFields = pageParam.getSortingFields();
+        if (CollectionUtils.isEmpty(sortingFields)) {
+            return Collections.emptyList();
+        }
+
+        List<OrderItem> orderItems = new ArrayList<>(sortingFields.size());
+
+        for (SortingField sortingField : sortingFields) {
+            String column = StrUtil.toUnderlineCase(escapeOrderBySql(sortingField.getField()));
+            String order = normalizeOrder(sortingField.getOrder());
+
+            switch (order) {
+                case "asc":
+                    orderItems.add(OrderItem.asc(column));
+                    break;
+                case "desc":
+                    orderItems.add(OrderItem.desc(column));
+                    break;
+                default:
+                    throw new IllegalArgumentException("排序参数有误");
+            }
+        }
+
+        return orderItems;
+    }
+
+    /**
+     * 兼容前端排序字段（ascending/descending）
+     */
+    private static String normalizeOrder(String order) {
+        if (order == null) return "asc"; // 兼容前端, 不传参默认升序
+
+        String lowerOrder = order.toLowerCase();
+        if ("ascending".equals(lowerOrder)) {
+            return "asc";
+        } else if ("descending".equals(lowerOrder)) {
+            return "desc";
+        } else {
+            return lowerOrder;
+        }
+    }
+
+
 
     /**
      * 将拦截器添加到链中
