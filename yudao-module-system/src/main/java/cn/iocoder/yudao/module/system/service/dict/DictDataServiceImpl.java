@@ -161,7 +161,7 @@ public class DictDataServiceImpl implements DictDataService {
 
     @Override
     public DictDataDO getDictData(String dictType, String value) {
-        return .selectByDictTypeAndValue(dictType, value);
+        return dictDataMapper.selectByDictTypeAndValue(dictType, value);
     }
 
     @Override
