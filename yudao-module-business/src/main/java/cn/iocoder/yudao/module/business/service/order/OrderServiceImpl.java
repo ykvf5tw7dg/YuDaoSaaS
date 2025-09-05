@@ -193,6 +193,9 @@ public class OrderServiceImpl implements OrderService {
         Map<String, OrderDO> newOrderMap = new HashMap<>();
 
         for (OrderSyncReqVO syncReqVO : syncReqVOList) { 
+            if ("P772540030311112181".equals(syncReqVO.getTid())) {
+                System.out.println("tid为空");
+            }
             // 获取订单
             OrderDO order = orderMap.get(syncReqVO.getTid());
             // 转换订单条目
