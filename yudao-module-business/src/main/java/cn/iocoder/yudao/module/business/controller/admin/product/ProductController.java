@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.business.controller.admin.product;
 
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
+
 import org.springframework.validation.annotation.Validated;
 import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -125,6 +127,7 @@ public class ProductController {
 
     @PostMapping("/17-add")
     @Operation(summary = "17网上架商品")
+    @PermitAll
     @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<Long> add17Product(@RequestBody ProductSaveReqVO createReqVO) {
         // 设置状态为待审核

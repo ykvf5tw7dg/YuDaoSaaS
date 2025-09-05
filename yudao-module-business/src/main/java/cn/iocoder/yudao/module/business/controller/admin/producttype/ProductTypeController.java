@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.business.controller.admin.producttype;
 
 import org.springframework.web.bind.annotation.*;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
+
 import org.springframework.validation.annotation.Validated;
 import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,6 +14,7 @@ import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.io.IOException;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -99,6 +102,23 @@ public class ProductTypeController {
         // 导出 Excel
         ExcelUtils.write(response, "产品分类.xls", "数据", ProductTypeRespVO.class,
                         BeanUtils.toBean(list, ProductTypeRespVO.class));
+    }
+
+
+    @GetMapping("/select-list")
+    @Operation(summary = "获得产品分类分页")
+    @PermitAll
+    public CommonResult<List<ProductTypeRespVO>> getProductTypeSelectList(@Valid ProductTypePageReqVO pageReqVO) {
+        pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+        List<ProductTypeDO> pageResult = productTypeService.getProductTypePage(pageReqVO).getList();
+        // 只保留id和name
+        List<ProductTypeRespVO> list = pageResult.stream().map(productType -> {
+            ProductTypeRespVO respVO = new ProductTypeRespVO();
+            respVO.setId(productType.getId());
+            respVO.setName(productType.getName());
+            return respVO;
+        }).collect(Collectors.toList());
+        return success(list);
     }
 
 }
