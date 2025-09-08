@@ -133,7 +133,9 @@ public class SchedulerManager {
                                  Integer retryCount, Integer retryInterval) {
         return TriggerBuilder.newTrigger()
                 .withIdentity(jobHandlerName)
-                .withSchedule(CronScheduleBuilder.cronSchedule(cronExpression))
+                .withSchedule(CronScheduleBuilder.cronSchedule(cronExpression)
+                        .withMisfireHandlingInstructionDoNothing() // 修改 Misfire 策略，防止暂停的 Job 再次启动会再执行遗留任务
+                )
                 .usingJobData(JobDataKeyEnum.JOB_HANDLER_PARAM.name(), jobHandlerParam)
                 .usingJobData(JobDataKeyEnum.JOB_RETRY_COUNT.name(), retryCount)
                 .usingJobData(JobDataKeyEnum.JOB_RETRY_INTERVAL.name(), retryInterval)
