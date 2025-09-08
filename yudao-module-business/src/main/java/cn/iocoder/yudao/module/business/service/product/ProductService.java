@@ -5,7 +5,6 @@ import jakarta.validation.*;
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 
 /**
  * 产品管理 Service 接口
@@ -66,6 +65,15 @@ public interface ProductService {
      * @param status 状态
      */
     void batchUpdateStatus(List<Long> ids, Integer status);
+
+
+    /**
+     * 17网上架商品
+     *
+     * @param createReqVO 创建信息
+     * @return 编号
+     */
+    Long add17Product(ProductSaveReqVO createReqVO);
 
 
 }

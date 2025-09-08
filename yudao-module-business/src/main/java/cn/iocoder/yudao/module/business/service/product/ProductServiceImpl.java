@@ -13,6 +13,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
+import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -105,6 +106,38 @@ public class ProductServiceImpl implements ProductService {
             return;
         }
         productMapper.batchUpdateStatus(ids, status);
+    }
+
+    @Override
+    public Long add17Product(ProductSaveReqVO createReqVO) {
+        // 设置状态为待审核
+        createReqVO.setStatus(ProductStatusEnum.WAIT_AUDIT.getStatus());
+        if (createReqVO.getName() != null) {
+            createReqVO.setName(createReqVO.getName().trim());
+            createReqVO.setHash(DigestUtil.sha256Hex(createReqVO.getName()));
+        }
+
+        // 查询编码是否已经存在
+        ProductDO oldProduct = productMapper.selectByAliasName(createReqVO.getAliasName());
+        if (oldProduct == null) {
+            // 不存在直接新增
+            ProductDO product = BeanUtils.toBean(createReqVO, ProductDO.class);
+            productMapper.insert(product);
+            return product.getId();
+        }
+
+        // 存在更新
+        // 图片合并
+        List<String> noteImages = oldProduct.getNoteImages();
+        if (noteImages != null && CollUtil.isNotEmpty(createReqVO.getNoteImages())) {
+            noteImages.addAll(createReqVO.getNoteImages());
+        }
+
+        oldProduct.setNoteImages(noteImages);
+        // 状态改为待审核
+        oldProduct.setStatus(ProductStatusEnum.WAIT_AUDIT.getStatus());
+        productMapper.updateById(oldProduct);
+        return oldProduct.getId();
     }
 
 }

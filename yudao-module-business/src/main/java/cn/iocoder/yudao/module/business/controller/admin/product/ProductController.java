@@ -130,9 +130,7 @@ public class ProductController {
     @PermitAll
     @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<Long> add17Product(@RequestBody ProductSaveReqVO createReqVO) {
-        // 设置状态为待审核
-        createReqVO.setStatus(ProductStatusEnum.WAIT_AUDIT.getStatus());
-        return success(productService.createProduct(createReqVO));
+        return success(productService.add17Product(createReqVO));
     }
     
 

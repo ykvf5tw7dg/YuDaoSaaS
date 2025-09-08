@@ -53,4 +53,14 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
         return selectList(new LambdaQueryWrapperX<ProductDO>()
             .inIfPresent(ProductDO::getId, ids));
     }
+
+    /**
+     * 根据别名查询商品
+     * 别名为商家名+商品编码
+     * @param aliasName 别名
+     * @return 商品
+     */
+    default ProductDO selectByAliasName(String aliasName) {
+        return selectOne(ProductDO::getAliasName, aliasName);
+    }
 }
