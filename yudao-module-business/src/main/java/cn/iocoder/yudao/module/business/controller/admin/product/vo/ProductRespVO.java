@@ -48,6 +48,10 @@ public class ProductRespVO {
     @ExcelProperty("结算价")
     private BigDecimal settlementPrice;
 
+    @Schema(description = "17商品属性")
+    @ExcelProperty("17商品属性")
+    private String attrs;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;

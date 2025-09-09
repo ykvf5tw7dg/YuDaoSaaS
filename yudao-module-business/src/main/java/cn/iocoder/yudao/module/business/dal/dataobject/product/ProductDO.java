@@ -65,5 +65,8 @@ public class ProductDO extends BaseDO {
      */
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private BigDecimal settlementPrice;
-
+    /**
+     * 17商品属性
+     */
+    private String attrs;
 }

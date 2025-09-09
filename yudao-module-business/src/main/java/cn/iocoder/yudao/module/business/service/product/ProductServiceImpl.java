@@ -134,6 +134,7 @@ public class ProductServiceImpl implements ProductService {
         }
 
         oldProduct.setNoteImages(noteImages);
+        oldProduct.setAttrs(createReqVO.getAttrs());
         // 状态改为待审核
         oldProduct.setStatus(ProductStatusEnum.WAIT_AUDIT.getStatus());
         productMapper.updateById(oldProduct);

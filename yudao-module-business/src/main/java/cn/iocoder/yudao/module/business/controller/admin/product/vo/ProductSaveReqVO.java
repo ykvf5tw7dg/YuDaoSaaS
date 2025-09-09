@@ -39,4 +39,7 @@ public class ProductSaveReqVO {
     @Schema(description = "结算价")
     private BigDecimal settlementPrice;
 
+    @Schema(description = "17商品属性")
+    private String attrs;
+
 }
