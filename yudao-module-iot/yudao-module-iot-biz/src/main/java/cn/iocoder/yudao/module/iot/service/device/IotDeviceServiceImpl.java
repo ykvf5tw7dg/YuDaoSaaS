@@ -19,6 +19,8 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceGroupDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.device.IotDeviceMapper;
+import cn.iocoder.yudao.module.iot.dal.redis.device.DevicePropertyRedisDAO;
+import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductDeviceTypeEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
@@ -34,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Nullable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -60,6 +63,8 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     @Resource
     @Lazy // 延迟加载，解决循环依赖
     private IotDeviceGroupService deviceGroupService;
+    @Resource
+    private DevicePropertyRedisDAO devicePropertyRedisDAO;
 
     @Override
     public Long createDevice(IotDeviceSaveReqVO createReqVO) {
@@ -501,6 +506,62 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
     private IotDeviceServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
+    }
+
+    @Override
+    public void updateDeviceIpAndLocation(Long deviceId, String clientIp, String address,
+                                          Integer areaId, BigDecimal latitude, BigDecimal longitude) {
+        try {
+            // 构建更新对象
+            IotDeviceDO updateDevice = new IotDeviceDO()
+                    .setId(deviceId)
+                    .setIp(clientIp)
+                    .setAddress(address)
+                    .setAreaId(areaId);
+
+            // 如果有坐标信息，一并更新
+            if (latitude != null) {
+                updateDevice.setLatitude(latitude);
+            }
+            if (longitude != null) {
+                updateDevice.setLongitude(longitude);
+            }
+
+            // 执行更新
+            deviceMapper.updateById(updateDevice);
+
+            log.info("[updateDeviceIpAndLocation][更新设备IP和位置信息成功] deviceId={}, ip={}, address={}",
+                    deviceId, clientIp, address);
+
+        } catch (Exception e) {
+            log.error("[updateDeviceIpAndLocation][更新设备IP和位置信息失败] deviceId={}, error={}",
+                     deviceId, e.getMessage(), e);
+            throw e;
+        }
+    }
+
+    @Override
+    public IotDeviceDO getDeviceDetail(Long id) {
+        // 1. 获取基础设备信息
+        IotDeviceDO device = validateDeviceExists(id);
+
+        // 2. 如果是设备上报定位方式，补充最新定位信息
+        if (IotLocationTypeEnum.DEVICE.getType().equals(device.getLocationType())) {
+            try {
+                BigDecimal[] coordinates = devicePropertyRedisDAO.getDeviceLocationCoordinate(device);
+                if (coordinates != null && coordinates.length == 2) {
+                    // 创建新的设备对象，包含最新定位信息
+                    IotDeviceDO deviceWithLocation = BeanUtils.toBean(device, IotDeviceDO.class);
+                    deviceWithLocation.setLatitude(coordinates[0]);  // 纬度
+                    deviceWithLocation.setLongitude(coordinates[1]); // 经度
+                    return deviceWithLocation;
+                }
+            } catch (Exception e) {
+                log.warn("[getDeviceDetail][获取设备最新定位信息失败] deviceId={}, error={}", id, e.getMessage());
+            }
+        }
+
+        return device;
     }
 
 }

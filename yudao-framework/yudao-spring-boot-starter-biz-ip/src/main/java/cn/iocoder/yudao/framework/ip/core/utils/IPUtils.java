@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.framework.ip.core.utils;
 
 import cn.hutool.core.io.resource.ResourceUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.ip.core.Area;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -83,5 +84,71 @@ public class IPUtils {
      */
     public static Area getArea(long ip) {
         return AreaUtils.getArea(getAreaId(ip));
+    }
+
+    /**
+     * 判断是否为内网IP地址
+     *
+     * @param ip IP地址
+     * @return 是否为内网IP
+     */
+    public static boolean isInternalIp(String ip) {
+        if (StrUtil.isBlank(ip)) {
+            return true;
+        }
+
+        // 环回地址
+        if (ip.startsWith("127.") || "localhost".equalsIgnoreCase(ip)) {
+            return true;
+        }
+
+        // 私有网络地址
+        if (ip.startsWith("192.168.") || ip.startsWith("10.")) {
+            return true;
+        }
+
+        // 链路本地地址
+        if (ip.startsWith("169.254.")) {
+            return true;
+        }
+
+        // 172.16.0.0 - 172.31.255.255
+        if (ip.startsWith("172.")) {
+            String[] parts = ip.split("\\.");
+            if (parts.length >= 2) {
+                try {
+                    int second = Integer.parseInt(parts[1]);
+                    if (second >= 16 && second <= 31) {
+                        return true;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // 忽略格式错误
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 判断是否为有效的IP地址
+     *
+     * @param ip IP地址字符串
+     * @return 是否为有效的IP地址
+     */
+    public static boolean isValidIp(String ip) {
+        return StrUtil.isNotBlank(ip) &&
+               !"unknown".equalsIgnoreCase(ip) &&
+               !"null".equalsIgnoreCase(ip);
+    }
+
+    /**
+     * 判断是否为有效的公网IP地址
+     *
+     * @param ip IP地址
+     * @return 是否为有效的公网IP
+     */
+    public static boolean isValidPublicIp(String ip) {
+        return isValidIp(ip) && !isInternalIp(ip);
     }
 }

@@ -9,14 +9,17 @@ import cn.iocoder.yudao.module.iot.controller.admin.product.vo.product.IotProduc
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.product.IotProductMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
+import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductStatusEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
+import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import jakarta.annotation.Resource;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
@@ -43,8 +46,11 @@ public class IotProductServiceImpl implements IotProductService {
     private IotDevicePropertyService devicePropertyDataService;
     @Resource
     private IotDeviceService deviceService;
+    @Resource
+    private IotThingModelService thingModelService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createProduct(IotProductSaveReqVO createReqVO) {
         // 1. 校验 ProductKey
         if (productMapper.selectByProductKey(createReqVO.getProductKey()) != null) {
@@ -55,21 +61,34 @@ public class IotProductServiceImpl implements IotProductService {
         IotProductDO product = BeanUtils.toBean(createReqVO, IotProductDO.class)
                 .setStatus(IotProductStatusEnum.UNPUBLISHED.getStatus());
         productMapper.insert(product);
+
+        // 3. 如果是设备上报定位方式，创建标准定位物模型
+        if (IotLocationTypeEnum.DEVICE.getType().equals(createReqVO.getLocationType())) {
+            thingModelService.createStandardLocationThingModel(product.getId(), product.getProductKey());
+        }
+
         return product.getId();
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @CacheEvict(value = RedisKeyConstants.PRODUCT, key = "#updateReqVO.id")
     public void updateProduct(IotProductSaveReqVO updateReqVO) {
         updateReqVO.setProductKey(null); // 不更新产品标识
         // 1.1 校验存在
-        IotProductDO iotProductDO = validateProductExists(updateReqVO.getId());
+        IotProductDO oldProduct = validateProductExists(updateReqVO.getId());
         // 1.2 发布状态不可更新
-        validateProductStatus(iotProductDO);
+        validateProductStatus(oldProduct);
 
         // 2. 更新
         IotProductDO updateObj = BeanUtils.toBean(updateReqVO, IotProductDO.class);
         productMapper.updateById(updateObj);
+
+        // 3. 如果定位方式从其他改为设备上报，创建标准定位物模型
+        if (!IotLocationTypeEnum.DEVICE.getType().equals(oldProduct.getLocationType()) &&
+            IotLocationTypeEnum.DEVICE.getType().equals(updateReqVO.getLocationType())) {
+            thingModelService.createStandardLocationThingModel(updateReqVO.getId(), oldProduct.getProductKey());
+        }
     }
 
     @Override

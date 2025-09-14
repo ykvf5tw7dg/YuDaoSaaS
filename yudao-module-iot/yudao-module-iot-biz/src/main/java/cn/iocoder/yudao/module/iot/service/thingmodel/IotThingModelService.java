@@ -108,4 +108,20 @@ public interface IotThingModelService {
      */
     void validateThingModelListExists(Long productId, Set<String> identifiers);
 
+    /**
+     * 创建标准GeoLocation定位物模型
+     *
+     * @param productId 产品ID
+     * @param productKey 产品标识
+     */
+    void createStandardLocationThingModel(Long productId, String productKey);
+
+    /**
+     * 检查产品是否已有标准定位物模型
+     *
+     * @param productId 产品ID
+     * @return 是否存在
+     */
+    boolean hasStandardLocationThingModel(Long productId);
+
 }
