@@ -88,7 +88,7 @@ public class IotDeviceController {
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('iot:device:query')")
     public CommonResult<IotDeviceRespVO> getDevice(@RequestParam("id") Long id) {
-        IotDeviceDO device = deviceService.getDevice(id);
+        IotDeviceDO device = deviceService.getDeviceDetail(id);
         return success(BeanUtils.toBean(device, IotDeviceRespVO.class));
     }
 

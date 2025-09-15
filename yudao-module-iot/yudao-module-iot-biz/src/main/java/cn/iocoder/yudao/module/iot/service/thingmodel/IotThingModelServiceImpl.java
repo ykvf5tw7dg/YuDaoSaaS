@@ -25,10 +25,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.ThingModelProperty;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelDataSpecs;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelStructDataSpecs;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelNumericDataSpec;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelBoolOrEnumDataSpecs;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -212,6 +215,162 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
     private IotThingModelServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
+    }
+
+    // ========== 标准定位物模型相关方法 ==========
+
+    public static final String GEOLOCATION_IDENTIFIER = "GeoLocation";
+
+    @Override
+    public void createStandardLocationThingModel(Long productId, String productKey) {
+        // 检查是否已存在
+        if (hasStandardLocationThingModel(productId)) {
+            log.info("[createStandardLocationThingModel][产品{}已存在标准定位物模型，跳过创建]", productId);
+            return;
+        }
+
+        // 创建GeoLocation结构体物模型
+        IotThingModelSaveReqVO locationThingModel = new IotThingModelSaveReqVO()
+            .setProductId(productId)
+            .setProductKey(productKey)
+            .setIdentifier(GEOLOCATION_IDENTIFIER)
+            .setName("地理位置")
+            .setType(1) // 属性类型
+            .setProperty(buildGeoLocationProperty());
+
+        createThingModel(locationThingModel);
+        log.info("[createStandardLocationThingModel][产品{}标准定位物模型创建成功]", productId);
+    }
+
+    @Override
+    public boolean hasStandardLocationThingModel(Long productId) {
+        return thingModelMapper.selectByProductIdAndIdentifier(productId, GEOLOCATION_IDENTIFIER) != null;
+    }
+
+    /**
+     * 构建GeoLocation属性定义
+     */
+    private ThingModelProperty buildGeoLocationProperty() {
+        ThingModelProperty property = new ThingModelProperty();
+
+        property.setDataType("struct");
+        property.setAccessMode("rw");
+        property.setRequired(false);
+
+        // 构建结构体的子字段列表
+        List<ThingModelDataSpecs> dataSpecsList = Arrays.asList(
+            buildLongitudeSpec(),
+            buildLatitudeSpec(),
+            buildAltitudeSpec(),
+            buildCoordinateSystemSpec()
+        );
+
+        property.setDataSpecsList(dataSpecsList);
+        return property;
+    }
+
+    /**
+     * 构建经度字段规格
+     */
+    private ThingModelStructDataSpecs buildLongitudeSpec() {
+        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
+        spec.setDataType("struct");
+        spec.setIdentifier("Longitude");
+        spec.setName("经度");
+        spec.setAccessMode("rw");
+        spec.setRequired(false);
+        spec.setChildDataType("double");
+
+        ThingModelNumericDataSpec numericSpec = new ThingModelNumericDataSpec();
+        numericSpec.setDataType("double");
+        numericSpec.setMin("-180.0");
+        numericSpec.setMax("180.0");
+        numericSpec.setStep("0.01");
+        numericSpec.setUnit("°");
+        numericSpec.setUnitName("度");
+
+        spec.setDataSpecs(numericSpec);
+        return spec;
+    }
+
+    /**
+     * 构建纬度字段规格
+     */
+    private ThingModelStructDataSpecs buildLatitudeSpec() {
+        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
+        spec.setDataType("struct");
+        spec.setIdentifier("Latitude");
+        spec.setName("纬度");
+        spec.setAccessMode("rw");
+        spec.setRequired(false);
+        spec.setChildDataType("double");
+
+        ThingModelNumericDataSpec numericSpec = new ThingModelNumericDataSpec();
+        numericSpec.setDataType("double");
+        numericSpec.setMin("-90.0");
+        numericSpec.setMax("90.0");
+        numericSpec.setStep("0.01");
+        numericSpec.setUnit("°");
+        numericSpec.setUnitName("度");
+
+        spec.setDataSpecs(numericSpec);
+        return spec;
+    }
+
+    /**
+     * 构建海拔字段规格
+     */
+    private ThingModelStructDataSpecs buildAltitudeSpec() {
+        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
+        spec.setDataType("struct");
+        spec.setIdentifier("Altitude");
+        spec.setName("海拔");
+        spec.setAccessMode("rw");
+        spec.setRequired(false);
+        spec.setChildDataType("double");
+
+        ThingModelNumericDataSpec numericSpec = new ThingModelNumericDataSpec();
+        numericSpec.setDataType("double");
+        numericSpec.setMin("0.0");
+        numericSpec.setMax("9999.0");
+        numericSpec.setStep("0.01");
+        numericSpec.setUnit("m");
+        numericSpec.setUnitName("米");
+
+        spec.setDataSpecs(numericSpec);
+        return spec;
+    }
+
+    /**
+     * 构建坐标系统字段规格
+     */
+    private ThingModelStructDataSpecs buildCoordinateSystemSpec() {
+        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
+        spec.setDataType("struct");
+        spec.setIdentifier("CoordinateSystem");
+        spec.setName("坐标系统");
+        spec.setAccessMode("rw");
+        spec.setRequired(false);
+        spec.setChildDataType("enum");
+
+        List<ThingModelDataSpecs> enumSpecs = Arrays.asList(
+            buildEnumItem("WGS_84", 1),
+            buildEnumItem("GCJ_02", 2)
+        );
+
+        spec.setDataSpecsList(enumSpecs);
+        return spec;
+    }
+
+    /**
+     * 构建枚举项
+     */
+    private ThingModelBoolOrEnumDataSpecs buildEnumItem(String name, Integer value) {
+        ThingModelBoolOrEnumDataSpecs enumSpec = new ThingModelBoolOrEnumDataSpecs();
+        enumSpec.setDataType("enum");
+        enumSpec.setName(name);
+        enumSpec.setValue(value);
+        return enumSpec;
     }
 
 }

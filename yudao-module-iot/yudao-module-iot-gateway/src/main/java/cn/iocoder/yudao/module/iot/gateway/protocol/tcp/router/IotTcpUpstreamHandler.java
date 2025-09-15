@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.IotTcpUpstreamProtocol;
 import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.manager.IotTcpConnectionManager;
 import cn.iocoder.yudao.module.iot.gateway.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.gateway.service.device.message.IotDeviceMessageService;
+import cn.iocoder.yudao.module.iot.gateway.util.IotIpExtractorUtils;
 import io.vertx.core.Handler;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.net.NetSocket;
@@ -178,7 +179,7 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
             // 3.1 注册连接
             registerConnection(socket, device, clientId, codecType);
             // 3.2 发送上线消息
-            sendOnlineMessage(device);
+            sendOnlineMessage(device, socket);
             // 3.3 发送成功响应
             sendSuccessResponse(socket, message.getRequestId(), "认证成功", codecType);
             log.info("[handleAuthenticationRequest][认证成功，设备 ID: {}，设备名: {}]",
@@ -264,12 +265,17 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
      * 发送设备上线消息
      *
      * @param device 设备信息
+     * @param socket TCP连接套接字
      */
-    private void sendOnlineMessage(IotDeviceRespDTO device) {
+    private void sendOnlineMessage(IotDeviceRespDTO device, NetSocket socket) {
         try {
-            IotDeviceMessage onlineMessage = IotDeviceMessage.buildStateUpdateOnline();
+            // 获取客户端IP地址
+            String clientIp = IotIpExtractorUtils.extractFromTcp(socket);
+
+            IotDeviceMessage onlineMessage = IotDeviceMessage.buildStateUpdateOnline(clientIp);
             deviceMessageService.sendDeviceMessage(onlineMessage, device.getProductKey(),
                     device.getDeviceName(), serverId);
+            log.info("[sendOnlineMessage][设备上线，设备 ID: {}，设备名称: {}]", device.getId(), device.getDeviceName());
         } catch (Exception e) {
             log.error("[sendOnlineMessage][发送上线消息失败，设备: {}]", device.getDeviceName(), e);
         }

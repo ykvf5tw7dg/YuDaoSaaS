@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import jakarta.validation.Valid;
 
 import javax.annotation.Nullable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -270,5 +271,26 @@ public interface IotDeviceService {
      * @param firmwareId 固件编号
      */
     void updateDeviceFirmware(Long deviceId, Long firmwareId);
+
+    /**
+     * 更新设备IP和位置信息
+     *
+     * @param deviceId 设备编号
+     * @param clientIp 客户端IP地址
+     * @param address 地址信息
+     * @param areaId 区域编号
+     * @param latitude 纬度（可选）
+     * @param longitude 经度（可选）
+     */
+    void updateDeviceIpAndLocation(Long deviceId, String clientIp, String address,
+                                   Integer areaId, @Nullable BigDecimal latitude, @Nullable BigDecimal longitude);
+
+    /**
+     * 获取设备详情（包含最新定位信息）
+     *
+     * @param id 设备ID
+     * @return 设备信息（如果是设备上报定位方式，会补充最新的经纬度信息）
+     */
+    IotDeviceDO getDeviceDetail(Long id);
 
 }

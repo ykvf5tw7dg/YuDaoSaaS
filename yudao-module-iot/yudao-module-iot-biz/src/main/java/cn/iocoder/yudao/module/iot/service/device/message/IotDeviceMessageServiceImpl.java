@@ -14,12 +14,14 @@ import cn.iocoder.yudao.module.iot.controller.admin.device.vo.message.IotDeviceM
 import cn.iocoder.yudao.module.iot.controller.admin.statistics.vo.IotStatisticsDeviceMessageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.statistics.vo.IotStatisticsDeviceMessageSummaryByDateRespVO;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
+import cn.iocoder.yudao.module.iot.core.enums.IotDeviceStateEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.core.mq.producer.IotDeviceMessageProducer;
 import cn.iocoder.yudao.module.iot.core.util.IotDeviceMessageUtils;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceMessageDO;
 import cn.iocoder.yudao.module.iot.dal.tdengine.IotDeviceMessageMapper;
+import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
 import cn.iocoder.yudao.module.iot.service.ota.IotOtaTaskRecordService;
@@ -40,6 +42,11 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+
+import cn.iocoder.yudao.framework.ip.core.utils.IPUtils;
+import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
+import cn.iocoder.yudao.framework.ip.core.Area;
+import org.springframework.scheduling.annotation.Async;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.DEVICE_DOWNSTREAM_FAILED_SERVER_ID_NULL;
 
 /**
@@ -193,6 +200,10 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
             assert stateStr != null;
             Assert.notEmpty(stateStr, "设备状态不能为空");
             deviceService.updateDeviceState(device, Integer.valueOf(stateStr));
+
+            // 处理IP定位信息（如果需要的话）
+            handleIpLocationIfNeeded(message, device, Integer.valueOf(stateStr));
+
             // TODO 芋艿：子设备的关联
             return null;
         }
@@ -266,6 +277,75 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     private IotDeviceMessageServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
+    }
+
+    /**
+     * 处理IP定位信息（如果需要的话）
+     */
+    private void handleIpLocationIfNeeded(IotDeviceMessage message, IotDeviceDO device, Integer deviceState) {
+        try {
+            // 只处理设备上线且为IP定位方式的情况
+            if (!IotDeviceStateEnum.ONLINE.getState().equals(deviceState) ||
+                !IotLocationTypeEnum.IP.getType().equals(device.getLocationType())) {
+                return;
+            }
+
+            // 从消息参数中提取客户端IP
+            Object params = message.getParams();
+            if (!(params instanceof Map)) {
+                return;
+            }
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> paramMap = (Map<String, Object>) params;
+            String clientIp = (String) paramMap.get("clientIp");
+
+            if (StrUtil.isBlank(clientIp) || "unknown".equals(clientIp)) {
+                log.debug("[handleIpLocationIfNeeded][无有效客户端IP] deviceId={}, ip={}",
+                         device.getId(), clientIp);
+                return;
+            }
+
+            // 异步处理IP定位更新
+            getSelf().processIpLocationAsync(device.getId(), clientIp, message.getReportTime());
+
+        } catch (Exception e) {
+            log.warn("[handleIpLocationIfNeeded][IP定位处理异常] deviceId={}, error={}",
+                    device.getId(), e.getMessage());
+        }
+    }
+
+    /**
+     * 异步处理IP定位更新
+     */
+    @Async
+    public void processIpLocationAsync(Long deviceId, String clientIp, LocalDateTime reportTime) {
+        try {
+            // 只处理有效的公网IP
+            if (!IPUtils.isValidPublicIp(clientIp)) {
+                log.debug("[processIpLocationAsync][跳过内网/无效IP] deviceId={}, ip={}",
+                         deviceId, clientIp);
+                return;
+            }
+
+            // 查询IP定位信息
+            Area area = IPUtils.getArea(clientIp);
+            if (area != null) {
+                // 使用AreaUtils格式化地址信息
+                String address = AreaUtils.format(area.getId(), "");
+
+                //:经纬信息不在后端查询了，由前端判断是ip定位后，由ip进行实时调用查询
+                // 使用设备服务的方法更新IP和位置信息
+                deviceService.updateDeviceIpAndLocation(deviceId, clientIp, address, area.getId(), null, null);
+
+                log.info("[processIpLocationAsync][IP定位更新成功] deviceId={}, ip={}, area={}",
+                        deviceId, clientIp, area.getName());
+            }
+
+        } catch (Exception e) {
+            log.error("[processIpLocationAsync][IP定位处理异常] deviceId={}, ip={}, error={}",
+                     deviceId, clientIp, e.getMessage(), e);
+        }
     }
 
 }
