@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.iot.dal.mysql.device.IotDeviceMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.device.DevicePropertyRedisDAO;
 import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
+import cn.iocoder.yudao.module.iot.framework.baidumap.core.BaiduMapClient;
+import cn.iocoder.yudao.module.iot.framework.baidumap.core.dto.BaiduMapIpLocationRespDTO;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductDeviceTypeEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
@@ -65,6 +67,8 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     private IotDeviceGroupService deviceGroupService;
     @Resource
     private DevicePropertyRedisDAO devicePropertyRedisDAO;
+    @Resource
+    private BaiduMapClient baiduMapClient;
 
     @Override
     public Long createDevice(IotDeviceSaveReqVO createReqVO) {
@@ -545,8 +549,9 @@ public class IotDeviceServiceImpl implements IotDeviceService {
         // 1. 获取基础设备信息
         IotDeviceDO device = validateDeviceExists(id);
 
-        // 2. 如果是设备上报定位方式，补充最新定位信息
+        // 2. 根据定位方式补充定位信息
         if (IotLocationTypeEnum.DEVICE.getType().equals(device.getLocationType())) {
+            // 2.1 设备上报定位方式，从Redis获取最新定位信息
             try {
                 BigDecimal[] coordinates = devicePropertyRedisDAO.getDeviceLocationCoordinate(device);
                 if (coordinates != null && coordinates.length == 2) {
@@ -558,6 +563,43 @@ public class IotDeviceServiceImpl implements IotDeviceService {
                 }
             } catch (Exception e) {
                 log.warn("[getDeviceDetail][获取设备最新定位信息失败] deviceId={}, error={}", id, e.getMessage());
+            }
+        } else if (IotLocationTypeEnum.IP.getType().equals(device.getLocationType()) && StrUtil.isNotBlank(device.getIp())) {
+            // 2.2 IP定位方式，调用百度地图API解析IP位置
+            try {
+                BaiduMapIpLocationRespDTO locationResp = baiduMapClient.getLocationByIp(device.getIp());
+                if (locationResp != null && locationResp.getContent() != null) {
+                    // 创建新的设备对象，包含IP定位信息
+                    IotDeviceDO deviceWithLocation = BeanUtils.toBean(device, IotDeviceDO.class);
+                    BaiduMapIpLocationRespDTO.Content content = locationResp.getContent();
+
+                    // 更新地址信息
+                    if (StrUtil.isNotBlank(content.getAddress())) {
+                        deviceWithLocation.setAddress(content.getAddress());
+                    }
+
+                    // 更新坐标信息
+                    if (content.getPoint() != null) {
+                        try {
+                            if (StrUtil.isNotBlank(content.getPoint().getY())) {
+                                deviceWithLocation.setLatitude(new BigDecimal(content.getPoint().getY()));
+                            }
+                            if (StrUtil.isNotBlank(content.getPoint().getX())) {
+                                deviceWithLocation.setLongitude(new BigDecimal(content.getPoint().getX()));
+                            }
+                        } catch (NumberFormatException e) {
+                            log.warn("[getDeviceDetail][IP定位坐标格式错误] deviceId={}, latitude={}, longitude={}",
+                                    id, content.getPoint().getY(), content.getPoint().getX());
+                        }
+                    }
+
+                    log.debug("[getDeviceDetail][IP定位成功] deviceId={}, ip={}, address={}",
+                            id, device.getIp(), content.getAddress());
+                    return deviceWithLocation;
+                }
+            } catch (Exception e) {
+                log.warn("[getDeviceDetail][IP定位失败] deviceId={}, ip={}, error={}",
+                        id, device.getIp(), e.getMessage());
             }
         }
 
