@@ -48,6 +48,17 @@ public interface ErrorCodeConstants {
     ErrorCode CODEGEN_SUB_COLUMN_NOT_EXISTS = new ErrorCode(1_001_004_011, "子表的字段(id={})不存在，请检查");
     ErrorCode CODEGEN_MASTER_GENERATION_FAIL_NO_SUB_TABLE = new ErrorCode(1_001_004_012, "主表生成代码失败，原因：它没有子表");
 
+    // ========== 编码规则 1-001-005-000 ==========
+    ErrorCode AUTO_CODE_RULE_NOT_EXISTS = new ErrorCode(1_001_005_000, "编码规则不存在");
+    ErrorCode AUTO_CODE_PART_NOT_EXISTS = new ErrorCode(1_001_005_005, "编码生成规则组成不存在");
+    ErrorCode AUTO_CODE_PART_NOT_UNIQUE = new ErrorCode(1_001_005_010, "规则组成不唯一，清检查组成编码、组成名称、组成序号");
+    ErrorCode AUTO_CODE_RECORD_NOT_EXISTS = new ErrorCode(1_001_005_015, "编码生成记录不存在");
+    ErrorCode AUTO_CODE_RULE_CODE_EXISTS = new ErrorCode(1_001_005_020, "自动编码规则的编码已存在");
+    ErrorCode AUTO_CODE_RULE_NAME_EXISTS = new ErrorCode(1_001_005_025, "自动编码规则的名称已存在");
+    ErrorCode AUTO_CODE_PART_CODE_EXISTS = new ErrorCode(1_001_005_030, "分段编码已存在");
+    ErrorCode AUTO_CODE_PART_NAME_EXISTS = new ErrorCode(1_001_005_035, "分段名称已存在");
+    ErrorCode AUTO_CODE_PART_ID_EXISTS = new ErrorCode(1_001_005_040, "分段ID已存在");
+
     // ========== 文件配置 1-001-006-000 ==========
     ErrorCode FILE_CONFIG_NOT_EXISTS = new ErrorCode(1_001_006_000, "文件配置不存在");
     ErrorCode FILE_CONFIG_DELETE_FAIL_MASTER = new ErrorCode(1_001_006_001, "该文件配置不允许删除，原因：它是主配置，删除会导致无法上传文件");
