@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.infra.controller.admin.autocode;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -9,7 +10,9 @@ import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartPageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartRespVO;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartSaveReqVO;
+import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartSimpleRespVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodePartDO;
+import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodeRuleDO;
 import cn.iocoder.yudao.module.infra.service.autocode.part.AutoCodePartService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -83,6 +86,15 @@ public class AutoCodePartController
     public CommonResult<Boolean> deleteAutoCodePart(@RequestParam("partId") Long partId)
     {
         autoCodePartService.deleteAutoCodePart(partId);
+        return success(true);
+    }
+
+    @DeleteMapping("/delete-list")
+    @Parameter(name = "partIds", description = "编号", required = true)
+    @Operation(summary = "批量删除编码生成规则组成")
+    @PreAuthorize("@ss.hasPermission('infra:auto-code-part:delete')")
+    public CommonResult<Boolean> deleteAutoCodePartList(@RequestParam("partIds") List<Long> partIds) {
+        autoCodePartService.deleteAutoCodePartList(partIds);
         return success(true);
     }
 

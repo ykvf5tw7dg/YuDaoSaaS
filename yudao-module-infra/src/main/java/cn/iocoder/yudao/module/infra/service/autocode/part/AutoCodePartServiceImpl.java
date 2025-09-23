@@ -7,11 +7,14 @@ import cn.iocoder.yudao.framework.common.util.string.StringUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartPageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartSaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodePartDO;
+import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodeRuleDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.autocode.AutoCodePartMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -26,6 +29,13 @@ import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.AUTO_CODE_P
 @Validated
 public class AutoCodePartServiceImpl implements AutoCodePartService
 {
+
+    /**
+     * 排序 ruleId > partIndex
+     */
+    private static final Comparator<AutoCodePartDO> COMPARATOR_ID_AND_INDEX = Comparator
+            .comparing(AutoCodePartDO::getRuleId)
+            .thenComparingInt(AutoCodePartDO::getPartIndex);
 
     @Resource
     private AutoCodePartMapper autoCodePartMapper;
@@ -78,6 +88,12 @@ public class AutoCodePartServiceImpl implements AutoCodePartService
         validateAutoCodePartExists(partId);
         // 删除
         autoCodePartMapper.deleteById(partId);
+    }
+
+    @Override
+    public void deleteAutoCodePartList(List<Long> partIds)
+    {
+        autoCodePartMapper.deleteByIds(partIds);
     }
 
     /**

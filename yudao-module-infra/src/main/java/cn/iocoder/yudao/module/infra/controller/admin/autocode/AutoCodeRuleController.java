@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.infra.controller.admin.autocode;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -9,6 +10,7 @@ import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.rule.AutoCodeRulePageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.rule.AutoCodeRuleRespVO;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.rule.AutoCodeRuleSaveReqVO;
+import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.rule.AutoCodeRuleSimpleRespVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodeRuleDO;
 import cn.iocoder.yudao.module.infra.service.autocode.rule.AutoCodeRuleService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -84,6 +86,23 @@ public class AutoCodeRuleController
     {
         autoCodeRuleService.deleteAutoCodeRule(ruleId);
         return success(true);
+    }
+
+    @DeleteMapping("/delete-list")
+    @Parameter(name = "ruleIds", description = "编号", required = true)
+    @Operation(summary = "批量删除编码生成规则")
+    @PreAuthorize("@ss.hasPermission('infra:auto-code-rule:delete')")
+    public CommonResult<Boolean> deleteAutoCodeRuleList(@RequestParam("ruleIds") List<Long> ruleIds) {
+        autoCodeRuleService.deleteAutoCodeRuleList(ruleIds);
+        return success(true);
+    }
+
+    @GetMapping(value = {"/list-all-simple", "simple-list"})
+    @Operation(summary = "获得全部编码生成规则列表", description = "一般用于管理后台缓存编码生成规则在本地")
+    // 无需添加权限认证，因为前端全局都需要
+    public CommonResult<List<AutoCodeRuleSimpleRespVO>> getSimpleDictDataList() {
+        List<AutoCodeRuleDO> list = autoCodeRuleService.getRuleList();
+        return success(BeanUtils.toBean(list, AutoCodeRuleSimpleRespVO.class));
     }
 
     /**

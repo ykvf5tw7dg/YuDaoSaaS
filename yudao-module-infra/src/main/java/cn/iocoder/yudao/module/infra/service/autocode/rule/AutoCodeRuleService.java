@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.rule.AutoCodeR
 import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodeRuleDO;
 
 import javax.validation.Valid;
+import java.util.List;
 
 /**
  * @Author gnomeshgh
@@ -37,6 +38,20 @@ public interface AutoCodeRuleService
     void deleteAutoCodeRule(Long ruleId);
 
     /**
+     * 批量删除编码生成规则
+     *
+     * @param ruleIds 编号
+     */
+    void deleteAutoCodeRuleList(List<Long> ruleIds);
+
+    /**
+     * 获得全部编码生成规则列表
+     *
+     * @return 编码生成规则列表
+     */
+    List<AutoCodeRuleDO> getRuleList();
+
+    /**
      * 获得编码生成规则
      *
      * @param ruleId 编号
@@ -59,6 +74,8 @@ public interface AutoCodeRuleService
      * @return 对应的AutoCodeRuleDO对象
      */
     AutoCodeRuleDO getOne(String code);
+
+
 
     // List<AutoCodeRuleDO> selectAutoCodeRecordList(AutoCodeRuleDO param);
 }

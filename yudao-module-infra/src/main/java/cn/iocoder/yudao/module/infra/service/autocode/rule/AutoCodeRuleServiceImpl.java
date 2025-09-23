@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
+import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -75,6 +76,18 @@ public class AutoCodeRuleServiceImpl implements AutoCodeRuleService
         validateAutoCodeRuleExists(ruleId);
         // 删除
         autoCodeRuleMapper.deleteById(ruleId);
+    }
+
+    @Override
+    public void deleteAutoCodeRuleList(List<Long> ruleIds)
+    {
+        autoCodeRuleMapper.deleteByIds(ruleIds);
+    }
+
+    @Override
+    public List<AutoCodeRuleDO> getRuleList()
+    {
+        return autoCodeRuleMapper.selectList();
     }
 
     /**

@@ -4,6 +4,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartPageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.autocode.vo.part.AutoCodePartSaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodePartDO;
+import cn.iocoder.yudao.module.infra.dal.dataobject.autocode.AutoCodeRuleDO;
+import org.springframework.lang.Nullable;
 
 import javax.validation.Valid;
 import java.util.List;
@@ -36,6 +38,13 @@ public interface AutoCodePartService
      * @param partId 编号
      */
     void deleteAutoCodePart(Long partId);
+
+    /**
+     * 批量删除编码生成规则组成
+     *
+     * @param partIds 编号
+     */
+    void deleteAutoCodePartList(List<Long> partIds);
 
     /**
      * 获得编码生成规则组成
