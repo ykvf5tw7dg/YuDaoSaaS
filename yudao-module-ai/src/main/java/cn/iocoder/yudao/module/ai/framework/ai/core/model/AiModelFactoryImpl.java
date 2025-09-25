@@ -178,6 +178,8 @@ public class AiModelFactoryImpl implements AiModelFactory {
                     return buildGeminiChatModel(apiKey);
                 case OLLAMA:
                     return buildOllamaChatModel(url);
+                case COZE:
+                    return buildCozeAgentChatModel(apiKey, url);
                 default:
                     throw new IllegalArgumentException(StrUtil.format("未知平台({})", platform));
             }
@@ -413,7 +415,11 @@ public class AiModelFactoryImpl implements AiModelFactory {
                 .setApiKey(apiKey);
         return new AiAutoConfiguration().buildDouBaoChatClient(properties);
     }
-
+    private ChatModel buildCozeAgentChatModel(String apiKey,String url) {
+        YudaoAiProperties.Coze properties = new YudaoAiProperties.Coze()
+                .setApiKey(apiKey).setBaseUrl(url);
+        return new AiAutoConfiguration().buildCozeAgentChatClient(properties);
+    }
     /**
      * 可参考 {@link AiAutoConfiguration#hunYuanChatClient(YudaoAiProperties)}
      */
