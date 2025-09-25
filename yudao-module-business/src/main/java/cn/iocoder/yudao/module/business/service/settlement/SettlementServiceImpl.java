@@ -12,9 +12,12 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderPageReqVO;
+import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderRespVO;
+import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderSyncReqVO.OrderItem;
 import cn.iocoder.yudao.module.business.controller.admin.orderitem.vo.OrderItemRespVO;
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.order.OrderDO;
@@ -411,5 +414,54 @@ public class SettlementServiceImpl implements SettlementService {
             .setOrderItems(orderItemIds)
             .setRefundTime(LocalDateTime.now());
         refundRecordMapper.insert(refundRecord);
+    }
+
+
+    @Override
+    public List<OrderRespVO> getSettlementOrder(Long settlementId) {
+        // 查询结算单
+        SettlementDO settlement = settlementMapper.selectById(settlementId);
+        if (settlement == null) {
+            throw exception(SETTLEMENT_NOT_EXISTS);
+        }
+
+        // 查询结算单中的订单
+        List<SettlementOrderDO> settlementOrderList = settlementOrderMapper.selectList(new LambdaQueryWrapper<SettlementOrderDO>()
+                .eq(SettlementOrderDO::getSettlementId, settlementId));
+        if (CollUtil.isEmpty(settlementOrderList)) {
+            return new ArrayList<>();
+        }
+
+        List<Long> orderIds = settlementOrderList.stream().map(SettlementOrderDO::getOrderId).collect(Collectors.toList());
+        List<OrderDO> orderList = orderMapper.selectByIds(orderIds);
+
+        // 查询订单子项
+        List<OrderItemDO> orderItemList = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItemDO>()
+                .in(OrderItemDO::getOrderId, orderIds));
+       
+        Map<Long, Boolean> normalMap = settlement.getNormalItems().stream().collect(Collectors.toMap(Function.identity(), item -> true));           
+        Map<Long, Boolean> refundMap = settlement.getRefundItems().stream().collect(Collectors.toMap(Function.identity(), item -> true));
+
+        // 设置订单状态，这里要重置订单加入结算单时候的状态
+        for (OrderItemDO orderItem : orderItemList) {
+            if (normalMap.containsKey(orderItem.getId())) {
+                orderItem.setRefundStatus(null);
+            } else if (refundMap.containsKey(orderItem.getId())) {
+                orderItem.setRefundStatus(OrderRefundStatusEnum.REFUND_SUCCESS.getCode());
+            }
+        }
+
+        // 组装数据
+        Map<Long, List<OrderItemDO>> orderItemMap = orderItemList.stream().collect(Collectors.groupingBy(OrderItemDO::getOrderId));
+        List<OrderRespVO> orderRespVOList = BeanUtils.toBean(orderList, OrderRespVO.class);
+
+        for (OrderRespVO order : orderRespVOList) {
+            List<OrderItemRespVO> orderItems = BeanUtils.toBean(orderItemMap.get(order.getId()), OrderItemRespVO.class);
+            order.setOrderItems(orderItems);
+         }
+        
+        
+
+        return orderRespVOList;
     }
 }

@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.business.service.settlement;
 import java.util.*;
 import jakarta.validation.*;
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderPageReqVO;
+import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderRespVO;
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -94,4 +95,12 @@ public interface SettlementService {
      * @param orderItemIds 订单子项id
      */
     void refundMark(List<Long> orderItemIds);
+
+
+    /**
+     * 获得结算单中的订单
+     * @param settlementId 结算id
+     * @return 结算单中的订单
+     */
+    List<OrderRespVO> getSettlementOrder(Long settlementId);
 }

@@ -25,6 +25,7 @@ import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderPageReqVO;
+import cn.iocoder.yudao.module.business.controller.admin.order.vo.OrderRespVO;
 import cn.iocoder.yudao.module.business.controller.admin.settlement.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.settlement.SettlementDO;
 import cn.iocoder.yudao.module.business.service.settlement.SettlementService;
@@ -140,5 +141,12 @@ public class SettlementController {
         return success(true);
     }
     
+    @GetMapping("/order")
+    @Operation(summary = "获得结算单中的订单")
+    @Parameter(name = "settlementId", description = "结算单id", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('business:settlement:query')")
+    public CommonResult<List<OrderRespVO>> getSettlementOrder(@RequestParam("settlementId") Long settlementId) {
+        return success(settlementService.getSettlementOrder(settlementId));
+    }
 
 }
