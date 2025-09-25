@@ -28,7 +28,7 @@ public interface Demo01ContactMapper extends BaseMapperX<Demo01ContactDO> {
     }
 
 
-    IPage<Demo01ContactRespVO> getPage(IPage<Demo01ContactRespVO> objectPage, @Param("pageReqVO") Demo01ContactPageReqVOSortable pageReqVO);
+    IPage<Demo01ContactRespVO> selectDemo01ContactPage(IPage<Demo01ContactRespVO> page, @Param("pageReqVO") Demo01ContactPageReqVOSortable pageReqVO);
 
 
 }

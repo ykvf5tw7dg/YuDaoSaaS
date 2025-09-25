@@ -35,6 +35,9 @@ public class MyBatisUtils {
 
     private static final String MYSQL_ESCAPE_CHARACTER = "`";
 
+    private static final String SQL_PATTERN = "^[a-zA-Z0-9_\\s,\\.]+$";
+
+
     public static <T> Page<T> buildPage(PageParam pageParam) {
         return buildPage(pageParam, null);
     }
@@ -84,7 +87,6 @@ public class MyBatisUtils {
 
     }
 
-    public static final String SQL_PATTERN = "^[a-zA-Z0-9_\\s,\\.]+$";
 
     /**
      * 检查字符，防止注入绕过
@@ -106,7 +108,7 @@ public class MyBatisUtils {
             return Collections.emptyList();
         }
 
-        List<OrderItem> orderItems = new ArrayList<>();
+        List<OrderItem> orderItems = new ArrayList<>(sortingFields.size());
 
         for (SortingField sortingField : sortingFields) {
             String column = StrUtil.toUnderlineCase(escapeOrderBySql(sortingField.getField()));

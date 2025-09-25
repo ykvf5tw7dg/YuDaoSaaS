@@ -89,7 +89,7 @@ public class Demo01ContactServiceImpl implements Demo01ContactService {
 
     @Override
     public PageResult<Demo01ContactRespVO> getDemo01ContactPageSortable(Demo01ContactPageReqVOSortable pageReqVO) {
-        return demo01ContactMapper.selectPage(pageReqVO, demo01ContactMapper::getPage);
+        return demo01ContactMapper.selectPage(pageReqVO, demo01ContactMapper::selectDemo01ContactPage);
     }
 
 }
