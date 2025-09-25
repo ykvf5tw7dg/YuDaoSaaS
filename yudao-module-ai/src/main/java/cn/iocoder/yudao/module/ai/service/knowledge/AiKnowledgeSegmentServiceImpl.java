@@ -11,9 +11,11 @@ import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowle
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowledgeSegmentProcessRespVO;
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowledgeSegmentSaveReqVO;
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowledgeSegmentUpdateStatusReqVO;
+import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatMessageAgentSegmentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeDocumentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeSegmentDO;
+import cn.iocoder.yudao.module.ai.dal.mysql.chat.AiChatMessageAgentSegmentMapper;
 import cn.iocoder.yudao.module.ai.dal.mysql.knowledge.AiKnowledgeSegmentMapper;
 import cn.iocoder.yudao.module.ai.service.knowledge.bo.AiKnowledgeSegmentSearchReqBO;
 import cn.iocoder.yudao.module.ai.service.knowledge.bo.AiKnowledgeSegmentSearchRespBO;
@@ -68,7 +70,8 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
 
     @Resource
     private AiKnowledgeSegmentMapper segmentMapper;
-
+    @Resource
+    private AiChatMessageAgentSegmentMapper aiChatMessageAgentSegmentMapper;
     @Resource
     private AiKnowledgeService knowledgeService;
     @Resource
@@ -378,7 +381,10 @@ public class AiKnowledgeSegmentServiceImpl implements AiKnowledgeSegmentService 
         writeVectorStore(getVectorStoreById(knowledge), segment, new Document(segment.getContent()));
         return segment.getId();
     }
-
+    @Override
+    public  List<AiChatMessageAgentSegmentDO> getAgentKnowledgeSegments(Set<Long> messageIds) {
+        return  aiChatMessageAgentSegmentMapper.selectByMessageIds(messageIds);
+    }
     @Override
     public AiKnowledgeSegmentDO getKnowledgeSegment(Long id) {
         return segmentMapper.selectById(id);

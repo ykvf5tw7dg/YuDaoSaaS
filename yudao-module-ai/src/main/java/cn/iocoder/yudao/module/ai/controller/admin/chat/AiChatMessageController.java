@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message.AiChatMessage
 import cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message.AiChatMessageSendReqVO;
 import cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message.AiChatMessageSendRespVO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatConversationDO;
+import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatMessageAgentSegmentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatMessageDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeDocumentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeSegmentDO;
@@ -31,6 +32,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -89,24 +91,35 @@ public class AiChatMessageController {
         Map<Long, AiKnowledgeDocumentDO> documentMap = knowledgeDocumentService.getKnowledgeDocumentMap(
                 convertList(segmentMap.values(), AiKnowledgeSegmentDO::getDocumentId));
         List<AiChatMessageRespVO> messageVOList = BeanUtils.toBean(messageList, AiChatMessageRespVO.class);
+        // 3. 拼接智能体知识库
+        List<AiChatMessageAgentSegmentDO> agentKnowledgeSegments = knowledgeSegmentService.getAgentKnowledgeSegments(convertSet(messageList, AiChatMessageDO::getId));
+        Map<Long,AiChatMessageAgentSegmentDO> agentKnowledgeSegmentMap=convertMap(agentKnowledgeSegments,AiChatMessageAgentSegmentDO::getMessageId);
         for (int i = 0; i < messageList.size(); i++) {
             AiChatMessageDO message = messageList.get(i);
-            if (CollUtil.isEmpty(message.getSegmentIds())) {
-                continue;
+            if (CollUtil.isNotEmpty(message.getSegmentIds())) {
+                // 设置知识库段落信息
+                messageVOList.get(i).setSegments(convertList(message.getSegmentIds(), segmentId -> {
+                    AiKnowledgeSegmentDO segment = segmentMap.get(segmentId);
+                    if (segment == null) {
+                        return null;
+                    }
+                    AiKnowledgeDocumentDO document = documentMap.get(segment.getDocumentId());
+                    if (document == null) {
+                        return null;
+                    }
+                    return new AiChatMessageRespVO.KnowledgeSegment().setId(segment.getId()).setContent(segment.getContent())
+                            .setDocumentId(segment.getDocumentId()).setDocumentName(document.getName());
+                }));
             }
-            // 设置知识库段落信息
-            messageVOList.get(i).setSegments(convertList(message.getSegmentIds(), segmentId -> {
-                AiKnowledgeSegmentDO segment = segmentMap.get(segmentId);
-                if (segment == null) {
-                    return null;
+            //设置智能体知识库段落
+            AiChatMessageAgentSegmentDO aiChatMessageAgentSegmentDO = agentKnowledgeSegmentMap.get(messageVOList.get(i).getId());
+            if(aiChatMessageAgentSegmentDO!=null&&aiChatMessageAgentSegmentDO.getSegments()!=null){
+                if(messageVOList.get(i).getSegments()==null) {
+                    messageVOList.get(i).setSegments(new ArrayList());
                 }
-                AiKnowledgeDocumentDO document = documentMap.get(segment.getDocumentId());
-                if (document == null) {
-                    return null;
-                }
-                return new AiChatMessageRespVO.KnowledgeSegment().setId(segment.getId()).setContent(segment.getContent())
-                        .setDocumentId(segment.getDocumentId()).setDocumentName(document.getName());
-            }));
+                messageVOList.get(i).getSegments().addAll(aiChatMessageAgentSegmentDO.getSegments());
+            }
+
         }
         return success(messageVOList);
     }
