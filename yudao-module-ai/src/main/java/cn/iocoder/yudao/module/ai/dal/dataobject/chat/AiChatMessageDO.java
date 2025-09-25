@@ -112,6 +112,12 @@ public class AiChatMessageDO extends BaseDO {
     private List<Long> segmentIds;
 
     /**
+     * 推荐问题
+     */
+    @TableField(typeHandler = StringListTypeHandler.class)
+    private List<String>followUps;
+
+    /**
      * 联网搜索的网页内容数组
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
