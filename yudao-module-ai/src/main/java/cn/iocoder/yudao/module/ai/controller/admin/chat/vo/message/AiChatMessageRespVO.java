@@ -2,7 +2,9 @@ package cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message;
 
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -66,6 +68,8 @@ public class AiChatMessageRespVO {
 
     @Schema(description = "知识库段落", example = "Java 开发手册")
     @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
     public static class KnowledgeSegment {
 
         @Schema(description = "段落编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
@@ -79,6 +83,9 @@ public class AiChatMessageRespVO {
 
         @Schema(description = "文档名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "产品使用手册")
         private String documentName;
+
+        @Schema(description = "文档地址", requiredMode = Schema.RequiredMode.REQUIRED, example = "http://xxx.xxx")
+        private String documentUrl;
 
     }
 

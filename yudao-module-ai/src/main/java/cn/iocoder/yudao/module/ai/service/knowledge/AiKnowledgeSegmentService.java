@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowle
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowledgeSegmentProcessRespVO;
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowledgeSegmentSaveReqVO;
 import cn.iocoder.yudao.module.ai.controller.admin.knowledge.vo.segment.AiKnowledgeSegmentUpdateStatusReqVO;
+import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatMessageAgentSegmentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeSegmentDO;
 import cn.iocoder.yudao.module.ai.service.knowledge.bo.AiKnowledgeSegmentSearchReqBO;
 import cn.iocoder.yudao.module.ai.service.knowledge.bo.AiKnowledgeSegmentSearchRespBO;
@@ -13,6 +14,7 @@ import org.springframework.scheduling.annotation.Async;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
@@ -48,7 +50,14 @@ public interface AiKnowledgeSegmentService {
     default Map<Long, AiKnowledgeSegmentDO> getKnowledgeSegmentMap(Collection<Long> ids) {
         return convertMap(getKnowledgeSegmentList(ids), AiKnowledgeSegmentDO::getId);
     }
-
+    /**
+     * 获取智能体知识库分段
+     * @author ywc
+     * @date 2025/9/25 18:12
+     * @param messageIds  消息主键
+     * @return java.util.List<com.zyf.fire.module.ai.controller.admin.chat.vo.message.AiChatMessageRespVO.KnowledgeSegment>
+     */
+    List<AiChatMessageAgentSegmentDO> getAgentKnowledgeSegments(Set<Long> messageIds);
     /**
      * 获取段落分页
      *

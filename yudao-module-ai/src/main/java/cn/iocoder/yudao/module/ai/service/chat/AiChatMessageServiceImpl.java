@@ -6,6 +6,7 @@ import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
+import cn.hutool.json.JSONUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -15,14 +16,18 @@ import cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message.AiChatMessage
 import cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message.AiChatMessageSendReqVO;
 import cn.iocoder.yudao.module.ai.controller.admin.chat.vo.message.AiChatMessageSendRespVO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatConversationDO;
+import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatMessageAgentSegmentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.chat.AiChatMessageDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.knowledge.AiKnowledgeDocumentDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiChatRoleDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiModelDO;
 import cn.iocoder.yudao.module.ai.dal.dataobject.model.AiToolDO;
+import cn.iocoder.yudao.module.ai.dal.mysql.chat.AiChatMessageAgentSegmentMapper;
 import cn.iocoder.yudao.module.ai.dal.mysql.chat.AiChatMessageMapper;
 import cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants;
+import cn.iocoder.yudao.module.ai.enums.chat.MessageTypeEnum;
 import cn.iocoder.yudao.module.ai.enums.model.AiPlatformEnum;
+import cn.iocoder.yudao.module.ai.framework.ai.core.model.coze.dto.KnowledgeDTO;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchClient;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchRequest;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchResponse;
@@ -68,6 +73,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_CONVERSATION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.ai.enums.ErrorCodeConstants.CHAT_MESSAGE_NOT_EXIST;
+import static com.coze.openapi.client.connversations.message.model.MessageType.FOLLOW_UP;
 
 /**
  * AI 聊天消息 Service 实现类
@@ -106,7 +112,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
 
     @Resource
     private AiChatMessageMapper chatMessageMapper;
-
+    @Resource
+    private AiChatMessageAgentSegmentMapper aiChatMessageAgentSegmentMapper;
     @Resource
     private AiChatConversationService chatConversationService;
     @Resource
@@ -213,7 +220,8 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         AiWebSearchResponse webSearchResponse = Boolean.TRUE.equals(sendReqVO.getUseSearch()) && webSearchClient != null ?
                 webSearchClient.search(new AiWebSearchRequest().setQuery(sendReqVO.getContent())
                         .setSummary(true).setCount(WEB_SEARCH_COUNT)) : null;
-
+        //2.3 推荐问题
+        List<String> followUps=new ArrayList<>();
         // 3. 插入 user 发送消息
         AiChatMessageDO userMessage = createChatMessage(conversation.getId(), null, model,
                 userId, conversation.getRoleId(), MessageType.USER, sendReqVO.getContent(), sendReqVO.getUseContext(),
@@ -231,9 +239,11 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
         // 4.3 流式返回
         StringBuffer contentBuffer = new StringBuffer();
         StringBuffer reasoningContentBuffer = new StringBuffer();
+        //记录智能体中的知识库
+        List<AiChatMessageRespVO.KnowledgeSegment> agentSegments = new ArrayList<>();
         return streamResponse.map(chunk -> {
             // 仅首次：返回知识库、联网搜索
-            List<AiChatMessageRespVO.KnowledgeSegment> segments = null;
+            List<AiChatMessageRespVO.KnowledgeSegment> segments = Collections.emptyList();
             List<AiWebSearchResponse.WebPage> webSearchPages = null;
             if (StrUtil.isEmpty(contentBuffer)) {
                 Map<Long, AiKnowledgeDocumentDO> documentMap = TenantUtils.executeIgnore(() ->
@@ -250,23 +260,56 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
             // 响应结果
             String newContent = AiUtils.getChatResponseContent(chunk);
             String newReasoningContent = AiUtils.getChatResponseReasoningContent(chunk);
-            if (StrUtil.isNotEmpty(newContent)) {
-                contentBuffer.append(newContent);
-            }
+
             if (StrUtil.isNotEmpty(newReasoningContent)) {
                 reasoningContentBuffer.append(newReasoningContent);
             }
+            log.info("响应=================type：{}，msg:{}",chunk.getResult().getOutput().getMetadata().get("msgType"),chunk.getResult().getOutput().getText());
+            if(FOLLOW_UP.equals(chunk.getResult().getOutput().getMetadata().get("msgType"))){
+                contentBuffer.append(newContent);
+                followUps.add(newContent);
+                //将响应结果置空,防止输出到前台
+                newContent="";
+                assistantMessage.setContent("");
+            }else if(MessageTypeEnum.knowledge.name().equals(chunk.getResult().getOutput().getMetadata().get("msgType"))){//知识库
+                List<KnowledgeDTO> knowledgeList = JSONUtil.toList(newContent, KnowledgeDTO.class);
+                for (int i = 0; i < knowledgeList.size(); i++) {
+                    agentSegments.add(new AiChatMessageRespVO.KnowledgeSegment(knowledgeList.get(i).getSliceId(),
+                                    knowledgeList.get(i).getOutput(),
+                                    knowledgeList.get(i).getDocumentId(),
+                                    knowledgeList.get(i).getDocumentName(),
+                                    knowledgeList.get(i).getDocumentUrl()
+                            )
+                    );
+                }
+                //将响应结果置空,防止输出到前台
+                newContent="";
+                assistantMessage.setContent("");
+
+            }
+            contentBuffer.append(newContent);
             return success(new AiChatMessageSendRespVO()
                     .setSend(BeanUtils.toBean(userMessage, AiChatMessageSendRespVO.Message.class))
                     .setReceive(BeanUtils.toBean(assistantMessage, AiChatMessageSendRespVO.Message.class)
                             .setContent(StrUtil.nullToDefault(newContent, "")) // 避免 null 的 情况
                             .setReasoningContent(StrUtil.nullToDefault(newReasoningContent, "")) // 避免 null 的 情况
-                            .setSegments(segments).setWebSearchPages(webSearchPages))); // 知识库 + 联网搜索
+                            .setSegments( CollUtil.addAll(agentSegments, segments).stream().toList()).setWebSearchPages(webSearchPages).setFollowUps(followUps))); // 知识库 + 联网搜索
         }).doOnComplete(() -> {
             // 忽略租户，因为 Flux 异步无法透传租户
-            TenantUtils.executeIgnore(() -> chatMessageMapper.updateById(
-                    new AiChatMessageDO().setId(assistantMessage.getId()).setContent(contentBuffer.toString())
-                            .setReasoningContent(reasoningContentBuffer.toString())));
+            TenantUtils.executeIgnore(() -> {
+                //保存消息
+                chatMessageMapper.updateById(
+                        new AiChatMessageDO().setId(assistantMessage.getId()).setContent(contentBuffer.toString())
+                                .setReasoningContent(reasoningContentBuffer.toString()).setFollowUps(followUps));
+                //单独处理智能体知识库
+                if(agentSegments.size()>0){
+                    aiChatMessageAgentSegmentMapper.insertOrUpdate(
+                            new AiChatMessageAgentSegmentDO().setId(assistantMessage.getId())//保持跟会话主键一致
+                                    .setMessageId(assistantMessage.getId())
+                                    .setSegments(agentSegments)
+                    );
+                }
+            });
         }).doOnError(throwable -> {
             log.error("[sendChatMessageStream][userId({}) sendReqVO({}) 发生异常]", userId, sendReqVO, throwable);
             // 忽略租户，因为 Flux 异步无法透传租户
@@ -274,7 +317,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                 // 如果有内容，则更新内容
                 if (StrUtil.isNotEmpty(contentBuffer)) {
                     chatMessageMapper.updateById(new AiChatMessageDO().setId(assistantMessage.getId())
-                            .setContent(contentBuffer.toString()).setReasoningContent(reasoningContentBuffer.toString()));
+                            .setContent(contentBuffer.toString()).setReasoningContent(reasoningContentBuffer.toString()).setFollowUps(followUps));
                 } else {
                     // 否则，则进行删除
                     chatMessageMapper.deleteById(assistantMessage.getId());
@@ -287,7 +330,7 @@ public class AiChatMessageServiceImpl implements AiChatMessageService {
                 // 如果有内容，则更新内容
                 if (StrUtil.isNotEmpty(contentBuffer)) {
                     chatMessageMapper.updateById(new AiChatMessageDO().setId(assistantMessage.getId())
-                            .setContent(contentBuffer.toString()).setReasoningContent(reasoningContentBuffer.toString()));
+                            .setContent(contentBuffer.toString()).setReasoningContent(reasoningContentBuffer.toString()).setFollowUps(followUps));
                 } else {
                     // 否则，则进行删除
                     chatMessageMapper.deleteById(assistantMessage.getId());
