@@ -5,6 +5,7 @@ import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.module.ai.framework.ai.core.model.AiModelFactory;
 import cn.iocoder.yudao.module.ai.framework.ai.core.model.AiModelFactoryImpl;
 import cn.iocoder.yudao.module.ai.framework.ai.core.model.baichuan.BaiChuanChatModel;
+import cn.iocoder.yudao.module.ai.framework.ai.core.model.coze.CozeAgentChatModel;
 import cn.iocoder.yudao.module.ai.framework.ai.core.model.doubao.DouBaoChatModel;
 import cn.iocoder.yudao.module.ai.framework.ai.core.model.gemini.GeminiChatModel;
 import cn.iocoder.yudao.module.ai.framework.ai.core.model.hunyuan.HunYuanChatModel;
@@ -16,6 +17,8 @@ import cn.iocoder.yudao.module.ai.framework.ai.core.model.xinghuo.XingHuoChatMod
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.AiWebSearchClient;
 import cn.iocoder.yudao.module.ai.framework.ai.core.webserch.bocha.AiBoChaWebSearchClient;
 import cn.iocoder.yudao.module.ai.tool.method.PersonService;
+import com.coze.openapi.service.auth.TokenAuth;
+import com.coze.openapi.service.service.CozeAPI;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.deepseek.DeepSeekChatModel;
 import org.springframework.ai.deepseek.DeepSeekChatOptions;
@@ -117,7 +120,26 @@ public class AiAutoConfiguration {
                 .build();
         return new DouBaoChatModel(openAiChatModel);
     }
+    @Bean
+    @ConditionalOnProperty(value = "zyf.ai.coze.enable", havingValue = "true")
+    public CozeAgentChatModel moZhuAgentChatClient(YudaoAiProperties yudaoAiProperties) {
+        YudaoAiProperties.Coze properties = yudaoAiProperties.getCoze();
+        return buildCozeAgentChatClient(properties);
+    }
 
+    public CozeAgentChatModel buildCozeAgentChatClient(YudaoAiProperties.Coze properties) {
+        if (StrUtil.isEmpty(properties.getModel())) {
+            properties.setModel(CozeAgentChatModel.MODEL_DEFAULT);
+        }
+        TokenAuth authCli = new TokenAuth(properties.getApiKey());
+        CozeAPI cozeApi =
+                new CozeAPI.Builder()
+                        .baseURL(properties.getBaseUrl())
+                        .auth(authCli)
+                        .readTimeout(60000)
+                        .build();
+        return new CozeAgentChatModel(cozeApi);
+    }
     @Bean
     @ConditionalOnProperty(value = "yudao.ai.siliconflow.enable", havingValue = "true")
     public SiliconFlowChatModel siliconFlowChatClient(YudaoAiProperties yudaoAiProperties) {

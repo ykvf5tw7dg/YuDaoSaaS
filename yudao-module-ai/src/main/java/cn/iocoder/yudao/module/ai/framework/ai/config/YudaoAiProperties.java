@@ -37,6 +37,8 @@ public class YudaoAiProperties {
      * 讯飞星火
      */
     private XingHuo xinghuo;
+    /*扣子*/
+    private Coze coze;
 
     /**
      * 百川
@@ -84,7 +86,18 @@ public class YudaoAiProperties {
         private Double topP;
 
     }
+    @Data
+    public static class Coze {
 
+        private String enable;
+        private String apiKey;
+        private String baseUrl;
+        private String model;
+        private Double temperature;
+        private Integer maxTokens;
+        private Double topP;
+
+    }
     @Data
     public static class HunYuan {
 

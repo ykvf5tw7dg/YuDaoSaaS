@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.ai.enums.model;
 
+import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -21,6 +22,7 @@ public enum AiPlatformEnum implements ArrayValuable<String> {
     YI_YAN("YiYan", "文心一言"), // 百度
     DEEP_SEEK("DeepSeek", "DeepSeek"), // DeepSeek
     ZHI_PU("ZhiPu", "智谱"), // 智谱 AI
+    COZE("COZE", "扣子"), // 扣子
     XING_HUO("XingHuo", "星火"), // 讯飞
     DOU_BAO("DouBao", "豆包"), // 字节
     HUN_YUAN("HunYuan", "混元"), // 腾讯
@@ -62,7 +64,10 @@ public enum AiPlatformEnum implements ArrayValuable<String> {
         }
         throw new IllegalArgumentException("非法平台： " + platform);
     }
-
+    /*检查智能体*/
+    public static boolean checkAgent(String platform){
+        return ObjectUtil.equal(COZE.platform,platform);
+    }
     @Override
     public String[] array() {
         return ARRAYS;
