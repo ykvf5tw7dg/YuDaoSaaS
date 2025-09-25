@@ -27,9 +27,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 墨竹智能体 {@link ChatModel} 实现类
+ * Coze智能体 {@link ChatModel} 实现类
  *
- * @author fansili
+ * @author yanwencheng
  */
 @Slf4j
 @RequiredArgsConstructor

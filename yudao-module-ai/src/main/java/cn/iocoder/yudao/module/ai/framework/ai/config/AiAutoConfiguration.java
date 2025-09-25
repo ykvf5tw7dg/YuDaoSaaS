@@ -121,7 +121,7 @@ public class AiAutoConfiguration {
         return new DouBaoChatModel(openAiChatModel);
     }
     @Bean
-    @ConditionalOnProperty(value = "zyf.ai.coze.enable", havingValue = "true")
+    @ConditionalOnProperty(value = "yudao.ai.coze.enable", havingValue = "true")
     public CozeAgentChatModel moZhuAgentChatClient(YudaoAiProperties yudaoAiProperties) {
         YudaoAiProperties.Coze properties = yudaoAiProperties.getCoze();
         return buildCozeAgentChatClient(properties);
