@@ -22,6 +22,8 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceMessageDO;
 import cn.iocoder.yudao.module.iot.dal.tdengine.IotDeviceMessageMapper;
 import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
+import cn.iocoder.yudao.module.iot.framework.location.core.IotLocationClient;
+import cn.iocoder.yudao.module.iot.framework.location.core.dto.IotLocationRespDTO;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
 import cn.iocoder.yudao.module.iot.service.ota.IotOtaTaskRecordService;
@@ -35,6 +37,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -72,6 +75,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
+
+    @Resource
+    private IotLocationClient locationClient;
 
     @Override
     public void defineDeviceMessageStable() {
@@ -307,7 +313,7 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
             }
 
             // 异步处理IP定位更新
-            getSelf().processIpLocationAsync(device.getId(), clientIp, message.getReportTime());
+            getSelf().processIpLocationAsync(device.getId(), clientIp);
 
         } catch (Exception e) {
             log.warn("[handleIpLocationIfNeeded][IP定位处理异常] deviceId={}, error={}",
@@ -319,32 +325,46 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
      * 异步处理IP定位更新
      */
     @Async
-    public void processIpLocationAsync(Long deviceId, String clientIp, LocalDateTime reportTime) {
-        try {
-            // 只处理有效的公网IP
-            if (!IPUtils.isValidPublicIp(clientIp)) {
-                log.debug("[processIpLocationAsync][跳过内网/无效IP] deviceId={}, ip={}",
-                         deviceId, clientIp);
-                return;
-            }
+    public void processIpLocationAsync(Long deviceId, String clientIp) {
+        // 只处理有效的公网IP
+        if (!IPUtils.isValidPublicIp(clientIp)) {
+            log.debug("[processIpLocationAsync][跳过内网/无效IP] deviceId={}, ip={}",
+                     deviceId, clientIp);
+            return;
+        }
 
-            // 查询IP定位信息
-            Area area = IPUtils.getArea(clientIp);
+        // 1. 使用IPUtils获取AreaId（本地IP库，快速）
+        Area area = IPUtils.getArea(clientIp);
+        Integer areaId = area != null ? area.getId() : null;
+
+        // 2. 使用位置服务获取详细位置信息和经纬度（外部API，精确）
+        IotLocationRespDTO locationResp = locationClient.getLocationByIp(clientIp);
+
+        String address = null;
+        BigDecimal latitude = null;
+        BigDecimal longitude = null;
+
+        if (Boolean.TRUE.equals(locationResp.getSuccess())) {
+            // 使用位置服务的详细地址信息
+            address = locationResp.getAddress();
+
+            // 解析经纬度
+            if (StrUtil.isNotBlank(locationResp.getLatitude())) {
+                latitude = new BigDecimal(locationResp.getLatitude());
+            }
+            if (StrUtil.isNotBlank(locationResp.getLongitude())) {
+                longitude = new BigDecimal(locationResp.getLongitude());
+            }
+        } else {
+            // 位置服务失败时，降级使用本地IP库的地址信息
             if (area != null) {
-                // 使用AreaUtils格式化地址信息
-                String address = AreaUtils.format(area.getId(), "");
-
-                //:经纬信息不在后端查询了，由前端判断是ip定位后，由ip进行实时调用查询
-                // 使用设备服务的方法更新IP和位置信息
-                deviceService.updateDeviceIpAndLocation(deviceId, clientIp, address, area.getId(), null, null);
-
-                log.info("[processIpLocationAsync][IP定位更新成功] deviceId={}, ip={}, area={}",
-                        deviceId, clientIp, area.getName());
+                address = AreaUtils.format(area.getId(), "");
             }
+        }
 
-        } catch (Exception e) {
-            log.error("[processIpLocationAsync][IP定位处理异常] deviceId={}, ip={}, error={}",
-                     deviceId, clientIp, e.getMessage(), e);
+        // 3. 更新设备信息
+        if (address != null || areaId != null) {
+            deviceService.updateDeviceIpAndLocation(deviceId, clientIp, address, areaId, latitude, longitude);
         }
     }
 

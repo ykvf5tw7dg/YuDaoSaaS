@@ -18,6 +18,8 @@ import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import jakarta.annotation.Resource;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -84,11 +86,8 @@ public class IotProductServiceImpl implements IotProductService {
         IotProductDO updateObj = BeanUtils.toBean(updateReqVO, IotProductDO.class);
         productMapper.updateById(updateObj);
 
-        // 3. 如果定位方式从其他改为设备上报，创建标准定位物模型
-        if (!IotLocationTypeEnum.DEVICE.getType().equals(oldProduct.getLocationType()) &&
-            IotLocationTypeEnum.DEVICE.getType().equals(updateReqVO.getLocationType())) {
-            thingModelService.createStandardLocationThingModel(updateReqVO.getId(), oldProduct.getProductKey());
-        }
+        // 3. 处理定位方式变更时的物模型管理
+        handleLocationTypeChange(oldProduct, updateReqVO);
     }
 
     @Override
@@ -128,6 +127,33 @@ public class IotProductServiceImpl implements IotProductService {
     private void validateProductStatus(IotProductDO product) {
         if (Objects.equals(product.getStatus(), IotProductStatusEnum.PUBLISHED.getStatus())) {
             throw exception(PRODUCT_STATUS_NOT_DELETE);
+        }
+    }
+
+    /**
+     * 处理定位方式变更时的物模型管理
+     *
+     * @param oldProduct 原产品信息
+     * @param updateReqVO 更新请求
+     */
+    private void handleLocationTypeChange(IotProductDO oldProduct, IotProductSaveReqVO updateReqVO) {
+        Integer oldLocationType = oldProduct.getLocationType();
+        Integer newLocationType = updateReqVO.getLocationType();
+
+        // 如果定位方式没有变更，直接返回
+        if (Objects.equals(oldLocationType, newLocationType)) {
+            return;
+        }
+
+        // 1. 新定位方式为设备上报时，需要创建标准定位物模型
+        if (IotLocationTypeEnum.DEVICE.getType().equals(newLocationType)) {
+            thingModelService.createStandardLocationThingModel(updateReqVO.getId(), oldProduct.getProductKey());
+        }
+
+        // 2. 原定位方式为设备上报，且新定位方式不是设备上报时，需要删除标准定位物模型
+        if (IotLocationTypeEnum.DEVICE.getType().equals(oldLocationType) &&
+            !IotLocationTypeEnum.DEVICE.getType().equals(newLocationType)) {
+            thingModelService.deleteStandardLocationThingModel(updateReqVO.getId());
         }
     }
 

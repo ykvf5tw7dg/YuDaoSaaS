@@ -22,8 +22,8 @@ import cn.iocoder.yudao.module.iot.dal.mysql.device.IotDeviceMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.device.DevicePropertyRedisDAO;
 import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
-import cn.iocoder.yudao.module.iot.framework.baidumap.core.BaiduMapClient;
-import cn.iocoder.yudao.module.iot.framework.baidumap.core.dto.BaiduMapIpLocationRespDTO;
+import cn.iocoder.yudao.module.iot.framework.location.core.IotLocationClient;
+import cn.iocoder.yudao.module.iot.framework.location.core.dto.IotLocationRespDTO;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductDeviceTypeEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
@@ -33,6 +33,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -45,6 +46,9 @@ import java.util.*;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.iot.enums.ErrorCodeConstants.*;
+
+import cn.iocoder.yudao.framework.ip.core.utils.IPUtils;
+import cn.iocoder.yudao.framework.ip.core.Area;
 
 /**
  * IoT 设备 Service 实现类
@@ -65,10 +69,12 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     @Resource
     @Lazy // 延迟加载，解决循环依赖
     private IotDeviceGroupService deviceGroupService;
+
     @Resource
     private DevicePropertyRedisDAO devicePropertyRedisDAO;
+    
     @Resource
-    private BaiduMapClient baiduMapClient;
+    private IotLocationClient locationClient;
 
     @Override
     public Long createDevice(IotDeviceSaveReqVO createReqVO) {
@@ -515,33 +521,19 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     @Override
     public void updateDeviceIpAndLocation(Long deviceId, String clientIp, String address,
                                           Integer areaId, BigDecimal latitude, BigDecimal longitude) {
-        try {
-            // 构建更新对象
-            IotDeviceDO updateDevice = new IotDeviceDO()
-                    .setId(deviceId)
-                    .setIp(clientIp)
-                    .setAddress(address)
-                    .setAreaId(areaId);
+        // 构建更新对象
+        IotDeviceDO updateDevice = new IotDeviceDO()
+                .setId(deviceId)
+                .setIp(clientIp)
+                .setAddress(address)
+                .setAreaId(areaId);
 
-            // 如果有坐标信息，一并更新
-            if (latitude != null) {
-                updateDevice.setLatitude(latitude);
-            }
-            if (longitude != null) {
-                updateDevice.setLongitude(longitude);
-            }
+        // 更新坐标信息
+        updateDevice.setLatitude(latitude);
+        updateDevice.setLongitude(longitude);
 
-            // 执行更新
-            deviceMapper.updateById(updateDevice);
-
-            log.info("[updateDeviceIpAndLocation][更新设备IP和位置信息成功] deviceId={}, ip={}, address={}",
-                    deviceId, clientIp, address);
-
-        } catch (Exception e) {
-            log.error("[updateDeviceIpAndLocation][更新设备IP和位置信息失败] deviceId={}, error={}",
-                     deviceId, e.getMessage(), e);
-            throw e;
-        }
+        // 执行更新
+        deviceMapper.updateById(updateDevice);
     }
 
     @Override
@@ -549,61 +541,98 @@ public class IotDeviceServiceImpl implements IotDeviceService {
         // 1. 获取基础设备信息
         IotDeviceDO device = validateDeviceExists(id);
 
+        //TODO:讨论：在设备上报时已经将IP定位的地址写出deviceDO中，但这里还是带着存在ip但是没有经纬信息的IP地址查询，双重保险一下
         // 2. 根据定位方式补充定位信息
+        return getDeviceLocation(device);
+    }
+
+    /**
+     * 获取设备位置信息
+     *
+     * @param device 设备基础信息
+     * @return 包含位置信息的设备对象
+     */
+    private IotDeviceDO getDeviceLocation(IotDeviceDO device) {
         if (IotLocationTypeEnum.DEVICE.getType().equals(device.getLocationType())) {
-            // 2.1 设备上报定位方式，从Redis获取最新定位信息
-            try {
-                BigDecimal[] coordinates = devicePropertyRedisDAO.getDeviceLocationCoordinate(device);
-                if (coordinates != null && coordinates.length == 2) {
-                    // 创建新的设备对象，包含最新定位信息
-                    IotDeviceDO deviceWithLocation = BeanUtils.toBean(device, IotDeviceDO.class);
-                    deviceWithLocation.setLatitude(coordinates[0]);  // 纬度
-                    deviceWithLocation.setLongitude(coordinates[1]); // 经度
-                    return deviceWithLocation;
-                }
-            } catch (Exception e) {
-                log.warn("[getDeviceDetail][获取设备最新定位信息失败] deviceId={}, error={}", id, e.getMessage());
-            }
+            // 设备上报定位方式，从 Redis 获取最新定位信息
+            return getDeviceLocationFromRedis(device);
         } else if (IotLocationTypeEnum.IP.getType().equals(device.getLocationType()) && StrUtil.isNotBlank(device.getIp())) {
-            // 2.2 IP定位方式，调用百度地图API解析IP位置
-            try {
-                BaiduMapIpLocationRespDTO locationResp = baiduMapClient.getLocationByIp(device.getIp());
-                if (locationResp != null && locationResp.getContent() != null) {
-                    // 创建新的设备对象，包含IP定位信息
-                    IotDeviceDO deviceWithLocation = BeanUtils.toBean(device, IotDeviceDO.class);
-                    BaiduMapIpLocationRespDTO.Content content = locationResp.getContent();
+            // IP定位方式，如经纬信息为空，则调用位置服务 API 解析 IP 位置
+            return getDeviceLocationFromIp(device);
+        }
+        return device;
+    }
 
-                    // 更新地址信息
-                    if (StrUtil.isNotBlank(content.getAddress())) {
-                        deviceWithLocation.setAddress(content.getAddress());
-                    }
+    /**
+     * 从Redis获取设备最新定位信息
+     */
+    private IotDeviceDO getDeviceLocationFromRedis(IotDeviceDO device) {
+        try {
+            BigDecimal[] coordinates = devicePropertyRedisDAO.getDeviceLocationCoordinate(device);
+            if (coordinates != null && coordinates.length == 2) {
+                // 创建新的设备对象，包含最新定位信息
+                IotDeviceDO deviceWithLocation = BeanUtils.toBean(device, IotDeviceDO.class);
+                deviceWithLocation.setLatitude(coordinates[0]);  // 纬度
+                deviceWithLocation.setLongitude(coordinates[1]); // 经度
+                return deviceWithLocation;
+            }
+        } catch (Exception e) {
+            log.warn("[getDeviceLocationFromRedis][获取设备最新定位信息失败] deviceId={}, error={}", device.getId(), e.getMessage());
+        }
+        return device;
+    }
 
-                    // 更新坐标信息
-                    if (content.getPoint() != null) {
-                        try {
-                            if (StrUtil.isNotBlank(content.getPoint().getY())) {
-                                deviceWithLocation.setLatitude(new BigDecimal(content.getPoint().getY()));
-                            }
-                            if (StrUtil.isNotBlank(content.getPoint().getX())) {
-                                deviceWithLocation.setLongitude(new BigDecimal(content.getPoint().getX()));
-                            }
-                        } catch (NumberFormatException e) {
-                            log.warn("[getDeviceDetail][IP定位坐标格式错误] deviceId={}, latitude={}, longitude={}",
-                                    id, content.getPoint().getY(), content.getPoint().getX());
-                        }
-                    }
+    /**
+     * 获取IP定位设备信息
+     * 如果IP存在但经纬度信息缺失，则立即查询位置服务并返回给前端，同时异步更新数据库
+     */
+    private IotDeviceDO getDeviceLocationFromIp(IotDeviceDO device) {
+        // 检查是否需要补充经纬度信息
+        if (StrUtil.isNotBlank(device.getIp()) &&
+            (device.getLatitude() == null || device.getLongitude() == null)) {
 
-                    log.debug("[getDeviceDetail][IP定位成功] deviceId={}, ip={}, address={}",
-                            id, device.getIp(), content.getAddress());
-                    return deviceWithLocation;
+            // 立即查询位置服务获取完整信息
+            IotLocationRespDTO locationResp = locationClient.getLocationByIp(device.getIp());
+
+            if (Boolean.TRUE.equals(locationResp.getSuccess())) {
+                // 创建包含最新位置信息的设备对象返回给前端
+                IotDeviceDO deviceWithLocation = BeanUtils.toBean(device, IotDeviceDO.class);
+
+                // 设置地址信息
+                if (StrUtil.isNotBlank(locationResp.getAddress())) {
+                    deviceWithLocation.setAddress(locationResp.getAddress());
                 }
-            } catch (Exception e) {
-                log.warn("[getDeviceDetail][IP定位失败] deviceId={}, ip={}, error={}",
-                        id, device.getIp(), e.getMessage());
+
+                // 设置经纬度信息
+                if (StrUtil.isNotBlank(locationResp.getLatitude())) {
+                    deviceWithLocation.setLatitude(new BigDecimal(locationResp.getLatitude()));
+                }
+                if (StrUtil.isNotBlank(locationResp.getLongitude())) {
+                    deviceWithLocation.setLongitude(new BigDecimal(locationResp.getLongitude()));
+                }
+
+                // 异步更新数据库中的经纬度信息
+                getSelf().updateDeviceCoordinatesAsync(device.getId(),
+                    deviceWithLocation.getLatitude(), deviceWithLocation.getLongitude());
+
+                return deviceWithLocation;
             }
         }
 
+        // 返回当前数据库中的信息
         return device;
+    }
+
+    /**
+     * 异步更新设备经纬度信息到数据库
+     */
+    @Async
+    public void updateDeviceCoordinatesAsync(Long deviceId, BigDecimal latitude, BigDecimal longitude) {
+        IotDeviceDO updateDevice = new IotDeviceDO()
+                .setId(deviceId)
+                .setLatitude(latitude)
+                .setLongitude(longitude);
+        deviceMapper.updateById(updateDevice);
     }
 
 }

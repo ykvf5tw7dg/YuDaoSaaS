@@ -20,7 +20,7 @@ import java.util.List;
  */
 @UtilityClass
 @Slf4j
-public class IotIpExtractorUtils {
+public class IotIprUtils {
 
     private static final String UNKNOWN_IP = "unknown";
 
@@ -73,7 +73,7 @@ public class IotIpExtractorUtils {
             String address = socket.remoteAddress().toString();
             return parseIpFromAddress(address);
         } catch (Exception e) {
-            log.debug("[extractFromTcp][提取TCP客户端IP失败] error={}", e.getMessage());
+            log.debug("[extractFromTcp][提取TCP客户端IP失败]，error={}", e.getMessage());
             return UNKNOWN_IP;
         }
     }
@@ -98,7 +98,6 @@ public class IotIpExtractorUtils {
 
             // 2. 从直连地址获取
             return context.request().remoteAddress().host();
-
         } catch (Exception e) {
             log.debug("[extractFromHttp][提取HTTP客户端IP失败] error={}", e.getMessage());
             return UNKNOWN_IP;

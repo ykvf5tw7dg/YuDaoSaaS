@@ -18,7 +18,7 @@ import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.IotTcpUpstreamProtocol;
 import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.manager.IotTcpConnectionManager;
 import cn.iocoder.yudao.module.iot.gateway.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.gateway.service.device.message.IotDeviceMessageService;
-import cn.iocoder.yudao.module.iot.gateway.util.IotIpExtractorUtils;
+import cn.iocoder.yudao.module.iot.gateway.util.IotIprUtils;
 import io.vertx.core.Handler;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.net.NetSocket;
@@ -269,9 +269,7 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
      */
     private void sendOnlineMessage(IotDeviceRespDTO device, NetSocket socket) {
         try {
-            // 获取客户端IP地址
-            String clientIp = IotIpExtractorUtils.extractFromTcp(socket);
-
+            String clientIp = IotIprUtils.extractFromTcp(socket);
             IotDeviceMessage onlineMessage = IotDeviceMessage.buildStateUpdateOnline(clientIp);
             deviceMessageService.sendDeviceMessage(onlineMessage, device.getProductKey(),
                     device.getDeviceName(), serverId);

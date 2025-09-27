@@ -13,7 +13,7 @@ import cn.iocoder.yudao.module.iot.core.util.IotDeviceAuthUtils;
 import cn.iocoder.yudao.module.iot.gateway.protocol.mqtt.IotMqttUpstreamProtocol;
 import cn.iocoder.yudao.module.iot.gateway.protocol.mqtt.manager.IotMqttConnectionManager;
 import cn.iocoder.yudao.module.iot.gateway.service.device.message.IotDeviceMessageService;
-import cn.iocoder.yudao.module.iot.gateway.util.IotIpExtractorUtils;
+import cn.iocoder.yudao.module.iot.gateway.util.IotIprUtils;
 import io.netty.handler.codec.mqtt.MqttConnectReturnCode;
 import io.netty.handler.codec.mqtt.MqttQoS;
 import io.vertx.mqtt.MqttEndpoint;
@@ -277,10 +277,7 @@ public class IotMqttUpstreamHandler {
      */
     private void sendOnlineMessage(IotDeviceRespDTO device, MqttEndpoint endpoint) {
         try {
-            // 获取客户端IP地址
-            String clientIp = IotIpExtractorUtils.extractFromMqtt(endpoint);
-
-            // 构建包含IP信息的上线消息
+            String clientIp = IotIprUtils.extractFromMqtt(endpoint);
             IotDeviceMessage onlineMessage = IotDeviceMessage.buildStateUpdateOnline(clientIp);
             deviceMessageService.sendDeviceMessage(onlineMessage, device.getProductKey(),
                     device.getDeviceName(), serverId);

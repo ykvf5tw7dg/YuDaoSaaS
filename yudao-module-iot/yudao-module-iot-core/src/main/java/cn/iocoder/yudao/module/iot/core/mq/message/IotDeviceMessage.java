@@ -138,12 +138,9 @@ public class IotDeviceMessage {
 
     public static IotDeviceMessage buildStateUpdateOnline(String clientIp) {
         Map<String, Object> params = MapUtil.of("state", IotDeviceStateEnum.ONLINE.getState());
-
-        // 如果有IP信息，加入到参数中
         if (StrUtil.isNotBlank(clientIp)) {
             params.put("clientIp", clientIp);
         }
-
         return requestOf(IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod(), params);
     }
 

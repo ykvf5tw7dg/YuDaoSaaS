@@ -122,6 +122,13 @@ public interface IotThingModelService {
      * @param productId 产品ID
      * @return 是否存在
      */
-    boolean hasStandardLocationThingModel(Long productId);
+    boolean isStandardLocationThingModelExists(Long productId);
+
+    /**
+     * 删除产品的标准定位物模型
+     *
+     * @param productId 产品ID
+     */
+    void deleteStandardLocationThingModel(Long productId);
 
 }

@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.iot.framework.baidumap.config;
+package cn.iocoder.yudao.module.iot.framework.location.config;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -17,9 +17,9 @@ import java.time.Duration;
 public class BaiduMapProperties {
 
     /**
-     * 百度地图API密钥 (AK)
+     * 百度地图API密钥 (access-key)
      */
-    private String ak;
+    private String accessKey;
 
     /**
      * 百度地图API基础URL

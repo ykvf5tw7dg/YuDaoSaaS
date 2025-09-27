@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDevicePropertyDO;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelIdentifierEnum;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -27,7 +28,6 @@ import static cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants.DEVICE_PRO
 @Slf4j
 public class DevicePropertyRedisDAO {
 
-    public static final String GEOLOCATION_IDENTIFIER = "GeoLocation";
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
@@ -64,34 +64,27 @@ public class DevicePropertyRedisDAO {
      * @return 经纬度数组 [纬度, 经度]，如果没有则返回null
      */
     public BigDecimal[] getDeviceLocationCoordinate(IotDeviceDO device) {
-        try {
-            // 获取设备所有属性
-            Map<String, IotDevicePropertyDO> properties = get(device.getId());
-            if (CollUtil.isEmpty(properties)) {
-                return null;
-            }
-
-            // 1. 优先查询标准GeoLocation
-            BigDecimal[] standardLocation = getStandardLocationFromProperties(properties);
-            if (standardLocation != null) {
-                return standardLocation;
-            }
-
-            // 2. 降级查询自定义经纬度字段
-            return getCustomLocationFromProperties(properties);
-
-        } catch (Exception e) {
-            log.warn("[getDeviceLocationCoordinate][获取设备定位坐标失败] deviceId={}, error={}",
-                    device.getId(), e.getMessage());
+        // 获取设备所有属性
+        Map<String, IotDevicePropertyDO> properties = get(device.getId());
+        if (CollUtil.isEmpty(properties)) {
             return null;
         }
+
+        // 1. 优先查询标准GeoLocation
+        BigDecimal[] standardLocation = getStandardLocationFromProperties(properties);
+        if (standardLocation != null) {
+            return standardLocation;
+        }
+
+        // 2. 降级查询自定义经纬度字段
+        return getCustomLocationFromProperties(properties);
     }
 
     /**
      * 从属性Map中获取标准GeoLocation定位坐标
      */
     private BigDecimal[] getStandardLocationFromProperties(Map<String, IotDevicePropertyDO> properties) {
-        IotDevicePropertyDO geoLocationProperty = properties.get(GEOLOCATION_IDENTIFIER);
+        IotDevicePropertyDO geoLocationProperty = properties.get(IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier());
         if (geoLocationProperty == null || geoLocationProperty.getValue() == null) {
             return null;
         }
@@ -99,8 +92,8 @@ public class DevicePropertyRedisDAO {
         if (geoLocationProperty.getValue() instanceof Map) {
             @SuppressWarnings("unchecked")
             Map<String, Object> locationMap = (Map<String, Object>) geoLocationProperty.getValue();
-            BigDecimal longitude = convertToBigDecimal(locationMap.get("Longitude"));
-            BigDecimal latitude = convertToBigDecimal(locationMap.get("Latitude"));
+            BigDecimal longitude = convertToBigDecimal(locationMap.get(IotThingModelIdentifierEnum.LONGITUDE.getIdentifier()));
+            BigDecimal latitude = convertToBigDecimal(locationMap.get(IotThingModelIdentifierEnum.LATITUDE.getIdentifier()));
 
             if (longitude != null && latitude != null) {
                 return new BigDecimal[]{latitude, longitude};
@@ -149,7 +142,7 @@ public class DevicePropertyRedisDAO {
         String lowerIdentifier = identifier.toLowerCase();
         return lowerIdentifier.contains("lat") ||
                lowerIdentifier.contains("纬度") ||
-               lowerIdentifier.equalsIgnoreCase("Latitude");
+               lowerIdentifier.equalsIgnoreCase(IotThingModelIdentifierEnum.LATITUDE.getIdentifier());
     }
 
     /**
@@ -163,7 +156,7 @@ public class DevicePropertyRedisDAO {
         return lowerIdentifier.contains("lng") ||
                lowerIdentifier.contains("lon") ||
                lowerIdentifier.contains("经度") ||
-               lowerIdentifier.equalsIgnoreCase("Longitude");
+               lowerIdentifier.equalsIgnoreCase(IotThingModelIdentifierEnum.LONGITUDE.getIdentifier());
     }
 
     /**

@@ -14,7 +14,11 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.thingmodel.IotThingModelMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelIdentifierEnum;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductStatusEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotDataSpecsDataTypeEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelAccessModeEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelTypeEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -219,12 +223,11 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
     // ========== 标准定位物模型相关方法 ==========
 
-    public static final String GEOLOCATION_IDENTIFIER = "GeoLocation";
 
     @Override
     public void createStandardLocationThingModel(Long productId, String productKey) {
         // 检查是否已存在
-        if (hasStandardLocationThingModel(productId)) {
+        if (isStandardLocationThingModelExists(productId)) {
             log.info("[createStandardLocationThingModel][产品{}已存在标准定位物模型，跳过创建]", productId);
             return;
         }
@@ -233,9 +236,9 @@ public class IotThingModelServiceImpl implements IotThingModelService {
         IotThingModelSaveReqVO locationThingModel = new IotThingModelSaveReqVO()
             .setProductId(productId)
             .setProductKey(productKey)
-            .setIdentifier(GEOLOCATION_IDENTIFIER)
+            .setIdentifier(IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier())
             .setName("地理位置")
-            .setType(1) // 属性类型
+            .setType(IotThingModelTypeEnum.PROPERTY.getType()) // 属性类型
             .setProperty(buildGeoLocationProperty());
 
         createThingModel(locationThingModel);
@@ -243,134 +246,101 @@ public class IotThingModelServiceImpl implements IotThingModelService {
     }
 
     @Override
-    public boolean hasStandardLocationThingModel(Long productId) {
-        return thingModelMapper.selectByProductIdAndIdentifier(productId, GEOLOCATION_IDENTIFIER) != null;
+    public boolean isStandardLocationThingModelExists(Long productId) {
+        return thingModelMapper.selectByProductIdAndIdentifier(productId, IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier()) != null;
     }
 
-    /**
-     * 构建GeoLocation属性定义
-     */
+    @Override
+    public void deleteStandardLocationThingModel(Long productId) {
+        IotThingModelDO thingModel = thingModelMapper.selectByProductIdAndIdentifier(productId, IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier());
+        if (thingModel != null) {
+            deleteThingModel(thingModel.getId());
+            log.info("[deleteStandardLocationThingModel][产品{}标准定位物模型删除成功]", productId);
+        }
+    }
+
     private ThingModelProperty buildGeoLocationProperty() {
         ThingModelProperty property = new ThingModelProperty();
-
-        property.setDataType("struct");
-        property.setAccessMode("rw");
+        property.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        property.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
         property.setRequired(false);
 
-        // 构建结构体的子字段列表
-        List<ThingModelDataSpecs> dataSpecsList = Arrays.asList(
-            buildLongitudeSpec(),
-            buildLatitudeSpec(),
-            buildAltitudeSpec(),
-            buildCoordinateSystemSpec()
-        );
+        // 经度规格
+        ThingModelNumericDataSpec longitudeNumeric = new ThingModelNumericDataSpec();
+        longitudeNumeric.setDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        longitudeNumeric.setMin("-180.0");
+        longitudeNumeric.setMax("180.0");
+        longitudeNumeric.setStep("0.01");
+        longitudeNumeric.setUnit("°");
+        longitudeNumeric.setUnitName("度");
 
-        property.setDataSpecsList(dataSpecsList);
+        ThingModelStructDataSpecs longitudeStruct = new ThingModelStructDataSpecs();
+        longitudeStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        longitudeStruct.setIdentifier(IotThingModelIdentifierEnum.LONGITUDE.getIdentifier());
+        longitudeStruct.setName("经度");
+        longitudeStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        longitudeStruct.setRequired(false);
+        longitudeStruct.setChildDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        longitudeStruct.setDataSpecs(longitudeNumeric);
+
+        // 纬度规格
+        ThingModelNumericDataSpec latitudeNumeric = new ThingModelNumericDataSpec();
+        latitudeNumeric.setDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        latitudeNumeric.setMin("-90.0");
+        latitudeNumeric.setMax("90.0");
+        latitudeNumeric.setStep("0.01");
+        latitudeNumeric.setUnit("°");
+        latitudeNumeric.setUnitName("度");
+
+        ThingModelStructDataSpecs latitudeStruct = new ThingModelStructDataSpecs();
+        latitudeStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        latitudeStruct.setIdentifier(IotThingModelIdentifierEnum.LATITUDE.getIdentifier());
+        latitudeStruct.setName("纬度");
+        latitudeStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        latitudeStruct.setRequired(false);
+        latitudeStruct.setChildDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        latitudeStruct.setDataSpecs(latitudeNumeric);
+
+        // 海拔规格
+        ThingModelNumericDataSpec altitudeNumeric = new ThingModelNumericDataSpec();
+        altitudeNumeric.setDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        altitudeNumeric.setMin("0.0");
+        altitudeNumeric.setMax("9999.0");
+        altitudeNumeric.setStep("0.01");
+        altitudeNumeric.setUnit("m");
+        altitudeNumeric.setUnitName("米");
+
+        ThingModelStructDataSpecs altitudeStruct = new ThingModelStructDataSpecs();
+        altitudeStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        altitudeStruct.setIdentifier(IotThingModelIdentifierEnum.ALTITUDE.getIdentifier());
+        altitudeStruct.setName("海拔");
+        altitudeStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        altitudeStruct.setRequired(false);
+        altitudeStruct.setChildDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        altitudeStruct.setDataSpecs(altitudeNumeric);
+
+        // 坐标系统枚举
+        ThingModelBoolOrEnumDataSpecs wgs84 = new ThingModelBoolOrEnumDataSpecs();
+        wgs84.setDataType(IotDataSpecsDataTypeEnum.ENUM.getDataType());
+        wgs84.setName("WGS_84");
+        wgs84.setValue(1);
+
+        ThingModelBoolOrEnumDataSpecs gcj02 = new ThingModelBoolOrEnumDataSpecs();
+        gcj02.setDataType(IotDataSpecsDataTypeEnum.ENUM.getDataType());
+        gcj02.setName("GCJ_02");
+        gcj02.setValue(2);
+
+        ThingModelStructDataSpecs coordinateStruct = new ThingModelStructDataSpecs();
+        coordinateStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        coordinateStruct.setIdentifier(IotThingModelIdentifierEnum.COORDINATE_SYSTEM.getIdentifier());
+        coordinateStruct.setName("坐标系统");
+        coordinateStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        coordinateStruct.setRequired(false);
+        coordinateStruct.setChildDataType(IotDataSpecsDataTypeEnum.ENUM.getDataType());
+        coordinateStruct.setDataSpecsList(Arrays.asList(wgs84, gcj02));
+
+        property.setDataSpecsList(Arrays.asList(longitudeStruct, latitudeStruct, altitudeStruct, coordinateStruct));
         return property;
-    }
-
-    /**
-     * 构建经度字段规格
-     */
-    private ThingModelStructDataSpecs buildLongitudeSpec() {
-        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
-        spec.setDataType("struct");
-        spec.setIdentifier("Longitude");
-        spec.setName("经度");
-        spec.setAccessMode("rw");
-        spec.setRequired(false);
-        spec.setChildDataType("double");
-
-        ThingModelNumericDataSpec numericSpec = new ThingModelNumericDataSpec();
-        numericSpec.setDataType("double");
-        numericSpec.setMin("-180.0");
-        numericSpec.setMax("180.0");
-        numericSpec.setStep("0.01");
-        numericSpec.setUnit("°");
-        numericSpec.setUnitName("度");
-
-        spec.setDataSpecs(numericSpec);
-        return spec;
-    }
-
-    /**
-     * 构建纬度字段规格
-     */
-    private ThingModelStructDataSpecs buildLatitudeSpec() {
-        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
-        spec.setDataType("struct");
-        spec.setIdentifier("Latitude");
-        spec.setName("纬度");
-        spec.setAccessMode("rw");
-        spec.setRequired(false);
-        spec.setChildDataType("double");
-
-        ThingModelNumericDataSpec numericSpec = new ThingModelNumericDataSpec();
-        numericSpec.setDataType("double");
-        numericSpec.setMin("-90.0");
-        numericSpec.setMax("90.0");
-        numericSpec.setStep("0.01");
-        numericSpec.setUnit("°");
-        numericSpec.setUnitName("度");
-
-        spec.setDataSpecs(numericSpec);
-        return spec;
-    }
-
-    /**
-     * 构建海拔字段规格
-     */
-    private ThingModelStructDataSpecs buildAltitudeSpec() {
-        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
-        spec.setDataType("struct");
-        spec.setIdentifier("Altitude");
-        spec.setName("海拔");
-        spec.setAccessMode("rw");
-        spec.setRequired(false);
-        spec.setChildDataType("double");
-
-        ThingModelNumericDataSpec numericSpec = new ThingModelNumericDataSpec();
-        numericSpec.setDataType("double");
-        numericSpec.setMin("0.0");
-        numericSpec.setMax("9999.0");
-        numericSpec.setStep("0.01");
-        numericSpec.setUnit("m");
-        numericSpec.setUnitName("米");
-
-        spec.setDataSpecs(numericSpec);
-        return spec;
-    }
-
-    /**
-     * 构建坐标系统字段规格
-     */
-    private ThingModelStructDataSpecs buildCoordinateSystemSpec() {
-        ThingModelStructDataSpecs spec = new ThingModelStructDataSpecs();
-        spec.setDataType("struct");
-        spec.setIdentifier("CoordinateSystem");
-        spec.setName("坐标系统");
-        spec.setAccessMode("rw");
-        spec.setRequired(false);
-        spec.setChildDataType("enum");
-
-        List<ThingModelDataSpecs> enumSpecs = Arrays.asList(
-            buildEnumItem("WGS_84", 1),
-            buildEnumItem("GCJ_02", 2)
-        );
-
-        spec.setDataSpecsList(enumSpecs);
-        return spec;
-    }
-
-    /**
-     * 构建枚举项
-     */
-    private ThingModelBoolOrEnumDataSpecs buildEnumItem(String name, Integer value) {
-        ThingModelBoolOrEnumDataSpecs enumSpec = new ThingModelBoolOrEnumDataSpecs();
-        enumSpec.setDataType("enum");
-        enumSpec.setName(name);
-        enumSpec.setValue(value);
-        return enumSpec;
     }
 
 }

@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.iot.framework.baidumap.core.dto;
+package cn.iocoder.yudao.module.iot.framework.location.core.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
@@ -11,6 +11,7 @@ import lombok.Data;
 @Data
 public class BaiduMapIpLocationRespDTO {
 
+   //TODO:讨论：这个貌似不能取消，这个是用来接收百度相关api返回值的，返回格式里应该带这个字段
     /**
      * 返回状态码
      * 0 - 成功
