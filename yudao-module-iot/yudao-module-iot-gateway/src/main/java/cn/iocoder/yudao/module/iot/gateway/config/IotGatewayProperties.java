@@ -87,9 +87,45 @@ public class IotGatewayProperties {
          * MQTT 组件配置
          */
         private MqttProperties mqtt;
+        /**
+         * WebSocket 组件配置
+         */
+        private WebsocketProperties websocket;
 
     }
+    @Data
+    public static class WebsocketProperties {
+        /**
+         * 是否开启
+         */
+        @NotNull(message = "是否开启不能为空")
+        private Boolean enabled;
+        /**
+         * 服务端口
+         */
+        private Integer port;
+        /**
+         * 是否开启 SSL
+         */
+        @NotNull(message = "是否开启 SSL 不能为空")
+        /**
+         * 是否启用SSL
+         */
+        private Boolean sslEnabled = false;
 
+        /**
+         * SSL证书路径
+         */
+        private String sslCertPath;
+
+        /**
+         * SSL私钥路径
+         */
+        private String sslKeyPath;
+        private Boolean compressionSupported=false;
+        private Integer  maxWebSocketMessageSize;
+        private Integer webSocketClosingTimeout;
+    }
     @Data
     public static class HttpProperties {
 
