@@ -13,12 +13,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.toolkit.Db;
 import com.github.yulichang.base.MPJBaseMapper;
 import com.github.yulichang.interfaces.MPJBaseJoin;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import org.apache.ibatis.annotations.Param;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Collection;
 import java.util.List;
@@ -30,6 +33,36 @@ import java.util.List;
  * 2. {@link MPJBaseMapper} 为 MyBatis Plus Join 的基础接口，提供连表 Join 能力
  */
 public interface BaseMapperX<T> extends MPJBaseMapper<T> {
+
+    @FunctionalInterface
+    interface BiPageQueryFunction<T, P extends SortablePageParam> {
+        IPage<T> apply(IPage<T> page, P param);
+    }
+
+    /**
+     * xml查询分页
+     *
+     * @param pageReqVO
+     * @param queryFunction
+     * @param <P>
+     * @return
+     */
+    default <P extends SortablePageParam, T> PageResult<T> selectPage(
+            P pageReqVO, BiPageQueryFunction<T, P> queryFunction) {
+        // 1. 构建分页参数
+        IPage<T> mpPage = new Page<>(pageReqVO.getPageNo(), pageReqVO.getPageSize());
+        // 2. 构建排序参数
+        List<OrderItem> orderItems = MyBatisUtils.buildOrderItem(pageReqVO);
+        if (!CollectionUtils.isEmpty(orderItems)) {
+            // 使用 IPage 的方法
+            mpPage.orders().addAll(orderItems);
+        }
+        // 3. 执行分页查询
+        IPage<T> pageResult = queryFunction.apply(mpPage, pageReqVO);
+        // 4. 转换返回结果
+        return new PageResult<>(pageResult.getRecords(), pageResult.getTotal());
+    }
+
 
     default PageResult<T> selectPage(SortablePageParam pageParam, @Param("ew") Wrapper<T> queryWrapper) {
         return selectPage(pageParam, pageParam.getSortingFields(), queryWrapper);
