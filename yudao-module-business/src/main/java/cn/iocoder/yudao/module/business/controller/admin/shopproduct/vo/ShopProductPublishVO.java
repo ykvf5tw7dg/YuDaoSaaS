@@ -8,6 +8,9 @@ import lombok.Data;
 @Data
 public class ShopProductPublishVO {
 
+    @Schema(description = "商品名称", requiredMode = Schema.RequiredMode.REQUIRED)
+    private String productName;
+
     @Schema(description = "标题", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<String> title;
 

@@ -303,7 +303,8 @@ public class ShopProductServiceImpl implements ShopProductService {
         // 查询商品分类信息
         ProductTypeDO productType = productTypeMapper.selectById(product.getType());
 
-        ShopProductPublishVO publishVO = new ShopProductPublishVO();
+        ShopProductPublishVO publishVO = new ShopProductPublishVO()
+            .setProductName(product.getName());
 
         if (productType != null) {
             if (productType.getTitle() != null) {
