@@ -442,12 +442,16 @@ public class SettlementServiceImpl implements SettlementService {
         Map<Long, Boolean> normalMap = settlement.getNormalItems().stream().collect(Collectors.toMap(Function.identity(), item -> true));           
         Map<Long, Boolean> refundMap = settlement.getRefundItems().stream().collect(Collectors.toMap(Function.identity(), item -> true));
 
+        Map<Long, Boolean> orderRefundMap = new HashMap<>();
+
         // 设置订单状态，这里要重置订单加入结算单时候的状态
         for (OrderItemDO orderItem : orderItemList) {
             if (normalMap.containsKey(orderItem.getId())) {
                 orderItem.setRefundStatus(null);
             } else if (refundMap.containsKey(orderItem.getId())) {
                 orderItem.setRefundStatus(OrderRefundStatusEnum.REFUND_SUCCESS.getCode());
+                // 标记该订单有退款
+                orderRefundMap.put(orderItem.getOrderId(), true);
             }
         }
 
@@ -458,6 +462,8 @@ public class SettlementServiceImpl implements SettlementService {
         for (OrderRespVO order : orderRespVOList) {
             List<OrderItemRespVO> orderItems = BeanUtils.toBean(orderItemMap.get(order.getId()), OrderItemRespVO.class);
             order.setOrderItems(orderItems);
+            // 设置订单退款状态
+            order.setRefundStatus(orderRefundMap.containsKey(order.getId()) ? OrderRefundStatusEnum.REFUND_SUCCESS.getCode() : null);
          }
         
         

@@ -31,12 +31,12 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
     settings:
       # 你服务器ip地址
       host:
-        from_secret: TENCENT_200M_SERVER_IP
+        from_secret: TENCENT_XHS_IP
       # 服务器账号
       username: ubuntu
       # 密码登入写法
       password:
-        from_secret: TENCENT_200M_SERVER_PASSWORD
+        from_secret: TENCENT_XHS_PASSWORD
       port: 22
       target: /home/ubuntu/app/xhs-admin/build #宿主机绝对路径
       source:
@@ -51,12 +51,12 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
     settings:
       # 你服务器ip地址
       host:
-        from_secret: TENCENT_200M_SERVER_IP
+        from_secret: TENCENT_XHS_IP
       # 服务器账号
       username: ubuntu
       # 密码登入写法
       password:
-        from_secret: TENCENT_200M_SERVER_PASSWORD
+        from_secret: TENCENT_XHS_PASSWORD
       port: 22
       script:
         - cd /home/ubuntu/app/xhs-admin/build
