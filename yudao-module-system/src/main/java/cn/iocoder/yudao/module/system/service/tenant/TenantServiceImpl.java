@@ -14,6 +14,7 @@ import cn.iocoder.yudao.framework.tenant.config.TenantProperties;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RoleSaveReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantAddNoteCountReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantSaveReqVO;
 import cn.iocoder.yudao.module.system.convert.tenant.TenantConvert;
@@ -308,6 +309,11 @@ public class TenantServiceImpl implements TenantService {
 
     private boolean isTenantDisable() {
         return tenantProperties == null || Boolean.FALSE.equals(tenantProperties.getEnable());
+    }
+
+    @Override
+    public void addNoteCount(TenantAddNoteCountReqVO addNoteCountReqVO) {
+        tenantMapper.addNoteCount(addNoteCountReqVO.getTenantId(), addNoteCountReqVO.getNoteCount());
     }
 
 }

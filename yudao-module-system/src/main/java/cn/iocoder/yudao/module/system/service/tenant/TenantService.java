@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.system.service.tenant;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantAddNoteCountReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
@@ -134,5 +135,12 @@ public interface TenantService {
      * @param id 租户编号
      */
     void validTenant(Long id);
+
+    /**
+     * 添加笔记数量
+     *
+     * @param addNoteCountReqVO 添加笔记数量请求VO
+     */
+    void addNoteCount(TenantAddNoteCountReqVO addNoteCountReqVO);
 
 }

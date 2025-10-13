@@ -8,6 +8,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantAddNoteCountReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantSaveReqVO;
@@ -122,6 +123,14 @@ public class TenantController {
         // 导出 Excel
         ExcelUtils.write(response, "租户.xls", "数据", TenantRespVO.class,
                 BeanUtils.toBean(list, TenantRespVO.class));
+    }
+
+    @PostMapping("/add-note-count")
+    @Operation(summary = "添加笔记数量")
+    @PreAuthorize("@ss.hasPermission('system:tenant:add-note-count')")
+    public CommonResult<Boolean> addNoteCount(@Valid @RequestBody TenantAddNoteCountReqVO addNoteCountReqVO) {
+        tenantService.addNoteCount(addNoteCountReqVO);
+        return success(true);
     }
 
 }
