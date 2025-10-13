@@ -127,8 +127,6 @@ public class ProductController {
 
     @PostMapping("/17-add")
     @Operation(summary = "17网上架商品")
-    @PermitAll
-    @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<Long> add17Product(@RequestBody ProductSaveReqVO createReqVO) {
         return success(productService.add17Product(createReqVO));
     }

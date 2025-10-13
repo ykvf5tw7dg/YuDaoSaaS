@@ -107,7 +107,6 @@ public class ProductTypeController {
 
     @GetMapping("/select-list")
     @Operation(summary = "获得产品分类分页")
-    @PermitAll
     public CommonResult<List<ProductTypeRespVO>> getProductTypeSelectList(@Valid ProductTypePageReqVO pageReqVO) {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<ProductTypeDO> pageResult = productTypeService.getProductTypePage(pageReqVO).getList();

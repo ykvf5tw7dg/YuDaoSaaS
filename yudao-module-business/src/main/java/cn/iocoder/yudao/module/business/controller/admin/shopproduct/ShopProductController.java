@@ -147,14 +147,14 @@ public class ShopProductController {
 
     @GetMapping("/publish-info")
     @Operation(summary = "获取商品发布信息")
-    @PermitAll
+    // @PermitAll
     public CommonResult<ShopProductPublishVO> getPublishInfo(@RequestParam String itemId) {
         return success(shopProductService.getPublishInfo(itemId));
     }
 
     @GetMapping("/select-list")
     @Operation(summary = "获取店铺商品选择列表")
-    @PermitAll
+    // @PermitAll
     public CommonResult<List<ShopProductSelectVO>> getSelectList(@RequestParam("shopId") String shopId) {
         return success(shopProductService.getSelectList(shopId));
     }   

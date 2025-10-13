@@ -134,8 +134,8 @@ public class OrderController {
 
     @PostMapping("/sync")
     @Operation(summary = "同步订单")
-    @PermitAll
-    @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
+    // @PermitAll
+    // @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<Boolean> syncOrder(@RequestBody List<OrderSyncReqVO> syncReqVOList) {
         orderService.syncOrderList(syncReqVOList);
         return success(true);
@@ -151,8 +151,8 @@ public class OrderController {
 
     @GetMapping("/get-ship-time-by-tid")
     @Operation(summary = "根据tid获取发货时间")
-    @PermitAll
-    @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
+    // @PermitAll
+    // @ApiSignature(timeout = 30, timeUnit = TimeUnit.MINUTES)
     public CommonResult<String> getShipTimeByTid(@RequestParam("tid") String tid) {
         return success(orderService.getShipTimeByTid(tid));
     }
