@@ -143,4 +143,9 @@ public interface TenantService {
      */
     void addNoteCount(TenantAddNoteCountReqVO addNoteCountReqVO);
 
+    /**
+     * 笔记发送，扣减租户笔记数量
+     */
+    void noteSent(Long tenantId);
+
 }

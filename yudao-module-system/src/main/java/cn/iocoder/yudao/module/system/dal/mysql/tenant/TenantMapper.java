@@ -55,4 +55,10 @@ public interface TenantMapper extends BaseMapperX<TenantDO> {
                 .setSql("note_count = note_count + " + noteCount));
     }
 
+    default void noteSent(Long tenantId) {
+        update(new LambdaUpdateWrapper<TenantDO>()
+                .eq(TenantDO::getId, tenantId)
+                .setSql("note_count = note_count - 1"));
+    }
+
 }

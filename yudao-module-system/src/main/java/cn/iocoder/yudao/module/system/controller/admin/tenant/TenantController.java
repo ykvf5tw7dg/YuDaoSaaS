@@ -8,6 +8,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantAddNoteCountReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantRespVO;
@@ -30,6 +31,9 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @Tag(name = "管理后台 - 租户")
 @RestController
@@ -132,5 +136,14 @@ public class TenantController {
         tenantService.addNoteCount(addNoteCountReqVO);
         return success(true);
     }
+
+    @PostMapping("/note-sent")
+    @Operation(summary = "笔记发送，扣减租户笔记数量")
+    public CommonResult<Boolean> noteSent() {
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        tenantService.noteSent(tenantId);
+        return success(true);
+    }
+    
 
 }

@@ -11,6 +11,8 @@ public interface ErrorCodeConstants {
 
     // ========== 店铺商品 1_001_300_000 ==========
     ErrorCode SHOP_PRODUCT_NOT_EXISTS = new ErrorCode(1_001_300_000, "店铺商品不存在");
+    ErrorCode TENANT_NOT_EXISTS = new ErrorCode(1_001_300_001, "租户不存在");
+    ErrorCode NOTE_COUNT_NOT_ENOUGH = new ErrorCode(1_001_300_002, "笔记数量不足");
 
     // ========== 产品分类 1_001_400_000 ==========
     ErrorCode PRODUCT_TYPE_NOT_EXISTS = new ErrorCode(1_001_400_000, "产品分类不存在");

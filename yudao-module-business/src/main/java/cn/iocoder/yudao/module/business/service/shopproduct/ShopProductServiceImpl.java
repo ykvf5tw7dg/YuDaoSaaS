@@ -20,8 +20,11 @@ import cn.iocoder.yudao.module.business.dal.dataobject.producttype.ProductTypeDO
 import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductDO;
 import cn.iocoder.yudao.module.business.dal.dataobject.shopproduct.ShopProductSkuDO;
+import cn.iocoder.yudao.framework.common.biz.system.tenant.TenantCommonApi;
+import cn.iocoder.yudao.framework.common.biz.system.tenant.dto.TenantDTO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.shop.ShopMapper;
@@ -55,6 +58,9 @@ public class ShopProductServiceImpl implements ShopProductService {
 
     @Resource
     private ShopProductSkuMapper shopProductSkuMapper;
+
+    @Resource
+    private TenantCommonApi tenantCommonApi;
 
     @Override
     public Long createShopProduct(ShopProductSaveReqVO createReqVO) {
@@ -285,8 +291,25 @@ public class ShopProductServiceImpl implements ShopProductService {
         return product.getNoteImages();
     }
 
+    /**
+     * 验证笔记数量
+     */
+    private void verifyNoteCount() {
+        // 查询租户信息
+        TenantDTO tenant = tenantCommonApi.getTenant(TenantContextHolder.getRequiredTenantId());
+        if (tenant == null) {
+            throw exception(TENANT_NOT_EXISTS);
+        }
+        // 验证笔记数量
+        if (tenant.getNoteCount() <= 0) {
+            throw exception(NOTE_COUNT_NOT_ENOUGH);
+        }
+    }
+
     @Override
     public ShopProductPublishVO getPublishInfo(String itemId) {
+        verifyNoteCount();
+
         ShopProductDO shopProduct = shopProductMapper.selectOne(
             new LambdaQueryWrapper<ShopProductDO>()
                 .eq(ShopProductDO::getOnlineProductId, itemId)
@@ -314,7 +337,12 @@ public class ShopProductServiceImpl implements ShopProductService {
                 publishVO.setSubtitle(Arrays.asList(productType.getSubtitle().split("\n")));
             }
             if (productType.getSellingPoint() != null) {
-                publishVO.setSellingPoint(Arrays.asList(productType.getSellingPoint().split(",")));
+                // 如果包含, 则使用,分割，否则使用空格
+                if (productType.getSellingPoint().contains(",")) {
+                    publishVO.setSellingPoint(Arrays.asList(productType.getSellingPoint().split(",")));
+                } else {
+                    publishVO.setSellingPoint(Arrays.asList(productType.getSellingPoint().split(" ")));
+                }
             }
         }
 

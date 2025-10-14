@@ -316,4 +316,9 @@ public class TenantServiceImpl implements TenantService {
         tenantMapper.addNoteCount(addNoteCountReqVO.getTenantId(), addNoteCountReqVO.getNoteCount());
     }
 
+    @Override
+    public void noteSent(Long tenantId) {
+        tenantMapper.noteSent(tenantId);
+    }
+
 }

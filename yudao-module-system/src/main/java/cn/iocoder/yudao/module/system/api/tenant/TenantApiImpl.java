@@ -1,6 +1,9 @@
 package cn.iocoder.yudao.module.system.api.tenant;
 
 import cn.iocoder.yudao.framework.common.biz.system.tenant.TenantCommonApi;
+import cn.iocoder.yudao.framework.common.biz.system.tenant.dto.TenantDTO;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +29,12 @@ public class TenantApiImpl implements TenantCommonApi {
     @Override
     public void validateTenant(Long id) {
         tenantService.validTenant(id);
+    }
+
+    @Override
+    public TenantDTO getTenant(Long id) {
+        TenantDO tenant = tenantService.getTenant(id);
+        return BeanUtils.toBean(tenant, TenantDTO.class);
     }
 
 }
