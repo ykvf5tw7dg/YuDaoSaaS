@@ -27,4 +27,8 @@ public interface ProductTypeMapper extends BaseMapperX<ProductTypeDO> {
                 .orderByDesc(ProductTypeDO::getId));
     }
 
+    default ProductTypeDO selectByName(String name) {
+        return selectOne(ProductTypeDO::getName, name);
+    }
+
 }

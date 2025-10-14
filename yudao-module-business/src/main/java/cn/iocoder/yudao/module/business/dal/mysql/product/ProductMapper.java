@@ -63,4 +63,13 @@ public interface ProductMapper extends BaseMapperX<ProductDO> {
     default ProductDO selectByAliasName(String aliasName) {
         return selectOne(ProductDO::getAliasName, aliasName);
     }
+
+    /**
+     * 根据hash查询商品
+     * @param hash hash
+     * @return 商品
+     */
+    default ProductDO selectByHash(String hash) {
+        return selectOne(ProductDO::getHash, hash);
+    }
 }

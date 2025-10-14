@@ -75,5 +75,10 @@ public interface ProductService {
      */
     Long add17Product(ProductSaveReqVO createReqVO);
 
-
+    /**
+     * 小红书同步商品
+     *
+     * @param createReqVO 创建信息
+     */
+    void xhsSyncProduct(ProductXhsSyncReqVO createReqVO);
 }

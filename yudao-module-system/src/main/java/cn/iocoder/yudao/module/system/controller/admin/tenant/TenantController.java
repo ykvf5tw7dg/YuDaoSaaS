@@ -33,6 +33,9 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 
 @Tag(name = "管理后台 - 租户")
@@ -143,6 +146,15 @@ public class TenantController {
         Long tenantId = TenantContextHolder.getRequiredTenantId();
         tenantService.noteSent(tenantId);
         return success(true);
+    }
+
+
+    @GetMapping("/get-note-count")
+    @Operation(summary = "获得租户笔记数量")
+    public CommonResult<Long> getNoteCount() {
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        TenantDO tenant = tenantService.getTenant(tenantId);
+        return success(tenant.getNoteCount());
     }
     
 

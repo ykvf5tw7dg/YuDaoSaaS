@@ -5,6 +5,7 @@ import cn.hutool.crypto.digest.DigestUtil;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
@@ -13,6 +14,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
+import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
+import cn.iocoder.yudao.module.business.dal.dataobject.producttype.ProductTypeDO;
 import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -29,6 +32,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Resource
     private ProductMapper productMapper;
+
+    @Resource
+    private ProductTypeMapper productTypeMapper;
 
     @Override
     public Long createProduct(ProductSaveReqVO createReqVO) {
@@ -139,6 +145,40 @@ public class ProductServiceImpl implements ProductService {
         oldProduct.setStatus(ProductStatusEnum.WAIT_AUDIT.getStatus());
         productMapper.updateById(oldProduct);
         return oldProduct.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void xhsSyncProduct(ProductXhsSyncReqVO createReqVO) {
+       // 名称hash
+       String hash = DigestUtil.sha256Hex(createReqVO.getName());
+       // 根据hash查询商品
+       ProductDO product = productMapper.selectByHash(hash);
+       if (product != null) {
+            // 存在则跳过
+            return;
+       }
+
+        // 根据分类名称查询分类
+        ProductTypeDO productType = productTypeMapper.selectByName(createReqVO.getType());
+        if (productType == null) {
+             // 不存在则新增
+             productType = new ProductTypeDO();
+             productType.setName(createReqVO.getType());
+             productTypeMapper.insert(productType);
+        }
+       // 新增商品
+       // 不存在则新增
+       product = new ProductDO()
+           .setName(createReqVO.getName())
+           .setHash(hash)
+           .setNoteImages(createReqVO.getNoteImages())
+           .setCostPrice(createReqVO.getCostPrice())
+           .setSettlementPrice(createReqVO.getCostPrice())
+           .setStatus(ProductStatusEnum.ONLINE.getStatus())
+           .setType(productType.getId());
+       productMapper.insert(product);
+
     }
 
 }

@@ -131,5 +131,11 @@ public class ProductController {
         return success(productService.add17Product(createReqVO));
     }
     
+    @PostMapping("/xhs-sync")
+    @Operation(summary = "小红书同步商品")
+    public CommonResult<Boolean> xhsSyncProduct(@RequestBody ProductXhsSyncReqVO createReqVO) {
+        productService.xhsSyncProduct(createReqVO);
+        return success(true);
+    }
 
 }
