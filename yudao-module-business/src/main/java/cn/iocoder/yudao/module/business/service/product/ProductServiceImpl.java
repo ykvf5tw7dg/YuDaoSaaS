@@ -7,6 +7,7 @@ import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
@@ -168,13 +169,17 @@ public class ProductServiceImpl implements ProductService {
              productTypeMapper.insert(productType);
         }
        // 新增商品
+       BigDecimal price = null;
+       if (createReqVO.getCostPrice() != null) {
+            price = createReqVO.getCostPrice().divide(BigDecimal.valueOf(100));
+       }
        // 不存在则新增
        product = new ProductDO()
            .setName(createReqVO.getName())
            .setHash(hash)
            .setNoteImages(createReqVO.getNoteImages())
-           .setCostPrice(createReqVO.getCostPrice())
-           .setSettlementPrice(createReqVO.getCostPrice())
+           .setCostPrice(price)
+           .setSettlementPrice(price)
            .setStatus(ProductStatusEnum.ONLINE.getStatus())
            .setType(productType.getId());
        productMapper.insert(product);
