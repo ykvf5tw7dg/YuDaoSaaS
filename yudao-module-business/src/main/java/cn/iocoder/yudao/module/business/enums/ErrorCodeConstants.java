@@ -8,6 +8,7 @@ public interface ErrorCodeConstants {
 
     // ========== 店铺信息 1_001_200_000 ==========
     ErrorCode SHOP_NOT_EXISTS = new ErrorCode(1_001_200_000, "店铺信息不存在");
+    ErrorCode VOLCENGINE_API_KEY_ERROR = new ErrorCode(1_001_200_001, "获取火山引擎API密钥错误");
 
     // ========== 店铺商品 1_001_300_000 ==========
     ErrorCode SHOP_PRODUCT_NOT_EXISTS = new ErrorCode(1_001_300_000, "店铺商品不存在");

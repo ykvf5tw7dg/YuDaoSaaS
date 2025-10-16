@@ -110,4 +110,10 @@ public class ShopController {
                         BeanUtils.toBean(list, ShopRespVO.class));
     }
 
+    @GetMapping("/volcengine-api-key")
+    @Operation(summary = "获得火山引擎临时API密钥")
+    public CommonResult<String> getVolcengineApiKey() {
+        return success(shopService.volcengineApiKey());
+    }
+
 }

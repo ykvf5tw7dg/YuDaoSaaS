@@ -59,4 +59,12 @@ public interface ShopService {
      */
     PageResult<ShopDO> getShopPage(ShopPageReqVO pageReqVO);
 
+    
+    /**
+     * 获得火山引擎临时API密钥
+     *
+     * @return 火山引擎临时API密钥
+     */
+    String volcengineApiKey();
+
 }

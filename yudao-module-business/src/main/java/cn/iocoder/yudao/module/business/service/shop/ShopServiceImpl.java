@@ -5,9 +5,17 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 
+import com.volcengine.ApiClient;
+import com.volcengine.ApiException;
+import com.volcengine.ark.ArkApi;
+import com.volcengine.ark.model.GetApiKeyRequest;
+import com.volcengine.ark.model.GetApiKeyResponse;
+import com.volcengine.sign.Credentials;
+
 import java.util.*;
 import cn.iocoder.yudao.module.business.controller.admin.shop.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.shop.ShopDO;
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
@@ -84,6 +92,32 @@ public class ShopServiceImpl implements ShopService {
     @Override
     public PageResult<ShopDO> getShopPage(ShopPageReqVO pageReqVO) {
         return shopMapper.selectPage(pageReqVO);
+    }
+
+
+    @Override
+    public String volcengineApiKey() {
+        String ak = "AKLTM2YzYjE1Zjk3Y2I4NDVlYmEwODA4MGRkOGY1YTJkOGE";
+        String sk = "TWpnNE9XUTNNMkl3WmprNE5EWTVZVGswWWpnelpqQTRZMlV4T0dKbVpHRQ==";
+        String region = "cn-beijing";
+
+        ApiClient apiClient = new ApiClient()
+                .setCredentials(Credentials.getCredentials(ak, sk))
+                .setRegion(region);
+
+        ArkApi api = new ArkApi(apiClient);
+        
+        GetApiKeyRequest getApiKeyRequest = new GetApiKeyRequest();
+        getApiKeyRequest.setDurationSeconds(5);
+        getApiKeyRequest.setResourceIds(Arrays.asList("ep-20251016204654-6wb7w"));
+        getApiKeyRequest.setResourceType("endpoint");
+
+        try {
+            GetApiKeyResponse response = api.getApiKey(getApiKeyRequest);
+            return response.getApiKey();
+        } catch (ApiException e) {
+            throw new ServiceException(VOLCENGINE_API_KEY_ERROR.getCode(), e.getMessage());
+        }
     }
 
 }
