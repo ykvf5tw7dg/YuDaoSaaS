@@ -39,8 +39,8 @@ public class TradePointUsePriceCalculator implements TradePriceCalculator {
 
     @Override
     public void calculate(TradePriceCalculateReqBO param, TradePriceCalculateRespBO result) {
-        // 判断订单类型是否不为积分商城活动
-        if (ObjectUtil.equal(result.getType(), TradeOrderTypeEnum.POINT.getType())) {
+        // 只有积分订单才允许积分抵扣，否则直接返回
+        if (!ObjectUtil.equal(result.getType(), TradeOrderTypeEnum.POINT.getType())) {
             return;
         }
         // 0. 初始化积分
