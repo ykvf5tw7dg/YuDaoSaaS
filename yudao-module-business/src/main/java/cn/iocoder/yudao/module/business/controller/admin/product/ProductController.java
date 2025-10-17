@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.io.IOException;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
@@ -23,13 +22,11 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
-import cn.iocoder.yudao.framework.signature.core.annotation.ApiSignature;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
-import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
 import cn.iocoder.yudao.module.business.service.product.ProductService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -83,6 +80,15 @@ public class ProductController {
     @PreAuthorize("@ss.hasPermission('business:product:query')")
     public CommonResult<ProductRespVO> getProduct(@RequestParam("id") Long id) {
         ProductDO product = productService.getProduct(id);
+        return success(BeanUtils.toBean(product, ProductRespVO.class));
+    }
+
+    @GetMapping("/get-by-name")
+    @Operation(summary = "根据名称获得产品管理")
+    @Parameter(name = "name", description = "名称", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('business:product:query')")
+    public CommonResult<ProductRespVO> getProductByName(@RequestParam("name") String name) {
+        ProductDO product = productService.getProductByName(name);
         return success(BeanUtils.toBean(product, ProductRespVO.class));
     }
 

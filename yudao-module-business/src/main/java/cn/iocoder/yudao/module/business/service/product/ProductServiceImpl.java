@@ -103,6 +103,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public ProductDO getProductByName(String name) {
+        return productMapper.selectByHash(DigestUtil.sha256Hex(name));
+    }
+
+    @Override
     public PageResult<ProductDO> getProductPage(ProductPageReqVO pageReqVO) {
         return productMapper.selectPage(pageReqVO);
     }

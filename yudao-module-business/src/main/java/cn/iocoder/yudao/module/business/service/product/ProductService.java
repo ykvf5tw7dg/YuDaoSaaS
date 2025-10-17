@@ -50,6 +50,15 @@ public interface ProductService {
      */
     ProductDO getProduct(Long id);
 
+
+    /**
+     * 根据名称获得产品管理
+     *
+     * @param name 名称
+     * @return 产品管理
+     */
+    ProductDO getProductByName(String name);
+
     /**
      * 获得产品管理分页
      *
