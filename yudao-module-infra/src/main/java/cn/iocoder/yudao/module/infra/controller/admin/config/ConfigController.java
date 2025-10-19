@@ -28,6 +28,9 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @Tag(name = "管理后台 - 参数配置")
 @RestController
@@ -103,6 +106,15 @@ public class ConfigController {
         // 输出
         ExcelUtils.write(response, "参数配置.xls", "数据", ConfigRespVO.class,
                 ConfigConvert.INSTANCE.convertList(list));
+    }
+
+
+    @PutMapping("/save-buy-config")
+    @Operation(summary = "保存购买配置")
+    @PreAuthorize("@ss.hasPermission('infra:config:save-buy-config')")
+    public CommonResult<Boolean> saveBuyConfig(@Valid @RequestBody ConfigSaveReqVO updateReqVO) {
+        configService.saveBuyConfig(updateReqVO);
+        return success(true);
     }
 
 }
