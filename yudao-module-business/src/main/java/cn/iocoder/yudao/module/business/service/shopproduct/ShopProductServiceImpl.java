@@ -412,7 +412,8 @@ public class ShopProductServiceImpl implements ShopProductService {
                 selectVO.setId(shopProduct.getId());
                 selectVO.setName(product.getName());
                 selectVO.setOnlineProductId(shopProduct.getOnlineProductId());
-                selectVO.setLogoImage(CollUtil.isNotEmpty(product.getNoteImages()) ? product.getNoteImages().get(0) : null);
+                selectVO.setLogoImage(CollUtil.isNotEmpty(product.getNoteImages()) ? 
+                    product.getNoteImages().get(0) + "?imageMogr2/thumbnail/!10p" : null);
                 selectVO.setProductTypeId(productType.getId());
                 selectVO.setProductTypeName(productType.getName()); 
                 return selectVO;
