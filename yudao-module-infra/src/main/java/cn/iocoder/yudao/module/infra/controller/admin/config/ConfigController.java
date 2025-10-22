@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -86,6 +87,22 @@ public class ConfigController {
         }
         return success(config.getValue());
     }
+
+    @GetMapping(value = "/get-value-by-buy-config")
+    @Operation(summary = "查询购买配置", description = "不可见的配置，不允许返回给前端")
+    @PermitAll
+    public CommonResult<String> getBuyConfig() {
+        ConfigDO config = configService.getConfigByKey("buy-config");
+        if (config == null) {
+            return success(null);
+        }
+        if (!config.getVisible()) {
+            throw exception(ErrorCodeConstants.CONFIG_GET_VALUE_ERROR_IF_VISIBLE);
+        }
+        return success(config.getValue());
+    }
+
+
 
     @GetMapping("/page")
     @Operation(summary = "获取参数配置分页")
