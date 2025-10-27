@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.exception.ErrorCode;
 public interface ErrorCodeConstants {
     // ========== 产品管理 1_001_100_000 ==========
     ErrorCode PRODUCT_NOT_EXISTS = new ErrorCode(1_001_100_000, "产品管理不存在");
+    ErrorCode PRODUCT_NAME_EXISTS = new ErrorCode(1_001_100_001, "产品名称已存在");
 
     // ========== 店铺信息 1_001_200_000 ==========
     ErrorCode SHOP_NOT_EXISTS = new ErrorCode(1_001_200_000, "店铺信息不存在");

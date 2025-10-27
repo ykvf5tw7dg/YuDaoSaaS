@@ -62,6 +62,11 @@ public class ProductServiceImpl implements ProductService {
             // name 移除前后空格
             updateReqVO.setName(updateReqVO.getName().trim());
             updateReqVO.setHash(DigestUtil.sha256Hex(updateReqVO.getName()));
+            // 检查是否存在
+            ProductDO product = productMapper.selectByHash(updateReqVO.getHash());
+            if (product != null && !product.getId().equals(updateReqVO.getId())) {
+                throw exception(PRODUCT_NAME_EXISTS);
+            }
         }
         // 更新
         ProductDO updateObj = BeanUtils.toBean(updateReqVO, ProductDO.class);
