@@ -166,7 +166,12 @@ public class ProductServiceImpl implements ProductService {
        // 根据hash查询商品
        ProductDO product = productMapper.selectByHash(hash);
        if (product != null) {
-            // 存在则跳过
+            if (CollUtil.isNotEmpty(product.getNoteImages())) {
+                return;
+            }
+            // 存在，但笔记图片为空，则更新图片
+            product.setNoteImages(createReqVO.getNoteImages());
+            productMapper.updateById(product);
             return;
        }
 
