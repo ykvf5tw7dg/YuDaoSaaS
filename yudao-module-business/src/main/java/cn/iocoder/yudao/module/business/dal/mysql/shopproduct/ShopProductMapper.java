@@ -26,6 +26,7 @@ public interface ShopProductMapper extends BaseMapperX<ShopProductDO> {
             .leftJoin(ProductDO.class, ProductDO::getId, ShopProductDO::getProductId)
             .eqIfPresent(ShopProductDO::getShopId, reqVO.getShopId())
             .likeIfPresent(ProductDO::getName, reqVO.getName())
+            .eqIfPresent(ProductDO::getType, reqVO.getProductTypeId())
             .eqIfPresent(ShopProductDO::getOnlineProductId, reqVO.getOnlineProductId())
             .eqIfPresent(ShopProductDO::getProductId, reqVO.getProductId())
             .betweenIfPresent(ShopProductDO::getCreateTime, reqVO.getCreateTime())

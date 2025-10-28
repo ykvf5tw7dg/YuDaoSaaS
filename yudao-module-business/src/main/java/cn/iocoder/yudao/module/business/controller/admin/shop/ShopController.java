@@ -91,10 +91,10 @@ public class ShopController {
     @GetMapping("/list")
     @Operation(summary = "获得店铺信息列表")
     @PreAuthorize("@ss.hasPermission('business:shop:query')")
-    public CommonResult<PageResult<ShopRespVO>> getShopList(@Valid ShopPageReqVO pageReqVO) {
+    public CommonResult<List<ShopRespVO>> getShopList(@Valid ShopPageReqVO pageReqVO) {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         PageResult<ShopDO> pageResult = shopService.getShopPage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, ShopRespVO.class));
+        return success(BeanUtils.toBean(pageResult.getList(), ShopRespVO.class));
     }
 
     @GetMapping("/export-excel")

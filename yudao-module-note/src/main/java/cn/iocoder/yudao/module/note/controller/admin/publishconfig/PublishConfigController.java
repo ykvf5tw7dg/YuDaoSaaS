@@ -88,6 +88,15 @@ public class PublishConfigController {
         return success(BeanUtils.toBean(pageResult, PublishConfigRespVO.class));
     }
 
+    @GetMapping("/list")
+    @Operation(summary = "获得发布配置分页")
+    @PreAuthorize("@ss.hasPermission('note:publish-config:query')")
+    public CommonResult<List<PublishConfigRespVO>> getPublishConfigList(@Valid PublishConfigPageReqVO listReqVO) {
+        listReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+        PageResult<PublishConfigDO> pageResult = publishConfigService.getPublishConfigPage(listReqVO);
+        return success(BeanUtils.toBean(pageResult.getList(), PublishConfigRespVO.class));
+    }
+
     @GetMapping("/export-excel")
     @Operation(summary = "导出发布配置 Excel")
     @PreAuthorize("@ss.hasPermission('note:publish-config:export')")

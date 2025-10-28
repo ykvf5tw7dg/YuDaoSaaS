@@ -21,6 +21,9 @@ public class ShopProductPageReqVO extends PageParam {
     @Schema(description = "产品ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "2097")
     private Long productId;
 
+    @Schema(description = "产品分类ID", example = "2097")
+    private Long productTypeId;
+
     @Schema(description = "产品在线ID", example = "2097")
     private String onlineProductId;
 

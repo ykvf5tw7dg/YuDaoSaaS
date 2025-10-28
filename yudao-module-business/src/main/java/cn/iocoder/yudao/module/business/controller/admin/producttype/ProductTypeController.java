@@ -91,6 +91,15 @@ public class ProductTypeController {
         return success(BeanUtils.toBean(pageResult, ProductTypeRespVO.class));
     }
 
+    @GetMapping("/list")
+    @Operation(summary = "获得产品分类分页")
+    @PreAuthorize("@ss.hasPermission('business:product-type:query')")
+    public CommonResult<List<ProductTypeRespVO>> getProductTypeList(@Valid ProductTypePageReqVO listReqVO) {
+        listReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+        PageResult<ProductTypeDO> pageResult = productTypeService.getProductTypePage(listReqVO);
+        return success(BeanUtils.toBean(pageResult.getList(), ProductTypeRespVO.class));
+    }
+
     @GetMapping("/export-excel")
     @Operation(summary = "导出产品分类 Excel")
     @PreAuthorize("@ss.hasPermission('business:product-type:export')")
