@@ -144,4 +144,13 @@ public class ProductController {
         return success(true);
     }
 
+
+    @PostMapping("/expand-image")
+    @Operation(summary = "扩展图片")
+    public CommonResult<ProductExpandRespVO> expandImage(@RequestBody ProductExpandReqVO expandReqVO) {
+        ProductExpandRespVO expandRespVO = productService.expandImage(expandReqVO);
+        return success(expandRespVO);
+    }
+    
+
 }

@@ -90,4 +90,12 @@ public interface ProductService {
      * @param createReqVO 创建信息
      */
     void xhsSyncProduct(ProductXhsSyncReqVO createReqVO);
+
+    /**
+     * 扩展图片
+     *
+     * @param expandReqVO 扩展信息
+     * @return 扩展响应
+     */
+    ProductExpandRespVO expandImage(ProductExpandReqVO expandReqVO);
 }

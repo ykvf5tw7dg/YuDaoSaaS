@@ -4,11 +4,27 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
+import com.volcengine.ark.runtime.model.images.generation.GenerateImagesRequest;
+import com.volcengine.ark.runtime.model.images.generation.ImagesResponse;
+import com.volcengine.ark.runtime.model.images.generation.ResponseFormat;
+import com.volcengine.ark.runtime.model.images.generation.Size;
+import com.volcengine.ark.runtime.service.ArkService;
+import okhttp3.ConnectionPool;
+import okhttp3.Dispatcher;
+
+import java.util.Arrays; 
+import java.util.List; 
+import java.util.concurrent.TimeUnit;
 import org.springframework.validation.annotation.Validated;
+
+import okhttp3.ConnectionPool;
+
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
+
 import cn.iocoder.yudao.module.business.controller.admin.product.vo.*;
 import cn.iocoder.yudao.module.business.dal.dataobject.product.ProductDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -18,6 +34,7 @@ import cn.iocoder.yudao.module.business.dal.mysql.product.ProductMapper;
 import cn.iocoder.yudao.module.business.dal.mysql.producttype.ProductTypeMapper;
 import cn.iocoder.yudao.module.business.dal.dataobject.producttype.ProductTypeDO;
 import cn.iocoder.yudao.module.business.enums.ProductStatusEnum;
+import cn.iocoder.yudao.module.business.service.shop.ShopService;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.business.enums.ErrorCodeConstants.*;
@@ -36,6 +53,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Resource
     private ProductTypeMapper productTypeMapper;
+
+    @Resource
+    private ShopService shopService;
 
     @Override
     public Long createProduct(ProductSaveReqVO createReqVO) {
@@ -199,6 +219,44 @@ public class ProductServiceImpl implements ProductService {
            .setType(productType.getId());
        productMapper.insert(product);
 
+    }
+
+    @Override
+    public ProductExpandRespVO expandImage(ProductExpandReqVO expandReqVO) {
+        String apiKey = shopService.volcengineApiKey();
+        ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
+        Dispatcher dispatcher = new Dispatcher();
+        ArkService service = ArkService.builder().dispatcher(dispatcher).connectionPool(connectionPool).apiKey(apiKey).build();
+        GenerateImagesRequest.SequentialImageGenerationOptions sequentialImageGenerationOptions = new GenerateImagesRequest.SequentialImageGenerationOptions();
+        sequentialImageGenerationOptions.setMaxImages(15);
+        GenerateImagesRequest generateRequest = GenerateImagesRequest.builder()
+                 .model("doubao-seedream-4-0-250828") 
+                 .prompt(expandReqVO.getPrompt())
+                 .image(expandReqVO.getImages())
+                 .responseFormat(ResponseFormat.Url)
+                 .size(expandReqVO.getSize())
+                 .sequentialImageGeneration("auto")
+                 .sequentialImageGenerationOptions(sequentialImageGenerationOptions)
+                 .stream(false)
+                 .watermark(false)
+                 .build();
+        ImagesResponse imagesResponse = service.generateImages(generateRequest);
+
+        // 遍历所有图片数据
+        List<String> images = new ArrayList<>();
+        if (imagesResponse != null && imagesResponse.getData() != null) {
+            
+            for (int i = 0; i < imagesResponse.getData().size(); i++) {
+                // 获取图片信息
+                String url = imagesResponse.getData().get(i).getUrl();
+                System.out.printf("Image %d:%n", i + 1);
+                System.out.printf("  URL: %s%n", url);
+                        System.out.println();
+                images.add(url);
+            }
+            service.shutdownExecutor();
+        }
+        return new ProductExpandRespVO().setImages(images);
     }
 
 }
