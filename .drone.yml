@@ -2,9 +2,9 @@ kind: pipeline # 定义对象类型，还有secret和signature两种类型
 type: docker # 定义流水线类型，还有kubernetes、exec、ssh等类型
 name: build_xhs_admin # 定义流水线名称
 
-when:
-  branch:
-    - master-jdk17
+# trigger:
+#   branch:
+#     - master-jdk17
 
 steps: # 定义流水线执行步骤，这些步骤将顺序执行
   - name: build-package # 流水线名称
@@ -24,6 +24,9 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
       # - cp yudao-server/target/*.jar  /mnt/app/xmall-service
       # 将Dockerfile拷贝到挂载目录
       # - cp Dockerfile /mnt/app/xmall-service
+    trigger:
+      branch:
+        - master-jdk17
   # 拷贝到目标服务器
   - name: copy-jar
     pull: if-not-exists
@@ -45,6 +48,9 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
       rm: true
       overwrite: true
       strip_components: 2 # 移除路径前面的 yudao-server/target
+    trigger:
+      branch:
+        - master-jdk17
   - name: ssh
     pull: if-not-exists
     image: ghcr.io/appleboy/drone-ssh
@@ -71,6 +77,9 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
         # - docker run --name xmall-service -p 48080:48088 -d xmall-service:latest
         # - cd /mnt/app/xmall-service
         # - docker-compose up -d
+    trigger:
+      branch:
+        - master-jdk17
   # 发送通知
   - name: send telegram notification
     pull: if-not-exists
