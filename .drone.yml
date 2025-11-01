@@ -24,7 +24,7 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
       # - cp yudao-server/target/*.jar  /mnt/app/xmall-service
       # 将Dockerfile拷贝到挂载目录
       # - cp Dockerfile /mnt/app/xmall-service
-    trigger:
+    when:
       branch:
         - master-jdk17
   # 拷贝到目标服务器
@@ -48,7 +48,7 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
       rm: true
       overwrite: true
       strip_components: 2 # 移除路径前面的 yudao-server/target
-    trigger:
+    when:
       branch:
         - master-jdk17
   - name: ssh
@@ -77,7 +77,7 @@ steps: # 定义流水线执行步骤，这些步骤将顺序执行
         # - docker run --name xmall-service -p 48080:48088 -d xmall-service:latest
         # - cd /mnt/app/xmall-service
         # - docker-compose up -d
-    trigger:
+    when:
       branch:
         - master-jdk17
   # 发送通知
