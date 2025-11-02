@@ -223,7 +223,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public ProductExpandRespVO expandImage(ProductExpandReqVO expandReqVO) {
-        String apiKey = shopService.volcengineApiKey();
+        String apiKey = "edf85c6f-7020-436f-a1f4-d172c6101b13";
         ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
         Dispatcher dispatcher = new Dispatcher();
         ArkService service = ArkService.builder().dispatcher(dispatcher).connectionPool(connectionPool).apiKey(apiKey).build();

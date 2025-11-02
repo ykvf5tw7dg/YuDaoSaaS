@@ -31,4 +31,6 @@ public interface ErrorCodeConstants {
     ErrorCode SETTLEMENT_NOT_EXISTS = new ErrorCode(1_001_700_000, "结算不存在");
     ErrorCode SETTLEMENT_CREATE_PARAM_ERROR = new ErrorCode(1_001_700_001, "结算创建参数错误");
 
+    // ========== 图片扩展 1_001_800_000 ==========
+    ErrorCode IMAGE_EXPAND_NOT_EXISTS = new ErrorCode(1_001_800_000, "图片扩展失败");
 }
