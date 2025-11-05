@@ -77,6 +77,7 @@
         <module name="yudao-spring-boot-starter-excel" />
         <module name="yudao-module-bpm" />
         <module name="yudao-module-report" />
+        <module name="zc-module-sale" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
@@ -128,6 +129,7 @@
       <module name="yudao-spring-boot-starter-test" options="-parameters" />
       <module name="yudao-spring-boot-starter-web" options="-parameters" />
       <module name="yudao-spring-boot-starter-websocket" options="-parameters" />
+      <module name="zc-module-sale" options="-parameters" />
     </option>
   </component>
 </project>

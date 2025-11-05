@@ -1,0 +1,4 @@
+### 请求 /get 接口 => 成功
+GET {{baseUrl}}/sale/get
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenantId}}

@@ -4,6 +4,8 @@
     <file url="file://$PROJECT_DIR$/sql/mysql/crm-2024-09-30.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/sql/mysql/erp-2024-05-03.sql" dialect="MySQL" />
     <file url="file://$PROJECT_DIR$/sql/mysql/ruoyi-vue-pro.sql" dialect="GenericSQL" />
+    <file url="file://$PROJECT_DIR$/sql/mysql/sale-2025-11-05.sql" dialect="MySQL" />
+    <file url="file://$PROJECT_DIR$/sql/mysql/sql.sql" dialect="MySQL" />
     <file url="PROJECT" dialect="MySQL" />
   </component>
 </project>
