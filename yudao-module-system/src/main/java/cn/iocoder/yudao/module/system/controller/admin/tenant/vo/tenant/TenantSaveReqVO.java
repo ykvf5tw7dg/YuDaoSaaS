@@ -50,6 +50,10 @@ public class TenantSaveReqVO {
     @NotNull(message = "账号数量不能为空")
     private Integer accountCount;
 
+    @Schema(description = "笔记数量", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @NotNull(message = "笔记数量不能为空")
+    private Long noteCount;
+
     // ========== 仅【创建】时，需要传递的字段 ==========
 
     @Schema(description = "用户账号", requiredMode = Schema.RequiredMode.REQUIRED, example = "yudao")

@@ -94,6 +94,20 @@ public class ConfigServiceImpl implements ConfigService {
         return configMapper.selectPage(pageReqVO);
     }
 
+    @Override
+    public void saveBuyConfig(ConfigSaveReqVO updateReqVO) {
+        // 存在，则进行更新
+        ConfigDO dbConfig = getConfigByKey(updateReqVO.getKey());
+        if (dbConfig != null) {
+            configMapper.updateById(ConfigConvert.INSTANCE.convert(updateReqVO).setId(dbConfig.getId()));
+            return;
+        }
+        // 不存在，则进行插入
+        ConfigDO config = ConfigConvert.INSTANCE.convert(updateReqVO);
+        config.setType(ConfigTypeEnum.SYSTEM.getType());
+        configMapper.insert(config);
+    }
+
     @VisibleForTesting
     public ConfigDO validateConfigExists(Long id) {
         if (id == null) {

@@ -86,4 +86,10 @@ public class TenantDO extends BaseDO {
      */
     private Integer accountCount;
 
+
+    /**
+     * 笔记数量
+     */
+    private Long noteCount;
+
 }

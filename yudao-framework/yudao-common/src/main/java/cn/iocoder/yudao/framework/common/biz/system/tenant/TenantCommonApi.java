@@ -2,6 +2,8 @@ package cn.iocoder.yudao.framework.common.biz.system.tenant;
 
 import java.util.List;
 
+import cn.iocoder.yudao.framework.common.biz.system.tenant.dto.TenantDTO;
+
 /**
  * 多租户的 API 接口
  *
@@ -22,5 +24,13 @@ public interface TenantCommonApi {
      * @param id 租户编号
      */
     void validateTenant(Long id);
+
+    /**
+     * 获取租户信息
+     *
+     * @param id 租户编号
+     * @return 租户信息
+     */
+    TenantDTO getTenant(Long id);
 
 }

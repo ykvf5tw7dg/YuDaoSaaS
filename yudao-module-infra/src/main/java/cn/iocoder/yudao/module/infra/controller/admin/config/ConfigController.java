@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.infra.controller.admin.config.vo.ConfigPageReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.config.vo.ConfigRespVO;
 import cn.iocoder.yudao.module.infra.controller.admin.config.vo.ConfigSaveReqVO;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
+import jakarta.annotation.security.PermitAll;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,6 +30,9 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @Tag(name = "管理后台 - 参数配置")
 @RestController
@@ -93,6 +98,23 @@ public class ConfigController {
         return success(config.getValue());
     }
 
+    @GetMapping(value = "/get-value-by-buy-config")
+    @Operation(summary = "查询购买配置", description = "不可见的配置，不允许返回给前端")
+    @TenantIgnore
+    @PermitAll
+    public CommonResult<String> getBuyConfig() {
+        ConfigDO config = configService.getConfigByKey("buy-config");
+        if (config == null) {
+            return success(null);
+        }
+        if (!config.getVisible()) {
+            throw exception(ErrorCodeConstants.CONFIG_GET_VALUE_ERROR_IF_VISIBLE);
+        }
+        return success(config.getValue());
+    }
+
+
+
     @GetMapping("/page")
     @Operation(summary = "获取参数配置分页")
     @PreAuthorize("@ss.hasPermission('infra:config:query')")
@@ -112,6 +134,15 @@ public class ConfigController {
         // 输出
         ExcelUtils.write(response, "参数配置.xls", "数据", ConfigRespVO.class,
                 ConfigConvert.INSTANCE.convertList(list));
+    }
+
+
+    @PutMapping("/save-buy-config")
+    @Operation(summary = "保存购买配置")
+    @PreAuthorize("@ss.hasPermission('infra:config:save-buy-config')")
+    public CommonResult<Boolean> saveBuyConfig(@Valid @RequestBody ConfigSaveReqVO updateReqVO) {
+        configService.saveBuyConfig(updateReqVO);
+        return success(true);
     }
 
 }

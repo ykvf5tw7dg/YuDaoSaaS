@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantPa
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import org.apache.ibatis.annotations.Mapper;
 
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+
 import java.util.List;
 
 @Mapper
@@ -42,6 +44,18 @@ public interface TenantMapper extends BaseMapperX<TenantDO> {
 
     default List<TenantDO> selectListByStatus(Integer status) {
         return selectList(TenantDO::getStatus, status);
+    }
+
+    default void addNoteCount(Long tenantId, Long noteCount) {
+        update(new LambdaUpdateWrapper<TenantDO>()
+                .eq(TenantDO::getId, tenantId)
+                .setSql("note_count = note_count + " + noteCount));
+    }
+
+    default void noteSent(Long tenantId) {
+        update(new LambdaUpdateWrapper<TenantDO>()
+                .eq(TenantDO::getId, tenantId)
+                .setSql("note_count = note_count - 1"));
     }
 
 }

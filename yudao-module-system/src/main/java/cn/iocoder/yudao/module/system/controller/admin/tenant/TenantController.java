@@ -8,6 +8,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantAddNoteCountReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantSaveReqVO;
@@ -29,6 +31,12 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+
 
 @Tag(name = "管理后台 - 租户")
 @RestController
@@ -132,5 +140,31 @@ public class TenantController {
         ExcelUtils.write(response, "租户.xls", "数据", TenantRespVO.class,
                 BeanUtils.toBean(list, TenantRespVO.class));
     }
+
+    @PostMapping("/add-note-count")
+    @Operation(summary = "添加笔记数量")
+    @PreAuthorize("@ss.hasPermission('system:tenant:add-note-count')")
+    public CommonResult<Boolean> addNoteCount(@Valid @RequestBody TenantAddNoteCountReqVO addNoteCountReqVO) {
+        tenantService.addNoteCount(addNoteCountReqVO);
+        return success(true);
+    }
+
+    @PostMapping("/note-sent")
+    @Operation(summary = "笔记发送，扣减租户笔记数量")
+    public CommonResult<Boolean> noteSent() {
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        tenantService.noteSent(tenantId);
+        return success(true);
+    }
+
+
+    @GetMapping("/get-note-count")
+    @Operation(summary = "获得租户笔记数量")
+    public CommonResult<Long> getNoteCount() {
+        Long tenantId = TenantContextHolder.getRequiredTenantId();
+        TenantDO tenant = tenantService.getTenant(tenantId);
+        return success(tenant.getNoteCount());
+    }
+    
 
 }

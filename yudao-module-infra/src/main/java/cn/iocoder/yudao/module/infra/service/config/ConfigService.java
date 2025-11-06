@@ -68,4 +68,11 @@ public interface ConfigService {
      */
     PageResult<ConfigDO> getConfigPage(ConfigPageReqVO reqVO);
 
+    /**
+     * 保存购买配置
+     *
+     * @param updateReqVO 更新信息
+     */
+    void saveBuyConfig(ConfigSaveReqVO updateReqVO);
+
 }
