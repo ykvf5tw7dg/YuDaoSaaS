@@ -29,7 +29,7 @@ public class ProductCategoryDO extends BaseDO {
     /**
      * 限定分类层级
      */
-    public static final int CATEGORY_LEVEL = 2;
+    public static final int CATEGORY_LEVEL = 3;
 
     /**
      * 分类编号
