@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVO;
+import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVOSortable;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactRespVO;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactSaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo01.Demo01ContactDO;
@@ -84,6 +85,14 @@ public class Demo01ContactController {
     public CommonResult<PageResult<Demo01ContactRespVO>> getDemo01ContactPage(@Valid Demo01ContactPageReqVO pageReqVO) {
         PageResult<Demo01ContactDO> pageResult = demo01ContactService.getDemo01ContactPage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, Demo01ContactRespVO.class));
+    }
+
+    @PostMapping("/page-sortable")
+    @Operation(summary = "获得示例联系人分页排序")
+    @PreAuthorize("@ss.hasPermission('infra:demo01-contact:query')")
+    public CommonResult<PageResult<Demo01ContactRespVO>> getDemo01ContactPageSortable(@Valid @RequestBody Demo01ContactPageReqVOSortable pageReqVO) {
+        PageResult<Demo01ContactRespVO> pageResult = demo01ContactService.getDemo01ContactPageSortable(pageReqVO);
+        return success(pageResult);
     }
 
     @GetMapping("/export-excel")
