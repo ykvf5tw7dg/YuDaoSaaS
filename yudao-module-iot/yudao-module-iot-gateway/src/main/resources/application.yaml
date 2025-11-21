@@ -104,7 +104,18 @@ yudao:
           max-message-size: 8192
           connect-timeout-seconds: 60
           ssl-enabled: false
-
+        # ====================================
+        # 针对引入的 WEbsocket 组件的配置
+        # ====================================
+        websocket:
+          enabled: true
+          port: 1884
+          compression_supported: true
+          max-web-socket-message-size : 262144 # 65536 * 4
+          web-socket-closing-timeout : 300
+          ssl-enabled: false
+          ssl-cert-path: "classpath:certs/client.jks"
+          ssl-key-path: "classpath:certs/client.jks"
 --- #################### 日志相关配置 ####################
 
 # 基础日志配置

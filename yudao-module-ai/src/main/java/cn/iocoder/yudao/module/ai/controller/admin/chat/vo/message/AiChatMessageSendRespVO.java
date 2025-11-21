@@ -36,6 +36,9 @@ public class AiChatMessageSendRespVO {
         @Schema(description = "知识库段落编号数组", example = "[1,2,3]")
         private List<Long> segmentIds;
 
+        @Schema(description = "推荐数据", example = "[推荐1,推荐2,推荐3]")
+        private List<String> followUps;
+
         @Schema(description = "知识库段落数组")
         private List<AiChatMessageRespVO.KnowledgeSegment> segments;
 
