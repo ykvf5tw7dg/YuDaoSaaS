@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.product.service.category;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -42,7 +44,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
     @Override
     public Long createCategory(ProductCategorySaveReqVO createReqVO) {
         // 校验父分类存在
-        validateParentProductCategory(createReqVO.getParentId());
+        validateParentProductCategory(createReqVO.getParentId(), createReqVO.getPicUrl());
 
         // 插入
         ProductCategoryDO category = BeanUtils.toBean(createReqVO, ProductCategoryDO.class);
@@ -56,7 +58,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         // 校验分类是否存在
         validateProductCategoryExists(updateReqVO.getId());
         // 校验父分类存在
-        validateParentProductCategory(updateReqVO.getParentId());
+        validateParentProductCategory(updateReqVO.getParentId(), updateReqVO.getPicUrl());
 
         // 更新
         ProductCategoryDO updateObj = BeanUtils.toBean(updateReqVO, ProductCategoryDO.class);
@@ -80,7 +82,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         productCategoryMapper.deleteById(id);
     }
 
-    private void validateParentProductCategory(Long id) {
+    private void validateParentProductCategory(Long id, String picUrl) {
         // 如果是根分类，无需验证
         if (Objects.equals(id, PARENT_ID_NULL)) {
             return;
@@ -90,9 +92,13 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         if (category == null) {
             throw exception(CATEGORY_PARENT_NOT_EXISTS);
         }
-        // 父分类不能是二级分类
-        if (!Objects.equals(category.getParentId(), PARENT_ID_NULL)) {
-            throw exception(CATEGORY_PARENT_NOT_FIRST_LEVEL);
+        // 父分类不能大于最大层级
+        if (getCategoryLevel(id) >= CATEGORY_LEVEL) {
+            throw exception(CATEGORY_PARENT_EXCEED_MAX_LEVEL);
+        }
+        // 只有二级分类分类图才能为空
+        if (ObjUtil.notEqual(category.getParentId(), PARENT_ID_NULL) && StrUtil.isEmpty(picUrl)) {
+            throw exception(CATEGORY_PIC_URL_NOT_EMPTY);
         }
     }
 
@@ -122,7 +128,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
             if (!CommonStatusEnum.ENABLE.getStatus().equals(category.getStatus())) {
                 throw exception(CATEGORY_DISABLED, category.getName());
             }
-            // 商品分类层级校验，必须使用第二级的商品分类
+            // 商品分类层级校验，必须使用第三级的商品分类
             if (getCategoryLevel(id) < CATEGORY_LEVEL) {
                 throw exception(SPU_SAVE_FAIL_CATEGORY_LEVEL_ERROR);
             }
