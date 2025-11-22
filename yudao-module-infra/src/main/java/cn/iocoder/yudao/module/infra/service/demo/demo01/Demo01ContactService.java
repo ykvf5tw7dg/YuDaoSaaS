@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.infra.service.demo.demo01;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVO;
+import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactPageReqVOSortable;
+import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactRespVO;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo01.vo.Demo01ContactSaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo01.Demo01ContactDO;
 import jakarta.validation.Valid;
@@ -59,5 +61,7 @@ public interface Demo01ContactService {
      * @return 示例联系人分页
      */
     PageResult<Demo01ContactDO> getDemo01ContactPage(Demo01ContactPageReqVO pageReqVO);
+
+    PageResult<Demo01ContactRespVO> getDemo01ContactPageSortable(Demo01ContactPageReqVOSortable pageReqVO);
 
 }

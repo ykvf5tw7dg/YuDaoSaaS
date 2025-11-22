@@ -214,3 +214,19 @@ CREATE TABLE IF NOT EXISTS "infra_codegen_column" (
     "deleted" bit NOT NULL DEFAULT FALSE,
     PRIMARY KEY ("id")
 ) COMMENT '代码生成表字段定义表';
+
+CREATE TABLE yudao_demo01_contact
+(
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL DEFAULT '',
+    sex         TINYINT      NOT NULL,
+    birthday    TIMESTAMP    NOT NULL,
+    description VARCHAR(255) NOT NULL,
+    avatar      VARCHAR(512),
+    creator     VARCHAR(64)           DEFAULT '',
+    create_time TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updater     VARCHAR(64)           DEFAULT '',
+    update_time TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted     BIT          NOT NULL DEFAULT 0,
+    tenant_id   BIGINT       NOT NULL DEFAULT 0
+) COMMENT ='示例联系人表';
