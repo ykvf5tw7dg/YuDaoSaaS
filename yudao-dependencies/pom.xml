@@ -68,6 +68,7 @@
         <netty.version>4.2.7.Final</netty.version>
         <mqtt.version>1.2.5</mqtt.version>
         <vertx.version>4.5.13</vertx.version>
+        <commons-codec.version>1.15</commons-codec.version> <!-- 或更高版本 -->
         <!-- 三方云服务相关 -->
         <awssdk.version>2.39.2</awssdk.version>
         <justauth.version>1.16.7</justauth.version>
@@ -438,6 +439,11 @@
             <!-- 工作流相关结束 -->
 
             <!-- 工具类相关 -->
+            <dependency>
+                <groupId>commons-codec</groupId>
+                <artifactId>commons-codec</artifactId>
+                <version>${commons-codec.version}</version>
+            </dependency>
             <dependency>
                 <groupId>cn.iocoder.boot</groupId>
                 <artifactId>yudao-common</artifactId>
