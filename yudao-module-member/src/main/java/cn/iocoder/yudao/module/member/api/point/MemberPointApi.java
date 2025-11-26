@@ -14,18 +14,18 @@ public interface MemberPointApi {
     /**
      * 增加用户积分
      *
-     * @param userId  用户编号
+     * @param memberId  会员id
      * @param point   积分
      * @param bizType 业务类型 {@link MemberPointBizTypeEnum}
      * @param bizId   业务编号
      */
-    void addPoint(Long userId, @Min(value = 1L, message = "积分必须是正数") Integer point,
+    void addPoint(Long memberId, @Min(value = 1L, message = "积分必须是正数") Integer point,
                   Integer bizType, String bizId);
 
     /**
      * 减少用户积分
      *
-     * @param userId  用户编号
+     * @param memberId  会员id
      * @param point   积分
      * @param bizType 业务类型 {@link MemberPointBizTypeEnum}
      * @param bizId   业务编号
