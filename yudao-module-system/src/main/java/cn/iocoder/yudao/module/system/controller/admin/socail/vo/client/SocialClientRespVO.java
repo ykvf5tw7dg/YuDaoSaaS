@@ -30,7 +30,7 @@ public class SocialClientRespVO {
     @Schema(description = "授权方的网页应用编号", example = "2000045")
     private String agentId;
 
-    @Schema(description = "publicKey 公钥", example = "2000045")
+    @Schema(description = "publicKey公钥", example = "2000045")
     private String publicKey;
 
     @Schema(description = "状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
