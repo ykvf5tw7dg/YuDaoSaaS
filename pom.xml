@@ -23,7 +23,7 @@
 <!--        <module>yudao-module-mall</module>-->
         <module>yudao-module-crm</module>
         <module>yudao-module-erp</module>
-        <module>zc-module-sale</module>
+        <module>cxy-module-sale</module>
         <!--        <module>yudao-module-ai</module>-->
 <!--        <module>yudao-module-iot</module>-->
     </modules>

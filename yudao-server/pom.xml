@@ -130,10 +130,15 @@
 
         <dependency>
             <groupId>cn.iocoder.boot</groupId>
-            <artifactId>zc-module-sale</artifactId>
+            <artifactId>cxy-module-sale</artifactId>
             <version>${revision}</version>
         </dependency>
 
+        <dependency>
+            <groupId>com.github.fppt</groupId>
+            <artifactId>jedis-mock</artifactId>
+            <version>1.1.12</version>
+        </dependency>
     </dependencies>
 
     <build>
