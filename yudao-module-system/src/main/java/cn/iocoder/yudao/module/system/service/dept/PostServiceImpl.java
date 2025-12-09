@@ -64,6 +64,9 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public void deletePostList(List<Long> ids) {
+        // 校验是否存在
+        ids.forEach(this::validatePostExists);
+        // 批量删除岗位
         postMapper.deleteByIds(ids);
     }
 
