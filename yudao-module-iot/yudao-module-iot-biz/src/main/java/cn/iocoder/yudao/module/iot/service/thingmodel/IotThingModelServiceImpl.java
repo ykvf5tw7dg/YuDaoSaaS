@@ -10,11 +10,15 @@ import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelL
 import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.IotThingModelSaveReqVO;
 import cn.iocoder.yudao.module.iot.convert.thingmodel.IotThingModelConvert;
+import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.thingmodel.IotThingModelMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductStatusEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelTypeEnum;
+import cn.iocoder.yudao.module.iot.service.device.IotDevicePollingService;
+import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +55,14 @@ public class IotThingModelServiceImpl implements IotThingModelService {
     @Lazy // 延迟加载，解决循环依赖
     private IotProductService productService;
 
+    @Resource
+    @Lazy // 延迟加载，解决循环依赖
+    private IotDeviceService deviceService;
+
+    @Resource
+    @Lazy // 延迟加载，解决循环依赖
+    private IotDevicePollingService devicePollingService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createThingModel(IotThingModelSaveReqVO createReqVO) {
@@ -67,6 +79,10 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
         // 3. 删除缓存
         deleteThingModelListCache(createReqVO.getProductId());
+
+        // 4. 如果是属性类型，自动重启该产品下所有设备的轮询
+        restartDevicePollingIfPropertyChanged(createReqVO.getProductId(), thingModel.getType());
+
         return thingModel.getId();
     }
 
@@ -86,6 +102,9 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
         // 3. 删除缓存
         deleteThingModelListCache(updateReqVO.getProductId());
+
+        // 4. 如果是属性类型，自动重启该产品下所有设备的轮询
+        restartDevicePollingIfPropertyChanged(updateReqVO.getProductId(), thingModel.getType());
     }
 
     @Override
@@ -104,6 +123,9 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
         // 3. 删除缓存
         deleteThingModelListCache(thingModel.getProductId());
+
+        // 4. 如果是属性类型，自动重启该产品下所有设备的轮询
+        restartDevicePollingIfPropertyChanged(thingModel.getProductId(), thingModel.getType());
     }
 
     @Override
@@ -208,6 +230,44 @@ public class IotThingModelServiceImpl implements IotThingModelService {
     @CacheEvict(value = RedisKeyConstants.THING_MODEL_LIST, key = "#productId")
     @TenantIgnore // 忽略租户信息
     public void deleteThingModelListCache0(Long productId) {
+    }
+
+    /**
+     * 如果是属性类型的物模型变更，自动重启该产品下所有设备的轮询
+     *
+     * @param productId 产品ID
+     * @param type 物模型类型
+     */
+    private void restartDevicePollingIfPropertyChanged(Long productId, Integer type) {
+        // 只有属性类型的变更才需要重启轮询
+        if (!IotThingModelTypeEnum.PROPERTY.getType().equals(type)) {
+            return;
+        }
+
+        try {
+            // 获取该产品下的所有设备
+            List<IotDeviceDO> devices = deviceService.getDeviceListByProductId(productId);
+            if (CollUtil.isEmpty(devices)) {
+                log.debug("[restartDevicePollingIfPropertyChanged][产品({}) 下暂无设备]", productId);
+                return;
+            }
+
+            // 为每个设备重启轮询任务
+            int restartCount = 0;
+            for (IotDeviceDO device : devices) {
+                try {
+                    devicePollingService.startDevicePolling(device.getId());
+                    restartCount++;
+                } catch (Exception e) {
+                    log.error("[restartDevicePollingIfPropertyChanged][重启设备轮询失败] deviceId: {}", device.getId(), e);
+                }
+            }
+
+            log.info("[restartDevicePollingIfPropertyChanged][自动重启轮询] productId: {}, 设备总数: {}, 重启成功: {}", 
+                    productId, devices.size(), restartCount);
+        } catch (Exception e) {
+            log.error("[restartDevicePollingIfPropertyChanged][自动重启轮询异常] productId: {}", productId, e);
+        }
     }
 
     private IotThingModelServiceImpl getSelf() {

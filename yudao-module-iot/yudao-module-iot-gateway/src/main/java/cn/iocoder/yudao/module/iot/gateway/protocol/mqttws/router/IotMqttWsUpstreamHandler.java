@@ -242,7 +242,7 @@ public class IotMqttWsUpstreamHandler {
             // 3. 保存设备信息
             socketDeviceMap.put(socketId, device);
             String deviceKey = device.getProductKey() + ":" + device.getDeviceName();
-            connectionManager.addConnection(deviceKey, socket, socketId);
+            connectionManager.addConnection(deviceKey, socket, socketId, device.getId());
             deviceMessageIdMap.put(deviceKey, new AtomicInteger(1));
 
             log.info("[handleConnect][设备认证成功，deviceId: {}，deviceKey: {}，socketId: {}]",

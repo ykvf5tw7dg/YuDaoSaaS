@@ -75,11 +75,15 @@ public class IotRedisMessageBus implements IotMessageBus {
         // 创建 listener 对应的消费者分组
         try {
             redisTemplate.opsForStream().createGroup(subscriber.getTopic(), subscriber.getGroup());
-        } catch (Exception ignore) {
+            log.info("[register][创建消费者分组成功] topic: {}, group: {}", subscriber.getTopic(), subscriber.getGroup());
+        } catch (Exception e) {
+            log.debug("[register][消费者分组已存在] topic: {}, group: {}", subscriber.getTopic(), subscriber.getGroup());
         }
         // 创建 Consumer 对象
         String consumerName = buildConsumerName();
         Consumer consumer = Consumer.from(subscriber.getGroup(), consumerName);
+        log.info("[register][创建消费者] topic: {}, group: {}, consumer: {}",
+                subscriber.getTopic(), subscriber.getGroup(), consumerName);
         // 设置 Consumer 消费进度，以最小消费进度为准
         StreamOffset<String> streamOffset = StreamOffset.create(subscriber.getTopic(), ReadOffset.lastConsumed());
         // 设置 Consumer 监听
@@ -88,10 +92,23 @@ public class IotRedisMessageBus implements IotMessageBus {
                 .autoAcknowledge(false) // 不自动 ack
                 .cancelOnError(throwable -> false); // 默认配置，发生异常就取消消费，显然不符合预期；因此，我们设置为 false
         redisStreamMessageListenerContainer.register(builder.build(), message -> {
-            // 消费消息
-            subscriber.onMessage(JsonUtils.parseObject(message.getValue(), type));
-            // ack 消息消费完成
-            redisTemplate.opsForStream().acknowledge(subscriber.getGroup(), message);
+            try {
+                // 消费消息
+                Object messageObj = JsonUtils.parseObject(message.getValue(), type);
+                ((IotMessageSubscriber) subscriber).onMessage(messageObj);
+            } catch (Exception e) {
+                // 记录异常但不抛出，确保消息能被 ACK
+                log.error("[register][消费消息失败] topic: {}, group: {}, message: {}",
+                        subscriber.getTopic(), subscriber.getGroup(), message.getValue(), e);
+            } finally {
+                // 无论成功还是失败，都要 ACK 消息，避免阻塞后续消息
+                try {
+                    redisTemplate.opsForStream().acknowledge(subscriber.getGroup(), message);
+                } catch (Exception e) {
+                    log.error("[register][ACK 消息失败] topic: {}, group: {}, messageId: {}",
+                            subscriber.getTopic(), subscriber.getGroup(), message.getId(), e);
+                }
+            }
         });
         this.subscribers.add(subscriber);
     }

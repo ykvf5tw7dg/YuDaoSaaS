@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.rule.IotSceneRuleDO;
 import cn.iocoder.yudao.module.iot.enums.rule.IotSceneRuleActionTypeEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
+import cn.iocoder.yudao.module.iot.service.device.IotDeviceServiceInvokeService;
 import cn.iocoder.yudao.module.iot.service.device.message.IotDeviceMessageService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,8 @@ public class IotDeviceServiceInvokeSceneRuleAction implements IotSceneRuleAction
     private IotDeviceService deviceService;
     @Resource
     private IotDeviceMessageService deviceMessageService;
+    @Resource
+    private IotDeviceServiceInvokeService deviceServiceInvokeService;
 
     @Override
     public void execute(IotDeviceMessage message,
@@ -97,22 +100,19 @@ public class IotDeviceServiceInvokeSceneRuleAction implements IotSceneRuleAction
      * 为指定设备执行服务调用
      */
     private void executeServiceInvokeForDevice(IotSceneRuleDO rule, IotSceneRuleDO.Action actionConfig, IotDeviceDO device) {
-        // 1. 构建服务调用消息
-        IotDeviceMessage downstreamMessage = buildServiceInvokeMessage(actionConfig, device);
-        if (downstreamMessage == null) {
-            log.error("[executeServiceInvokeForDevice][规则场景({}) 动作配置({}) 设备({}) 构建服务调用消息失败]",
-                    rule.getId(), actionConfig, device.getId());
-            return;
-        }
-
-        // 2. 发送设备消息
         try {
-            IotDeviceMessage result = deviceMessageService.sendDeviceMessage(downstreamMessage, device);
-            log.info("[executeServiceInvokeForDevice][规则场景({}) 动作配置({}) 设备({}) 服务调用消息({}) 发送成功]",
-                    rule.getId(), actionConfig, device.getId(), result.getId());
+            // 使用新的服务调用服务（支持 Modbus 协议）
+            String messageId = deviceServiceInvokeService.invokeDeviceService(
+                    device.getId(),
+                    actionConfig.getIdentifier(),
+                    actionConfig.getParams()
+            );
+            
+            log.info("[executeServiceInvokeForDevice][规则场景({}) 设备({}) 服务({}) 调用成功] messageId: {}",
+                    rule.getId(), device.getId(), actionConfig.getIdentifier(), messageId);
         } catch (Exception e) {
-            log.error("[executeServiceInvokeForDevice][规则场景({}) 动作配置({}) 设备({}) 服务调用消息发送失败]",
-                    rule.getId(), actionConfig, device.getId(), e);
+            log.error("[executeServiceInvokeForDevice][规则场景({}) 设备({}) 服务({}) 调用失败]",
+                    rule.getId(), device.getId(), actionConfig.getIdentifier(), e);
         }
     }
 

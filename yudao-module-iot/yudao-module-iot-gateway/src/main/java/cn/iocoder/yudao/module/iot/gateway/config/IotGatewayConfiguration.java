@@ -25,9 +25,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableConfigurationProperties(IotGatewayProperties.class)
+@EnableScheduling
 @Slf4j
 public class IotGatewayConfiguration {
 
@@ -136,8 +138,8 @@ public class IotGatewayConfiguration {
                                                                IotDeviceMessageService messageService,
                                                                IotMqttConnectionManager connectionManager,
                                                                Vertx mqttVertx) {
-            return new IotMqttUpstreamProtocol(gatewayProperties.getProtocol().getMqtt(), messageService,
-                    connectionManager, mqttVertx);
+            return new IotMqttUpstreamProtocol(gatewayProperties, gatewayProperties.getProtocol().getMqtt(),
+                    messageService, connectionManager, mqttVertx);
         }
 
         @Bean

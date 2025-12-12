@@ -55,6 +55,9 @@ public class IotMqttWsUpstreamProtocol {
 
     @PostConstruct
     public void start() {
+        // 设置连接管理器的 serverId
+        connectionManager.setServerId(serverId);
+        
         // 创建 HTTP 服务器选项
         HttpServerOptions options = new HttpServerOptions()
                 .setPort(mqttWsProperties.getPort())

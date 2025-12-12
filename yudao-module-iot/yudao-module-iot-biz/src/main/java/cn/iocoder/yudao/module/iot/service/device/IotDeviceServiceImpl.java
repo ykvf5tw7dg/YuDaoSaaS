@@ -60,6 +60,9 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     @Resource
     @Lazy // 延迟加载，解决循环依赖
     private IotDeviceGroupService deviceGroupService;
+    @Resource
+    @Lazy // 延迟加载，解决循环依赖
+    private IotDevicePollingService devicePollingService;
 
     @Override
     public Long createDevice(IotDeviceSaveReqVO createReqVO) {

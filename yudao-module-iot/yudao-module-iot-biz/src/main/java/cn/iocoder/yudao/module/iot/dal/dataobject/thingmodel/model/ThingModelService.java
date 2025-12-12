@@ -58,5 +58,66 @@ public class ThingModelService {
      * 标识设备需要执行的具体操作
      */
     private String method;
+    /**
+     * Modbus 配置
+     * <p>
+     * 用于配置服务的 Modbus 命令参数
+     */
+    @Valid
+    private ModbusConfig modbusConfig;
+
+    /**
+     * Modbus 配置类
+     */
+    @Data
+    public static class ModbusConfig {
+        /**
+         * 功能码
+         * <p>
+         * 常用功能码：
+         * - 05 (0x05): 写单个线圈（用于继电器开关）
+         * - 06 (0x06): 写单个保持寄存器
+         * - 15 (0x0F): 写多个线圈
+         * - 16 (0x10): 写多个保持寄存器
+         */
+        private Integer functionCode;
+
+        /**
+         * 寄存器地址
+         * <p>
+         * 要操作的寄存器起始地址
+         */
+        private Integer registerAddress;
+
+        /**
+         * 写入值
+         * <p>
+         * 功能码 05：0xFF00(闭合) 或 0x0000(断开)
+         * 功能码 06：实际要写入的值
+         */
+        private Integer writeValue;
+
+        /**
+         * 寄存器数量
+         * <p>
+         * 功能码 15、16 时使用
+         */
+        private Integer registerCount;
+
+        /**
+         * 完整帧（十六进制字符串）
+         * <p>
+         * 如果配置了完整帧，则直接使用该帧，忽略其他字段
+         * 例如："40050000FF008 3 2B"
+         */
+        private String fullFrame;
+
+        /**
+         * CRC 校验（十六进制）
+         * <p>
+         * 预先计算的 CRC 校验码，可选
+         */
+        private String crcHex;
+    }
 
 }

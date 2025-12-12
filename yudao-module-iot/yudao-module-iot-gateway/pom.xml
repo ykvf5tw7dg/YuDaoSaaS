@@ -35,6 +35,11 @@
             <!-- TODO @芋艿：消息队列，后续可能去掉，默认不使用 rocketmq -->
 <!--            <optional>true</optional> -->
         </dependency>
+        <dependency>
+            <groupId>org.springframework.kafka</groupId>
+            <artifactId>spring-kafka</artifactId>
+            <optional>true</optional>
+        </dependency>
 
         <!-- 工具类相关 -->
         <dependency>

@@ -209,6 +209,15 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
             return null;
         }
 
+        // HEX 响应（Modbus 响应）
+        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.HEX_RESPONSE.getMethod())) {
+            // TODO @芋艿：完善 Modbus 响应处理，关联到具体的属性
+            // 当前只记录日志，后续需要根据请求-响应映射，将值更新到对应的属性
+            log.info("[handleUpstreamDeviceMessage0][收到 HEX 响应] 设备: {}, 数据: {}", 
+                    device.getDeviceName(), message.getParams());
+            return null;
+        }
+
         // TODO @芋艿：这里可以按需，添加别的逻辑；
         return null;
     }

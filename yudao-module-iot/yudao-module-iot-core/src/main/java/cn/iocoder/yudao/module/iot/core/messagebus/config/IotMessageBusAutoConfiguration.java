@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.mq.redis.core.job.RedisStreamMessageCleanupJob
 import cn.iocoder.yudao.framework.mq.redis.core.stream.AbstractRedisStreamMessage;
 import cn.iocoder.yudao.framework.mq.redis.core.stream.AbstractRedisStreamMessageListener;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.IotMessageBus;
+import cn.iocoder.yudao.module.iot.core.messagebus.core.kafka.IotKafkaMessageBus;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.local.IotLocalMessageBus;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.redis.IotRedisMessageBus;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.rocketmq.IotRocketMQMessageBus;
@@ -14,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.autoconfigure.RocketMQProperties;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.redisson.api.RedissonClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,6 +25,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
 
 import java.util.List;
 
@@ -65,6 +68,7 @@ public class IotMessageBusAutoConfiguration {
     public static class IotRocketMQMessageBusConfiguration {
 
         @Bean
+        @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
         public IotRocketMQMessageBus iotRocketMQMessageBus(RocketMQProperties rocketMQProperties,
                                                            RocketMQTemplate rocketMQTemplate) {
             log.info("[iotRocketMQMessageBus][创建 IoT RocketMQ 消息总线]");
@@ -86,6 +90,7 @@ public class IotMessageBusAutoConfiguration {
     public static class IotRedisMessageBusConfiguration {
 
         @Bean
+        @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
         public IotRedisMessageBus iotRedisMessageBus(StringRedisTemplate redisTemplate) {
             log.info("[iotRedisMessageBus][创建 IoT Redis 消息总线]");
             return new IotRedisMessageBus(redisTemplate);
@@ -95,6 +100,7 @@ public class IotMessageBusAutoConfiguration {
          * 创建 Redis Stream 重新消费的任务
          */
         @Bean
+        @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
         public RedisPendingMessageResendJob iotRedisPendingMessageResendJob(IotRedisMessageBus messageBus,
                                                                             RedisMQTemplate redisTemplate,
                                                                             RedissonClient redissonClient) {
@@ -106,6 +112,7 @@ public class IotMessageBusAutoConfiguration {
          * 创建 Redis Stream 消息清理任务
          */
         @Bean
+        @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
         public RedisStreamMessageCleanupJob iotRedisStreamMessageCleanupJob(IotRedisMessageBus messageBus,
                                                                             RedisMQTemplate redisTemplate,
                                                                             RedissonClient redissonClient) {
@@ -122,6 +129,23 @@ public class IotMessageBusAutoConfiguration {
                             throw new UnsupportedOperationException("不应该调用！！！");
                         }
                     });
+        }
+
+    }
+
+    // ==================== Kafka 实现 ====================
+
+    @Configuration
+    @ConditionalOnProperty(prefix = "yudao.iot.message-bus", name = "type", havingValue = "kafka")
+    @ConditionalOnClass(KafkaTemplate.class)
+    public static class IotKafkaMessageBusConfiguration {
+
+        @Bean
+        @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
+        public IotKafkaMessageBus iotKafkaMessageBus(KafkaTemplate<String, String> kafkaTemplate,
+                                                     @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
+            log.info("[iotKafkaMessageBus][创建 IoT Kafka 消息总线] bootstrapServers: {}", bootstrapServers);
+            return new IotKafkaMessageBus(kafkaTemplate, bootstrapServers);
         }
 
     }

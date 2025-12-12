@@ -60,4 +60,77 @@ public class ThingModelProperty {
      */
     private List<ThingModelDataSpecs> dataSpecsList;
 
+    /**
+     * Modbus 配置（仅当产品协议类型为 Modbus 时有效）
+     */
+    private ModbusConfig modbusConfig;
+
+    /**
+     * Modbus 寄存器配置
+     */
+    @Data
+    public static class ModbusConfig {
+
+        /**
+         * 数据采集模式
+         * <p>
+         * 枚举 {@link cn.iocoder.yudao.module.iot.enums.thingmodel.IotModbusCollectionModeEnum}
+         * 1-定时轮询，2-主动上报
+         * <p>
+         * 默认值：1（定时轮询）
+         */
+        private Integer collectionMode;
+
+        /**
+         * 功能码
+         * <p>
+         * 常用功能码：
+         * 0x03 - 读保持寄存器（Read Holding Registers）
+         * 0x04 - 读输入寄存器（Read Input Registers）
+         * 0x01 - 读线圈（Read Coils）
+         * 0x02 - 读离散输入（Read Discrete Inputs）
+         * <p>
+         * 默认值：3（读保持寄存器）
+         */
+        private Integer functionCode;
+
+        /**
+         * 寄存器地址（低位字节）
+         */
+        private Integer registerAddress;
+
+        /**
+         * 寄存器数量 / 线圈数量
+         * <p>
+         * 表示要读取的寄存器或线圈的数量
+         * <p>
+         * 默认值：1（读取 1 个寄存器/线圈）
+         */
+        private Integer registerCount;
+
+        /**
+         * 采集频率（秒）
+         * <p>
+         * 物模型属性级的轮询周期，单位：秒
+         * <p>
+         * 例如：60 表示每 60 秒轮询一次该属性
+         * <p>
+         * 默认值：300（5分钟）
+         * <p>
+         * 注意：仅在 collectionMode 为定时轮询时有效
+         */
+        private Integer pollingInterval;
+
+        /**
+         * 完整的数据帧（自动生成的HEX字符串，用于发送）
+         */
+        private String fullFrame;
+
+        /**
+         * CRC 校验码（自动生成的HEX字符串）
+         */
+        private String crcHex;
+
+    }
+
 }
