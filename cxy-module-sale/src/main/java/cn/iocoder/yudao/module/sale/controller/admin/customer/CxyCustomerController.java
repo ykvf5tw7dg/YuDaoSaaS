@@ -100,4 +100,25 @@ public class CxyCustomerController {
                         BeanUtils.toBean(list, CxyCustomerRespVO.class));
     }
 
+    @GetMapping("/get-import-template")
+    @Operation(summary = "获得导入集团模板")
+    public void importTemplate(HttpServletResponse response) throws IOException {
+        // 手动创建导出 demo
+        List<CxyCustomerImportExcelVO> list = Arrays.asList(
+                CxyCustomerImportExcelVO.builder().name("xx").id(1L).tier(0).build()
+        );
+        // 输出
+        ExcelUtils.write(response, "集团导入模板.xls", "集团列表", CxyCustomerImportExcelVO.class, list);
+    }
+
+    @PostMapping("/import")
+    @Operation(summary = "导入客户")
+    @PreAuthorize("@ss.hasPermission('cxy:customer:import')")
+    public CommonResult<CxyCustomerImportRespVO> importExcel(@Valid CxyCustomerImportReqVO importReqVO)
+            throws Exception {
+        List<CxyCustomerImportExcelVO> list = ExcelUtils.read(importReqVO.getFile(), CxyCustomerImportExcelVO.class);
+        return success(cxyCustomerService.importCustomerList(list, importReqVO));
+    }
+
+
 }

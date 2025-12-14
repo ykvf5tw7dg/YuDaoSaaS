@@ -27,8 +27,12 @@ public class CxyCustomerRespVO {
     @DictFormat(DictTypeConstants.CXY_CUSTOMER_TIER)
     private String tier;
 
+    @Schema(description = "行业", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    @ExcelProperty(value = "行业",converter =  DictConvert.class)
+    @DictFormat(DictTypeConstants.CXY_INDUSTRY)
+    private Integer industry;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
-
 }

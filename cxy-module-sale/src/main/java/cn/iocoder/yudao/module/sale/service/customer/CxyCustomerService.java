@@ -58,4 +58,13 @@ public interface CxyCustomerService {
      */
     PageResult<CxyCustomerDO> getCustomerPage(CxyCustomerPageReqVO pageReqVO);
 
+    /**
+     * 批量导入客户
+     *
+     * @param importCustomers 导入客户列表
+     * @return 导入结果
+     */
+    CxyCustomerImportRespVO importCustomerList(List<CxyCustomerImportExcelVO> importCustomers, CxyCustomerImportReqVO importReqVO);
+
+
 }

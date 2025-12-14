@@ -22,4 +22,7 @@ public interface CxyCustomerMapper extends BaseMapperX<CxyCustomerDO> {
                 .orderByDesc(CxyCustomerDO::getId));
     }
 
+    default CxyCustomerDO selectByCustomerId(Long id) {
+        return selectOne(CxyCustomerDO::getId, id);
+    }
 }

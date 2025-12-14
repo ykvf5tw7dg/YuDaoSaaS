@@ -32,5 +32,9 @@ public class CxyCustomerDO extends BaseDO {
      * 集团等级
      */
     private Integer tier;
+    /**
+     * 行业
+     */
+    private Integer industry;
 
 }
