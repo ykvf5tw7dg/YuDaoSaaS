@@ -325,4 +325,60 @@ public class MailTemplateServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, count);
     }
 
+    @Test
+    public void testDifferenceWithHtmlContent() {
+        // 准备包含HTML格式的模板内容
+        String content = "<div style='font-family: Arial, sans-serif; color: #333;'>" +
+                "<h1>Welcome, {username}!</h1>" +
+                "<p>Your account has been created successfully.</p>" +
+                "<div style='background-color: #f0f0f0; padding: 10px; border-radius: 5px;'>" +
+                "<strong>Account Details:</strong><br>" +
+                "Username: {username}<br>" +
+                "Email: {email}<br>" +
+                "Role: {role}<br>" +
+                "</div>" +
+                "<p>Please click <a href='{activationLink}'>here</a> to activate your account.</p>" +
+                "<pre><code>public class WelcomeMessage {\n    public static void main(String[] args) {\n        System.out.println(\"Hello {username}!\");\n    }\n}</code></pre>" +
+                "</div>";
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("username", "testuser");
+        params.put("email", "test@163.com");
+        params.put("role", "admin");
+        params.put("activationLink", "https://example.com/activate?code=12345");
+
+        // 1. 使用parseTemplateContentParams：只提取参数名称，忽略了HTML格式
+        List<String> parsedParams = mailTemplateService.parseTemplateContentParams(content);
+        System.out.println("parseTemplateContentParams结果：" + parsedParams);
+
+        // 断言：只提取了纯参数名称，没有HTML格式
+        assertEquals(6, parsedParams.size());
+        // 检查所有参数类型
+        assertTrue(parsedParams.stream().filter("username"::equals).count() == 3);
+        assertTrue(parsedParams.stream().filter("email"::equals).count() == 1);
+        assertTrue(parsedParams.stream().filter("role"::equals).count() == 1);
+        assertTrue(parsedParams.stream().filter("activationLink"::equals).count() == 1);
+        // 断言：没有包含任何HTML标签
+        for (String param : parsedParams) {
+            assertFalse(param.contains("<"));
+            assertFalse(param.contains(">"));
+        }
+
+        // 2. 使用formatMailTemplateContent：处理HTML格式，生成最终内容
+        String formattedContent = mailTemplateService.formatMailTemplateContent(content, params);
+        System.out.println("formatMailTemplateContent结果：" + formattedContent);
+
+        // 断言：HTML格式被保留并处理
+        assertTrue(formattedContent.contains("<div style='font-family: Arial, sans-serif; color: #333;'>"));
+        assertTrue(formattedContent.contains("<h1>Welcome, testuser!</h1>"));
+        assertTrue(formattedContent.contains("<a href='https://example.com/activate?code=12345'>here</a>"));
+        assertTrue(formattedContent.contains("<div><code>public class WelcomeMessage {"));
+        assertTrue(formattedContent.contains("</code></div>"));
+        // 断言：所有参数都被正确替换
+        assertFalse(formattedContent.contains("{username}"));
+        assertFalse(formattedContent.contains("{email}"));
+        assertFalse(formattedContent.contains("{role}"));
+        assertFalse(formattedContent.contains("{activationLink}"));
+    }
+
 }
