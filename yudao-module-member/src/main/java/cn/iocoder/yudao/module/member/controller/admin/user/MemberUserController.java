@@ -82,7 +82,13 @@ public class MemberUserController {
     @PreAuthorize("@ss.hasPermission('member:user:query')")
     public CommonResult<MemberUserRespVO> getUser(@RequestParam("id") Long id) {
         MemberUserDO user = memberUserService.getUser(id);
-        return success(MemberUserConvert.INSTANCE.convert03(user));
+        // 处理用户级别返显
+        MemberLevelDO levels = memberLevelService.getLevel(user.getLevelId());
+        MemberUserRespVO memberUserRespVO = MemberUserConvert.INSTANCE.convert03(user);
+        if (levels != null)
+            memberUserRespVO.setLevelName(levels.getName());
+
+        return success(memberUserRespVO);
     }
 
     @GetMapping("/page")
