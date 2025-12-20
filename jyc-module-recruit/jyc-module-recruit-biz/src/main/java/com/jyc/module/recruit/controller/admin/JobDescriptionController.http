@@ -1,0 +1,9 @@
+GET {{baseUrl}}/recruit/jd/list
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "pageNo": "2",
+  "pageSize": "2"
+}

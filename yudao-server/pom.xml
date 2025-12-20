@@ -113,7 +113,7 @@
         </dependency>
         <dependency>
             <groupId>com.jyc.boot</groupId>
-            <artifactId>jyc-module-pelegant-biz</artifactId>
+            <artifactId>jyc-module-recruit-biz</artifactId>
             <version>${revision}</version>
         </dependency>
 

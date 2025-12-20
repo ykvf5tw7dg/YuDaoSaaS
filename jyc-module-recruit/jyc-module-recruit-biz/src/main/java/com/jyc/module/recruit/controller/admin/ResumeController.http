@@ -1,0 +1,14 @@
+GET {{baseUrl}}/recruit/resume/page
+Content-Type: application/json
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}
+
+{
+  "pageNo": 2,
+  "pageSize": 2
+}
+
+### 下载简历附件
+GET {{baseUrl}}/recruit/resume/download-attachment/1
+Authorization: Bearer {{token}}
+tenant-id: {{adminTenentId}}

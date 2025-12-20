@@ -1,9 +1,0 @@
-GET {{baseUrl}}/pelegant/resume/page
-Content-Type: application/json
-Authorization: Bearer {{token}}
-tenant-id: {{adminTenentId}}
-
-{
-  "pageNo": 2,
-  "pageSize": 2
-}
