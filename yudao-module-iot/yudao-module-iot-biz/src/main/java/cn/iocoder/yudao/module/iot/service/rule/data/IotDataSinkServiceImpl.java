@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.iot.util.IotSqlIdentifierValidator;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkSaveReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDatabaseAutoCreateTableReqVO;
@@ -51,6 +52,9 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
 
     @Override
     public Long createDataSink(IotDataSinkSaveReqVO createReqVO) {
+        // 验证数据库配置的标识符安全性
+        validateDatabaseConfig(createReqVO);
+
         IotDataSinkDO dataBridge = BeanUtils.toBean(createReqVO, IotDataSinkDO.class);
         dataSinkMapper.insert(dataBridge);
         return dataBridge.getId();
@@ -60,6 +64,10 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
     public void updateDataSink(IotDataSinkSaveReqVO updateReqVO) {
         // 校验存在
         validateDataBridgeExists(updateReqVO.getId());
+
+        // 验证数据库配置的标识符安全性
+        validateDatabaseConfig(updateReqVO);
+
         // 更新
         IotDataSinkDO updateObj = BeanUtils.toBean(updateReqVO, IotDataSinkDO.class);
         dataSinkMapper.updateById(updateObj);
@@ -157,34 +165,39 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
     }
 
     /**
-     * 验证标识符（表名、列名）是否合法
+     * 验证数据库配置的标识符安全性
      * <p>
-     * 只允许字母、数字、下划线，且不能以数字开头
+     * 对 Database 类型的数据目的，验证表名和列名的合法性
      */
-    private void validateIdentifier(String identifier, String fieldName) {
-        if (StrUtil.isBlank(identifier)) {
-            throw new IllegalArgumentException(fieldName + " 不能为空");
+    private void validateDatabaseConfig(IotDataSinkSaveReqVO reqVO) {
+        // 只对 Database 类型进行验证
+        if (!IotDataSinkTypeEnum.DATABASE.getType().equals(reqVO.getType())) {
+            return;
         }
-        
-        // 长度限制
-        if (identifier.length() > 64) {
-            throw new IllegalArgumentException(fieldName + " 长度不能超过 64 个字符");
+
+        // 解析配置
+        IotDataSinkDatabaseConfig config = JsonUtils.parseObject(
+                JsonUtils.toJsonString(reqVO.getConfig()), IotDataSinkDatabaseConfig.class);
+        if (config == null) {
+            return;
         }
-        
-        // 只允许字母、数字、下划线
-        if (!identifier.matches("^[a-zA-Z_][a-zA-Z0-9_]*$")) {
-            throw new IllegalArgumentException(fieldName + " 只能包含字母、数字、下划线，且不能以数字开头");
+
+        // 验证表名
+        if (StrUtil.isNotBlank(config.getTableName())) {
+            IotSqlIdentifierValidator.validateTableName(config.getTableName());
+            // 验证表名白名单
+            IotSqlIdentifierValidator.validateWhitelist(config.getTableName(),
+                    config.getAllowedTables(), "表名");
         }
-        
-        // 防止 SQL 关键字
-        String upperIdentifier = identifier.toUpperCase();
-        Set<String> sqlKeywords = new HashSet<>(Arrays.asList(
-            "SELECT", "INSERT", "UPDATE", "DELETE", "DROP", "CREATE", "ALTER", "TRUNCATE",
-            "GRANT", "REVOKE", "EXEC", "EXECUTE", "UNION", "WHERE", "AND", "OR", "NOT",
-            "TABLE", "DATABASE", "SCHEMA", "INDEX", "VIEW", "PROCEDURE", "FUNCTION"
-        ));
-        if (sqlKeywords.contains(upperIdentifier)) {
-            throw new IllegalArgumentException(fieldName + " 不能使用 SQL 关键字");
+
+        // 验证字段映射中的列名
+        if (CollUtil.isNotEmpty(config.getFieldMapping())) {
+            for (String columnName : config.getFieldMapping().values()) {
+                IotSqlIdentifierValidator.validateColumnName(columnName);
+                // 验证列名白名单
+                IotSqlIdentifierValidator.validateWhitelist(columnName,
+                        config.getAllowedColumns(), "列名");
+            }
         }
     }
 
@@ -220,9 +233,9 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
     private String generateCreateTableSql(String tableName,
                                            Map<String, String> fieldMapping,
                                            Boolean saveMetadata) {
-        // 验证表名
-        validateIdentifier(tableName, "表名");
-        
+        // 验证表名（使用统一的验证工具）
+        IotSqlIdentifierValidator.validateTableName(tableName);
+
         List<String> columns = new ArrayList<>();
 
         // 1. 添加主键 ID
@@ -240,13 +253,13 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
             for (Map.Entry<String, String> entry : fieldMapping.entrySet()) {
                 String columnName = entry.getValue();
                 String comment = entry.getKey();
-                
-                // 验证列名
-                validateIdentifier(columnName, "列名");
-                
+
+                // 验证列名（使用统一的验证工具）
+                IotSqlIdentifierValidator.validateColumnName(columnName);
+
                 // 转义 comment 中的单引号
                 String escapedComment = escapeSqlString(comment);
-                
+
                 // 默认使用 VARCHAR(255) 类型，用户可以后续修改
                 columns.add(String.format("`%s` VARCHAR(255) NULL COMMENT '%s'",
                         columnName, escapedComment));
@@ -264,16 +277,16 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
 
     @Override
     public void syncDatabaseTableStructure(IotDatabaseAutoCreateTableReqVO reqVO) {
-        // 验证表名
-        validateIdentifier(reqVO.getTableName(), "表名");
-        
-        // 验证所有列名
+        // 验证表名（使用统一的验证工具）
+        IotSqlIdentifierValidator.validateTableName(reqVO.getTableName());
+
+        // 验证所有列名（使用统一的验证工具）
         if (CollUtil.isNotEmpty(reqVO.getFieldMapping())) {
             for (String columnName : reqVO.getFieldMapping().values()) {
-                validateIdentifier(columnName, "列名");
+                IotSqlIdentifierValidator.validateColumnName(columnName);
             }
         }
-        
+
         HikariDataSource dataSource = null;
         try {
             // 1. 创建数据库连接
@@ -296,7 +309,7 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
                     "id", "create_time", "device_id", "tenant_id", "report_time"
             ));
             targetColumns.addAll(systemColumns);
-            
+
             // 字段映射中的列
             if (CollUtil.isNotEmpty(reqVO.getFieldMapping())) {
                 reqVO.getFieldMapping().values().forEach(col -> targetColumns.add(col.toLowerCase()));
@@ -332,7 +345,7 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
                             .map(Map.Entry::getKey)
                             .findFirst()
                             .orElse("");
-                    
+
                     // 转义 comment
                     String escapedComment = escapeSqlString(comment);
 
@@ -343,7 +356,7 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
                     log.info("[同步表结构][添加列] {}", alterSql);
                     statement.execute(alterSql);
                 }
-                
+
                 // 删除多余的列
                 for (String columnName : columnsToDrop) {
                     String dropSql = String.format(
@@ -372,9 +385,9 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
      * 获取现有表的列名
      */
     private Set<String> getExistingColumns(HikariDataSource dataSource, String tableName) {
-        // 验证表名（防止 SQL 注入）
-        validateIdentifier(tableName, "表名");
-        
+        // 验证表名（防止 SQL 注入，使用统一的验证工具）
+        IotSqlIdentifierValidator.validateTableName(tableName);
+
         Set<String> columns = new HashSet<>();
         try (Connection connection = dataSource.getConnection();
              Statement statement = connection.createStatement()) {
@@ -408,9 +421,9 @@ public class IotDataSinkServiceImpl implements IotDataSinkService {
             if (config == null || StrUtil.isBlank(config.getTableName())) {
                 return;
             }
-            
-            // 验证表名
-            validateIdentifier(config.getTableName(), "表名");
+
+            // 验证表名（使用统一的验证工具）
+            IotSqlIdentifierValidator.validateTableName(config.getTableName());
 
             // 创建数据库连接
             IotDatabaseAutoCreateTableReqVO reqVO = new IotDatabaseAutoCreateTableReqVO();

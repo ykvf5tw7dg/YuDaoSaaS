@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.iot.service.device.message;
 
 import cn.hutool.core.date.LocalDateTimeUtil;
-import cn.hutool.core.lang.Assert;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -25,7 +24,6 @@ import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyServ
 import cn.iocoder.yudao.module.iot.service.ota.IotOtaTaskRecordService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.google.common.base.Objects;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -65,6 +63,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
+
+    @Resource
+    private cn.iocoder.yudao.module.iot.service.device.message.processor.IotDeviceMessageProcessorManager processorManager;
 
     @Override
     public void defineDeviceMessageStable() {
@@ -184,42 +185,18 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         }
     }
 
-    // TODO @芋艿：可优化：未来逻辑复杂后，可以独立拆除 Processor 处理器
+    /**
+     * 处理上行设备消息
+     * 
+     * 使用责任链模式，通过处理器管理器分发到对应的处理器
+     * 
+     * @param message 设备消息
+     * @param device 设备信息
+     * @return 处理结果
+     */
     @SuppressWarnings("SameReturnValue")
     private Object handleUpstreamDeviceMessage0(IotDeviceMessage message, IotDeviceDO device) {
-        // 设备上下线
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod())) {
-            String stateStr = IotDeviceMessageUtils.getIdentifier(message);
-            assert stateStr != null;
-            Assert.notEmpty(stateStr, "设备状态不能为空");
-            deviceService.updateDeviceState(device, Integer.valueOf(stateStr));
-            // TODO 芋艿：子设备的关联
-            return null;
-        }
-
-        // 属性上报
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.PROPERTY_POST.getMethod())) {
-            devicePropertyService.saveDeviceProperty(device, message);
-            return null;
-        }
-
-        // OTA 上报升级进度
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.OTA_PROGRESS.getMethod())) {
-            otaTaskRecordService.updateOtaRecordProgress(device, message);
-            return null;
-        }
-
-        // HEX 响应（Modbus 响应）
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.HEX_RESPONSE.getMethod())) {
-            // TODO @芋艿：完善 Modbus 响应处理，关联到具体的属性
-            // 当前只记录日志，后续需要根据请求-响应映射，将值更新到对应的属性
-            log.info("[handleUpstreamDeviceMessage0][收到 HEX 响应] 设备: {}, 数据: {}", 
-                    device.getDeviceName(), message.getParams());
-            return null;
-        }
-
-        // TODO @芋艿：这里可以按需，添加别的逻辑；
-        return null;
+        return processorManager.processMessage(message, device);
     }
 
     @Override

@@ -68,14 +68,14 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
     @Override
     public void startDevicePolling(Long deviceId) {
         try {
-            IotDeviceDO device = deviceService.getDevice(deviceId);
+            IotDeviceDO device = deviceService.getDeviceFromCache(deviceId);
             if (device == null) {
                 log.warn("[startDevicePolling][设备不存在] deviceId: {}", deviceId);
                 return;
             }
 
             // 获取产品信息
-            IotProductDO product = productService.getProduct(device.getProductId());
+            IotProductDO product = productService.getProductFromCache(device.getProductId());
             if (product == null) {
                 log.warn("[startDevicePolling][产品不存在] deviceId: {}, productId: {}", deviceId, device.getProductId());
                 return;
@@ -169,9 +169,9 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
 
             // 2. 停止所有属性级任务（使用模糊匹配）
             // 获取设备的产品信息，找到所有属性
-            IotDeviceDO device = deviceService.getDevice(deviceId);
+            IotDeviceDO device = deviceService.getDeviceFromCache(deviceId);
             if (device != null) {
-                IotProductDO product = productService.getProduct(device.getProductId());
+                IotProductDO product = productService.getProductFromCache(device.getProductId());
                 if (product != null) {
                     List<IotThingModelDO> thingModels = thingModelService.getThingModelListByProductId(product.getId());
                     for (IotThingModelDO model : thingModels) {
@@ -222,8 +222,8 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
      */
     public void pollDevice(Long deviceId, String propertyIdentifier) {
         try {
-            // 1. 获取设备信息
-            IotDeviceDO device = deviceService.getDevice(deviceId);
+            // 1. 获取设备信息(优先从缓存获取,减少数据库查询)
+            IotDeviceDO device = deviceService.getDeviceFromCache(deviceId);
             if (device == null) {
                 log.warn("[pollDevice][设备不存在] deviceId: {}", deviceId);
                 return;
@@ -235,8 +235,8 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
                 return;
             }
 
-            // 3. 获取产品信息
-            IotProductDO product = productService.getProduct(device.getProductId());
+            // 3. 获取产品信息(优先从缓存获取)
+            IotProductDO product = productService.getProductFromCache(device.getProductId());
             if (product == null) {
                 log.warn("[pollDevice][产品不存在] deviceId: {}, productId: {}", deviceId, device.getProductId());
                 return;

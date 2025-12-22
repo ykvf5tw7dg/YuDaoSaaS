@@ -5,6 +5,7 @@ import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.module.iot.util.IotSqlIdentifierValidator;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.dal.dataobject.rule.IotDataSinkDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.rule.config.IotDataSinkDatabaseConfig;
@@ -73,24 +74,29 @@ public class IotDatabaseDataSinkAction extends IotDataRuleCacheableAction<IotDat
         Assert.notNull(config, "配置不能为空");
         Assert.notBlank(config.getTableName(), "表名不能为空");
 
-        // 1. 获取数据源
+        // 1. 验证表名安全性
+        IotSqlIdentifierValidator.validateTableName(config.getTableName());
+        IotSqlIdentifierValidator.validateWhitelist(config.getTableName(), 
+                config.getAllowedTables(), "表名");
+
+        // 2. 获取数据源
         DataSource dataSource = getProducer(config);
 
-        // 2. 构建要保存的数据
+        // 3. 构建要保存的数据
         Map<String, Object> dataToSave = buildDataToSave(message, config);
         if (CollUtil.isEmpty(dataToSave)) {
             log.warn("[execute][消息 {} 没有可保存的数据]", message.getId());
             return;
         }
 
-        // 3. 生成 SQL 语句
+        // 4. 生成安全的 SQL 语句
         String sql = generateInsertSql(config.getTableName(), dataToSave);
         
-        // 4. 执行插入
+        // 5. 执行插入
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             
-            // 设置参数
+            // 设置参数（使用 PreparedStatement 防止 SQL 注入）
             int paramIndex = 1;
             for (Map.Entry<String, Object> entry : dataToSave.entrySet()) {
                 Object value = entry.getValue();
@@ -144,7 +150,17 @@ public class IotDatabaseDataSinkAction extends IotDataRuleCacheableAction<IotDat
                     fieldName = config.getFieldMapping().get(fieldName);
                 }
                 
-                // 2.2 处理值的类型
+                // 2.2 验证列名安全性
+                try {
+                    IotSqlIdentifierValidator.validateColumnName(fieldName);
+                    IotSqlIdentifierValidator.validateWhitelist(fieldName, 
+                            config.getAllowedColumns(), "列名");
+                } catch (IllegalArgumentException e) {
+                    log.warn("[buildDataToSave][跳过非法列名] 列名: {}, 原因: {}", fieldName, e.getMessage());
+                    return; // 跳过非法列名
+                }
+                
+                // 2.3 处理值的类型
                 Object processedValue = processValue(value);
                 data.put(fieldName, processedValue);
             });
@@ -181,26 +197,34 @@ public class IotDatabaseDataSinkAction extends IotDataRuleCacheableAction<IotDat
     }
 
     /**
-     * 生成 INSERT SQL 语句
+     * 生成安全的 INSERT SQL 语句
+     * <p>
+     * 使用反引号转义表名和列名，防止 SQL 注入
      *
-     * @param tableName 表名
-     * @param data      数据
-     * @return SQL 语句
+     * @param tableName 表名（已验证）
+     * @param data      数据（列名已验证）
+     * @return 安全的 SQL 语句
      */
     private String generateInsertSql(String tableName, Map<String, Object> data) {
-        List<String> columns = new ArrayList<>(data.keySet());
+        // 1. 转义表名
+        String escapedTableName = IotSqlIdentifierValidator.escapeIdentifier(tableName);
+        
+        // 2. 转义列名并生成占位符
+        List<String> escapedColumns = new ArrayList<>();
         List<String> placeholders = new ArrayList<>();
         
-        for (int i = 0; i < columns.size(); i++) {
+        for (String column : data.keySet()) {
+            escapedColumns.add(IotSqlIdentifierValidator.escapeIdentifier(column));
             placeholders.add("?");
         }
         
+        // 3. 生成 SQL 语句
         String sql = String.format("INSERT INTO %s (%s) VALUES (%s)",
-                tableName,
-                String.join(", ", columns),
+                escapedTableName,
+                String.join(", ", escapedColumns),
                 String.join(", ", placeholders));
         
-        log.debug("[generateInsertSql][生成SQL] {}", sql);
+        log.debug("[generateInsertSql][生成安全SQL] {}", sql);
         return sql;
     }
 

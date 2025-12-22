@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.iot.dal.dataobject.rule.config;
 import lombok.Data;
 
 import java.util.Map;
+import java.util.Set;
 
 /**
  * IoT Database 配置 {@link IotAbstractDataSinkConfig} 实现类
@@ -67,5 +68,23 @@ public class IotDataSinkDatabaseConfig extends IotAbstractDataSinkConfig {
      * - report_time: 上报时间
      */
     private Boolean saveMetadata;
+
+    /**
+     * 允许的表名白名单（可选）
+     * <p>
+     * 如果配置了白名单，只允许使用白名单中的表名，提供额外的安全保护
+     * <p>
+     * 示例：["device_data", "sensor_readings", "iot_events"]
+     */
+    private Set<String> allowedTables;
+
+    /**
+     * 允许的列名白名单（可选）
+     * <p>
+     * 如果配置了白名单，只允许使用白名单中的列名，提供额外的安全保护
+     * <p>
+     * 示例：["device_id", "temperature", "humidity", "timestamp"]
+     */
+    private Set<String> allowedColumns;
 
 }

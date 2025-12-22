@@ -298,6 +298,29 @@ public class IotDeviceServiceImpl implements IotDeviceService {
 
         // 2. 清空对应缓存
         deleteDeviceCache(device);
+
+        // 3. 根据设备状态启停轮询任务
+        if (Objects.equals(state, IotDeviceStateEnum.ONLINE.getState())) {
+            // 设备上线 → 启动轮询任务
+            try {
+                devicePollingService.startDevicePolling(device.getId());
+                log.info("[updateDeviceState][设备上线，启动轮询任务] deviceId={}, deviceName={}",
+                        device.getId(), device.getDeviceName());
+            } catch (Exception e) {
+                log.error("[updateDeviceState][启动轮询任务失败] deviceId={}, deviceName={}",
+                        device.getId(), device.getDeviceName(), e);
+            }
+        } else if (Objects.equals(state, IotDeviceStateEnum.OFFLINE.getState())) {
+            // 设备离线 → 停止轮询任务
+            try {
+                devicePollingService.stopDevicePolling(device.getId());
+                log.info("[updateDeviceState][设备离线，停止轮询任务] deviceId={}, deviceName={}",
+                        device.getId(), device.getDeviceName());
+            } catch (Exception e) {
+                log.error("[updateDeviceState][停止轮询任务失败] deviceId={}, deviceName={}",
+                        device.getId(), device.getDeviceName(), e);
+            }
+        }
     }
 
     @Override
