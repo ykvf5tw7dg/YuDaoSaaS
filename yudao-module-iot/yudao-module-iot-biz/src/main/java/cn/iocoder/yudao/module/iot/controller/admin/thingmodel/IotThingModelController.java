@@ -116,13 +116,12 @@ public class IotThingModelController {
     @Operation(summary = "计算 Modbus 命令（用于前端自动生成）")
     @PreAuthorize("@ss.hasPermission('iot:thing-model:create')")
     public CommonResult<Map<String, String>> calculateModbusCommand(@RequestBody Map<String, Object> params) {
-        // 获取产品ID、寄存器地址和功能码
+        // 获取参数
         Long productId = Long.parseLong(params.get("productId").toString());
         Integer registerAddress = Integer.parseInt(params.get("registerAddress").toString());
-        // 获取功能码，默认为 0x03（读保持寄存器）
-        Integer functionCode = params.containsKey("functionCode") 
-                ? Integer.parseInt(params.get("functionCode").toString()) 
-                : 0x03;
+        Integer functionCode = Integer.parseInt(params.get("functionCode").toString());
+        Integer registerCount = Integer.parseInt(params.get("registerCount").toString());
+        Integer byteOrder = Integer.parseInt(params.get("byteOrder").toString());
 
         // 获取产品信息
         IotProductDO product = productService.getProduct(productId);
@@ -131,10 +130,13 @@ public class IotThingModelController {
         }
 
         // 生成 Modbus 命令
+        // byteOrder: 1=ABCD(大端,CRC高位在前), 2=CDAB(小端,CRC低位在前)
         ModbusUtils.ModbusCommand command = ModbusUtils.generateReadCommand(
                 product.getModbusSlaveId(), 
                 functionCode,
-                registerAddress
+                registerAddress,
+                registerCount,
+                byteOrder == 1  // true=ABCD(大端), false=CDAB(小端)
         );
 
         // 返回结果

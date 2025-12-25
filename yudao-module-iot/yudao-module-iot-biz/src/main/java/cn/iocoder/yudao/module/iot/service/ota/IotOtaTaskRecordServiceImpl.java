@@ -138,11 +138,11 @@ public class IotOtaTaskRecordServiceImpl implements IotOtaTaskRecordService {
                     fireware.getFileDigestAlgorithm(), fireware.getFileDigestValue());
             deviceMessageService.sendDeviceMessage(message, device);
 
-            // 2. 更新 OTA 升级记录状态为进行中
+            // 2. 更新 OTA 升级记录状态为 PUSHED_ONLINE（在线推送）
             int updateCount = otaTaskRecordMapper.updateByIdAndStatus(
                     record.getId(), IotOtaTaskRecordStatusEnum.PENDING.getStatus(),
-                    IotOtaTaskRecordDO.builder().status(IotOtaTaskRecordStatusEnum.PUSHED.getStatus())
-                            .description(StrUtil.format("已推送，设备消息编号({})", message.getId())).build());
+                    IotOtaTaskRecordDO.builder().status(IotOtaTaskRecordStatusEnum.PUSHED_ONLINE.getStatus())
+                            .description(StrUtil.format("已推送（在线），设备消息编号({})", message.getId())).build());
             Assert.isTrue(updateCount == 1, "更新设备记录({})状态失败", record.getId());
             return true;
         } catch (Exception ex) {

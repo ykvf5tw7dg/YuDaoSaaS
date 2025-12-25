@@ -73,10 +73,18 @@ public interface ErrorCodeConstants {
     // ========== IoT 场景联动 1-050-012-000 ==========
     ErrorCode RULE_SCENE_NOT_EXISTS = new ErrorCode(1_050_012_000, "场景联动不存在");
 
+
     // ========== IoT 告警配置 1-050-013-000 ==========
     ErrorCode ALERT_CONFIG_NOT_EXISTS = new ErrorCode(1_050_013_000, "IoT 告警配置不存在");
 
     // ========== IoT 告警记录 1-050-014-000 ==========
     ErrorCode ALERT_RECORD_NOT_EXISTS = new ErrorCode(1_050_014_000, "IoT 告警记录不存在");
+
+    // ========== 设备待拉取消息 1-050-015-000 ==========
+    ErrorCode DEVICE_PULL_MESSAGE_NOT_EXISTS = new ErrorCode(1_050_015_000, "待拉取消息不存在");
+    ErrorCode DEVICE_PULL_MESSAGE_ALREADY_CONFIRMED = new ErrorCode(1_050_015_001, "消息已确认，无需重复确认");
+    ErrorCode DEVICE_PULL_MESSAGE_EXPIRED = new ErrorCode(1_050_015_002, "消息已过期");
+    ErrorCode DEVICE_PULL_MESSAGE_LIMIT_EXCEEDED = new ErrorCode(1_050_015_003, "拉取数量超出限制，最大支持 100 条");
+    ErrorCode DEVICE_PULL_MESSAGE_NO_PERMISSION = new ErrorCode(1_050_015_004, "无权限拉取该设备的消息");
 
 }

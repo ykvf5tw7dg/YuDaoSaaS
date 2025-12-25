@@ -105,6 +105,16 @@ public class ThingModelService {
         private Integer registerCount;
 
         /**
+         * 字节序
+         * <p>
+         * 枚举 {@link cn.iocoder.yudao.module.iot.enums.modbus.ModbusByteOrderEnum}
+         * 1-大端模式（Big Endian，高位字节在前），2-小端模式（Little Endian，低位字节在前）
+         * <p>
+         * 默认值：1（大端模式，Modbus 标准）
+         */
+        private Integer byteOrder;
+
+        /**
          * 完整帧（十六进制字符串）
          * <p>
          * 如果配置了完整帧，则直接使用该帧，忽略其他字段

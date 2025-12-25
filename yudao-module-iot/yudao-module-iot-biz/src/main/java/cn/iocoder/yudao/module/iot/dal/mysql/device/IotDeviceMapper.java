@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.iot.dal.mysql.device;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
@@ -12,6 +13,7 @@ import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -85,6 +87,20 @@ public interface IotDeviceMapper extends BaseMapperX<IotDeviceDO> {
 
     default IotDeviceDO selectBySerialNumber(String serialNumber) {
         return selectOne(IotDeviceDO::getSerialNumber, serialNumber);
+    }
+
+    /**
+     * 根据设备名称列表批量查询设备
+     *
+     * @param deviceNames 设备名称列表
+     * @return 设备列表
+     */
+    default List<IotDeviceDO> selectByDeviceNames(Collection<String> deviceNames) {
+        if (CollUtil.isEmpty(deviceNames)) {
+            return Collections.emptyList();
+        }
+        return selectList(new LambdaQueryWrapperX<IotDeviceDO>()
+                .in(IotDeviceDO::getDeviceName, deviceNames));
     }
 
     /**

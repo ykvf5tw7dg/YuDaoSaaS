@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.module.iot.core.util.IotModbusStepUtils;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyHistoryListReqVO;
@@ -144,7 +145,7 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
             }
             
             // 处理属性值：应用 Modbus 步长转换（如果有）
-            Object processedValue = applyModbusStepConversion(value, thingModel);
+            Object processedValue = IotModbusStepUtils.applyStepConversion(value, thingModel, (String) key);
             
             if (ObjectUtils.equalsAny(thingModel.getProperty().getDataType(),
                     IotDataSpecsDataTypeEnum.STRUCT.getDataType(), IotDataSpecsDataTypeEnum.ARRAY.getDataType())) {
@@ -246,88 +247,6 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
         }
         
         return false;
-    }
-
-    /**
-     * 应用 Modbus 步长转换
-     * <p>
-     * 对于 Modbus 设备，解析后的原始值需要按照步长（step）进行转换
-     * 例如：原始值 2400，步长 0.1，转换后为 240.0
-     *
-     * @param value      属性值
-     * @param thingModel 物模型
-     * @return 转换后的值
-     */
-    private Object applyModbusStepConversion(Object value, IotThingModelDO thingModel) {
-        try {
-            // 1. 检查是否有 Modbus 配置
-            if (thingModel.getProperty() == null || thingModel.getProperty().getModbusConfig() == null) {
-                return value;
-            }
-
-            // 2. 检查数据类型是否为数值型（只有数值型才需要应用步长）
-            String dataType = thingModel.getProperty().getDataType();
-            if (!ObjectUtils.equalsAny(dataType, 
-                    IotDataSpecsDataTypeEnum.INT.getDataType(),
-                    IotDataSpecsDataTypeEnum.FLOAT.getDataType(),
-                    IotDataSpecsDataTypeEnum.DOUBLE.getDataType())) {
-                return value;
-            }
-
-            // 3. 获取步长配置（只有数值类型才有 step 字段）
-            if (thingModel.getProperty().getDataSpecs() == null) {
-                return value;
-            }
-            
-            // 数值类型的 dataSpecs 应该是 ThingModelNumericDataSpec 类型
-            if (!(thingModel.getProperty().getDataSpecs() instanceof ThingModelNumericDataSpec)) {
-                return value;
-            }
-            
-            ThingModelNumericDataSpec numericSpec = (ThingModelNumericDataSpec) thingModel.getProperty().getDataSpecs();
-            String stepStr = numericSpec.getStep();
-            if (StrUtil.isBlank(stepStr)) {
-                return value; // 没有配置步长，不进行转换
-            }
-
-            // 4. 解析步长并进行转换
-            double step = Double.parseDouble(stepStr);
-            if (step == 1.0) {
-                return value; // 步长为 1，不需要转换
-            }
-
-            // 5. 将值转换为数值类型
-            double numericValue;
-            if (value instanceof Number) {
-                numericValue = ((Number) value).doubleValue();
-            } else if (value instanceof String) {
-                numericValue = Double.parseDouble((String) value);
-            } else {
-                log.warn("[applyModbusStepConversion][无法转换的值类型] 属性: {}, 值类型: {}",
-                        thingModel.getIdentifier(), value.getClass().getName());
-                return value;
-            }
-
-            // 6. 应用步长：原始值 * 步长
-            double convertedValue = numericValue * step;
-
-            log.info("[applyModbusStepConversion][应用步长转换] 属性: {}, 原始值: {}, 步长: {}, 转换后: {}",
-                    thingModel.getIdentifier(), numericValue, step, convertedValue);
-
-            // 7. 根据数据类型返回对应的类型
-            if (IotDataSpecsDataTypeEnum.INT.getDataType().equals(dataType)) {
-                return (int) Math.round(convertedValue);
-            } else if (IotDataSpecsDataTypeEnum.FLOAT.getDataType().equals(dataType)) {
-                return (float) convertedValue;
-            } else {
-                return convertedValue; // DOUBLE
-            }
-
-        } catch (Exception e) {
-            log.error("[applyModbusStepConversion][应用步长转换失败] 属性: {}, 值: {}",
-                    thingModel.getIdentifier(), value, e);
-            return value; // 转换失败时返回原始值
-        }
     }
 
     // ========== 设备时间相关操作 ==========

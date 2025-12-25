@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.iot.core.util;
 
+import cn.hutool.core.util.HexUtil;
 import lombok.Data;
 
 /**
@@ -11,54 +12,121 @@ import lombok.Data;
  */
 public class ModbusUtils {
 
-    private static final int POLYNOMIAL = 0xA001;
-    private static final int INITIAL_VALUE = 0xFFFF;
+    // CRC16-Modbus 查找表（高位）
+    private static final byte[] CRC16_TAB_H = {
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40, (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41,
+        (byte) 0x01, (byte) 0xC0, (byte) 0x80, (byte) 0x41, (byte) 0x00, (byte) 0xC1, (byte) 0x81, (byte) 0x40
+    };
 
-    /**
-     * 生成 Modbus RTU 读取命令（默认功能码为 0x03）
-     *
-     * @param slaveId         从站ID
-     * @param registerAddress 寄存器地址（低位字节）
-     * @return Modbus 命令结果，包含完整帧和 CRC 校验码
-     */
-    public static ModbusCommand generateReadCommand(byte slaveId, int registerAddress) {
-        return generateReadCommand(slaveId, 0x03, registerAddress, 1);
-    }
+    // CRC16-Modbus 查找表（低位）
+    private static final byte[] CRC16_TAB_L = {
+        (byte) 0x00, (byte) 0xC0, (byte) 0xC1, (byte) 0x01, (byte) 0xC3, (byte) 0x03, (byte) 0x02, (byte) 0xC2,
+        (byte) 0xC6, (byte) 0x06, (byte) 0x07, (byte) 0xC7, (byte) 0x05, (byte) 0xC5, (byte) 0xC4, (byte) 0x04,
+        (byte) 0xCC, (byte) 0x0C, (byte) 0x0D, (byte) 0xCD, (byte) 0x0F, (byte) 0xCF, (byte) 0xCE, (byte) 0x0E,
+        (byte) 0x0A, (byte) 0xCA, (byte) 0xCB, (byte) 0x0B, (byte) 0xC9, (byte) 0x09, (byte) 0x08, (byte) 0xC8,
+        (byte) 0xD8, (byte) 0x18, (byte) 0x19, (byte) 0xD9, (byte) 0x1B, (byte) 0xDB, (byte) 0xDA, (byte) 0x1A,
+        (byte) 0x1E, (byte) 0xDE, (byte) 0xDF, (byte) 0x1F, (byte) 0xDD, (byte) 0x1D, (byte) 0x1C, (byte) 0xDC,
+        (byte) 0x14, (byte) 0xD4, (byte) 0xD5, (byte) 0x15, (byte) 0xD7, (byte) 0x17, (byte) 0x16, (byte) 0xD6,
+        (byte) 0xD2, (byte) 0x12, (byte) 0x13, (byte) 0xD3, (byte) 0x11, (byte) 0xD1, (byte) 0xD0, (byte) 0x10,
+        (byte) 0xF0, (byte) 0x30, (byte) 0x31, (byte) 0xF1, (byte) 0x33, (byte) 0xF3, (byte) 0xF2, (byte) 0x32,
+        (byte) 0x36, (byte) 0xF6, (byte) 0xF7, (byte) 0x37, (byte) 0xF5, (byte) 0x35, (byte) 0x34, (byte) 0xF4,
+        (byte) 0x3C, (byte) 0xFC, (byte) 0xFD, (byte) 0x3D, (byte) 0xFF, (byte) 0x3F, (byte) 0x3E, (byte) 0xFE,
+        (byte) 0xFA, (byte) 0x3A, (byte) 0x3B, (byte) 0xFB, (byte) 0x39, (byte) 0xF9, (byte) 0xF8, (byte) 0x38,
+        (byte) 0x28, (byte) 0xE8, (byte) 0xE9, (byte) 0x29, (byte) 0xEB, (byte) 0x2B, (byte) 0x2A, (byte) 0xEA,
+        (byte) 0xEE, (byte) 0x2E, (byte) 0x2F, (byte) 0xEF, (byte) 0x2D, (byte) 0xED, (byte) 0xEC, (byte) 0x2C,
+        (byte) 0xE4, (byte) 0x24, (byte) 0x25, (byte) 0xE5, (byte) 0x27, (byte) 0xE7, (byte) 0xE6, (byte) 0x26,
+        (byte) 0x22, (byte) 0xE2, (byte) 0xE3, (byte) 0x23, (byte) 0xE1, (byte) 0x21, (byte) 0x20, (byte) 0xE0,
+        (byte) 0xA0, (byte) 0x60, (byte) 0x61, (byte) 0xA1, (byte) 0x63, (byte) 0xA3, (byte) 0xA2, (byte) 0x62,
+        (byte) 0x66, (byte) 0xA6, (byte) 0xA7, (byte) 0x67, (byte) 0xA5, (byte) 0x65, (byte) 0x64, (byte) 0xA4,
+        (byte) 0x6C, (byte) 0xAC, (byte) 0xAD, (byte) 0x6D, (byte) 0xAF, (byte) 0x6F, (byte) 0x6E, (byte) 0xAE,
+        (byte) 0xAA, (byte) 0x6A, (byte) 0x6B, (byte) 0xAB, (byte) 0x69, (byte) 0xA9, (byte) 0xA8, (byte) 0x68,
+        (byte) 0x78, (byte) 0xB8, (byte) 0xB9, (byte) 0x79, (byte) 0xBB, (byte) 0x7B, (byte) 0x7A, (byte) 0xBA,
+        (byte) 0xBE, (byte) 0x7E, (byte) 0x7F, (byte) 0xBF, (byte) 0x7D, (byte) 0xBD, (byte) 0xBC, (byte) 0x7C,
+        (byte) 0xB4, (byte) 0x74, (byte) 0x75, (byte) 0xB5, (byte) 0x77, (byte) 0xB7, (byte) 0xB6, (byte) 0x76,
+        (byte) 0x72, (byte) 0xB2, (byte) 0xB3, (byte) 0x73, (byte) 0xB1, (byte) 0x71, (byte) 0x70, (byte) 0xB0,
+        (byte) 0x50, (byte) 0x90, (byte) 0x91, (byte) 0x51, (byte) 0x93, (byte) 0x53, (byte) 0x52, (byte) 0x92,
+        (byte) 0x96, (byte) 0x56, (byte) 0x57, (byte) 0x97, (byte) 0x55, (byte) 0x95, (byte) 0x94, (byte) 0x54,
+        (byte) 0x9C, (byte) 0x5C, (byte) 0x5D, (byte) 0x9D, (byte) 0x5F, (byte) 0x9F, (byte) 0x9E, (byte) 0x5E,
+        (byte) 0x5A, (byte) 0x9A, (byte) 0x9B, (byte) 0x5B, (byte) 0x99, (byte) 0x59, (byte) 0x58, (byte) 0x98,
+        (byte) 0x88, (byte) 0x48, (byte) 0x49, (byte) 0x89, (byte) 0x4B, (byte) 0x8B, (byte) 0x8A, (byte) 0x4A,
+        (byte) 0x4E, (byte) 0x8E, (byte) 0x8F, (byte) 0x4F, (byte) 0x8D, (byte) 0x4D, (byte) 0x4C, (byte) 0x8C,
+        (byte) 0x44, (byte) 0x84, (byte) 0x85, (byte) 0x45, (byte) 0x87, (byte) 0x47, (byte) 0x46, (byte) 0x86,
+        (byte) 0x82, (byte) 0x42, (byte) 0x43, (byte) 0x83, (byte) 0x41, (byte) 0x81, (byte) 0x80, (byte) 0x40
+    };
 
     /**
      * 生成 Modbus RTU 读取命令
      *
      * @param slaveId         从站ID
-     * @param functionCode    功能码（如 0x03-读保持寄存器, 0x04-读输入寄存器等）
-     * @param registerAddress 寄存器地址（低位字节）
+     * @param functionCode    功能码（0x01-读线圈, 0x02-读离散量输入, 0x03-读保持寄存器, 0x04-读输入寄存器）
+     * @param registerAddress 寄存器地址
+     * @param registerCount   寄存器数量 / 线圈数量
+     * @param bigEndian       CRC 字节序（true=高位在前, false=低位在前/Modbus标准）
      * @return Modbus 命令结果，包含完整帧和 CRC 校验码
      */
-    public static ModbusCommand generateReadCommand(byte slaveId, int functionCode, int registerAddress) {
-        return generateReadCommand(slaveId, functionCode, registerAddress, 1);
-    }
+    public static ModbusCommand generateReadCommand(byte slaveId, int functionCode, int registerAddress, int registerCount, boolean bigEndian) {
+        // 验证参数
+        validateModbusParams(slaveId, functionCode, registerAddress, registerCount);
+        
+        // 构建数据帧：从站ID + 功能码 + 寄存器地址 + 寄存器数量
+        // 注意：Modbus 协议标准规定数据帧部分始终使用大端模式（高位在前）
+        byte[] dataFrame = new byte[6];
+        dataFrame[0] = slaveId;  // 从站ID
+        dataFrame[1] = (byte) (functionCode & 0xFF);  // 功能码
+        
+        // 寄存器地址（始终使用大端模式，这是 Modbus 协议标准）
+        dataFrame[2] = (byte) ((registerAddress >> 8) & 0xFF);  // 高位
+        dataFrame[3] = (byte) (registerAddress & 0xFF);         // 低位
+        
+        // 寄存器数量（始终使用大端模式，这是 Modbus 协议标准）
+        dataFrame[4] = (byte) ((registerCount >> 8) & 0xFF);    // 高位
+        dataFrame[5] = (byte) (registerCount & 0xFF);           // 低位
 
-    /**
-     * 生成 Modbus RTU 读取命令（完整版）
-     *
-     * @param slaveId         从站ID
-     * @param functionCode    功能码（如 0x03-读保持寄存器, 0x04-读输入寄存器, 0x01-读线圈等）
-     * @param registerAddress 寄存器地址（低位字节）
-     * @param registerCount   寄存器数量 / 线圈数量（默认1）
-     * @return Modbus 命令结果，包含完整帧和 CRC 校验码
-     */
-    public static ModbusCommand generateReadCommand(byte slaveId, int functionCode, int registerAddress, int registerCount) {
-        // 构建数据帧：从站ID + 功能码 + 寄存器地址高位 + 寄存器地址低位 + 寄存器数量高位 + 寄存器数量低位
-        byte[] dataFrame = new byte[]{
-                slaveId,                                // 从站ID
-                (byte) (functionCode & 0xFF),           // 功能码（用户指定）
-                (byte) ((registerAddress >> 8) & 0xFF), // 寄存器地址高位
-                (byte) (registerAddress & 0xFF),        // 寄存器地址低位
-                (byte) ((registerCount >> 8) & 0xFF),   // 寄存器数量高位
-                (byte) (registerCount & 0xFF)           // 寄存器数量低位
-        };
-
-        // 计算 CRC
+        // 计算 CRC（CRC16-Modbus 算法返回 [低位, 高位]）
         byte[] crcBytes = calculateCRC(dataFrame);
+        
+        // 根据字节序调整 CRC 的字节顺序
+        // Modbus RTU 标准：CRC 低位在前，高位在后 [0x0A, 0x84]
+        // 部分设备要求：CRC 高位在前，低位在后 [0x84, 0x0A]
+        if (bigEndian) {
+            // 大端模式：交换 CRC 字节顺序，变为高位在前
+            // 例如：CRC=0x840A，从 [0x0A, 0x84] 变为 [0x84, 0x0A]
+            byte temp = crcBytes[0];
+            crcBytes[0] = crcBytes[1];
+            crcBytes[1] = temp;
+        }
+        // 小端模式（Modbus 标准）：保持 CRC 原始顺序（低位在前）
+        // 例如：CRC=0x840A，保持 [0x0A, 0x84]
 
         // 生成完整帧（数据帧 + CRC）
         String fullFrame = bytesToHexString(dataFrame) + bytesToHexString(crcBytes);
@@ -79,25 +147,46 @@ public class ModbusUtils {
      * 功能码6：写单个保持寄存器（实际值）
      *
      * @param slaveId         从站ID
-     * @param functionCode    功能码5或6
+     * @param functionCode    功能码（0x05-写单个线圈, 0x06-写单个寄存器）
      * @param registerAddress 寄存器地址
-     * @param value           写入值（功能码5：0xFF00或 0x0000；功能码6：实际值）
+     * @param value           写入值
+     * @param bigEndian       CRC 字节序（true=高位在前, false=低位在前/Modbus标准）
      * @return Modbus 命令结果
      */
     public static ModbusCommand generateWriteSingleCommand(byte slaveId, int functionCode, 
-                                                            int registerAddress, int value) {
+                                                            int registerAddress, int value, boolean bigEndian) {
+        // 验证参数
+        validateWriteParams(slaveId, functionCode, registerAddress);
+        
         // 构建数据帧：从站ID + 功能码 + 寄存器地址 + 写入值
-        byte[] dataFrame = new byte[]{
-                slaveId,                                // 从站ID
-                (byte) (functionCode & 0xFF),           // 功能码（5 或 6）
-                (byte) ((registerAddress >> 8) & 0xFF), // 寄存器地址高位
-                (byte) (registerAddress & 0xFF),        // 寄存器地址低位
-                (byte) ((value >> 8) & 0xFF),           // 写入值高位
-                (byte) (value & 0xFF)                   // 写入值低位
-        };
+        // 注意：Modbus 协议标准规定数据帧部分始终使用大端模式（高位在前）
+        byte[] dataFrame = new byte[6];
+        dataFrame[0] = slaveId;  // 从站ID
+        dataFrame[1] = (byte) (functionCode & 0xFF);  // 功能码
+        
+        // 寄存器地址（始终使用大端模式，这是 Modbus 协议标准）
+        dataFrame[2] = (byte) ((registerAddress >> 8) & 0xFF);  // 高位
+        dataFrame[3] = (byte) (registerAddress & 0xFF);         // 低位
+        
+        // 写入值（始终使用大端模式，这是 Modbus 协议标准）
+        dataFrame[4] = (byte) ((value >> 8) & 0xFF);            // 高位
+        dataFrame[5] = (byte) (value & 0xFF);                   // 低位
 
-        // 计算 CRC
+        // 计算 CRC（CRC16-Modbus 算法返回 [低位, 高位]）
         byte[] crcBytes = calculateCRC(dataFrame);
+        
+        // 根据字节序调整 CRC 的字节顺序
+        // Modbus RTU 标准：CRC 低位在前，高位在后 [0x0A, 0x84]
+        // 部分设备要求：CRC 高位在前，低位在后 [0x84, 0x0A]
+        if (bigEndian) {
+            // 大端模式：交换 CRC 字节顺序，变为高位在前
+            // 例如：CRC=0x840A，从 [0x0A, 0x84] 变为 [0x84, 0x0A]
+            byte temp = crcBytes[0];
+            crcBytes[0] = crcBytes[1];
+            crcBytes[1] = temp;
+        }
+        // 小端模式（Modbus 标准）：保持 CRC 原始顺序（低位在前）
+        // 例如：CRC=0x840A，保持 [0x0A, 0x84]
 
         // 生成完整帧
         String fullFrame = bytesToHexString(dataFrame) + bytesToHexString(crcBytes);
@@ -343,28 +432,25 @@ public class ModbusUtils {
     }
 
     /**
-     * 计算 CRC16 Modbus 校验码
+     * 计算 CRC16 Modbus 校验码（查表法，高性能）
      *
      * @param data 待计算的数据
      * @return CRC 字节数组（低位在前，高位在后）
      */
     public static byte[] calculateCRC(byte[] data) {
-        int crc = INITIAL_VALUE;
-
+        int ucCRCHi = 0xFF;  // CRC 高位初始化
+        int ucCRCLo = 0xFF;  // CRC 低位初始化
+        int iIndex;
+        
         for (byte b : data) {
-            crc ^= (b & 0xFF);
-            for (int i = 0; i < 8; i++) {
-                if ((crc & 0x0001) != 0) {
-                    crc >>= 1;
-                    crc ^= POLYNOMIAL;
-                } else {
-                    crc >>= 1;
-                }
-            }
+            iIndex = (ucCRCLo ^ (b & 0xFF)) & 0xFF;
+            ucCRCLo = ucCRCHi ^ (CRC16_TAB_H[iIndex] & 0xFF);
+            ucCRCHi = CRC16_TAB_L[iIndex] & 0xFF;
         }
-
-        // 返回低位在前，高位在后
-        return new byte[]{(byte) crc, (byte) (crc >> 8)};
+        
+        // 注意：经过循环后，ucCRCLo 实际存储的是高位，ucCRCHi 实际存储的是低位
+        // 所以返回时需要交换顺序，确保返回 [低位, 高位]
+        return new byte[]{(byte) ucCRCHi, (byte) ucCRCLo};
     }
 
     /**
@@ -374,11 +460,8 @@ public class ModbusUtils {
      * @return 十六进制字符串（大写，无空格）
      */
     public static String bytesToHexString(byte[] bytes) {
-        StringBuilder sb = new StringBuilder();
-        for (byte b : bytes) {
-            sb.append(String.format("%02X", b));
-        }
-        return sb.toString();
+        // 使用 Hutool 的 HexUtil 提升性能
+        return HexUtil.encodeHexStr(bytes, false).toUpperCase();
     }
 
     /**
@@ -396,6 +479,90 @@ public class ModbusUtils {
                     + Character.digit(hexString.charAt(i + 1), 16));
         }
         return data;
+    }
+
+    /**
+     * 验证 Modbus 读取命令参数
+     *
+     * @param slaveId         从站ID
+     * @param functionCode    功能码
+     * @param registerAddress 寄存器地址
+     * @param registerCount   寄存器数量
+     */
+    private static void validateModbusParams(byte slaveId, int functionCode, 
+                                             int registerAddress, int registerCount) {
+        // 验证从站 ID (1-247)
+        int slaveIdInt = slaveId & 0xFF;
+        if (slaveIdInt < 1 || slaveIdInt > 247) {
+            throw new IllegalArgumentException(
+                String.format("从站ID必须在1-247范围内，当前值: %d", slaveIdInt));
+        }
+        
+        // 验证功能码（读取功能码：01, 02, 03, 04）
+        if (!isValidReadFunctionCode(functionCode)) {
+            throw new IllegalArgumentException(
+                String.format("不支持的读取功能码: 0x%02X，支持的功能码: 0x01, 0x02, 0x03, 0x04", functionCode));
+        }
+        
+        // 验证寄存器地址 (0-65535)
+        if (registerAddress < 0 || registerAddress > 0xFFFF) {
+            throw new IllegalArgumentException(
+                String.format("寄存器地址必须在0-65535范围内，当前值: %d", registerAddress));
+        }
+        
+        // 验证寄存器数量 (1-125)
+        if (registerCount < 1 || registerCount > 125) {
+            throw new IllegalArgumentException(
+                String.format("寄存器数量必须在1-125范围内，当前值: %d", registerCount));
+        }
+    }
+
+    /**
+     * 验证 Modbus 写入命令参数
+     *
+     * @param slaveId         从站ID
+     * @param functionCode    功能码
+     * @param registerAddress 寄存器地址
+     */
+    private static void validateWriteParams(byte slaveId, int functionCode, int registerAddress) {
+        // 验证从站 ID (1-247)
+        int slaveIdInt = slaveId & 0xFF;
+        if (slaveIdInt < 1 || slaveIdInt > 247) {
+            throw new IllegalArgumentException(
+                String.format("从站ID必须在1-247范围内，当前值: %d", slaveIdInt));
+        }
+        
+        // 验证功能码（写入功能码：05, 06, 15, 16）
+        if (!isValidWriteFunctionCode(functionCode)) {
+            throw new IllegalArgumentException(
+                String.format("不支持的写入功能码: 0x%02X，支持的功能码: 0x05, 0x06, 0x0F, 0x10", functionCode));
+        }
+        
+        // 验证寄存器地址 (0-65535)
+        if (registerAddress < 0 || registerAddress > 0xFFFF) {
+            throw new IllegalArgumentException(
+                String.format("寄存器地址必须在0-65535范围内，当前值: %d", registerAddress));
+        }
+    }
+
+    /**
+     * 判断是否为有效的读取功能码
+     *
+     * @param code 功能码
+     * @return true=有效，false=无效
+     */
+    private static boolean isValidReadFunctionCode(int code) {
+        return code == 0x01 || code == 0x02 || code == 0x03 || code == 0x04;
+    }
+
+    /**
+     * 判断是否为有效的写入功能码
+     *
+     * @param code 功能码
+     * @return true=有效，false=无效
+     */
+    private static boolean isValidWriteFunctionCode(int code) {
+        return code == 0x05 || code == 0x06 || code == 0x0F || code == 0x10;
     }
 
     /**

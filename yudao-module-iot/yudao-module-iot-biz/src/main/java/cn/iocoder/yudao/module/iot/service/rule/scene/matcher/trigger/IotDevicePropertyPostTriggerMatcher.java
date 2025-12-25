@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
+import cn.iocoder.yudao.module.iot.core.util.IotModbusStepUtils;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.core.util.IotDeviceMessageUtils;
@@ -136,7 +137,7 @@ public class IotDevicePropertyPostTriggerMatcher implements IotSceneRuleTriggerM
     /**
      * 应用 Modbus 步长转换
      * <p>
-     * 该方法与 {@link cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyServiceImpl#applyModbusStepConversion}
+     * 该方法与 {@link IotModbusStepUtils#applyStepConversion}
      * 使用相同的逻辑，确保触发器匹配时使用的值与数据库保存的值一致
      *
      * @param message        设备消息
@@ -152,68 +153,9 @@ public class IotDevicePropertyPostTriggerMatcher implements IotSceneRuleTriggerM
                 return originalValue;
             }
 
-            // 2. 获取物模型配置（从缓存中获取列表，然后查找匹配的）
+            // 2. 获取物模型配置并应用步长转换
             List<IotThingModelDO> thingModels = thingModelService.getThingModelListByProductIdFromCache(device.getProductId());
-            IotThingModelDO thingModel = CollUtil.findOne(thingModels,
-                    model -> identifier.equals(model.getIdentifier()));
-            if (thingModel == null || thingModel.getProperty() == null) {
-                return originalValue;
-            }
-
-            // 3. 检查是否有 Modbus 配置
-            if (thingModel.getProperty().getModbusConfig() == null) {
-                return originalValue;
-            }
-
-            // 4. 检查数据类型是否为数值型（只有数值型才需要应用步长）
-            String dataType = thingModel.getProperty().getDataType();
-            if (!ObjectUtils.equalsAny(dataType,
-                    IotDataSpecsDataTypeEnum.INT.getDataType(),
-                    IotDataSpecsDataTypeEnum.FLOAT.getDataType(),
-                    IotDataSpecsDataTypeEnum.DOUBLE.getDataType())) {
-                return originalValue;
-            }
-
-            // 5. 获取步长配置（只有数值类型才有 step 字段）
-            if (thingModel.getProperty().getDataSpecs() == null) {
-                return originalValue;
-            }
-
-            // 数值类型的 dataSpecs 应该是 ThingModelNumericDataSpec 类型
-            if (!(thingModel.getProperty().getDataSpecs() instanceof ThingModelNumericDataSpec)) {
-                return originalValue;
-            }
-
-            ThingModelNumericDataSpec numericSpec = (ThingModelNumericDataSpec) thingModel.getProperty().getDataSpecs();
-            String stepStr = numericSpec.getStep();
-            if (StrUtil.isBlank(stepStr)) {
-                return originalValue; // 没有配置步长，不进行转换
-            }
-
-            // 6. 解析步长值
-            BigDecimal step = NumberUtil.toBigDecimal(stepStr);
-
-            // 7. 转换原始值为 BigDecimal
-            BigDecimal originalValueBd;
-            if (originalValue instanceof Number) {
-                originalValueBd = NumberUtil.toBigDecimal((Number) originalValue);
-            } else {
-                log.warn("[applyModbusStepConversion][无法转换的值类型] 设备: {}, 属性: {}, 值类型: {}",
-                        message.getDeviceId(), identifier, originalValue.getClass().getName());
-                return originalValue;
-            }
-
-            // 8. 应用步长转换：转换后的值 = 原始值 × 步长
-            BigDecimal convertedValueBd = originalValueBd.multiply(step);
-
-            // 9. 根据数据类型返回合适的数值类型
-            Object convertedValue = IotDataSpecsDataTypeEnum.INT.getDataType().equals(dataType)
-                    ? convertedValueBd.intValue() : convertedValueBd.floatValue();
-
-            log.debug("[applyModbusStepConversion][应用步长转换] 设备: {}, 属性: {}, 原始值: {}, 步长: {}, 转换后: {}",
-                    message.getDeviceId(), identifier, originalValue, step, convertedValue);
-
-            return convertedValue;
+            return IotModbusStepUtils.applyStepConversion(originalValue, thingModels, identifier);
 
         } catch (Exception e) {
             log.error("[applyModbusStepConversion][应用步长转换失败] 设备: {}, 属性: {}, 值: {}",

@@ -39,12 +39,10 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
     private IotThingModelService thingModelService;
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
+    @Resource
+    private IotServerIdBuilder serverIdBuilder;
 
-    /**
-     * 默认网关 serverId（从配置文件中读取）
-     */
-    @Value("${iot.gateway.default-server-id:}")
-    private String defaultServerId;
+
 
     @Override
     public String invokeDeviceService(Long deviceId, String serviceIdentifier, Object inputParams) {
@@ -121,6 +119,9 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
             }
 
             // 生成写命令
+            // 获取字节序，默认为大端模式（Modbus 标准）
+            boolean bigEndian = modbusConfig.getByteOrder() == null || modbusConfig.getByteOrder() == 1;
+            
             ModbusUtils.ModbusCommand modbusCommand;
             if (functionCode == 5 || functionCode == 6) {
                 // 功能码 05/06: 写单个线圈/寄存器
@@ -128,7 +129,8 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
                         product.getModbusSlaveId(),
                         functionCode,
                         registerAddress,
-                        writeValue
+                        writeValue,
+                        bigEndian
                 );
             } else if (functionCode == 15 || functionCode == 16) {
                 // 功能码 15/16: 写多个线圈/寄存器
@@ -176,7 +178,7 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
             message.setReportTime(LocalDateTime.now());
 
             // 设置 serverId
-            String serverId = buildServerId(device);
+            String serverId = serverIdBuilder.buildServerId(device);
             message.setServerId(serverId);
 
             // 发送消息到网关
@@ -214,7 +216,7 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
             message.setReportTime(LocalDateTime.now());
 
             // 设置 serverId
-            String serverId = buildServerId(device);
+            String serverId = serverIdBuilder.buildServerId(device);
             message.setServerId(serverId);
 
             // 发送消息到网关
@@ -231,34 +233,6 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
         }
     }
 
-    /**
-     * 构建 serverId
-     */
-    private String buildServerId(IotDeviceDO device) {
-        // 策略1：使用配置的默认 serverId（推荐）
-        if (StrUtil.isNotBlank(defaultServerId)) {
-            return defaultServerId;
-        }
 
-        // 策略2：从设备配置中获取
-        if (StrUtil.isNotBlank(device.getConfig())) {
-            try {
-                Map<String, Object> config = cn.iocoder.yudao.framework.common.util.json.JsonUtils.parseObject(
-                        device.getConfig(), Map.class);
-                if (config != null && config.containsKey("gatewayServerId")) {
-                    String serverId = String.valueOf(config.get("gatewayServerId"));
-                    if (StrUtil.isNotBlank(serverId)) {
-                        return serverId;
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("[buildServerId][解析设备配置失败] device: {}", device.getDeviceName(), e);
-            }
-        }
-
-        // 策略3：返回 null，广播到所有网关
-        log.warn("[buildServerId][未配置serverId，将广播到所有网关] device: {}", device.getDeviceName());
-        return null;
-    }
 
 }
