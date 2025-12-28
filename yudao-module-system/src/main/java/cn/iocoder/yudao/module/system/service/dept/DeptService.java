@@ -97,6 +97,26 @@ public interface DeptService {
     List<DeptDO> getChildDeptList(Collection<Long> ids);
 
     /**
+     * 获得指定部门的所有子部门
+     *
+     * @param path   部门路径
+     * @param status 状态
+     * @return 子部门列表
+     */
+    default List<DeptDO> getChildDeptListByPath(String path, Integer status) {
+        return getChildDeptListByPath(Collections.singleton(path), status);
+    }
+
+    /**
+     * 获得指定部门的所有子部门
+     *
+     * @param paths  部门编号数组
+     * @param status 状态
+     * @return 子部门列表
+     */
+    List<DeptDO> getChildDeptListByPath(Collection<String> paths, Integer status);
+
+    /**
      * 获得指定领导者的部门列表
      *
      * @param id 领导者编号
@@ -113,11 +133,29 @@ public interface DeptService {
     Set<Long> getChildDeptIdListFromCache(Long id);
 
     /**
+     * 校验部门是否存在。如下情况，视为无效：
+     * 1. 部门编号不存在
+     *
+     * @param id 部门编号
+     */
+    default void validateDeptId(Long id) {
+        validateDeptIdList(Collections.singleton(id));
+    }
+
+    /**
+     * 校验部门们是否存在。如下情况，视为无效：
+     * 1. 部门编号不存在
+     *
+     * @param ids 部门编号数组
+     */
+    void validateDeptIdList(Collection<Long> ids);
+
+    /**
      * 校验部门们是否有效。如下情况，视为无效：
      * 1. 部门编号不存在
      * 2. 部门被禁用
      *
-     * @param ids 角色编号数组
+     * @param ids 部门编号数组
      */
     void validateDeptList(Collection<Long> ids);
 

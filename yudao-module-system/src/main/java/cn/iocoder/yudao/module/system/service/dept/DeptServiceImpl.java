@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
@@ -38,6 +39,7 @@ public class DeptServiceImpl implements DeptService {
     private DeptMapper deptMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @CacheEvict(cacheNames = RedisKeyConstants.DEPT_CHILDREN_ID_LIST,
             allEntries = true) // allEntries 清空所有缓存，因为操作一个部门，涉及到多个缓存
     public Long createDept(DeptSaveReqVO createReqVO) {
@@ -45,17 +47,23 @@ public class DeptServiceImpl implements DeptService {
             createReqVO.setParentId(DeptDO.PARENT_ID_ROOT);
         }
         // 校验父部门的有效性
-        validateParentDept(null, createReqVO.getParentId());
+        DeptDO parentDept = validateParentDept(null, createReqVO.getParentId());
         // 校验部门名的唯一性
         validateDeptNameUnique(null, createReqVO.getParentId(), createReqVO.getName());
 
         // 插入部门
         DeptDO dept = BeanUtils.toBean(createReqVO, DeptDO.class);
         deptMapper.insert(dept);
+
+        // 更新部门路径
+        String path = String.format("%s,%d", parentDept != null ? parentDept.getPath() : DeptDO.PATH_ROOT, dept.getId());
+        deptMapper.updateById(new DeptDO().setId(dept.getId()).setPath(path));
+
         return dept.getId();
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @CacheEvict(cacheNames = RedisKeyConstants.DEPT_CHILDREN_ID_LIST,
             allEntries = true) // allEntries 清空所有缓存，因为操作一个部门，涉及到多个缓存
     public void updateDept(DeptSaveReqVO updateReqVO) {
@@ -63,15 +71,37 @@ public class DeptServiceImpl implements DeptService {
             updateReqVO.setParentId(DeptDO.PARENT_ID_ROOT);
         }
         // 校验自己存在
-        validateDeptExists(updateReqVO.getId());
+        DeptDO dept = validateDeptExists(updateReqVO.getId());
         // 校验父部门的有效性
-        validateParentDept(updateReqVO.getId(), updateReqVO.getParentId());
+        DeptDO parentDept = validateParentDept(updateReqVO.getId(), updateReqVO.getParentId());
         // 校验部门名的唯一性
         validateDeptNameUnique(updateReqVO.getId(), updateReqVO.getParentId(), updateReqVO.getName());
 
+        // 是否修改了父部门
+        boolean changedParent = !Objects.equals(dept.getParentId(), parentDept == null ? DeptDO.PARENT_ID_ROOT : parentDept.getId());
+
         // 更新部门
         DeptDO updateObj = BeanUtils.toBean(updateReqVO, DeptDO.class);
+        if (changedParent) {
+            String path = String.format("%s,%d", parentDept != null ? parentDept.getPath() : DeptDO.PATH_ROOT, updateObj.getId());
+            updateObj.setPath(path);
+        }
         deptMapper.updateById(updateObj);
+
+        // 更新子部门的部门路径
+        if (changedParent) {
+            // 根据 历史 path 查询所有子部门
+            List<DeptDO> childDeptList = deptMapper.selectListByPath(dept.getPath() + ',', null);
+            if (CollUtil.isNotEmpty(childDeptList)) {
+                // 历史 path 替换为 新的 path
+                List<DeptDO> updateDeptList = new ArrayList<>();
+                childDeptList.forEach(childDept -> {
+                    String path = String.format("%s%s", updateObj.getPath(), childDept.getPath().substring(dept.getPath().length()));
+                    updateDeptList.add(new DeptDO().setId(childDept.getId()).setPath(path));
+                });
+                deptMapper.updateBatch(updateDeptList);
+            }
+        }
     }
 
     @Override
@@ -104,20 +134,21 @@ public class DeptServiceImpl implements DeptService {
     }
 
     @VisibleForTesting
-    void validateDeptExists(Long id) {
+    DeptDO validateDeptExists(Long id) {
         if (id == null) {
-            return;
+            return null;
         }
         DeptDO dept = deptMapper.selectById(id);
         if (dept == null) {
             throw exception(DEPT_NOT_FOUND);
         }
+        return dept;
     }
 
     @VisibleForTesting
-    void validateParentDept(Long id, Long parentId) {
+    DeptDO validateParentDept(Long id, Long parentId) {
         if (parentId == null || DeptDO.PARENT_ID_ROOT.equals(parentId)) {
-            return;
+            return null;
         }
         // 1. 不能设置自己为父部门
         if (Objects.equals(id, parentId)) {
@@ -130,23 +161,26 @@ public class DeptServiceImpl implements DeptService {
         }
         // 3. 递归校验父部门，如果父部门是自己的子部门，则报错，避免形成环路
         if (id == null) { // id 为空，说明新增，不需要考虑环路
-            return;
+            return parentDept;
         }
+        Long ancestralId;
+        DeptDO ancestralDept = parentDept;
         for (int i = 0; i < Short.MAX_VALUE; i++) {
             // 3.1 校验环路
-            parentId = parentDept.getParentId();
-            if (Objects.equals(id, parentId)) {
+            ancestralId = ancestralDept.getParentId();
+            if (Objects.equals(id, ancestralId)) {
                 throw exception(DEPT_PARENT_IS_CHILD);
             }
             // 3.2 继续递归下一级父部门
-            if (parentId == null || DeptDO.PARENT_ID_ROOT.equals(parentId)) {
+            if (ancestralId == null || DeptDO.PARENT_ID_ROOT.equals(ancestralId)) {
                 break;
             }
-            parentDept = deptMapper.selectById(parentId);
-            if (parentDept == null) {
+            ancestralDept = deptMapper.selectById(ancestralId);
+            if (ancestralDept == null) {
                 break;
             }
         }
+        return parentDept;
     }
 
     @VisibleForTesting
@@ -204,6 +238,18 @@ public class DeptServiceImpl implements DeptService {
     }
 
     @Override
+    public List<DeptDO> getChildDeptListByPath(Collection<String> paths, Integer status) {
+        List<DeptDO> children = new LinkedList<>();
+        paths.forEach(path -> {
+            List<DeptDO> depts = deptMapper.selectListByPath(path + ',', status);
+            if (CollUtil.isNotEmpty(depts)) {
+                children.addAll(depts);
+            }
+        });
+        return children;
+    }
+
+    @Override
     public List<DeptDO> getDeptListByLeaderUserId(Long id) {
         return deptMapper.selectListByLeaderUserId(id);
     }
@@ -214,6 +260,22 @@ public class DeptServiceImpl implements DeptService {
     public Set<Long> getChildDeptIdListFromCache(Long id) {
         List<DeptDO> children = getChildDeptList(id);
         return convertSet(children, DeptDO::getId);
+    }
+
+    @Override
+    public void validateDeptIdList(Collection<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return;
+        }
+        // 获得科室信息
+        Map<Long, DeptDO> deptMap = getDeptMap(ids);
+        // 校验
+        ids.forEach(id -> {
+            DeptDO dept = deptMap.get(id);
+            if (dept == null) {
+                throw exception(DEPT_NOT_FOUND);
+            }
+        });
     }
 
     @Override

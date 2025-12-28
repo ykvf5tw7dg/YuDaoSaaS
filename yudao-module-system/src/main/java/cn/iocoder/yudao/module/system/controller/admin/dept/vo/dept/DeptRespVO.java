@@ -18,6 +18,9 @@ public class DeptRespVO {
     @Schema(description = "父部门 ID", example = "1024")
     private Long parentId;
 
+    @Schema(description = "部门路径，以逗号分隔的ID列表，从根到当前部门", example = "#,1024,1025")
+    private String path;
+
     @Schema(description = "显示顺序", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Integer sort;
 

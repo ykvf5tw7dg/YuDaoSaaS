@@ -20,4 +20,7 @@ public class DeptSimpleRespVO {
     @Schema(description = "父部门 ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long parentId;
 
+    @Schema(description = "部门路径，以逗号分隔的ID列表，从根到当前部门", example = "#,1024,1025")
+    private String path;
+
 }
