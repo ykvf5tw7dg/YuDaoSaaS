@@ -23,6 +23,8 @@ public class DeptDO extends TenantBaseDO {
 
     public static final Long PARENT_ID_ROOT = 0L;
 
+    public static final String PATH_ROOT = "#";
+
     /**
      * 部门ID
      */
@@ -38,6 +40,11 @@ public class DeptDO extends TenantBaseDO {
      * 关联 {@link #id}
      */
     private Long parentId;
+    /**
+     *
+     * 部门路径，以逗号分隔的ID列表，从根到当前部门
+     */
+    private String path;
     /**
      * 显示顺序
      */

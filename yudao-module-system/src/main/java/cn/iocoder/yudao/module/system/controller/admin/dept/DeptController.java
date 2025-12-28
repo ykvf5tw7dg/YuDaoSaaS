@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.system.service.dept.DeptService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Collections;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -70,6 +71,22 @@ public class DeptController {
     @PreAuthorize("@ss.hasPermission('system:dept:query')")
     public CommonResult<List<DeptRespVO>> getDeptList(DeptListReqVO reqVO) {
         List<DeptDO> list = deptService.getDeptList(reqVO);
+        return success(BeanUtils.toBean(list, DeptRespVO.class));
+    }
+
+    @GetMapping("/list-child")
+    @Operation(summary = "获取指定部门的所有子部门")
+    @Parameter(name = "id", description = "编号", required = true, example = "1024")
+    @Parameter(name = "status", description = "状态", example = "1")
+    @PreAuthorize("@ss.hasPermission('system:dept:query')")
+    public CommonResult<List<DeptRespVO>> getChildDeptList(
+        @RequestParam("id") Long id,
+        @RequestParam(value = "status", required = false) Integer status) {
+        DeptDO dept = deptService.getDept(id);
+        if (dept == null) {
+            return success(Collections.emptyList());
+        }
+        List<DeptDO> list = deptService.getChildDeptListByPath(dept.getPath(), status);
         return success(BeanUtils.toBean(list, DeptRespVO.class));
     }
 

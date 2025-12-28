@@ -34,4 +34,10 @@ public interface DeptMapper extends BaseMapperX<DeptDO> {
         return selectList(DeptDO::getLeaderUserId, id);
     }
 
+    default List<DeptDO> selectListByPath(String path, Integer status) {
+        return selectList(new LambdaQueryWrapperX<DeptDO>()
+                .likeRightIfPresent(DeptDO::getPath, path)
+                .eqIfPresent(DeptDO::getStatus, status));
+    }
+
 }
