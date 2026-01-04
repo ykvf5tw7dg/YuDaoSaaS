@@ -84,4 +84,16 @@ public class IotProductDO extends TenantBaseDO {
      */
     private String codecType;
 
+    /**
+     * 协议类型
+     * <p>
+     * 可选值：STANDARD（标准协议）、MODBUS_RTU、MODBUS_TCP
+     */
+    private String protocolType;
+
+    /**
+     * Modbus从站ID（仅当protocolType为Modbus时有效）
+     */
+    private Byte modbusSlaveId;
+
 }

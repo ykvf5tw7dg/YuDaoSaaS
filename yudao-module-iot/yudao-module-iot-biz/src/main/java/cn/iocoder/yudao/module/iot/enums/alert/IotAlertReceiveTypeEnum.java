@@ -18,7 +18,6 @@ public enum IotAlertReceiveTypeEnum implements ArrayValuable<Integer> {
     SMS(1), // 短信
     MAIL(2), // 邮箱
     NOTIFY(3); // 站内信
-    // TODO 待实现（欢迎 pull request）：webhook 4
 
     private final Integer type;
 

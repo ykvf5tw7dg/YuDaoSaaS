@@ -5,8 +5,10 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.ota.vo.task.IotOtaTaskPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.ota.vo.task.IotOtaTaskRespVO;
+import cn.iocoder.yudao.module.iot.controller.admin.ota.vo.task.IotOtaTaskStatisticsRespVO;
 import cn.iocoder.yudao.module.iot.controller.admin.ota.vo.task.IotOtaTaskCreateReqVO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.ota.IotOtaTaskDO;
+import cn.iocoder.yudao.module.iot.service.ota.IotOtaStatisticsServiceImpl;
 import cn.iocoder.yudao.module.iot.service.ota.IotOtaTaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -27,6 +29,8 @@ public class IotOtaTaskController {
 
     @Resource
     private IotOtaTaskService otaTaskService;
+    @Resource
+    private IotOtaStatisticsServiceImpl otaStatisticsService;
 
     @PostMapping("/create")
     @Operation(summary = "创建 OTA 升级任务")
@@ -59,6 +63,13 @@ public class IotOtaTaskController {
     public CommonResult<IotOtaTaskRespVO> getOtaTask(@RequestParam("id") Long id) {
         IotOtaTaskDO upgradeTask = otaTaskService.getOtaTask(id);
         return success(BeanUtils.toBean(upgradeTask, IotOtaTaskRespVO.class));
+    }
+
+    @GetMapping("/statistics")
+    @Operation(summary = "获得 OTA 任务统计信息")
+    @PreAuthorize(value = "@ss.hasPermission('iot:ota-task:query')")
+    public CommonResult<IotOtaTaskStatisticsRespVO> getOtaTaskStatistics() {
+        return success(otaStatisticsService.getOtaTaskStatistics(null, null));
     }
 
 }

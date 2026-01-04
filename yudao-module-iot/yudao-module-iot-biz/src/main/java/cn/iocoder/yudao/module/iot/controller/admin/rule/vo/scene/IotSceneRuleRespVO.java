@@ -23,6 +23,9 @@ public class IotSceneRuleRespVO {
     @Schema(description = "场景状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer status;
 
+    @Schema(description = "最近触发时间")
+    private LocalDateTime lastTriggeredTime;
+
     @Schema(description = "触发器数组", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<IotSceneRuleDO.Trigger> triggers;
 

@@ -7,31 +7,75 @@ spring:
   # Redis 配置
   data:
     redis:
-      host: 127.0.0.1 # Redis 服务器地址
+      host: 101.126.138.230 # Redis 服务器地址
       port: 6379 # Redis 服务器端口
       database: 0 # Redis 数据库索引
-      # password: # Redis 密码，如果有的话
+      password: lsyc@123 # Redis 密码，如果有的话
       timeout: 30000ms # 连接超时时间
 
 --- #################### 消息队列相关 ####################
 
 # rocketmq 配置项，对应 RocketMQProperties 配置类
 rocketmq:
-  name-server: 127.0.0.1:9876 # RocketMQ Namesrv
+  name-server: 123.233.253.134:9876 # RocketMQ Namesrv
   # Producer 配置项
   producer:
     group: ${spring.application.name}_PRODUCER # 生产者分组
 
---- #################### IoT 网关相关配置 ####################
+# Spring Kafka 配置项，对应 KafkaProperties 配置类
+spring:
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:127.0.0.1:9092} # Kafka Broker 地址
+    producer:
+      # 消息key序列化
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 消息value序列化
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 发送确认机制：all 表示所有副本都确认
+      acks: all
+      # 重试次数
+      retries: 3
+      # 批量发送大小
+      batch-size: 16384
+      # 缓冲区大小
+      buffer-memory: 33554432
+    consumer:
+      # 消费者组（注意：MessageBus使用时会根据subscriber.getGroup()动态创建）
+      group-id: iot-gateway-group
+      # key反序列化
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # value反序列化
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # 自动提交offset
+      enable-auto-commit: true
+      # 自动提交间隔
+      auto-commit-interval: 1000
+      # 从最新的消息开始消费（避免启动时消费历史消息）
+      auto-offset-reset: latest
+      #       # 消费者组
+      # # 从最早的消息开始消费（首次启动）
+      # auto-offset-reset: earliest
+
+--- #################### 框架配置 ####################
 
 yudao:
   iot:
+    # 消息队列类型配置（rocketmq 或 kafka）
+    mq:
+      type: ${IOT_MQ_TYPE:rocketmq} # 默认使用 RocketMQ，可通过环境变量切换为 kafka
+
     # 消息总线配置
     message-bus:
-      type: redis # 消息总线的类型
+      type: ${IOT_MESSAGE_BUS_TYPE:redis} # 消息总线的类型：local/redis/rocketmq/kafka
 
     # 网关配置
     gateway:
+      # 网关服务器 ID（固定标识，不随 IP 变化）
+      # 如果配置了此项，将使用固定的 serverId，不再根据 IP:PORT 动态生成
+      # 格式：自定义字符串，例如：gateway-001、main-gateway、192_168_1_110_1883
+      # 优点：IP 变化时不需要重启网关，消息路由不会中断
+      server-id: 192_168_1_110_1883
+
       # 设备 RPC 配置
       rpc:
         url: http://127.0.0.1:48080 # 主程序 API 地址
@@ -99,7 +143,7 @@ yudao:
         # 针对引入的 MQTT 组件的配置
         # ====================================
         mqtt:
-          enabled: false
+          enabled: true
           port: 1883
           max-message-size: 8192
           connect-timeout-seconds: 60

@@ -20,12 +20,14 @@ import java.util.Set;
 @Getter
 public enum IotOtaTaskRecordStatusEnum implements ArrayValuable<Integer> {
 
-    PENDING(0), // 待推送
-    PUSHED(10), // 已推送
-    UPGRADING(20), // 升级中
-    SUCCESS(30), // 升级成功
-    FAILURE(40), // 升级失败
-    CANCELED(50),; // 升级取消
+    PENDING(0),           // 待推送
+    PUSHED(10),           // 已推送（兼容旧数据，等同于 PUSHED_ONLINE）
+    PUSHED_ONLINE(10),    // 已推送（在线设备）- PUSH 模式
+    PUSHED_OFFLINE(11),   // 已推送（离线消息）- PULL 模式
+    UPGRADING(20),        // 升级中
+    SUCCESS(30),          // 升级成功
+    FAILURE(40),          // 升级失败
+    CANCELED(50);         // 升级取消
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(IotOtaTaskRecordStatusEnum::getStatus).toArray(Integer[]::new);
@@ -33,11 +35,13 @@ public enum IotOtaTaskRecordStatusEnum implements ArrayValuable<Integer> {
     public static final Set<Integer> IN_PROCESS_STATUSES = SetUtils.asSet(
             PENDING.getStatus(),
             PUSHED.getStatus(),
+            PUSHED_ONLINE.getStatus(),
+            PUSHED_OFFLINE.getStatus(),
             UPGRADING.getStatus());
 
     public static final List<Integer> PRIORITY_STATUSES = Arrays.asList(
             SUCCESS.getStatus(),
-            PENDING.getStatus(), PUSHED.getStatus(), UPGRADING.getStatus(),
+            PENDING.getStatus(), PUSHED.getStatus(), PUSHED_ONLINE.getStatus(), PUSHED_OFFLINE.getStatus(), UPGRADING.getStatus(),
             FAILURE.getStatus(), CANCELED.getStatus());
 
     /**

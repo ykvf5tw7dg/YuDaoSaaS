@@ -53,4 +53,10 @@ public class IotProductSaveReqVO {
     @NotEmpty(message = "数据格式不能为空")
     private String codecType;
 
+    @Schema(description = "协议类型", example = "MODBUS_RTU")
+    private String protocolType;
+
+    @Schema(description = "Modbus从站ID", example = "1")
+    private Byte modbusSlaveId;
+
 }

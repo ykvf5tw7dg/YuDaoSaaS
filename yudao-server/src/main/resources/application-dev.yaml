@@ -47,22 +47,22 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:mysql://127.0.0.1:3306/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true # MySQL Connector/J 8.X 连接的示例
+          url: jdbc:mysql://101.126.138.230:3306/iot?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true # MySQL Connector/J 8.X 连接的示例
           username: root
-          password: 123456
+          password: kxyc@123
         slave: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
           lazy: true # 开启懒加载，保证启动速度
-          url: jdbc:mysql://127.0.0.1:3306/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true # MySQL Connector/J 8.X 连接的示例
+          url: jdbc:mysql://101.126.138.230:3306/iot?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true # MySQL Connector/J 8.X 连接的示例
           username: root
-          password: 123456
+          password: kxyc@123
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   data:
     redis:
-      host: 400-infra.server.iocoder.cn # 地址
+      host: 101.126.138.230 # 地址
       port: 6379 # 端口
       database: 1 # 数据库索引
-#    password: 123456 # 密码，建议生产环境开启
+      password: lsyc@123 # 密码，建议生产环境开启
 
 --- #################### 定时任务相关配置 ####################
 
@@ -99,18 +99,44 @@ spring:
 
 # rocketmq 配置项，对应 RocketMQProperties 配置类
 rocketmq:
-  name-server: 127.0.0.1:9876 # RocketMQ Namesrv
+  name-server: 123.233.253.134:9876 # RocketMQ Namesrv
 
 spring:
   # RabbitMQ 配置项，对应 RabbitProperties 配置类
   rabbitmq:
-    host: 127.0.0.1 # RabbitMQ 服务的地址
+    host: 123.233.253.134 # RabbitMQ 服务的地址
     port: 5672 # RabbitMQ 服务的端口
-    username: guest # RabbitMQ 服务的账号
-    password: guest # RabbitMQ 服务的密码
+    username: admin # RabbitMQ 服务的账号
+    password: admin123 # RabbitMQ 服务的密码
   # Kafka 配置项，对应 KafkaProperties 配置类
   kafka:
     bootstrap-servers: 127.0.0.1:9092 # 指定 Kafka Broker 地址，可以设置多个，以逗号分隔
+    producer:
+      # 消息key序列化
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 消息value序列化
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 发送确认机制：all 表示所有副本都确认
+      acks: all
+      # 重试次数
+      retries: 3
+      # 批量发送大小
+      batch-size: 16384
+      # 缓冲区大小
+      buffer-memory: 33554432
+    consumer:
+      # 消费者组
+      group-id: iot-device-group
+      # key反序列化
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # value反序列化
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # 自动提交offset
+      enable-auto-commit: true
+      # 自动提交间隔
+      auto-commit-interval: 1000
+      # 从最早的消息开始消费（首次启动）
+      auto-offset-reset: earliest
 
 --- #################### 服务保障相关配置 ####################
 
@@ -169,6 +195,10 @@ wx: # 参见 https://github.com/Wechat-Group/WxJava/blob/develop/spring-boot-sta
 
 # 芋道配置项，设置当前项目所有自定义的配置
 yudao:
+  iot:
+    # 消息队列类型配置（rocketmq 或 kafka）
+    mq:
+      type: ${IOT_MQ_TYPE:rocketmq} # 默认使用 RocketMQ，可通过环境变量切换为 kafka
   pay:
     order-notify-url: http://yunai.natapp1.cc/admin-api/pay/notify/order # 支付渠道的【支付】回调地址
     refund-notify-url: http://yunai.natapp1.cc/admin-api/pay/notify/refund # 支付渠道的【退款】回调地址
@@ -202,3 +232,12 @@ justauth:
     type: REDIS
     prefix: 'social_auth_state:' # 缓存前缀，目前只对 Redis 缓存生效，默认 JUSTAUTH::STATE::
     timeout: 24h # 超时时长，目前只对 Redis 缓存生效，默认 3 分钟
+
+--- #################### IoT 物联网相关配置 ####################
+iot:
+  gateway:
+    # 默认 Gateway 服务器地址（格式：ip_port，下划线分隔）
+    # 用于 Modbus 轮询任务发送消息到指定 Gateway
+    # 示例：192_168_1_100_1883 表示 192.168.1.100:1883
+    # 注意：此配置需要与网关的 server-id 保持一致
+    default-server-id: 192_168_1_110_1883

@@ -120,4 +120,12 @@ public interface IotProductService {
      */
     void validateProductsExist(Collection<Long> ids);
 
+    /**
+     * 根据产品标识列表批量获取产品
+     *
+     * @param productKeys 产品标识列表
+     * @return 产品列表
+     */
+    List<IotProductDO> getProductListByProductKeys(Collection<String> productKeys);
+
 }

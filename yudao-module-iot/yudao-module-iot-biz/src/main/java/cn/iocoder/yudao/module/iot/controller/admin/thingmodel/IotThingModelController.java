@@ -4,11 +4,13 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.thingmodel.vo.*;
+import cn.iocoder.yudao.module.iot.core.util.ModbusUtils;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelTypeEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
+
 import com.google.common.base.Objects;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -19,7 +21,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -106,6 +110,40 @@ public class IotThingModelController {
     public CommonResult<PageResult<IotThingModelRespVO>> getThingModelPage(@Valid IotThingModelPageReqVO pageReqVO) {
         PageResult<IotThingModelDO> pageResult = thingModelService.getProductThingModelPage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, IotThingModelRespVO.class));
+    }
+
+    @PostMapping("/calculate-modbus-command")
+    @Operation(summary = "计算 Modbus 命令（用于前端自动生成）")
+    @PreAuthorize("@ss.hasPermission('iot:thing-model:create')")
+    public CommonResult<Map<String, String>> calculateModbusCommand(@RequestBody Map<String, Object> params) {
+        // 获取参数
+        Long productId = Long.parseLong(params.get("productId").toString());
+        Integer registerAddress = Integer.parseInt(params.get("registerAddress").toString());
+        Integer functionCode = Integer.parseInt(params.get("functionCode").toString());
+        Integer registerCount = Integer.parseInt(params.get("registerCount").toString());
+        Integer byteOrder = Integer.parseInt(params.get("byteOrder").toString());
+
+        // 获取产品信息
+        IotProductDO product = productService.getProduct(productId);
+        if (product == null || product.getModbusSlaveId() == null) {
+            throw new IllegalArgumentException("产品不存在或未配置 Modbus 从站 ID");
+        }
+
+        // 生成 Modbus 命令
+        // byteOrder: 1=ABCD(大端,CRC高位在前), 2=CDAB(小端,CRC低位在前)
+        ModbusUtils.ModbusCommand command = ModbusUtils.generateReadCommand(
+                product.getModbusSlaveId(), 
+                functionCode,
+                registerAddress,
+                registerCount,
+                byteOrder == 1  // true=ABCD(大端), false=CDAB(小端)
+        );
+
+        // 返回结果
+        Map<String, String> result = new HashMap<>();
+        result.put("fullFrame", command.getFullFrame());
+        result.put("crcHex", command.getCrcHex());
+        return success(result);
     }
 
 }

@@ -5,8 +5,11 @@ import io.netty.handler.codec.mqtt.MqttQoS;
 import io.vertx.mqtt.MqttEndpoint;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import jakarta.annotation.Resource;
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -28,6 +31,17 @@ public class IotMqttConnectionManager {
      * 未知地址常量（当获取端点地址失败时使用）
      */
     private static final String UNKNOWN_ADDRESS = "unknown";
+    
+    /**
+     * Redis Key 前缀：设备连接信息
+     * iot:device:connection:{deviceId} = serverId
+     */
+    private static final String REDIS_KEY_DEVICE_CONNECTION = "iot:device:connection:%d";
+    
+    /**
+     * Redis 过期时间（设备离线后保留30秒，用于快速重连）
+     */
+    private static final Duration REDIS_EXPIRATION = Duration.ofSeconds(30);
 
     /**
      * 连接信息映射：MqttEndpoint -> 连接信息
@@ -38,6 +52,14 @@ public class IotMqttConnectionManager {
      * 设备 ID -> MqttEndpoint 的映射
      */
     private final Map<Long, MqttEndpoint> deviceEndpointMap = new ConcurrentHashMap<>();
+    
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+    
+    /**
+     * 当前 Gateway 的 serverId
+     */
+    private String serverId;
 
     /**
      * 安全获取 endpoint 地址
@@ -70,6 +92,14 @@ public class IotMqttConnectionManager {
     }
 
     /**
+     * 设置 serverId（由上层协议初始化时调用）
+     */
+    public void setServerId(String serverId) {
+        this.serverId = serverId;
+        log.info("[setServerId][设置 Gateway serverId: {}]", serverId);
+    }
+
+    /**
      * 注册设备连接（包含认证信息）
      *
      * @param endpoint       MQTT 连接端点
@@ -89,9 +119,12 @@ public class IotMqttConnectionManager {
 
         connectionMap.put(endpoint, connectionInfo);
         deviceEndpointMap.put(deviceId, endpoint);
+        
+        // 将设备连接信息存储到 Redis（用于定时任务查询）
+        saveDeviceConnectionToRedis(deviceId);
 
-        log.info("[registerConnection][注册设备连接，设备 ID: {}，连接: {}，product key: {}，device name: {}]",
-                deviceId, getEndpointAddress(endpoint), connectionInfo.getProductKey(), connectionInfo.getDeviceName());
+        log.info("[registerConnection][注册设备连接，设备 ID: {}，连接: {}，product key: {}，device name: {}, serverId: {}]",
+                deviceId, getEndpointAddress(endpoint), connectionInfo.getProductKey(), connectionInfo.getDeviceName(), serverId);
     }
 
     /**
@@ -104,9 +137,46 @@ public class IotMqttConnectionManager {
         if (connectionInfo != null) {
             Long deviceId = connectionInfo.getDeviceId();
             deviceEndpointMap.remove(deviceId);
+            
+            // 从 Redis 删除设备连接信息（30秒后过期，用于快速重连）
+            removeDeviceConnectionFromRedis(deviceId);
 
             log.info("[unregisterConnection][注销设备连接，设备 ID: {}，连接: {}]", deviceId,
                     getEndpointAddress(endpoint));
+        }
+    }
+    
+    /**
+     * 将设备连接信息存储到 Redis
+     */
+    private void saveDeviceConnectionToRedis(Long deviceId) {
+        if (deviceId == null || StrUtil.isBlank(serverId)) {
+            return;
+        }
+        try {
+            String key = String.format(REDIS_KEY_DEVICE_CONNECTION, deviceId);
+            stringRedisTemplate.opsForValue().set(key, serverId, REDIS_EXPIRATION);
+            log.debug("[saveDeviceConnectionToRedis][存储设备连接信息到 Redis] 设备: {}, serverId: {}", 
+                    deviceId, serverId);
+        } catch (Exception e) {
+            log.error("[saveDeviceConnectionToRedis][存储失败] 设备: {}, serverId: {}", deviceId, serverId, e);
+        }
+    }
+    
+    /**
+     * 从 Redis 删除设备连接信息（设置为短期过期）
+     */
+    private void removeDeviceConnectionFromRedis(Long deviceId) {
+        if (deviceId == null) {
+            return;
+        }
+        try {
+            String key = String.format(REDIS_KEY_DEVICE_CONNECTION, deviceId);
+            // 不立即删除，设置短期过期，用于设备快速重连
+            stringRedisTemplate.expire(key, REDIS_EXPIRATION);
+            log.debug("[removeDeviceConnectionFromRedis][设置设备连接信息过期] 设备: {}", deviceId);
+        } catch (Exception e) {
+            log.error("[removeDeviceConnectionFromRedis][操作失败] 设备: {}", deviceId, e);
         }
     }
 

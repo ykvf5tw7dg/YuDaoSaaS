@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.*;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
+import cn.iocoder.yudao.module.iot.service.device.IotDevicePollingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -39,6 +40,8 @@ public class IotDeviceController {
 
     @Resource
     private IotDeviceService deviceService;
+    @Resource
+    private IotDevicePollingService devicePollingService;
 
     @PostMapping("/create")
     @Operation(summary = "创建设备")
@@ -175,6 +178,15 @@ public class IotDeviceController {
     public CommonResult<List<IotDeviceRespVO>> getDevicesByProductKeyAndNames(@Valid IotDeviceByProductKeyAndNamesReqVO reqVO) {
         List<IotDeviceDO> devices = deviceService.getDeviceListByProductKeyAndNames(reqVO.getProductKey(), reqVO.getDeviceNames());
         return success(BeanUtils.toBean(devices, IotDeviceRespVO.class));
+    }
+
+    @PostMapping("/restart-polling")
+    @Operation(summary = "重启设备轮询任务")
+    @Parameter(name = "id", description = "设备编号", required = true)
+    @PreAuthorize("@ss.hasPermission('iot:device:update')")
+    public CommonResult<Boolean> restartDevicePolling(@RequestParam("id") Long id) {
+        devicePollingService.startDevicePolling(id);
+        return success(true);
     }
 
 }

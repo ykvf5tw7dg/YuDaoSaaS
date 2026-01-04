@@ -31,6 +31,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -241,16 +242,15 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
      */
     private List<IotSceneRuleDO> getMatchedSceneRuleListByMessage(IotDeviceMessage message) {
         // 1. 匹配设备
-        // TODO 缓存 @puhui999：可能需要 getSelf()
         // 1.1 通过 deviceId 获取设备信息
-        IotDeviceDO device = getSelf().deviceService.getDeviceFromCache(message.getDeviceId());
+        IotDeviceDO device = deviceService.getDeviceFromCache(message.getDeviceId());
         if (device == null) {
             log.warn("[getMatchedSceneRuleListByMessage][设备({}) 不存在]", message.getDeviceId());
             return List.of();
         }
 
         // 1.2 通过 productId 获取产品信息
-        IotProductDO product = getSelf().productService.getProductFromCache(device.getProductId());
+        IotProductDO product = productService.getProductFromCache(device.getProductId());
         if (product == null) {
             log.warn("[getMatchedSceneRuleListByMessage][产品({}) 不存在]", device.getProductId());
             return List.of();
@@ -376,27 +376,53 @@ public class IotSceneRuleServiceImpl implements IotSceneRuleService {
     private void executeSceneRuleAction(IotDeviceMessage message, List<IotSceneRuleDO> sceneRules) {
         // 1. 遍历规则场景
         sceneRules.forEach(sceneRule -> {
+            // 标记是否有动作执行成功
+            boolean anyActionSuccess = false;
+            
             // 2. 遍历规则场景的动作
-            sceneRule.getActions().forEach(actionConfig -> {
+            for (IotSceneRuleDO.Action actionConfig : sceneRule.getActions()) {
                 // 2.1 获取对应的动作 Action 数组
                 List<IotSceneRuleAction> actions = filterList(sceneRuleActions,
                         action -> action.getType().getType().equals(actionConfig.getType()));
                 if (CollUtil.isEmpty(actions)) {
-                    return;
+                    continue;
                 }
                 // 2.2 执行动作
-                actions.forEach(action -> {
+                for (IotSceneRuleAction action : actions) {
                     try {
                         action.execute(message, sceneRule, actionConfig);
                         log.info("[executeSceneRuleAction][消息({}) 规则场景编号({}) 的执行动作({}) 成功]",
                                 message, sceneRule.getId(), actionConfig);
+                        anyActionSuccess = true;
                     } catch (Exception e) {
                         log.error("[executeSceneRuleAction][消息({}) 规则场景编号({}) 的执行动作({}) 执行异常]",
                                 message, sceneRule.getId(), actionConfig, e);
                     }
-                });
-            });
+                }
+            }
+            
+            // 3. 如果有任何动作执行成功，更新最近触发时间
+            if (anyActionSuccess) {
+                updateLastTriggeredTime(sceneRule.getId());
+            }
         });
+    }
+
+    /**
+     * 更新场景规则的最近触发时间
+     *
+     * @param sceneRuleId 场景规则编号
+     */
+    private void updateLastTriggeredTime(Long sceneRuleId) {
+        try {
+            IotSceneRuleDO updateObj = new IotSceneRuleDO()
+                    .setId(sceneRuleId)
+                    .setLastTriggeredTime(LocalDateTime.now());
+            sceneRuleMapper.updateById(updateObj);
+            log.debug("[updateLastTriggeredTime][场景规则({}) 更新最近触发时间成功]", sceneRuleId);
+        } catch (Exception e) {
+            log.error("[updateLastTriggeredTime][场景规则({}) 更新最近触发时间失败]", sceneRuleId, e);
+        }
     }
 
     private IotSceneRuleServiceImpl getSelf() {

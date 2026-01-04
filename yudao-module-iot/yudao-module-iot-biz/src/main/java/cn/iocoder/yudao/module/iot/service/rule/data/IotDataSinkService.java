@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.iot.service.rule.data;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkSaveReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDatabaseAutoCreateTableReqVO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.rule.IotDataSinkDO;
 import jakarta.validation.Valid;
 
@@ -76,5 +77,21 @@ public interface IotDataSinkService {
      * @param ids 数据目的编号集合
      */
     void validateDataSinksExist(Collection<Long> ids);
+
+    /**
+     * 自动创建数据库表
+     *
+     * @param reqVO 自动建表请求参数
+     */
+    void autoCreateDatabaseTable(@Valid IotDatabaseAutoCreateTableReqVO reqVO);
+
+    /**
+     * 同步数据库表结构
+     * <p>
+     * 根据字段映射的变化，自动添加或删除数据库表的列
+     *
+     * @param reqVO 同步表结构请求参数
+     */
+    void syncDatabaseTableStructure(@Valid IotDatabaseAutoCreateTableReqVO reqVO);
 
 }

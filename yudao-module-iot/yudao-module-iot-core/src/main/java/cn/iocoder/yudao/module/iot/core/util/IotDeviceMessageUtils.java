@@ -7,6 +7,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.system.SystemUtil;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.Map;
 
@@ -15,6 +16,7 @@ import java.util.Map;
  *
  * @author 芋道源码
  */
+@Slf4j
 public class IotDeviceMessageUtils {
 
     // ========== Message 相关 ==========
@@ -32,7 +34,12 @@ public class IotDeviceMessageUtils {
     @SuppressWarnings("SimplifiableConditionalExpression")
     public static boolean isUpstreamMessage(IotDeviceMessage message) {
         IotDeviceMessageMethodEnum methodEnum = IotDeviceMessageMethodEnum.of(message.getMethod());
-        Assert.notNull(methodEnum, "无法识别的消息方法：" + message.getMethod());
+        if (methodEnum == null) {
+            // 无法识别的消息方法，根据方法名推断：包含 "post" 的通常是上行消息
+            log.warn("[isUpstreamMessage][无法识别的消息方法，使用默认规则判断] method: {}, messageId: {}, deviceId: {}",
+                    message.getMethod(), message.getId(), message.getDeviceId());
+            return message.getMethod() != null && message.getMethod().contains("post");
+        }
         // 注意：回复消息时，需要取反
         return !isReplyMessage(message) ? methodEnum.getUpstream() : !methodEnum.getUpstream();
     }
@@ -58,14 +65,30 @@ public class IotDeviceMessageUtils {
         if (message.getParams() == null) {
             return null;
         }
+        // 1. 处理事件上报和服务调用：从 params.identifier 获取
         if (StrUtil.equalsAny(message.getMethod(), IotDeviceMessageMethodEnum.EVENT_POST.getMethod(),
                 IotDeviceMessageMethodEnum.SERVICE_INVOKE.getMethod())) {
             Map<String, Object> params = (Map<String, Object>) message.getParams();
             return MapUtil.getStr(params, "identifier");
-        }  else if (StrUtil.equalsAny(message.getMethod(), IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod())) {
+        }
+        
+        // 2. 处理状态更新：从 params.state 获取
+        if (StrUtil.equalsAny(message.getMethod(), IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod())) {
             Map<String, Object> params = (Map<String, Object>) message.getParams();
             return MapUtil.getStr(params, "state");
         }
+        
+        // 3. 处理属性上报：如果 params 中只有一个属性，返回该属性的 key
+        if (StrUtil.equals(message.getMethod(), IotDeviceMessageMethodEnum.PROPERTY_POST.getMethod())) {
+            Map<String, Object> params = (Map<String, Object>) message.getParams();
+            if (params.size() == 1) {
+                // 只有一个属性时，返回该属性的 key
+                return params.keySet().iterator().next();
+            }
+            // 多个属性时，返回 null（表示批量上报）
+            return null;
+        }
+        
         return null;
     }
 

@@ -71,6 +71,14 @@ public class IotProductRespVO {
     @DictFormat(DictTypeConstants.CODEC_TYPE)
     private String codecType;
 
+    @Schema(description = "协议类型", example = "MODBUS_RTU")
+    @ExcelProperty("协议类型")
+    private String protocolType;
+
+    @Schema(description = "Modbus从站ID", example = "1")
+    @ExcelProperty("Modbus从站ID")
+    private Byte modbusSlaveId;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;

@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkPageReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkRespVO;
 import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDataSinkSaveReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.rule.vo.data.sink.IotDatabaseAutoCreateTableReqVO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.rule.IotDataSinkDO;
 import cn.iocoder.yudao.module.iot.service.rule.data.IotDataSinkService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -79,6 +80,22 @@ public class IotDataSinkController {
         List<IotDataSinkDO> list = dataSinkService.getDataSinkListByStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(convertList(list, sink -> // 只返回 id、name 字段
                 new IotDataSinkRespVO().setId(sink.getId()).setName(sink.getName())));
+    }
+
+    @PostMapping("/database/auto-create-table")
+    @Operation(summary = "自动创建数据库表", description = "根据字段映射自动创建数据库表结构")
+    @PreAuthorize("@ss.hasPermission('iot:data-sink:create')")
+    public CommonResult<Boolean> autoCreateDatabaseTable(@Valid @RequestBody IotDatabaseAutoCreateTableReqVO reqVO) {
+        dataSinkService.autoCreateDatabaseTable(reqVO);
+        return success(true);
+    }
+
+    @PostMapping("/database/sync-table-structure")
+    @Operation(summary = "同步数据库表结构", description = "根据字段映射的变化同步数据库表结构")
+    @PreAuthorize("@ss.hasPermission('iot:data-sink:update')")
+    public CommonResult<Boolean> syncDatabaseTableStructure(@Valid @RequestBody IotDatabaseAutoCreateTableReqVO reqVO) {
+        dataSinkService.syncDatabaseTableStructure(reqVO);
+        return success(true);
     }
 
 }

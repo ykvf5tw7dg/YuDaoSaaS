@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.module.iot.core.util.IotModbusStepUtils;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyHistoryListReqVO;
@@ -14,6 +15,7 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDevicePropertyDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelDateOrTextDataSpecs;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelNumericDataSpec;
 import cn.iocoder.yudao.module.iot.dal.redis.device.DevicePropertyRedisDAO;
 import cn.iocoder.yudao.module.iot.dal.redis.device.DeviceReportTimeRedisDAO;
 import cn.iocoder.yudao.module.iot.dal.redis.device.DeviceServerIdRedisDAO;
@@ -141,12 +143,16 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
                 log.error("[saveDeviceProperty][消息({}) 的属性({}) 不存在]", message, key);
                 return;
             }
+            
+            // 处理属性值：应用 Modbus 步长转换（如果有）
+            Object processedValue = IotModbusStepUtils.applyStepConversion(value, thingModel, (String) key);
+            
             if (ObjectUtils.equalsAny(thingModel.getProperty().getDataType(),
                     IotDataSpecsDataTypeEnum.STRUCT.getDataType(), IotDataSpecsDataTypeEnum.ARRAY.getDataType())) {
                 // 特殊：STRUCT 和 ARRAY 类型，在 TDengine 里，有没对应数据类型，只能通过 JSON 来存储
-                properties.put((String) key, JsonUtils.toJsonString(value));
+                properties.put((String) key, JsonUtils.toJsonString(processedValue));
             } else {
-                properties.put((String) key, value);
+                properties.put((String) key, processedValue);
             }
         });
         if (CollUtil.isEmpty(properties)) {
@@ -155,7 +161,32 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
         }
 
         // 2.1 保存设备属性【数据】
-        devicePropertyMapper.insert(device, properties, LocalDateTimeUtil.toEpochMilli(message.getReportTime()));
+        try {
+            devicePropertyMapper.insert(device, properties, LocalDateTimeUtil.toEpochMilli(message.getReportTime()));
+        } catch (Throwable e) {
+            // 如果表不存在，自动创建表后重试
+            if (isTableNotExistException(e)) {
+                log.warn("[saveDeviceProperty][TDengine 表不存在，自动创建表] 产品ID: {}, 设备ID: {}, 异常类型: {}", 
+                        device.getProductId(), device.getId(), e.getClass().getName());
+                try {
+                    // 自动创建表
+                    defineDevicePropertyData(device.getProductId());
+                    // 重试插入
+                    devicePropertyMapper.insert(device, properties, LocalDateTimeUtil.toEpochMilli(message.getReportTime()));
+                    log.info("[saveDeviceProperty][表创建成功，数据已保存] 产品ID: {}, 设备ID: {}", 
+                            device.getProductId(), device.getId());
+                } catch (Throwable retryException) {
+                    log.error("[saveDeviceProperty][创建表或重试插入失败] 产品ID: {}, 设备ID: {}", 
+                            device.getProductId(), device.getId(), retryException);
+                    throw retryException;
+                }
+            } else {
+                // 其他异常直接抛出
+                log.error("[saveDeviceProperty][保存设备属性失败，非表不存在错误] 产品ID: {}, 设备ID: {}, 异常类型: {}, 异常消息: {}", 
+                        device.getProductId(), device.getId(), e.getClass().getName(), e.getMessage());
+                throw e;
+            }
+        }
 
         // 2.2 保存设备属性【日志】
         Map<String, IotDevicePropertyDO> properties2 = convertMap(properties.entrySet(), Map.Entry::getKey, entry ->
@@ -173,11 +204,49 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
         try {
             return devicePropertyMapper.selectListByHistory(listReqVO);
         } catch (Exception exception) {
-            if (exception.getMessage().contains("Table does not exist")) {
+            if (isTableNotExistException(exception)) {
                 return Collections.emptyList();
             }
             throw exception;
         }
+    }
+
+    /**
+     * 检查异常是否为 "表不存在" 错误
+     * <p>
+     * TDengine 的表不存在错误可能被包装在多层异常中，需要检查整个异常链
+     *
+     * @param e 异常对象
+     * @return 如果是表不存在错误，返回 true；否则返回 false
+     */
+    private boolean isTableNotExistException(Throwable e) {
+        if (e == null) {
+            return false;
+        }
+        
+        // 检查当前异常的消息
+        String message = e.getMessage();
+        if (message != null && message.contains("Table does not exist")) {
+            log.debug("[isTableNotExistException][匹配到表不存在错误] 异常类型: {}, 消息: {}", 
+                    e.getClass().getName(), message);
+            return true;
+        }
+        
+        // 检查异常链中的所有原因异常
+        Throwable cause = e.getCause();
+        int depth = 0;
+        while (cause != null && depth < 10) { // 限制深度，防止无限循环
+            String causeMessage = cause.getMessage();
+            if (causeMessage != null && causeMessage.contains("Table does not exist")) {
+                log.debug("[isTableNotExistException][在异常链中匹配到表不存在错误] 深度: {}, 异常类型: {}, 消息: {}", 
+                        depth, cause.getClass().getName(), causeMessage);
+                return true;
+            }
+            cause = cause.getCause();
+            depth++;
+        }
+        
+        return false;
     }
 
     // ========== 设备时间相关操作 ==========

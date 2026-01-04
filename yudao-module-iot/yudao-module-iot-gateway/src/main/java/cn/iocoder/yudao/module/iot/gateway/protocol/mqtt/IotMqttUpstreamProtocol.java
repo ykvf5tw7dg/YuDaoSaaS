@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.iot.gateway.protocol.mqtt;
 
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.module.iot.core.util.IotDeviceMessageUtils;
 import cn.iocoder.yudao.module.iot.gateway.config.IotGatewayProperties;
 import cn.iocoder.yudao.module.iot.gateway.protocol.mqtt.manager.IotMqttConnectionManager;
@@ -34,7 +35,8 @@ public class IotMqttUpstreamProtocol {
 
     private MqttServer mqttServer;
 
-    public IotMqttUpstreamProtocol(IotGatewayProperties.MqttProperties mqttProperties,
+    public IotMqttUpstreamProtocol(IotGatewayProperties gatewayProperties,
+                                   IotGatewayProperties.MqttProperties mqttProperties,
                                    IotDeviceMessageService messageService,
                                    IotMqttConnectionManager connectionManager,
                                    Vertx vertx) {
@@ -42,12 +44,23 @@ public class IotMqttUpstreamProtocol {
         this.messageService = messageService;
         this.connectionManager = connectionManager;
         this.vertx = vertx;
-        this.serverId = IotDeviceMessageUtils.generateServerId(mqttProperties.getPort());
+
+        // 优先使用配置的固定 serverId，如果没有配置则使用 IP:PORT 生成
+        if (StrUtil.isNotBlank(gatewayProperties.getServerId())) {
+            this.serverId = gatewayProperties.getServerId();
+            log.info("[IotMqttUpstreamProtocol][使用配置的固定 serverId: {}]", this.serverId);
+        } else {
+            this.serverId = IotDeviceMessageUtils.generateServerId(mqttProperties.getPort());
+            log.info("[IotMqttUpstreamProtocol][使用动态生成的 serverId: {}]", this.serverId);
+        }
     }
 
     // TODO @haohao：这里的编写，是不是和 tcp 对应的，风格保持一致哈；
     @PostConstruct
     public void start() {
+        // 设置连接管理器的 serverId
+        connectionManager.setServerId(serverId);
+        
         // 创建服务器选项
         MqttServerOptions options = new MqttServerOptions()
                 .setPort(mqttProperties.getPort())

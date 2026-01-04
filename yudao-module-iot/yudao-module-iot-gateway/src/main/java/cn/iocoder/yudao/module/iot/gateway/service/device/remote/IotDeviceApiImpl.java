@@ -29,10 +29,13 @@ import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeC
 @Slf4j
 public class IotDeviceApiImpl implements IotDeviceCommonApi {
 
-    @Resource
-    private IotGatewayProperties gatewayProperties;
+    private final IotGatewayProperties gatewayProperties;
 
     private RestTemplate restTemplate;
+
+    public IotDeviceApiImpl(IotGatewayProperties gatewayProperties) {
+        this.gatewayProperties = gatewayProperties;
+    }
 
     @PostConstruct
     public void init() {

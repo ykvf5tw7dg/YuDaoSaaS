@@ -1,12 +1,29 @@
 package cn.iocoder.yudao.module.iot.service.rule.scene.matcher.condition;
 
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
+import cn.iocoder.yudao.module.iot.core.util.IotModbusStepUtils;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.core.util.IotDeviceMessageUtils;
+import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
+import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDevicePropertyDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.rule.IotSceneRuleDO;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelNumericDataSpec;
 import cn.iocoder.yudao.module.iot.enums.rule.IotSceneRuleConditionTypeEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotDataSpecsDataTypeEnum;
+import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
+import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
 import cn.iocoder.yudao.module.iot.service.rule.scene.matcher.IotSceneRuleMatcherHelper;
+import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
+import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -15,7 +32,15 @@ import org.springframework.stereotype.Component;
  * @author HUIHUI
  */
 @Component
+@Slf4j
 public class IotDevicePropertyConditionMatcher implements IotSceneRuleConditionMatcher {
+
+    @Resource
+    private IotThingModelService thingModelService;
+    @Resource
+    private IotDeviceService deviceService;
+    @Resource
+    private IotDevicePropertyService devicePropertyService;
 
     @Override
     public IotSceneRuleConditionTypeEnum getSupportedConditionType() {
@@ -30,27 +55,22 @@ public class IotDevicePropertyConditionMatcher implements IotSceneRuleConditionM
             return false;
         }
 
-        // 1.2 检查标识符是否匹配
-        String messageIdentifier = IotDeviceMessageUtils.getIdentifier(message);
-        if (!IotSceneRuleMatcherHelper.isIdentifierMatched(condition.getIdentifier(), messageIdentifier)) {
-            IotSceneRuleMatcherHelper.logConditionMatchFailure(message, condition, "标识符不匹配，期望: " + condition.getIdentifier() + ", 实际: " + messageIdentifier);
-            return false;
-        }
-
-        // 1.3 检查操作符和参数是否有效
+        // 1.2 检查操作符和参数是否有效
         if (!IotSceneRuleMatcherHelper.isConditionOperatorAndParamValid(condition)) {
             IotSceneRuleMatcherHelper.logConditionMatchFailure(message, condition, "操作符或参数无效");
             return false;
         }
 
-        // 2.1. 获取属性值 - 使用工具类方法正确提取属性值
-        Object propertyValue = IotDeviceMessageUtils.extractPropertyValue(message, condition.getIdentifier());
+        // 2. 获取属性值（优先从 Redis 获取已保存的转换后的值）
+        Object propertyValue = getPropertyValueFromRedisOrMessage(message, condition.getIdentifier());
         if (propertyValue == null) {
-            IotSceneRuleMatcherHelper.logConditionMatchFailure(message, condition, "消息中属性值为空或未找到指定属性");
+            // 如果提取不到值，说明消息中没有该属性，匹配失败
+            IotSceneRuleMatcherHelper.logConditionMatchFailure(message, condition, 
+                    "消息中未找到属性: " + condition.getIdentifier());
             return false;
         }
 
-        // 2.2 使用条件评估器进行匹配
+        // 3. 使用条件评估器进行匹配（使用 Redis 中已转换的值或消息中的转换值）
         boolean matched = IotSceneRuleMatcherHelper.evaluateCondition(propertyValue, condition.getOperator(), condition.getParam());
         if (matched) {
             IotSceneRuleMatcherHelper.logConditionMatchSuccess(message, condition);
@@ -60,9 +80,82 @@ public class IotDevicePropertyConditionMatcher implements IotSceneRuleConditionM
         return matched;
     }
 
+    /**
+     * 从消息中获取属性值并应用步长转换
+     * <p>
+     * 策略说明：
+     * 由于属性保存和场景规则匹配是并行执行的，Redis 中可能还没有最新数据。
+     * 因此直接从消息中提取原始值，并应用与属性保存相同的步长转换逻辑，
+     * 确保场景规则匹配使用的值与数据库保存的值完全一致。
+     * <p>
+     * 优势：
+     * - 不依赖 Redis 数据的保存时序
+     * - 确保与数据库保存的值完全一致（使用相同的转换逻辑）
+     * - 支持多属性上报场景
+     * - 避免并发问题导致的匹配失败
+     *
+     * @param message    设备消息
+     * @param identifier 属性标识符
+     * @return 属性值（已转换），如果不存在则返回 null
+     */
+    private Object getPropertyValueFromRedisOrMessage(IotDeviceMessage message, String identifier) {
+        try {
+            // 从消息中提取原始值
+            Object rawValue = IotDeviceMessageUtils.extractPropertyValue(message, identifier);
+            if (rawValue == null) {
+                log.debug("[getPropertyValueFromRedisOrMessage][消息中未找到属性] 设备: {}, 属性: {}",
+                        message.getDeviceId(), identifier);
+                return null;
+            }
+
+            // 应用 Modbus 步长转换（与属性保存时使用相同的逻辑）
+            Object convertedValue = applyModbusStepConversion(message, identifier, rawValue);
+            log.debug("[getPropertyValueFromRedisOrMessage][从消息提取并转换] 设备: {}, 属性: {}, 原始值: {}, 转换后: {}",
+                    message.getDeviceId(), identifier, rawValue, convertedValue);
+            return convertedValue;
+
+        } catch (Exception e) {
+            log.error("[getPropertyValueFromRedisOrMessage][获取属性值失败] 设备: {}, 属性: {}",
+                    message.getDeviceId(), identifier, e);
+            // 出错时尝试直接从消息中提取
+            return IotDeviceMessageUtils.extractPropertyValue(message, identifier);
+        }
+    }
+
     @Override
     public int getPriority() {
         return 25; // 中等优先级
+    }
+
+    /**
+     * 应用 Modbus 步长转换
+     * <p>
+     * 对于 Modbus 设备，解析后的原始值需要按照步长（step）进行转换
+     * 该方法与 {@link IotModbusStepUtils#applyStepConversion}
+     * 保持一致的转换逻辑，确保场景规则匹配时使用的值与保存到数据库的值相同
+     *
+     * @param message        设备消息
+     * @param identifier     属性标识符
+     * @param originalValue  原始属性值
+     * @return 转换后的值
+     */
+    private Object applyModbusStepConversion(IotDeviceMessage message, String identifier, Object originalValue) {
+        try {
+            // 1. 获取设备信息
+            IotDeviceDO device = deviceService.getDeviceFromCache(message.getDeviceId());
+            if (device == null) {
+                return originalValue;
+            }
+
+            // 2. 获取物模型配置并应用步长转换
+            List<IotThingModelDO> thingModels = thingModelService.getThingModelListByProductIdFromCache(device.getProductId());
+            return IotModbusStepUtils.applyStepConversion(originalValue, thingModels, identifier);
+
+        } catch (Exception e) {
+            log.error("[applyModbusStepConversion][应用步长转换失败] 设备: {}, 属性: {}, 值: {}",
+                    message.getDeviceId(), identifier, originalValue, e);
+            return originalValue; // 转换失败时返回原始值
+        }
     }
 
 }

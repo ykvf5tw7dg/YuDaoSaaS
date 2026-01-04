@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.iot.service.device.message;
 
 import cn.hutool.core.date.LocalDateTimeUtil;
-import cn.hutool.core.lang.Assert;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -25,7 +24,6 @@ import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyServ
 import cn.iocoder.yudao.module.iot.service.ota.IotOtaTaskRecordService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.google.common.base.Objects;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -65,6 +63,12 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
+
+    @Resource
+    private cn.iocoder.yudao.module.iot.service.device.message.processor.IotDeviceMessageProcessorManager processorManager;
+
+    @Resource
+    private IotDevicePullMessageService pullMessageService;
 
     @Override
     public void defineDeviceMessageStable() {
@@ -116,22 +120,25 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         }
 
         // 2.2 情况二：发送下行消息
-        // 如果是下行消息，需要校验 serverId 存在
-        // TODO 芋艿：【设计】下行消息需要区分 PUSH 和 PULL 模型
-        // 1. PUSH 模型：适用于 MQTT 等长连接协议。通过 serverId 将消息路由到指定网关，实时推送。
-        // 2. PULL 模型：适用于 HTTP 等短连接协议。设备无固定 serverId，无法主动推送。
-        // 解决方案：
-        // 当 serverId 不存在时，将下行消息存入“待拉取消息表”（例如 iot_device_pull_message）。
-        // 设备端通过定时轮询一个新增的 API（例如 /iot/message/pull）来拉取属于自己的消息。
+        // 区分 PUSH 和 PULL 模型
         if (StrUtil.isEmpty(serverId)) {
             serverId = devicePropertyService.getDeviceServerId(device.getId());
-            if (StrUtil.isEmpty(serverId)) {
-                throw exception(DEVICE_DOWNSTREAM_FAILED_SERVER_ID_NULL);
-            }
         }
-        deviceMessageProducer.sendDeviceMessageToGateway(serverId, message);
-        // 特殊：记录消息日志。原因：上行消息，消费时，已经会记录；下行消息，因为消费在 Gateway 端，所以需要在这里记录
-        getSelf().createDeviceLogAsync(message);
+
+        // 2.2.1 PUSH 模型：设备在线，有 serverId，直接推送
+        if (StrUtil.isNotEmpty(serverId)) {
+            deviceMessageProducer.sendDeviceMessageToGateway(serverId, message);
+            // 特殊：记录消息日志。原因：上行消息，消费时，已经会记录；下行消息，因为消费在 Gateway 端，所以需要在这里记录
+            getSelf().createDeviceLogAsync(message);
+            log.info("[sendDeviceMessage][PUSH 模式] 设备({}) 消息({}) 已推送到网关({})",
+                    device.getDeviceName(), message.getId(), serverId);
+            return message;
+        }
+
+        // 2.2.2 PULL 模型：设备离线或短连接，无 serverId，存储到离线消息表
+        pullMessageService.savePullMessage(message, device);
+        log.info("[sendDeviceMessage][PULL 模式] 设备({}) 消息({}) 已存入待拉取队列",
+                device.getDeviceName(), message.getId());
         return message;
     }
 
@@ -184,33 +191,18 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         }
     }
 
-    // TODO @芋艿：可优化：未来逻辑复杂后，可以独立拆除 Processor 处理器
+    /**
+     * 处理上行设备消息
+     * 
+     * 使用责任链模式，通过处理器管理器分发到对应的处理器
+     * 
+     * @param message 设备消息
+     * @param device 设备信息
+     * @return 处理结果
+     */
     @SuppressWarnings("SameReturnValue")
     private Object handleUpstreamDeviceMessage0(IotDeviceMessage message, IotDeviceDO device) {
-        // 设备上下线
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod())) {
-            String stateStr = IotDeviceMessageUtils.getIdentifier(message);
-            assert stateStr != null;
-            Assert.notEmpty(stateStr, "设备状态不能为空");
-            deviceService.updateDeviceState(device, Integer.valueOf(stateStr));
-            // TODO 芋艿：子设备的关联
-            return null;
-        }
-
-        // 属性上报
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.PROPERTY_POST.getMethod())) {
-            devicePropertyService.saveDeviceProperty(device, message);
-            return null;
-        }
-
-        // OTA 上报升级进度
-        if (Objects.equal(message.getMethod(), IotDeviceMessageMethodEnum.OTA_PROGRESS.getMethod())) {
-            otaTaskRecordService.updateOtaRecordProgress(device, message);
-            return null;
-        }
-
-        // TODO @芋艿：这里可以按需，添加别的逻辑；
-        return null;
+        return processorManager.processMessage(message, device);
     }
 
     @Override
