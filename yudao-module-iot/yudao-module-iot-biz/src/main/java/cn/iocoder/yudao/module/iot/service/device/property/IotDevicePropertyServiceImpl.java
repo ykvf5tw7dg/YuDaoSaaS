@@ -10,6 +10,7 @@ import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyHistoryListReqVO;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyRespVO;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
+import cn.iocoder.yudao.module.iot.core.util.IotModbusStepUtils;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDevicePropertyDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
@@ -142,10 +143,14 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
                 log.error("[saveDeviceProperty][消息({}) 的属性({}) 不存在]", message, key);
                 return;
             }
+
+            // 处理属性值：应用 Modbus 步长转换（如果有）
+            Object processedValue = IotModbusStepUtils.applyStepConversion(value, thingModel, (String) key);
+
             if (ObjectUtils.equalsAny(thingModel.getProperty().getDataType(),
                     IotDataSpecsDataTypeEnum.STRUCT.getDataType(), IotDataSpecsDataTypeEnum.ARRAY.getDataType())) {
                 // 特殊：STRUCT 和 ARRAY 类型，在 TDengine 里，有没对应数据类型，只能通过 JSON 来存储
-                properties.put((String) key, JsonUtils.toJsonString(value));
+                properties.put((String) key, JsonUtils.toJsonString(processedValue));
             } else if (IotDataSpecsDataTypeEnum.DOUBLE.getDataType().equals(thingModel.getProperty().getDataType())) {
                 properties.put((String) key, Convert.toDouble(value));
             } else if (IotDataSpecsDataTypeEnum.FLOAT.getDataType().equals(thingModel.getProperty().getDataType())) {
@@ -153,7 +158,7 @@ public class IotDevicePropertyServiceImpl implements IotDevicePropertyService {
             } else if (IotDataSpecsDataTypeEnum.BOOL.getDataType().equals(thingModel.getProperty().getDataType())) {
                 properties.put((String) key, Convert.toByte(value));
             } else {
-                properties.put((String) key, value);
+                properties.put((String) key, processedValue);
             }
         });
         if (CollUtil.isEmpty(properties)) {

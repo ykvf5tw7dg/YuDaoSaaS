@@ -24,11 +24,13 @@ public class IotSchedulerManager {
     private static final String SCHEDULER_NAME = "iotScheduler";
 
     private final SchedulerFactoryBean schedulerFactoryBean;
+    private final ApplicationContext applicationContext;
 
     private Scheduler scheduler;
 
     public IotSchedulerManager(DataSource dataSource,
                                ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
         // 1. 参考 SchedulerFactoryBean 类
         SchedulerFactoryBean schedulerFactoryBean = new SchedulerFactoryBean();
         SpringBeanJobFactory jobFactory = new SpringBeanJobFactory();
@@ -63,6 +65,8 @@ public class IotSchedulerManager {
         schedulerFactoryBean.start();
         // 获得 Scheduler 对象
         this.scheduler = schedulerFactoryBean.getScheduler();
+        // 将 ApplicationContext 放入 Scheduler Context，供 Job 使用
+        this.scheduler.getContext().put("applicationContext", this.applicationContext);
         log.info("[start][Scheduler 初始化完成]");
     }
 

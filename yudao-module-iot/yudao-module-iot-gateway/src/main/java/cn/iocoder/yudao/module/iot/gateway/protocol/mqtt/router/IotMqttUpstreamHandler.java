@@ -19,7 +19,9 @@ import io.vertx.mqtt.MqttEndpoint;
 import io.vertx.mqtt.MqttTopicSubscription;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * MQTT 上行消息处理器
@@ -174,7 +176,31 @@ public class IotMqttUpstreamHandler {
             log.info("[processMessage][收到设备消息，设备: {}.{}, 方法: {}]",
                     productKey, deviceName, message.getMethod());
 
-            // 4. 处理业务消息（认证已在连接时完成）
+            // 4. 如果是 HEX 响应，转换为标准属性上报
+            if ("hex.response".equals(message.getMethod())) {
+                // 获取 deviceId：优先从消息对象，其次通过 productKey + deviceName 查询
+                Long deviceId = message.getDeviceId();
+                if (deviceId == null) {
+                    // 通过 productKey + deviceName 查询设备信息
+                    IotDeviceGetReqDTO reqDTO = new IotDeviceGetReqDTO()
+                            .setProductKey(productKey)
+                            .setDeviceName(deviceName);
+                    CommonResult<IotDeviceRespDTO> result = deviceApi.getDevice(reqDTO);
+                    if (result != null && result.isSuccess() && result.getData() != null) {
+                        deviceId = result.getData().getId();
+                        message.setDeviceId(deviceId);
+                    }
+                }
+
+                if (deviceId != null) {
+                    message = convertHexResponseToPropertyPost(message, deviceId);
+                } else {
+                    log.warn("[processMessage][无法获取 deviceId，跳过 HEX 响应转换] productKey: {}, deviceName: {}",
+                            productKey, deviceName);
+                }
+            }
+
+            // 5. 处理业务消息（认证已在连接时完成）
             handleBusinessRequest(message, productKey, deviceName);
         } catch (Exception e) {
             log.error("[processMessage][消息处理异常，客户端 ID: {}，主题: {}，错误: {}]",
@@ -255,6 +281,70 @@ public class IotMqttUpstreamHandler {
     }
 
     /**
+     * 将 HEX 响应转换为标准的属性上报消息
+     * <p>
+     * 两种模式：
+     * 1. 定时轮询模式：从下行处理器的请求队列中匹配属性标识符（FIFO）
+     * 2. 主动上报模式：设备在上报时直接携带属性标识符（propertyIdentifier）
+     * <p>
+     * 匹配逻辑：优先使用请求队列（定时轮询），如果队列为空则从 params 中获取属性标识符（主动上报）
+     *
+     * @param hexMessage HEX 响应消息
+     * @param deviceId   设备 ID
+     * @return 标准属性上报消息
+     */
+    private IotDeviceMessage convertHexResponseToPropertyPost(IotDeviceMessage hexMessage, Long deviceId) {
+        try {
+            // 1. 提取 HEX 响应中的值
+            if (!(hexMessage.getParams() instanceof Map)) {
+                log.warn("[convertHexResponseToPropertyPost][参数格式错误] 设备: {}", deviceId);
+                return hexMessage;
+            }
+
+            Map<String, Object> hexParams = (Map<String, Object>) hexMessage.getParams();
+            Object value = hexParams.get("value");
+            if (value == null) {
+                log.warn("[convertHexResponseToPropertyPost][值为空] 设备: {}", deviceId);
+                return hexMessage;
+            }
+
+            // 2. 尝试从下行处理器的请求队列中获取属性标识符（定时轮询模式）
+            IotMqttDownstreamHandler downstreamHandler = SpringUtil.getBean(IotMqttDownstreamHandler.class);
+            String propertyIdentifier = downstreamHandler.pollModbusPollingContext(deviceId);
+
+            // 3. 如果队列为空，尝试从 params 中获取属性标识符（主动上报模式）
+            if (propertyIdentifier == null) {
+                Object propertyIdentifierObj = hexParams.get("propertyIdentifier");
+                if (propertyIdentifierObj != null) {
+                    propertyIdentifier = propertyIdentifierObj.toString();
+                    log.debug("[convertHexResponseToPropertyPost][主动上报模式] 设备: {}, 属性: {}", deviceId, propertyIdentifier);
+                } else {
+                    log.warn("[convertHexResponseToPropertyPost][无法确定属性标识符] 设备: {}, 请求队列为空且未携带 propertyIdentifier", deviceId);
+                    return hexMessage;
+                }
+            }
+
+            // 4. 构建标准属性上报消息
+            Map<String, Object> propertyParams = new HashMap<>();
+            propertyParams.put(propertyIdentifier, value);
+
+            IotDeviceMessage propertyMessage = IotDeviceMessage.requestOf("thing.property.post", propertyParams);
+            propertyMessage.setId(hexMessage.getId())
+                    .setDeviceId(hexMessage.getDeviceId())
+                    .setTenantId(hexMessage.getTenantId())
+                    .setReportTime(hexMessage.getReportTime());
+
+            log.info("[convertHexResponseToPropertyPost][HEX 响应转换成功] 设备: {}, 属性: {}, 值: {}",
+                    deviceId, propertyIdentifier, value);
+
+            return propertyMessage;
+        } catch (Exception e) {
+            log.error("[convertHexResponseToPropertyPost][转换失败] 设备: {}", deviceId, e);
+            return hexMessage;
+        }
+    }
+
+    /**
      * 注册连接
      */
     private void registerConnection(MqttEndpoint endpoint, IotDeviceRespDTO device,
@@ -298,6 +388,9 @@ public class IotMqttUpstreamHandler {
                         connectionInfo.getDeviceName(), serverId);
                 log.info("[cleanupConnection][设备离线，设备 ID: {}，设备名称: {}]",
                         connectionInfo.getDeviceId(), connectionInfo.getDeviceName());
+                // 清理设备的 Modbus 请求队列
+                IotMqttDownstreamHandler downstreamHandler = SpringUtil.getBean(IotMqttDownstreamHandler.class);
+                downstreamHandler.clearDeviceContext(connectionInfo.getDeviceId());
             }
 
             // 注销连接

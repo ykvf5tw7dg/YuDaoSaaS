@@ -16,6 +16,7 @@ import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import jakarta.annotation.Resource;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -42,6 +43,7 @@ public class IotProductServiceImpl implements IotProductService {
     @Resource
     private IotDevicePropertyService devicePropertyDataService;
     @Resource
+    @Lazy // 延迟加载以打破与 IotDeviceServiceImpl 的循环依赖
     private IotDeviceService deviceService;
 
     @Override
@@ -171,6 +173,11 @@ public class IotProductServiceImpl implements IotProductService {
         if (products.size() != ids.size()) {
             throw exception(PRODUCT_NOT_EXISTS);
         }
+    }
+
+    @Override
+    public List<IotProductDO> getProductListByProductKeys(Collection<String> productKeys) {
+        return productMapper.selectByProductKeys(productKeys);
     }
 
 }

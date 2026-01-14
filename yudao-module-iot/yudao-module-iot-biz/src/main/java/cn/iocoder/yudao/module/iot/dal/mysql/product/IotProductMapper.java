@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.iot.dal.mysql.product;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -10,6 +11,8 @@ import org.apache.ibatis.annotations.Mapper;
 
 import javax.annotation.Nullable;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -35,6 +38,20 @@ public interface IotProductMapper extends BaseMapperX<IotProductDO> {
     default Long selectCountByCreateTime(@Nullable LocalDateTime createTime) {
         return selectCount(new LambdaQueryWrapperX<IotProductDO>()
                 .geIfPresent(IotProductDO::getCreateTime, createTime));
+    }
+
+    /**
+     * 根据产品标识列表批量查询产品
+     *
+     * @param productKeys 产品标识列表
+     * @return 产品列表
+     */
+    default List<IotProductDO> selectByProductKeys(Collection<String> productKeys) {
+        if (CollUtil.isEmpty(productKeys)) {
+            return Collections.emptyList();
+        }
+        return selectList(new LambdaQueryWrapperX<IotProductDO>()
+                .in(IotProductDO::getProductKey, productKeys));
     }
 
 
