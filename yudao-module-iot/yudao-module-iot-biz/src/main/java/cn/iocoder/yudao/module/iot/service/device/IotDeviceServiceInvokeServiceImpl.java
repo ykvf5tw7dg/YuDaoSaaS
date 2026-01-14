@@ -40,7 +40,9 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
     @Resource
-    private IotServerIdBuilder serverIdBuilder;
+    private IotServerIdBuilder serverIdBuilder; // 已废弃，改用 devicePropertyService.getDeviceServerId()
+    @Resource
+    private cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService devicePropertyService;
 
 
 
@@ -177,8 +179,9 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
             message.setTenantId(device.getTenantId());
             message.setReportTime(LocalDateTime.now());
 
-            // 设置 serverId
-            String serverId = serverIdBuilder.buildServerId(device);
+            // 设置 serverId（从设备实际连接的网关获取）
+            // String serverId = serverIdBuilder.buildServerId(device);
+            String serverId = devicePropertyService.getDeviceServerId(device.getId());
             message.setServerId(serverId);
 
             // 发送消息到网关
@@ -215,8 +218,9 @@ public class IotDeviceServiceInvokeServiceImpl implements IotDeviceServiceInvoke
             message.setTenantId(device.getTenantId());
             message.setReportTime(LocalDateTime.now());
 
-            // 设置 serverId
-            String serverId = serverIdBuilder.buildServerId(device);
+            // 设置 serverId（从设备实际连接的网关获取）
+            // String serverId = serverIdBuilder.buildServerId(device);
+            String serverId = devicePropertyService.getDeviceServerId(device.getId());
             message.setServerId(serverId);
 
             // 发送消息到网关

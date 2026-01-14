@@ -68,6 +68,7 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
      */
     public static final Set<String> REPLY_DISABLED = SetUtils.asSet(
             STATE_UPDATE.getMethod(),
+            PROPERTY_POST.getMethod(), // 属性上报不需要回复
             OTA_PROGRESS.getMethod() // 参考阿里云，OTA 升级进度上报，不进行回复
     );
 

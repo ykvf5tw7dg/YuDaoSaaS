@@ -120,13 +120,17 @@ public class IotDeviceDO extends TenantBaseDO {
     private Long firmwareId;
 
     /**
-     * 设备密钥，用于设备认证
+     * 设备密钥,用于设备认证
      */
     private String deviceSecret;
     /**
-     * 认证类型（如一机一密、动态注册）
+     * Modbus 设备密码,用于 TCP 首包认证
      */
-    // TODO @haohao：是不是要枚举哈
+    private String devicePassword;
+    /**
+     * 认证类型(如一机一密、动态注册)
+     */
+    // TODO @haohao:是不是要枚举哈
     private String authType;
 
     /**

@@ -26,4 +26,14 @@ public interface IotDeviceService {
      */
     IotDeviceRespDTO getDeviceFromCache(Long id);
 
+    /**
+     * 根据设备密码获取设备信息
+     * <p>
+     * 用于 Modbus 设备首包认证
+     *
+     * @param password 设备密码
+     * @return 设备信息,不存在则返回 null
+     */
+    IotDeviceRespDTO getDeviceByPassword(String password);
+
 }

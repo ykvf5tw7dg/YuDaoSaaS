@@ -24,4 +24,11 @@ public class IotDeviceGetReqDTO {
      */
     private String deviceName;
 
+    /**
+     * 设备密码
+     * <p>
+     * 用于 Modbus 设备通过密码查询
+     */
+    private String devicePassword;
+
 }

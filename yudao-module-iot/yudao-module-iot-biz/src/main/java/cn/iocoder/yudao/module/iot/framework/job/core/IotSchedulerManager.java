@@ -7,6 +7,8 @@ import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.scheduling.quartz.SpringBeanJobFactory;
 
 import javax.sql.DataSource;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -180,6 +182,27 @@ public class IotSchedulerManager {
      */
     public void triggerJob(String jobName) throws SchedulerException {
         scheduler.triggerJob(new JobKey(jobName));
+    }
+
+    /**
+     * 获取所有匹配前缀的 Job 名称
+     *
+     * @param prefix 任务名前缀
+     * @return 匹配的任务名列表
+     * @throws SchedulerException 查询异常
+     */
+    public List<String> getJobNamesByPrefix(String prefix) throws SchedulerException {
+        List<String> jobNames = new ArrayList<>();
+        // 获取所有 JobKey
+        for (String groupName : scheduler.getJobGroupNames()) {
+            for (JobKey jobKey : scheduler.getJobKeys(org.quartz.impl.matchers.GroupMatcher.jobGroupEquals(groupName))) {
+                String jobName = jobKey.getName();
+                if (jobName.startsWith(prefix)) {
+                    jobNames.add(jobName);
+                }
+            }
+        }
+        return jobNames;
     }
 
     private Trigger buildTrigger(String jobName, String cronExpression) {

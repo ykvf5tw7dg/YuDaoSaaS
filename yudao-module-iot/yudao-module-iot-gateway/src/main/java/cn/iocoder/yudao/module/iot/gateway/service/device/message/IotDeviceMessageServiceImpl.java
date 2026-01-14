@@ -51,8 +51,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         if (device == null) {
             throw exception(DEVICE_NOT_EXISTS, productKey, deviceName);
         }
-        // 1.2 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(device.getCodecType());
+        // 1.2 获取编解码器（转为大写以支持不区分大小写）
+        String codecType = device.getCodecType() != null ? device.getCodecType().toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(codecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", device.getCodecType()));
         }
@@ -64,8 +65,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
     @Override
     public byte[] encodeDeviceMessage(IotDeviceMessage message,
                                       String codecType) {
-        // 1. 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(codecType);
+        // 1. 获取编解码器（转为大写以支持不区分大小写）
+        String normalizedCodecType = codecType != null ? codecType.toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(normalizedCodecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", codecType));
         }
@@ -82,8 +84,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         if (device == null) {
             throw exception(DEVICE_NOT_EXISTS, productKey, deviceName);
         }
-        // 1.2 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(device.getCodecType());
+        // 1.2 获取编解码器（转为大写以支持不区分大小写）
+        String codecType = device.getCodecType() != null ? device.getCodecType().toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(codecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", device.getCodecType()));
         }
@@ -94,8 +97,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Override
     public IotDeviceMessage decodeDeviceMessage(byte[] bytes, String codecType) {
-        // 1. 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(codecType);
+        // 1. 获取编解码器（转为大写以支持不区分大小写）
+        String normalizedCodecType = codecType != null ? codecType.toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(normalizedCodecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", codecType));
         }

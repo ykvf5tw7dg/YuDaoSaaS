@@ -78,4 +78,37 @@ public class IotDeviceServiceImpl implements IotDeviceService {
         return deviceCaches.getUnchecked(id);
     }
 
+    @Override
+    public IotDeviceRespDTO getDeviceByPassword(String password) {
+        try {
+            // 1. 通过密码查询设备
+            CommonResult<IotDeviceRespDTO> result = deviceApi.getDevice(
+                    new IotDeviceGetReqDTO() .setDevicePassword(password));
+
+            // 2. 检查查询结果
+            if (result == null || !result.isSuccess()) {
+                log.warn("[getDeviceByPassword][查询失败,密码: {}, 错误: {}]",
+                        password, result != null ? result.getMsg() : "result is null");
+                return null;
+            }
+
+            IotDeviceRespDTO device = result.getData();
+            if (device == null) {
+                log.warn("[getDeviceByPassword][设备不存在,密码: {}]", password);
+                return null;
+            }
+
+            // 3. 更新缓存
+            deviceCaches.put(device.getId(), device);
+            deviceCaches2.put(new KeyValue<>(device.getProductKey(), device.getDeviceName()), device);
+
+            log.info("[getDeviceByPassword][查询成功,设备: {}, ID: {}]", device.getDeviceName(), device.getId());
+            return device;
+
+        } catch (Exception e) {
+            log.error("[getDeviceByPassword][查询异常,密码: {}]", password, e);
+            return null;
+        }
+    }
+
 }
