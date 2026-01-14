@@ -132,7 +132,7 @@ yudao:
         # 针对引入的 TCP 组件的配置
         # ====================================
         tcp:
-          enabled: false
+          enabled: true
           port: 8091
           keep-alive-timeout-ms: 30000
           max-connections: 1000
