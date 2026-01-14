@@ -44,15 +44,30 @@ public class IoTDeviceApiImpl implements IotDeviceCommonApi {
     }
 
     @Override
-    @PostMapping(RpcConstants.RPC_API_PREFIX + "/iot/device/get") // 特殊：方便调用，暂时使用 POST，实际更推荐 GET
+    @PostMapping(RpcConstants.RPC_API_PREFIX + "/iot/device/get") // 使用 POST 因为需要 @RequestBody
     @PermitAll
     public CommonResult<IotDeviceRespDTO> getDevice(@RequestBody IotDeviceGetReqDTO getReqDTO) {
-        IotDeviceDO device = getReqDTO.getId() != null ? deviceService.getDeviceFromCache(getReqDTO.getId())
-                : deviceService.getDeviceFromCache(getReqDTO.getProductKey(), getReqDTO.getDeviceName());
+        IotDeviceDO device = null;
+
+        // 1. 通过 ID 查询
+        if (getReqDTO.getId() != null) {
+            device = deviceService.getDeviceFromCache(getReqDTO.getId());
+        }
+        // 2. 通过 ProductKey + DeviceName 查询
+        else if (getReqDTO.getProductKey() != null && getReqDTO.getDeviceName() != null) {
+            device = deviceService.getDeviceFromCache(getReqDTO.getProductKey(), getReqDTO.getDeviceName());
+        }
+        // 3. 通过设备密码查询 (Modbus 设备)
+        else if (getReqDTO.getDevicePassword() != null) {
+            device = deviceService.getDeviceByPassword(getReqDTO.getDevicePassword());
+        }
+
         return success(BeanUtils.toBean(device, IotDeviceRespDTO.class, deviceDTO -> {
-            IotProductDO product = productService.getProductFromCache(deviceDTO.getProductId());
-            if (product != null) {
-                deviceDTO.setCodecType(product.getCodecType());
+            if (deviceDTO != null) {
+                IotProductDO product = productService.getProductFromCache(deviceDTO.getProductId());
+                if (product != null) {
+                    deviceDTO.setCodecType(product.getCodecType());
+                }
             }
         }));
     }

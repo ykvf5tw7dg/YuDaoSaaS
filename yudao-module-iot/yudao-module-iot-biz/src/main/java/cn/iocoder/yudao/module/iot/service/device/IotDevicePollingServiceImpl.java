@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceStateEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.core.mq.producer.IotDeviceMessageProducer;
+import cn.iocoder.yudao.module.iot.core.util.ModbusTcpUtils;
 import cn.iocoder.yudao.module.iot.core.util.ModbusUtils;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
@@ -31,6 +32,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -54,6 +56,15 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
     private IotDeviceMessageProducer deviceMessageProducer;
     @Resource
     private cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService devicePropertyService;
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+
+    /**
+     * Modbus TCP 事务ID映射表
+     * key: deviceId_transactionId (例如: "123_456")
+     * value: requestId (用于查找物模型属性)
+     */
+    private final Map<String, String> transactionIdToRequestIdMap = new ConcurrentHashMap<>();
 
     /*
      * Modbus 命令间隔时间（毫秒）
@@ -189,43 +200,27 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
     public void stopDevicePolling(Long deviceId) {
         try {
             int deletedCount = 0;
-            // 停止所有该设备的轮询任务（包括旧的设备级任务和新的属性级任务）
-            // 1. 先停止旧的设备级任务
-            String oldJobName = "device_polling_" + deviceId;
-            try {
-                iotSchedulerManager.deleteJob(oldJobName);
-                deletedCount++;
-                log.info("[stopDevicePolling][删除旧设备级任务成功] jobName: {}", oldJobName);
-            } catch (Exception e) {
-                log.debug("[stopDevicePolling][旧设备级任务不存在] jobName: {}", oldJobName);
-            }
+            // 使用 Quartz API 直接查询所有匹配的任务,而不依赖数据库中的物模型
+            // 这样即使物模型被删除,也能正确清理对应的轮询任务
+            String jobPrefix = "device_polling_" + deviceId;
 
-            // 2. 停止所有属性级任务（使用模糊匹配）
-            // 获取设备的产品信息，找到所有属性
-            IotDeviceDO device = deviceService.getDeviceFromCache(deviceId);
-            if (device != null) {
-                IotProductDO product = productService.getProductFromCache(device.getProductId());
-                if (product != null) {
-                    List<IotThingModelDO> thingModels = thingModelService.getThingModelListByProductId(product.getId());
-                    for (IotThingModelDO model : thingModels) {
-                        if (IotThingModelTypeEnum.PROPERTY.getType().equals(model.getType())) {
-                            ThingModelProperty property = model.getProperty();
-                            if (property != null) {
-                                String jobName = String.format("device_polling_%d_%s", deviceId, property.getIdentifier());
-                                try {
-                                    iotSchedulerManager.deleteJob(jobName);
-                                    deletedCount++;
-                                    log.info("[stopDevicePolling][删除属性级任务成功] jobName: {}", jobName);
-                                } catch (Exception e) {
-                                    log.debug("[stopDevicePolling][属性级任务不存在] jobName: {}", jobName);
-                                }
-                            }
-                        }
+            try {
+                List<String> jobNames = iotSchedulerManager.getJobNamesByPrefix(jobPrefix);
+
+                for (String jobName : jobNames) {
+                    try {
+                        iotSchedulerManager.deleteJob(jobName);
+                        deletedCount++;
+                        log.info("[stopDevicePolling][删除轮询任务成功] jobName: {}", jobName);
+                    } catch (Exception e) {
+                        log.warn("[stopDevicePolling][删除任务失败] jobName: {}", jobName, e);
                     }
                 }
-            }
 
-            log.info("[stopDevicePolling][停止设备轮询成功] deviceId: {}, 删除任务数: {}", deviceId, deletedCount);
+                log.info("[stopDevicePolling][停止设备轮询成功] deviceId: {}, 删除任务数: {}", deviceId, deletedCount);
+            } catch (Exception e) {
+                log.error("[stopDevicePolling][查询任务失败] deviceId: {}", deviceId, e);
+            }
         } catch (Exception e) {
             log.error("[stopDevicePolling][停止设备轮询失败] deviceId: {}", deviceId, e);
         }
@@ -305,18 +300,39 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
                         device.getDeviceName(), property.getName(), property.getIdentifier(), config);
 
                 try {
-                    // 生成 Modbus 命令
+                    // 生成 Modbus 命令（根据协议类型选择 RTU 或 TCP）
                     int functionCode = config.getFunctionCode() != null ? config.getFunctionCode() : 0x03;
                     int registerCount = config.getRegisterCount() != null ? config.getRegisterCount() : 1;
-                    // 获取字节序，默认为大端模式（Modbus 标准）
-                    boolean bigEndian = config.getByteOrder() == null || config.getByteOrder() == 1;
-                    ModbusUtils.ModbusCommand command = ModbusUtils.generateReadCommand(
-                            product.getModbusSlaveId(),
-                            functionCode,
-                            config.getRegisterAddress(),
-                            registerCount,
-                            bigEndian
-                    );
+
+                    ModbusUtils.ModbusCommand command;
+                    String protocolType = getModbusProtocolType(product);
+
+                    if ("MODBUS_TCP".equalsIgnoreCase(protocolType)) {
+                        // Modbus TCP: 生成事务ID并建立映射
+                        String requestId = cn.iocoder.yudao.module.iot.core.util.IotDeviceMessageUtils.generateMessageId();
+                        int transactionId = generateAndMapTransactionId(device.getId(), requestId);
+
+                        command = ModbusTcpUtils.generateTcpReadCommand(
+                                transactionId,
+                                product.getModbusSlaveId(),
+                                functionCode,
+                                config.getRegisterAddress(),
+                                registerCount
+                        );
+
+                        log.debug("[pollDevice][Modbus TCP] 设备: {}, 属性: {}, 事务ID: {}, requestId: {}",
+                                device.getDeviceName(), property.getIdentifier(), transactionId, requestId);
+                    } else {
+                        // Modbus RTU: 使用现有逻辑
+                        boolean bigEndian = config.getByteOrder() == null || config.getByteOrder() == 1;
+                        command = ModbusUtils.generateReadCommand(
+                                product.getModbusSlaveId(),
+                                functionCode,
+                                config.getRegisterAddress(),
+                                registerCount,
+                                bigEndian
+                        );
+                    }
 
                     // 发送命令到设备
                     sendModbusCommandToDevice(device, product, command, property.getIdentifier(), config);
@@ -451,6 +467,72 @@ public class IotDevicePollingServiceImpl implements IotDevicePollingService {
                         deviceId, tenantId, propertyIdentifier, e);
             }
         }
+    }
+
+    // ==================== Modbus TCP 辅助方法 ====================
+
+    /**
+     * 获取 Modbus 协议类型
+     *
+     * @param product 产品信息
+     * @return 协议类型（MODBUS_RTU 或 MODBUS_TCP），默认 MODBUS_RTU
+     */
+    private String getModbusProtocolType(IotProductDO product) {
+        if (product == null || product.getProtocolType() == null) {
+            return "MODBUS_RTU"; // 默认使用 RTU
+        }
+        return product.getProtocolType();
+    }
+
+    /**
+     * 生成 Modbus TCP 事务ID 并建立映射关系
+     *
+     * @param deviceId  设备ID
+     * @param requestId 请求ID (用于匹配物模型属性)
+     * @return 事务ID
+     */
+    private int generateAndMapTransactionId(Long deviceId, String requestId) {
+        // 1. 生成事务ID（设备级别递增）
+        String key = "modbus:tcp:transaction:" + deviceId;
+        Long transactionId = stringRedisTemplate.opsForValue().increment(key);
+        if (transactionId == null || transactionId > 65535) {
+            stringRedisTemplate.opsForValue().set(key, "1");
+            transactionId = 1L;
+        }
+
+        // 2. 建立映射关系：transactionId -> requestId
+        String mapKey = deviceId + "_" + transactionId;
+        transactionIdToRequestIdMap.put(mapKey, requestId);
+
+        // 3. 设置过期时间（60秒后自动清理，避免内存泄漏）
+        stringRedisTemplate.expire(key, 60, TimeUnit.SECONDS);
+
+        log.debug("[generateAndMapTransactionId][建立映射] 设备: {}, 事务ID: {}, requestId: {}",
+                deviceId, transactionId, requestId);
+
+        return transactionId.intValue();
+    }
+
+    /**
+     * 根据事务ID查找 requestId
+     *
+     * @param deviceId      设备ID
+     * @param transactionId 事务ID
+     * @return requestId，如果不存在则返回 null
+     */
+    public String getRequestIdByTransactionId(Long deviceId, int transactionId) {
+        String mapKey = deviceId + "_" + transactionId;
+        String requestId = transactionIdToRequestIdMap.remove(mapKey); // 一次性使用
+
+        if (requestId != null) {
+            log.debug("[getRequestIdByTransactionId][找到映射] 设备: {}, 事务ID: {}, requestId: {}",
+                    deviceId, transactionId, requestId);
+        } else {
+            log.warn("[getRequestIdByTransactionId][映射不存在] 设备: {}, 事务ID: {}",
+                    deviceId, transactionId);
+        }
+
+        return requestId;
     }
 
 }

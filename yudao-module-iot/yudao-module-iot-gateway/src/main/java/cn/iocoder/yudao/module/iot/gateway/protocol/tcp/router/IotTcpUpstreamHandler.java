@@ -12,9 +12,12 @@ import cn.iocoder.yudao.module.iot.core.biz.dto.IotDeviceAuthReqDTO;
 import cn.iocoder.yudao.module.iot.core.biz.dto.IotDeviceRespDTO;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.core.util.IotDeviceAuthUtils;
+import cn.iocoder.yudao.module.iot.gateway.codec.hex.IotHexDeviceMessageCodec;
 import cn.iocoder.yudao.module.iot.gateway.codec.tcp.IotTcpBinaryDeviceMessageCodec;
 import cn.iocoder.yudao.module.iot.gateway.codec.tcp.IotTcpJsonDeviceMessageCodec;
+import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.IotTcpDownstreamSubscriber;
 import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.IotTcpUpstreamProtocol;
+import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.decoder.ModbusFrameDecoder;
 import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.manager.IotTcpConnectionManager;
 import cn.iocoder.yudao.module.iot.gateway.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.gateway.service.device.message.IotDeviceMessageService;
@@ -62,23 +65,35 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
         String clientId = IdUtil.simpleUUID();
         log.debug("[handle][设备连接，客户端 ID: {}，地址: {}]", clientId, socket.remoteAddress());
 
+        // 创建帧解码器(处理粘包/拆包)
+        ModbusFrameDecoder frameDecoder = new ModbusFrameDecoder();
+
         // 设置异常和关闭处理器
         socket.exceptionHandler(ex -> {
             log.warn("[handle][连接异常，客户端 ID: {}，地址: {}]", clientId, socket.remoteAddress());
+            frameDecoder.reset();
             cleanupConnection(socket);
         });
         socket.closeHandler(v -> {
             log.debug("[handle][连接关闭，客户端 ID: {}，地址: {}]", clientId, socket.remoteAddress());
+            frameDecoder.reset();
             cleanupConnection(socket);
         });
 
-        // 设置消息处理器
+        // 设置消息处理器(集成帧解码器)
         socket.handler(buffer -> {
             try {
-                processMessage(clientId, buffer, socket);
+                // 解码完整帧
+                java.util.List<Buffer> frames = frameDecoder.decode(buffer);
+
+                // 处理每个完整帧
+                for (Buffer frame : frames) {
+                    processMessage(clientId, frame, socket);
+                }
             } catch (Exception e) {
-                log.error("[handle][消息解码失败，断开连接，客户端 ID: {}，地址: {}，错误: {}]",
+                log.error("[handle][消息处理失败，断开连接，客户端 ID: {}，地址: {}，错误: {}]",
                         clientId, socket.remoteAddress(), e.getMessage());
+                frameDecoder.reset();
                 cleanupConnection(socket);
                 socket.close();
             }
@@ -116,10 +131,17 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
 
         // 4. 根据消息类型路由处理
         try {
-            if (AUTH_METHOD.equals(message.getMethod())) {
-                // 认证请求
+            String method = message.getMethod();
+            if (AUTH_METHOD.equals(method)) {
+                // 标准认证请求(JSON/Binary)
                 handleAuthenticationRequest(clientId, message, codecType, socket);
-            } else {
+            } else if ("device.register".equals(method)) {
+            // Modbus 设备注册(首包认证)
+            handleModbusDeviceRegistration(clientId, message, socket);
+            } else if ("thing.state.update".equals(method)) {
+                // 心跳消息
+                handleHeartbeat(clientId, message, socket);
+            }else {
                 // 业务消息
                 handleBusinessRequest(clientId, message, codecType, socket);
             }
@@ -206,16 +228,136 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
                 return;
             }
 
-            // 2. 获取认证信息并处理业务消息
+            // 2. 获取认证信息
             IotTcpConnectionManager.ConnectionInfo connectionInfo = connectionManager.getConnectionInfo(socket);
 
-            // 3. 发送消息到消息总线
+            // 3. 如果是 HEX 响应，转换为标准属性上报
+            if ("hex.response".equals(message.getMethod())) {
+                Long deviceId = message.getDeviceId();
+                if (deviceId == null && connectionInfo != null) {
+                    // 通过连接信息获取设备ID
+                    deviceId = connectionInfo.getDeviceId();
+                    message.setDeviceId(deviceId);
+                }
+
+                if (deviceId != null) {
+                    message = convertHexResponseToPropertyPost(message, deviceId);
+                } else {
+                    log.warn("[handleBusinessRequest][无法获取 deviceId，跳过 HEX 响应转换] 客户端 ID: {}", clientId);
+                }
+            }
+
+            // 4. 发送消息到消息总线
             deviceMessageService.sendDeviceMessage(message, connectionInfo.getProductKey(),
                     connectionInfo.getDeviceName(), serverId);
             log.info("[handleBusinessRequest][发送消息到消息总线，客户端 ID: {}，消息: {}",
                     clientId, message.toString());
         } catch (Exception e) {
             log.error("[handleBusinessRequest][业务请求处理异常，客户端 ID: {}]", clientId, e);
+        }
+    }
+
+    /**
+     * 将 HEX 响应转换为标准的属性上报消息
+     * <p>
+     * 支持两种协议:
+     * - Modbus RTU: 使用 FIFO 队列匹配属性
+     * - Modbus TCP: 使用事务ID匹配属性
+     *
+     * @param hexMessage HEX 响应消息
+     * @param deviceId   设备 ID
+     * @return 标准属性上报消息
+     */
+    @SuppressWarnings("unchecked")
+    private IotDeviceMessage convertHexResponseToPropertyPost(IotDeviceMessage hexMessage, Long deviceId) {
+        try {
+            // 1. 提取 HEX 响应中的值
+            if (!(hexMessage.getParams() instanceof java.util.Map)) {
+                log.warn("[convertHexResponseToPropertyPost][参数格式错误] 设备: {}", deviceId);
+                return hexMessage;
+            }
+
+            java.util.Map<String, Object> hexParams = (java.util.Map<String, Object>) hexMessage.getParams();
+            Object value = hexParams.get("value");
+            if (value == null) {
+                log.warn("[convertHexResponseToPropertyPost][值为空] 设备: {}", deviceId);
+                return hexMessage;
+            }
+
+            // 2. 获取下行处理器
+            IotTcpDownstreamSubscriber downstreamSubscriber = SpringUtil.getBean(IotTcpDownstreamSubscriber.class);
+            String propertyIdentifier = null;
+
+            // 3. 根据协议类型选择匹配方式
+            String protocolType = (String) hexParams.get("protocolType");
+
+            if ("TCP".equals(protocolType)) {
+                // 3.1 Modbus TCP: 使用事务ID匹配
+                Integer transactionId = (Integer) hexParams.get("transactionId");
+                if (transactionId != null) {
+                    try {
+                        // 从轮询服务获取 requestId（动态获取 Bean，避免编译时依赖）
+                        Object pollingService = SpringUtil.getBean("iotDevicePollingServiceImpl");
+                        if (pollingService != null) {
+                            // 使用反射调用方法
+                            java.lang.reflect.Method method = pollingService.getClass()
+                                    .getMethod("getRequestIdByTransactionId", Long.class, int.class);
+                            String requestId = (String) method.invoke(pollingService, deviceId, transactionId);
+
+                            if (requestId != null) {
+                                // 根据 requestId 查找属性标识符
+                                propertyIdentifier = downstreamSubscriber.getDownstreamHandler().pollModbusPollingContext(deviceId);
+                                log.debug("[convertHexResponseToPropertyPost][Modbus TCP 匹配] 设备: {}, 事务ID: {}, requestId: {}, 属性: {}",
+                                        deviceId, transactionId, requestId, propertyIdentifier);
+                            } else {
+                                log.warn("[convertHexResponseToPropertyPost][未找到事务ID映射] 设备: {}, 事务ID: {}",
+                                        deviceId, transactionId);
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.error("[convertHexResponseToPropertyPost][调用轮询服务失败] 设备: {}, 事务ID: {}",
+                                deviceId, transactionId, e);
+                    }
+                } else {
+                    log.warn("[convertHexResponseToPropertyPost][TCP响应缺少事务ID] 设备: {}", deviceId);
+                }
+            } else {
+                // 3.2 Modbus RTU: 使用 FIFO 队列匹配（现有逻辑）
+                propertyIdentifier = downstreamSubscriber.getDownstreamHandler().pollModbusPollingContext(deviceId);
+                log.debug("[convertHexResponseToPropertyPost][Modbus RTU 匹配] 设备: {}, 属性: {}",
+                        deviceId, propertyIdentifier);
+            }
+
+            // 4. 如果队列为空，尝试从 params 中获取属性标识符（主动上报模式）
+            if (propertyIdentifier == null) {
+                Object propertyIdentifierObj = hexParams.get("propertyIdentifier");
+                if (propertyIdentifierObj != null) {
+                    propertyIdentifier = propertyIdentifierObj.toString();
+                    log.debug("[convertHexResponseToPropertyPost][主动上报模式] 设备: {}, 属性: {}", deviceId, propertyIdentifier);
+                } else {
+                    log.warn("[convertHexResponseToPropertyPost][无法确定属性标识符] 设备: {}, 协议: {}, 请求队列为空且未携带 propertyIdentifier",
+                            deviceId, protocolType);
+                    return hexMessage;
+                }
+            }
+
+            // 5. 构建标准属性上报消息
+            java.util.Map<String, Object> propertyParams = new java.util.HashMap<>();
+            propertyParams.put(propertyIdentifier, value);
+
+            IotDeviceMessage propertyMessage = IotDeviceMessage.requestOf("thing.property.post", propertyParams);
+            propertyMessage.setId(hexMessage.getId())
+                    .setDeviceId(hexMessage.getDeviceId())
+                    .setTenantId(hexMessage.getTenantId())
+                    .setReportTime(hexMessage.getReportTime());
+
+            log.info("[convertHexResponseToPropertyPost][HEX 响应转换成功] 设备: {}, 协议: {}, 属性: {}, 值: {}",
+                    deviceId, protocolType, propertyIdentifier, value);
+
+            return propertyMessage;
+        } catch (Exception e) {
+            log.error("[convertHexResponseToPropertyPost][转换失败] 设备: {}", deviceId, e);
+            return hexMessage;
         }
     }
 
@@ -235,8 +377,39 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
         }
 
         // 2. 未认证时检测消息格式类型
-        return IotTcpBinaryDeviceMessageCodec.isBinaryFormatQuick(buffer.getBytes()) ? CODEC_TYPE_BINARY
-                : CODEC_TYPE_JSON;
+        byte[] bytes = buffer.getBytes();
+
+        // 2.1 优先检测 HEX 格式 (Modbus 设备)
+        // HEX 格式特征: 纯十六进制字符 (0-9, a-f, A-F)
+        if (isHexFormat(bytes)) {
+            return IotHexDeviceMessageCodec.TYPE;
+        }
+
+        // 2.2 检测 Binary 格式
+        if (IotTcpBinaryDeviceMessageCodec.isBinaryFormatQuick(bytes)) {
+            return CODEC_TYPE_BINARY;
+        }
+
+        // 2.3 默认使用 JSON 格式
+        return CODEC_TYPE_JSON;
+    }
+    /**
+     * 判断是否为 HEX 格式
+     *
+     * @param bytes 数据
+     * @return 是否为 HEX 格式
+     */
+    private boolean isHexFormat(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            return false;
+        }
+
+        // 转换为字符串
+        String str = new String(bytes, java.nio.charset.StandardCharsets.UTF_8).trim();
+
+        // 检查是否全部为十六进制字符
+        // HEX 格式: 只包含 0-9, a-f, A-F
+        return str.matches("^[0-9A-Fa-f]+$") && str.length() >= 10;
     }
 
     /**
@@ -288,6 +461,13 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
                 IotDeviceMessage offlineMessage = IotDeviceMessage.buildStateOffline();
                 deviceMessageService.sendDeviceMessage(offlineMessage, connectionInfo.getProductKey(),
                         connectionInfo.getDeviceName(), serverId);
+                // 清理设备的 Modbus 请求队列
+                try {
+                    IotTcpDownstreamSubscriber downstreamSubscriber = SpringUtil.getBean(IotTcpDownstreamSubscriber.class);
+                    downstreamSubscriber.getDownstreamHandler().clearDeviceContext(connectionInfo.getDeviceId());
+                } catch (Exception e) {
+                    log.error("[cleanupConnection][清理设备请求队列失败，设备 ID: {}]", connectionInfo.getDeviceId(), e);
+                }
             }
 
             // 2. 注销连接
@@ -402,6 +582,113 @@ public class IotTcpUpstreamHandler implements Handler<NetSocket> {
         } catch (Exception e) {
             log.error("[parseAuthParams][解析认证参数({})失败]", params, e);
             return null;
+        }
+    }
+
+    /**
+     * 处理 Modbus 设备注册(首包认证)
+     *
+     * @param clientId 客户端 ID
+     * @param message  消息信息
+     * @param socket   网络连接
+     */
+    @SuppressWarnings("unchecked")
+    private void handleModbusDeviceRegistration(String clientId, IotDeviceMessage message, NetSocket socket) {
+        try {
+            // 1. 提取设备密码
+            if (!(message.getParams() instanceof java.util.Map)) {
+                log.warn("[handleModbusDeviceRegistration][参数格式错误,客户端 ID: {}]", clientId);
+                socket.close();
+                return;
+            }
+
+            java.util.Map<String, Object> params = (java.util.Map<String, Object>) message.getParams();
+            String password = MapUtil.getStr(params, "password");
+
+            if (StrUtil.isBlank(password)) {
+                log.warn("[handleModbusDeviceRegistration][设备密码为空,客户端 ID: {}]", clientId);
+                socket.close();
+                return;
+            }
+
+            // 2. 通过密码查询设备
+            IotDeviceRespDTO device = deviceService.getDeviceByPassword(password);
+            if (device == null) {
+                log.warn("[handleModbusDeviceRegistration][设备不存在,密码: {}, 客户端 ID: {}]", password, clientId);
+                socket.close();
+                return;
+            }
+
+            // 3. 注册连接
+            registerConnection(socket, device, clientId, IotHexDeviceMessageCodec.TYPE);
+
+            // 4. 发送设备上线消息
+            sendOnlineMessage(device);
+
+            log.info("[handleModbusDeviceRegistration][Modbus 设备认证成功,设备: {}, 客户端 ID: {}]",
+                    device.getDeviceName(), clientId);
+
+        } catch (Exception e) {
+            log.error("[handleModbusDeviceRegistration][Modbus 设备认证异常,客户端 ID: {}]", clientId, e);
+            socket.close();
+        }
+    }
+
+    /**
+     * 处理心跳消息
+     * 支持两种模式:
+     * 1. 新格式: 心跳包包含 ProductKey:DeviceName,验证设备身份
+     * 2. 旧格式: 心跳包只包含 ProductKey,仅更新时间戳(兼容模式)
+     *
+     * @param clientId 客户端 ID
+     * @param message  消息信息
+     * @param socket   网络连接
+     */
+    @SuppressWarnings("unchecked")
+    private void handleHeartbeat(String clientId, IotDeviceMessage message, NetSocket socket) {
+        try {
+            // 1. 获取连接信息
+            IotTcpConnectionManager.ConnectionInfo info = connectionManager.getConnectionInfo(socket);
+            if (info == null || !info.isAuthenticated()) {
+                log.warn("[handleHeartbeat][设备未认证,忽略心跳,客户端 ID: {}]", clientId);
+                return;
+            }
+
+            // 2. 验证心跳包中的设备标识(如果提供)
+            if (message.getParams() instanceof java.util.Map) {
+                java.util.Map<String, Object> params = (java.util.Map<String, Object>) message.getParams();
+                String heartbeatProductKey = (String) params.get("productKey");
+                String heartbeatDeviceName = (String) params.get("deviceName");
+
+                // 2.1 如果心跳包包含 deviceName,验证是否匹配
+                if (StrUtil.isNotBlank(heartbeatDeviceName)) {
+                    if (!info.getProductKey().equals(heartbeatProductKey) ||
+                            !info.getDeviceName().equals(heartbeatDeviceName)) {
+                        log.warn("[handleHeartbeat][心跳设备标识不匹配,客户端 ID: {},心跳: {}:{},连接: {}:{}]",
+                                clientId, heartbeatProductKey, heartbeatDeviceName,
+                                info.getProductKey(), info.getDeviceName());
+                        return;
+                    }
+                    log.debug("[handleHeartbeat][收到心跳,客户端 ID: {},设备标识: {}:{}]",
+                            clientId, info.getProductKey(), info.getDeviceName());
+                } else {
+                    // 2.2 兼容旧格式: 只验证 productKey
+                    if (StrUtil.isNotBlank(heartbeatProductKey) &&
+                            !info.getProductKey().equals(heartbeatProductKey)) {
+                        log.warn("[handleHeartbeat][心跳ProductKey不匹配,客户端 ID: {},心跳: {},连接: {}]",
+                                clientId, heartbeatProductKey, info.getProductKey());
+                        return;
+                    }
+                    log.debug("[handleHeartbeat][收到心跳(旧格式),客户端 ID: {},设备标识: {}:{}]",
+                            clientId, info.getProductKey(), info.getDeviceName());
+                }
+            }
+
+            // 3. 更新心跳时间戳
+            connectionManager.updateHeartbeat(socket);
+
+        } catch (Exception e) {
+            log.error("[handleHeartbeat][心跳处理异常,客户端 ID: {}]", clientId, e);
         }
     }
 

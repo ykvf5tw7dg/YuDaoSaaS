@@ -64,6 +64,10 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     private IotDeviceValidationService deviceValidationService;
 
     @Resource
+    @org.springframework.context.annotation.Lazy // 延迟初始化,打破与 IotDevicePollingService 的循环依赖
+    private IotDevicePollingService iotDevicePollingService;
+
+    @Resource
     private ApplicationEventPublisher eventPublisher;
 
     @Override
@@ -123,7 +127,15 @@ public class IotDeviceServiceImpl implements IotDeviceService {
         device.setProductId(product.getId()).setProductKey(product.getProductKey())
                 .setDeviceType(product.getDeviceType());
         // 生成密钥
-        device.setDeviceSecret(generateDeviceSecret());
+        String deviceSecret = generateDeviceSecret();
+        device.setDeviceSecret(deviceSecret);
+
+        // 生成 Modbus 设备密码 (与 MQTT 认证密码相同)
+        // 使用 IotDeviceAuthUtils 生成的密码,这样前端显示的密码就是 Modbus 设备使用的密码
+        IotDeviceAuthUtils.AuthInfo authInfo = IotDeviceAuthUtils.getAuthInfo(
+                product.getProductKey(), device.getDeviceName(), deviceSecret);
+        device.setDevicePassword(authInfo.getPassword());
+
         // 设置设备状态为未激活
         device.setState(IotDeviceStateEnum.INACTIVE.getState());
     }
@@ -179,10 +191,13 @@ public class IotDeviceServiceImpl implements IotDeviceService {
             throw exception(DEVICE_HAS_CHILDREN);
         }
 
-        // 2. 删除设备
+        // 2. 停止设备轮询任务
+        iotDevicePollingService.stopDevicePolling(id);
+
+        // 3. 删除设备
         deviceMapper.deleteById(id);
 
-        // 3. 清空对应缓存
+        // 4. 清空对应缓存
         deleteDeviceCache(device);
     }
 
@@ -204,10 +219,15 @@ public class IotDeviceServiceImpl implements IotDeviceService {
             }
         }
 
-        // 2. 删除设备
+        // 2. 停止所有设备的轮询任务
+        for (IotDeviceDO device : devices) {
+            iotDevicePollingService.stopDevicePolling(device.getId());
+        }
+
+        // 3. 删除设备
         deviceMapper.deleteByIds(ids);
 
-        // 3. 清空对应缓存
+        // 4. 清空对应缓存
         deleteDeviceCache(devices);
     }
 
@@ -261,6 +281,13 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     @TenantIgnore // 忽略租户信息，跨租户 productKey + deviceName 是唯一的
     public IotDeviceDO getDeviceFromCache(String productKey, String deviceName) {
         return deviceMapper.selectByProductKeyAndDeviceName(productKey, deviceName);
+    }
+
+    @Override
+    @Cacheable(value = RedisKeyConstants.DEVICE, key = "'pwd_' + #devicePassword", unless = "#result == null")
+    @TenantIgnore // 忽略租户信息
+    public IotDeviceDO getDeviceByPassword(String devicePassword) {
+        return deviceMapper.selectByDevicePassword(devicePassword);
     }
 
     @Override

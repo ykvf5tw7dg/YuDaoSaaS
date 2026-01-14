@@ -132,6 +132,17 @@ public interface IotDeviceService {
     IotDeviceDO getDeviceFromCache(String productKey, String deviceName);
 
     /**
+     * 根据设备密码,获得设备信息
+     * <p>
+     * 用于 Modbus 设备通过密码认证
+     *
+     * @param devicePassword 设备密码
+     * @return 设备信息
+     */
+    IotDeviceDO getDeviceByPassword(String devicePassword);
+
+
+    /**
      * 获得设备分页
      *
      * @param pageReqVO 分页查询

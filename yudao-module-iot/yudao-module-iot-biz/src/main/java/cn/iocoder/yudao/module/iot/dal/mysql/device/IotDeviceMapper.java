@@ -134,4 +134,14 @@ public interface IotDeviceMapper extends BaseMapperX<IotDeviceDO> {
         ));
     }
 
+    /**
+     * 根据设备密码查询设备
+     *
+     * @param devicePassword 设备密码
+     * @return 设备信息
+     */
+    default IotDeviceDO selectByDevicePassword(String devicePassword) {
+        return selectOne(IotDeviceDO::getDevicePassword, devicePassword);
+    }
+
 }
