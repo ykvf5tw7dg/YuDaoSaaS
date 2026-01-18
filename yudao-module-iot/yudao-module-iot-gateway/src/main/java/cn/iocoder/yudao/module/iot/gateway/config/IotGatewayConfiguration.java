@@ -137,7 +137,7 @@ public class IotGatewayConfiguration {
                                                                IotDeviceMessageService messageService,
                                                                IotMqttConnectionManager connectionManager,
                                                                @Qualifier("mqttVertx") Vertx mqttVertx) {
-            return new IotMqttUpstreamProtocol(gatewayProperties.getProtocol().getMqtt(), messageService,
+            return new IotMqttUpstreamProtocol(gatewayProperties,gatewayProperties.getProtocol().getMqtt(), messageService,
                     connectionManager, mqttVertx);
         }
 

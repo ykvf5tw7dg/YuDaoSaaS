@@ -7,6 +7,8 @@ import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.scheduling.quartz.SpringBeanJobFactory;
 
 import javax.sql.DataSource;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -24,11 +26,13 @@ public class IotSchedulerManager {
     private static final String SCHEDULER_NAME = "iotScheduler";
 
     private final SchedulerFactoryBean schedulerFactoryBean;
+    private final ApplicationContext applicationContext;
 
     private Scheduler scheduler;
 
     public IotSchedulerManager(DataSource dataSource,
                                ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
         // 1. 参考 SchedulerFactoryBean 类
         SchedulerFactoryBean schedulerFactoryBean = new SchedulerFactoryBean();
         SpringBeanJobFactory jobFactory = new SpringBeanJobFactory();
@@ -63,6 +67,8 @@ public class IotSchedulerManager {
         schedulerFactoryBean.start();
         // 获得 Scheduler 对象
         this.scheduler = schedulerFactoryBean.getScheduler();
+        // 将 ApplicationContext 放入 Scheduler Context，供 Job 使用
+        this.scheduler.getContext().put("applicationContext", this.applicationContext);
         log.info("[start][Scheduler 初始化完成]");
     }
 
@@ -174,6 +180,27 @@ public class IotSchedulerManager {
      */
     public void triggerJob(String jobName) throws SchedulerException {
         scheduler.triggerJob(new JobKey(jobName));
+    }
+
+    /**
+     * 获取所有匹配前缀的 Job 名称
+     *
+     * @param prefix 任务名前缀
+     * @return 匹配的任务名列表
+     * @throws SchedulerException 查询异常
+     */
+    public List<String> getJobNamesByPrefix(String prefix) throws SchedulerException {
+        List<String> jobNames = new ArrayList<>();
+        // 获取所有 JobKey
+        for (String groupName : scheduler.getJobGroupNames()) {
+            for (JobKey jobKey : scheduler.getJobKeys(org.quartz.impl.matchers.GroupMatcher.jobGroupEquals(groupName))) {
+                String jobName = jobKey.getName();
+                if (jobName.startsWith(prefix)) {
+                    jobNames.add(jobName);
+                }
+            }
+        }
+        return jobNames;
     }
 
     private Trigger buildTrigger(String jobName, String cronExpression) {

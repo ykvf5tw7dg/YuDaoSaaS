@@ -51,8 +51,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         if (device == null) {
             throw exception(DEVICE_NOT_EXISTS, productKey, deviceName);
         }
-        // 1.2 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(device.getCodecType());
+        // 1.2 获取编解码器（转为大写以支持不区分大小写）
+        String codecType = device.getCodecType() != null ? device.getCodecType().toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(codecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", device.getCodecType()));
         }
@@ -64,8 +65,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
     @Override
     public byte[] encodeDeviceMessage(IotDeviceMessage message,
                                       String codecType) {
-        // 1. 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(codecType);
+        // 1. 获取编解码器（转为大写以支持不区分大小写）
+        String normalizedCodecType = codecType != null ? codecType.toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(normalizedCodecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", codecType));
         }
@@ -82,8 +84,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         if (device == null) {
             throw exception(DEVICE_NOT_EXISTS, productKey, deviceName);
         }
-        // 1.2 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(device.getCodecType());
+        // 1.2 获取编解码器（转为大写以支持不区分大小写）
+        String codecType = device.getCodecType() != null ? device.getCodecType().toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(codecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", device.getCodecType()));
         }
@@ -94,8 +97,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Override
     public IotDeviceMessage decodeDeviceMessage(byte[] bytes, String codecType) {
-        // 1. 获取编解码器
-        IotDeviceMessageCodec codec = codes.get(codecType);
+        // 1. 获取编解码器（转为大写以支持不区分大小写）
+        String normalizedCodecType = codecType != null ? codecType.toUpperCase() : null;
+        IotDeviceMessageCodec codec = codes.get(normalizedCodecType);
         if (codec == null) {
             throw new IllegalArgumentException(StrUtil.format("编解码器({}) 不存在", codecType));
         }
@@ -114,8 +118,25 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         }
 
         // 2. 发送消息
+//        appendDeviceMessage(message, device, serverId);
+//        deviceMessageProducer.sendDeviceMessage(message);
+        // 2. 补充消息信息
         appendDeviceMessage(message, device, serverId);
-        deviceMessageProducer.sendDeviceMessage(message);
+
+        // 3. 根据消息类型决定发送到哪个 topic
+        // 上行消息：发送到默认 topic（由 biz 模块处理）
+        // 下行消息：不应该通过 Gateway 发送（Gateway 只接收下行消息，不发送）
+        boolean upstream = IotDeviceMessageUtils.isUpstreamMessage(message);
+        if (upstream) {
+            // 上行消息：发送到默认 topic（iot_device_message）
+            log.debug("[sendDeviceMessage][发送上行消息到默认 topic] 方法: {}, 设备: {}, messageId: {}",
+                    message.getMethod(), deviceName, message.getId());
+            deviceMessageProducer.sendDeviceMessage(message);
+        } else {
+            // 下行消息：不应该在这里发送，应该由 biz 模块发送到 Gateway
+            log.warn("[sendDeviceMessage][Gateway 不应该发送下行消息，忽略] 方法: {}, 设备: {}",
+                    message.getMethod(), deviceName);
+        }
     }
 
     /**

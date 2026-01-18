@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.iot.gateway.protocol.tcp.router.IotTcpDownstreamH
 import cn.iocoder.yudao.module.iot.gateway.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.gateway.service.device.message.IotDeviceMessageService;
 import jakarta.annotation.PostConstruct;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,6 +32,7 @@ public class IotTcpDownstreamSubscriber implements IotMessageSubscriber<IotDevic
 
     private final IotMessageBus messageBus;
 
+    @Getter
     private IotTcpDownstreamHandler downstreamHandler;
 
     @PostConstruct

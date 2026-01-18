@@ -50,6 +50,13 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
 
     OTA_UPGRADE("thing.ota.upgrade", "OTA 固定信息推送", false),
     OTA_PROGRESS("thing.ota.progress", "OTA 升级进度上报", true),
+    // ========== Modbus 轮询 ==========
+
+    MODBUS_POLL("modbus.poll", "Modbus 轮询命令", false),
+
+    // ========== HEX 编解码 ==========
+
+    HEX_RESPONSE("hex.response", "HEX 数据响应", true),
     ;
 
     public static final String[] ARRAYS = Arrays.stream(values()).map(IotDeviceMessageMethodEnum::getMethod)
@@ -60,6 +67,7 @@ public enum IotDeviceMessageMethodEnum implements ArrayValuable<String> {
      */
     public static final Set<String> REPLY_DISABLED = SetUtils.asSet(
             STATE_UPDATE.getMethod(),
+            PROPERTY_POST.getMethod(), // 属性上报不需要回复
             OTA_PROGRESS.getMethod() // 参考阿里云，OTA 升级进度上报，不进行回复
     );
 

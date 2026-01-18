@@ -33,6 +33,11 @@ public class IotTcpConnectionManager {
     private final Map<Long, NetSocket> deviceSocketMap = new ConcurrentHashMap<>();
 
     /**
+     * 心跳时间戳映射: NetSocket -> 最后心跳时间
+     */
+    private final Map<NetSocket, Long> heartbeatMap = new ConcurrentHashMap<>();
+
+    /**
      * 注册设备连接（包含认证信息）
      *
      * @param socket         TCP 连接
@@ -67,8 +72,10 @@ public class IotTcpConnectionManager {
         if (connectionInfo != null) {
             Long deviceId = connectionInfo.getDeviceId();
             deviceSocketMap.remove(deviceId);
-            log.info("[unregisterConnection][注销设备连接，设备 ID: {}，连接: {}]",
-                    deviceId, socket.remoteAddress());
+            heartbeatMap.remove(socket); // 清理心跳记录
+            log.info("[unregisterConnection][注销设备连接,设备 ID: {},连接: {},设备标识: {}:{}]",
+                    deviceId, socket.remoteAddress(),
+                    connectionInfo.getProductKey(), connectionInfo.getDeviceName());
         }
     }
 
@@ -162,7 +169,57 @@ public class IotTcpConnectionManager {
          * 是否已认证
          */
         private boolean authenticated;
+        /**
+         * 最后心跳时间
+         */
+        private Long lastHeartbeatTime;
 
     }
 
+    /**
+     * 更新心跳时间戳
+     *
+     * @param socket TCP 连接
+     */
+    public void updateHeartbeat(NetSocket socket) {
+        long currentTime = System.currentTimeMillis();
+        heartbeatMap.put(socket, currentTime);
+
+        // 同时更新连接信息中的心跳时间
+        ConnectionInfo info = connectionMap.get(socket);
+        if (info != null) {
+            info.setLastHeartbeatTime(currentTime);
+        }
+
+        log.debug("[updateHeartbeat][更新心跳时间戳，连接: {}]", socket.remoteAddress());
+    }
+
+    /**
+     * 检查心跳超时
+     *
+     * @param timeoutMs 超时时间(毫秒)
+     * @return 超时的 Socket 列表
+     */
+    public java.util.List<NetSocket> checkHeartbeatTimeout(long timeoutMs) {
+        java.util.List<NetSocket> timeoutSockets = new java.util.ArrayList<>();
+        long currentTime = System.currentTimeMillis();
+
+        for (Map.Entry<NetSocket, Long> entry : heartbeatMap.entrySet()) {
+            if (currentTime - entry.getValue() > timeoutMs) {
+                timeoutSockets.add(entry.getKey());
+            }
+        }
+
+        return timeoutSockets;
+    }
+
+    /**
+     * 清理心跳记录
+     *
+     * @param socket TCP 连接
+     */
+    public void removeHeartbeat(NetSocket socket) {
+        heartbeatMap.remove(socket);
+        log.debug("[removeHeartbeat][清理心跳记录，连接: {}]", socket.remoteAddress());
+    }
 }

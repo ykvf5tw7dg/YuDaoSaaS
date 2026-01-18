@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.iot.dal.mysql.device;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
@@ -12,6 +13,7 @@ import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -89,6 +91,20 @@ public interface IotDeviceMapper extends BaseMapperX<IotDeviceDO> {
     }
 
     /**
+     * 根据设备名称列表批量查询设备
+     *
+     * @param deviceNames 设备名称列表
+     * @return 设备列表
+     */
+    default List<IotDeviceDO> selectByDeviceNames(Collection<String> deviceNames) {
+        if (CollUtil.isEmpty(deviceNames)) {
+            return Collections.emptyList();
+        }
+        return selectList(new LambdaQueryWrapperX<IotDeviceDO>()
+                .in(IotDeviceDO::getDeviceName, deviceNames));
+    }
+
+    /**
      * 查询指定产品下的设备数量
      *
      * @return 产品编号 -> 设备数量的映射
@@ -116,6 +132,16 @@ public interface IotDeviceMapper extends BaseMapperX<IotDeviceDO> {
             map -> Integer.valueOf(map.get("state").toString()),
             map -> Long.valueOf(map.get("deviceCount").toString())
         ));
+    }
+
+    /**
+     * 根据设备密码查询设备
+     *
+     * @param devicePassword 设备密码
+     * @return 设备信息
+     */
+    default IotDeviceDO selectByDevicePassword(String devicePassword) {
+        return selectOne(IotDeviceDO::getDevicePassword, devicePassword);
     }
 
 }

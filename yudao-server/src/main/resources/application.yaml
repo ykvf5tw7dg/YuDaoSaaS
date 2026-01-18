@@ -349,5 +349,7 @@ yudao:
   iot:
     message-bus:
       type: redis # 消息总线的类型
+    modbus:
+      command-interval: 500 # Modbus 命令间隔时间（毫秒），默认 500ms，避免连续发送命令造成设备响应冲突
 
 debug: false

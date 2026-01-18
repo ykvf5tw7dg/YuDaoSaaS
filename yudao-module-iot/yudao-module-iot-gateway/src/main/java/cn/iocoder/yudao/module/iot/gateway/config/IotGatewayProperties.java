@@ -15,6 +15,16 @@ import java.util.List;
 public class IotGatewayProperties {
 
     /**
+     * 网关服务器 ID（固定标识，不随 IP 变化）
+     * <p>
+     * 如果配置了此项，将使用固定的 serverId，不再根据 IP:PORT 动态生成
+     * 格式：自定义字符串，例如：gateway-001、main-gateway
+     * <p>
+     * 优点：IP 变化时不需要重启网关，消息路由不会中断
+     */
+    private String serverId;
+
+    /**
      * 设备 RPC 服务配置
      */
     private RpcProperties rpc;
