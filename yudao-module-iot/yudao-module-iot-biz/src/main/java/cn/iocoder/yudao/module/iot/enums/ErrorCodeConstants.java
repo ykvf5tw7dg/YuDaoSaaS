@@ -81,4 +81,7 @@ public interface ErrorCodeConstants {
     // ========== IoT 告警记录 1-050-014-000 ==========
     ErrorCode ALERT_RECORD_NOT_EXISTS = new ErrorCode(1_050_014_000, "IoT 告警记录不存在");
 
+    // ========== IOT 定位 1-050-015-000 ==========
+    ErrorCode BAIDU_MAP_API_ERROR = new ErrorCode(1_050_015_000, "百度地图API调用失败");
+
 }

@@ -9,14 +9,19 @@ import cn.iocoder.yudao.module.iot.controller.admin.product.vo.product.IotProduc
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.product.IotProductMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
+import cn.iocoder.yudao.module.iot.enums.product.IotLocationTypeEnum;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductStatusEnum;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
+import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
 import jakarta.annotation.Resource;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+
+import java.util.Objects;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
@@ -43,8 +48,11 @@ public class IotProductServiceImpl implements IotProductService {
     private IotDevicePropertyService devicePropertyDataService;
     @Resource
     private IotDeviceService deviceService;
+    @Resource
+    private IotThingModelService thingModelService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long createProduct(IotProductSaveReqVO createReqVO) {
         // 1. 校验 ProductKey
         if (productMapper.selectByProductKey(createReqVO.getProductKey()) != null) {
@@ -55,21 +63,31 @@ public class IotProductServiceImpl implements IotProductService {
         IotProductDO product = BeanUtils.toBean(createReqVO, IotProductDO.class)
                 .setStatus(IotProductStatusEnum.UNPUBLISHED.getStatus());
         productMapper.insert(product);
+
+        // 3. 如果是设备上报定位方式，创建标准定位物模型
+        if (IotLocationTypeEnum.DEVICE.getType().equals(createReqVO.getLocationType())) {
+            thingModelService.createStandardLocationThingModel(product.getId(), product.getProductKey());
+        }
+
         return product.getId();
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @CacheEvict(value = RedisKeyConstants.PRODUCT, key = "#updateReqVO.id")
     public void updateProduct(IotProductSaveReqVO updateReqVO) {
         updateReqVO.setProductKey(null); // 不更新产品标识
         // 1.1 校验存在
-        IotProductDO iotProductDO = validateProductExists(updateReqVO.getId());
+        IotProductDO oldProduct = validateProductExists(updateReqVO.getId());
         // 1.2 发布状态不可更新
-        validateProductStatus(iotProductDO);
+        validateProductStatus(oldProduct);
 
         // 2. 更新
         IotProductDO updateObj = BeanUtils.toBean(updateReqVO, IotProductDO.class);
         productMapper.updateById(updateObj);
+
+        // 3. 处理定位方式变更时的物模型管理
+        handleLocationTypeChange(oldProduct, updateReqVO);
     }
 
     @Override
@@ -109,6 +127,33 @@ public class IotProductServiceImpl implements IotProductService {
     private void validateProductStatus(IotProductDO product) {
         if (Objects.equals(product.getStatus(), IotProductStatusEnum.PUBLISHED.getStatus())) {
             throw exception(PRODUCT_STATUS_NOT_DELETE);
+        }
+    }
+
+    /**
+     * 处理定位方式变更时的物模型管理
+     *
+     * @param oldProduct 原产品信息
+     * @param updateReqVO 更新请求
+     */
+    private void handleLocationTypeChange(IotProductDO oldProduct, IotProductSaveReqVO updateReqVO) {
+        Integer oldLocationType = oldProduct.getLocationType();
+        Integer newLocationType = updateReqVO.getLocationType();
+
+        // 如果定位方式没有变更，直接返回
+        if (Objects.equals(oldLocationType, newLocationType)) {
+            return;
+        }
+
+        // 1. 新定位方式为设备上报时，需要创建标准定位物模型
+        if (IotLocationTypeEnum.DEVICE.getType().equals(newLocationType)) {
+            thingModelService.createStandardLocationThingModel(updateReqVO.getId(), oldProduct.getProductKey());
+        }
+
+        // 2. 原定位方式为设备上报，且新定位方式不是设备上报时，需要删除标准定位物模型
+        if (IotLocationTypeEnum.DEVICE.getType().equals(oldLocationType) &&
+            !IotLocationTypeEnum.DEVICE.getType().equals(newLocationType)) {
+            thingModelService.deleteStandardLocationThingModel(updateReqVO.getId());
         }
     }
 

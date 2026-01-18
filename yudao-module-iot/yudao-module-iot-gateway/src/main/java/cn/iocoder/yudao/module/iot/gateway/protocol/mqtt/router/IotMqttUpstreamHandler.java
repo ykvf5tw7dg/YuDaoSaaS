@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.iot.core.util.IotDeviceAuthUtils;
 import cn.iocoder.yudao.module.iot.gateway.protocol.mqtt.IotMqttUpstreamProtocol;
 import cn.iocoder.yudao.module.iot.gateway.protocol.mqtt.manager.IotMqttConnectionManager;
 import cn.iocoder.yudao.module.iot.gateway.service.device.message.IotDeviceMessageService;
+import cn.iocoder.yudao.module.iot.gateway.util.IotIprUtils;
 import io.netty.handler.codec.mqtt.MqttConnectReturnCode;
 import io.netty.handler.codec.mqtt.MqttQoS;
 import io.vertx.mqtt.MqttEndpoint;
@@ -236,7 +237,7 @@ public class IotMqttUpstreamHandler {
             registerConnection(endpoint, device, clientId);
 
             // 6. 发送设备上线消息
-            sendOnlineMessage(device);
+            sendOnlineMessage(device, endpoint);
 
             return true;
         } catch (Exception e) {
@@ -274,9 +275,10 @@ public class IotMqttUpstreamHandler {
     /**
      * 发送设备上线消息
      */
-    private void sendOnlineMessage(IotDeviceRespDTO device) {
+    private void sendOnlineMessage(IotDeviceRespDTO device, MqttEndpoint endpoint) {
         try {
-            IotDeviceMessage onlineMessage = IotDeviceMessage.buildStateUpdateOnline();
+            String clientIp = IotIprUtils.extractFromMqtt(endpoint);
+            IotDeviceMessage onlineMessage = IotDeviceMessage.buildStateUpdateOnline(clientIp);
             deviceMessageService.sendDeviceMessage(onlineMessage, device.getProductKey(),
                     device.getDeviceName(), serverId);
             log.info("[sendOnlineMessage][设备上线，设备 ID: {}，设备名称: {}]", device.getId(), device.getDeviceName());

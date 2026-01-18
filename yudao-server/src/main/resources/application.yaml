@@ -349,5 +349,7 @@ yudao:
   iot:
     message-bus:
       type: redis # 消息总线的类型
+    baidu-map:
+      access-key: camgCppsIVMgN84DGQHOa5Ib4V3jz6Jg  # 百度地图 API 密钥
 
 debug: false

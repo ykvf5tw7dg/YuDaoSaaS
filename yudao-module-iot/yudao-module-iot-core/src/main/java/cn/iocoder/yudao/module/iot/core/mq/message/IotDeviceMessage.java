@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.iot.core.mq.message;
 
 import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceStateEnum;
@@ -11,6 +12,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * IoT 设备消息
@@ -131,8 +133,15 @@ public class IotDeviceMessage {
     // ========== 核心方法：在 of 基础方法之上，添加对应 method ==========
 
     public static IotDeviceMessage buildStateUpdateOnline() {
-        return requestOf(IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod(),
-                MapUtil.of("state", IotDeviceStateEnum.ONLINE.getState()));
+        return buildStateUpdateOnline(null);
+    }
+
+    public static IotDeviceMessage buildStateUpdateOnline(String clientIp) {
+        Map<String, Object> params = MapUtil.of("state", IotDeviceStateEnum.ONLINE.getState());
+        if (StrUtil.isNotBlank(clientIp)) {
+            params.put("clientIp", clientIp);
+        }
+        return requestOf(IotDeviceMessageMethodEnum.STATE_UPDATE.getMethod(), params);
     }
 
     public static IotDeviceMessage buildStateOffline() {

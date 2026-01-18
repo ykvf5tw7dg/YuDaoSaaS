@@ -14,7 +14,11 @@ import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
 import cn.iocoder.yudao.module.iot.dal.mysql.thingmodel.IotThingModelMapper;
 import cn.iocoder.yudao.module.iot.dal.redis.RedisKeyConstants;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelIdentifierEnum;
 import cn.iocoder.yudao.module.iot.enums.product.IotProductStatusEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotDataSpecsDataTypeEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelAccessModeEnum;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelTypeEnum;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +29,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
+
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.ThingModelProperty;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelDataSpecs;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelStructDataSpecs;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelNumericDataSpec;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.model.dataType.ThingModelBoolOrEnumDataSpecs;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -212,6 +219,128 @@ public class IotThingModelServiceImpl implements IotThingModelService {
 
     private IotThingModelServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
+    }
+
+    // ========== 标准定位物模型相关方法 ==========
+
+
+    @Override
+    public void createStandardLocationThingModel(Long productId, String productKey) {
+        // 检查是否已存在
+        if (isStandardLocationThingModelExists(productId)) {
+            log.info("[createStandardLocationThingModel][产品{}已存在标准定位物模型，跳过创建]", productId);
+            return;
+        }
+
+        // 创建GeoLocation结构体物模型
+        IotThingModelSaveReqVO locationThingModel = new IotThingModelSaveReqVO()
+            .setProductId(productId)
+            .setProductKey(productKey)
+            .setIdentifier(IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier())
+            .setName("地理位置")
+            .setType(IotThingModelTypeEnum.PROPERTY.getType()) // 属性类型
+            .setProperty(buildGeoLocationProperty());
+
+        createThingModel(locationThingModel);
+        log.info("[createStandardLocationThingModel][产品{}标准定位物模型创建成功]", productId);
+    }
+
+    @Override
+    public boolean isStandardLocationThingModelExists(Long productId) {
+        return thingModelMapper.selectByProductIdAndIdentifier(productId, IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier()) != null;
+    }
+
+    @Override
+    public void deleteStandardLocationThingModel(Long productId) {
+        IotThingModelDO thingModel = thingModelMapper.selectByProductIdAndIdentifier(productId, IotThingModelIdentifierEnum.GEOLOCATION.getIdentifier());
+        if (thingModel != null) {
+            deleteThingModel(thingModel.getId());
+            log.info("[deleteStandardLocationThingModel][产品{}标准定位物模型删除成功]", productId);
+        }
+    }
+
+    private ThingModelProperty buildGeoLocationProperty() {
+        ThingModelProperty property = new ThingModelProperty();
+        property.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        property.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        property.setRequired(false);
+
+        // 经度规格
+        ThingModelNumericDataSpec longitudeNumeric = new ThingModelNumericDataSpec();
+        longitudeNumeric.setDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        longitudeNumeric.setMin("-180.0");
+        longitudeNumeric.setMax("180.0");
+        longitudeNumeric.setStep("0.01");
+        longitudeNumeric.setUnit("°");
+        longitudeNumeric.setUnitName("度");
+
+        ThingModelStructDataSpecs longitudeStruct = new ThingModelStructDataSpecs();
+        longitudeStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        longitudeStruct.setIdentifier(IotThingModelIdentifierEnum.LONGITUDE.getIdentifier());
+        longitudeStruct.setName("经度");
+        longitudeStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        longitudeStruct.setRequired(false);
+        longitudeStruct.setChildDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        longitudeStruct.setDataSpecs(longitudeNumeric);
+
+        // 纬度规格
+        ThingModelNumericDataSpec latitudeNumeric = new ThingModelNumericDataSpec();
+        latitudeNumeric.setDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        latitudeNumeric.setMin("-90.0");
+        latitudeNumeric.setMax("90.0");
+        latitudeNumeric.setStep("0.01");
+        latitudeNumeric.setUnit("°");
+        latitudeNumeric.setUnitName("度");
+
+        ThingModelStructDataSpecs latitudeStruct = new ThingModelStructDataSpecs();
+        latitudeStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        latitudeStruct.setIdentifier(IotThingModelIdentifierEnum.LATITUDE.getIdentifier());
+        latitudeStruct.setName("纬度");
+        latitudeStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        latitudeStruct.setRequired(false);
+        latitudeStruct.setChildDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        latitudeStruct.setDataSpecs(latitudeNumeric);
+
+        // 海拔规格
+        ThingModelNumericDataSpec altitudeNumeric = new ThingModelNumericDataSpec();
+        altitudeNumeric.setDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        altitudeNumeric.setMin("0.0");
+        altitudeNumeric.setMax("9999.0");
+        altitudeNumeric.setStep("0.01");
+        altitudeNumeric.setUnit("m");
+        altitudeNumeric.setUnitName("米");
+
+        ThingModelStructDataSpecs altitudeStruct = new ThingModelStructDataSpecs();
+        altitudeStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        altitudeStruct.setIdentifier(IotThingModelIdentifierEnum.ALTITUDE.getIdentifier());
+        altitudeStruct.setName("海拔");
+        altitudeStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        altitudeStruct.setRequired(false);
+        altitudeStruct.setChildDataType(IotDataSpecsDataTypeEnum.DOUBLE.getDataType());
+        altitudeStruct.setDataSpecs(altitudeNumeric);
+
+        // 坐标系统枚举
+        ThingModelBoolOrEnumDataSpecs wgs84 = new ThingModelBoolOrEnumDataSpecs();
+        wgs84.setDataType(IotDataSpecsDataTypeEnum.ENUM.getDataType());
+        wgs84.setName("WGS_84");
+        wgs84.setValue(1);
+
+        ThingModelBoolOrEnumDataSpecs gcj02 = new ThingModelBoolOrEnumDataSpecs();
+        gcj02.setDataType(IotDataSpecsDataTypeEnum.ENUM.getDataType());
+        gcj02.setName("GCJ_02");
+        gcj02.setValue(2);
+
+        ThingModelStructDataSpecs coordinateStruct = new ThingModelStructDataSpecs();
+        coordinateStruct.setDataType(IotDataSpecsDataTypeEnum.STRUCT.getDataType());
+        coordinateStruct.setIdentifier(IotThingModelIdentifierEnum.COORDINATE_SYSTEM.getIdentifier());
+        coordinateStruct.setName("坐标系统");
+        coordinateStruct.setAccessMode(IotThingModelAccessModeEnum.READ_WRITE.getMode());
+        coordinateStruct.setRequired(false);
+        coordinateStruct.setChildDataType(IotDataSpecsDataTypeEnum.ENUM.getDataType());
+        coordinateStruct.setDataSpecsList(Arrays.asList(wgs84, gcj02));
+
+        property.setDataSpecsList(Arrays.asList(longitudeStruct, latitudeStruct, altitudeStruct, coordinateStruct));
+        return property;
     }
 
 }
