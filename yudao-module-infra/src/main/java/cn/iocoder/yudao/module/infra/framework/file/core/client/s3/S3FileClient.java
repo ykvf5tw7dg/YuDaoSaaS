@@ -71,26 +71,37 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
                 .build();
     }
 
+    private String buildKey(String path) {
+        String key;
+        if (config.getBasePath() != null && !config.getBasePath().isEmpty()) {
+            key = config.getBasePath() + "/" + path;
+        } else {
+            key = path;
+        }
+        return key;
+    }
+
     @Override
     public String upload(byte[] content, String path, String type) {
+        String key = buildKey(path);
         // 构造 PutObjectRequest
         PutObjectRequest putRequest = PutObjectRequest.builder()
                 .bucket(config.getBucket())
-                .key(path)
+                .key(key)
                 .contentType(type)
                 .contentLength((long) content.length)
                 .build();
         // 上传文件
         client.putObject(putRequest, RequestBody.fromBytes(content));
         // 拼接返回路径
-        return presignGetUrl(path, null);
+        return presignGetUrl(key, null);
     }
 
     @Override
     public void delete(String path) {
         DeleteObjectRequest deleteRequest = DeleteObjectRequest.builder()
                 .bucket(config.getBucket())
-                .key(path)
+                .key(buildKey(path))
                 .build();
         client.deleteObject(deleteRequest);
     }
@@ -99,7 +110,7 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
     public byte[] getContent(String path) {
         GetObjectRequest getRequest = GetObjectRequest.builder()
                 .bucket(config.getBucket())
-                .key(path)
+                .key(buildKey(path))
                 .build();
         return IoUtil.readBytes(client.getObject(getRequest));
     }
@@ -107,8 +118,8 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
     @Override
     public String presignPutUrl(String path) {
         return presigner.presignPutObject(PutObjectPresignRequest.builder()
-                .signatureDuration(EXPIRATION_DEFAULT)
-                .putObjectRequest(b -> b.bucket(config.getBucket()).key(path)).build())
+                        .signatureDuration(EXPIRATION_DEFAULT)
+                        .putObjectRequest(b -> b.bucket(config.getBucket()).key(buildKey(path))).build())
                 .url().toString();
     }
 
@@ -128,8 +139,8 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
         String finalPath = path;
         Duration expiration = expirationSeconds != null ? Duration.ofSeconds(expirationSeconds) : EXPIRATION_DEFAULT;
         URL signedUrl = presigner.presignGetObject(GetObjectPresignRequest.builder()
-                .signatureDuration(expiration)
-                .getObjectRequest(b -> b.bucket(config.getBucket()).key(finalPath)).build())
+                        .signatureDuration(expiration)
+                        .getObjectRequest(b -> b.bucket(config.getBucket()).key(finalPath)).build())
                 .url();
         return signedUrl.toString();
     }

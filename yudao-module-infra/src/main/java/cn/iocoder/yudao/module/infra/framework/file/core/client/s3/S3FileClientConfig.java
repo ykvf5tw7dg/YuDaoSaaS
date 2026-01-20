@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.infra.framework.file.core.client.s3;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.module.infra.framework.file.core.client.FileClientConfig;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 import org.hibernate.validator.constraints.URL;
 
@@ -75,7 +76,7 @@ public class S3FileClientConfig implements FileClientConfig {
 
     /**
      * 是否公开访问
-     *
+     * <p>
      * true：公开访问，所有人都可以访问
      * false：私有访问，只有配置的 accessKey 才可以访问
      */
@@ -93,6 +94,10 @@ public class S3FileClientConfig implements FileClientConfig {
      * 7. 火山云：不需要填写，会自动识别
      */
     private String region;
+    /**
+     * bucket 下的"根路径"
+     */
+    private String basePath;
 
     @SuppressWarnings("RedundantIfStatement")
     @AssertTrue(message = "domain 不能为空")
