@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.system.controller.admin.socail.vo.client.SocialCl
 import cn.iocoder.yudao.module.system.controller.admin.socail.vo.client.SocialClientSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.social.SocialClientDO;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
+import cn.iocoder.yudao.module.system.mq.message.wxa.WxMaOrderShippingInfoUploadMessage;
 import me.chanjar.weixin.common.bean.WxJsapiSignature;
 import me.chanjar.weixin.common.bean.subscribemsg.TemplateInfo;
 import me.zhyd.oauth.model.AuthUser;
@@ -102,6 +103,11 @@ public interface SocialClientService {
      */
     void uploadWxaOrderShippingInfo(Integer userType, SocialWxaOrderUploadShippingInfoReqDTO reqDTO);
 
+    /**
+     * 重试上传订单发货到微信小程序
+     * @param message 消息
+     */
+    void retryUploadWxaOrderShippingInfo(WxMaOrderShippingInfoUploadMessage message);
     /**
      * 通知订单收货到微信小程序
      *
