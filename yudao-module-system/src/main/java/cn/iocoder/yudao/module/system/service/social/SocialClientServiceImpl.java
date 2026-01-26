@@ -408,6 +408,7 @@ public class SocialClientServiceImpl implements SocialClientService {
         // 对应 ISSUE：https://gitee.com/zhijiantianya/yudao-cloud/pulls/230
         for (int attempt = 1; attempt <= UPLOAD_SHIPPING_INFO_MAX_RETRIES; attempt++) {
             try {
+                Thread.sleep(UPLOAD_SHIPPING_INFO_RETRY_INTERVAL.toMillis() * attempt);
                 request.setUploadTime(ZonedDateTime.now().format(UTC_MS_WITH_XXX_OFFSET_FORMATTER));
                 WxMaOrderShippingInfoBaseResponse response = service.getWxMaOrderShippingService().upload(request);
                 log.info("[retry.uploadWxaOrderShippingInfo][上传微信小程序发货信息成功：request({}) response({})]", request, response);
@@ -415,18 +416,15 @@ public class SocialClientServiceImpl implements SocialClientService {
                 // 如果是 10060001 错误（支付单不存在）且还有重试次数，则等待后重试
                 if (ObjectUtil.equals(ex.getError().getErrorCode() , WX_ERR_CODE_PAY_ORDER_NOT_EXIST) && attempt < UPLOAD_SHIPPING_INFO_MAX_RETRIES) {
                     log.warn("[retry.uploadWxaOrderShippingInfo][第 {} 次尝试失败，支付单不存在，{} 后重试：request({})]", attempt, UPLOAD_SHIPPING_INFO_RETRY_INTERVAL.toMillis() * attempt, request, ex);
-                    try {
-                        Thread.sleep(UPLOAD_SHIPPING_INFO_RETRY_INTERVAL.toMillis() * attempt);
-                    }catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        log.error("[retry.uploadWxaOrderShippingInfo][重试等待被中断：request({})]", request, ex);
-                        throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_ORDER_UPLOAD_SHIPPING_INFO_ERROR, "重试等待被中断");
-                    }
                     continue;
                 }
                 // 其他错误或重试次数用尽，抛出异常
                 log.error("[retry.uploadWxaOrderShippingInfo][上传微信小程序发货信息失败：request({})]", request, ex);
                 throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_ORDER_UPLOAD_SHIPPING_INFO_ERROR, ex.getError().getErrorMsg());
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                log.error("[retry.uploadWxaOrderShippingInfo][重试等待被中断：request({})]", request, ex);
+                throw exception(SOCIAL_CLIENT_WEIXIN_MINI_APP_ORDER_UPLOAD_SHIPPING_INFO_ERROR, "重试等待被中断");
             }
         }
     }
