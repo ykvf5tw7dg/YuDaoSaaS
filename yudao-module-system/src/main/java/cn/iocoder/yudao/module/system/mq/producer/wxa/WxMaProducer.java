@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
-public class WxaProducer {
+public class WxMaProducer {
 
     @Resource
     private ApplicationContext applicationContext;
