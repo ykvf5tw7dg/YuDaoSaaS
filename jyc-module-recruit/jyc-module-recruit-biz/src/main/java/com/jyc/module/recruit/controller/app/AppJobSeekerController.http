@@ -1,9 +1,0 @@
-### 请求 /login 接口 => 成功
-POST {{appApi}}/pelegant/job-seeker/login
-Content-Type: application/json
-tenant-id: 1
-
-{
-  "email": "zeze@gmail.com",
-  "password": "202986"
-}
