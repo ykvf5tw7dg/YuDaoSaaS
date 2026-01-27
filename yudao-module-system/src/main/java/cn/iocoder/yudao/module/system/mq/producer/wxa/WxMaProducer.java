@@ -1,15 +1,12 @@
 package cn.iocoder.yudao.module.system.mq.producer.wxa;
 
 import cn.binarywang.wx.miniapp.bean.shop.request.shipping.WxMaOrderShippingInfoUploadRequest;
-import cn.iocoder.yudao.framework.common.core.KeyValue;
-import cn.iocoder.yudao.module.system.mq.message.sms.SmsSendMessage;
 import cn.iocoder.yudao.module.system.mq.message.wxa.WxMaOrderShippingInfoUploadMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
-import java.util.List;
 
 /**
  * 微信小程序 Producer
@@ -18,7 +15,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class WxaProducer {
+public class WxMaProducer {
 
     @Resource
     private ApplicationContext applicationContext;

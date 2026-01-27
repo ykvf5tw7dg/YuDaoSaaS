@@ -34,7 +34,7 @@ import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.system.enums.social.SocialTypeEnum;
 import cn.iocoder.yudao.module.system.framework.justauth.core.AuthRequestFactory;
 import cn.iocoder.yudao.module.system.mq.message.wxa.WxMaOrderShippingInfoUploadMessage;
-import cn.iocoder.yudao.module.system.mq.producer.wxa.WxaProducer;
+import cn.iocoder.yudao.module.system.mq.producer.wxa.WxMaProducer;
 import com.binarywang.spring.starter.wxjava.miniapp.properties.WxMaProperties;
 import com.binarywang.spring.starter.wxjava.mp.properties.WxMpProperties;
 import com.google.common.annotations.VisibleForTesting;
@@ -173,7 +173,7 @@ public class SocialClientServiceImpl implements SocialClientService {
     private SocialClientMapper socialClientMapper;
 
     @Resource
-    private WxaProducer wxaProducer;
+    private WxMaProducer wxMaProducer;
 
     @Override
     public String getAuthorizeUrl(Integer socialType, Integer userType, String redirectUri) {
@@ -396,7 +396,7 @@ public class SocialClientServiceImpl implements SocialClientService {
             log.info("[uploadWxaOrderShippingInfo][上传微信小程序发货信息成功：request({}) response({})]", request, response);
         } catch (WxErrorException ex) {
             if (ObjectUtil.equals(ex.getError().getErrorCode() , WX_ERR_CODE_PAY_ORDER_NOT_EXIST)) {
-                wxaProducer.retryUploadWxaOrderShippingInfo(userType, request);
+                wxMaProducer.retryUploadWxaOrderShippingInfo(userType, request);
                 log.error("[uploadWxaOrderShippingInfo][上传微信小程序发货信息失败：request({})]", request, ex);
                 return;
             }
