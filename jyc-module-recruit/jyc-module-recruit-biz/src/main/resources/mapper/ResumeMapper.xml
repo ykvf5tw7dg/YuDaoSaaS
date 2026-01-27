@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.ResumeMapper">
+
+    <resultMap id="BaseResultMap" type="com.jyc.module.recruit.dal.dataobject.ResumeDO">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="gender" property="gender"/>
+        <result column="birth_date" property="birthDate"/>
+        <result column="applied_position" property="appliedPosition"/>
+        <result column="graduate_school" property="graduateSchool"/>
+        <result column="graduation_date" property="graduationDate"/>
+        <result column="education_level" property="educationLevel"/>
+        <result column="major" property="major"/>
+        <result column="resume_attachment" property="resumeAttachment"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="inviter_id" property="inviterId"/>
+        <result column="work_experience" property="workExperience"/>
+        <result column="education" property="education"/>
+        <result column="project_experience" property="projectExperience"/>
+        <result column="research_achievements" property="researchAchievements"/>
+        <result column="certifications" property="certifications"/>
+        <result column="skills" property="skills"/>
+        <result column="creator" property="creator"/>
+        <result column="create_time" property="createTime"/>
+        <result column="updater" property="updater"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="tenant_id" property="tenantId"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, name, gender, birth_date, applied_position, graduate_school, graduation_date,
+        education_level, major, resume_attachment, phone, email, inviter_id,
+        work_experience, education, project_experience, research_achievements,
+        certifications, skills, creator, create_time, updater, update_time,
+        deleted, tenant_id
+    </sql>
+
+</mapper>
