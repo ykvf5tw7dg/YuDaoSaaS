@@ -108,11 +108,11 @@ public class SocialClientServiceImpl implements SocialClientService {
     /**
      * 上传发货信息重试次数
      */
-    private static final int UPLOAD_SHIPPING_INFO_MAX_RETRIES = 5;
+    private static final int UPLOAD_SHIPPING_INFO_MAX_RETRIES = 3;
     /**
      * 上传发货信息重试间隔
      */
-    private static final Duration UPLOAD_SHIPPING_INFO_RETRY_INTERVAL = Duration.ofMillis(500L);
+    private static final Duration UPLOAD_SHIPPING_INFO_RETRY_INTERVAL = Duration.ofMillis(1000L);
     /**
      * 微信错误码：支付单不存在
      */
@@ -412,6 +412,7 @@ public class SocialClientServiceImpl implements SocialClientService {
                 request.setUploadTime(ZonedDateTime.now().format(UTC_MS_WITH_XXX_OFFSET_FORMATTER));
                 WxMaOrderShippingInfoBaseResponse response = service.getWxMaOrderShippingService().upload(request);
                 log.info("[retry.uploadWxaOrderShippingInfo][上传微信小程序发货信息成功：request({}) response({})]", request, response);
+                break;
             } catch (WxErrorException ex) {
                 // 如果是 10060001 错误（支付单不存在）且还有重试次数，则等待后重试
                 if (ObjectUtil.equals(ex.getError().getErrorCode() , WX_ERR_CODE_PAY_ORDER_NOT_EXIST) && attempt < UPLOAD_SHIPPING_INFO_MAX_RETRIES) {
