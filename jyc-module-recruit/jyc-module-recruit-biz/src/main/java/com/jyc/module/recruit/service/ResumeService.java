@@ -1,10 +1,15 @@
 package com.jyc.module.recruit.service;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 简历 Service 接口
@@ -19,7 +24,7 @@ public interface ResumeService {
     /**
      * 分页查询简历
      */
-    Map<String, Object> getResumesPaginated(int page, int limit, Map<String, Object> queryParams);
+    PageResult<ResumeDO> getResumesPaginated(ResumePageRequest request);
 
     /**
      * 根据ID获取简历
@@ -29,12 +34,12 @@ public interface ResumeService {
     /**
      * 创建简历
      */
-    ResumeDO createResume(Map<String, Object> request);
+    ResumeDO createResume(ResumeCreateRequest request);
 
     /**
      * 更新简历
      */
-    ResumeDO updateResume(Integer resumeId, Map<String, Object> request);
+    ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request);
 
     /**
      * 删除简历
@@ -49,5 +54,5 @@ public interface ResumeService {
     /**
      * 解析简历文件
      */
-    Map<String, Object> parseResumeFile(String fileContent);
+    ResumeParseResponse parseResumeFile(ResumeParseRequest request);
 }

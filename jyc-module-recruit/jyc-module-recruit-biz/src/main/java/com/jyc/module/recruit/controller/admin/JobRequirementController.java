@@ -23,7 +23,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
  */
 @Tag(name = "管理后台 - 职位要求管理")
 @RestController
-@RequestMapping("/recruit/job-requirement")
+@RequestMapping("/recruit/job-requirements")
 @Validated
 public class JobRequirementController {
     

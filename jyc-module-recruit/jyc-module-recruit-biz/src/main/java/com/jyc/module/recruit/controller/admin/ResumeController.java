@@ -2,6 +2,15 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeAnalyzeResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeUploadResponse;
+import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.service.ResumeService;
@@ -12,10 +21,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import javax.validation.Valid;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -37,86 +43,21 @@ public class ResumeController {
     @GetMapping("/list")
     @Operation(summary = "获取所有简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
-    public CommonResult<List<ResumeDO>> getResumes() {
-        List<ResumeDO> resumes = resumeService.getAllResumes();
-        return success(resumes);
+    public CommonResult<PageResult<ResumeDO>> getResumes() {
+        // 这里为了保持接口一致性，返回PageResult，但实际是获取所有
+        PageResult<ResumeDO> pageResult = new PageResult<>(resumeService.getAllResumes(), (long) resumeService.getAllResumes().size());
+        return success(pageResult);
     }
     
     /**
-     * 分页查询简历（支持查询条件）
+     * 分页查询简历
      */
     @PostMapping("/page")
     @Operation(summary = "分页查询简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
-    public CommonResult<PageResult<ResumeDO>> getResumesPaginated(@RequestBody Map<String, Object> request) {
-        // 使用类型安全的方式获取参数
-        int page = getIntegerValue(request, "page", 1);
-        int limit = getIntegerValue(request, "limit", 20);
-        
-        Map<String, Object> queryParams = new HashMap<>();
-        addStringParamIfPresent(request, queryParams, "name", "name");
-        addStringParamIfPresent(request, queryParams, "applied_position", "appliedPosition");
-        addStringParamIfPresent(request, queryParams, "graduate_school", "graduateSchool");
-        addStringParamIfPresent(request, queryParams, "education_level", "educationLevel");
-        addStringParamIfPresent(request, queryParams, "major", "major");
-        
-        Map<String, Object> result = resumeService.getResumesPaginated(page, limit, queryParams);
-        
-        @SuppressWarnings("unchecked")
-        List<ResumeDO> items = (List<ResumeDO>) result.get("list");
-        long total = getLongValue(result, "total_count", 0L);
-        int pages = (int) Math.ceil((double) total / limit);
-        
-        PageResult<ResumeDO> pageResponse = new PageResult<>(items, total);
-        
-        return success(pageResponse);
-    }
-    
-    /**
-     * 如果请求中存在字符串参数，则添加到查询参数中
-     */
-    private void addStringParamIfPresent(Map<String, Object> request, Map<String, Object> queryParams, 
-                                         String requestKey, String queryKey) {
-        Object value = request.get(requestKey);
-        if (value instanceof String) {
-            queryParams.put(queryKey, value);
-        } else if (value != null) {
-            queryParams.put(queryKey, value.toString());
-        }
-    }
-    
-    private int getIntegerValue(Map<String, Object> map, String key, int defaultValue) {
-        Object value = map.get(key);
-        if (value instanceof Integer) {
-            return (Integer) value;
-        } else if (value instanceof String) {
-            try {
-                return Integer.parseInt((String) value);
-            } catch (NumberFormatException e) {
-                return defaultValue;
-            }
-        } else if (value instanceof Number) {
-            return ((Number) value).intValue();
-        }
-        return defaultValue;
-    }
-    
-    private long getLongValue(Map<String, Object> map, String key, long defaultValue) {
-        Object value = map.get(key);
-        if (value instanceof Long) {
-            return (Long) value;
-        } else if (value instanceof Integer) {
-            return ((Integer) value).longValue();
-        } else if (value instanceof String) {
-            try {
-                return Long.parseLong((String) value);
-            } catch (NumberFormatException e) {
-                return defaultValue;
-            }
-        } else if (value instanceof Number) {
-            return ((Number) value).longValue();
-        }
-        return defaultValue;
+    public CommonResult<PageResult<ResumeDO>> getResumesPaginated(@Valid @RequestBody ResumePageRequest request) {
+        PageResult<ResumeDO> pageResult = resumeService.getResumesPaginated(request);
+        return success(pageResult);
     }
     
     /**
@@ -131,16 +72,12 @@ public class ResumeController {
     }
     
     /**
-     * 创建新简历（支持文件上传）
+     * 创建新简历
      */
     @PostMapping
     @Operation(summary = "创建新简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:create')")
-    public CommonResult<ResumeDO> createResume(@RequestBody Map<String, Object> request) {
-        if (request.get("name") == null) {
-            return CommonResult.error(400, "姓名是必填字段");
-        }
-        
+    public CommonResult<ResumeDO> createResume(@Valid @RequestBody ResumeCreateRequest request) {
         ResumeDO resume = resumeService.createResume(request);
         return success(resume);
     }
@@ -153,8 +90,10 @@ public class ResumeController {
     @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
     public CommonResult<ResumeDO> updateResume(
             @PathVariable Integer resumeId,
-            @RequestBody Map<String, Object> request) {
+            @Valid @RequestBody ResumeUpdateRequest request) {
         
+        // 确保请求中的ID与路径参数一致
+        request.setId(resumeId);
         ResumeDO resume = resumeService.updateResume(resumeId, request);
         return success(resume);
     }
@@ -180,7 +119,7 @@ public class ResumeController {
     @GetMapping("/{resumeId}/analyze")
     @Operation(summary = "获取简历LLM分析结果")
     @PreAuthorize("@ss.hasPermission('recruit:resume:analyze')")
-    public CommonResult<Map<String, Object>> getResumeLLMAnalyze(@PathVariable Integer resumeId) {
+    public CommonResult<ResumeAnalyzeResponse> getResumeLLMAnalyze(@PathVariable Integer resumeId) {
         if (resumeId == null) {
             return CommonResult.error(400, "缺少简历ID参数");
         }
@@ -188,17 +127,9 @@ public class ResumeController {
         ResumeAnalysisDO analysis = resumeService.getResumeLLMStandardize(resumeId);
         
         if (analysis != null) {
-            // 构建完整的响应数据
-            Map<String, Object> responseData = new HashMap<>();
-            responseData.put("id", resumeId);
-            responseData.put("resume_id", resumeId);
-            responseData.put("analysis_data", analysis);
-            responseData.put("analysis_version", "2.0");
-            responseData.put("analysis_timestamp", LocalDateTime.now().toString());
-            responseData.put("create_time", LocalDateTime.now().toString());
-            responseData.put("update_time", LocalDateTime.now().toString());
-            
-            return success(responseData);
+            // 使用MapStruct构建响应数据
+            ResumeAnalyzeResponse response = ResumeConverter.INSTANCE.convert(analysis);
+            return success(response);
         } else {
             return CommonResult.error(404, "未找到该简历的LLM标准化分析结果");
         }
@@ -210,20 +141,9 @@ public class ResumeController {
     @PostMapping("/parse-resume-file")
     @Operation(summary = "解析简历文件")
     @PreAuthorize("@ss.hasPermission('recruit:resume:parse')")
-    public CommonResult<Map<String, Object>> parseResumeFile(@RequestBody Map<String, Object> request) {
-        String fileContent = (String) request.get("file_content");
-        if (fileContent == null || fileContent.isEmpty()) {
-            return CommonResult.error(400, "文件内容不能为空");
-        }
-        
+    public CommonResult<ResumeParseResponse> parseResumeFile(@Valid @RequestBody ResumeParseRequest request) {
         try {
-            Map<String, Object> parsedData = resumeService.parseResumeFile(fileContent);
-            
-            // 添加文件路径信息和默认值
-            parsedData.put("resume_attachment", "");
-            parsedData.put("creator", "system");
-            parsedData.put("tenant_id", 1);
-            
+            ResumeParseResponse parsedData = resumeService.parseResumeFile(request);
             return success(parsedData);
         } catch (Exception e) {
             return CommonResult.error(500, "简历解析失败: " + e.getMessage());
@@ -236,30 +156,26 @@ public class ResumeController {
     @PostMapping("/upload-resume")
     @Operation(summary = "上传简历文件并解析")
     @PreAuthorize("@ss.hasPermission('recruit:resume:upload')")
-    public CommonResult<Map<String, Object>> uploadResume(@RequestBody Map<String, Object> request) {
-        String fileContent = (String) request.get("file_content");
-        if (fileContent == null || fileContent.isEmpty()) {
-            return CommonResult.error(400, "请提供简历文件内容");
-        }
-        
+    public CommonResult<ResumeUploadResponse> uploadResume(@Valid @RequestBody ResumeParseRequest request) {
         try {
             // 解析文件内容
-            Map<String, Object> parsedData = resumeService.parseResumeFile(fileContent);
+            ResumeParseResponse parsedData = resumeService.parseResumeFile(request);
             
-            // 添加文件路径信息和默认值
-            parsedData.put("resume_attachment", "");
-            parsedData.put("creator", "system");
-            parsedData.put("tenant_id", 1);
+            // 使用MapStruct将ResumeParseResponse转换为ResumeCreateRequest
+            ResumeCreateRequest createRequest = ResumeConverter.INSTANCE.convert(parsedData);
             
-            // 创建简历记录
-            ResumeDO resume = resumeService.createResume(parsedData);
+            ResumeDO resume = resumeService.createResume(createRequest);
             
-            Map<String, Object> responseData = new HashMap<>();
-            responseData.put("success", true);
-            responseData.put("data", resume);
-            responseData.put("message", "简历上传、识别并存储成功");
+            // 使用MapStruct将ResumeDO转换为ResumeResponse
+            ResumeResponse resumeResponse = ResumeConverter.INSTANCE.convert(resume);
             
-            return success(responseData);
+            // 构建上传响应
+            ResumeUploadResponse response = new ResumeUploadResponse();
+            response.setSuccess(true);
+            response.setData(resumeResponse);
+            response.setMessage("简历上传、识别并存储成功");
+            
+            return success(response);
         } catch (Exception e) {
             return CommonResult.error(500, "简历上传失败: " + e.getMessage());
         }

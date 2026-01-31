@@ -1,9 +1,16 @@
 package com.jyc.module.recruit.service.impl;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
+import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.mysql.ResumeMapper;
@@ -13,9 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 简历 Service 实现
@@ -35,35 +40,32 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     }
     
     @Override
-    public Map<String, Object> getResumesPaginated(int page, int limit, Map<String, Object> queryParams) {
-        Page<ResumeDO> pageParam = new Page<>(page, limit);
+    public PageResult<ResumeDO> getResumesPaginated(ResumePageRequest request) {
+        Page<ResumeDO> pageParam = new Page<>(request.getPageNo(), request.getPageSize());
         LambdaQueryWrapper<ResumeDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(ResumeDO::getDeleted, 0);
         
         // 添加查询条件
-        if (queryParams.containsKey("name")) {
-            wrapper.like(ResumeDO::getName, queryParams.get("name"));
+        if (request.getName() != null) {
+            wrapper.like(ResumeDO::getName, request.getName());
         }
-        if (queryParams.containsKey("appliedPosition")) {
-            wrapper.like(ResumeDO::getAppliedPosition, queryParams.get("appliedPosition"));
+        if (request.getAppliedPosition() != null) {
+            wrapper.like(ResumeDO::getAppliedPosition, request.getAppliedPosition());
         }
-        if (queryParams.containsKey("graduateSchool")) {
-            wrapper.like(ResumeDO::getGraduateSchool, queryParams.get("graduateSchool"));
+        if (request.getGraduateSchool() != null) {
+            wrapper.like(ResumeDO::getGraduateSchool, request.getGraduateSchool());
         }
-        if (queryParams.containsKey("educationLevel")) {
-            wrapper.eq(ResumeDO::getEducationLevel, queryParams.get("educationLevel"));
+        if (request.getEducationLevel() != null) {
+            wrapper.eq(ResumeDO::getEducationLevel, request.getEducationLevel());
         }
-        if (queryParams.containsKey("major")) {
-            wrapper.like(ResumeDO::getMajor, queryParams.get("major"));
+        if (request.getMajor() != null) {
+            wrapper.like(ResumeDO::getMajor, request.getMajor());
         }
         
         wrapper.orderByDesc(ResumeDO::getCreateTime);
         IPage<ResumeDO> resumePage = this.page(pageParam, wrapper);
         
-        Map<String, Object> result = new HashMap<>();
-        result.put("list", resumePage.getRecords());
-        result.put("total_count", resumePage.getTotal());
-        return result;
+        return new PageResult<>(resumePage.getRecords(), resumePage.getTotal());
     }
     
     @Override
@@ -76,106 +78,22 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     
     @Override
     @Transactional
-    public ResumeDO createResume(Map<String, Object> request) {
-        ResumeDO resume = new ResumeDO();
-        resume.setName((String) request.get("name"));
-        resume.setGender((String) request.get("gender"));
-        
-        if (request.get("birth_date") != null) {
-            // 这里需要处理日期转换，暂时简化
-        }
-        
-        resume.setAppliedPosition((String) request.get("applied_position"));
-        resume.setGraduateSchool((String) request.get("graduate_school"));
-        
-        if (request.get("graduation_date") != null) {
-            // 这里需要处理日期转换，暂时简化
-        }
-        
-        resume.setEducationLevel((String) request.get("education_level"));
-        resume.setMajor((String) request.get("major"));
-        resume.setResumeAttachment((String) request.get("resume_attachment"));
-        resume.setPhone((String) request.get("phone"));
-        resume.setEmail((String) request.get("email"));
-        
-        if (request.get("inviter_id") != null) {
-            resume.setInviterId(Integer.parseInt(request.get("inviter_id").toString()));
-        }
-        
-        resume.setWorkExperience((String) request.get("work_experience"));
-        resume.setEducation((String) request.get("education"));
-        resume.setProjectExperience((String) request.get("project_experience"));
-        resume.setResearchAchievements((String) request.get("research_achievements"));
-        resume.setCertifications((String) request.get("certifications"));
-        resume.setSkills((String) request.get("skills"));
-        
-        resume.setCreator("system");
-        resume.setCreateTime(LocalDateTime.now());
-        resume.setDeleted(0);
-        
+    public ResumeDO createResume(ResumeCreateRequest request) {
+        ResumeDO resume = ResumeConverter.INSTANCE.convert(request);
         this.save(resume);
         return resume;
     }
     
     @Override
     @Transactional
-    public ResumeDO updateResume(Integer resumeId, Map<String, Object> request) {
+    public ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request) {
         ResumeDO resume = getResumeById(resumeId);
         if (resume == null) {
             throw new RuntimeException("简历不存在");
         }
         
-        if (request.containsKey("name")) {
-            resume.setName((String) request.get("name"));
-        }
-        if (request.containsKey("gender")) {
-            resume.setGender((String) request.get("gender"));
-        }
-        if (request.containsKey("applied_position")) {
-            resume.setAppliedPosition((String) request.get("applied_position"));
-        }
-        if (request.containsKey("graduate_school")) {
-            resume.setGraduateSchool((String) request.get("graduate_school"));
-        }
-        if (request.containsKey("education_level")) {
-            resume.setEducationLevel((String) request.get("education_level"));
-        }
-        if (request.containsKey("major")) {
-            resume.setMajor((String) request.get("major"));
-        }
-        if (request.containsKey("resume_attachment")) {
-            resume.setResumeAttachment((String) request.get("resume_attachment"));
-        }
-        if (request.containsKey("phone")) {
-            resume.setPhone((String) request.get("phone"));
-        }
-        if (request.containsKey("email")) {
-            resume.setEmail((String) request.get("email"));
-        }
-        if (request.containsKey("inviter_id")) {
-            resume.setInviterId(Integer.parseInt(request.get("inviter_id").toString()));
-        }
-        if (request.containsKey("work_experience")) {
-            resume.setWorkExperience((String) request.get("work_experience"));
-        }
-        if (request.containsKey("education")) {
-            resume.setEducation((String) request.get("education"));
-        }
-        if (request.containsKey("project_experience")) {
-            resume.setProjectExperience((String) request.get("project_experience"));
-        }
-        if (request.containsKey("research_achievements")) {
-            resume.setResearchAchievements((String) request.get("research_achievements"));
-        }
-        if (request.containsKey("certifications")) {
-            resume.setCertifications((String) request.get("certifications"));
-        }
-        if (request.containsKey("skills")) {
-            resume.setSkills((String) request.get("skills"));
-        }
-        
-        resume.setUpdater("system");
-        resume.setUpdateTime(LocalDateTime.now());
+        // 使用MapStruct更新字段
+        ResumeConverter.INSTANCE.update(request, resume);
         
         this.updateById(resume);
         return resume;
@@ -202,20 +120,23 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     }
     
     @Override
-    public Map<String, Object> parseResumeFile(String fileContent) {
+    public ResumeParseResponse parseResumeFile(ResumeParseRequest request) {
         // 这里应该实现简历文件解析逻辑，暂时返回模拟数据
-        Map<String, Object> parsedData = new HashMap<>();
-        parsedData.put("name", "模拟姓名");
-        parsedData.put("gender", "男");
-        parsedData.put("applied_position", "Java开发工程师");
-        parsedData.put("graduate_school", "模拟大学");
-        parsedData.put("education_level", "本科");
-        parsedData.put("major", "计算机科学与技术");
-        parsedData.put("phone", "13800138000");
-        parsedData.put("email", "test@example.com");
-        parsedData.put("work_experience", "3年Java开发经验");
-        parsedData.put("skills", "Java, Spring, MySQL");
+        ResumeParseResponse response = new ResumeParseResponse();
+        response.setName("模拟姓名");
+        response.setGender("男");
+        response.setAppliedPosition("Java开发工程师");
+        response.setGraduateSchool("模拟大学");
+        response.setEducationLevel("本科");
+        response.setMajor("计算机科学与技术");
+        response.setPhone("13800138000");
+        response.setEmail("test@example.com");
+        response.setWorkExperience("3年Java开发经验");
+        response.setSkills("Java, Spring, MySQL");
+        response.setResumeAttachment("");
+        response.setCreator("system");
+        response.setTenantId(1);
         
-        return parsedData;
+        return response;
     }
 }
