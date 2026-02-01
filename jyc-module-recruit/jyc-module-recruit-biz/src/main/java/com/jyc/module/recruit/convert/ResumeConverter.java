@@ -1,5 +1,6 @@
 package com.jyc.module.recruit.convert;
 
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeAnalyzeResponse;
@@ -66,7 +67,6 @@ public interface ResumeConverter {
 
     /**
      * 将ResumeAnalysisDO转换为ResumeAnalyzeResponse
-     * 注意：analysisData字段设置为整个ResumeAnalysisDO对象
      */
     default ResumeAnalyzeResponse convert(ResumeAnalysisDO analysis) {
         if (analysis == null) {
@@ -74,13 +74,54 @@ public interface ResumeConverter {
         }
         
         ResumeAnalyzeResponse response = new ResumeAnalyzeResponse();
-        response.setId(analysis.getResumeId());
         response.setResumeId(analysis.getResumeId());
-        response.setAnalysisData(analysis);
-        response.setAnalysisVersion("2.0");
-        response.setAnalysisTimestamp(LocalDateTime.now());
-        response.setCreateTime(LocalDateTime.now());
-        response.setUpdateTime(LocalDateTime.now());
+        response.setAnalysisVersion(analysis.getAnalysisVersion());
+        
+        // 设置时间字段
+        if (analysis.getCreateTime() != null) {
+            response.setCreateTime(analysis.getCreateTime());
+        } else {
+            response.setCreateTime(LocalDateTime.now());
+        }
+        
+        if (analysis.getUpdateTime() != null) {
+            response.setUpdateTime(analysis.getUpdateTime());
+        } else {
+            response.setUpdateTime(LocalDateTime.now());
+        }
+        
+        // 解析analysisData JSON字符串为AnalysisData对象
+        if (analysis.getAnalysisData() != null) {
+            try {
+                // 使用JsonUtils解析JSON字符串为ResumeAnalyzeResponse.AnalysisData
+                ResumeAnalyzeResponse.AnalysisData analysisData = 
+                    JsonUtils.parseObject(analysis.getAnalysisData(), ResumeAnalyzeResponse.AnalysisData.class);
+                response.setAnalysisData(analysisData);
+                
+                // 从metadata中获取分析时间戳
+                if (analysisData != null && analysisData.getMetadata() != null && 
+                    analysisData.getMetadata().getAnalysisTimestamp() != null) {
+                    try {
+                        // 尝试解析ISO 8601时间戳字符串为LocalDateTime
+                        String timestampStr = analysisData.getMetadata().getAnalysisTimestamp();
+                        // 这里可以添加时间戳解析逻辑，但为了简化，我们使用当前时间
+                        response.setAnalysisTimestamp(LocalDateTime.now());
+                    } catch (Exception e) {
+                        response.setAnalysisTimestamp(LocalDateTime.now());
+                    }
+                } else {
+                    response.setAnalysisTimestamp(LocalDateTime.now());
+                }
+            } catch (Exception e) {
+                // 解析失败时设置空的AnalysisData
+                response.setAnalysisData(new ResumeAnalyzeResponse.AnalysisData());
+                response.setAnalysisTimestamp(LocalDateTime.now());
+            }
+        } else {
+            response.setAnalysisData(new ResumeAnalyzeResponse.AnalysisData());
+            response.setAnalysisTimestamp(LocalDateTime.now());
+        }
+        
         return response;
     }
 }

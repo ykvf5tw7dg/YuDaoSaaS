@@ -5,7 +5,6 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
-import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 
@@ -52,7 +51,15 @@ public interface ResumeService {
     ResumeAnalysisDO getResumeLLMStandardize(Integer resumeId);
 
     /**
-     * 解析简历文件
+     * 解析简历文件 - 直接转发到Python服务并返回原始响应
      */
-    ResumeParseResponse parseResumeFile(ResumeParseRequest request);
+    String parseResumeFile(ResumeParseRequest request);
+
+    /**
+     * 预览简历附件（返回PDF文件）
+     *
+     * @param resumeId 简历ID
+     * @return PDF文件的字节数组
+     */
+    byte[] previewResumeAttachment(Integer resumeId);
 }

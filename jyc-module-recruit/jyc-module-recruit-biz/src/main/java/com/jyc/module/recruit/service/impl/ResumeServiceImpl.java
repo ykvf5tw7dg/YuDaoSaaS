@@ -1,19 +1,21 @@
 package com.jyc.module.recruit.service.impl;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.jyc.module.recruit.client.AssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
-import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.mysql.ResumeMapper;
+import com.jyc.module.recruit.dto.ResumeAnalysisData;
 import com.jyc.module.recruit.service.ResumeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> implements ResumeService {
     
-    private final ResumeMapper resumeMapper;
+    private final AssistantClient assistantClient;
     
     @Override
     public List<ResumeDO> getAllResumes() {
@@ -115,28 +117,70 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     
     @Override
     public ResumeAnalysisDO getResumeLLMStandardize(Integer resumeId) {
-        // 这里应该查询简历分析表，暂时返回null
-        return null;
+        if (resumeId == null) {
+            throw new IllegalArgumentException("简历ID不能为空");
+        }
+        
+        try {
+            // 调用AssistantClient获取分析结果
+            ResumeAnalysisData analysisData = assistantClient.getResumeAnalysis(resumeId);
+            
+            // 转换为ResumeAnalysisDO
+            ResumeAnalysisDO analysisDO = new ResumeAnalysisDO();
+            analysisDO.setResumeId(resumeId);
+            
+            // 将整个分析数据转换为JSON字符串
+            String analysisDataJson = JsonUtils.toJsonString(analysisData);
+            analysisDO.setAnalysisData(analysisDataJson);
+            
+            // 从元数据中获取分析版本
+            if (analysisData.getMetadata() != null && analysisData.getMetadata().getAnalysisVersion() != null) {
+                analysisDO.setAnalysisVersion(analysisData.getMetadata().getAnalysisVersion());
+            } else {
+                analysisDO.setAnalysisVersion("unknown");
+            }
+            
+            // 设置默认值
+            analysisDO.setCreator("system");
+            analysisDO.setDeleted(0);
+            analysisDO.setTenantId(1);
+            
+            return analysisDO;
+            
+        } catch (Exception e) {
+            throw new RuntimeException("获取简历LLM标准化分析结果失败: " + e.getMessage(), e);
+        }
     }
     
     @Override
-    public ResumeParseResponse parseResumeFile(ResumeParseRequest request) {
-        // 这里应该实现简历文件解析逻辑，暂时返回模拟数据
-        ResumeParseResponse response = new ResumeParseResponse();
-        response.setName("模拟姓名");
-        response.setGender("男");
-        response.setAppliedPosition("Java开发工程师");
-        response.setGraduateSchool("模拟大学");
-        response.setEducationLevel("本科");
-        response.setMajor("计算机科学与技术");
-        response.setPhone("13800138000");
-        response.setEmail("test@example.com");
-        response.setWorkExperience("3年Java开发经验");
-        response.setSkills("Java, Spring, MySQL");
-        response.setResumeAttachment("");
-        response.setCreator("system");
-        response.setTenantId(1);
+    public String parseResumeFile(ResumeParseRequest request) {
+        if (request == null || request.getFileBytes() == null || request.getFilename() == null) {
+            throw new IllegalArgumentException("简历文件请求参数不完整");
+        }
         
-        return response;
+        try {
+            // 直接转发请求到Python服务，返回原始响应
+            return assistantClient.parseResumeFile(
+                request.getFileBytes(), 
+                request.getFilename()
+            );
+            
+        } catch (Exception e) {
+            throw new RuntimeException("转发简历文件解析请求失败: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public byte[] previewResumeAttachment(Integer resumeId) {
+        if (resumeId == null) {
+            throw new IllegalArgumentException("简历ID不能为空");
+        }
+        
+        try {
+            // 调用AssistantClient获取简历附件PDF
+            return assistantClient.previewResumeAttachment(resumeId);
+        } catch (Exception e) {
+            throw new RuntimeException("预览简历附件失败: " + e.getMessage(), e);
+        }
     }
 }

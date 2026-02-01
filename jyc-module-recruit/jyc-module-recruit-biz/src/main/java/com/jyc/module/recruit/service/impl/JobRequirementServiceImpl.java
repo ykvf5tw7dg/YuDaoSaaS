@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -76,36 +77,82 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         JobRequirementWithCompanyDTO dto = new JobRequirementWithCompanyDTO();
         
         // 设置职位要求字段
-        if (map.get("id") != null) dto.setId(Integer.parseInt(map.get("id").toString()));
-        if (map.get("position_name") != null) dto.setPositionName(map.get("position_name").toString());
-        if (map.get("headcount") != null) dto.setHeadcount(map.get("headcount").toString());
-        if (map.get("salary_range") != null) dto.setSalaryRange(map.get("salary_range").toString());
-        if (map.get("priority") != null) dto.setPriority(map.get("priority").toString());
-        if (map.get("job_description") != null) dto.setJobDescription(map.get("job_description").toString());
-        if (map.get("position_type") != null) dto.setPositionType(map.get("position_type").toString());
-        if (map.get("company_info_id") != null) dto.setCompanyInfoId(Integer.parseInt(map.get("company_info_id").toString()));
-        if (map.get("work_experience") != null) dto.setWorkExperience(map.get("work_experience").toString());
-        if (map.get("education_requirement") != null) dto.setEducationRequirement(map.get("education_requirement").toString());
-        if (map.get("major_requirement") != null) dto.setMajorRequirement(map.get("major_requirement").toString());
-        if (map.get("job_requirements") != null) dto.setJobRequirements(map.get("job_requirements").toString());
-        if (map.get("job_responsibilities") != null) dto.setJobResponsibilities(map.get("job_responsibilities").toString());
-        if (map.get("other_requirements") != null) dto.setOtherRequirements(map.get("other_requirements").toString());
-        if (map.get("job_highlights") != null) dto.setJobHighlights(map.get("job_highlights").toString());
-        if (map.get("work_time") != null) dto.setWorkTime(map.get("work_time").toString());
-        if (map.get("publish_status") != null) dto.setPublishStatus(Integer.parseInt(map.get("publish_status").toString()));
-        if (map.get("wordpress_post_id") != null) dto.setWordpressPostId(Integer.parseInt(map.get("wordpress_post_id").toString()));
-        if (map.get("wordpress_post_url") != null) dto.setWordpressPostUrl(map.get("wordpress_post_url").toString());
-        if (map.get("creator") != null) dto.setCreator(map.get("creator").toString());
-        if (map.get("updater") != null) dto.setUpdater(map.get("updater").toString());
-        if (map.get("deleted") != null) dto.setDeleted(Integer.parseInt(map.get("deleted").toString()));
-        if (map.get("tenant_id") != null) dto.setTenantId(Integer.parseInt(map.get("tenant_id").toString()));
+        safeSetInteger(map, "id", dto::setId);
+        safeSetString(map, "position_name", dto::setPositionName);
+        safeSetString(map, "headcount", dto::setHeadcount);
+        safeSetString(map, "salary_range", dto::setSalaryRange);
+        safeSetString(map, "priority", dto::setPriority);
+        safeSetString(map, "job_description", dto::setJobDescription);
+        safeSetString(map, "position_type", dto::setPositionType);
+        safeSetInteger(map, "company_info_id", dto::setCompanyInfoId);
+        safeSetString(map, "work_experience", dto::setWorkExperience);
+        safeSetString(map, "education_requirement", dto::setEducationRequirement);
+        safeSetString(map, "major_requirement", dto::setMajorRequirement);
+        safeSetString(map, "job_requirements", dto::setJobRequirements);
+        safeSetString(map, "job_responsibilities", dto::setJobResponsibilities);
+        safeSetString(map, "other_requirements", dto::setOtherRequirements);
+        safeSetString(map, "job_highlights", dto::setJobHighlights);
+        safeSetString(map, "work_time", dto::setWorkTime);
+        safeSetInteger(map, "publish_status", dto::setPublishStatus);
+        safeSetLocalDateTime(map, "publish_date", dto::setPublishDate);
+        safeSetInteger(map, "wordpress_post_id", dto::setWordpressPostId);
+        safeSetString(map, "wordpress_post_url", dto::setWordpressPostUrl);
+        safeSetString(map, "creator", dto::setCreator);
+        safeSetLocalDateTime(map, "create_time", dto::setCreateTime);
+        safeSetString(map, "updater", dto::setUpdater);
+        safeSetLocalDateTime(map, "update_time", dto::setUpdateTime);
+        safeSetInteger(map, "deleted", dto::setDeleted);
+        safeSetInteger(map, "tenant_id", dto::setTenantId);
         
         // 设置公司信息字段
-        if (map.get("company_name") != null) dto.setCompanyName(map.get("company_name").toString());
-        if (map.get("work_location") != null) dto.setWorkLocation(map.get("work_location").toString());
-        if (map.get("industry") != null) dto.setIndustry(map.get("industry").toString());
+        safeSetString(map, "company_name", dto::setCompanyName);
+        safeSetString(map, "work_location", dto::setWorkLocation);
+        safeSetString(map, "industry", dto::setIndustry);
         
         return dto;
+    }
+    
+    /**
+     * 安全设置字符串值
+     */
+    private void safeSetString(Map<String, Object> map, String key, java.util.function.Consumer<String> setter) {
+        if (map.get(key) != null) {
+            setter.accept(map.get(key).toString());
+        }
+    }
+    
+    /**
+     * 安全设置整数值
+     */
+    private void safeSetInteger(Map<String, Object> map, String key, java.util.function.Consumer<Integer> setter) {
+        if (map.get(key) != null) {
+            try {
+                setter.accept(Integer.parseInt(map.get(key).toString()));
+            } catch (NumberFormatException e) {
+                // 忽略转换错误
+            }
+        }
+    }
+    
+    /**
+     * 安全设置LocalDateTime值
+     */
+    private void safeSetLocalDateTime(Map<String, Object> map, String key, Consumer<LocalDateTime> setter) {
+        if (map.get(key) != null) {
+            Object value = map.get(key);
+            try {
+                if (value instanceof LocalDateTime) {
+                    setter.accept((LocalDateTime) value);
+                } else if (value instanceof java.sql.Timestamp) {
+                    setter.accept(((java.sql.Timestamp) value).toLocalDateTime());
+                } else {
+                    // 尝试解析字符串
+                    setter.accept(LocalDateTime.parse(value.toString().replace(" ", "T")));
+                }
+            } catch (Exception e) {
+                // 忽略转换错误
+            }
+        }
     }
     
     @Override

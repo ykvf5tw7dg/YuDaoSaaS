@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.CompanyResumeMatchingLogMapper">
+
+    <resultMap id="BaseResultMap" type="com.jyc.module.recruit.dal.dataobject.CompanyResumeMatchingLogDO">
+        <id column="id" property="id" />
+        <result column="company_id" property="companyId" />
+        <result column="top_k" property="topK" />
+        <result column="matching_input_json" property="matchingInputJson" />
+        <result column="matching_config_json" property="matchingConfigJson" />
+        <result column="company_data_summary_json" property="companyDataSummaryJson" />
+        <result column="matching_process_json" property="matchingProcessJson" />
+        <result column="matching_results_json" property="matchingResultsJson" />
+        <result column="total_matched" property="totalMatched" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+        <result column="deleted" property="deleted" />
+        <result column="tenant_id" property="tenantId" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, company_id, top_k, matching_input_json, matching_config_json,
+        company_data_summary_json, matching_process_json, matching_results_json,
+        total_matched, creator, create_time, updater, update_time, deleted, tenant_id
+    </sql>
+
+</mapper>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.CompanyInfoMapper">
+
+    <resultMap id="BaseResultMap" type="com.jyc.module.recruit.dal.dataobject.CompanyInfoDO">
+        <id column="id" property="id"/>
+        <result column="company_name" property="companyName"/>
+        <result column="established_date" property="establishedDate"/>
+        <result column="company_intro" property="companyIntro"/>
+        <result column="core_advantages" property="coreAdvantages"/>
+        <result column="work_location" property="workLocation"/>
+        <result column="resume_email" property="resumeEmail"/>
+        <result column="contact_info" property="contactInfo"/>
+        <result column="industry" property="industry"/>
+        <result column="company_size" property="companySize"/>
+        <result column="company_products" property="companyProducts"/>
+        <result column="founding_team_background" property="foundingTeamBackground"/>
+        <result column="work_atmosphere" property="workAtmosphere"/>
+        <result column="other_notes" property="otherNotes"/>
+        <result column="creator" property="creator"/>
+        <result column="create_time" property="createTime"/>
+        <result column="updater" property="updater"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="tenant_id" property="tenantId"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, company_name, established_date, company_intro, core_advantages,
+        work_location, resume_email, contact_info, industry, company_size,
+        company_products, founding_team_background, work_atmosphere, other_notes,
+        creator, create_time, updater, update_time, deleted, tenant_id
+    </sql>
+
+    <select id="selectCompanyPage" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM recruit_company_info
+        WHERE deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectCompanyByName" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM recruit_company_info
+        WHERE deleted = 0
+        <if test="companyName != null and companyName != ''">
+            AND company_name LIKE CONCAT('%', #{companyName}, '%')
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

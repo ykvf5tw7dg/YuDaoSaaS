@@ -15,3 +15,11 @@ deepseek:
 file:
   upload:
     path: ${user.home}/uploads/resumes
+
+recruit:
+  assistant:
+    python-service:
+      url: ${PYTHON_SERVICE_URL:http://localhost:5000}
+      timeout:
+        connect: 5000
+        read: 30000

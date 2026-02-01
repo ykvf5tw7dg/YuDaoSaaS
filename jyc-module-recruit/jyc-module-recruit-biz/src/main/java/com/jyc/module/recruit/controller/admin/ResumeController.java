@@ -7,18 +7,20 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeAnalyzeResponse;
-import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
-import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
-import com.jyc.module.recruit.controller.admin.dto.response.ResumeUploadResponse;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -136,48 +138,116 @@ public class ResumeController {
     }
     
     /**
-     * 解析简历文件
+     * 解析简历文件 - 直接透传到Python服务
      */
     @PostMapping("/parse-resume-file")
     @Operation(summary = "解析简历文件")
     @PreAuthorize("@ss.hasPermission('recruit:resume:parse')")
-    public CommonResult<ResumeParseResponse> parseResumeFile(@Valid @RequestBody ResumeParseRequest request) {
+    public ResponseEntity<String> parseResumeFile(
+            @RequestParam("resumeFile") MultipartFile file,
+            @RequestParam(value = "filename", required = false) String filename) {
         try {
-            ResumeParseResponse parsedData = resumeService.parseResumeFile(request);
-            return success(parsedData);
+            if (file == null || file.isEmpty()) {
+                return ResponseEntity.badRequest().body("请上传简历文件");
+            }
+            
+            // 创建ResumeParseRequest
+            ResumeParseRequest request = new ResumeParseRequest();
+            
+            // 将文件内容转换为Base64
+            byte[] fileBytes = file.getBytes();
+            String base64Content = "data:" + file.getContentType() + ";base64," + 
+                                  java.util.Base64.getEncoder().encodeToString(fileBytes);
+            request.setFileContent(base64Content);
+            
+            // 使用原始文件名或提供的文件名
+            String actualFilename = filename != null ? filename : file.getOriginalFilename();
+            request.setFilename(actualFilename);
+            
+            // 直接转发请求到Python服务，返回原始响应
+            String pythonResponse = resumeService.parseResumeFile(request);
+            
+            // 返回Python服务的原始响应
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(pythonResponse);
+            
         } catch (Exception e) {
-            return CommonResult.error(500, "简历解析失败: " + e.getMessage());
+            // 返回错误响应，保持与Python服务一致的格式
+            String errorMessage = e.getMessage();
+            String errorResponse = "{\"error\": \"" + 
+                (errorMessage != null ? errorMessage.replace("\"", "\\\"") : "未知错误") + 
+                "\"}";
+            
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(errorResponse);
         }
     }
     
     /**
-     * 上传简历文件并解析
+     * 上传简历文件并解析 - 直接透传到Python服务
      */
     @PostMapping("/upload-resume")
     @Operation(summary = "上传简历文件并解析")
     @PreAuthorize("@ss.hasPermission('recruit:resume:upload')")
-    public CommonResult<ResumeUploadResponse> uploadResume(@Valid @RequestBody ResumeParseRequest request) {
+    public ResponseEntity<String> uploadResume(@Valid @RequestBody ResumeParseRequest request) {
         try {
-            // 解析文件内容
-            ResumeParseResponse parsedData = resumeService.parseResumeFile(request);
+            // 验证请求参数
+            if (request == null || request.getFilename() == null || request.getFileContent() == null) {
+                String errorResponse = "{\"error\": \"请求参数不完整\"}";
+                return ResponseEntity.badRequest()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(errorResponse);
+            }
             
-            // 使用MapStruct将ResumeParseResponse转换为ResumeCreateRequest
-            ResumeCreateRequest createRequest = ResumeConverter.INSTANCE.convert(parsedData);
+            // 直接转发请求到Python服务，返回原始响应
+            String pythonResponse = resumeService.parseResumeFile(request);
             
-            ResumeDO resume = resumeService.createResume(createRequest);
+            // 返回Python服务的原始响应
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(pythonResponse);
             
-            // 使用MapStruct将ResumeDO转换为ResumeResponse
-            ResumeResponse resumeResponse = ResumeConverter.INSTANCE.convert(resume);
-            
-            // 构建上传响应
-            ResumeUploadResponse response = new ResumeUploadResponse();
-            response.setSuccess(true);
-            response.setData(resumeResponse);
-            response.setMessage("简历上传、识别并存储成功");
-            
-            return success(response);
         } catch (Exception e) {
-            return CommonResult.error(500, "简历上传失败: " + e.getMessage());
+            // 返回错误响应，保持与Python服务一致的格式
+            String errorMessage = e.getMessage();
+            String errorResponse = "{\"error\": \"" + 
+                (errorMessage != null ? errorMessage.replace("\"", "\\\"") : "未知错误") + 
+                "\"}";
+            
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(errorResponse);
+        }
+    }
+
+    /**
+     * 预览简历附件（返回PDF文件）
+     */
+    @GetMapping("/preview-attachment/{resumeId}")
+    @Operation(summary = "预览简历附件")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:preview')")
+    public ResponseEntity<byte[]> previewResumeAttachment(@PathVariable Integer resumeId) {
+        if (resumeId == null) {
+            return ResponseEntity.badRequest().body("缺少简历ID参数".getBytes());
+        }
+        
+        try {
+            byte[] pdfData = resumeService.previewResumeAttachment(resumeId);
+            
+            // 设置响应头
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_PDF);
+            headers.setContentDispositionFormData("inline", "resume_" + resumeId + ".pdf");
+            headers.setContentLength(pdfData.length);
+            
+            return new ResponseEntity<>(pdfData, headers, HttpStatus.OK);
+            
+        } catch (Exception e) {
+            // 返回错误响应
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(("预览简历附件失败: " + e.getMessage()).getBytes());
         }
     }
 }
