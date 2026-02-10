@@ -118,6 +118,18 @@ public interface LogRecordConstants {
     String CRM_CONTRACT_FOLLOW_UP_SUB_TYPE = "合同跟进";
     String CRM_CONTRACT_FOLLOW_UP_SUCCESS = "合同跟进【{{#contractName}}】";
 
+    // ======================= CRM_DEAL_ORDER 成交订单 =======================
+
+    String CRM_DEAL_ORDER_TYPE = "CRM 成交订单";
+    String CRM_DEAL_ORDER_CREATE_SUB_TYPE = "创建成交订单";
+    String CRM_DEAL_ORDER_CREATE_SUCCESS = "创建了成交订单{{#dealOrder.name}}";
+    String CRM_DEAL_ORDER_UPDATE_SUB_TYPE = "更新成交订单";
+    String CRM_DEAL_ORDER_UPDATE_SUCCESS = "更新了成交订单【{{#dealOrderName}}】: {_DIFF{#updateReqVO}}";
+    String CRM_DEAL_ORDER_DELETE_SUB_TYPE = "删除成交订单";
+    String CRM_DEAL_ORDER_DELETE_SUCCESS = "删除了成交订单【{{#dealOrderName}}】";
+    String CRM_DEAL_ORDER_ARCHIVE_SUB_TYPE = "{{#reqVO.archived ? '归档成交订单' : '取消归档成交订单'}}";
+    String CRM_DEAL_ORDER_ARCHIVE_SUCCESS = "{{#reqVO.archived ? '归档了成交订单' : '取消归档了成交订单'}}【{{#dealOrder.name}}】";
+
     // ======================= CRM_PRODUCT 产品 =======================
 
     String CRM_PRODUCT_TYPE = "CRM 产品";

@@ -29,6 +29,11 @@ public class CrmNoRedisDAO {
      */
     public static final String RECEIVABLE_PREFIX = "HK";
 
+    /**
+     * 成交订单 {@link cn.iocoder.yudao.module.crm.dal.dataobject.dealorder.CrmDealOrderDO}
+     */
+    public static final String DEAL_ORDER_PREFIX = "DD";
+
     @Resource
     private StringRedisTemplate stringRedisTemplate;
 

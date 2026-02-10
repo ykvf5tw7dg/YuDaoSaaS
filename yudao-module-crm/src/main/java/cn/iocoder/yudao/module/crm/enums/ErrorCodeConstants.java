@@ -105,4 +105,8 @@ public interface ErrorCodeConstants {
 
     // ========== 数据统计 1_020_014_000 ==========
 
+    // ========== 成交订单 1_020_015_000 ==========
+    ErrorCode DEAL_ORDER_NOT_EXISTS = new ErrorCode(1_020_015_000, "成交订单不存在");
+    ErrorCode DEAL_ORDER_NO_EXISTS = new ErrorCode(1_020_015_001, "生成成交订单序列号重复，请重试");
+
 }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.crm.dal.mysql.statistics.CrmStatisticsDealOrderMapper">
+
+    <select id="selectDealOrderSummaryByDate"
+            resultType="cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.dealorder.CrmStatisticsDealOrderSummaryByDateRespVO">
+        SELECT DATE_FORMAT(order_time, '%Y-%m-%d') AS time,
+               COUNT(*) AS order_count,
+               IFNULL(SUM(total_price), 0) AS order_price
+          FROM crm_deal_order
+         WHERE deleted = 0
+           AND owner_user_id IN
+                <foreach collection="userIds" item="userId" open="(" close=")" separator=",">
+                    #{userId}
+                </foreach>
+           AND order_time BETWEEN #{times[0],javaType=java.time.LocalDateTime} AND #{times[1],javaType=java.time.LocalDateTime}
+         GROUP BY time
+    </select>
+
+    <select id="selectDealOrderSummaryByCustomer"
+            resultType="cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.dealorder.CrmStatisticsDealOrderSummaryByCustomerRespVO">
+        SELECT deal_order.customer_id,
+               customer.name AS customer_name,
+               COUNT(*) AS order_count,
+               IFNULL(SUM(deal_order.total_price), 0) AS order_price
+          FROM crm_deal_order AS deal_order
+                LEFT JOIN crm_customer AS customer ON customer.id = deal_order.customer_id
+         WHERE deal_order.deleted = 0
+           AND deal_order.owner_user_id IN
+                <foreach collection="userIds" item="userId" open="(" close=")" separator=",">
+                    #{userId}
+                </foreach>
+           AND deal_order.order_time BETWEEN #{times[0],javaType=java.time.LocalDateTime} AND #{times[1],javaType=java.time.LocalDateTime}
+         GROUP BY deal_order.customer_id, customer.name
+         ORDER BY order_price DESC
+    </select>
+
+    <select id="selectDealOrderSummaryByUser"
+            resultType="cn.iocoder.yudao.module.crm.controller.admin.statistics.vo.dealorder.CrmStatisticsDealOrderSummaryByUserRespVO">
+        SELECT owner_user_id,
+               COUNT(*) AS order_count,
+               IFNULL(SUM(total_price), 0) AS order_price
+          FROM crm_deal_order
+         WHERE deleted = 0
+           AND owner_user_id IN
+                <foreach collection="userIds" item="userId" open="(" close=")" separator=",">
+                    #{userId}
+                </foreach>
+           AND order_time BETWEEN #{times[0],javaType=java.time.LocalDateTime} AND #{times[1],javaType=java.time.LocalDateTime}
+         GROUP BY owner_user_id
+         ORDER BY order_price DESC
+    </select>
+
+</mapper>
