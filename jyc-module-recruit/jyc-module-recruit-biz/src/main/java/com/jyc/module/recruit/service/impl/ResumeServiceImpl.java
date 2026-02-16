@@ -183,4 +183,17 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             throw new RuntimeException("预览简历附件失败: " + e.getMessage(), e);
         }
     }
+
+    @Override
+    public List<ResumeDO> getResumesByRecruitUserIds(List<Integer> recruitUserIds) {
+        if (recruitUserIds == null || recruitUserIds.isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+        
+        return this.lambdaQuery()
+                .in(ResumeDO::getRecruitUserId, recruitUserIds)
+                .eq(ResumeDO::getDeleted, 0)
+                .orderByDesc(ResumeDO::getCreateTime)
+                .list();
+    }
 }

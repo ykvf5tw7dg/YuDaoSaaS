@@ -108,6 +108,11 @@ public class ResumeDO {
      * 专业技能
      */
     private String skills;
+
+    /**
+     * 关联的求职者ID
+     */
+    private Integer recruitUserId;
     
     /**
      * 创建人

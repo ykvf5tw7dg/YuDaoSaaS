@@ -3,6 +3,7 @@ package com.jyc.module.recruit.service;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.recruit.controller.admin.dto.request.UserPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.UserSendMessageRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.JobSeekerWithResumeResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.UserResponse;
 import com.jyc.module.recruit.dal.dataobject.JobSeekerDO;
 
@@ -19,9 +20,9 @@ public interface JobSeekerService {
     List<JobSeekerDO> getAllUsers();
 
     /**
-     * 分页查询求职者
+     * 分页查询求职者（包含简历信息）
      */
-    PageResult<JobSeekerDO> getUsersPaginated(UserPageRequest request);
+    PageResult<JobSeekerWithResumeResponse> getUsersPaginated(UserPageRequest request);
 
     /**
      * 根据ID获取求职者

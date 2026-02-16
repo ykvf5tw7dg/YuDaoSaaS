@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.recruit.controller.admin.dto.request.UserPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.UserSendMessageRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.JobSeekerWithResumeResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.UserResponse;
 import com.jyc.module.recruit.dal.dataobject.JobSeekerDO;
 import com.jyc.module.recruit.service.JobSeekerService;
@@ -45,13 +46,13 @@ public class JobSeekerController {
     }
     
     /**
-     * 分页查询求职者
+     * 分页查询求职者（包含简历信息）
      */
     @PostMapping("/page")
-    @Operation(summary = "分页查询求职者")
+    @Operation(summary = "分页查询求职者（包含简历信息）")
     @PreAuthorize("@ss.hasPermission('recruit:user:query')")
-    public CommonResult<PageResult<JobSeekerDO>> getUsersPaginated(@Valid @RequestBody UserPageRequest request) {
-        PageResult<JobSeekerDO> pageResult = jobSeekerService.getUsersPaginated(request);
+    public CommonResult<PageResult<JobSeekerWithResumeResponse>> getUsersPaginated(@Valid @RequestBody UserPageRequest request) {
+        PageResult<JobSeekerWithResumeResponse> pageResult = jobSeekerService.getUsersPaginated(request);
         return success(pageResult);
     }
     

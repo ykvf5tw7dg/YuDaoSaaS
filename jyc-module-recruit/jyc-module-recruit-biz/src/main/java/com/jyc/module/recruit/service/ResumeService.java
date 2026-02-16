@@ -62,4 +62,12 @@ public interface ResumeService {
      * @return PDF文件的字节数组
      */
     byte[] previewResumeAttachment(Integer resumeId);
+
+    /**
+     * 根据求职者ID列表查询关联的简历
+     *
+     * @param recruitUserIds 求职者ID列表
+     * @return 简历列表
+     */
+    List<ResumeDO> getResumesByRecruitUserIds(List<Integer> recruitUserIds);
 }
