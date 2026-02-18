@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -96,6 +97,21 @@ public class JobRequirementDO {
      */
     private String workTime;
     
+    /**
+     * 工作地点
+     */
+    private String workLocation;
+    
+    /**
+     * 纬度
+     */
+    private BigDecimal latitude;
+    
+    /**
+     * 经度
+     */
+    private BigDecimal longitude;
+
     /**
      * 发布状态：0-未发布，1-已发布
      */

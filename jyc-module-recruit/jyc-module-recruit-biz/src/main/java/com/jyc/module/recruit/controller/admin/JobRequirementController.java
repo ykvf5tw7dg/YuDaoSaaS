@@ -2,19 +2,22 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
+import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
 import com.jyc.module.recruit.service.JobRequirementService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.validation.Valid;
 import java.util.List;
-import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -31,29 +34,29 @@ public class JobRequirementController {
     private JobRequirementService jobRequirementService;
     
     /**
-     * 获取所有职位要求
-     */
-    @GetMapping("/list")
-    @Operation(summary = "获取所有职位要求")
-    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:query')")
-    public CommonResult<List<JobRequirementDO>> getJobRequirements() {
-        List<JobRequirementDO> jobRequirements = jobRequirementService.getAllJobRequirements();
-        return success(jobRequirements);
-    }
-    
-    /**
      * 分页查询职位要求（包含完整公司信息）
+     * 支持按职位名称、职位类型、优先级、公司名称过滤
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询职位要求")
     @PreAuthorize("@ss.hasPermission('recruit:job-requirement:query')")
     public CommonResult<PageResult<JobRequirementWithCompanyDTO>> getJobRequirementsPaginated(
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int limit) {
-        
-        PageResult<JobRequirementWithCompanyDTO> pageResult = jobRequirementService.getJobRequirementsWithFullCompanyPaginated(page, limit);
-        
-        return success(pageResult);
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) String positionName,
+            @RequestParam(required = false) String positionType,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) String companyName) {
+
+        JobRequirementPageReqVO reqVO = new JobRequirementPageReqVO();
+        reqVO.setPageNo(page);
+        reqVO.setPageSize(limit);
+        reqVO.setPositionName(positionName);
+        reqVO.setPositionType(positionType);
+        reqVO.setPriority(priority);
+        reqVO.setCompanyName(companyName);
+
+        return success(jobRequirementService.getJobRequirementsWithFullCompanyPaginated(reqVO));
     }
     
     /**
@@ -84,12 +87,21 @@ public class JobRequirementController {
     @PostMapping("/create")
     @Operation(summary = "创建职位要求")
     @PreAuthorize("@ss.hasPermission('recruit:job-requirement:create')")
-    public CommonResult<JobRequirementDO> createJobRequirement(@RequestBody Map<String, Object> request) {
-        if (request.get("position_name") == null) {
-            return CommonResult.error(400, "职位名称是必填字段");
-        }
-        
-        JobRequirementDO job = jobRequirementService.createJobRequirement(request);
+    public CommonResult<JobRequirementDO> createJobRequirement(@Valid @RequestBody JobRequirementSaveReqVO reqVO) {
+        JobRequirementDO job = jobRequirementService.createJobRequirement(reqVO);
+        return success(job);
+    }
+
+    /**
+     * 更新职位要求
+     */
+    @PutMapping("/update/{jobId}")
+    @Operation(summary = "更新职位要求")
+    @Parameter(name = "jobId", description = "职位要求ID", required = true)
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:update')")
+    public CommonResult<JobRequirementDO> updateJobRequirement(@PathVariable Integer jobId,
+                                                               @Valid @RequestBody JobRequirementSaveReqVO reqVO) {
+        JobRequirementDO job = jobRequirementService.updateJobRequirement(jobId, reqVO);
         return success(job);
     }
     

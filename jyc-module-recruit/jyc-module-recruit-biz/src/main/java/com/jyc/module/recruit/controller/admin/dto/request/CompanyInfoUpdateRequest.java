@@ -28,8 +28,8 @@ public class CompanyInfoUpdateRequest {
     @Schema(description = "核心优势", example = "技术领先，企业文化优秀")
     private String coreAdvantages;
 
-    @Schema(description = "工作地点", example = "深圳市南山区")
-    private String workLocation;
+    @Schema(description = "工作地点/公司地址", example = "深圳市南山区")
+    private String address;
 
     @Schema(description = "简历接收邮箱", example = "hr@tencent.com")
     private String resumeEmail;

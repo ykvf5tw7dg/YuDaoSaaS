@@ -42,9 +42,10 @@ public class CompanyInfoDO {
     private String coreAdvantages;
 
     /**
-     * 工作地点
+     * 工作地点/公司地址
      */
-    private String workLocation;
+    @TableField("work_location")
+    private String address;
 
     /**
      * 简历接收邮箱

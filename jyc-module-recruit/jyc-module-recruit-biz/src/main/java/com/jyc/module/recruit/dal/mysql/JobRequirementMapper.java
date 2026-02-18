@@ -2,14 +2,10 @@ package com.jyc.module.recruit.dal.mysql;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * 职位要求 Mapper
@@ -27,8 +23,4 @@ public interface JobRequirementMapper extends BaseMapper<JobRequirementDO> {
         return selectList(wrapper);
     }
 
-    /**
-     * 分页查询职位要求（包含完整公司信息）
-     */
-    IPage<Map<String, Object>> selectJobRequirementWithFullCompanyPage(@Param("page") Page<Map<String, Object>> page);
 }

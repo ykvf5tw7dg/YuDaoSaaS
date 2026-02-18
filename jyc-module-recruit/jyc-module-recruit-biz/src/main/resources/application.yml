@@ -23,3 +23,9 @@ recruit:
       timeout:
         connect: 5000
         read: 30000
+
+tencent:
+  gis:
+    key: ${TENCENT_GIS_KEY:K5JBZ-R7A6W-32JR7-Y3HNO-C6XKV-KZFGK}
+    secret: ${TENCENT_GIS_SECRET:0uKxeX56NqzFtV5wMEA6WaPdlX4a8soO}
+    endpoint: https://apis.map.qq.com

@@ -8,7 +8,7 @@
         <result column="established_date" property="establishedDate"/>
         <result column="company_intro" property="companyIntro"/>
         <result column="core_advantages" property="coreAdvantages"/>
-        <result column="work_location" property="workLocation"/>
+        <result column="work_location" property="address"/>
         <result column="resume_email" property="resumeEmail"/>
         <result column="contact_info" property="contactInfo"/>
         <result column="industry" property="industry"/>

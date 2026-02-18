@@ -39,26 +39,4 @@
         creator, create_time, updater, update_time, deleted, tenant_id
     </sql>
 
-    <sql id="JobRequirementWithFullCompany_Column_List">
-        jr.id, jr.position_name, jr.headcount, jr.salary_range, jr.priority, jr.job_description, jr.position_type,
-        jr.company_info_id, jr.work_experience, jr.education_requirement, jr.major_requirement,
-        jr.job_requirements, jr.job_responsibilities, jr.other_requirements, jr.job_highlights, jr.work_time,
-        jr.publish_status, jr.publish_date, jr.wordpress_post_id, jr.wordpress_post_url,
-        jr.creator, jr.create_time, jr.updater, jr.update_time, jr.deleted, jr.tenant_id,
-        ci.id as ci_id, ci.company_name, ci.established_date, ci.company_intro, ci.core_advantages,
-        ci.work_location, ci.resume_email, ci.contact_info, ci.industry, ci.company_size,
-        ci.company_products, ci.founding_team_background, ci.work_atmosphere, ci.other_notes,
-        ci.creator as ci_creator, ci.create_time as ci_create_time, ci.updater as ci_updater,
-        ci.update_time as ci_update_time, ci.deleted as ci_deleted, ci.tenant_id as ci_tenant_id
-    </sql>
-
-    <select id="selectJobRequirementWithFullCompanyPage" resultType="java.util.Map">
-        SELECT
-        <include refid="JobRequirementWithFullCompany_Column_List"/>
-        FROM recruit_job_requirement jr
-        LEFT JOIN recruit_company_info ci ON jr.company_info_id = ci.id
-        WHERE jr.deleted = 0 AND ci.deleted = 0
-        ORDER BY jr.create_time DESC
-    </select>
-
 </mapper>

@@ -2,6 +2,7 @@ package com.jyc.module.recruit.dto;
 
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -42,6 +43,12 @@ public class JobRequirementWithCompanyDTO {
     
     private String workTime;
     
+    private String workLocation;
+    
+    private BigDecimal latitude;
+    
+    private BigDecimal longitude;
+    
     private Integer publishStatus;
     
     private LocalDateTime publishDate;
@@ -65,7 +72,7 @@ public class JobRequirementWithCompanyDTO {
     // 公司信息字段
     private String companyName;
     
-    private String workLocation;
+    private String address;
     
     private String industry;
 }
