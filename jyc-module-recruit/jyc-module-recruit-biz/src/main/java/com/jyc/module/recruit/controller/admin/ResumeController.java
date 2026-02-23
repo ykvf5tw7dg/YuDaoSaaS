@@ -2,6 +2,8 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
@@ -13,6 +15,8 @@ import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +28,10 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -35,6 +43,8 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 @RequestMapping("/recruit/resume")
 @Validated
 public class ResumeController {
+    
+    private static final Logger log = LoggerFactory.getLogger(ResumeController.class);
     
     @Resource
     private ResumeService resumeService;
@@ -154,7 +164,7 @@ public class ResumeController {
     }
     
     /**
-     * 解析简历文件 - 直接透传到Python服务
+     * 解析简历文件 - 将Python服务返回的JSON字符串反序列化成JSON对象，然后将key转换为camelCase
      */
     @PostMapping("/parse-resume-file")
     @Operation(summary = "解析简历文件")
@@ -164,7 +174,9 @@ public class ResumeController {
             @RequestParam(value = "filename", required = false) String filename) {
         try {
             if (file == null || file.isEmpty()) {
-                return ResponseEntity.badRequest().body("请上传简历文件");
+                return ResponseEntity.badRequest()
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\": \"请上传简历文件\"}");
             }
             
             // 创建ResumeParseRequest
@@ -180,25 +192,117 @@ public class ResumeController {
             String actualFilename = filename != null ? filename : file.getOriginalFilename();
             request.setFilename(actualFilename);
             
-            // 直接转发请求到Python服务，返回原始响应
+            // 调用Python服务获取原始响应
             String pythonResponse = resumeService.parseResumeFile(request);
             
-            // 返回Python服务的原始响应
+            // 解析Python返回的JSON
+            Map<String, Object> responseMap = JsonUtils.parseObject(pythonResponse, 
+                new TypeReference<Map<String, Object>>() {});
+            
+            if (responseMap == null) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\": \"解析简历文件失败：返回结果为空\"}");
+            }
+            
+            // 将snake_case key转换为camelCase key
+            Map<String, Object> camelCaseMap = convertKeysToCamelCase(responseMap);
+            
+            // 将转换后的Map转换为JSON字符串
+            String camelCaseJson = JsonUtils.toJsonString(camelCaseMap);
+            
+            // 返回转换后的JSON字符串
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(pythonResponse);
+                    .body(camelCaseJson);
             
         } catch (Exception e) {
-            // 返回错误响应，保持与Python服务一致的格式
-            String errorMessage = e.getMessage();
-            String errorResponse = "{\"error\": \"" + 
-                (errorMessage != null ? errorMessage.replace("\"", "\\\"") : "未知错误") + 
-                "\"}";
-            
+            log.error("解析简历文件失败: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(errorResponse);
+                    .body("{\"error\": \"解析简历文件失败: " + e.getMessage() + "\"}");
         }
+    }
+    
+    /**
+     * 将Map中的snake_case key转换为camelCase key
+     */
+    private Map<String, Object> convertKeysToCamelCase(Map<String, Object> map) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            String key = entry.getKey();
+            Object value = entry.getValue();
+            
+            // 将snake_case转换为camelCase
+            String camelCaseKey = snakeToCamel(key);
+            
+            // 递归处理嵌套的Map
+            if (value instanceof Map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> nestedMap = (Map<String, Object>) value;
+                value = convertKeysToCamelCase(nestedMap);
+            }
+            // 处理List中的Map
+            else if (value instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<Object> list = (List<Object>) value;
+                value = convertListKeysToCamelCase(list);
+            }
+            
+            result.put(camelCaseKey, value);
+        }
+        
+        return result;
+    }
+    
+    /**
+     * 将List中的Map的key转换为camelCase
+     */
+    private List<Object> convertListKeysToCamelCase(List<Object> list) {
+        List<Object> result = new ArrayList<>();
+        
+        for (Object item : list) {
+            if (item instanceof Map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> map = (Map<String, Object>) item;
+                result.add(convertKeysToCamelCase(map));
+            } else {
+                result.add(item);
+            }
+        }
+        
+        return result;
+    }
+    
+    /**
+     * 将snake_case字符串转换为camelCase
+     * 例如：applied_position -> appliedPosition
+     */
+    private String snakeToCamel(String snakeCase) {
+        if (snakeCase == null || snakeCase.isEmpty()) {
+            return snakeCase;
+        }
+        
+        StringBuilder camelCase = new StringBuilder();
+        boolean nextUpperCase = false;
+        
+        for (int i = 0; i < snakeCase.length(); i++) {
+            char c = snakeCase.charAt(i);
+            
+            if (c == '_') {
+                nextUpperCase = true;
+            } else {
+                if (nextUpperCase) {
+                    camelCase.append(Character.toUpperCase(c));
+                    nextUpperCase = false;
+                } else {
+                    camelCase.append(c);
+                }
+            }
+        }
+        
+        return camelCase.toString();
     }
     
     /**
