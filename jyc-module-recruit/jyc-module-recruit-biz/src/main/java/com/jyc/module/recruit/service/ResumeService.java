@@ -31,9 +31,14 @@ public interface ResumeService {
     ResumeDO getResumeById(Integer resumeId);
 
     /**
-     * 创建简历
+     * 创建简历（支持文件上传，响应式）
+     *
+     * @param request 简历创建请求数据
+     * @param resumeFile 简历文件字节数组（可选）
+     * @param filename 文件名（如果提供文件）
+     * @return 创建的简历数据的Mono
      */
-    ResumeDO createResume(ResumeCreateRequest request);
+    reactor.core.publisher.Mono<ResumeDO> createResume(ResumeCreateRequest request, byte[] resumeFile, String filename);
 
     /**
      * 更新简历

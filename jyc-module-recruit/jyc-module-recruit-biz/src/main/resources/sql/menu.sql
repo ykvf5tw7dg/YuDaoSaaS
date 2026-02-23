@@ -1,0 +1,27 @@
+-- 招聘系统菜单 SQL
+-- 注意：ID 从 2800 开始，避免与现有菜单冲突
+
+-- 删除已存在的菜单（如果存在）
+DELETE FROM `system_menu` WHERE `id` BETWEEN 2800 AND 2820;
+
+-- 1. 顶级菜单：招聘系统
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+VALUES (2800, '招聘系统', '', 1, 210, 0, '/recruit', 'ep:user', NULL, NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0');
+
+-- 2. 子菜单：求职者管理
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+VALUES (2801, '求职者管理', 'recruit:user:query', 2, 1, 2800, 'user', 'ep:avatar', 'recruit/user/index', 'RecruitUser', 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0');
+
+-- 3. 权限按钮：查询
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+VALUES (2802, '求职者查询', 'recruit:user:query', 3, 1, 2801, '', '', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0');
+
+-- 4. 权限按钮：发送消息
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+VALUES (2803, '发送消息', 'recruit:user:send-message', 3, 2, 2801, '', '', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0');
+
+-- 5. 权限按钮：启用/禁用
+INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
+VALUES (2804, '启用禁用', 'recruit:user:update', 3, 3, 2801, '', '', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0');
+
+COMMIT;

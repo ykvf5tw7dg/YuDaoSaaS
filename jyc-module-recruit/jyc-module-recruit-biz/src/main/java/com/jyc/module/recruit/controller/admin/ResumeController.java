@@ -74,14 +74,30 @@ public class ResumeController {
     }
     
     /**
-     * 创建新简历
+     * 创建新简历（支持文件上传，响应式）
      */
-    @PostMapping
-    @Operation(summary = "创建新简历")
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "创建新简历（支持文件上传）")
     @PreAuthorize("@ss.hasPermission('recruit:resume:create')")
-    public CommonResult<ResumeDO> createResume(@Valid @RequestBody ResumeCreateRequest request) {
-        ResumeDO resume = resumeService.createResume(request);
-        return success(resume);
+    public reactor.core.publisher.Mono<CommonResult<ResumeDO>> createResume(
+            @RequestPart("data") ResumeCreateRequest request,
+            @RequestPart(value = "resumeFile", required = false) MultipartFile resumeFile) {
+        
+        byte[] fileBytes = null;
+        String filename = null;
+        
+        if (resumeFile != null && !resumeFile.isEmpty()) {
+            try {
+                fileBytes = resumeFile.getBytes();
+                filename = resumeFile.getOriginalFilename();
+            } catch (Exception e) {
+                return reactor.core.publisher.Mono.just(CommonResult.error(500, "读取简历文件失败: " + e.getMessage()));
+            }
+        }
+        
+        return resumeService.createResume(request, fileBytes, filename)
+                .map(CommonResult::success)
+                .onErrorResume(e -> reactor.core.publisher.Mono.just(CommonResult.error(500, e.getMessage())));
     }
     
     /**
@@ -185,43 +201,6 @@ public class ResumeController {
         }
     }
     
-    /**
-     * 上传简历文件并解析 - 直接透传到Python服务
-     */
-    @PostMapping("/upload-resume")
-    @Operation(summary = "上传简历文件并解析")
-    @PreAuthorize("@ss.hasPermission('recruit:resume:upload')")
-    public ResponseEntity<String> uploadResume(@Valid @RequestBody ResumeParseRequest request) {
-        try {
-            // 验证请求参数
-            if (request == null || request.getFilename() == null || request.getFileContent() == null) {
-                String errorResponse = "{\"error\": \"请求参数不完整\"}";
-                return ResponseEntity.badRequest()
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(errorResponse);
-            }
-            
-            // 直接转发请求到Python服务，返回原始响应
-            String pythonResponse = resumeService.parseResumeFile(request);
-            
-            // 返回Python服务的原始响应
-            return ResponseEntity.ok()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(pythonResponse);
-            
-        } catch (Exception e) {
-            // 返回错误响应，保持与Python服务一致的格式
-            String errorMessage = e.getMessage();
-            String errorResponse = "{\"error\": \"" + 
-                (errorMessage != null ? errorMessage.replace("\"", "\\\"") : "未知错误") + 
-                "\"}";
-            
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(errorResponse);
-        }
-    }
-
     /**
      * 预览简历附件（返回PDF文件）
      */

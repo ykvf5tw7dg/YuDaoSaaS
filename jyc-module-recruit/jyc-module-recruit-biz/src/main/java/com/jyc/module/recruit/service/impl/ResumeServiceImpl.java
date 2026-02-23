@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.jyc.module.recruit.client.AssistantClient;
+import com.jyc.module.recruit.client.ReactiveAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeParseRequest;
@@ -31,7 +31,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> implements ResumeService {
     
-    private final AssistantClient assistantClient;
+    private final ReactiveAssistantClient reactiveAssistantClient;
     
     @Override
     public List<ResumeDO> getAllResumes() {
@@ -79,11 +79,17 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     }
     
     @Override
-    @Transactional
-    public ResumeDO createResume(ResumeCreateRequest request) {
-        ResumeDO resume = ResumeConverter.INSTANCE.convert(request);
-        this.save(resume);
-        return resume;
+    public reactor.core.publisher.Mono<ResumeDO> createResume(ResumeCreateRequest request, byte[] resumeFile, String filename) {
+        if (request == null) {
+            return reactor.core.publisher.Mono.error(new IllegalArgumentException("简历创建请求不能为空"));
+        }
+        
+        // 调用响应式AssistantClient创建简历
+        return reactiveAssistantClient.createResume(request, resumeFile, filename)
+                .onErrorResume(e -> {
+                    log.error("创建简历失败: " + e.getMessage(), e);
+                    return reactor.core.publisher.Mono.error(new RuntimeException("创建简历失败: " + e.getMessage(), e));
+                });
     }
     
     @Override
@@ -122,8 +128,12 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
         }
         
         try {
-            // 调用AssistantClient获取分析结果
-            ResumeAnalysisData analysisData = assistantClient.getResumeAnalysis(resumeId);
+            // 调用响应式AssistantClient获取分析结果，使用block()转换为同步
+            ResumeAnalysisData analysisData = reactiveAssistantClient.getResumeAnalysis(resumeId).block();
+            
+            if (analysisData == null) {
+                throw new RuntimeException("Python服务返回数据为空");
+            }
             
             // 转换为ResumeAnalysisDO
             ResumeAnalysisDO analysisDO = new ResumeAnalysisDO();
@@ -159,11 +169,11 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
         }
         
         try {
-            // 直接转发请求到Python服务，返回原始响应
-            return assistantClient.parseResumeFile(
+            // 调用响应式AssistantClient解析简历文件，使用block()转换为同步
+            return reactiveAssistantClient.parseResumeFile(
                 request.getFileBytes(), 
                 request.getFilename()
-            );
+            ).block();
             
         } catch (Exception e) {
             throw new RuntimeException("转发简历文件解析请求失败: " + e.getMessage(), e);
@@ -177,8 +187,8 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
         }
         
         try {
-            // 调用AssistantClient获取简历附件PDF
-            return assistantClient.previewResumeAttachment(resumeId);
+            // 调用响应式AssistantClient获取简历附件PDF，使用block()转换为同步
+            return reactiveAssistantClient.previewResumeAttachment(resumeId).block();
         } catch (Exception e) {
             throw new RuntimeException("预览简历附件失败: " + e.getMessage(), e);
         }

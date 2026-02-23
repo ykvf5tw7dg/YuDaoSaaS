@@ -5,7 +5,7 @@ import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.jyc.module.recruit.client.AssistantClient;
+import com.jyc.module.recruit.client.ReactiveAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequest;
@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, CompanyInfoDO> implements CompanyInfoService {
 
-    private final AssistantClient assistantClient;
+    private final ReactiveAssistantClient reactiveAssistantClient;
     private final CompanyInfoMapper companyInfoMapper;
     private final CompanyResumeMatchingLogMapper companyResumeMatchingLogMapper;
 
@@ -138,8 +138,8 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
         }
 
         try {
-            // 直接转发请求到Python服务，返回原始响应
-            return assistantClient.recommendResumesForCompany(companyId, topK, saveMatchingLog, creator);
+            // 调用响应式AssistantClient，使用block()转换为同步
+            return reactiveAssistantClient.recommendResumesForCompany(companyId, topK, saveMatchingLog, creator).block();
 
         } catch (Exception e) {
             throw new RuntimeException("转发公司简历推荐请求失败: " + e.getMessage(), e);
@@ -205,8 +205,8 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
         }
 
         try {
-            // 直接转发请求到Python服务，返回原始响应
-            return assistantClient.getCompanyLlmAnalyze(companyId);
+            // 调用响应式AssistantClient，使用block()转换为同步
+            return reactiveAssistantClient.getCompanyLlmAnalyze(companyId).block();
 
         } catch (Exception e) {
             throw new RuntimeException("转发公司LLM分析请求失败: " + e.getMessage(), e);
