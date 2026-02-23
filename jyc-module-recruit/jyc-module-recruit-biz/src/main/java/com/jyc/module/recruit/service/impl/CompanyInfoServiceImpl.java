@@ -47,10 +47,10 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
 
     @Override
     @Transactional
-    public void update(CompanyInfoUpdateRequest request) {
+    public void update(CompanyInfoUpdateRequest request, Integer companyId) {
         // 验证公司信息是否存在
         CompanyInfoDO companyInfo = this.lambdaQuery()
-                .eq(CompanyInfoDO::getId, request.getId())
+                .eq(CompanyInfoDO::getId, companyId)
                 .eq(CompanyInfoDO::getDeleted, 0)
                 .one();
         if (companyInfo == null) {

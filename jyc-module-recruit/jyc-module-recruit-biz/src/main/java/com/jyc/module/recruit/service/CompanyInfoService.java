@@ -23,7 +23,7 @@ public interface CompanyInfoService {
     /**
      * 更新公司信息
      */
-    void update(CompanyInfoUpdateRequest request);
+    void update(CompanyInfoUpdateRequest request, Integer companyId);
 
     /**
      * 删除公司信息

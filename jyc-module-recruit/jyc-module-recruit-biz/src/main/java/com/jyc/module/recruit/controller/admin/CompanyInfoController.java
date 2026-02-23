@@ -44,11 +44,11 @@ public class CompanyInfoController {
         return success(id);
     }
 
-    @PostMapping("/update")
+    @PostMapping("/update/{companyId}")
     @Operation(summary = "修改公司信息")
     @PreAuthorize("@ss.hasPermission('recruit:company-info:update')")
-    public CommonResult<Boolean> update(@Valid @RequestBody CompanyInfoUpdateRequest request) {
-        companyInfoService.update(request);
+    public CommonResult<Boolean> update(@Valid @RequestBody CompanyInfoUpdateRequest request, @PathVariable Integer companyId) {
+        companyInfoService.update(request,  companyId);
         return success(true);
     }
 
