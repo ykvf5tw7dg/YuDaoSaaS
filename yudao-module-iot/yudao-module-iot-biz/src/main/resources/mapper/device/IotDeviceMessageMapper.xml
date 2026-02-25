@@ -26,7 +26,7 @@
     </update>
 
     <select id="showSTable" resultType="String">
-        SHOW STABLES LIKE 'device_message'
+        SHOW TABLES LIKE 'device_message'
     </select>
 
     <insert id="insert">
