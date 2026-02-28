@@ -12,6 +12,7 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
 import org.springframework.beans.factory.support.RootBeanDefinition;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,6 +33,16 @@ public class IotMcpAutoConfiguration {
      * 注册到容器时的 Bean 名前缀，工具名已含 iot_ 命名空间，多模块可区分
      */
     private static final String TOOL_CALLBACK_BEAN_NAME_PREFIX = "iotToolCallback_";
+
+    @Bean
+    public ApplicationRunner iotMcpControlToolsStartupLogger(IotMcpProperties mcpProperties) {
+        return args -> {
+            if (mcpProperties.isEnableControlTools()) {
+                org.slf4j.LoggerFactory.getLogger(IotMcpAutoConfiguration.class)
+                        .warn("[iotMcpControlToolsStartupLogger][控制类工具已开启，生产环境建议关闭] yudao.iot.mcp.enable-control-tools=true");
+            }
+        };
+    }
 
     @Bean
     public ToolCallback[] iotProductToolCallbacks(IotProductMcpTool productTool) {

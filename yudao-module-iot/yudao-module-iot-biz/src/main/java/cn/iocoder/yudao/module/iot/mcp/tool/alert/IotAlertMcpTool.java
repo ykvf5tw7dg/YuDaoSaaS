@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
 /**
@@ -50,7 +49,7 @@ public class IotAlertMcpTool {
 
     @Tool(name = "iot_get_alert_records", description = "查询 IoT 告警记录列表。入参：deviceId（可选，设备编号）、或 productKey+deviceName；processStatus（可选，是否已处理）；pageNo、pageSize（可选）。返回告警列表（规则名、级别、时间、处理状态）。")
     public String getAlertRecords(String deviceId, String productKey, String deviceName, Boolean processStatus, Integer pageNo, Integer pageSize) {
-        return TenantUtils.executeIgnore((Callable<String>) () -> {
+        return TenantUtils.executeIgnore(() -> {
             IotAlertRecordPageReqVO req = new IotAlertRecordPageReqVO();
             Long resolvedDeviceId = resolveDeviceId(deviceId, productKey, deviceName);
             if (resolvedDeviceId != null) {
@@ -67,6 +66,12 @@ public class IotAlertMcpTool {
         });
     }
 
+    /**
+     * 告警记录 DO 转 Map
+     *
+     * @param r 告警记录 DO
+     * @return 告警记录信息 Map
+     */
     private Map<String, Object> toMap(IotAlertRecordDO r) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.getId());
