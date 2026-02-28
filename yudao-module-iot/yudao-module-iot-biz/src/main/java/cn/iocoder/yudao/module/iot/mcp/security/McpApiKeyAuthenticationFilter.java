@@ -65,6 +65,7 @@ public class McpApiKeyAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(wrappedRequest, response);
     }
 
+    // TODO @AI: 增加详细审计日志（IP、User-Agent、认证结果），并评估使用 HashMap 缓存减少遍历时间差异
     private McpSecurityProperties.ApiKeyItem findMatchingApiKey(String requestKey) {
         byte[] requestKeyBytes = requestKey.getBytes(StandardCharsets.UTF_8);
         for (McpSecurityProperties.ApiKeyItem item : properties.getApiKeys()) {

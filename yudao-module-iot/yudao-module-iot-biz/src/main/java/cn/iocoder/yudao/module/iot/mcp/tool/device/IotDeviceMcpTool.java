@@ -77,6 +77,7 @@ public class IotDeviceMcpTool {
 
     /**
      * 设备元信息转 Map（不含属性快照、不含 deviceSecret）
+     * TODO @AI: 评估设备信息返回是否需要脱敏规则（如设备名含手机号/地址时），可配置脱敏策略
      */
     private Map<String, Object> deviceToMap(IotDeviceDO d, String productName) {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -110,6 +111,7 @@ public class IotDeviceMcpTool {
             PageResult<IotDeviceDO> page = getDeviceService().getDevicePage(req);
             Set<Long> productIds = page.getList().stream().map(IotDeviceDO::getProductId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
             Map<Long, IotProductDO> productMap = productIds.isEmpty() ? Map.of() : getProductService().getProductMap(productIds);
+            // TODO @AI: 当 productMap.get(productId) 为 null 时，记录告警日志（产品已删除但设备仍关联），便于数据一致性检查
             List<Map<String, Object>> list = page.getList().stream()
                     .map(d -> deviceToMap(d, productMap.get(d.getProductId()) != null ? productMap.get(d.getProductId()).getName() : null))
                     .collect(Collectors.toList());
@@ -225,6 +227,7 @@ public class IotDeviceMcpTool {
             if (device == null) {
                 return JsonUtils.toJsonString(Map.of("error", "device_not_found", "hint", "设备不存在"));
             }
+            // TODO @AI: 增强时间解析逻辑，支持完整 ISO8601 格式（含时区），并限制最大查询时间范围（如 31 天）
             // 1. 解析时间参数，失败时返回统一错误 JSON
             LocalDateTime start;
             LocalDateTime end;

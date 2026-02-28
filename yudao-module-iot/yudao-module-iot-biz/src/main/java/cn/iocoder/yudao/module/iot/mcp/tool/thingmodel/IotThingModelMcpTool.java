@@ -68,6 +68,7 @@ public class IotThingModelMcpTool {
 
     /**
      * 解析产品：productId → productKey → productName。返回 null product 表示未传任何有效参数；errorJson 非空时表示未找到或多条，调用方直接返回该 JSON。
+     * TODO @AI: 若后续新增产品查询类 MCP 工具，可将 resolveProduct 抽到 McpToolUtils 复用
      */
     private ProductResolveResult resolveProduct(Long productId, String productKey, String productName) {
         ProductResolveResult out = new ProductResolveResult();
