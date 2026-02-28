@@ -127,7 +127,8 @@ public class IotDeviceMcpTool {
             IotDevicePageReqVO req = new IotDevicePageReqVO();
             req.setPageNo(McpToolUtils.defaultPageNo(pageNo));
             req.setPageSize(McpToolUtils.defaultPageSize(pageSize));
-            if (productId != null) req.setProductId(productId);
+            // productId 为 0 或 null 时视为未传，不按产品筛选
+            if (productId != null && productId > 0) req.setProductId(productId);
             if (StringUtils.hasText(deviceName)) req.setDeviceName(deviceName.trim());
             if (status != null) req.setStatus(status);
             PageResult<IotDeviceDO> page = getDeviceService().getDevicePage(req);
