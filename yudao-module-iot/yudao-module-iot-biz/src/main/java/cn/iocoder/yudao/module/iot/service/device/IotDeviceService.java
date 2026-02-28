@@ -128,6 +128,14 @@ public interface IotDeviceService {
     IotDeviceDO getDeviceFromCache(String productKey, String deviceName);
 
     /**
+     * 按设备名称查询所有匹配设备（跨产品，用于仅传设备名时若有多个则让用户选择产品）
+     *
+     * @param deviceName 设备名称
+     * @return 设备列表，可能为空或多条
+     */
+    List<IotDeviceDO> getDeviceListByDeviceName(String deviceName);
+
+    /**
      * 获得设备分页
      *
      * @param pageReqVO 分页查询

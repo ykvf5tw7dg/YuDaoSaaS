@@ -38,6 +38,10 @@ public interface IotProductMapper extends BaseMapperX<IotProductDO> {
                 .apply("LOWER(product_key) = {0}", productKey.toLowerCase()));
     }
 
+    default List<IotProductDO> selectListByName(String name) {
+        return selectList(IotProductDO::getName, name);
+    }
+
     default List<IotProductDO> selectListByStatus(Integer status) {
         return selectList(IotProductDO::getStatus, status);
     }

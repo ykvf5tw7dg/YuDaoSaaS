@@ -292,6 +292,11 @@ public class IotDeviceServiceImpl implements IotDeviceService {
     }
 
     @Override
+    public List<IotDeviceDO> getDeviceListByDeviceName(String deviceName) {
+        return StrUtil.isBlank(deviceName) ? Collections.emptyList() : deviceMapper.selectListByDeviceName(deviceName.trim());
+    }
+
+    @Override
     public PageResult<IotDeviceDO> getDevicePage(IotDevicePageReqVO pageReqVO) {
         return deviceMapper.selectPage(pageReqVO);
     }

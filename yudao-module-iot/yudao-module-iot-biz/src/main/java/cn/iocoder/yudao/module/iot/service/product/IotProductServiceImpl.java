@@ -138,6 +138,11 @@ public class IotProductServiceImpl implements IotProductService {
     }
 
     @Override
+    public List<IotProductDO> getProductListByName(String name) {
+        return productMapper.selectListByName(name);
+    }
+
+    @Override
     public PageResult<IotProductDO> getProductPage(IotProductPageReqVO pageReqVO) {
         return productMapper.selectPage(pageReqVO);
     }

@@ -42,6 +42,10 @@ public interface IotDeviceMapper extends BaseMapperX<IotDeviceDO> {
         return selectOne(IotDeviceDO::getDeviceName, deviceName);
     }
 
+    default List<IotDeviceDO> selectListByDeviceName(String deviceName) {
+        return selectList(IotDeviceDO::getDeviceName, deviceName);
+    }
+
     default IotDeviceDO selectByProductKeyAndDeviceName(String productKey, String deviceName) {
         return selectOne(IotDeviceDO::getProductKey, productKey,
                 IotDeviceDO::getDeviceName, deviceName);

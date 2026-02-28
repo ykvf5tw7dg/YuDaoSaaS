@@ -70,6 +70,14 @@ public interface IotProductService {
     IotProductDO getProductByProductKey(String productKey);
 
     /**
+     * 按产品名称精确查询（名称未唯一约束，可能返回多条）
+     *
+     * @param name 产品名称
+     * @return 产品列表，0 条或多条
+     */
+    List<IotProductDO> getProductListByName(String name);
+
+    /**
      * 校验产品存在
      *
      * @param id 编号
