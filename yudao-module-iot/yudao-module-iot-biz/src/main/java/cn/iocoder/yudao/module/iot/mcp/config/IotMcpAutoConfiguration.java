@@ -61,8 +61,7 @@ public class IotMcpAutoConfiguration {
         return new BeanDefinitionRegistryPostProcessor() {
             @Override
             public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) throws BeansException {
-                // 不做处理，在 postProcessBeanFactory 时再注册
-                // TODO @AI: 若无需在此阶段做任何事，可考虑移除或明确说明保留空实现的原因（如占位或扩展点）
+                // 保留空实现以满足 BeanDefinitionRegistryPostProcessor 接口，实际注册在 postProcessBeanFactory 中完成
             }
 
             @Override
@@ -72,7 +71,7 @@ public class IotMcpAutoConfiguration {
                 }
                 String[] arrayBeanNames = beanFactory.getBeanNamesForType(ToolCallback[].class);
                 for (String arrayBeanName : arrayBeanNames) {
-                    // TODO @AI: 此处会触发 ToolCallback[] 的早期初始化，若对启动顺序敏感可评估是否改为按类型懒加载
+                    // 此处会触发 ToolCallback[] 的早期初始化，MCP Server 需在启动时发现所有工具
                     ToolCallback[] callbacks = (ToolCallback[]) beanFactory.getBean(arrayBeanName);
                     for (ToolCallback cb : callbacks) {
                         final ToolCallback callback = cb;

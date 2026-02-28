@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.iot.mcp.tool.device;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -14,8 +13,8 @@ import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDevicePropertyDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
-import cn.iocoder.yudao.module.iot.mcp.support.McpToolUtils;
 import cn.iocoder.yudao.module.iot.mcp.config.IotMcpProperties;
+import cn.iocoder.yudao.module.iot.mcp.support.McpToolUtils;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.message.IotDeviceMessageService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
@@ -34,8 +33,8 @@ import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
 /**
- * IoT 设备相关 MCP 工具：设备状态查询、属性历史、下发指令
- * TODO @AI: 若 MCP 调用链保证 Tool 均由 Spring 管理，可评估移除 SpringUtil 兜底并补充说明
+ * IoT 设备相关 MCP 工具：设备状态查询、属性历史、下发指令。
+ * MCP 调用链中若 Tool 非 Spring 创建则 @Resource 可能为空，getXxxService() 中 SpringUtil 兜底保证可用。
  */
 @Slf4j
 @Component
@@ -72,35 +71,8 @@ public class IotDeviceMcpTool {
         return mcpProperties != null ? mcpProperties : SpringUtil.getBean(IotMcpProperties.class);
     }
 
-    /**
-     * 解析设备：deviceId 优先，否则 productKey/产品名称 + deviceName。支持 productKey 或产品名称（如「智能电表」）查询。
-     * TODO @AI: 将 resolveDeviceId 抽到 McpToolUtils 或共用 Helper，与 IotAlertMcpTool 统一，减少重复
-     */
     private Long resolveDeviceId(Long deviceId, String productKey, String deviceName) {
-        IotDeviceService svc = getDeviceService();
-        if (deviceId != null) {
-            IotDeviceDO d = svc.getDevice(deviceId);
-            return d != null ? d.getId() : null;
-        }
-        if (!StringUtils.hasText(productKey) || !StringUtils.hasText(deviceName)) {
-            return null;
-        }
-        String pk = productKey.trim();
-        String dn = deviceName.trim();
-        // 1) 先按 productKey 查
-        IotDeviceDO d = svc.getDeviceFromCache(pk, dn);
-        if (d != null) return d.getId();
-        // 2) 再按产品名称查：用 productKey 当名称查产品列表，再逐个用真实 productKey 查设备
-        List<IotProductDO> byName = getProductService().getProductListByName(pk);
-        if (CollUtil.isEmpty(byName)) {
-            return null;
-        }
-        for (IotProductDO product : byName) {
-            if (product.getProductKey() == null) continue;
-            d = svc.getDeviceFromCache(product.getProductKey(), dn);
-            if (d != null) return d.getId();
-        }
-        return null;
+        return McpToolUtils.resolveDeviceId(getDeviceService(), getProductService(), deviceId, productKey, deviceName);
     }
 
     /**
@@ -115,8 +87,7 @@ public class IotDeviceMcpTool {
         m.put("productKey", d.getProductKey());
         m.put("productName", productName);
         m.put("state", d.getState());
-        // TODO @AI: state 转 stateName 抽到 IotDeviceStateEnum 或 McpToolUtils，与 getDeviceStatus 共用
-        m.put("stateName", d.getState() != null ? (IotDeviceStateEnum.ONLINE.getState().equals(d.getState()) ? "在线" : IotDeviceStateEnum.OFFLINE.getState().equals(d.getState()) ? "离线" : "未激活") : null);
+        m.put("stateName", IotDeviceStateEnum.getStateName(d.getState()));
         m.put("onlineTime", d.getOnlineTime());
         m.put("offlineTime", d.getOfflineTime());
         m.put("deviceType", d.getDeviceType());
@@ -125,7 +96,7 @@ public class IotDeviceMcpTool {
         return m;
     }
 
-    @Tool(name = "iot_get_device_list", description = "分页查询设备列表。入参：pageNo、pageSize（可选）；productId、deviceName、status（可选）。返回 total 与 list（id、deviceName、nickname、productId、productKey、productName、state、onlineTime 等，不含属性快照）。")
+    @Tool(name = "iot_get_device_list", description = "分页查询设备列表。入参：pageNo、pageSize（可选）；productId、deviceName、status（可选，不传则不过滤状态查全部）。返回 total 与 list（id、deviceName、nickname、productId、productKey、productName、state、onlineTime 等，不含属性快照）。")
     public String getDeviceList(Integer pageNo, Integer pageSize, Long productId, String deviceName, Integer status) {
         return TenantUtils.executeIgnore((Callable<String>) () -> {
             IotDevicePageReqVO req = new IotDevicePageReqVO();
@@ -134,7 +105,7 @@ public class IotDeviceMcpTool {
             // productId 为 0 或 null 时视为未传，不按产品筛选
             if (productId != null && productId > 0) req.setProductId(productId);
             if (StringUtils.hasText(deviceName)) req.setDeviceName(deviceName.trim());
-            // TODO @AI: 将 status 改为可选入参（不传则不按状态筛选），或提供 all/不传语义，避免客户端分三次查询
+            // status 为 null 时不设置，即不过滤状态，可查全部设备
             if (status != null) req.setStatus(status);
             PageResult<IotDeviceDO> page = getDeviceService().getDevicePage(req);
             Set<Long> productIds = page.getList().stream().map(IotDeviceDO::getProductId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
@@ -218,7 +189,7 @@ public class IotDeviceMcpTool {
         result.put("productId", device.getProductId());
         result.put("productName", product != null ? product.getName() : null);
         result.put("state", device.getState());
-        result.put("stateName", device.getState() != null ? (IotDeviceStateEnum.ONLINE.getState().equals(device.getState()) ? "在线" : IotDeviceStateEnum.OFFLINE.getState().equals(device.getState()) ? "离线" : "未激活") : null);
+        result.put("stateName", IotDeviceStateEnum.getStateName(device.getState()));
         result.put("online", IotDeviceStateEnum.ONLINE.getState().equals(device.getState()));
         result.put("onlineTime", device.getOnlineTime());
         result.put("offlineTime", device.getOfflineTime());
@@ -312,7 +283,7 @@ public class IotDeviceMcpTool {
             message.setDeviceId(resolvedId);
             try {
                 IotDeviceMessage sent = getDeviceMessageService().sendDeviceMessage(message);
-                // TODO @AI: 控制类指令避免在日志中输出完整 params，仅记录 messageId/deviceId
+                // 仅记录 deviceId/type/identifier，不记录 params 避免泄露控制参数
                 log.info("[sendDeviceMessage][mcp 下发指令成功] source=mcp, deviceId={}, type={}, identifier={}", resolvedId, type, identifier);
                 return JsonUtils.toJsonString(Map.of("accepted", true, "messageId", sent.getId() != null ? sent.getId() : ""));
             } catch (Exception e) {

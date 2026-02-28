@@ -43,4 +43,22 @@ public enum IotDeviceStateEnum implements ArrayValuable<Integer> {
         return !isOnline(state);
     }
 
+    /**
+     * 根据状态值返回显示名称
+     *
+     * @param state 状态值
+     * @return 在线/离线/未激活，null 或未知时返回 null
+     */
+    public static String getStateName(Integer state) {
+        if (state == null) {
+            return null;
+        }
+        for (IotDeviceStateEnum e : values()) {
+            if (e.getState().equals(state)) {
+                return e.getName();
+            }
+        }
+        return null;
+    }
+
 }

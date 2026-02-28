@@ -36,21 +36,23 @@ public class McpApiKeyAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        // enabled 且 apiKeys 未配置时 fail-closed，避免裸奔
-        // TODO @AI: 增加审计日志、限流与重放防护
+        // enabled 且 apiKeys 未配置时 fail-closed，避免裸奔；后续可考虑限流与重放防护
         if (properties.getApiKeys() == null || properties.getApiKeys().isEmpty()) {
+            log.warn("[MCP][审计] API Key 未配置，拒绝请求");
             sendUnauthorized(response, "MCP API Key not configured");
             return;
         }
 
         String requestKey = request.getHeader(properties.getApiKeyHeader());
         if (!StringUtils.hasText(requestKey)) {
+            log.warn("[MCP][审计] 缺少 API Key 请求头");
             sendUnauthorized(response, "Missing MCP API Key");
             return;
         }
 
         McpSecurityProperties.ApiKeyItem matched = findMatchingApiKey(requestKey.trim());
         if (matched == null) {
+            log.warn("[MCP][审计] API Key 校验失败，clientKey 前缀: {}", requestKey.length() > 4 ? requestKey.substring(0, 4) + "***" : "***");
             sendUnauthorized(response, "Invalid MCP API Key");
             return;
         }

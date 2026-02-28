@@ -1,16 +1,20 @@
 package cn.iocoder.yudao.module.iot.mcp.security;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.Collections;
 import java.util.List;
 
 /**
- * MCP SSE 端点 API Key 认证配置（含租户绑定）
- * TODO @AI: enabled 时校验 apiKeys 非空并考虑 @Valid
+ * MCP SSE 端点 API Key 认证配置（含租户绑定）。
+ * enabled 为 true 时若 apiKeys 为空，Filter 会直接返回 401；配置项使用 @Valid 校验每个 ApiKeyItem 的 key 非空。
  */
 @ConfigurationProperties(prefix = "yudao.iot.mcp.security")
+@Validated
 @Data
 public class McpSecurityProperties {
 
@@ -25,8 +29,9 @@ public class McpSecurityProperties {
     private String apiKeyHeader = "X-API-Key";
 
     /**
-     * 配置的 API Key 列表，每个可绑定租户
+     * 配置的 API Key 列表，每个可绑定租户；enabled 时若为空 Filter 将返回 401
      */
+    @Valid
     private List<ApiKeyItem> apiKeys = Collections.emptyList();
 
     @Data
@@ -36,8 +41,9 @@ public class McpSecurityProperties {
          */
         private String name;
         /**
-         * API Key 值
+         * API Key 值，不能为空
          */
+        @NotBlank(message = "MCP API Key 的 key 不能为空")
         private String key;
         /**
          * 绑定的租户编号，认证通过后由 Filter 注入为请求头 tenant-id，供 TenantContextWebFilter 设置租户上下文，后续 MCP 工具查询将限定在该租户下
