@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.iot.mcp;
+package cn.iocoder.yudao.module.iot.mcp.tool.alert;
 
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.iot.controller.admin.alert.vo.recrod.IotAlertReco
 import cn.iocoder.yudao.module.iot.dal.dataobject.alert.IotAlertRecordDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
+import cn.iocoder.yudao.module.iot.mcp.support.McpToolUtils;
 import cn.iocoder.yudao.module.iot.service.alert.IotAlertRecordService;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
@@ -35,20 +36,16 @@ public class IotAlertMcpTool {
     @Resource
     private IotProductService productService;
 
-    // TODO @AI: 是否可以考虑使用 Spring 的 @Autowired 注解来注入？为什么不能使用@Resource？
     private IotDeviceService getDeviceService() {
-        if (deviceService != null) return deviceService;
-        return SpringUtil.getBean(IotDeviceService.class);
+        return deviceService != null ? deviceService : SpringUtil.getBean(IotDeviceService.class);
     }
 
     private IotAlertRecordService getAlertRecordService() {
-        if (alertRecordService != null) return alertRecordService;
-        return SpringUtil.getBean(IotAlertRecordService.class);
+        return alertRecordService != null ? alertRecordService : SpringUtil.getBean(IotAlertRecordService.class);
     }
 
     private IotProductService getProductService() {
-        if (productService != null) return productService;
-        return SpringUtil.getBean(IotProductService.class);
+        return productService != null ? productService : SpringUtil.getBean(IotProductService.class);
     }
 
     /**
@@ -97,7 +94,6 @@ public class IotAlertMcpTool {
         return null;
     }
 
-    // TODO @AI: 分页默认值与错误 JSON 格式与 IotProductMcpTool、IotDeviceMcpTool 一致，可抽公共方法或基类
     @Tool(name = "iot_get_alert_records", description = "查询 IoT 告警记录列表。入参：deviceId（可选，设备编号）、或 productKey+deviceName；processStatus（可选，是否已处理）；pageNo、pageSize（可选）。返回告警列表（规则名、级别、时间、处理状态）。")
     public String getAlertRecords(String deviceId, String productKey, String deviceName, Boolean processStatus, Integer pageNo, Integer pageSize) {
         return TenantUtils.executeIgnore((Callable<String>) () -> {
@@ -107,8 +103,8 @@ public class IotAlertMcpTool {
                 req.setDeviceId(String.valueOf(resolvedDeviceId));
             }
             req.setProcessStatus(processStatus);
-            req.setPageNo(pageNo != null && pageNo > 0 ? pageNo : 1);
-            req.setPageSize(pageSize != null && pageSize > 0 && pageSize <= 100 ? pageSize : 10);
+            req.setPageNo(McpToolUtils.defaultPageNo(pageNo));
+            req.setPageSize(McpToolUtils.defaultPageSize(pageSize));
             PageResult<IotAlertRecordDO> page = getAlertRecordService().getAlertRecordPage(req);
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("total", page.getTotal());

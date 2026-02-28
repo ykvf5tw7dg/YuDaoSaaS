@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.iot.mcp;
+package cn.iocoder.yudao.module.iot.mcp.tool.device;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDeviceDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.device.IotDevicePropertyDO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
+import cn.iocoder.yudao.module.iot.mcp.support.McpToolUtils;
+import cn.iocoder.yudao.module.iot.mcp.config.IotMcpProperties;
 import cn.iocoder.yudao.module.iot.service.device.IotDeviceService;
 import cn.iocoder.yudao.module.iot.service.device.message.IotDeviceMessageService;
 import cn.iocoder.yudao.module.iot.service.device.property.IotDevicePropertyService;
@@ -20,7 +22,6 @@ import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -33,7 +34,6 @@ import java.util.stream.Collectors;
 
 /**
  * IoT 设备相关 MCP 工具：设备状态查询、属性历史、下发指令
- * TODO @AI: 分页默认值、getXxxService 兜底与其它 Tool 重复，可抽公共基类或工具方法。
  */
 @Slf4j
 @Component
@@ -47,30 +47,27 @@ public class IotDeviceMcpTool {
     private IotDeviceMessageService deviceMessageService;
     @Resource
     private IotProductService productService;
+    @Resource
+    private IotMcpProperties mcpProperties;
 
-    // TODO @AI: 是否可以建个配置类来取这个配置？
-    @Value("${yudao.iot.mcp.enable-control-tools:false}")
-    private Boolean enableControlTools;
-
-    // TODO @AI: 是否可以考虑使用 Spring 的 @Autowired 注解来注入？为什么不能使用@Resource？
     private IotDeviceService getDeviceService() {
-        if (deviceService != null) return deviceService;
-        return SpringUtil.getBean(IotDeviceService.class);
+        return deviceService != null ? deviceService : SpringUtil.getBean(IotDeviceService.class);
     }
 
     private IotDevicePropertyService getDevicePropertyService() {
-        if (devicePropertyService != null) return devicePropertyService;
-        return SpringUtil.getBean(IotDevicePropertyService.class);
-    }
-
-    private IotProductService getProductService() {
-        if (productService != null) return productService;
-        return SpringUtil.getBean(IotProductService.class);
+        return devicePropertyService != null ? devicePropertyService : SpringUtil.getBean(IotDevicePropertyService.class);
     }
 
     private IotDeviceMessageService getDeviceMessageService() {
-        if (deviceMessageService != null) return deviceMessageService;
-        return SpringUtil.getBean(IotDeviceMessageService.class);
+        return deviceMessageService != null ? deviceMessageService : SpringUtil.getBean(IotDeviceMessageService.class);
+    }
+
+    private IotProductService getProductService() {
+        return productService != null ? productService : SpringUtil.getBean(IotProductService.class);
+    }
+
+    private IotMcpProperties getMcpProperties() {
+        return mcpProperties != null ? mcpProperties : SpringUtil.getBean(IotMcpProperties.class);
     }
 
     /**
@@ -128,8 +125,8 @@ public class IotDeviceMcpTool {
     public String getDeviceList(Integer pageNo, Integer pageSize, Long productId, String deviceName, Integer status) {
         return TenantUtils.executeIgnore((Callable<String>) () -> {
             IotDevicePageReqVO req = new IotDevicePageReqVO();
-            req.setPageNo(pageNo != null && pageNo > 0 ? pageNo : 1);
-            req.setPageSize(pageSize != null && pageSize > 0 && pageSize <= 100 ? pageSize : 10);
+            req.setPageNo(McpToolUtils.defaultPageNo(pageNo));
+            req.setPageSize(McpToolUtils.defaultPageSize(pageSize));
             if (productId != null) req.setProductId(productId);
             if (StringUtils.hasText(deviceName)) req.setDeviceName(deviceName.trim());
             if (status != null) req.setStatus(status);
@@ -273,7 +270,7 @@ public class IotDeviceMcpTool {
     @Tool(name = "iot_send_device_message", description = "向设备下发控制指令（属性设置或服务调用）。入参：deviceId（Long）或 productKey+deviceName；type（property_set 或 service_invoke）；identifier；params（JSON 对象字符串）。受配置开关控制，默认关闭。")
     public String sendDeviceMessage(Long deviceId, String productKey, String deviceName, String type, String identifier, String params) {
         return TenantUtils.executeIgnore((Callable<String>) () -> {
-            if (!Boolean.TRUE.equals(enableControlTools)) {
+            if (!getMcpProperties().isEnableControlTools()) {
                 return JsonUtils.toJsonString(Map.of("accepted", false, "message", "控制类工具未开放，请检查 yudao.iot.mcp.enable-control-tools 配置"));
             }
             Long resolvedId = resolveDeviceId(deviceId, productKey, deviceName);
@@ -284,7 +281,6 @@ public class IotDeviceMcpTool {
             if (device == null) {
                 return JsonUtils.toJsonString(Map.of("accepted", false, "error", "device_not_found", "hint", "设备不存在"));
             }
-            // TODO @AI: 统一 MCP 工具错误码与输入校验规范（如 identifier 非空、params 结构校验）
             Object paramsObj = null;
             if (StrUtil.isNotBlank(params)) {
                 try {

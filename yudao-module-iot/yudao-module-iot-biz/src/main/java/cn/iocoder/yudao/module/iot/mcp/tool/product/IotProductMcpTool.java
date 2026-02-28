@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.iot.mcp;
+package cn.iocoder.yudao.module.iot.mcp.tool.product;
 
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.product.vo.product.IotProductPageReqVO;
 import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
+import cn.iocoder.yudao.module.iot.mcp.support.McpToolUtils;
 import cn.iocoder.yudao.module.iot.service.product.IotProductService;
 import jakarta.annotation.Resource;
 import org.springframework.ai.tool.annotation.Tool;
@@ -20,6 +21,9 @@ import java.util.stream.Collectors;
 
 /**
  * IoT 产品信息 MCP 工具：产品列表、产品详情
+ * <p>
+ * 使用 getProductService() 兜底：MCP 调用链中若 Tool 实例非 Spring 创建，@Resource 不会注入，兜底从 SpringUtil 取 Bean 避免 NPE。
+ * </p>
  */
 @Component
 public class IotProductMcpTool {
@@ -27,10 +31,8 @@ public class IotProductMcpTool {
     @Resource
     private IotProductService productService;
 
-    // TODO @AI: 是否可以考虑使用 Spring 的 @Autowired 注解来注入？为什么不能使用@Resource？
     private IotProductService getProductService() {
-        if (productService != null) return productService;
-        return SpringUtil.getBean(IotProductService.class);
+        return productService != null ? productService : SpringUtil.getBean(IotProductService.class);
     }
 
     private Map<String, Object> productToMap(IotProductDO p) {
@@ -47,13 +49,12 @@ public class IotProductMcpTool {
         return m;
     }
 
-    // TODO @AI: 分页默认值（pageNo/pageSize）与 IotDeviceMcpTool、IotAlertMcpTool 重复，可抽公共方法或基类
     @Tool(name = "iot_get_product_list", description = "分页查询产品列表。入参：pageNo、pageSize（可选）；name、productKey（可选，模糊）。返回 total 与 list（id、name、productKey、deviceType、status、createTime 等）。")
     public String getProductList(Integer pageNo, Integer pageSize, String name, String productKey) {
         return TenantUtils.executeIgnore((Callable<String>) () -> {
             IotProductPageReqVO req = new IotProductPageReqVO();
-            req.setPageNo(pageNo != null && pageNo > 0 ? pageNo : 1);
-            req.setPageSize(pageSize != null && pageSize > 0 && pageSize <= 100 ? pageSize : 10);
+            req.setPageNo(McpToolUtils.defaultPageNo(pageNo));
+            req.setPageSize(McpToolUtils.defaultPageSize(pageSize));
             if (StringUtils.hasText(name)) req.setName(name.trim());
             if (StringUtils.hasText(productKey)) req.setProductKey(productKey.trim());
             PageResult<IotProductDO> page = getProductService().getProductPage(req);

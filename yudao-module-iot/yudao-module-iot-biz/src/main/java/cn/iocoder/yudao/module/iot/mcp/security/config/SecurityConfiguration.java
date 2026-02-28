@@ -13,8 +13,8 @@ import java.util.Optional;
 
 /**
  * MCP 端点 Spring Security 放行配置，放行 SSE / Message 路径供外部 AI 客户端连接。
- * 鉴权由同包下的 {@link cn.iocoder.yudao.module.iot.mcp.security.McpApiKeyAuthenticationFilter} 在过滤链前完成。
- * TODO @AI: permitAll 与 Filter 放行组合：若 security.enabled=true 且 apiKeys 未配置，Filter 已 401；建议文档说明或增加条件只对已配置安全时放行，避免误配裸奔。
+ * 鉴权由同包下的 {@link cn.iocoder.yudao.module.iot.mcp.security.McpApiKeyAuthenticationFilter} 在过滤链前完成；
+ * 当 security.enabled=true 且 apiKeys 未配置时，Filter 会直接返回 401，不会裸奔。
  */
 @Configuration(proxyBeanMethods = false, value = "iotSecurityConfiguration")
 public class SecurityConfiguration {

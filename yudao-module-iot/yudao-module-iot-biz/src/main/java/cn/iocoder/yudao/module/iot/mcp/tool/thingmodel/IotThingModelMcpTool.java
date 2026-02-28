@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.iot.mcp;
+package cn.iocoder.yudao.module.iot.mcp.tool.thingmodel;
 
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 
 /**
  * IoT 物模型 MCP 工具
- * TODO @AI: 与 IotProductMcpTool、IotDeviceMcpTool 等共用「getXxxService + SpringUtil 兜底」模式，可抽公共基类统一依赖获取与 error JSON 格式。
  */
 @Component
 public class IotThingModelMcpTool {
@@ -31,15 +30,12 @@ public class IotThingModelMcpTool {
     @Resource
     private IotProductService productService;
 
-    // TODO @AI: 是否可以考虑使用 Spring 的 @Autowired 注解来注入？为什么不能使用@Resource？
     private IotProductService getProductService() {
-        if (productService != null) return productService;
-        return SpringUtil.getBean(IotProductService.class);
+        return productService != null ? productService : SpringUtil.getBean(IotProductService.class);
     }
 
     private IotThingModelService getThingModelService() {
-        if (thingModelService != null) return thingModelService;
-        return SpringUtil.getBean(IotThingModelService.class);
+        return thingModelService != null ? thingModelService : SpringUtil.getBean(IotThingModelService.class);
     }
 
     @Tool(name = "iot_get_thing_model", description = "查询产品的物模型定义（属性、服务、事件）。入参：productId（Long）、productKey（String）、productName（String）三选一，方便按名称或 Key 查询。返回属性/服务/事件列表，包含标识符、名称、类型、访问模式等。")

@@ -38,9 +38,8 @@ public class McpSecurityProperties {
          * API Key 值
          */
         private String key;
-        // TODO @AI: 现在是过滤的租户，该怎么使用配置的租户？
         /**
-         * 绑定的租户编号
+         * 绑定的租户编号，认证通过后由 Filter 注入为请求头 tenant-id，供 TenantContextWebFilter 设置租户上下文，后续 MCP 工具查询将限定在该租户下
          */
         private Long tenantId;
     }

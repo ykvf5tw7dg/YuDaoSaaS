@@ -36,7 +36,7 @@ public class McpApiKeyAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        // TODO @AI: 配置启用但 apiKeys 为空时 fail-closed，避免裸奔；后续可考虑审计日志、rate limit、重放防护等
+        // enabled 且 apiKeys 未配置时 fail-closed，避免裸奔；后续可考虑审计日志、rate limit、重放防护
         if (properties.getApiKeys() == null || properties.getApiKeys().isEmpty()) {
             sendUnauthorized(response, "MCP API Key not configured");
             return;
