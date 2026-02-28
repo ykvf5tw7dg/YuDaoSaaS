@@ -8,6 +8,7 @@ import java.util.List;
 
 /**
  * MCP SSE 端点 API Key 认证配置（含租户绑定）
+ * TODO @AI: enabled 时校验 apiKeys 非空并考虑 @Valid
  */
 @ConfigurationProperties(prefix = "yudao.iot.mcp.security")
 @Data

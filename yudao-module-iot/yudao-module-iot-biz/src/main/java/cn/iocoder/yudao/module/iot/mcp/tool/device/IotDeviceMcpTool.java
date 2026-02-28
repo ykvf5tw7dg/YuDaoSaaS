@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.iot.controller.admin.device.vo.device.IotDevicePageReqVO;
+import cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyHistoryListReqVO;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.enums.device.IotDeviceStateEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
@@ -34,6 +35,7 @@ import java.util.stream.Collectors;
 
 /**
  * IoT 设备相关 MCP 工具：设备状态查询、属性历史、下发指令
+ * TODO @AI: 若 MCP 调用链保证 Tool 均由 Spring 管理，可评估移除 SpringUtil 兜底并补充说明
  */
 @Slf4j
 @Component
@@ -72,6 +74,7 @@ public class IotDeviceMcpTool {
 
     /**
      * 解析设备：deviceId 优先，否则 productKey/产品名称 + deviceName。支持 productKey 或产品名称（如「智能电表」）查询。
+     * TODO @AI: 将 resolveDeviceId 抽到 McpToolUtils 或共用 Helper，与 IotAlertMcpTool 统一，减少重复
      */
     private Long resolveDeviceId(Long deviceId, String productKey, String deviceName) {
         IotDeviceService svc = getDeviceService();
@@ -112,6 +115,7 @@ public class IotDeviceMcpTool {
         m.put("productKey", d.getProductKey());
         m.put("productName", productName);
         m.put("state", d.getState());
+        // TODO @AI: state 转 stateName 抽到 IotDeviceStateEnum 或 McpToolUtils，与 getDeviceStatus 共用
         m.put("stateName", d.getState() != null ? (IotDeviceStateEnum.ONLINE.getState().equals(d.getState()) ? "在线" : IotDeviceStateEnum.OFFLINE.getState().equals(d.getState()) ? "离线" : "未激活") : null);
         m.put("onlineTime", d.getOnlineTime());
         m.put("offlineTime", d.getOfflineTime());
@@ -130,6 +134,7 @@ public class IotDeviceMcpTool {
             // productId 为 0 或 null 时视为未传，不按产品筛选
             if (productId != null && productId > 0) req.setProductId(productId);
             if (StringUtils.hasText(deviceName)) req.setDeviceName(deviceName.trim());
+            // TODO @AI: 将 status 改为可选入参（不传则不按状态筛选），或提供 all/不传语义，避免客户端分三次查询
             if (status != null) req.setStatus(status);
             PageResult<IotDeviceDO> page = getDeviceService().getDevicePage(req);
             Set<Long> productIds = page.getList().stream().map(IotDeviceDO::getProductId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
@@ -260,7 +265,7 @@ public class IotDeviceMcpTool {
                         "error", "invalid_time_format",
                         "hint", "startTime/endTime 请使用 ISO8601 格式，如 2025-01-01T00:00:00"));
             }
-            cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyHistoryListReqVO req = new cn.iocoder.yudao.module.iot.controller.admin.device.vo.property.IotDevicePropertyHistoryListReqVO();
+            IotDevicePropertyHistoryListReqVO req = new IotDevicePropertyHistoryListReqVO();
             req.setDeviceId(resolvedId);
             req.setIdentifier(identifier);
             req.setTimes(new LocalDateTime[]{start, end});
@@ -307,6 +312,7 @@ public class IotDeviceMcpTool {
             message.setDeviceId(resolvedId);
             try {
                 IotDeviceMessage sent = getDeviceMessageService().sendDeviceMessage(message);
+                // TODO @AI: 控制类指令避免在日志中输出完整 params，仅记录 messageId/deviceId
                 log.info("[sendDeviceMessage][mcp 下发指令成功] source=mcp, deviceId={}, type={}, identifier={}", resolvedId, type, identifier);
                 return JsonUtils.toJsonString(Map.of("accepted", true, "messageId", sent.getId() != null ? sent.getId() : ""));
             } catch (Exception e) {

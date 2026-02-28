@@ -117,6 +117,7 @@ public class IotThingModelMcpTool {
         map.put("name", m.getName());
         map.put("description", m.getDescription());
         map.put("type", m.getType());
+        // TODO @AI: type 转 typeName 可交由 IotThingModelTypeEnum 提供 getDisplayName() 统一维护
         map.put("typeName", m.getType() != null ? (IotThingModelTypeEnum.PROPERTY.getType().equals(m.getType()) ? "属性" : IotThingModelTypeEnum.SERVICE.getType().equals(m.getType()) ? "服务" : IotThingModelTypeEnum.EVENT.getType().equals(m.getType()) ? "事件" : "未知") : null);
         if (m.getProperty() != null) {
             map.put("property", m.getProperty());
