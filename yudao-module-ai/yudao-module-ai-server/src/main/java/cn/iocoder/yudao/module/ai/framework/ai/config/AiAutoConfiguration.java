@@ -42,6 +42,10 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.netty.http.client.HttpClient;
+import io.netty.resolver.DefaultAddressResolverGroup;
 
 import java.util.List;
 import java.util.Optional;
@@ -90,6 +94,7 @@ public class AiAutoConfiguration {
                         .baseUrl(GeminiChatModel.BASE_URL)
                         .completionsPath(GeminiChatModel.COMPLETE_PATH)
                         .apiKey(properties.getApiKey())
+                        .webClientBuilder(buildWebClientBuilder())
                         .build())
                 .defaultOptions(OpenAiChatOptions.builder()
                         .model(properties.getModel())
@@ -100,6 +105,16 @@ public class AiAutoConfiguration {
                 .toolCallingManager(getToolCallingManager())
                 .build();
         return new GeminiChatModel(openAiChatModel);
+    }
+
+    /**
+     * 构建 WebClient.Builder，强制使用系统 DNS 解析器
+     */
+    private static WebClient.Builder buildWebClientBuilder() {
+        HttpClient httpClient = HttpClient.create()
+                .resolver(DefaultAddressResolverGroup.INSTANCE);
+        return WebClient.builder()
+                .clientConnector(new ReactorClientHttpConnector(httpClient));
     }
 
     @Bean
@@ -145,6 +160,7 @@ public class AiAutoConfiguration {
                 .deepSeekApi(DeepSeekApi.builder()
                         .baseUrl(SiliconFlowApiConstants.DEFAULT_BASE_URL)
                         .apiKey(properties.getApiKey())
+                        .webClientBuilder(buildWebClientBuilder())
                         .build())
                 .defaultOptions(DeepSeekChatOptions.builder()
                         .model(properties.getModel())
@@ -180,6 +196,7 @@ public class AiAutoConfiguration {
                         .baseUrl(properties.getBaseUrl())
                         .completionsPath(HunYuanChatModel.COMPLETE_PATH)
                         .apiKey(properties.getApiKey())
+                        .webClientBuilder(buildWebClientBuilder())
                         .build())
                 .defaultOptions(DeepSeekChatOptions.builder()
                         .model(properties.getModel())
@@ -205,7 +222,8 @@ public class AiAutoConfiguration {
         }
         OpenAiApi.Builder builder = OpenAiApi.builder()
                 .baseUrl(XingHuoChatModel.BASE_URL_V1)
-                .apiKey(properties.getAppKey() + ":" + properties.getSecretKey());
+                .apiKey(properties.getAppKey() + ":" + properties.getSecretKey())
+                .webClientBuilder(buildWebClientBuilder());
         if ("x1".equals(properties.getModel())) {
             builder.baseUrl(XingHuoChatModel.BASE_URL_V2)
                     .completionsPath(XingHuoChatModel.BASE_COMPLETIONS_PATH_V2);
@@ -239,6 +257,7 @@ public class AiAutoConfiguration {
                 .openAiApi(OpenAiApi.builder()
                         .baseUrl(BaiChuanChatModel.BASE_URL)
                         .apiKey(properties.getApiKey())
+                        .webClientBuilder(buildWebClientBuilder())
                         .build())
                 .defaultOptions(OpenAiChatOptions.builder()
                         .model(properties.getModel())
@@ -274,6 +293,7 @@ public class AiAutoConfiguration {
                                 .orElse(GrokChatModel.BASE_URL))
                         .completionsPath(GrokChatModel.COMPLETE_PATH)
                         .apiKey(properties.getApiKey())
+                        .webClientBuilder(buildWebClientBuilder())
                         .build())
                 .defaultOptions(OpenAiChatOptions.builder()
                         .model(properties.getModel())

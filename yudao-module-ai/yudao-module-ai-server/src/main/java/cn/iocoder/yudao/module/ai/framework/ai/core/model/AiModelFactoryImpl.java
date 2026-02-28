@@ -37,6 +37,7 @@ import com.azure.ai.openai.OpenAIClientBuilder;
 import com.azure.core.credential.KeyCredential;
 import io.micrometer.observation.ObservationRegistry;
 import io.milvus.client.MilvusServiceClient;
+import io.netty.resolver.DefaultAddressResolverGroup;
 import io.qdrant.client.QdrantClient;
 import io.qdrant.client.QdrantGrpcClient;
 import lombok.SneakyThrows;
@@ -52,6 +53,8 @@ import org.springaicommunity.qianfan.api.QianFanApi;
 import org.springaicommunity.qianfan.api.QianFanImageApi;
 import org.springaicommunity.qianfan.autoconfigure.QianFanChatAutoConfiguration;
 import org.springaicommunity.qianfan.autoconfigure.QianFanEmbeddingAutoConfiguration;
+import org.springframework.ai.anthropic.AnthropicChatModel;
+import org.springframework.ai.anthropic.api.AnthropicApi;
 import org.springframework.ai.azure.openai.AzureOpenAiChatModel;
 import org.springframework.ai.azure.openai.AzureOpenAiEmbeddingModel;
 import org.springframework.ai.chat.model.ChatModel;
@@ -120,7 +123,10 @@ import org.springframework.ai.zhipuai.api.ZhiPuAiImageApi;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.netty.http.client.HttpClient;
 import redis.clients.jedis.JedisPooled;
 
 import java.io.File;
@@ -397,7 +403,10 @@ public class AiModelFactoryImpl implements AiModelFactory {
      * 可参考 {@link DeepSeekChatAutoConfiguration} 的 deepSeekChatModel 方法
      */
     private static DeepSeekChatModel buildDeepSeekChatModel(String apiKey) {
-        DeepSeekApi deepSeekApi = DeepSeekApi.builder().apiKey(apiKey).build();
+        DeepSeekApi deepSeekApi = DeepSeekApi.builder()
+                .apiKey(apiKey)
+                .webClientBuilder(buildWebClientBuilder())
+                .build();
         DeepSeekChatOptions options = DeepSeekChatOptions.builder().model(DeepSeekApi.DEFAULT_CHAT_MODEL)
                 .temperature(0.7).build();
         return DeepSeekChatModel.builder()
@@ -408,7 +417,17 @@ public class AiModelFactoryImpl implements AiModelFactory {
     }
 
     /**
-     * 可参考 {@link AiAutoConfiguration#douBaoChatClient(YudaoAiProperties)}
+     * 构建 WebClient.Builder，强制使用系统 DNS 解析器
+     */
+    private static WebClient.Builder buildWebClientBuilder() {
+        HttpClient httpClient = HttpClient.create()
+                .resolver(DefaultAddressResolverGroup.INSTANCE);
+        return WebClient.builder()
+                .clientConnector(new ReactorClientHttpConnector(httpClient));
+    }
+
+    /**
+     * 可参考
      */
     private ChatModel buildDouBaoChatModel(String apiKey) {
         YudaoAiProperties.DouBao properties = new YudaoAiProperties.DouBao()
@@ -471,7 +490,8 @@ public class AiModelFactoryImpl implements AiModelFactory {
      */
     private MoonshotChatModel buildMoonshotChatModel(String apiKey, String url) {
         MoonshotApi.Builder moonshotApiBuilder = MoonshotApi.builder()
-                .apiKey(apiKey);
+                .apiKey(apiKey)
+                .webClientBuilder(buildWebClientBuilder());
         if (StrUtil.isNotEmpty(url)) {
             moonshotApiBuilder.baseUrl(url);
         }
@@ -508,7 +528,11 @@ public class AiModelFactoryImpl implements AiModelFactory {
      */
     private static OpenAiChatModel buildOpenAiChatModel(String openAiToken, String url) {
         url = StrUtil.blankToDefault(url, OpenAiApiConstants.DEFAULT_BASE_URL);
-        OpenAiApi openAiApi = OpenAiApi.builder().baseUrl(url).apiKey(openAiToken).build();
+        OpenAiApi openAiApi = OpenAiApi.builder()
+                .baseUrl(url)
+                .apiKey(openAiToken)
+                .webClientBuilder(buildWebClientBuilder())
+                .build();
         return OpenAiChatModel.builder()
                 .openAiApi(openAiApi)
                 .toolCallingManager(getToolCallingManager())
@@ -532,7 +556,7 @@ public class AiModelFactoryImpl implements AiModelFactory {
      * 可参考 {@link AnthropicChatAutoConfiguration} 的 anthropicApi 方法
      */
     private static AnthropicChatModel buildAnthropicChatModel(String apiKey, String url) {
-        AnthropicApi.Builder builder = AnthropicApi.builder().apiKey(apiKey);
+        AnthropicApi.Builder builder = AnthropicApi.builder().apiKey(apiKey).webClientBuilder(buildWebClientBuilder());
         if (StrUtil.isNotEmpty(url)) {
             builder.baseUrl(url);
         }
@@ -594,7 +618,16 @@ public class AiModelFactoryImpl implements AiModelFactory {
         YudaoAiProperties.Grok properties = new YudaoAiProperties.Grok()
                 .setBaseUrl(url)
                 .setApiKey(apiKey);
-        return new AiAutoConfiguration().buildGrokChatClient(properties);
+        // Grok 兼容 OpenAI，使用 OpenAI 的实现
+        OpenAiApi openAiApi = OpenAiApi.builder()
+                .baseUrl(url)
+                .apiKey(apiKey)
+                .webClientBuilder(buildWebClientBuilder())
+                .build();
+        return OpenAiChatModel.builder()
+                .openAiApi(openAiApi)
+                .toolCallingManager(getToolCallingManager())
+                .build();
     }
 
     // ========== 各种创建 EmbeddingModel 的方法 ==========
