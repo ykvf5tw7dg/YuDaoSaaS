@@ -3,7 +3,7 @@ package com.jyc.module.labor.controller.admin;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.alibaba.excel.EasyExcel;
-import com.jyc.module.labor.controller.admin.dto.excel.AttendanceImportDTO;
+import com.jyc.module.labor.client.LaborAssistantClient;
 import com.jyc.module.labor.controller.admin.dto.excel.SalaryImportDTO;
 import com.jyc.module.labor.controller.admin.dto.request.SalaryPageRequest;
 import com.jyc.module.labor.controller.admin.dto.request.SalarySaveRequest;
@@ -11,6 +11,7 @@ import com.jyc.module.labor.controller.admin.dto.response.SalaryResponse;
 import com.jyc.module.labor.service.SalaryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -19,7 +20,6 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
-
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.Collections;
@@ -30,10 +30,14 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 @RestController
 @RequestMapping("/labor/salary")
 @Validated
+@Slf4j
 public class SalaryController {
 
     @Resource
     private SalaryService salaryService;
+
+    @Resource
+    private LaborAssistantClient laborAssistantClient;
 
     @PostMapping("/import")
     @Operation(summary = "批量导入薪酬数据")
@@ -87,5 +91,70 @@ public class SalaryController {
     @Operation(summary = "获取薪资记录分页")
     public CommonResult<PageResult<SalaryResponse>> getSalaryPage(@Valid SalaryPageRequest request) {
         return success(salaryService.getSalaryPage(request));
+    }
+
+    // ========== Flask 代理接口 ==========
+
+    @GetMapping("/load-config")
+    @Operation(summary = "加载邮件配置（代理到Flask）")
+    public String loadMailConfig() {
+        try {
+            // 从当前登录用户获取租户ID
+            cn.iocoder.yudao.framework.security.core.LoginUser loginUser = cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUser();
+            if (loginUser == null) {
+                return "{\"error\": \"用户未登录\"}";
+            }
+            
+            Long tenantId = loginUser.getTenantId();
+            if (tenantId == null) {
+                return "{\"error\": \"用户未关联租户\"}";
+            }
+            
+            String response = laborAssistantClient.loadMailConfig(String.valueOf(tenantId)).block();
+            // 直接返回Flask的原始响应
+            return response != null ? response : "{}";
+        } catch (Exception e) {
+            log.error("加载邮件配置失败", e);
+            return "{\"error\": \"加载邮件配置失败: " + e.getMessage() + "\"}";
+        }
+    }
+
+    @PostMapping("/save-config")
+    @Operation(summary = "保存邮件配置（代理到Flask）")
+    public String saveMailConfig(@RequestBody String config) {
+        try {
+            // 将请求体直接转发给Flask
+            String response = laborAssistantClient.saveMailConfig(config).block();
+            // 直接返回Flask的原始响应
+            return response != null ? response : "{}";
+        } catch (Exception e) {
+            log.error("保存邮件配置失败", e);
+            return "{\"error\": \"保存邮件配置失败: " + e.getMessage() + "\"}";
+        }
+    }
+
+    @PostMapping("/process-salary-file")
+    @Operation(summary = "处理工资文件（代理到Flask）")
+    public String processSalaryFile(
+            @RequestParam("salary-file") MultipartFile salaryFile,
+            @RequestParam("employee-file") MultipartFile employeeFile,
+            @RequestParam("mail-config") String mailConfigJson) {
+        try {
+            // 读取文件内容
+            byte[] salaryFileBytes = salaryFile.getBytes();
+            byte[] employeeFileBytes = employeeFile.getBytes();
+            
+            String response = laborAssistantClient.processSalaryFile(
+                    salaryFileBytes, salaryFile.getOriginalFilename(),
+                    employeeFileBytes, employeeFile.getOriginalFilename(),
+                    mailConfigJson
+            ).block();
+            
+            // 直接返回Flask的原始响应
+            return response != null ? response : "{}";
+        } catch (Exception e) {
+            log.error("处理工资文件失败", e);
+            return "{\"error\": \"处理工资文件失败: " + e.getMessage() + "\"}";
+        }
     }
 }

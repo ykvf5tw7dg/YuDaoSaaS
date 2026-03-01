@@ -40,7 +40,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
     private final CompanyInfoMapper companyInfoMapper;
     private final TencentGisService tencentGisService;
-    
+
     @Override
     public List<JobRequirementDO> getAllJobRequirements() {
         return this.lambdaQuery()
@@ -48,7 +48,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                 .orderByDesc(JobRequirementDO::getCreateTime)
                 .list();
     }
-    
+
     @Override
     public PageResult<JobRequirementWithCompanyDTO> getJobRequirementsWithFullCompanyPaginated(JobRequirementPageReqVO reqVO) {
         // 1. 若有公司名称过滤条件，先查出匹配的 companyIds
@@ -105,7 +105,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
         return new PageResult<>(dtoList, jobPage.getTotal());
     }
-    
+
     @Override
     public JobRequirementWithCompanyDTO getJobRequirementWithCompanyById(Integer jobId) {
         // 1. 查询职位信息
@@ -113,21 +113,21 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                 .eq(JobRequirementDO::getId, jobId)
                 .eq(JobRequirementDO::getDeleted, 0)
                 .one();
-        
+
         if (job == null) {
             throw new RuntimeException("职位要求不存在");
         }
-        
+
         // 2. 查询关联的公司信息
         CompanyInfoDO company = null;
         if (job.getCompanyInfoId() != null) {
             company = companyInfoMapper.selectById(job.getCompanyInfoId());
         }
-        
+
         // 3. 使用MapStruct转换器转换为DTO
         return JobRequirementConverter.INSTANCE.convert(job, company);
     }
-    
+
     @Override
     public List<JobRequirementDO> getJobRequirementsByCompany(Integer companyId) {
         return this.lambdaQuery()
@@ -135,7 +135,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                 .eq(JobRequirementDO::getDeleted, 0)
                 .list();
     }
-    
+
     @Override
     @Transactional
     public JobRequirementDO createJobRequirement(JobRequirementSaveReqVO reqVO) {
@@ -160,7 +160,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         this.save(job);
         return job;
     }
-    
+
     @Override
     @Transactional
     public JobRequirementDO updateJobRequirement(Integer jobId, JobRequirementSaveReqVO reqVO) {
@@ -197,7 +197,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         this.updateById(job);
         return job;
     }
-    
+
     @Override
     @Transactional
     public boolean deleteJobRequirement(Integer jobId) {
@@ -205,29 +205,69 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                 .eq(JobRequirementDO::getId, jobId)
                 .eq(JobRequirementDO::getDeleted, 0)
                 .one();
-        
+
         if (job == null) {
             return false;
         }
-        
+
         job.setDeleted(1);
         job.setUpdater("system");
         job.setUpdateTime(LocalDateTime.now());
         return this.updateById(job);
     }
-    
+
     @Override
+    @Transactional
+    public boolean updatePublishStatus(Integer jobId, Integer publishStatus) {
+        JobRequirementDO job = this.lambdaQuery()
+                .eq(JobRequirementDO::getId, jobId)
+                .eq(JobRequirementDO::getDeleted, 0)
+                .one();
+
+        if (job == null) {
+            return false;
+        }
+
+        job.setPublishStatus(publishStatus);
+        // 如果状态改为已发布，设置发布日期
+        if (publishStatus == 1) {
+            job.setPublishDate(LocalDateTime.now());
+        }
+        job.setUpdater("system");
+        job.setUpdateTime(LocalDateTime.now());
+
+        return this.updateById(job);
+    }
+
+    @Override
+    @Transactional
+    public JobPublishResultDTO publish(Integer jobId, Integer publishType) {
+        if (publishType == 1) {
+            // 类型1：仅修改发布状态为已发布
+            boolean success = updatePublishStatus(jobId, 1);
+            JobPublishResultDTO result = new JobPublishResultDTO();
+            result.setSuccess(success);
+            result.setMessage(success ? "发布状态更新成功" : "职位要求不存在");
+            return result;
+        } else if (publishType == 2) {
+            // 类型2：调用原有的 WordPress 发布方法
+            return publishJobToWordpress(jobId);
+        } else {
+            throw new RuntimeException("发布类型参数错误，只能是1或2");
+        }
+    }
+
     @Transactional
     public JobPublishResultDTO publishJobToWordpress(Integer jobId) {
         JobRequirementDO job = this.lambdaQuery()
                 .eq(JobRequirementDO::getId, jobId)
                 .eq(JobRequirementDO::getDeleted, 0)
                 .one();
-        
+
         if (job == null) {
             throw new RuntimeException("职位要求不存在");
         }
-        
+
         // 模拟发布到WordPress
         job.setPublishStatus(1);
         job.setPublishDate(LocalDateTime.now());
@@ -235,14 +275,25 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         job.setWordpressPostUrl("https://example.com/job/" + jobId);
         job.setUpdater("system");
         job.setUpdateTime(LocalDateTime.now());
-        
+
         this.updateById(job);
-        
+
         JobPublishResultDTO result = new JobPublishResultDTO();
         result.setSuccess(true);
         result.setMessage("职位发布成功");
         result.setWordpressPostId(job.getWordpressPostId());
         result.setWordpressPostUrl(job.getWordpressPostUrl());
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public JobPublishResultDTO unpublish(Integer jobId) {
+        // 类型1：仅修改发布状态为已发布
+        boolean success = updatePublishStatus(jobId, 0);
+        JobPublishResultDTO result = new JobPublishResultDTO();
+        result.setSuccess(success);
+        result.setMessage(success ? "发布状态更新成功" : "职位要求不存在");
         return result;
     }
 }

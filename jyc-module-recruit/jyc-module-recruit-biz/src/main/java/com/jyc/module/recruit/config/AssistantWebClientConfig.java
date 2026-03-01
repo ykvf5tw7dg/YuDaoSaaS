@@ -40,7 +40,7 @@ public class AssistantWebClientConfig {
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, assistantProperties.getTimeout().getConnect())
                 .doOnConnected(conn -> conn
                         .addHandlerLast(new ReadTimeoutHandler(assistantProperties.getTimeout().getRead(), TimeUnit.MILLISECONDS))
-                        .addHandlerLast(new WriteTimeoutHandler(assistantProperties.getTimeout().getRead(), TimeUnit.MILLISECONDS)))
+                        .addHandlerLast(new WriteTimeoutHandler(assistantProperties.getTimeout().getWrite(), TimeUnit.MILLISECONDS)))
                 .responseTimeout(Duration.ofMillis(assistantProperties.getTimeout().getRead()));
 
         // 创建WebClient

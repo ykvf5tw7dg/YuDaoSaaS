@@ -121,18 +121,48 @@ public class JobRequirementController {
     }
     
     /**
-     * 发布职位到WordPress
+     * 发布职位
+     * @param jobId 职位ID
+     * @param publishType 发布类型：1-修改发布状态为已发布，2-发布到WordPress
      */
     @PostMapping("/publish/{jobId}")
-    @Operation(summary = "发布职位到WordPress")
+    @Operation(summary = "发布职位")
+    @Parameter(name = "publishType", description = "发布类型：1-修改发布状态为已发布，2-发布到WordPress", required = true)
     @PreAuthorize("@ss.hasPermission('recruit:job-requirement:publish')")
-    public CommonResult<JobPublishResultDTO> publishJobToWordpress(@PathVariable Integer jobId) {
-        JobPublishResultDTO result = jobRequirementService.publishJobToWordpress(jobId);
-        
-        if (result.getSuccess()) {
-            return success(result);
-        } else {
-            return CommonResult.error(500, result.getMessage());
+    public CommonResult<JobPublishResultDTO> publish(
+            @PathVariable Integer jobId,
+            @RequestParam Integer publishType) {
+        try {
+            JobPublishResultDTO result = jobRequirementService.publish(jobId, publishType);
+            
+            if (result.getSuccess()) {
+                return success(result);
+            } else {
+                return CommonResult.error(500, result.getMessage());
+            }
+        } catch (RuntimeException e) {
+            return CommonResult.error(500, e.getMessage());
+        }
+    }
+
+    /**
+     * 取消发布职位
+     * @param jobId 职位ID
+     */
+    @PostMapping("/unpublish/{jobId}")
+    @Operation(summary = "取消发布职位")
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:publish')")
+    public CommonResult<JobPublishResultDTO> unpublish(@PathVariable Integer jobId) {
+        try {
+            JobPublishResultDTO result = jobRequirementService.unpublish(jobId);
+
+            if (result.getSuccess()) {
+                return success(result);
+            } else {
+                return CommonResult.error(500, result.getMessage());
+            }
+        } catch (RuntimeException e) {
+            return CommonResult.error(500, e.getMessage());
         }
     }
 }

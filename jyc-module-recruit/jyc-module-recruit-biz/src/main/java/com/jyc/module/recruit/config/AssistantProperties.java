@@ -30,6 +30,11 @@ public class AssistantProperties {
         /**
          * 读取超时时间（毫秒）
          */
-        private int read = 30000;
+        private int read = 90000;
+
+        /**
+         * 写入超时时间（毫秒）
+         */
+        private int write = 90000;
     }
 }

@@ -132,21 +132,6 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
     }
 
     @Override
-    public String recommendResumesForCompany(Integer companyId, Integer topK, Boolean saveMatchingLog, String creator) {
-        if (companyId == null) {
-            throw new IllegalArgumentException("公司ID不能为空");
-        }
-
-        try {
-            // 调用响应式AssistantClient，使用block()转换为同步
-            return reactiveAssistantClient.recommendResumesForCompany(companyId, topK, saveMatchingLog, creator).block();
-
-        } catch (Exception e) {
-            throw new RuntimeException("转发公司简历推荐请求失败: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
     public CompanyMatchingLogDetailsResponse getCompanyMatchingLogDetails(Integer logId) {
         // 参数验证
         if (logId == null) {
@@ -195,21 +180,6 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
 
         } catch (Exception e) {
             throw new RuntimeException("解析匹配记录数据失败: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public String getCompanyLlmAnalyze(Integer companyId) {
-        if (companyId == null) {
-            throw new IllegalArgumentException("公司ID不能为空");
-        }
-
-        try {
-            // 调用响应式AssistantClient，使用block()转换为同步
-            return reactiveAssistantClient.getCompanyLlmAnalyze(companyId).block();
-
-        } catch (Exception e) {
-            throw new RuntimeException("转发公司LLM分析请求失败: " + e.getMessage(), e);
         }
     }
 }

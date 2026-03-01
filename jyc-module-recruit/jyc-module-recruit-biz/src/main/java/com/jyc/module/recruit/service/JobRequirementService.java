@@ -50,7 +50,25 @@ public interface JobRequirementService {
     boolean deleteJobRequirement(Integer jobId);
 
     /**
-     * 发布职位到WordPress
+     * 修改发布状态
+     * @param jobId 职位ID
+     * @param publishStatus 发布状态：0-未发布，1-已发布
+     * @return 是否成功
      */
-    JobPublishResultDTO publishJobToWordpress(Integer jobId);
+    boolean updatePublishStatus(Integer jobId, Integer publishStatus);
+
+    /**
+     * 发布职位
+     * @param jobId 职位ID
+     * @param publishType 发布类型：1-修改发布状态为已发布，2-发布到WordPress
+     * @return 发布结果
+     */
+    JobPublishResultDTO publish(Integer jobId, Integer publishType);
+
+    /**
+     * 取消发布职位
+     * @param jobId 职位id
+     * @return 取消结果
+     */
+    JobPublishResultDTO unpublish(Integer jobId);
 }

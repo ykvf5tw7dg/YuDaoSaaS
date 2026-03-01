@@ -22,7 +22,8 @@ recruit:
       url: ${PYTHON_SERVICE_URL:http://localhost:5000}
       timeout:
         connect: 5000
-        read: 30000
+        read: 90000
+        write: 90000
 
 tencent:
   gis:
