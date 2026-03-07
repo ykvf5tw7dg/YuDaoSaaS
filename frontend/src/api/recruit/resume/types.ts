@@ -1,0 +1,145 @@
+/**
+ * 简历信息
+ */
+export interface RecruitResumeDO {
+  /** 主键ID */
+  id?: number
+  /** 姓名 */
+  name: string
+  /** 性别 */
+  gender?: string
+  /** 出生日期 */
+  birthDate?: string
+  /** 申请职位 */
+  appliedPosition?: string
+  /** 毕业院校 */
+  graduateSchool?: string
+  /** 毕业日期 */
+  graduationDate?: string
+  /** 学历 */
+  educationLevel?: string
+  /** 专业 */
+  major?: string
+  /** 简历附件 */
+  resumeAttachment?: string
+  /** 电话 */
+  phone?: string
+  /** 邮箱 */
+  email?: string
+  /** 邀请人ID */
+  inviterId?: number
+  /** 工作经历（结构化JSON字符串） */
+  workExperience?: string
+  /** 教育背景（结构化JSON字符串） */
+  education?: string
+  /** 荣誉与奖励（JSON数组） */
+  certifications?: string
+  /** 专业技能（JSON数组） */
+  skills?: string
+  /** 科研成果（JSON数组） */
+  researchAchievements?: string
+  /** 创建人 */
+  creator?: string
+  /** 创建时间 */
+  createTime?: string
+  /** 更新人 */
+  updater?: string
+  /** 更新时间 */
+  updateTime?: string
+  /** 删除标志 */
+  deleted?: number
+  /** 租户ID */
+  tenantId?: number
+}
+
+/**
+ * 简历创建请求
+ */
+export interface RecruitResumeCreateReqVO {
+  /** 姓名 */
+  name: string
+  /** 性别 */
+  gender?: string
+  /** 出生日期 */
+  birthDate?: string
+  /** 申请职位 */
+  appliedPosition?: string
+  /** 毕业院校 */
+  graduateSchool?: string
+  /** 毕业日期 */
+  graduationDate?: string
+  /** 学历 */
+  educationLevel?: string
+  /** 专业 */
+  major?: string
+  /** 简历附件 */
+  resumeAttachment?: string
+  /** 电话 */
+  phone?: string
+  /** 邮箱 */
+  email?: string
+  /** 邀请人ID */
+  inviterId?: number
+  /** 工作经历（结构化JSON字符串） */
+  workExperience?: string
+  /** 教育背景（结构化JSON字符串） */
+  education?: string
+  /** 荣誉与奖励（JSON数组） */
+  certifications?: string
+  /** 专业技能（JSON数组） */
+  skills?: string
+  /** 科研成果（JSON数组） */
+  researchAchievements?: string
+}
+
+/**
+ * 简历更新请求
+ */
+export interface RecruitResumeUpdateReqVO {
+  /** 主键ID */
+  id: number
+  /** 姓名 */
+  name: string
+  /** 性别 */
+  gender?: string
+  /** 出生日期 */
+  birthDate?: string
+  /** 申请职位 */
+  appliedPosition?: string
+  /** 毕业院校 */
+  graduateSchool?: string
+  /** 毕业日期 */
+  graduationDate?: string
+  /** 学历 */
+  educationLevel?: string
+  /** 专业 */
+  major?: string
+  /** 简历附件 */
+  resumeAttachment?: string
+  /** 电话 */
+  phone?: string
+  /** 邮箱 */
+  email?: string
+  /** 邀请人ID */
+  inviterId?: number
+  /** 工作经历（结构化JSON字符串） */
+  workExperience?: string
+  /** 教育背景（结构化JSON字符串） */
+  education?: string
+  /** 荣誉与奖励（JSON数组） */
+  certifications?: string
+  /** 专业技能（JSON数组） */
+  skills?: string
+  /** 科研成果（JSON数组） */
+  researchAchievements?: string
+}
+
+export interface RecruitResumeQueryReqVO{
+  pageNo: number
+  pageSize: number
+  name?: string
+  appliedPosition?: string
+  graduateSchool?: string
+  educationLevel?: string
+  major?: string
+}

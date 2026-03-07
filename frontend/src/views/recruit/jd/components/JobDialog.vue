@@ -1,0 +1,730 @@
+<template>
+  <el-dialog
+    :title="dialogTitle"
+    v-model="dialogVisible"
+    width="80%"
+    :before-close="handleClose"
+    destroy-on-close
+    class="job-dialog"
+  >
+    <div v-loading="loading">
+      <el-tabs v-model="activeTab" class="dialog-tabs">
+
+        <!-- 职位信息标签页 -->
+        <el-tab-pane label="职位信息" name="position">
+          <el-form ref="positionFormRef" :model="jdData" :rules="rules" label-width="120px">
+            <el-card shadow="never" class="section-card">
+              <template #header>
+                <div class="section-header">
+                  <span class="section-title">职位基本信息</span>
+                </div>
+              </template>
+
+              <div class="form-grid">
+                <el-form-item label="职位名称" prop="positionName">
+                  <el-input v-model="jdData.positionName" placeholder="请输入职位名称"/>
+                </el-form-item>
+
+                <el-form-item label="招聘人数" prop="headcount">
+                  <el-input v-model="jdData.headcount" placeholder="请输入招聘人数"/>
+                </el-form-item>
+
+                <el-form-item label="薪资范围" prop="salaryRange">
+                  <el-input v-model="jdData.salaryRange" placeholder="请输入薪资范围"/>
+                </el-form-item>
+
+                <el-form-item label="优先级" prop="priority">
+                  <el-input v-model="jdData.priority" placeholder="请输入优先级"/>
+                </el-form-item>
+
+                <el-form-item label="职位类型" prop="positionType">
+                  <el-input v-model="jdData.positionType" placeholder="请输入职位类型"/>
+                </el-form-item>
+                <el-form-item label="上班时间">
+                  <el-input v-model="jdData.workTime" placeholder="请输入上班时间"/>
+                </el-form-item>
+                <el-form-item label="工作地点" class="span-two">
+                  <el-input v-model="jdData.workLocation" placeholder="请输入工作地点"/>
+                </el-form-item>
+              </div>
+
+              <div class="form-column">
+                <el-form-item label="职位亮点">
+                  <el-input
+                    type="textarea"
+                    v-model="jdData.jobHighlights"
+                    placeholder="请输入职位亮点"
+                    :rows="4"
+                  />
+                </el-form-item>
+                <el-form-item label="职位描述">
+                  <el-input
+                    type="textarea"
+                    v-model="jdData.jobDescription"
+                    placeholder="请输入职位描述"
+                    :rows="6"
+                  />
+                </el-form-item>
+
+              </div>
+            </el-card>
+          </el-form>
+        </el-tab-pane>
+
+        <!-- 任职要求标签页 -->
+        <el-tab-pane label="任职要求" name="requirements">
+          <el-form ref="requirementsFormRef" :model="jdData" :rules="rules" label-width="120px">
+            <el-card shadow="never" class="section-card">
+              <template #header>
+                <div class="section-header">
+                  <span class="section-title">职位任职信息</span>
+                </div>
+              </template>
+
+              <div class="form-grid">
+                <el-form-item label="工作年限" prop="workExperience">
+                  <el-select v-model="jdData.workExperience" placeholder="请选择工作年限" style="width: 100%">
+                    <el-option
+                      v-for="option in experienceOptions"
+                      :key="option.value"
+                      :label="option.label"
+                      :value="option.value"
+                    />
+                  </el-select>
+                </el-form-item>
+
+                <el-form-item label="学历要求" prop="educationRequirement">
+                  <el-select v-model="jdData.educationRequirement" placeholder="请选择学历要求" style="width: 100%">
+                    <el-option
+                      v-for="option in educationOptions"
+                      :key="option.value"
+                      :label="option.label"
+                      :value="option.value"
+                    />
+                  </el-select>
+                </el-form-item>
+
+                <el-form-item label="专业要求">
+                  <el-input v-model="jdData.majorRequirement" placeholder="请输入专业要求"/>
+                </el-form-item>
+              </div>
+              <div class="form-column">
+                <el-form-item label="任职要求" prop="jobRequirements">
+                  <el-input
+                    type="textarea"
+                    v-model="jdData.jobRequirements"
+                    placeholder="请输入任职要求"
+                    :rows="4"
+                  />
+                </el-form-item>
+                <el-form-item label="岗位职责">
+                  <el-input
+                    type="textarea"
+                    v-model="jdData.jobResponsibilities"
+                    placeholder="请输入岗位职责"
+                    :rows="4"
+                  />
+                </el-form-item>
+                <el-form-item label="其他要求">
+                  <el-input
+                    type="textarea"
+                    v-model="jdData.otherRequirements"
+                    placeholder="请输入其他要求"
+                    :rows="3"
+                  />
+                </el-form-item>
+              </div>
+            </el-card>
+          </el-form>
+        </el-tab-pane>
+
+        <!-- 公司信息标签页 -->
+        <el-tab-pane label="公司信息" name="company">
+          <el-form ref="companyFormRef" :model="companyData" :rules="companyRules" label-width="120px">
+            <el-card shadow="never" class="section-card">
+              <template #header>
+                <div class="section-header">
+                  <span class="section-title">公司信息</span>
+                </div>
+              </template>
+
+              <div class="form-grid">
+                <el-form-item label="公司名称" prop="companyName">
+                  <el-input
+                    v-model="companyData.companyName"
+                    placeholder="请输入公司名称，按回车或点击查询图标搜索"
+                    @keyup.enter="handleCompanySearch"
+                    clearable
+                    :disabled="companySearchLoading"
+                  >
+                    <template #append>
+                      <el-button
+                        :icon="Search"
+                        @click="handleCompanySearch"
+                        :loading="companySearchLoading"
+                      />
+                    </template>
+                  </el-input>
+                </el-form-item>
+
+                <el-form-item label="成立时间">
+                  <el-input v-model="companyData.establishedDate" placeholder="请输入成立时间"/>
+                </el-form-item>
+
+                <el-form-item label="公司规模" prop="companySize">
+                  <el-select v-model="companyData.companySize" placeholder="请选择公司规模" style="width: 100%">
+                    <el-option
+                      v-for="option in companySizeOptions"
+                      :key="option.value"
+                      :label="option.label"
+                      :value="option.value"
+                    />
+                  </el-select>
+                </el-form-item>
+
+                <el-form-item label="简历邮箱">
+                  <el-input v-model="companyData.resumeEmail" placeholder="请输入简历邮箱"/>
+                </el-form-item>
+
+                <el-form-item label="联系方式">
+                  <el-input v-model="companyData.contactInfo" placeholder="请输入联系方式"/>
+                </el-form-item>
+
+                <el-form-item label="所在行业" prop="industry">
+                  <el-select v-model="companyData.industry" placeholder="请选择所在行业" style="width: 100%">
+                    <el-option
+                      v-for="option in industryOptions"
+                      :key="option.value"
+                      :label="option.label"
+                      :value="option.value"
+                    />
+                  </el-select>
+                </el-form-item>
+
+                <el-form-item label="公司地址" class="span-two">
+                  <el-input v-model="companyData.address" placeholder="请输入公司地址" style="width: 200%"/>
+                </el-form-item>
+              </div>
+
+              <div class="form-column">
+                <el-form-item label="核心优势">
+                  <el-input
+                    type="textarea"
+                    v-model="companyData.coreAdvantages"
+                    placeholder="请输入核心优势"
+                    :rows="3"
+                  />
+                </el-form-item>
+
+                <el-form-item label="公司简介">
+                  <el-input
+                    type="textarea"
+                    v-model="companyData.companyIntro"
+                    placeholder="请输入公司简介"
+                    :rows="4"
+                  />
+                </el-form-item>
+              </div>
+            </el-card>
+          </el-form>
+        </el-tab-pane>
+      </el-tabs>
+
+      <!-- 操作按钮 -->
+      <div class="action-buttons">
+        <el-button type="primary" @click="submit" :loading="loading">
+          {{ isEdit ? '更新职位' : '创建职位' }}
+        </el-button>
+        <el-button @click="handleClose">取消</el-button>
+      </div>
+    </div>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import {ref, computed, onMounted, watch} from 'vue'
+import {ElMessage, ElMessageBox} from 'element-plus'
+import {Search} from '@element-plus/icons-vue'
+import {
+  createJobRequirement,
+  getJobRequirement,
+  updateJobRequirement,
+  createJob
+} from '@/api/recruit/job_requirement'
+import {CompanyVO, getCompany, updateCompany, searchCompany} from '@/api/recruit/company'
+import type {JobRequirement} from '@/api/recruit/job_requirement/types'
+import {getDictOptions} from '@/utils/dict'
+
+interface Props {
+  visible: boolean
+  mode?: 'create' | 'edit' | 'import'
+  jobId?: number
+  companyId?: number
+  parsedData?: any
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  mode: 'create',
+  visible: false
+})
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void
+  (e: 'success'): void
+  (e: 'close'): void
+}>()
+
+// 对话框可见性
+const dialogVisible = computed({
+  get() {
+    return props.visible
+  },
+  set(value) {
+    emit('update:visible', value)
+  }
+})
+
+// 对话框标题
+const dialogTitle = computed(() => {
+  switch (props.mode) {
+    case 'edit':
+      return '编辑职位需求'
+    case 'import':
+      return '导入职位'
+    default:
+      return '新增职位需求'
+  }
+})
+
+// 是否是编辑模式
+const isEdit = computed(() => props.mode === 'edit')
+
+const loading = ref(false)
+
+// 公司查询加载状态
+const companySearchLoading = ref(false)
+
+// 当前激活的标签页
+const activeTab = ref('position')
+
+// 表单引用
+const companyFormRef = ref()
+const positionFormRef = ref()
+const requirementsFormRef = ref()
+
+const companyData = ref<CompanyVO>({
+  companyIntro: "",
+  companyName: "",
+  companySize: "",
+  contactInfo: "",
+  coreAdvantages: "",
+  establishedDate: "",
+  id: 0,
+  industry: "",
+  resumeEmail: "",
+  address: ""
+})
+
+const jdData = ref<JobRequirement>({
+  positionName: '',
+  headcount: '',
+  salaryRange: '',
+  priority: '',
+  jobDescription: '',
+  positionType: '',
+  companyInfoId: undefined,
+  // 岗位任职信息字段
+  workExperience: '',
+  educationRequirement: '',
+  majorRequirement: '',
+  jobRequirements: '',
+  jobResponsibilities: '',
+  otherRequirements: '',
+  // 职位亮点/安排字段
+  jobHighlights: '',
+  workTime: '',
+  workLocation: ''
+})
+
+// 表单验证规则
+const rules = {
+  positionName: [{required: true, message: '请输入职位名称', trigger: 'blur'}],
+  headcount: [{required: true, message: '请输入招聘人数', trigger: 'blur'}],
+  salaryRange: [{required: true, message: '请输入薪资范围', trigger: 'blur'}],
+  priority: [{required: true, message: '请输入优先级', trigger: 'blur'}],
+  positionType: [{required: true, message: '请输入职位类型', trigger: 'blur'}],
+  workExperience: [{required: true, message: '请选择工作年限', trigger: 'change'}],
+  educationRequirement: [{required: true, message: '请选择学历要求', trigger: 'change'}],
+  jobRequirements: [{required: true, message: '请输入任职要求', trigger: 'blur'}]
+}
+
+// 公司信息验证规则
+const companyRules = {
+  companyName: [{required: true, message: '请输入公司名称', trigger: 'blur'}],
+  industry: [{required: true, message: '请选择所在行业', trigger: 'change'}],
+  companySize: [{required: true, message: '请选择公司规模', trigger: 'change'}]
+}
+
+// 下拉选项
+const industryOptions = [
+  {label: 'IT/互联网', value: 'IT/互联网'},
+  {label: '制造业', value: '制造业'},
+  {label: '医药', value: '医药'},
+  {label: '教育', value: '教育'},
+  {label: '金融', value: '金融'},
+  {label: '其他', value: '其他'}
+]
+
+const companySizeOptions = [
+  {label: '小于50人', value: '小于50人'},
+  {label: '50-100人', value: '50-100人'},
+  {label: '100-500人', value: '100-500人'},
+  {label: '500人以上', value: '500人以上'}
+]
+
+const experienceOptions = [
+  {label: '不限', value: '不限'},
+  {label: '1年以内', value: '1年以内'},
+  {label: '1-3年', value: '1-3年'},
+  {label: '3-5年', value: '3-5年'},
+  {label: '5年以上', value: '5年以上'}
+]
+
+// 学历选项 - 从系统字典 education_level 加载
+const educationOptions = ref<Array<{ label: string, value: string }>>([])
+
+// 加载学历字典
+const loadEducationDict = async () => {
+  const dictOptions = getDictOptions('education_level')
+  // 转换字典格式为 Element Plus 需要的格式
+  educationOptions.value = dictOptions.map(item => ({
+    label: item.label,
+    value: item.value
+  }))
+}
+
+// 提交表单
+const submit = async () => {
+  // 验证公司信息表单
+  const companyFormValid = await companyFormRef.value?.validate().catch(() => false)
+  if (isEdit.value && !companyFormValid) {
+    ElMessage.error('请完善公司信息')
+    return
+  }
+
+  // 验证职位信息表单
+  const positionFormValid = await positionFormRef.value?.validate().catch(() => false)
+  // 验证任职要求表单
+  const requirementsFormValid = await requirementsFormRef.value?.validate().catch(() => false)
+
+  if (!positionFormValid || !requirementsFormValid) {
+    ElMessage.error('请完善职位需求信息')
+    return
+  }
+
+  loading.value = true
+  try {
+    if (isEdit.value && props.jobId) {
+      // 更新职位需求
+      const updateData = {
+        ...jdData.value,
+        id: props.jobId
+      }
+      await updateJobRequirement(props.jobId, updateData)
+
+      // 如果存在公司信息ID，更新公司信息
+      if (jdData.value.companyInfoId) {
+        const companyUpdateData: CompanyVO = {
+          ...companyData.value,
+          id: companyData.value.id,
+        }
+        await updateCompany(companyUpdateData, jdData.value.companyInfoId)
+      }
+
+      ElMessage.success('更新成功')
+      emit('success')
+      dialogVisible.value = false
+    } else {
+      // 创建新职位
+      if (!jdData.value.companyInfoId) {
+        // 创建新公司和职位
+        const jobData = {
+          jobRequirements: [jdData.value],
+          companyInfo: companyData.value
+        }
+        await createJob(jobData)
+        ElMessage.success('创建职位成功')
+      } else {
+        // 使用现有公司创建职位需求
+        await createJobRequirement(jdData.value)
+        ElMessage.success('创建职位需求成功')
+      }
+      emit('success')
+      dialogVisible.value = false
+    }
+  } catch (error) {
+    console.error('提交职位需求失败:', error)
+    ElMessage.error('提交失败，请稍后重试')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 检查公司名称是否存在
+const checkCompanyExists = async (companyName: string) => {
+  try {
+    let companies = await searchCompany(companyName)
+    if (companies.list) {
+      companies = companies.list
+    }
+    return companies || []
+  } catch (error) {
+    console.error('查询公司失败:', error)
+    return []
+  }
+}
+
+// 填充公司信息
+const fillCompanyData = (company: CompanyVO) => {
+  // 填充公司信息
+  companyData.value = {
+    ...companyData.value, // 保留当前表单中可能已填写的其他字段
+    ...company, // 用查询到的公司信息覆盖
+    id: company.id // 确保ID正确
+  }
+
+  // 设置公司ID到职位数据中
+  jdData.value.companyInfoId = company.id
+}
+
+// 处理公司查询
+const handleCompanySearch = async () => {
+  const companyName = companyData.value.companyName?.trim()
+
+  if (!companyName) {
+    ElMessage.warning('请输入公司名称')
+    return
+  }
+
+  // 防止重复查询
+  if (companySearchLoading.value) {
+    return
+  }
+
+  companySearchLoading.value = true
+
+  try {
+    const companies = await checkCompanyExists(companyName)
+
+    if (companies.length === 0) {
+      ElMessage.info(`未找到与"${companyName}"匹配的公司，请创建新公司`)
+    } else if (companies.length === 1) {
+      // 只有一家公司，自动填充
+      const company = companies[0]
+      fillCompanyData(company)
+      ElMessage.success(`已自动填充公司信息: ${company.companyName}`)
+    } else {
+      // 多家公司，显示选择对话框
+      await ElMessageBox.confirm(
+        `发现 ${companies.length} 个同名公司，是否选择其中一个？`,
+        '发现同名公司',
+        {
+          confirmButtonText: '选择公司',
+          cancelButtonText: '创建新公司',
+          type: 'warning',
+          distinguishCancelAndClose: true
+        }
+      )
+
+      // 这里可以扩展为显示公司选择列表
+      ElMessage.info('公司选择功能待扩展')
+    }
+  } catch (error) {
+    console.error('查询公司失败:', error)
+    ElMessage.error('查询公司失败，请稍后重试')
+  } finally {
+    companySearchLoading.value = false
+  }
+}
+
+// 关闭对话框
+const handleClose = () => {
+  dialogVisible.value = false
+  emit('close')
+}
+
+// 重置表单数据
+const resetFormData = () => {
+  companyData.value = {
+    companyIntro: "",
+    companyName: "",
+    companySize: "",
+    contactInfo: "",
+    coreAdvantages: "",
+    establishedDate: "",
+    id: 0,
+    industry: "",
+    resumeEmail: "",
+    workLocation: ""
+  }
+
+  jdData.value = {
+    positionName: '',
+    headcount: '',
+    salaryRange: '',
+    priority: '',
+    jobDescription: '',
+    positionType: '',
+    companyInfoId: undefined,
+    // 岗位任职信息字段
+    workExperience: '',
+    educationRequirement: '',
+    majorRequirement: '',
+    jobRequirements: '',
+    jobResponsibilities: '',
+    otherRequirements: '',
+    // 职位亮点/安排字段
+    jobHighlights: '',
+    workTime: '',
+    workLocation: ''
+  }
+}
+
+// 加载职位数据
+const loadJobData = async () => {
+  if (!props.jobId) return
+
+  loading.value = true
+  try {
+    const jobRes = await getJobRequirement(props.jobId)
+    jdData.value = jobRes as JobRequirement
+
+    // 如果存在公司信息ID，加载公司信息
+    if (jobRes.companyInfoId) {
+      companyData.value = await getCompany(jobRes.companyInfoId)
+    }
+  } catch (error) {
+    console.error('获取职位需求详情失败:', error)
+    ElMessage.error('获取详情失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 加载公司数据
+const loadCompanyData = async () => {
+  if (!props.companyId) return
+
+  loading.value = true
+  try {
+    companyData.value = await getCompany(props.companyId)
+    jdData.value.companyInfoId = props.companyId
+  } catch (error) {
+    console.error('获取公司信息失败:', error)
+    ElMessage.error('获取公司信息失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+// 处理解析的数据
+const handleParsedData = () => {
+  if (props.parsedData) {
+    // 这里可以添加填充解析数据的逻辑
+    console.log('解析的数据:', props.parsedData)
+  }
+}
+
+// 初始化数据
+const initData = async () => {
+  // 每次打开对话框时重置表单
+  resetFormData()
+
+  // 加载学历字典（只需要加载一次）
+  if (educationOptions.value.length === 0) {
+    await loadEducationDict()
+  }
+
+  // 根据不同的模式加载数据
+  if (isEdit.value) {
+    // 编辑模式：加载职位数据
+    await loadJobData()
+  } else if (props.companyId) {
+    // 创建模式但有公司ID：加载公司数据
+    await loadCompanyData()
+  }
+
+  // 处理解析的数据
+  handleParsedData()
+}
+
+// 监听对话框可见性变化
+watch(() => props.visible, async (newVisible) => {
+  if (newVisible) {
+    // 对话框打开时初始化数据
+    await initData()
+  } else {
+    // 对话框关闭时重置表单
+    resetFormData()
+  }
+})
+
+// 监听职位ID变化（用于编辑不同的职位）
+watch(() => props.jobId, async (newJobId, oldJobId) => {
+  if (props.visible && newJobId && newJobId !== oldJobId) {
+    // 对话框打开且职位ID变化时重新加载数据
+    await loadJobData()
+  }
+})
+
+// 组件挂载时加载学历字典
+onMounted(() => {
+  loadEducationDict()
+})
+</script>
+
+<style scoped>
+.dialog-tabs {
+  margin-bottom: 16px;
+}
+
+.section-card {
+  margin-bottom: 10px;
+}
+
+.section-header {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  row-gap: 0px;
+}
+
+/* 让元素跨越两列 */
+.span-two {
+  grid-column: span 2; /* 简写方式 */
+  /* 或明确指定起始和结束线： */
+  /* grid-column: 1 / 3; */
+}
+
+.form-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-buttons {
+  margin-top: 20px;
+  text-align: center;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+</style>

@@ -1,0 +1,541 @@
+<template>
+  <div class="app-container">
+    <el-card shadow="never">
+      <div class="filter-container">
+        <el-input
+          v-model="listQuery.companyName"
+          placeholder="公司名称"
+          style="width: 200px;"
+          class="filter-item"
+          @keyup.enter="handleFilter"
+        />
+        <el-input
+          v-model="listQuery.industry"
+          placeholder="行业"
+          style="width: 200px;"
+          class="filter-item"
+          @keyup.enter="handleFilter"
+        />
+        <el-input
+          v-model="listQuery.companySize"
+          placeholder="公司规模"
+          style="width: 200px;"
+          class="filter-item"
+          @keyup.enter="handleFilter"
+        />
+        <el-input
+          v-model="listQuery.address"
+          placeholder="公司地址"
+          style="width: 200px;"
+          class="filter-item"
+          @keyup.enter="handleFilter"
+        />
+        <el-button class="filter-item" type="primary" @click="handleFilter">
+          搜索
+        </el-button>
+        <el-button class="filter-item" type="success" @click="handleCreate">
+          新增
+        </el-button>
+      </div>
+
+      <el-table
+        v-loading="listLoading"
+        :data="list"
+        border
+        fit
+        highlight-current-row
+        style="width: 100%;"
+      >
+        <el-table-column label="ID" prop="id" align="center" width="80"/>
+        <el-table-column label="公司名称" prop="companyName" min-width="150"/>
+        <el-table-column label="行业" prop="industry" min-width="120"/>
+        <el-table-column label="公司规模" prop="companySize" align="center" width="100"/>
+        <el-table-column label="成立时间" prop="establishedDate" align="center" width="120"/>
+        <el-table-column label="公司地址" prop="address" min-width="150"/>
+        <el-table-column label="联系方式" prop="contactInfo" min-width="120"/>
+        <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150"/>
+        <el-table-column label="操作" align="center">
+          <template #default="scope">
+            <el-link type="primary" :underline="false" @click="handleUpdate(scope.row)" style="margin-right: 8px;">
+              编辑
+            </el-link>
+            <el-link type="success" :underline="false" @click="handlePublishJob(scope.row)" style="margin-right: 8px;">
+              发布职位
+            </el-link>
+            <el-link type="info" :underline="false" @click="handleAnalyzeCompany(scope.row)" style="margin-right: 8px;">
+              AI解读
+            </el-link>
+            <el-link type="warning" :underline="false" @click="handleRecommendResumes(scope.row)">
+              推荐简历
+            </el-link>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <pagination
+        v-show="total>0"
+        :total="total"
+        v-model:page="listQuery.pageNo"
+        v-model:limit="listQuery.pageSize"
+        @pagination="getList"
+      />
+    </el-card>
+
+    <!-- 推荐简历对话框 -->
+    <el-dialog
+      v-model="recommendDialogVisible"
+      :title="`${currentCompany?.companyName} - 推荐简历 (${recommendTotal} 份)`"
+      width="90%"
+      top="5vh"
+      @close="handleCloseRecommendDialog"
+    >
+      <el-table
+        v-loading="resumeLoading"
+        :data="recommendResumes"
+        border
+        fit
+        highlight-current-row
+        style="width: 100%;"
+      >
+        <el-table-column label="姓名" prop="resume_name" align="center" width="100"/>
+        <el-table-column label="学历" prop="education_level" align="center" width="100"/>
+        <el-table-column label="意向职位" prop="applied_position" align="center" min-width="150"/>
+        <el-table-column label="教育评分" align="center" width="100">
+          <template #default="scope">
+            {{ (scope.row.dimension_scores.education * 100).toFixed(1) }}%
+          </template>
+        </el-table-column>
+        <el-table-column label="技能评分" align="center" width="100">
+          <template #default="scope">
+            {{ (scope.row.dimension_scores.skills * 100).toFixed(1) }}%
+          </template>
+        </el-table-column>
+        <el-table-column label="经验评分" align="center" width="100">
+          <template #default="scope">
+            {{ (scope.row.dimension_scores.work_experience * 100).toFixed(1) }}%
+          </template>
+        </el-table-column>
+        <el-table-column label="综合评分" align="center" width="100">
+          <template #default="scope">
+            <span style="font-weight: bold; color: #409EFF;">
+              {{ (scope.row.total_score * 100).toFixed(1) }}%
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" align="center" width="120">
+          <template #default="scope">
+            <el-link type="primary" :underline="false" @click="handleViewResumeDetail(scope.row)">
+              查看详情
+            </el-link>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <template #footer>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <div>
+            <span v-if="currentMatchingLogId" style="color: #666; font-size: 14px;">
+              匹配记录ID: {{ currentMatchingLogId }}
+            </span>
+            <span v-else style="color: #999; font-size: 14px;">
+              未保存匹配记录
+            </span>
+          </div>
+          <div>
+            <el-button @click="handleCloseRecommendDialog">
+              关闭
+            </el-button>
+            <el-button
+              type="warning"
+              @click="handleRematchResumes"
+              :loading="rematchLoading"
+              :disabled="!currentCompany"
+            >
+              重新匹配
+            </el-button>
+            <el-button
+              type="primary"
+              @click="handleViewMatchingDetails"
+              :loading="matchingLogLoading"
+              :disabled="!currentMatchingLogId"
+            >
+              推荐详情
+            </el-button>
+          </div>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- AI解读对话框 -->
+    <CompanyAnalysisDialog
+      :visible="analysisDialogVisible"
+      :loading="analysisLoading"
+      :company-name="currentCompany?.companyName || ''"
+      :analysis-data="analysisData"
+      @close="handleCloseAnalysisDialog"
+    />
+
+    <!-- 匹配详情对话框 -->
+    <CompanyMatchingDetailsDialog
+      :visible="matchingLogDialogVisible"
+      :matching-log-id="currentMatchingLogId"
+      :details="matchingLogDetails"
+      :loading="matchingLogLoading"
+      @close="handleCloseMatchingLogDialog"
+    />
+
+    <!-- 公司表单对话框 -->
+    <CompanyFormDialog
+      :visible="formDialogVisible"
+      :title="formDialogTitle"
+      :company-id="currentCompanyId"
+      :is-edit="isEditMode"
+      @close="handleFormDialogClose"
+      @success="handleFormDialogSuccess"
+    />
+
+    <!-- 职位发布对话框 -->
+    <JobDialog
+      v-model:visible="jobDialogVisible"
+      mode="create"
+      :company-id="currentCompanyIdForJob"
+      @success="handleJobDialogSuccess"
+      @close="handleJobDialogClose"
+    />
+  </div>
+</template>
+
+<script lang="ts">
+import {defineComponent, onMounted, reactive, ref, toRefs} from 'vue'
+import {useRouter} from 'vue-router'
+import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
+import Pagination from '@/components/Pagination/index.vue'
+import CompanyAnalysisDialog from './components/CompanyAnalysisDialog.vue'
+import CompanyMatchingDetailsDialog from './components/CompanyMatchingDetailsDialog.vue'
+import CompanyFormDialog from './components/CompanyFormDialog.vue'
+import JobDialog from '@/views/recruit/jd/components/JobDialog.vue'
+import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes} from '@/api/recruit/company'
+import type {CompanyVO, ResumeItem, CompanyAnalysisResponse, MatchingLogDetail} from '@/api/recruit/company/types'
+
+const loadingInstance = ref<any>(null)
+
+interface ListQuery {
+  pageNo: number
+  pageSize: number
+  companyName?: string
+  industry?: string
+  companySize?: string
+  address?: string
+}
+
+export default defineComponent({
+  name: 'CompanyList',
+  components: {
+    Pagination,
+    CompanyAnalysisDialog,
+    CompanyMatchingDetailsDialog,
+    CompanyFormDialog,
+    JobDialog
+  },
+  setup() {
+    const router = useRouter()
+    const state = reactive({
+      list: [] as CompanyVO[],
+      total: 0,
+      listLoading: true,
+      listQuery: {
+        pageNo: 1,
+        pageSize: 20,
+        companyName: undefined,
+        industry: undefined,
+        companySize: undefined,
+        address: undefined
+      } as ListQuery,
+      // 推荐简历相关状态
+      recommendDialogVisible: false,
+      recommendResumes: [] as ResumeItem[],
+      recommendTotal: 0,
+      currentCompany: null as any,
+      resumeLoading: false,
+      // 匹配记录相关状态
+      matchingLogDialogVisible: false,
+      matchingLogDetails: null as MatchingLogDetail | null,
+      matchingLogLoading: false,
+      currentMatchingLogId: null as number | null,
+      // AI解读相关状态
+      analysisDialogVisible: false,
+      analysisData: null as CompanyAnalysisResponse | null,
+      analysisLoading: false,
+      // 重新匹配相关状态
+      rematchLoading: false,
+      // 公司表单对话框相关状态
+      formDialogVisible: false,
+      formDialogTitle: '新增公司',
+      currentCompanyId: undefined as number | undefined,
+      isEditMode: false,
+      // 职位发布对话框相关状态
+      jobDialogVisible: false,
+      currentCompanyIdForJob: undefined as number | undefined
+    })
+
+    const getList = () => {
+      state.listLoading = true
+      getCompanyPage(state.listQuery).then((response) => {
+        state.list = response.list
+        state.total = response.total
+        state.listLoading = false
+      })
+    }
+
+    const handleFilter = () => {
+      state.listQuery.pageNo = 1
+      getList()
+    }
+
+    const handleCreate = () => {
+      state.formDialogTitle = '新增公司'
+      state.currentCompanyId = undefined
+      state.isEditMode = false
+      state.formDialogVisible = true
+    }
+
+    const handleUpdate = (row: any) => {
+      state.formDialogTitle = '编辑公司'
+      state.currentCompanyId = row.id
+      state.isEditMode = true
+      state.formDialogVisible = true
+    }
+
+    const handlePublishJob = (row: any) => {
+      state.currentCompanyIdForJob = row.id
+      state.jobDialogVisible = true
+    }
+
+    const handleRecommendResumes = (row: any) => {
+      state.resumeLoading = true
+      state.currentCompany = row
+      matchResumes(row.id).then(response => {
+        state.recommendResumes = response.list
+        state.recommendTotal = response.total
+        state.recommendDialogVisible = true
+        state.resumeLoading = false
+
+        // 保存匹配记录ID
+        if (response.matchingLogId) {
+          state.currentMatchingLogId = response.matchingLogId
+        } else {
+          state.currentMatchingLogId = null
+        }
+      }).catch(() => {
+        ElMessage.error('获取推荐简历失败')
+        state.resumeLoading = false
+        state.currentMatchingLogId = null
+      })
+    }
+
+    const handleViewResumeDetail = (resume: ResumeItem) => {
+      // 这里可以跳转到简历详情页面或打开简历详情对话框
+      console.log('查看简历详情:', resume)
+      ElMessage.info(`查看简历: ${resume.resumeName}`)
+    }
+
+    const handleCloseRecommendDialog = () => {
+      state.recommendDialogVisible = false
+      state.recommendResumes = []
+      state.recommendTotal = 0
+      state.currentCompany = null
+    }
+
+    // AI解读公司信息
+    const handleAnalyzeCompany = (row: any) => {
+      // 显示全屏加载对话框
+      loadingInstance.value = ElLoading.service({
+        lock: true,
+        text: '正在分析公司，预计需要3分钟，请稍候...',
+        background: 'rgba(0, 0, 0, 0.7)'
+      })
+
+      state.analysisLoading = true
+      state.currentCompany = row
+      analyzeCompany(row.id).then(response => {
+        state.analysisData = response
+        state.analysisDialogVisible = true
+        state.analysisLoading = false
+      }).catch(() => {
+        ElMessage.error('AI解读失败')
+        state.analysisLoading = false
+      })
+        .finally(() => {
+          // 关闭全屏加载对话框
+          if (loadingInstance.value) {
+            loadingInstance.value.close()
+            loadingInstance.value = null
+          }
+          state.analysisLoading = false
+        })
+    }
+
+    const handleCloseAnalysisDialog = () => {
+      state.analysisDialogVisible = false
+      state.analysisData = null
+      state.currentCompany = null
+    }
+
+    // 查看匹配详情
+    const handleViewMatchingDetails = () => {
+      if (!state.currentMatchingLogId) {
+        ElMessage.warning('没有匹配记录ID')
+        return
+      }
+
+      state.matchingLogLoading = true
+      getMatchingLogDetails(state.currentMatchingLogId).then(response => {
+        state.matchingLogDetails = response
+        state.matchingLogDialogVisible = true
+        state.matchingLogLoading = false
+      }).catch(() => {
+        ElMessage.error('获取匹配详情失败')
+        state.matchingLogLoading = false
+      })
+    }
+
+    // 关闭匹配详情对话框
+    const handleCloseMatchingLogDialog = () => {
+      state.matchingLogDialogVisible = false
+      state.matchingLogDetails = null
+    }
+
+    // 重新匹配公司简历
+    const handleRematchResumes = () => {
+      if (!state.currentCompany) {
+        ElMessage.warning('请先选择公司')
+        return
+      }
+
+      // 显示确认对话框
+      ElMessageBox.confirm(
+        '重新匹配将清空之前的匹配记录并重新执行匹配，是否继续？',
+        '重新匹配确认',
+        {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning',
+          showClose: false,
+          closeOnClickModal: false,
+          closeOnPressEscape: false,
+          beforeClose: (action, instance, done) => {
+            if (action === 'confirm') {
+              // 用户点击确定，不立即关闭对话框
+              instance.confirmButtonLoading = true
+              instance.confirmButtonText = '重新匹配中...'
+
+              // 执行重新匹配
+              state.rematchLoading = true
+              rematchCompanyResumes(state.currentCompany.id).then(response => {
+                // 更新匹配结果
+                state.recommendResumes = response.list
+                state.recommendTotal = response.total
+
+                // 更新匹配记录ID
+                if (response.matchingLogId) {
+                  state.currentMatchingLogId = response.matchingLogId
+                } else {
+                  state.currentMatchingLogId = null
+                }
+
+                // 显示成功消息
+                ElMessage.success({
+                  message: `重新匹配完成！已生成新记录ID: ${response.matchingLogId}`,
+                  duration: 5000
+                })
+
+                // 重新匹配成功后才关闭对话框
+                done()
+              }).catch(error => {
+                ElMessage.error(`重新匹配失败: ${error.message || '未知错误'}`)
+                // 失败时也关闭对话框
+                done()
+              }).finally(() => {
+                state.rematchLoading = false
+                instance.confirmButtonLoading = false
+                instance.confirmButtonText = '确定'
+              })
+            } else {
+              // 用户点击取消，立即关闭对话框
+              done()
+            }
+          }
+        }
+      ).then(() => {
+        // 对话框关闭后的处理
+        console.log('重新匹配操作完成')
+      }).catch(() => {
+        // 用户取消操作
+        console.log('用户取消重新匹配')
+      })
+    }
+
+    // 表单对话框关闭事件
+    const handleFormDialogClose = () => {
+      state.formDialogVisible = false
+      state.currentCompanyId = undefined
+      state.isEditMode = false
+    }
+
+    // 表单保存成功事件
+    const handleFormDialogSuccess = () => {
+      // 刷新列表数据
+      getList()
+      ElMessage.success('操作成功')
+    }
+
+    // 职位对话框成功回调
+    const handleJobDialogSuccess = () => {
+      ElMessage.success('职位创建成功')
+      state.jobDialogVisible = false
+      state.currentCompanyIdForJob = undefined
+    }
+
+    // 职位对话框关闭回调
+    const handleJobDialogClose = () => {
+      state.jobDialogVisible = false
+      state.currentCompanyIdForJob = undefined
+    }
+
+    onMounted(() => {
+      getList()
+    })
+
+    return {
+      ...toRefs(state),
+      router,
+      getList,
+      handleFilter,
+      handleCreate,
+      handleUpdate,
+      handlePublishJob,
+      handleRecommendResumes,
+      handleViewResumeDetail,
+      handleCloseRecommendDialog,
+      handleAnalyzeCompany,
+      handleCloseAnalysisDialog,
+      handleViewMatchingDetails,
+      handleCloseMatchingLogDialog,
+      handleRematchResumes,
+      handleFormDialogClose,
+      handleFormDialogSuccess,
+      handleJobDialogSuccess,
+      handleJobDialogClose
+    }
+  }
+})
+</script>
+<style scoped>
+.filter-container {
+  padding-bottom: 20px;
+}
+
+.filter-item {
+  margin-right: 10px;
+}
+</style>

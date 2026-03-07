@@ -1,0 +1,491 @@
+<template>
+  <div class="app-container">
+    <!-- 搜索区域 -->
+    <div class="filter-container">
+      <el-input
+        v-model="listQuery.name"
+        placeholder="姓名"
+        style="width: 120px;"
+        class="filter-item"
+        @keyup.enter="handleFilter"
+      />
+      <el-input
+        v-model="listQuery.appliedPosition"
+        placeholder="申请职位"
+        style="width: 200px;"
+        class="filter-item"
+        @keyup.enter="handleFilter"
+      />
+      <el-input
+        v-model="listQuery.graduateSchool"
+        placeholder="毕业院校"
+        style="width: 200px;"
+        class="filter-item"
+        @keyup.enter="handleFilter"
+      />
+      <el-input
+        v-model="listQuery.educationLevel"
+        placeholder="学历"
+        style="width: 100px;"
+        class="filter-item"
+        @keyup.enter="handleFilter"
+      />
+      <el-input
+        v-model="listQuery.major"
+        placeholder="专业"
+        style="width: 200px;"
+        class="filter-item"
+        @keyup.enter="handleFilter"
+      />
+      <el-button class="filter-item" type="primary" @click="handleFilter">
+        搜索
+      </el-button>
+      <el-button class="filter-item" type="success" @click="handleCreate">
+        新增
+      </el-button>
+      <el-button
+        type="warning"
+        plain
+        @click="handleImport"
+        v-hasPermi="['labor:employee:import']"
+      >
+        <Icon icon="ep:upload"/>
+        导入
+      </el-button>
+    </div>
+
+    <!-- 表格区域 -->
+    <el-table
+      v-loading="listLoading"
+      :data="list"
+      border
+      fit
+      highlight-current-row
+      style="width: 100%;"
+    >
+      <el-table-column label="ID" prop="id" align="center" width="60"/>
+      <el-table-column label="姓名" prop="name" align="center" width="80"/>
+      <el-table-column label="性别" prop="gender" align="center" width="60"/>
+      <el-table-column label="联系电话" prop="phone" align="center" width="120"/>
+      <el-table-column label="邮箱" prop="email" align="center"/>
+      <el-table-column label="申请职位" prop="appliedPosition" align="center"/>
+      <el-table-column label="毕业院校" prop="graduateSchool" align="center" width="200"/>
+      <el-table-column label="学历" prop="educationLevel" align="center"/>
+      <el-table-column label="专业" prop="major" align="center"/>
+      <el-table-column label="附件" align="center" width="60">
+        <template #default="{row}">
+          <el-button
+            v-if="row.resumeAttachment"
+            type="primary"
+            link
+            size="small"
+            @click="handlePreviewAttachment(row)"
+          >
+           预览
+          </el-button>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" prop="createTime" :formatter="dateFormatter" align="center"/>
+      <el-table-column label="操作" align="center" width="110px">
+        <template #default="{row}">
+          <el-button size="small" link @click="handleUpdate(row)">
+            修改
+          </el-button>
+          <el-button size="small" link @click="handlePreview(row)">
+            预览
+          </el-button>
+          <el-button size="small" link type="info" @click="handleAnalyzeResume(row)">
+            AI解读
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 分页 -->
+    <pagination
+      v-show="total>0"
+      :total="total"
+      v-model:page="listQuery.pageNo"
+      v-model:limit="listQuery.pageSize"
+      @pagination="getList"
+    />
+  </div>
+  <ResumeImportForm ref="importFormRef" @success="getList" @parsed="handleResumeParsed"/>
+  
+  <!-- 简历表单对话框 -->
+  <ResumeFormDialog
+    :visible="resumeFormDialogVisible"
+    :title="resumeFormDialogTitle"
+    :resume-id="currentResumeId"
+    :is-edit="isEditMode"
+    :parsed-data="parsedResumeData"
+    @close="handleResumeFormDialogClose"
+    @success="handleResumeFormSuccess"
+    @preview-attachment="handleFormDialogPreviewAttachment"
+  />
+  
+  <!-- AI解读对话框 -->
+  <ResumeAnalysisDialog
+    :visible="analysisDialogVisible"
+    :loading="analysisLoading"
+    :resume-name="currentResume?.name || ''"
+    :analysis-data="analysisData"
+    @close="handleCloseAnalysisDialog"
+  />
+  
+  <!-- 简历附件预览对话框 -->
+  <ResumeAttachmentPreview
+    v-model:visible="attachmentPreviewVisible"
+    :resume-id="attachmentResumeId"
+    :file-name="currentFileName"
+    @close="handleCloseAttachmentPreview"
+  />
+  
+  <!-- 简历预览对话框 -->
+  <ResumePreview
+    v-if="previewDialogVisible"
+    :resume-data="previewResumeData"
+    @close="handleClosePreviewDialog"
+  />
+</template>
+
+<script lang="ts" setup>
+import {ref, reactive, onMounted} from 'vue'
+import { dateFormatter } from '@/utils/formatTime'
+import { ElMessage, ElLoading } from 'element-plus'
+import Pagination from '@/components/Pagination/index.vue'
+import ResumeImportForm from './ResumeImportForm.vue'
+import ResumeAnalysisDialog from './components/ResumeAnalysisDialog.vue'
+import ResumeAttachmentPreview from './components/ResumeAttachmentPreview.vue'
+import ResumePreview from './components/ResumePreview.vue'
+import ResumeFormDialog from './components/ResumeFormDialog.vue'
+import {getResumePage, analyzeResume, getResume} from '@/api/recruit/resume'
+import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
+
+const list = ref([])
+const total = ref(0)
+const listLoading = ref(true)
+const listQuery = reactive({
+  pageNo: 1,
+  pageSize: 20,
+  name: undefined as string | undefined,
+  appliedPosition: undefined as string | undefined,
+  graduateSchool: undefined as string | undefined,
+  educationLevel: undefined as string | undefined,
+  major: undefined as string | undefined
+})
+
+// 简历表单对话框相关状态
+const resumeFormDialogVisible = ref(false)
+const resumeFormDialogTitle = ref('')
+const currentResumeId = ref<number | undefined>(undefined)
+const isEditMode = ref(false)
+const parsedResumeData = ref<any>(null)
+
+// AI解读相关状态
+const analysisDialogVisible = ref(false)
+const analysisData = ref<ResumeAnalysisResponse | null>(null)
+const analysisLoading = ref(false)
+const currentResume = ref<any>(null)
+const loadingInstance = ref<any>(null)
+
+// 简历附件预览相关状态
+const attachmentPreviewVisible = ref(false)
+const attachmentResumeId = ref<number>(0)
+const currentFileName = ref<string>('')
+
+// 简历预览对话框相关状态
+const previewDialogVisible = ref(false)
+const previewResumeData = ref<any>(null)
+const previewLoading = ref(false)
+const currentPreviewResumeId = ref<number>(0)
+
+const getList = () => {
+  listLoading.value = true
+  getResumePage(listQuery)
+    .then(response => {
+      if (response) {
+        list.value = response.list || response.items || []
+        total.value = response.total || 0
+      } else {
+        ElMessage.error('获取数据失败')
+        list.value = []
+        total.value = 0
+      }
+    })
+    .catch(() => {
+      ElMessage.error('获取数据失败')
+      list.value = []
+      total.value = 0
+    })
+    .finally(() => {
+      listLoading.value = false
+    })
+}
+
+const handleFilter = () => {
+  listQuery.pageNo = 1
+  getList()
+}
+
+const handleCreate = () => {
+  resumeFormDialogTitle.value = '新增简历'
+  currentResumeId.value = undefined
+  isEditMode.value = false
+  resumeFormDialogVisible.value = true
+}
+
+/** 简历导入 */
+const importFormRef = ref()
+const handleImport = () => {
+  importFormRef.value.open()
+}
+
+/** 处理简历解析结果 */
+const handleResumeParsed = (parsedData: any) => {
+  // 打开ResumeFormDialog
+  resumeFormDialogTitle.value = '新增简历（从文件导入）'
+  currentResumeId.value = undefined
+  isEditMode.value = false
+  // 保存解析数据到临时变量，ResumeFormDialog会监听这个变化
+  parsedResumeData.value = parsedData
+  resumeFormDialogVisible.value = true
+}
+
+const handleUpdate = (row: any) => {
+  resumeFormDialogTitle.value = '编辑简历'
+  currentResumeId.value = row.id
+  isEditMode.value = true
+  resumeFormDialogVisible.value = true
+}
+
+/** 简历表单对话框关闭 */
+const handleResumeFormDialogClose = () => {
+  // 清理解析数据
+  parsedResumeData.value = null
+  resumeFormDialogVisible.value = false
+}
+
+/** 简历表单对话框保存成功 */
+const handleResumeFormSuccess = () => {
+  // 清理解析数据
+  parsedResumeData.value = null
+  getList()
+}
+
+/** 预览简历 */
+const handlePreview = async (row: any) => {
+  previewLoading.value = true
+  currentPreviewResumeId.value = row.id
+  previewDialogVisible.value = true
+  
+  try {
+    const res = await getResume(row.id)
+    
+    // 解析JSON数组（重用preview.vue中的解析函数）
+    const parseWorkExperienceArray = (workExperience: string) => {
+      if (!workExperience) return []
+      try {
+        const parsed = JSON.parse(workExperience)
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => ({
+            company: item.company || '',
+            position: item.position || '',
+            duration: item.duration || ''
+          }))
+        }
+        return []
+      } catch {
+        return []
+      }
+    }
+
+    const parseEducationArray = (education: string) => {
+      if (!education) return []
+      try {
+        const parsed = JSON.parse(education)
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => ({
+            school: item.school || '',
+            degree: item.degree || '',
+            major: item.major || '',
+            start_date: item.start_date || '',
+            end_date: item.end_date || '',
+            description: item.description || ''
+          }))
+        }
+        return []
+      } catch {
+        return []
+      }
+    }
+
+    const parseProjectExperienceArray = (projectExperience: string) => {
+      if (!projectExperience) return []
+      try {
+        const parsed = JSON.parse(projectExperience)
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => ({
+            name: item.name || '',
+            role: item.role || '',
+            description: item.description || '',
+            start_date: item.start_date || '',
+            end_date: item.end_date || '',
+            technologies: Array.isArray(item.technologies) ? item.technologies.join(', ') : ''
+          }))
+        }
+        return []
+      } catch {
+        return []
+      }
+    }
+
+    const parseArrayField = (field: string) => {
+      if (!field) return []
+      try {
+        const parsed = JSON.parse(field)
+        if (Array.isArray(parsed)) {
+          return parsed
+        }
+        return []
+      } catch {
+        return []
+      }
+    }
+    
+    // 将API返回的数据转换为ResumePreview组件需要的格式
+    previewResumeData.value = {
+      name: res.name || '',
+      gender: res.gender || '',
+      birthDate: res.birthDate || '',
+      appliedPosition: res.appliedPosition || '',
+      graduateSchool: res.graduateSchool || '',
+      graduationDate: res.graduationDate || '',
+      educationLevel: res.educationLevel || '',
+      major: res.major || '',
+      phone: res.phone || '',
+      email: res.email || '',
+      workExperiences: parseWorkExperienceArray(res.workExperience),
+      educations: parseEducationArray(res.education),
+      projectExperiences: parseProjectExperienceArray(res.projectExperience),
+      skillsList: parseArrayField(res.skills),
+      certificationsList: parseArrayField(res.certifications),
+      researchAchievementsList: parseArrayField(res.researchAchievements)
+    }
+  } catch (error) {
+    ElMessage.error('获取简历详情失败')
+    // previewDialogVisible.value = false
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+/** AI解读简历 */
+const handleAnalyzeResume = (row: any) => {
+  // 显示全屏加载对话框
+  loadingInstance.value = ElLoading.service({
+    lock: true,
+    text: '正在分析简历，预计需要3分钟，请稍候...',
+    background: 'rgba(0, 0, 0, 0.7)'
+  })
+  
+  analysisLoading.value = true
+  currentResume.value = row
+  analyzeResume(row.id)
+    .then(response => {
+      analysisData.value = response
+      analysisDialogVisible.value = true
+    })
+    .catch(() => {
+      ElMessage.error('AI解读失败')
+    })
+    .finally(() => {
+      // 关闭全屏加载对话框
+      if (loadingInstance.value) {
+        loadingInstance.value.close()
+        loadingInstance.value = null
+      }
+      analysisLoading.value = false
+    })
+}
+
+/** 关闭AI解读对话框 */
+const handleCloseAnalysisDialog = () => {
+  analysisDialogVisible.value = false
+  analysisData.value = null
+  currentResume.value = null
+}
+
+/** 预览简历附件 */
+const handlePreviewAttachment = async (row: any) => {
+  if (!row.resumeAttachment) {
+    ElMessage.warning('该简历没有附件')
+    return
+  }
+
+  const fileName = `${row.resumeAttachment}`
+  const ext = fileName.split('.').pop()?.toLowerCase()
+  
+  // 只支持 PDF 文件预览
+  if (ext === 'pdf' || ext === 'doc' || ext === 'docx') {
+    attachmentResumeId.value = row.id
+    currentFileName.value = fileName
+    attachmentPreviewVisible.value = true
+  } else {
+    // 非 PDF 文件提示不支持预览
+    ElMessage.warning('仅支持 PDF、DOC、DOCX 文件预览，该文件格式不支持在线预览')
+  }
+}
+
+/** 关闭简历附件预览对话框 */
+const handleCloseAttachmentPreview = () => {
+  attachmentPreviewVisible.value = false
+  attachmentResumeId.value = 0
+  currentFileName.value = ''
+}
+
+/** 处理简历表单对话框中的附件预览请求 */
+const handleFormDialogPreviewAttachment = (resumeId: number, fileName: string) => {
+  if (!fileName) {
+    ElMessage.warning('该简历没有附件')
+    return
+  }
+
+  const ext = fileName.split('.').pop()?.toLowerCase()
+  
+  // 只支持 PDF 文件预览
+  if (ext === 'pdf' || ext === 'doc' || ext === 'docx') {
+    attachmentResumeId.value = resumeId
+    currentFileName.value = fileName
+    attachmentPreviewVisible.value = true
+  } else {
+    // 非 PDF 文件提示不支持预览
+    ElMessage.warning('仅支持 PDF、DOC、DOCX 文件预览，该文件格式不支持在线预览')
+  }
+}
+
+/** 关闭简历预览对话框 */
+const handleClosePreviewDialog = () => {
+  previewDialogVisible.value = false
+  previewResumeData.value = null
+  currentPreviewResumeId.value = 0
+}
+
+onMounted(() => {
+  getList()
+})
+</script>
+
+<style scoped>
+.app-container{
+  padding: 0px;
+}
+.filter-container {
+  margin-bottom: 20px;
+}
+
+.filter-item {
+  margin-right: 10px;
+}
+</style>
