@@ -6,6 +6,8 @@ import cn.iocoder.yudao.module.bpm.framework.flowable.core.candidate.BpmTaskCand
 import cn.iocoder.yudao.module.bpm.framework.flowable.core.candidate.BpmTaskCandidateStrategy;
 import cn.iocoder.yudao.module.bpm.framework.flowable.core.event.BpmProcessInstanceEventPublisher;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import org.apache.ibatis.mapping.DatabaseIdProvider;
+import org.apache.ibatis.mapping.VendorDatabaseIdProvider;
 import org.flowable.common.engine.api.delegate.FlowableFunctionDelegate;
 import org.flowable.common.engine.api.delegate.event.FlowableEventListener;
 import org.flowable.spring.SpringProcessEngineConfiguration;
@@ -19,6 +21,7 @@ import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import java.util.List;
+import java.util.Properties;
 
 /**
  * BPM 模块的 Flowable 配置类
@@ -66,6 +69,10 @@ public class BpmFlowableConfiguration {
             configuration.setActivityBehaviorFactory(bpmActivityBehaviorFactory);
             // 设置自定义的函数
             configuration.setCustomFlowableFunctionDelegates(ListUtil.toList(customFlowableFunctionDelegates.stream().iterator()));
+            // 达梦数据库适配（方案二）：预设 databaseType 为 oracle，
+            // Flowable 引擎 initDataSource() 中检测到 databaseType 已有值时会跳过自动探测，
+            // 从而避免因找不到 "DM DBMS" 映射而报错
+            configuration.setDatabaseType("oracle");
         };
     }
 
@@ -90,6 +97,21 @@ public class BpmFlowableConfiguration {
     @Bean
     public BpmProcessInstanceEventPublisher processInstanceEventPublisher(ApplicationEventPublisher publisher) {
         return new BpmProcessInstanceEventPublisher(publisher);
+    }
+
+    // =========== 达梦数据库适配（方案二） ==========
+
+    /**
+     * 自定义 DatabaseIdProvider，将达梦数据库驱动返回的 "DM DBMS" 映射为 "oracle"，
+     * 让 MyBatis 层自动复用 Flowable 的 Oracle SQL 映射文件。
+     */
+    @Bean
+    public DatabaseIdProvider databaseIdProvider() {
+        DatabaseIdProvider databaseIdProvider = new VendorDatabaseIdProvider();
+        Properties properties = new Properties();
+        properties.setProperty("DM DBMS", "oracle");
+        databaseIdProvider.setProperties(properties);
+        return databaseIdProvider;
     }
 
 }
