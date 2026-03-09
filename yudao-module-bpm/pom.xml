@@ -75,5 +75,11 @@
             <groupId>org.flowable</groupId>
             <artifactId>flowable-spring-boot-starter-actuator</artifactId>
         </dependency>
+        <!-- Liquibase：达梦数据库适配补丁（DmDatabase、BooleanType）编译依赖 -->
+        <dependency>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
+            <scope>provided</scope> <!-- 设置为 provided，只有 bpm 使用到 -->
+        </dependency>
     </dependencies>
 </project>

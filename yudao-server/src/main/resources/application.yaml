@@ -349,5 +349,7 @@ yudao:
   iot:
     message-bus:
       type: redis # 消息总线的类型
+  dameng:
+    enabled: false # 达梦数据库适配开关。使用达梦数据库时设为 true，会强制 Flowable 引擎使用 Oracle 方言
 
 debug: false
