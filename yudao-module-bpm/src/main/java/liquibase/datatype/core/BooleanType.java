@@ -19,10 +19,6 @@ public class BooleanType extends LiquibaseDataType {
     @Override
     public DatabaseDataType toDatabaseDataType(Database database) {
         String originalDefinition = StringUtil.trimToEmpty(getRawDefinition());
-        if ((database instanceof Firebird3Database)) {
-            return new DatabaseDataType("BOOLEAN");
-        }
-
         if ((database instanceof Db2zDatabase) || (database instanceof FirebirdDatabase)) {
             return new DatabaseDataType("SMALLINT");
         } else if (database instanceof MSSQLDatabase) {
@@ -53,7 +49,7 @@ public class BooleanType extends LiquibaseDataType {
             if (originalDefinition.toLowerCase(Locale.US).startsWith("bit")) {
                 return new DatabaseDataType("BIT", getParameters());
             }
-        } else if (database instanceof DmDatabase) { // dhb52: DM Support
+        } else if (database instanceof DmDatabase) { // 达梦数据库：布尔类型映射为 bit
             return new DatabaseDataType("bit");
         }
 
@@ -112,9 +108,6 @@ public class BooleanType extends LiquibaseDataType {
     }
 
     protected boolean isNumericBoolean(Database database) {
-        if (database instanceof Firebird3Database) {
-            return false;
-        }
         if (database instanceof DerbyDatabase) {
             return !((DerbyDatabase) database).supportsBooleanDataType();
         } else if (database instanceof DB2Database) {
@@ -128,7 +121,7 @@ public class BooleanType extends LiquibaseDataType {
             || (database instanceof SQLiteDatabase)
             || (database instanceof SybaseASADatabase)
             || (database instanceof SybaseDatabase)
-            || (database instanceof DmDatabase); // dhb52: DM Support
+            || (database instanceof DmDatabase); // 达梦数据库：使用数字型布尔值（0/1）
     }
 
     /**

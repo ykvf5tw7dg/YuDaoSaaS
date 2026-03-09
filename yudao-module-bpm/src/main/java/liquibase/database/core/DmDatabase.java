@@ -38,6 +38,19 @@ import liquibase.structure.core.Schema;
 import liquibase.util.JdbcUtils;
 import liquibase.util.StringUtil;
 
+/**
+ * 达梦数据库（DM DBMS）的 Liquibase 适配实现。
+ * <p>
+ * 参考 {@link OracleDatabase} 实现，达梦 DM8 的 SQL 语法与 Oracle 高度兼容。
+ * 主要修改点：
+ * <ul>
+ *     <li>PRODUCT_NAME 常量设为 "DM DBMS"</li>
+ *     <li>默认端口设为 5236</li>
+ *     <li>shortName 设为 "dm"</li>
+ *     <li>默认驱动设为 dm.jdbc.driver.DmDriver</li>
+ *     <li>getDatabaseMinorVersion() 增加异常保护，防止部分 DM8 驱动返回非数字版本号</li>
+ * </ul>
+ */
 public class DmDatabase extends AbstractJdbcDatabase {
     private static final String PRODUCT_NAME = "DM DBMS";
 
@@ -47,9 +60,7 @@ public class DmDatabase extends AbstractJdbcDatabase {
     }
 
     /**
-     * Is this AbstractDatabase subclass the correct one to use for the given connection.
-     *
-     * @param conn
+     * 判断当前连接是否为达梦数据库
      */
     @Override
     public boolean isCorrectDatabaseImplementation(DatabaseConnection conn) throws DatabaseException {
@@ -57,9 +68,7 @@ public class DmDatabase extends AbstractJdbcDatabase {
     }
 
     /**
-     * If this database understands the given url, return the default driver class name.  Otherwise return null.
-     *
-     * @param url
+     * 根据 JDBC URL 返回达梦数据库的默认驱动类名
      */
     @Override
     public String getDefaultDriver(String url) {
@@ -71,8 +80,7 @@ public class DmDatabase extends AbstractJdbcDatabase {
     }
 
     /**
-     * Returns an all-lower-case short name of the product.  Used for end-user selecting of database type
-     * such as the DBMS precondition.
+     * 返回数据库类型的短名称 "dm"，用于 Liquibase 的 dbms 条件判断
      */
     @Override
     public String getShortName() {
@@ -85,7 +93,7 @@ public class DmDatabase extends AbstractJdbcDatabase {
     }
 
     /**
-     * Returns whether this database support initially deferrable columns.
+     * 达梦数据库支持延迟约束
      */
     @Override
     public boolean supportsInitiallyDeferrableColumns() {
@@ -117,13 +125,13 @@ public class DmDatabase extends AbstractJdbcDatabase {
     private Integer databaseMinorVersion;
 
     /**
-     * Default constructor for an object that represents the Oracle Database DBMS.
+     * 达梦数据库默认构造函数，设置日期函数和序列语法（兼容 Oracle 语法）
      */
     public DmDatabase() {
         super.unquotedObjectsAreUppercased = true;
         //noinspection HardCodedStringLiteral
         super.setCurrentDateTimeFunction("SYSTIMESTAMP");
-        // Setting list of Oracle's native functions
+        // 设置兼容 Oracle 的日期函数
         //noinspection HardCodedStringLiteral
         dateFunctions.add(new DatabaseFunction("SYSDATE"));
         //noinspection HardCodedStringLiteral
@@ -146,7 +154,7 @@ public class DmDatabase extends AbstractJdbcDatabase {
                 method.setAccessible(true);
                 method.invoke(con, 1, props);
             } catch (Exception e) {
-                Scope.getCurrentScope().getLog(getClass()).info("Could not open proxy session on OracleDatabase: " + e.getCause().getMessage());
+                Scope.getCurrentScope().getLog(getClass()).info("Could not open proxy session on DmDatabase: " + e.getCause().getMessage());
             }
         }
     }
@@ -160,10 +168,23 @@ public class DmDatabase extends AbstractJdbcDatabase {
         }
     }
 
+    /**
+     * 获取数据库次版本号。
+     * <p>
+     * 注意：部分 DM8 驱动版本返回的微版本号可能包含非数字字符（如 "8.1.2.xxx"），
+     * 导致 {@link NumberFormatException}。此处增加异常保护，返回默认值 0。
+     */
     @Override
     public int getDatabaseMinorVersion() throws DatabaseException {
         if (databaseMinorVersion == null) {
-            return super.getDatabaseMinorVersion();
+            try {
+                return super.getDatabaseMinorVersion();
+            } catch (Exception e) {
+                // 达梦驱动某些版本返回的版本号可能导致解析异常，返回默认值 0
+                Scope.getCurrentScope().getLog(getClass()).info(
+                        "无法解析达梦数据库次版本号，使用默认值 0", e);
+                return 0;
+            }
         } else {
             return databaseMinorVersion;
         }
@@ -215,9 +236,7 @@ public class DmDatabase extends AbstractJdbcDatabase {
     }
 
     /**
-     * Oracle supports catalogs in liquibase terms
-     *
-     * @return false
+     * 达梦数据库在 Liquibase 层面不使用 schema 概念（与 Oracle 行为一致）
      */
     @Override
     public boolean supportsSchemas() {
@@ -532,14 +551,9 @@ public class DmDatabase extends AbstractJdbcDatabase {
                 resultSet.close(); //don't need to do anything with the result set, just make sure statement ran.
                 this.canAccessDbaRecycleBin = true;
             } catch (Exception e) {
-                //noinspection HardCodedStringLiteral
-                if ((e instanceof SQLException) && e.getMessage().startsWith("ORA-00942")) { //ORA-00942: table or view does not exist
-                    this.canAccessDbaRecycleBin = false;
-                } else {
-                    //noinspection HardCodedStringLiteral
-                    Scope.getCurrentScope().getLog(getClass()).warning("Cannot check dba_recyclebin access", e);
-                    this.canAccessDbaRecycleBin = false;
-                }
+                // 达梦错误码与 Oracle 不同，统一处理为无法访问 dba_recyclebin
+                Scope.getCurrentScope().getLog(getClass()).warning("无法检查 dba_recyclebin 访问权限", e);
+                this.canAccessDbaRecycleBin = false;
             } finally {
                 JdbcUtils.close(null, statement);
             }
