@@ -244,7 +244,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
     public JobPublishResultDTO publish(Integer jobId, Integer publishType) {
         if (publishType == 1) {
             // 类型1：仅修改发布状态为已发布
-            boolean success = updatePublishStatus(jobId, 1);
+            boolean success = updatePublishStatus(jobId, 2);
             JobPublishResultDTO result = new JobPublishResultDTO();
             result.setSuccess(success);
             result.setMessage(success ? "发布状态更新成功" : "职位要求不存在");

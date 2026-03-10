@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
-import {getJobRequirementPage, publishJobRequirement} from '@/api/recruit/job_requirement'
+import {ElMessage} from 'element-plus'
+import {getJobRequirementPage} from '@/api/recruit/job_requirement'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
 import JobDialog from './components/JobDialog.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
@@ -23,6 +23,8 @@ const translatePublishStatus = (status: string | number) => {
   if (status === 0 || status === '0') {
     return '待发布'
   } else if (status === 1 || status === '1') {
+    return '待审核'
+  } else if (status === 2 || status === '2') {
     return '已发布'
   }
   return status
@@ -222,10 +224,10 @@ onMounted(() => {
           </el-button>
           <el-button 
             size="small" 
-            :type="row.publishStatus === '1' ? 'warning' : 'success'" 
+            :type="row.publishStatus === '2' ? 'warning' : 'success'" 
             @click="handlePublishClick(row)"
           >
-            {{ row.publishStatus === '1' ? '取消发布' : '发布' }}
+            {{ row.publishStatus === '2' ? '取消发布' : '发布' }}
           </el-button>
           <el-button size="small" type="warning" @click="handlePublishToWechat(row)">
             发布到公众号

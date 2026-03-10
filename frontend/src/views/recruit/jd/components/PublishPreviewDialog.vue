@@ -192,18 +192,17 @@
             @click="handlePublish"
             :loading="publishing"
           >
-            发布
+            提交审核
           </el-button>
           <el-button
-            v-if="jobData.publishStatus == '1'"
+            v-if="jobData.publishStatus == '2'"
             type="warning"
             @click="handleUnpublish"
             :loading="publishing"
           >
-            取消发布
+            小程序下架 
           </el-button>
           <el-button
-            v-if="jobData.publishStatus == '0'"
             type="success"
             @click="handlePublishToWebsite"
             :loading="publishingToWebsite"
@@ -211,7 +210,7 @@
             发布到官网
           </el-button>
           <el-button
-            v-if="jobData.publishStatus == '0'"
+            v-if="jobData.publishStatus == '1'"
             type="warning"
             @click="handlePublishToMiniProgram"
             :loading="publishingToMiniProgram"
@@ -278,6 +277,8 @@ const translatePublishStatus = (status: string | number) => {
   if (status === 0 || status === '0') {
     return '待发布'
   } else if (status === 1 || status === '1') {
+    return '待审核'
+  } else if (status === 2 || status === '2') {
     return '已发布'
   }
   return status

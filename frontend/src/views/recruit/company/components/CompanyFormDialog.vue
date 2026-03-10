@@ -61,8 +61,19 @@
             </el-select>
           </el-form-item>
 
-          <el-form-item label="公司地址" prop="address">
-            <el-input v-model="formData.address" placeholder="请输入公司地址"/>
+          <el-form-item label="公司所在地" prop="tempAreaId">
+            <el-cascader 
+              v-model="formData.tempAreaId" 
+              :options="areaList" 
+              :props="defaultProps" 
+              placeholder="请选择省/市/区"
+              style="width: 100%;"
+              @change="handleAreaChange"
+            />
+          </el-form-item>
+
+          <el-form-item label="详细地址" prop="address">
+            <el-input v-model="formData.address" placeholder="请输入详细地址（街道、门牌号等）"/>
           </el-form-item>
 
           <el-form-item label="简历邮箱" prop="resumeEmail">
@@ -153,12 +164,14 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, reactive, ref, watch, nextTick } from 'vue'
+import { defineComponent, reactive, ref, watch, nextTick, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Upload } from '@element-plus/icons-vue'
 import { createCompany, updateCompany, getCompany } from '@/api/recruit/company'
 import type { CompanyVO } from '@/api/recruit/company/types'
 import * as XLSX from 'xlsx'
+import { getAreaTree } from '@/api/system/area'
+import { defaultProps, treeToString } from '@/utils/tree'
 
 export default defineComponent({
   name: 'CompanyFormDialog',
@@ -191,14 +204,15 @@ export default defineComponent({
     const submitting = ref(false)
     const hasUnsavedChanges = ref(false)
     const activeTab = ref('basic')
+    const areaList = ref([])
 
-    // 初始化表单数据
-    const initFormData = (): CompanyVO => ({
+    const initFormData = (): CompanyVO & { tempAreaId?: number } => ({
       id: undefined,
       companyName: '',
       establishedDate: '',
       companyIntro: '',
       coreAdvantages: '',
+      tempAreaId: undefined,
       address: '',
       resumeEmail: '',
       contactInfo: '',
@@ -210,25 +224,33 @@ export default defineComponent({
       otherNotes: ''
     })
 
-    const formData = reactive<CompanyVO>(initFormData())
+    const formData = reactive<CompanyVO & { tempAreaId?: number }>(initFormData())
 
     const rules = reactive({
       companyName: [{ required: true, message: '请输入公司名称', trigger: 'blur' }],
+      establishedDate: [{ required: true, message: '请选择成立时间', trigger: 'change' }],
+      industry: [{ required: true, message: '请选择所属行业', trigger: 'change' }],
+      companySize: [{ required: true, message: '请选择公司规模', trigger: 'change' }],
+      tempAreaId: [{ required: true, message: '请选择公司所在地', trigger: 'change' }],
+      address: [{ required: true, message: '请输入详细地址', trigger: 'blur' }],
       resumeEmail: [
+        { required: true, message: '请输入简历邮箱', trigger: 'blur' },
         { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
-      ]
+      ],
+      contactInfo: [{ required: true, message: '请输入联系方式', trigger: 'blur' }]
     })
 
-    // 监听visible变化，加载数据
+    onMounted(async () => {
+      areaList.value = await getAreaTree()
+    })
+
     watch(() => props.visible, async (newVal) => {
       if (newVal) {
         hasUnsavedChanges.value = false
         activeTab.value = 'basic'
         
-        // 重置表单
         Object.assign(formData, initFormData())
         
-        // 如果是编辑模式，加载数据
         if (props.isEdit && props.companyId) {
           loading.value = true
           try {
@@ -242,7 +264,6 @@ export default defineComponent({
           }
         }
         
-        // 重置表单验证
         nextTick(() => {
           if (basicFormRef.value) {
             basicFormRef.value.clearValidate()
@@ -254,12 +275,10 @@ export default defineComponent({
       }
     })
 
-    // 监听表单变化
     watch(formData, () => {
       hasUnsavedChanges.value = true
     }, { deep: true })
 
-    // 关闭前的确认
     const handleBeforeClose = (done: () => void) => {
       if (hasUnsavedChanges.value) {
         ElMessageBox.confirm(
@@ -274,7 +293,6 @@ export default defineComponent({
           hasUnsavedChanges.value = false
           done()
         }).catch(() => {
-          // 用户取消关闭
         })
       } else {
         done()
@@ -283,7 +301,6 @@ export default defineComponent({
 
     const handleDialogVisibleChange = (value: boolean) => {
       if (!value) {
-        // 对话框正在关闭，检查是否有未保存的更改
         if (hasUnsavedChanges.value) {
           ElMessageBox.confirm(
             '表单有未保存的更改，确定要关闭吗？',
@@ -297,7 +314,6 @@ export default defineComponent({
             hasUnsavedChanges.value = false
             emit('close')
           }).catch(() => {
-            // 用户取消关闭，不执行任何操作
           })
         } else {
           emit('close')
@@ -328,12 +344,21 @@ export default defineComponent({
       }
     }
 
+    const handleAreaChange = (areaId: number) => {
+      if (areaId && areaList.value.length > 0) {
+        const areaText = treeToString(areaList.value, areaId)
+        if (formData.address) {
+          const detailMatch = formData.address.replace(/^[\s\S]+?(区|县|市)\s*/, '').trim()
+          formData.address = areaText + (detailMatch ? ' ' + detailMatch : '')
+        } else {
+          formData.address = areaText
+        }
+      }
+    }
+
     const handleSubmit = () => {
-      // 验证基本信息表单
       basicFormRef.value.validate((basicValid: boolean) => {
         if (basicValid) {
-          // 验证详细描述表单（如果有需要验证的字段）
-          // 这里详细描述表单没有必填验证，所以直接通过
           const detailsValid = true
           
           if (detailsValid) {
@@ -374,7 +399,6 @@ export default defineComponent({
       })
     }
 
-    // Excel导入功能
     const importExcel = () => {
       const input = document.createElement('input')
       input.type = 'file'
@@ -415,7 +439,6 @@ export default defineComponent({
       document.body.removeChild(input)
     }
 
-    // 解析特殊格式的Excel数据
     const parseSpecialExcelFormat = (jsonData: any[]): Record<string, any> => {
       const result: Record<string, any> = {}
       
@@ -477,7 +500,6 @@ export default defineComponent({
       return result
     }
 
-    // 将Excel数据填充到表单
     const fillFormFromExcel = (excelData: any) => {
       Object.keys(excelData).forEach(formField => {
         if (formData.hasOwnProperty(formField)) {
@@ -495,11 +517,14 @@ export default defineComponent({
       submitting,
       hasUnsavedChanges,
       activeTab,
+      areaList,
+      defaultProps,
       handleBeforeClose,
       handleDialogVisibleChange,
       handleClose,
       handleCancel,
       handleSubmit,
+      handleAreaChange,
       importExcel
     }
   }

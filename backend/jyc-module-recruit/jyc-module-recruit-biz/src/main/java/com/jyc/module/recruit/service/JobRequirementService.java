@@ -52,7 +52,7 @@ public interface JobRequirementService {
     /**
      * 修改发布状态
      * @param jobId 职位ID
-     * @param publishStatus 发布状态：0-未发布，1-已发布
+     * @param publishStatus 发布状态：0-未发布，1-待审核，2-已发布
      * @return 是否成功
      */
     boolean updatePublishStatus(Integer jobId, Integer publishStatus);
