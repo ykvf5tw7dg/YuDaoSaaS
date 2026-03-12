@@ -24,7 +24,7 @@ export function getCompany(id: number) {
 
 // 新增公司信息
 export function createCompany(data: CompanyVO) {
-  return request.post({url: '/recruit-api/company', data})
+  return request.post({url: '/recruit-api/company/create', data})
 }
 
 // 修改公司信息

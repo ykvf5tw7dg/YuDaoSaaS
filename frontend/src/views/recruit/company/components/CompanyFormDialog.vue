@@ -43,11 +43,16 @@
           
           <el-form-item label="所属行业" prop="industry">
             <el-select v-model="formData.industry" placeholder="请选择所属行业" style="width: 100%;">
-              <el-option label="互联网" value="internet"/>
-              <el-option label="金融" value="finance"/>
-              <el-option label="教育" value="education"/>
-              <el-option label="医疗" value="medical"/>
-              <el-option label="制造业" value="manufacturing"/>
+              <el-option label="新材料" value="新材料"/>
+              <el-option label="新能源" value="新能源"/>
+              <el-option label="半导体" value="半导体"/>
+              <el-option label="智能制造" value="智能制造"/>
+              <el-option label="生物科技" value="生物科技"/>
+              <el-option label="AI应用与大模型" value="AI应用与大模型"/>
+              <el-option label="AI硬件与机器人" value="AI硬件与机器人"/>
+              <el-option label="互联网与电商" value="互联网与电商"/>
+              <el-option label="科技服务" value="科技服务"/>
+              <el-option label="其他" value="其他"/>
             </el-select>
           </el-form-item>
           
@@ -555,8 +560,6 @@ export default defineComponent({
 }
 
 .tab-form {
-  height: 600px;
-  overflow-y: auto;
   padding-right: 10px;
 }
 

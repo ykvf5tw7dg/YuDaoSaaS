@@ -298,7 +298,7 @@ const handlePublish = async () => {
     publishing.value = true
     // 普通发布，使用 type "0" 或其他默认值
     // 根据 API 设计，可能需要传递 type 参数
-    await publishJobRequirement(props.jobData.id, "0")
+    await publishJobRequirement(props.jobData.id, "1")
     ElMessage.success('发布成功')
     emit('success')
     dialogVisible.value = false
