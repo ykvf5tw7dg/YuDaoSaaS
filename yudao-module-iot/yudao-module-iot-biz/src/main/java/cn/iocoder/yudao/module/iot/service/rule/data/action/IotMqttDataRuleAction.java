@@ -41,21 +41,22 @@ public class IotMqttDataRuleAction extends
             // 1. 获取或创建 MqttClient
             MqttClient mqttClient = getProducer(config);
 
-            // 2.1 检查连接状态，如果断开则重新连接
+            // 2.1 检查连接状态，如果断开则踢出缓存并重新创建
             if (!mqttClient.isConnected()) {
-                log.warn("[execute][MQTT 连接已断开，尝试重新连接，服务器: {}]", config.getUrl());
-                mqttClient.connect(buildConnectOptions(config));
+                log.warn("[execute][MQTT 连接已断开，重新创建客户端，服务器: {}]", config.getUrl());
+                invalidateProducer(config); // 踢出旧的断连客户端，触发 closeProducer
+                mqttClient = getProducer(config); // 触发 initProducer 创建全新连接
             }
 
             // 2.2 构建并发送消息
             MqttMessage mqttMessage = new MqttMessage(JsonUtils.toJsonString(message).getBytes(StandardCharsets.UTF_8));
             mqttMessage.setQos(DEFAULT_QOS);
             mqttClient.publish(config.getTopic(), mqttMessage);
-            log.info("[execute][message({}) config({}) 发送成功，MQTT 服务器: {}，topic: {}]",
-                    message, config, config.getUrl(), config.getTopic());
+            log.info("[execute][message({}) 发送成功，MQTT 服务器: {}，topic: {}]",
+                    message.getId(), config.getUrl(), config.getTopic());
         } catch (Exception e) {
-            log.error("[execute][message({}) config({}) 发送失败，MQTT 服务器: {}]",
-                    message, config, config.getUrl(), e);
+            log.error("[execute][message({}) 发送失败，MQTT 服务器: {}]",
+                    message.getId(), config.getUrl(), e);
             throw e;
         }
     }
@@ -63,12 +64,14 @@ public class IotMqttDataRuleAction extends
     @Override
     protected MqttClient initProducer(IotDataSinkMqttConfig config) throws Exception {
         // 1. 创建 MqttClient，使用内存持久化
-        MqttClient mqttClient = new MqttClient(config.getUrl(), config.getClientId(), new MemoryPersistence());
+        // 拼接时间戳后缀，避免多个规则指向同一 Broker 时 clientId 冲突
+        String clientId = config.getClientId() + "_" + System.currentTimeMillis();
+        MqttClient mqttClient = new MqttClient(config.getUrl(), clientId, new MemoryPersistence());
 
         // 2. 连接到 MQTT Broker
         mqttClient.connect(buildConnectOptions(config));
         log.info("[initProducer][MQTT 客户端创建并连接成功，服务器: {}，clientId: {}]",
-                config.getUrl(), config.getClientId());
+                config.getUrl(), clientId);
         return mqttClient;
     }
 
@@ -91,7 +94,7 @@ public class IotMqttDataRuleAction extends
         options.setCleanSession(true);
         options.setConnectionTimeout(10); // 连接超时 10 秒
         options.setKeepAliveInterval(20); // 心跳间隔 20 秒
-        options.setAutomaticReconnect(true); // 自动重连
+        // 注意：不开启 automaticReconnect，由 execute() 中的 isConnected() 手动控制重连，避免竞争
         // 设置认证信息（如果有）
         if (config.getUsername() != null) {
             options.setUserName(config.getUsername());
