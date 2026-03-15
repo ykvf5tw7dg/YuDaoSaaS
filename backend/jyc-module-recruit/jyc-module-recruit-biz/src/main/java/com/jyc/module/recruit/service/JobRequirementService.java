@@ -6,6 +6,7 @@ import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 
 import java.util.List;
 
@@ -46,8 +47,10 @@ public interface JobRequirementService {
 
     /**
      * 删除职位要求
+     * @param jobId 职位ID
+     * @return 操作结果，包含成功/失败状态和错误信息
      */
-    boolean deleteJobRequirement(Integer jobId);
+    OperationResultDTO deleteJobRequirement(Integer jobId);
 
     /**
      * 修改发布状态

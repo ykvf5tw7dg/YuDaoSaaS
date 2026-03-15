@@ -217,4 +217,8 @@ export enum DICT_TYPE {
 
   // ========== PELEGANT 模块 =============
   JOB_EMPLOYMENT_TYPE = 'job_employment_type',// PMS 项目类型
+
+  // ========== RECRUIT 招聘模块 =============
+  RECRUIT_JOB_PUBLISH_STATUS = 'recruit_job_publish_status', // 职位发布状态
+  RECRUIT_POSITION_TYPE = 'recruit_position_type', // 职位类型
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -22,5 +23,12 @@ public interface JobRequirementMapper extends BaseMapper<JobRequirementDO> {
                .eq(JobRequirementDO::getDeleted, 0);
         return selectList(wrapper);
     }
+
+    /**
+     * 根据ID软删除职位要求
+     * @param id 职位ID
+     * @return 影响行数
+     */
+    int softDeleteById(@Param("id") Integer id);
 
 }

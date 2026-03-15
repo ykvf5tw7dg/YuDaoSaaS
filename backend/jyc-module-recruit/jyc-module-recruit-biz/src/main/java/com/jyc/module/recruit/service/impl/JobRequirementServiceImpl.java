@@ -14,8 +14,12 @@ import com.jyc.module.recruit.dal.mysql.CompanyInfoMapper;
 import com.jyc.module.recruit.dal.mysql.JobRequirementMapper;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.JobRequirementService;
 import com.jyc.module.recruit.service.TencentGisService;
+
+import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +44,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
     private final CompanyInfoMapper companyInfoMapper;
     private final TencentGisService tencentGisService;
+    private final JobRequirementMapper jobRequirementMapper;
 
     @Override
     public List<JobRequirementDO> getAllJobRequirements() {
@@ -77,6 +82,11 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                 .eq(StringUtils.hasText(reqVO.getPositionType()), JobRequirementDO::getPositionType, reqVO.getPositionType())
                 .eq(StringUtils.hasText(reqVO.getPriority()), JobRequirementDO::getPriority, reqVO.getPriority())
                 .in(finalFilterCompanyIds != null, JobRequirementDO::getCompanyInfoId, finalFilterCompanyIds != null ? finalFilterCompanyIds : Collections.emptyList())
+                // 发布日期区间过滤
+                .ge(reqVO.getPublishStartTime() != null, JobRequirementDO::getPublishDate, reqVO.getPublishStartTime())
+                .le(reqVO.getPublishEndTime() != null, JobRequirementDO::getPublishDate, reqVO.getPublishEndTime())
+                // 发布状态精确匹配
+                .eq(reqVO.getPublishStatus() != null, JobRequirementDO::getPublishStatus, reqVO.getPublishStatus())
                 .orderByDesc(JobRequirementDO::getCreateTime)
                 .page(pageParam);
 
@@ -200,20 +210,24 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
     @Override
     @Transactional
-    public boolean deleteJobRequirement(Integer jobId) {
+    public OperationResultDTO deleteJobRequirement(Integer jobId) {
+        // 1. 检查职位是否存在
         JobRequirementDO job = this.lambdaQuery()
                 .eq(JobRequirementDO::getId, jobId)
                 .eq(JobRequirementDO::getDeleted, 0)
                 .one();
 
         if (job == null) {
-            return false;
+            return OperationResultDTO.failure(JOB_REQUIREMENT_NOT_FOUND, "职位信息不存在");
         }
 
-        job.setDeleted(1);
-        job.setUpdater("system");
-        job.setUpdateTime(LocalDateTime.now());
-        return this.updateById(job);
+        // 2. 执行软删除（使用 Mapper 的精准更新方法）
+        int rows = jobRequirementMapper.softDeleteById(jobId);
+        if (rows == 0) {
+            return OperationResultDTO.failure(JOB_REQUIREMENT_NOT_FOUND, "职位信息不存在或已被删除");
+        }
+        
+        return OperationResultDTO.success("删除成功");
     }
 
     @Override

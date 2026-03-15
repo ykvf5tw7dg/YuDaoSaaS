@@ -56,3 +56,8 @@ export const analyzeResume = (id: number) => {
       return deepKeysToCamelCase(response) as ResumeAnalysisResponse
     })
 }
+
+// 删除简历
+export const deleteResume = (id: number) => {
+  return request.delete({ url: `/recruit-api/resume/${id}` })
+}

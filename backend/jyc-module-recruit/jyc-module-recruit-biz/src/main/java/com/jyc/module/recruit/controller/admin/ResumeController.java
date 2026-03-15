@@ -7,6 +7,7 @@ import com.jyc.module.recruit.client.ReactiveAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -111,11 +112,12 @@ public class ResumeController {
     @Operation(summary = "删除简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:delete')")
     public CommonResult<String> deleteResume(@PathVariable Integer resumeId) {
-        boolean success = resumeService.deleteResume(resumeId);
-        if (success) {
-            return CommonResult.success("删除成功");
+        OperationResultDTO result = resumeService.deleteResume(resumeId);
+        if (result.getSuccess()) {
+            return CommonResult.success(result.getMessage());
         } else {
-            return CommonResult.error(500, "删除失败");
+            return CommonResult.error(result.getErrorCode() != null ? result.getErrorCode() : 500, 
+                                      result.getMessage());
         }
     }
 

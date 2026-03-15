@@ -34,7 +34,7 @@ export function updateCompany(data: CompanyVO, id: number) {
 
 // 删除公司信息
 export function deleteCompany(id: number) {
-  return request.post({url: `/recruit-api/company/delete`, data: {id}})
+  return request.post({url: `/recruit-api/company/delete`, params: {id}})
 }
 
 export const searchCompany = (companyName: string) => {

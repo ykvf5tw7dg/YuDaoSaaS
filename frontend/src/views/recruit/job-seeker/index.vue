@@ -1,171 +1,166 @@
 <template>
-  <ContentWrap>
-    <!-- 搜索栏 -->
-    <el-form
-      class="-mb-15px"
-      :model="queryParams"
-      ref="queryFormRef"
-      :inline="true"
-      label-width="68px"
-    >
-      <el-form-item label="昵称" prop="nickname">
-        <el-input
-          v-model="queryParams.nickname"
-          placeholder="请输入昵称"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
+  <el-row :gutter="24">
+    <el-col :span="24" :xs="24">
+      <!-- 搜索 -->
+      <ContentWrap>
+        <el-form
+          class="-mb-15px"
+          :model="queryParams"
+          ref="queryFormRef"
+          :inline="true"
+          label-width="68px"
+        >
+          <el-form-item label="昵称" prop="nickname">
+            <el-input
+              v-model="queryParams.nickname"
+              placeholder="请输入昵称"
+              clearable
+              @keyup.enter="handleQuery"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item label="手机号" prop="phone">
+            <el-input
+              v-model="queryParams.phone"
+              placeholder="请输入手机号"
+              clearable
+              @keyup.enter="handleQuery"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select
+              v-model="queryParams.status"
+              placeholder="请选择状态"
+              clearable
+              class="!w-240px"
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button @click="handleQuery"><Icon icon="ep:search" />搜索</el-button>
+            <el-button @click="resetQuery"><Icon icon="ep:refresh" />重置</el-button>
+            <el-button
+              type="primary"
+              plain
+              @click="openForm('create')"
+              v-hasPermi="['recruit:user:create']"
+            >
+              <Icon icon="ep:plus" /> 新增
+            </el-button>
+            <el-button
+              type="warning"
+              plain
+              @click="handleImport"
+              v-hasPermi="['recruit:user:import']"
+            >
+              <Icon icon="ep:upload" /> 导入
+            </el-button>
+            <el-button
+              type="success"
+              plain
+              @click="handleExport"
+              :loading="exportLoading"
+              v-hasPermi="['recruit:user:export']"
+            >
+              <Icon icon="ep:download" /> 导出
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </ContentWrap>
+      <ContentWrap>
+        <el-table v-loading="loading" :data="list">
+          <el-table-column label="编号" align="center" prop="id" min-width="60" />
+          <el-table-column label="用户名" align="center" prop="username" min-width="100" :show-overflow-tooltip="true"/>
+          <el-table-column label="手机号" align="center" prop="phone" min-width="120" />
+          <el-table-column label="邮箱" align="center" prop="email" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="申请职位" align="center" prop="appliedPosition" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="学历" align="center" prop="educationLevel" min-width="80" />
+          <el-table-column label="毕业院校" align="center" prop="graduateSchool" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="状态" align="center" prop="status" min-width="80">
+            <template #default="scope">
+              <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+            </template>
+          </el-table-column>
+          <el-table-column label="简历附件" align="center" min-width="80">
+            <template #default="scope">
+              <el-button
+                v-if="scope.row.resumeAttachment"
+                type="primary"
+                link
+                @click="handlePreviewAttachment(scope.row)"
+              >
+                预览
+              </el-button>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="创建时间" align="center" prop="createTime" :formatter="dateFormatter" min-width="160" />
+          <el-table-column label="更新时间" align="center" prop="updateTime" :formatter="dateFormatter" min-width="160" />
+          <el-table-column label="操作" align="center" fixed="right">
+            <template #default="scope">
+              <div class="flex items-center justify-center whitespace-nowrap">
+                <el-button
+                  type="primary"
+                  link
+                  @click="handleView(scope.row.id)"
+                  v-hasPermi="['recruit:user:query']"
+                >
+                  详情
+                </el-button>
+                <el-button
+                  type="primary"
+                  link
+                  @click="handleSendMessage(scope.row)"
+                  v-hasPermi="['recruit:user:send-message']"
+                >
+                  发消息
+                </el-button>
+                <el-button
+                  v-if="scope.row.status === 0"
+                  type="primary"
+                  link
+                  @click="handleEnable(scope.row.id)"
+                  v-hasPermi="['recruit:user:update']"
+                >
+                  启用
+                </el-button>
+                <el-button
+                  v-if="scope.row.status === 1"
+                  type="primary"
+                  link
+                  @click="handleDisable(scope.row.id)"
+                  v-hasPermi="['recruit:user:update']"
+                >
+                  禁用
+                </el-button>
+                <el-button
+                  type="primary"
+                  link
+                  @click="handleDelete(scope.row.id)"
+                  v-hasPermi="['recruit:user:delete']"
+                >
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        <Pagination
+          v-model:limit="queryParams.pageSize"
+          v-model:page="queryParams.pageNo"
+          :total="total"
+          @pagination="getList"
         />
-      </el-form-item>
-      <el-form-item label="手机号" prop="phone">
-        <el-input
-          v-model="queryParams.phone"
-          placeholder="请输入手机号"
-          clearable
-          @keyup.enter="handleQuery"
-          class="!w-240px"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-select
-          v-model="queryParams.status"
-          placeholder="请选择状态"
-          clearable
-          class="!w-240px"
-        >
-          <el-option
-            v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery">
-          <Icon icon="ep:search" class="mr-5px" /> 搜索
-        </el-button>
-        <el-button @click="resetQuery">
-          <Icon icon="ep:refresh" class="mr-5px" /> 重置
-        </el-button>
-        <el-button
-          type="primary"
-          plain
-          @click="openForm('create')"
-        >
-          <Icon icon="ep:plus" class="mr-5px" /> 新增
-        </el-button>
-        <el-button
-          type="warning"
-          plain
-          @click="handleImport"
-          v-hasPermi="['labor:employee:import']"
-        >
-          <Icon icon="ep:upload" /> 导入
-        </el-button>
-        <el-button
-          type="success"
-          plain
-          @click="handleExport"
-          :loading="exportLoading"
-        >
-          <Icon icon="ep:download" class="mr-5px" /> 导出
-        </el-button>
-      </el-form-item>
-    </el-form>
-  </ContentWrap>
-  <!-- 列表 -->
-  <ContentWrap>
-    <el-table
-      v-loading="loading"
-      :data="list"
-      :stripe="true"
-      :show-overflow-tooltip="true"
-      @selection-change="handleSelectionChange"
-    >
-      <el-table-column label="编号" align="center" prop="id" width="60" />
-      <el-table-column label="用户名" align="center" prop="username"/>
-      <el-table-column label="手机号" align="center" prop="phone" width="120" />
-      <el-table-column label="邮箱" align="center" prop="email" width="180" />
-      <el-table-column label="申请职位" align="center" prop="appliedPosition" width="120" />
-      <el-table-column label="学历" align="center" prop="educationLevel" width="80" />
-      <el-table-column label="毕业院校" align="center" prop="graduateSchool" width="150" />
-      <el-table-column label="状态" align="center" prop="status" width="80">
-        <template #default="scope">
-          <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
-        </template>
-      </el-table-column>
-      <el-table-column label="简历附件" align="center" width="80">
-        <template #default="scope">
-          <el-button
-            v-if="scope.row.resumeAttachment"
-            link
-            type="primary"
-            size="small"
-            @click="handlePreviewAttachment(scope.row)"
-          >
-            预览
-          </el-button>
-          <span v-else>-</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" :formatter="dateFormatter" width="180" />
-      <el-table-column label="更新时间" align="center" prop="updateTime" :formatter="dateFormatter" width="180" />
-      <el-table-column label="操作" align="center">
-        <template #default="scope">
-          <el-button
-            link
-            type="info"
-            @click="handleView(scope.row.id)"
-            v-hasPermi="['recruit:user:query']"
-          >
-            详情
-          </el-button>
-          <el-button
-            link
-            type="success"
-            @click="handleSendMessage(scope.row)"
-            v-hasPermi="['recruit:user:send-message']"
-          >
-            发消息
-          </el-button>
-          <el-button
-            v-if="scope.row.status === 0"
-            link
-            type="success"
-            @click="handleEnable(scope.row.id)"
-            v-hasPermi="['recruit:user:update']"
-          >
-            启用
-          </el-button>
-          <el-button
-            v-if="scope.row.status === 1"
-            link
-            type="warning"
-            @click="handleDisable(scope.row.id)"
-            v-hasPermi="['recruit:user:update']"
-          >
-            禁用
-          </el-button>
-          <el-button
-            link
-            type="danger"
-            @click="handleDelete(scope.row.id)"
-            v-hasPermi="['recruit:user:delete']"
-          >
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <!-- 分页 -->
-    <Pagination
-      v-model:limit="queryParams.pageSize"
-      v-model:page="queryParams.pageNo"
-      :total="total"
-      @pagination="getList"
-    />
-  </ContentWrap>
+      </ContentWrap>
+    </el-col>
+  </el-row>
 
   <!-- 表单弹窗 -->
   <JobSeekerForm ref="formRef" @success="getList" />
@@ -335,9 +330,13 @@ const handlePreviewAttachment = async (row: any) => {
     return
   }
 
-  // 注意：这里使用row.id作为resumeId，因为API是相同的
-  // 假设job-seeker的id可以直接作为resumeId使用
-  attachmentResumeId.value = row.id
+  // 使用真实的简历ID
+  if (!row.resumeId) {
+    message.error('无法获取简历ID，请稍后重试')
+    return
+  }
+
+  attachmentResumeId.value = row.resumeId
   currentFileName.value = row.resumeAttachment
   attachmentPreviewVisible.value = true
 }

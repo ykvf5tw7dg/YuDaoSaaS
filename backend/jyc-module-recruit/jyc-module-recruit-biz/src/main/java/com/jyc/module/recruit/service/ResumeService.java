@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 
 import java.util.List;
 
@@ -34,8 +35,10 @@ public interface ResumeService {
 
     /**
      * 删除简历
+     * @param resumeId 简历ID
+     * @return 操作结果，包含成功/失败状态和错误信息
      */
-    boolean deleteResume(Integer resumeId);
+    OperationResultDTO deleteResume(Integer resumeId);
 
     /**
      * 根据求职者ID列表查询关联的简历

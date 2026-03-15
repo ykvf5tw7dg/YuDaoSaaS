@@ -7,6 +7,7 @@ import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.JobRequirementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,7 +36,7 @@ public class JobRequirementController {
     
     /**
      * 分页查询职位要求（包含完整公司信息）
-     * 支持按职位名称、职位类型、优先级、公司名称过滤
+     * 支持按职位名称、职位类型、优先级、公司名称、发布状态、发布日期过滤
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询职位要求")
@@ -46,7 +47,10 @@ public class JobRequirementController {
             @RequestParam(required = false) String positionName,
             @RequestParam(required = false) String positionType,
             @RequestParam(required = false) String priority,
-            @RequestParam(required = false) String companyName) {
+            @RequestParam(required = false) String companyName,
+            @RequestParam(required = false) Integer publishStatus,
+            @RequestParam(required = false) String publishStartTime,
+            @RequestParam(required = false) String publishEndTime) {
 
         JobRequirementPageReqVO reqVO = new JobRequirementPageReqVO();
         reqVO.setPageNo(page);
@@ -55,6 +59,14 @@ public class JobRequirementController {
         reqVO.setPositionType(positionType);
         reqVO.setPriority(priority);
         reqVO.setCompanyName(companyName);
+        reqVO.setPublishStatus(publishStatus);
+        // 转换日期字符串为 LocalDateTime
+        if (publishStartTime != null && !publishStartTime.isEmpty()) {
+            reqVO.setPublishStartTime(java.time.LocalDateTime.parse(publishStartTime + "T00:00:00"));
+        }
+        if (publishEndTime != null && !publishEndTime.isEmpty()) {
+            reqVO.setPublishEndTime(java.time.LocalDateTime.parse(publishEndTime + "T23:59:59"));
+        }
 
         return success(jobRequirementService.getJobRequirementsWithFullCompanyPaginated(reqVO));
     }
@@ -112,11 +124,12 @@ public class JobRequirementController {
     @Operation(summary = "删除职位要求")
     @PreAuthorize("@ss.hasPermission('recruit:job-requirement:delete')")
     public CommonResult<String> deleteJobRequirement(@PathVariable Integer jobId) {
-        boolean success = jobRequirementService.deleteJobRequirement(jobId);
-        if (success) {
-            return CommonResult.success("删除成功");
+        OperationResultDTO result = jobRequirementService.deleteJobRequirement(jobId);
+        if (result.getSuccess()) {
+            return CommonResult.success(result.getMessage());
         } else {
-            return CommonResult.error(500, "删除失败");
+            return CommonResult.error(result.getErrorCode() != null ? result.getErrorCode() : 500, 
+                                      result.getMessage());
         }
     }
     

@@ -11,12 +11,15 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.mysql.ResumeMapper;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.ResumeService;
+
+import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -27,6 +30,7 @@ import java.util.List;
 public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> implements ResumeService {
     
     private final ReactiveAssistantClient reactiveAssistantClient;
+    private final ResumeMapper resumeMapper;
     
     @Override
     public List<ResumeDO> getAllResumes() {
@@ -90,16 +94,20 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     
     @Override
     @Transactional
-    public boolean deleteResume(Integer resumeId) {
+    public OperationResultDTO deleteResume(Integer resumeId) {
+        // 1. 检查简历是否存在
         ResumeDO resume = getResumeById(resumeId);
         if (resume == null) {
-            return false;
+            return OperationResultDTO.failure(RESUME_NOT_FOUND, "简历不存在");
         }
         
-        resume.setDeleted(1);
-        resume.setUpdater("system");
-        resume.setUpdateTime(LocalDateTime.now());
-        return this.updateById(resume);
+        // 2. 执行软删除（使用 Mapper 的精准更新方法）
+        int rows = resumeMapper.softDeleteById(resumeId);
+        if (rows == 0) {
+            return OperationResultDTO.failure(RESUME_NOT_FOUND, "简历不存在或已被删除");
+        }
+        
+        return OperationResultDTO.success("删除成功");
     }
     
     @Override

@@ -214,6 +214,7 @@ public class JobSeekerServiceImpl extends ServiceImpl<JobSeekerMapper, JobSeeker
         
         // 设置简历信息
         if (resume != null) {
+            response.setResumeId(resume.getId());
             response.setUsername(resume.getName());
             response.setPhone(resume.getPhone());
             response.setEmail(response.getEmail());

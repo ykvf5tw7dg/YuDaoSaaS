@@ -60,6 +60,9 @@ public class JobSeekerWithResumeResponse {
     @Schema(description = "专业", example = "计算机科学与技术")
     private String major;
 
+    @Schema(description = "简历ID", example = "1")
+    private Integer resumeId;
+
     @Schema(description = "简历附件路径", example = "/resumes/张三_简历.pdf")
     private String resumeAttachment;
 

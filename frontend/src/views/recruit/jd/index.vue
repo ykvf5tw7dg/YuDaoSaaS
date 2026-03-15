@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
-import {ElMessage} from 'element-plus'
-import {getJobRequirementPage} from '@/api/recruit/job_requirement'
+import {ElMessage, ElMessageBox} from 'element-plus'
+import {getJobRequirementPage, deleteJobRequirement} from '@/api/recruit/job_requirement'
+import {searchCompany} from '@/api/recruit/company'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
+import {getIntDictOptions, getStrDictOptions, DICT_TYPE} from '@/utils/dict'
 import JobDialog from './components/JobDialog.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
 import PublishPreviewDialog from './components/PublishPreviewDialog.vue'
@@ -15,8 +17,43 @@ const queryParams = reactive<JobRequirementPageReqVO>({
   limit: 20,
   positionName: '',
   positionType: '',
-  companyInfoId: undefined
+  companyInfoId: undefined,
+  companyName: '',
+  publishStartTime: undefined,
+  publishEndTime: undefined,
+  publishStatus: undefined
 })
+
+// 公司远程搜索
+const companyLoading = ref(false)
+const companyOptions = ref<{id: number, companyName: string}[]>([])
+
+// 日期范围
+const publishDateRange = ref<[string, string] | null>(null)
+
+// 职位类型选项 - 从字典获取
+const positionTypeOptions = getStrDictOptions(DICT_TYPE.RECRUIT_POSITION_TYPE)
+
+// 职位状态选项 - 从字典获取
+const publishStatusOptions = getIntDictOptions(DICT_TYPE.RECRUIT_JOB_PUBLISH_STATUS)
+
+// 远程搜索公司
+const remoteSearchCompany = async (query: string) => {
+  if (!query) {
+    companyOptions.value = []
+    return
+  }
+  companyLoading.value = true
+  try {
+    const res = await searchCompany(query)
+    // 假设返回格式为 { data: [...] } 或直接是数组
+    companyOptions.value = Array.isArray(res) ? res : (res.data || [])
+  } catch (error) {
+    console.error('搜索公司失败:', error)
+  } finally {
+    companyLoading.value = false
+  }
+}
 
 // 翻译 publishStatus
 const translatePublishStatus = (status: string | number) => {
@@ -28,6 +65,18 @@ const translatePublishStatus = (status: string | number) => {
     return '已发布'
   }
   return status
+}
+
+// 获取发布状态的 tag 类型
+const getPublishStatusType = (status: string | number): 'info' | 'warning' | 'success' => {
+  if (status === 0 || status === '0') {
+    return 'info' // 待发布 - 灰色
+  } else if (status === 1 || status === '1') {
+    return 'warning' // 待审核 - 橙色
+  } else if (status === 2 || status === '2') {
+    return 'success' // 已发布 - 绿色
+  }
+  return 'info'
 }
 
 // 对话框相关状态
@@ -63,6 +112,14 @@ const getList = async () => {
 }
 
 const handleFilter = () => {
+  // 处理日期范围
+  if (publishDateRange.value && publishDateRange.value.length === 2) {
+    queryParams.publishStartTime = publishDateRange.value[0]
+    queryParams.publishEndTime = publishDateRange.value[1]
+  } else {
+    queryParams.publishStartTime = undefined
+    queryParams.publishEndTime = undefined
+  }
   queryParams.page = 1
   getList()
 }
@@ -71,6 +128,11 @@ const handleReset = () => {
   queryParams.positionName = ''
   queryParams.positionType = ''
   queryParams.companyInfoId = undefined
+  queryParams.companyName = ''
+  queryParams.publishStatus = undefined
+  queryParams.publishStartTime = undefined
+  queryParams.publishEndTime = undefined
+  publishDateRange.value = null
   queryParams.page = 1
   getList()
 }
@@ -86,7 +148,7 @@ const handleCreate = () => {
 const handleUpdate = (row: JobRequirement) => {
   jobDialogMode.value = 'edit'
   jobDialogId.value = row.id
-  jobDialogCompanyId.value = row.company_info_id
+  jobDialogCompanyId.value = row.companyInfoId
   jobDialogParsedData.value = undefined
   jobDialogVisible.value = true
 }
@@ -133,10 +195,12 @@ const confirmPublishToWechat = async () => {
   }
 }
 
-const handlePublishToWechat = (row: JobRequirement) => {
-  if (!row.id) return
+const handlePublishToWechat = (rowOrJobId: JobRequirement | number) => {
+  // 支持两种调用方式：从列表行传入 JobRequirement 对象，或从对话框传入 jobId 数字
+  const jobId = typeof rowOrJobId === 'number' ? rowOrJobId : rowOrJobId.id
+  if (!jobId) return
 
-  currentPublishJobId.value = row.id
+  currentPublishJobId.value = jobId
   wechatPublishDialogVisible.value = true
 }
 
@@ -155,98 +219,199 @@ const handleJobDialogSuccess = () => {
   getList()
 }
 
+// 删除职位
+const handleDelete = (row: JobRequirement) => {
+  if (!row.id) {
+    ElMessage.warning('职位ID不存在')
+    return
+  }
+  ElMessageBox.confirm(
+    `确定要删除职位"${row.positionName}"吗？删除后将无法恢复。`,
+    '删除确认',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      await deleteJobRequirement(row.id!)
+      ElMessage.success('删除成功')
+      getList() // 刷新列表
+    } catch (error: any) {
+      ElMessage.error(error.message || '删除失败')
+    }
+  }).catch(() => {
+    // 用户取消删除
+  })
+}
+
 onMounted(() => {
   getList()
 })
 </script>
 
 <template>
-  <div class="app-container">
-    <!-- 搜索区域 -->
-    <div class="filter-container">
-      <el-input
-        v-model="queryParams.positionName"
-        placeholder="职位名称"
-        style="width: 200px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-input
-        v-model="queryParams.positionType"
-        placeholder="职位类型"
-        style="width: 200px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-button class="filter-item" type="primary" @click="handleFilter">
-        搜索
-      </el-button>
-      <el-button class="filter-item" @click="handleReset">
-        重置
-      </el-button>
-      <el-button class="filter-item" type="success" @click="handleCreate">
-        新增职位需求
-      </el-button>
-      <el-button class="filter-item" type="primary" @click="handleImportJob">
-        导入职位
-      </el-button>
-    </div>
-
-    <!-- 表格区域 -->
-    <el-table
-      v-loading="loading"
-      :data="list"
-      border
-      fit
-      highlight-current-row
-      style="width: 100%;"
-    >
-      <el-table-column label="ID" prop="id" align="center" width="80"/>
-      <el-table-column label="公司名称" align="center" width="200">
-        <template #default="{row}">
-          <span>{{ row.companyName || '-' }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="职位名称" prop="positionName" align="center"/>
-      <el-table-column label="招聘人数" prop="headcount" align="center"/>
-      <el-table-column label="薪资范围" prop="salaryRange" align="center"/>
-      <el-table-column label="优先级" prop="priority" align="center"/>
-      <el-table-column label="职位类型" prop="positionType" align="center"/>
-      <el-table-column label="状态" align="center">
-        <template #default="{row}">
-          <span>{{ translatePublishStatus(row.publishStatus) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" width="300">
-        <template #default="{row}">
-          <el-button size="small" @click="handleUpdate(row)">
-            编辑
-          </el-button>
-          <el-button 
-            size="small" 
-            :type="row.publishStatus === '2' ? 'warning' : 'success'" 
-            @click="handlePublishClick(row)"
-          >
-            {{ row.publishStatus === '2' ? '取消发布' : '发布' }}
-          </el-button>
-          <el-button size="small" type="warning" @click="handlePublishToWechat(row)">
-            发布到公众号
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- 分页 -->
-    <div class="pagination-container" v-show="total>0">
-      <el-pagination
-        :total="total"
-        :current-page="queryParams.page"
-        :page-size="queryParams.limit"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="(val: number) => { queryParams.limit = val; getList() }"
-        @current-change="(val: number) => { queryParams.page = val; getList() }"
-      />
-    </div>
+  <el-row :gutter="24">
+    <el-col :span="24" :xs="24">
+      <!-- 搜索 -->
+      <ContentWrap>
+        <el-form
+          class="-mb-15px"
+          :model="queryParams"
+          ref="queryFormRef"
+          :inline="true"
+          label-width="68px"
+        >
+          <el-form-item label="公司名称" prop="companyInfoId">
+            <el-select
+              v-model="queryParams.companyInfoId"
+              filterable
+              remote
+              reserve-keyword
+              placeholder="请输入公司名称搜索"
+              :remote-method="remoteSearchCompany"
+              :loading="companyLoading"
+              clearable
+              class="!w-240px"
+            >
+              <el-option label="全部" :value="undefined" />
+              <el-option
+                v-for="item in companyOptions"
+                :key="item.id"
+                :label="item.companyName"
+                :value="item.id"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="职位名称" prop="positionName">
+            <el-input
+              v-model="queryParams.positionName"
+              placeholder="请输入职位名称"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item label="职位类型" prop="positionType">
+            <el-select
+              v-model="queryParams.positionType"
+              placeholder="请选择职位类型"
+              clearable
+              class="!w-240px"
+            >
+              <el-option label="全部" value="" />
+              <el-option
+                v-for="item in positionTypeOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="职位状态" prop="publishStatus">
+            <el-select
+              v-model="queryParams.publishStatus"
+              placeholder="请选择职位状态"
+              clearable
+              class="!w-240px"
+            >
+              <el-option label="全部" :value="undefined" />
+              <el-option
+                v-for="item in publishStatusOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="发布日期" prop="publishDate">
+            <el-date-picker
+              v-model="publishDateRange"
+              type="daterange"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="YYYY-MM-DD"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button @click="handleFilter"><Icon icon="ep:search" />搜索</el-button>
+            <el-button @click="handleReset"><Icon icon="ep:refresh" />重置</el-button>
+            <el-button
+              type="primary"
+              plain
+              @click="handleCreate"
+              v-hasPermi="['recruit:job-requirement:create']"
+            >
+              <Icon icon="ep:plus" /> 新增
+            </el-button>
+            <el-button
+              type="primary"
+              plain
+              @click="handleImportJob"
+              v-hasPermi="['recruit:job-requirement:create']"
+            >
+              <Icon icon="ep:upload" /> 导入
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </ContentWrap>
+      <ContentWrap>
+        <el-table v-loading="loading" :data="list">
+          <el-table-column label="ID" align="center" prop="id" min-width="80" />
+          <el-table-column label="公司名称" align="center" prop="companyName" min-width="150" :show-overflow-tooltip="true" />
+          <el-table-column label="职位名称" align="center" prop="positionName" min-width="120" :show-overflow-tooltip="true" />
+          <el-table-column label="招聘人数" align="center" prop="headcount" min-width="80" />
+          <el-table-column label="薪资范围" align="center" prop="salaryRange" min-width="100" />
+          <el-table-column label="职位类型" align="center" prop="positionType" min-width="100" />
+          <el-table-column label="状态" align="center" min-width="80">
+            <template #default="{row}">
+              <el-tag :type="getPublishStatusType(row.publishStatus)">
+                {{ translatePublishStatus(row.publishStatus) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" align="center" fixed="right">
+            <template #default="{row}">
+              <div class="flex items-center justify-center whitespace-nowrap">
+                <el-button
+                  type="primary"
+                  link
+                  @click="handleUpdate(row)"
+                  v-hasPermi="['recruit:job-requirement:update']"
+                >
+                  编辑
+                </el-button>
+                <el-button
+                  type="primary"
+                  link
+                  @click="handlePublishClick(row)"
+                >
+                  {{ row.publishStatus === '2' ? '下架' : '发布' }}
+                </el-button>
+                <el-button
+                  type="primary"
+                  link
+                  @click="handleDelete(row)"
+                  v-hasPermi="['recruit:job-requirement:delete']"
+                >
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        <Pagination
+          :total="total"
+          v-model:page="queryParams.page"
+          v-model:limit="queryParams.limit"
+          @pagination="getList"
+        />
+      </ContentWrap>
+    </el-col>
+  </el-row>
 
     <!-- 职位对话框 -->
     <JobDialog
@@ -263,6 +428,7 @@ onMounted(() => {
       v-model:visible="publishPreviewDialogVisible"
       :job-data="currentPreviewJob"
       @success="handlePublishPreviewSuccess"
+      @publishToWechat="handlePublishToWechat"
     />
 
     <!-- 发布到微信公众号对话框 -->
@@ -294,21 +460,4 @@ onMounted(() => {
         </span>
       </template>
     </el-dialog>
-  </div>
 </template>
-
-<style scoped>
-.filter-container {
-  margin-bottom: 20px;
-}
-
-.filter-item {
-  margin-right: 10px;
-}
-
-.pagination-container {
-  margin-top: 20px;
-  text-align: center;
-}
-
-</style>

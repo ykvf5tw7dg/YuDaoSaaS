@@ -1,85 +1,106 @@
 <template>
-  <div class="app-container">
-    <el-card shadow="never">
-      <div class="filter-container">
-        <el-input
-          v-model="listQuery.companyName"
-          placeholder="公司名称"
-          style="width: 200px;"
-          class="filter-item"
-          @keyup.enter="handleFilter"
+  <el-row :gutter="24">
+    <el-col :span="24" :xs="24">
+      <!-- 搜索 -->
+      <ContentWrap>
+        <el-form
+          class="-mb-15px"
+          :model="listQuery"
+          ref="queryFormRef"
+          :inline="true"
+          label-width="68px"
+        >
+          <el-form-item label="公司名称" prop="companyName">
+            <el-input
+              v-model="listQuery.companyName"
+              placeholder="请输入公司名称"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item label="行业" prop="industry">
+            <el-input
+              v-model="listQuery.industry"
+              placeholder="请输入行业"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item label="公司规模" prop="companySize">
+            <el-input
+              v-model="listQuery.companySize"
+              placeholder="请输入公司规模"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item label="公司地址" prop="address">
+            <el-input
+              v-model="listQuery.address"
+              placeholder="请输入公司地址"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-240px"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button @click="handleFilter"><Icon icon="ep:search" />搜索</el-button>
+            <el-button @click="resetQuery"><Icon icon="ep:refresh" />重置</el-button>
+            <el-button
+              type="primary"
+              plain
+              @click="handleCreate"
+              v-hasPermi="['recruit:company-info:create']"
+            >
+              <Icon icon="ep:plus" /> 新增
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </ContentWrap>
+      <ContentWrap>
+        <el-table v-loading="listLoading" :data="list">
+          <el-table-column label="ID" prop="id" align="center" min-width="80"/>
+          <el-table-column label="公司名称" prop="companyName" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="行业" prop="industry" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="公司规模" prop="companySize" align="center" min-width="100"/>
+          <el-table-column label="成立时间" prop="establishedDate" align="center" min-width="100"/>
+          <el-table-column label="公司地址" prop="address" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="联系方式" prop="contactInfo" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="操作" align="center" fixed="right">
+            <template #default="scope">
+              <div class="flex items-center justify-center whitespace-nowrap">
+                <el-button type="primary" link @click="handleUpdate(scope.row)">
+                  编辑
+                </el-button>
+                <el-button type="primary" link @click="handlePublishJob(scope.row)">
+                  发布职位
+                </el-button>
+                <el-button type="primary" link @click="handleAnalyzeCompany(scope.row)">
+                  AI解读
+                </el-button>
+                <el-button type="primary" link @click="handleRecommendResumes(scope.row)">
+                  推荐简历
+                </el-button>
+                <el-button type="primary" link @click="handleDelete(scope.row)" v-hasPermi="['recruit:company-info:delete']">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        <Pagination
+          :total="total"
+          v-model:page="listQuery.pageNo"
+          v-model:limit="listQuery.pageSize"
+          @pagination="getList"
         />
-        <el-input
-          v-model="listQuery.industry"
-          placeholder="行业"
-          style="width: 200px;"
-          class="filter-item"
-          @keyup.enter="handleFilter"
-        />
-        <el-input
-          v-model="listQuery.companySize"
-          placeholder="公司规模"
-          style="width: 200px;"
-          class="filter-item"
-          @keyup.enter="handleFilter"
-        />
-        <el-input
-          v-model="listQuery.address"
-          placeholder="公司地址"
-          style="width: 200px;"
-          class="filter-item"
-          @keyup.enter="handleFilter"
-        />
-        <el-button class="filter-item" type="primary" @click="handleFilter">
-          搜索
-        </el-button>
-        <el-button class="filter-item" type="success" @click="handleCreate">
-          新增
-        </el-button>
-      </div>
-
-      <el-table
-        v-loading="listLoading"
-        :data="list"
-        border
-        fit
-        highlight-current-row
-        style="width: 100%;"
-      >
-        <el-table-column label="ID" prop="id" align="center" width="80"/>
-        <el-table-column label="公司名称" prop="companyName" min-width="150"/>
-        <el-table-column label="行业" prop="industry" min-width="120"/>
-        <el-table-column label="公司规模" prop="companySize" align="center" width="100"/>
-        <el-table-column label="成立时间" prop="establishedDate" align="center" width="120"/>
-        <el-table-column label="公司地址" prop="address" min-width="150"/>
-        <el-table-column label="联系方式" prop="contactInfo" min-width="120"/>
-        <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150"/>
-        <el-table-column label="操作" align="center">
-          <template #default="scope">
-            <el-link type="primary" :underline="false" @click="handleUpdate(scope.row)" style="margin-right: 8px;">
-              编辑
-            </el-link>
-            <el-link type="success" :underline="false" @click="handlePublishJob(scope.row)" style="margin-right: 8px;">
-              发布职位
-            </el-link>
-            <el-link type="info" :underline="false" @click="handleAnalyzeCompany(scope.row)" style="margin-right: 8px;">
-              AI解读
-            </el-link>
-            <el-link type="warning" :underline="false" @click="handleRecommendResumes(scope.row)">
-              推荐简历
-            </el-link>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <pagination
-        v-show="total>0"
-        :total="total"
-        v-model:page="listQuery.pageNo"
-        v-model:limit="listQuery.pageSize"
-        @pagination="getList"
-      />
-    </el-card>
+      </ContentWrap>
+    </el-col>
+  </el-row>
 
     <!-- 推荐简历对话框 -->
     <el-dialog
@@ -89,17 +110,10 @@
       top="5vh"
       @close="handleCloseRecommendDialog"
     >
-      <el-table
-        v-loading="resumeLoading"
-        :data="recommendResumes"
-        border
-        fit
-        highlight-current-row
-        style="width: 100%;"
-      >
+      <el-table v-loading="resumeLoading" :data="recommendResumes">
         <el-table-column label="姓名" prop="resume_name" align="center" width="100"/>
         <el-table-column label="学历" prop="education_level" align="center" width="100"/>
-        <el-table-column label="意向职位" prop="applied_position" align="center" min-width="150"/>
+        <el-table-column label="意向职位" prop="applied_position" align="center" min-width="150" :show-overflow-tooltip="true"/>
         <el-table-column label="教育评分" align="center" width="100">
           <template #default="scope">
             {{ (scope.row.dimension_scores.education * 100).toFixed(1) }}%
@@ -124,9 +138,9 @@
         </el-table-column>
         <el-table-column label="操作" align="center" width="120">
           <template #default="scope">
-            <el-link type="primary" :underline="false" @click="handleViewResumeDetail(scope.row)">
+            <el-button type="primary" link @click="handleViewResumeDetail(scope.row)">
               查看详情
-            </el-link>
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -202,7 +216,6 @@
       @success="handleJobDialogSuccess"
       @close="handleJobDialogClose"
     />
-  </div>
 </template>
 
 <script lang="ts">
@@ -214,7 +227,7 @@ import CompanyAnalysisDialog from './components/CompanyAnalysisDialog.vue'
 import CompanyMatchingDetailsDialog from './components/CompanyMatchingDetailsDialog.vue'
 import CompanyFormDialog from './components/CompanyFormDialog.vue'
 import JobDialog from '@/views/recruit/jd/components/JobDialog.vue'
-import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes} from '@/api/recruit/company'
+import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes, deleteCompany} from '@/api/recruit/company'
 import type {CompanyVO, ResumeItem, CompanyAnalysisResponse, MatchingLogDetail} from '@/api/recruit/company/types'
 
 const loadingInstance = ref<any>(null)
@@ -292,6 +305,16 @@ export default defineComponent({
       getList()
     }
 
+    /** 重置查询 */
+    const resetQuery = () => {
+      state.listQuery.companyName = undefined
+      state.listQuery.industry = undefined
+      state.listQuery.companySize = undefined
+      state.listQuery.address = undefined
+      state.listQuery.pageNo = 1
+      getList()
+    }
+
     const handleCreate = () => {
       state.formDialogTitle = '新增公司'
       state.currentCompanyId = undefined
@@ -309,6 +332,33 @@ export default defineComponent({
     const handlePublishJob = (row: any) => {
       state.currentCompanyIdForJob = row.id
       state.jobDialogVisible = true
+    }
+
+    // 删除公司
+    const handleDelete = (row: CompanyVO) => {
+      if (!row.id) {
+        ElMessage.warning('公司ID不存在')
+        return
+      }
+      ElMessageBox.confirm(
+        `确定要删除公司"${row.companyName}"吗？删除后将无法恢复。`,
+        '删除确认',
+        {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }
+      ).then(async () => {
+        try {
+          await deleteCompany(row.id!)
+          ElMessage.success('删除成功')
+          getList() // 刷新列表
+        } catch (error: any) {
+          ElMessage.error(error.message || '删除失败')
+        }
+      }).catch(() => {
+        // 用户取消删除
+      })
     }
 
     const handleRecommendResumes = (row: any) => {
@@ -511,6 +561,7 @@ export default defineComponent({
       router,
       getList,
       handleFilter,
+      resetQuery,
       handleCreate,
       handleUpdate,
       handlePublishJob,
@@ -518,6 +569,7 @@ export default defineComponent({
       handleViewResumeDetail,
       handleCloseRecommendDialog,
       handleAnalyzeCompany,
+      handleDelete,
       handleCloseAnalysisDialog,
       handleViewMatchingDetails,
       handleCloseMatchingLogDialog,
@@ -530,12 +582,3 @@ export default defineComponent({
   }
 })
 </script>
-<style scoped>
-.filter-container {
-  padding-bottom: 20px;
-}
-
-.filter-item {
-  margin-right: 10px;
-}
-</style>

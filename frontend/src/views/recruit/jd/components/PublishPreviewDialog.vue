@@ -203,6 +203,7 @@
             小程序下架 
           </el-button>
           <el-button
+            v-if="jobData.publishStatus == '1'"
             type="success"
             @click="handlePublishToWebsite"
             :loading="publishingToWebsite"
@@ -216,6 +217,14 @@
             :loading="publishingToMiniProgram"
           >
             发布到小程序
+          </el-button>
+          <el-button
+            v-if="jobData.publishStatus == '1'"
+            type="warning"
+            @click="handlePublishToWechatBtn"
+            :loading="publishingToWechat"
+          >
+            发布到公众号
           </el-button>
           <el-button @click="handleClose">取消</el-button>
         </div>
@@ -247,6 +256,7 @@ const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void
   (e: 'success'): void
   (e: 'close'): void
+  (e: 'publishToWechat', jobId: number): void
 }>()
 
 // 对话框可见性
@@ -271,6 +281,7 @@ const loading = ref(false)
 const publishing = ref(false)
 const publishingToWebsite = ref(false)
 const publishingToMiniProgram = ref(false)
+const publishingToWechat = ref(false)
 
 // 翻译 publishStatus
 const translatePublishStatus = (status: string | number) => {
@@ -391,6 +402,15 @@ const handlePublishToMiniProgram = async () => {
   } finally {
     publishingToMiniProgram.value = false
   }
+}
+
+// 处理发布到公众号
+const handlePublishToWechatBtn = () => {
+  if (!props.jobData.id) {
+    ElMessage.warning('职位ID不存在')
+    return
+  }
+  emit('publishToWechat', props.jobData.id)
 }
 
 // 关闭对话框

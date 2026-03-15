@@ -7,6 +7,7 @@ import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequ
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyInfoResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyMatchingLogDetailsResponse;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 
 import java.util.List;
 
@@ -27,8 +28,10 @@ public interface CompanyInfoService {
 
     /**
      * 删除公司信息
+     * @param id 公司ID
+     * @return 操作结果，包含成功/失败状态和错误信息
      */
-    void delete(Integer id);
+    OperationResultDTO delete(Integer id);
 
     /**
      * 获取公司信息分页

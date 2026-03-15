@@ -178,9 +178,14 @@ service.interceptors.response.use(
         })
       }
     } else if (code === 500) {
-      ElMessage.error(t('sys.api.errMsg500'))
-      return Promise.reject(new Error(msg))
-    } else if (code === 901) {
+        // 优先显示后端返回的错误消息
+        if (msg && msg !== 'Internal Server Error') {
+          ElMessage.error(msg)
+        } else {
+          ElMessage.error(t('sys.api.errMsg500'))
+        }
+        return Promise.reject(new Error(msg))
+      } else if (code === 901) {
       ElMessage.error({
         offset: 300,
         dangerouslyUseHTMLString: true,

@@ -39,4 +39,13 @@
         creator, create_time, updater, update_time, deleted, tenant_id
     </sql>
 
+    <!-- 根据ID软删除职位要求 -->
+    <update id="softDeleteById">
+        UPDATE recruit_job_requirement
+        SET deleted = 1,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
 </mapper>

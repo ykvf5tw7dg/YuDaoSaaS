@@ -34,3 +34,8 @@ export const publishJobRequirement = (id: number, type:string) => {
 export const unpublishJobRequirement = (id: number) => {
   return request.post({ url: `/recruit-api/job-requirements/unpublish/${id}` })
 }
+
+// 删除职位需求
+export const deleteJobRequirement = (id: number) => {
+  return request.delete({ url: `/recruit-api/job-requirements/delete/${id}` })
+}

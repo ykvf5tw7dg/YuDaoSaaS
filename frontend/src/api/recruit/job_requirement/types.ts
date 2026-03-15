@@ -36,6 +36,10 @@ export interface JobRequirementPageReqVO {
   positionName?: string
   positionType?: string
   companyInfoId?: number
+  companyName?: string
+  publishStartTime?: string
+  publishEndTime?: string
+  publishStatus?: number
 }
 
 export interface JobRequirementPageRespVO {

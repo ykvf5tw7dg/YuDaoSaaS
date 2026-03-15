@@ -51,4 +51,13 @@
         ORDER BY create_time DESC
     </select>
 
+    <!-- 根据ID软删除公司信息 -->
+    <update id="softDeleteById">
+        UPDATE recruit_company_info
+        SET deleted = 1,
+            update_time = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
 </mapper>

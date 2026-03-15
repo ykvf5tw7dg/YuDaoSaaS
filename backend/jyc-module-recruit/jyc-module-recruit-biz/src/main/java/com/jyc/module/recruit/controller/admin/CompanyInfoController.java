@@ -9,6 +9,7 @@ import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequ
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyInfoResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyMatchingLogDetailsResponse;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.CompanyInfoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -58,8 +59,13 @@ public class CompanyInfoController {
     @Operation(summary = "删除公司信息")
     @PreAuthorize("@ss.hasPermission('recruit:company-info:delete')")
     public CommonResult<Boolean> delete(@RequestParam("id") Integer id) {
-        companyInfoService.delete(id);
-        return success(true);
+        OperationResultDTO result = companyInfoService.delete(id);
+        if (result.getSuccess()) {
+            return success(true);
+        } else {
+            return CommonResult.error(result.getErrorCode() != null ? result.getErrorCode() : 500, 
+                                      result.getMessage());
+        }
     }
 
     @PostMapping("/page")

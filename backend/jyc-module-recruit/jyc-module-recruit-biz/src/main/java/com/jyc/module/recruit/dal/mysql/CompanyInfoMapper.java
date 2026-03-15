@@ -24,4 +24,11 @@ public interface CompanyInfoMapper extends BaseMapper<CompanyInfoDO> {
     IPage<CompanyInfoDO> selectCompanyByName(
             Page<CompanyInfoDO> page,
             @Param("companyName") String companyName);
+
+    /**
+     * 根据ID软删除公司信息
+     * @param id 公司ID
+     * @return 影响行数
+     */
+    int softDeleteById(@Param("id") Integer id);
 }

@@ -14,9 +14,16 @@ import com.jyc.module.recruit.controller.admin.dto.response.CompanyMatchingLogDe
 import com.jyc.module.recruit.convert.CompanyInfoConverter;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
 import com.jyc.module.recruit.dal.dataobject.CompanyResumeMatchingLogDO;
+import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dal.mysql.CompanyInfoMapper;
 import com.jyc.module.recruit.dal.mysql.CompanyResumeMatchingLogMapper;
+import com.jyc.module.recruit.dal.mysql.JobRequirementMapper;
+import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.CompanyInfoService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+
+import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
+
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -36,6 +43,7 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
     private final ReactiveAssistantClient reactiveAssistantClient;
     private final CompanyInfoMapper companyInfoMapper;
     private final CompanyResumeMatchingLogMapper companyResumeMatchingLogMapper;
+    private final JobRequirementMapper jobRequirementMapper;
 
     @Override
     @Transactional
@@ -64,18 +72,34 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
 
     @Override
     @Transactional
-    public void delete(Integer id) {
+    public OperationResultDTO delete(Integer id) {
+        // 1. 检查公司是否存在
         CompanyInfoDO companyInfo = this.lambdaQuery()
                 .eq(CompanyInfoDO::getId, id)
                 .eq(CompanyInfoDO::getDeleted, 0)
                 .one();
         if (companyInfo == null) {
-            throw new RuntimeException("公司信息不存在");
+            return OperationResultDTO.failure(COMPANY_NOT_FOUND, "公司信息不存在");
         }
 
-        // 软删除
-        companyInfo.setDeleted(1);
-        this.updateById(companyInfo);
+        // 2. 检查是否存在关联的职位
+        Long jobCount = jobRequirementMapper.selectCount(
+            new LambdaQueryWrapper<JobRequirementDO>()
+                .eq(JobRequirementDO::getCompanyInfoId, id)
+                .eq(JobRequirementDO::getDeleted, 0)
+        );
+        if (jobCount > 0) {
+            return OperationResultDTO.failure(COMPANY_HAS_JOBS, 
+                "该公司下存在 " + jobCount + " 个职位，无法删除。请先删除关联职位。");
+        }
+
+        // 3. 执行软删除（使用 Mapper 的精准更新方法）
+        int rows = companyInfoMapper.softDeleteById(id);
+        if (rows == 0) {
+            return OperationResultDTO.failure(COMPANY_NOT_FOUND, "公司信息不存在或已被删除");
+        }
+        
+        return OperationResultDTO.success("删除成功");
     }
 
     @Override

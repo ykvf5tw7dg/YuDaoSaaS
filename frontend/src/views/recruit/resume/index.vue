@@ -1,116 +1,135 @@
 <template>
-  <div class="app-container">
-    <!-- 搜索区域 -->
-    <div class="filter-container">
-      <el-input
-        v-model="listQuery.name"
-        placeholder="姓名"
-        style="width: 120px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.appliedPosition"
-        placeholder="申请职位"
-        style="width: 200px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.graduateSchool"
-        placeholder="毕业院校"
-        style="width: 200px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.educationLevel"
-        placeholder="学历"
-        style="width: 100px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-input
-        v-model="listQuery.major"
-        placeholder="专业"
-        style="width: 200px;"
-        class="filter-item"
-        @keyup.enter="handleFilter"
-      />
-      <el-button class="filter-item" type="primary" @click="handleFilter">
-        搜索
-      </el-button>
-      <el-button class="filter-item" type="success" @click="handleCreate">
-        新增
-      </el-button>
-      <el-button
-        type="warning"
-        plain
-        @click="handleImport"
-        v-hasPermi="['labor:employee:import']"
-      >
-        <Icon icon="ep:upload"/>
-        导入
-      </el-button>
-    </div>
-
-    <!-- 表格区域 -->
-    <el-table
-      v-loading="listLoading"
-      :data="list"
-      border
-      fit
-      highlight-current-row
-      style="width: 100%;"
-    >
-      <el-table-column label="ID" prop="id" align="center" width="60"/>
-      <el-table-column label="姓名" prop="name" align="center" width="80"/>
-      <el-table-column label="性别" prop="gender" align="center" width="60"/>
-      <el-table-column label="联系电话" prop="phone" align="center" width="120"/>
-      <el-table-column label="邮箱" prop="email" align="center"/>
-      <el-table-column label="申请职位" prop="appliedPosition" align="center"/>
-      <el-table-column label="毕业院校" prop="graduateSchool" align="center" width="200"/>
-      <el-table-column label="学历" prop="educationLevel" align="center"/>
-      <el-table-column label="专业" prop="major" align="center"/>
-      <el-table-column label="附件" align="center" width="60">
-        <template #default="{row}">
-          <el-button
-            v-if="row.resumeAttachment"
-            type="primary"
-            link
-            size="small"
-            @click="handlePreviewAttachment(row)"
-          >
-           预览
-          </el-button>
-          <span v-else>-</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" prop="createTime" :formatter="dateFormatter" align="center"/>
-      <el-table-column label="操作" align="center" width="110px">
-        <template #default="{row}">
-          <el-button size="small" link @click="handleUpdate(row)">
-            修改
-          </el-button>
-          <el-button size="small" link @click="handlePreview(row)">
-            预览
-          </el-button>
-          <el-button size="small" link type="info" @click="handleAnalyzeResume(row)">
-            AI解读
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- 分页 -->
-    <pagination
-      v-show="total>0"
-      :total="total"
-      v-model:page="listQuery.pageNo"
-      v-model:limit="listQuery.pageSize"
-      @pagination="getList"
-    />
-  </div>
+  <el-row :gutter="24">
+    <el-col :span="24" :xs="24">
+      <!-- 搜索 -->
+      <ContentWrap>
+        <el-form
+          class="-mb-15px"
+          :model="listQuery"
+          ref="queryFormRef"
+          :inline="true"
+          label-width="68px"
+        >
+          <el-form-item label="姓名" prop="name">
+            <el-input
+              v-model="listQuery.name"
+              placeholder="请输入姓名"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-180px"
+            />
+          </el-form-item>
+          <el-form-item label="申请职位" prop="appliedPosition">
+            <el-input
+              v-model="listQuery.appliedPosition"
+              placeholder="请输入申请职位"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-180px"
+            />
+          </el-form-item>
+          <el-form-item label="毕业院校" prop="graduateSchool">
+            <el-input
+              v-model="listQuery.graduateSchool"
+              placeholder="请输入毕业院校"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-180px"
+            />
+          </el-form-item>
+          <el-form-item label="学历" prop="educationLevel">
+            <el-input
+              v-model="listQuery.educationLevel"
+              placeholder="请输入学历"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-180px"
+            />
+          </el-form-item>
+          <el-form-item label="专业" prop="major">
+            <el-input
+              v-model="listQuery.major"
+              placeholder="请输入专业"
+              clearable
+              @keyup.enter="handleFilter"
+              class="!w-180px"
+            />
+          </el-form-item>
+          <el-form-item>
+            <el-button @click="handleFilter"><Icon icon="ep:search" />搜索</el-button>
+            <el-button @click="resetQuery"><Icon icon="ep:refresh" />重置</el-button>
+            <el-button
+              type="primary"
+              plain
+              @click="handleCreate"
+              v-hasPermi="['recruit:resume:create']"
+            >
+              <Icon icon="ep:plus" /> 新增
+            </el-button>
+            <el-button
+              type="warning"
+              plain
+              @click="handleImport"
+              v-hasPermi="['recruit:resume:import']"
+            >
+              <Icon icon="ep:upload" /> 导入
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </ContentWrap>
+      <ContentWrap>
+        <el-table v-loading="listLoading" :data="list">
+          <el-table-column label="ID" prop="id" align="center" min-width="60"/>
+          <el-table-column label="姓名" prop="name" align="center" min-width="80"/>
+          <el-table-column label="性别" prop="gender" align="center" min-width="60"/>
+          <el-table-column label="联系电话" prop="phone" align="center" min-width="120"/>
+          <el-table-column label="邮箱" prop="email" align="center" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="申请职位" prop="appliedPosition" align="center" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="毕业院校" prop="graduateSchool" align="center" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="学历" prop="educationLevel" align="center" min-width="80"/>
+          <el-table-column label="专业" prop="major" align="center" min-width="100" :show-overflow-tooltip="true"/>
+          <el-table-column label="附件" align="center" min-width="60">
+            <template #default="{row}">
+              <el-button
+                v-if="row.resumeAttachment"
+                type="primary"
+                link
+                @click="handlePreviewAttachment(row)"
+              >
+                预览
+              </el-button>
+              <span v-else>-</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="创建时间" prop="createTime" :formatter="dateFormatter" align="center" min-width="160"/>
+          <el-table-column label="操作" align="center" fixed="right">
+            <template #default="{row}">
+              <div class="flex items-center justify-center whitespace-nowrap">
+                <el-button type="primary" link @click="handleUpdate(row)">
+                  编辑
+                </el-button>
+                <el-button type="primary" link @click="handlePreview(row)">
+                  预览
+                </el-button>
+                <el-button type="primary" link @click="handleAnalyzeResume(row)">
+                  AI解读
+                </el-button>
+                <el-button type="primary" link @click="handleDelete(row)" v-hasPermi="['recruit:resume:delete']">
+                  删除
+                </el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+        <Pagination
+          :total="total"
+          v-model:page="listQuery.pageNo"
+          v-model:limit="listQuery.pageSize"
+          @pagination="getList"
+        />
+      </ContentWrap>
+    </el-col>
+  </el-row>
   <ResumeImportForm ref="importFormRef" @success="getList" @parsed="handleResumeParsed"/>
   
   <!-- 简历表单对话框 -->
@@ -153,14 +172,14 @@
 <script lang="ts" setup>
 import {ref, reactive, onMounted} from 'vue'
 import { dateFormatter } from '@/utils/formatTime'
-import { ElMessage, ElLoading } from 'element-plus'
+import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
 import Pagination from '@/components/Pagination/index.vue'
 import ResumeImportForm from './ResumeImportForm.vue'
 import ResumeAnalysisDialog from './components/ResumeAnalysisDialog.vue'
 import ResumeAttachmentPreview from './components/ResumeAttachmentPreview.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import ResumeFormDialog from './components/ResumeFormDialog.vue'
-import {getResumePage, analyzeResume, getResume} from '@/api/recruit/resume'
+import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
 const list = ref([])
@@ -229,6 +248,17 @@ const handleFilter = () => {
   getList()
 }
 
+/** 重置查询 */
+const resetQuery = () => {
+  listQuery.name = undefined
+  listQuery.appliedPosition = undefined
+  listQuery.graduateSchool = undefined
+  listQuery.educationLevel = undefined
+  listQuery.major = undefined
+  listQuery.pageNo = 1
+  getList()
+}
+
 const handleCreate = () => {
   resumeFormDialogTitle.value = '新增简历'
   currentResumeId.value = undefined
@@ -272,6 +302,33 @@ const handleResumeFormSuccess = () => {
   // 清理解析数据
   parsedResumeData.value = null
   getList()
+}
+
+/** 删除简历 */
+const handleDelete = (row: any) => {
+  if (!row.id) {
+    ElMessage.warning('简历ID不存在')
+    return
+  }
+  ElMessageBox.confirm(
+    `确定要删除简历"${row.name}"吗？删除后将无法恢复。`,
+    '删除确认',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      await deleteResume(row.id)
+      ElMessage.success('删除成功')
+      getList() // 刷新列表
+    } catch (error: any) {
+      ElMessage.error(error.message || '删除失败')
+    }
+  }).catch(() => {
+    // 用户取消删除
+  })
 }
 
 /** 预览简历 */
