@@ -70,9 +70,9 @@
           <el-table-column label="公司地址" prop="address" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="联系方式" prop="contactInfo" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="操作" align="center" fixed="right">
+          <el-table-column label="操作" align="center" min-width="280" fixed="right">
             <template #default="scope">
-              <div class="flex items-center justify-center whitespace-nowrap">
+              <div class="flex items-center justify-center flex-wrap gap-1">
                 <el-button type="primary" link @click="handleUpdate(scope.row)">
                   编辑
                 </el-button>

@@ -373,9 +373,9 @@ onMounted(() => {
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" align="center" fixed="right">
+          <el-table-column label="操作" align="center" min-width="160" fixed="right">
             <template #default="{row}">
-              <div class="flex items-center justify-center whitespace-nowrap">
+              <div class="flex items-center justify-center">
                 <el-button
                   type="primary"
                   link

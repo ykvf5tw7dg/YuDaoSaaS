@@ -103,9 +103,9 @@
           </el-table-column>
           <el-table-column label="创建时间" align="center" prop="createTime" :formatter="dateFormatter" min-width="160" />
           <el-table-column label="更新时间" align="center" prop="updateTime" :formatter="dateFormatter" min-width="160" />
-          <el-table-column label="操作" align="center" fixed="right">
+          <el-table-column label="操作" align="center" min-width="60" fixed="right">
             <template #default="scope">
-              <div class="flex items-center justify-center whitespace-nowrap">
+              <div class="flex items-center justify-center">
                 <el-button
                   type="primary"
                   link

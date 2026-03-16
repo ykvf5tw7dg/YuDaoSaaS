@@ -102,9 +102,9 @@
             </template>
           </el-table-column>
           <el-table-column label="创建时间" prop="createTime" :formatter="dateFormatter" align="center" min-width="160"/>
-          <el-table-column label="操作" align="center" fixed="right">
+          <el-table-column label="操作" align="center" min-width="150" fixed="right">
             <template #default="{row}">
-              <div class="flex items-center justify-center whitespace-nowrap">
+              <div class="flex items-center justify-center">
                 <el-button type="primary" link @click="handleUpdate(row)">
                   编辑
                 </el-button>
@@ -171,6 +171,7 @@
 
 <script lang="ts" setup>
 import {ref, reactive, onMounted} from 'vue'
+import { useRoute } from 'vue-router'
 import { dateFormatter } from '@/utils/formatTime'
 import { ElMessage, ElLoading, ElMessageBox } from 'element-plus'
 import Pagination from '@/components/Pagination/index.vue'
@@ -182,6 +183,7 @@ import ResumeFormDialog from './components/ResumeFormDialog.vue'
 import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
+const route = useRoute()
 const list = ref([])
 const total = ref(0)
 const listLoading = ref(true)
@@ -529,8 +531,17 @@ const handleClosePreviewDialog = () => {
   currentPreviewResumeId.value = 0
 }
 
-onMounted(() => {
-  getList()
+onMounted(async () => {
+  await getList()
+  // 处理路由参数中的 resumeId，自动打开简历详情
+  const resumeId = route.query.resumeId
+  if (resumeId) {
+    // 等待列表加载完成后，查找并打开对应的简历详情
+    const id = Number(resumeId)
+    if (!isNaN(id)) {
+      handlePreview({ id })
+    }
+  }
 })
 </script>
 
