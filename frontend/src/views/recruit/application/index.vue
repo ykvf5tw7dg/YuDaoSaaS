@@ -72,7 +72,7 @@
         </el-form>
       </ContentWrap>
       <ContentWrap>
-        <el-table v-loading="loading" :data="list" row-key="id" :key="tableKey">
+        <el-table v-loading="loading" :data="list" row-key="id">
           <el-table-column label="申请ID" align="center" prop="id" min-width="80" />
           <el-table-column label="求职者姓名" align="center" prop="applicantName" min-width="100" />
           <el-table-column label="申请岗位" align="center" prop="positionName" min-width="120" :show-overflow-tooltip="true" />
@@ -205,7 +205,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance } from 'element-plus'
@@ -220,7 +220,6 @@ const router = useRouter()
 const loading = ref(true)
 const total = ref(0)
 const list = ref<any[]>([])
-const tableKey = ref(0) // 用于强制刷新表格
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -266,16 +265,8 @@ const getList = () => {
   ApplicationApi.getApplicationPage(queryParams)
     .then((response: any) => {
       if (response) {
-        // 先清空再赋值，确保响应式更新
-        list.value = []
-        total.value = 0
-        // 使用 nextTick 确保清空后再赋新值
-        nextTick(() => {
-          list.value = response.list || []
-          total.value = response.total || 0
-          // 强制刷新表格
-          tableKey.value++
-        })
+        list.value = response.list || []
+        total.value = response.total || 0
       } else {
         list.value = []
         total.value = 0
