@@ -70,7 +70,7 @@
           <el-table-column label="公司地址" prop="address" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="联系方式" prop="contactInfo" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="操作" align="center" min-width="280" fixed="right">
+          <el-table-column label="操作" align="center" min-width="320" fixed="right">
             <template #default="scope">
               <div class="flex items-center justify-center flex-wrap gap-1">
                 <el-button type="primary" link @click="handleUpdate(scope.row)">
@@ -78,6 +78,9 @@
                 </el-button>
                 <el-button type="primary" link @click="handlePublishJob(scope.row)">
                   发布职位
+                </el-button>
+                <el-button type="primary" link @click="handleBindingCode(scope.row)">
+                  绑定码
                 </el-button>
                 <el-button type="primary" link @click="handleAnalyzeCompany(scope.row)">
                   AI解读
@@ -216,19 +219,75 @@
       @success="handleJobDialogSuccess"
       @close="handleJobDialogClose"
     />
+
+    <!-- 绑定码对话框 -->
+    <el-dialog
+      v-model="bindingCodeDialogVisible"
+      title="企业绑定码"
+      width="450px"
+      :close-on-click-modal="false"
+    >
+      <div v-if="bindingCodeLoading" class="text-center py-8">
+        <el-icon class="is-loading" :size="32"><Loading /></el-icon>
+        <p class="mt-2 text-gray-500">加载中...</p>
+      </div>
+      <div v-else class="binding-code-content">
+        <div class="text-center mb-4">
+          <span class="text-gray-600">企业名称：</span>
+          <span class="font-medium">{{ currentBindingCodeCompany?.companyName }}</span>
+        </div>
+        <div v-if="currentBindingCode" class="text-center">
+          <div class="binding-code-display">
+            <span class="code-text">{{ currentBindingCode }}</span>
+          </div>
+          <div class="mt-2 text-sm text-gray-500">
+            请将此绑定码提供给需要绑定该企业的用户
+          </div>
+        </div>
+        <div v-else class="text-center text-gray-500 py-4">
+          该企业暂未生成绑定码
+        </div>
+      </div>
+      <template #footer>
+        <div class="flex justify-between">
+          <div>
+            <el-button
+              v-if="currentBindingCode"
+              type="success"
+              plain
+              @click="copyBindingCode"
+            >
+              <Icon icon="ep:document-copy" /> 复制绑定码
+            </el-button>
+          </div>
+          <div>
+            <el-button @click="bindingCodeDialogVisible = false">关闭</el-button>
+            <el-button
+              type="primary"
+              :loading="bindingCodeRefreshing"
+              @click="refreshBindingCode"
+              v-hasPermi="['recruit:company-info:update']"
+            >
+              {{ currentBindingCode ? '刷新绑定码' : '生成绑定码' }}
+            </el-button>
+          </div>
+        </div>
+      </template>
+    </el-dialog>
 </template>
 
 <script lang="ts">
 import {defineComponent, onMounted, reactive, ref, toRefs} from 'vue'
 import {useRouter} from 'vue-router'
 import {ElLoading, ElMessage, ElMessageBox} from 'element-plus'
+import { Loading } from '@element-plus/icons-vue'
 import Pagination from '@/components/Pagination/index.vue'
 import CompanyAnalysisDialog from './components/CompanyAnalysisDialog.vue'
 import CompanyMatchingDetailsDialog from './components/CompanyMatchingDetailsDialog.vue'
 import CompanyFormDialog from './components/CompanyFormDialog.vue'
 import JobDialog from '@/views/recruit/jd/components/JobDialog.vue'
-import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes, deleteCompany} from '@/api/recruit/company'
-import type {CompanyVO, ResumeItem, CompanyAnalysisResponse, MatchingLogDetail} from '@/api/recruit/company/types'
+import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes, deleteCompany, getBindingCode, generateBindingCode} from '@/api/recruit/company'
+import type {CompanyVO, ResumeItem, CompanyAnalysisResponse, MatchingLogDetail, BindingCodeResponse} from '@/api/recruit/company'
 
 const loadingInstance = ref<any>(null)
 
@@ -248,7 +307,8 @@ export default defineComponent({
     CompanyAnalysisDialog,
     CompanyMatchingDetailsDialog,
     CompanyFormDialog,
-    JobDialog
+    JobDialog,
+    Loading
   },
   setup() {
     const router = useRouter()
@@ -288,7 +348,13 @@ export default defineComponent({
       isEditMode: false,
       // 职位发布对话框相关状态
       jobDialogVisible: false,
-      currentCompanyIdForJob: undefined as number | undefined
+      currentCompanyIdForJob: undefined as number | undefined,
+      // 绑定码相关状态
+      bindingCodeDialogVisible: false,
+      bindingCodeLoading: false,
+      bindingCodeRefreshing: false,
+      currentBindingCodeCompany: null as CompanyVO | null,
+      currentBindingCode: '' as string
     })
 
     const getList = () => {
@@ -552,6 +618,82 @@ export default defineComponent({
       state.currentCompanyIdForJob = undefined
     }
 
+    // ==================== 绑定码相关方法 ====================
+
+    // 打开绑定码对话框
+    const handleBindingCode = (row: CompanyVO) => {
+      state.bindingCodeDialogVisible = true
+      state.currentBindingCodeCompany = row
+      state.bindingCodeLoading = true
+      state.currentBindingCode = ''
+
+      // 获取当前绑定码
+      getBindingCode(row.id)
+        .then((response: BindingCodeResponse | undefined) => {
+          if (response) {
+            state.currentBindingCode = response.bindingCode
+          }
+        })
+        .catch((error) => {
+          console.error('获取绑定码失败:', error)
+        })
+        .finally(() => {
+          state.bindingCodeLoading = false
+        })
+    }
+
+    // 刷新绑定码
+    const refreshBindingCode = () => {
+      if (!state.currentBindingCodeCompany?.id) {
+        ElMessage.warning('企业信息不存在')
+        return
+      }
+
+      state.bindingCodeRefreshing = true
+      generateBindingCode(state.currentBindingCodeCompany.id)
+        .then((response: BindingCodeResponse | undefined) => {
+          if (response) {
+            state.currentBindingCode = response.bindingCode
+            ElMessage.success('绑定码已刷新')
+          }
+        })
+        .catch((error) => {
+          console.error('刷新绑定码失败:', error)
+          ElMessage.error('刷新绑定码失败，请重试')
+        })
+        .finally(() => {
+          state.bindingCodeRefreshing = false
+        })
+    }
+
+    // 复制绑定码
+    const copyBindingCode = async () => {
+      if (!state.currentBindingCode) {
+        ElMessage.warning('没有可复制的绑定码')
+        return
+      }
+
+      try {
+        await navigator.clipboard.writeText(state.currentBindingCode)
+        ElMessage.success('绑定码已复制到剪贴板')
+      } catch (error) {
+        // 降级方案：使用传统复制方法
+        const textArea = document.createElement('textarea')
+        textArea.value = state.currentBindingCode
+        textArea.style.position = 'fixed'
+        textArea.style.left = '-9999px'
+        document.body.appendChild(textArea)
+        textArea.select()
+        try {
+          document.execCommand('copy')
+          ElMessage.success('绑定码已复制到剪贴板')
+        } catch (err) {
+          ElMessage.error('复制失败，请手动复制')
+        }
+        document.body.removeChild(textArea)
+      }
+    }
+
     onMounted(() => {
       getList()
     })
@@ -577,8 +719,28 @@ export default defineComponent({
       handleFormDialogClose,
       handleFormDialogSuccess,
       handleJobDialogSuccess,
-      handleJobDialogClose
+      handleJobDialogClose,
+      handleBindingCode,
+      refreshBindingCode,
+      copyBindingCode
     }
   }
 })
 </script>
+
+<style scoped>
+.binding-code-display {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 8px;
+  padding: 20px;
+  margin: 16px 0;
+}
+
+.code-text {
+  font-size: 32px;
+  font-weight: bold;
+  letter-spacing: 8px;
+  color: #fff;
+  font-family: 'Courier New', monospace;
+}
+</style>

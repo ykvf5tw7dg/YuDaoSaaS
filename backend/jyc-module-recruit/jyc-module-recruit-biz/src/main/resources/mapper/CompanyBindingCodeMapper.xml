@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.CompanyBindingCodeMapper">
+
+    <!-- 根据企业ID查询绑定码 -->
+    <select id="selectByCompanyId" resultType="com.jyc.module.recruit.dal.dataobject.CompanyBindingCodeDO">
+        SELECT *
+        FROM recruit_company_binding_code
+        WHERE company_id = #{companyId}
+          AND deleted = 0
+          AND status = 1
+        LIMIT 1
+    </select>
+
+    <!-- 根据绑定码查询 -->
+    <select id="selectByBindingCode" resultType="com.jyc.module.recruit.dal.dataobject.CompanyBindingCodeDO">
+        SELECT *
+        FROM recruit_company_binding_code
+        WHERE binding_code = #{bindingCode}
+          AND deleted = 0
+          AND status = 1
+        LIMIT 1
+    </select>
+
+</mapper>

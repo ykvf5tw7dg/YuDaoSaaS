@@ -74,4 +74,29 @@ export const softDeleteCompanyMatchingLogs = (companyId: number, params?: { crea
   })
 }
 
+// ==================== 企业绑定码相关 API ====================
+
+// 绑定码响应类型
+export interface BindingCodeResponse {
+  id: number
+  companyId: number
+  companyName: string
+  bindingCode: string
+  status: number
+  expireTime?: string
+  lastUsedTime?: string
+  createTime: string
+  updateTime?: string
+}
+
+// 生成或刷新企业绑定码
+export const generateBindingCode = (companyId: number) => {
+  return request.post<BindingCodeResponse>({ url: `/recruit-api/company/${companyId}/binding-code` })
+}
+
+// 获取企业当前绑定码
+export const getBindingCode = (companyId: number) => {
+  return request.get<BindingCodeResponse>({ url: `/recruit-api/company/${companyId}/binding-code` })
+}
+
 export type {CompanyVO}
