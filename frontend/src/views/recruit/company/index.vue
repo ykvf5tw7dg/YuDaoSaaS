@@ -19,7 +19,7 @@
               class="!w-240px"
             />
           </el-form-item>
-          <el-form-item label="行业" prop="industry">
+          <el-form-item label="所在行业" prop="industry">
             <el-input
               v-model="listQuery.industry"
               placeholder="请输入行业"
@@ -64,34 +64,45 @@
         <el-table v-loading="listLoading" :data="list">
           <el-table-column label="ID" prop="id" align="center" min-width="80"/>
           <el-table-column label="公司名称" prop="companyName" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="行业" prop="industry" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="所在行业" prop="industry" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="公司规模" prop="companySize" align="center" min-width="100"/>
           <el-table-column label="成立时间" prop="establishedDate" align="center" min-width="100"/>
           <el-table-column label="公司地址" prop="address" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="联系方式" prop="contactInfo" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="操作" align="center" min-width="320" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="scope">
-              <div class="flex items-center justify-center flex-wrap gap-1">
-                <el-button type="primary" link @click="handleUpdate(scope.row)">
-                  编辑
+              <el-dropdown trigger="click">
+                <el-button type="primary" link>
+                  更多 <Icon icon="ep:arrow-down" />
                 </el-button>
-                <el-button type="primary" link @click="handlePublishJob(scope.row)">
-                  发布职位
-                </el-button>
-                <el-button type="primary" link @click="handleBindingCode(scope.row)">
-                  绑定码
-                </el-button>
-                <el-button type="primary" link @click="handleAnalyzeCompany(scope.row)">
-                  AI解读
-                </el-button>
-                <el-button type="primary" link @click="handleRecommendResumes(scope.row)">
-                  推荐简历
-                </el-button>
-                <el-button type="primary" link @click="handleDelete(scope.row)" v-hasPermi="['recruit:company-info:delete']">
-                  删除
-                </el-button>
-              </div>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleUpdate(scope.row)">
+                      <Icon icon="ep:edit" class="mr-5px" /> 编辑
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handlePublishJob(scope.row)">
+                      <Icon icon="ep:document-add" class="mr-5px" /> 发布职位
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleBindingCode(scope.row)">
+                      <Icon icon="ep:key" class="mr-5px" /> 绑定码
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleAnalyzeCompany(scope.row)">
+                      <Icon icon="ep:cpu" class="mr-5px" /> AI解读
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleRecommendResumes(scope.row)">
+                      <Icon icon="ep:user" class="mr-5px" /> 推荐简历
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      @click="handleDelete(scope.row)"
+                      v-hasPermi="['recruit:company-info:delete']"
+                      divided
+                    >
+                      <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -742,5 +753,9 @@ export default defineComponent({
   letter-spacing: 8px;
   color: #fff;
   font-family: 'Courier New', monospace;
+}
+
+.text-danger {
+  color: var(--el-color-danger);
 }
 </style>

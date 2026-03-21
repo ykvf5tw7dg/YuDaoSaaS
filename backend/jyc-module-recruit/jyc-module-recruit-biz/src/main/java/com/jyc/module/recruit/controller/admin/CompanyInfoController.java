@@ -6,11 +6,16 @@ import com.jyc.module.recruit.client.ReactiveAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.UserCompanyCreateRequest;
+import com.jyc.module.recruit.controller.admin.dto.request.UserCompanyPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyInfoResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyMatchingLogDetailsResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.UserCompanyResponse;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
+import com.jyc.module.recruit.dal.dataobject.JobSeekerDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.CompanyInfoService;
+import com.jyc.module.recruit.service.UserCompanyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +43,8 @@ public class CompanyInfoController {
     private CompanyInfoService companyInfoService;
     @Resource
     private ReactiveAssistantClient reactiveAssistantClient;
+    @Resource
+    private UserCompanyService userCompanyService;
 
     @PostMapping("/create")
     @Operation(summary = "创建公司信息")
@@ -142,5 +149,57 @@ public class CompanyInfoController {
             @PathVariable Integer companyId) {
         final String endpoint = "";
         return reactiveAssistantClient.forwardGetRequest(endpoint);
+    }
+
+    // ==================== 成员管理相关接口 ====================
+
+    /**
+     * 获取公司成员列表
+     */
+    @GetMapping("/{companyId}/members")
+    @Operation(summary = "获取公司成员列表")
+    @PreAuthorize("@ss.hasPermission('recruit:company-info:query')")
+    public CommonResult<PageResult<UserCompanyResponse>> getCompanyMembers(
+            @PathVariable Integer companyId,
+            @Valid UserCompanyPageRequest request) {
+        return success(userCompanyService.getMembersByCompanyId(companyId, request));
+    }
+
+    /**
+     * 添加公司成员
+     */
+    @PostMapping("/member/create")
+    @Operation(summary = "添加公司成员")
+    @PreAuthorize("@ss.hasPermission('recruit:company-info:update')")
+    public CommonResult<Boolean> addMember(@Valid @RequestBody UserCompanyCreateRequest request) {
+        userCompanyService.addMember(request);
+        return success(true);
+    }
+
+    /**
+     * 解除成员绑定
+     */
+    @DeleteMapping("/member/delete")
+    @Operation(summary = "解除成员绑定")
+    @PreAuthorize("@ss.hasPermission('recruit:company-info:update')")
+    public CommonResult<Boolean> removeMember(
+            @RequestParam Integer userId,
+            @RequestParam Integer companyId) {
+        userCompanyService.removeMember(userId, companyId);
+        return success(true);
+    }
+
+    /**
+     * 搜索可添加的用户
+     */
+    @GetMapping("/search-users")
+    @Operation(summary = "搜索可添加的用户")
+    @PreAuthorize("@ss.hasPermission('recruit:company-info:query')")
+    public CommonResult<PageResult<JobSeekerDO>> searchUsers(
+            @RequestParam(required = false) String keyword,
+            @RequestParam Integer companyId,
+            @RequestParam(defaultValue = "1") Integer pageNo,
+            @RequestParam(defaultValue = "10") Integer pageSize) {
+        return success(userCompanyService.searchUsers(keyword, companyId, pageNo, pageSize));
     }
 }

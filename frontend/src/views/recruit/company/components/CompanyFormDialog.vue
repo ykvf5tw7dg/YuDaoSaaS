@@ -7,14 +7,6 @@
     @update:model-value="handleDialogVisibleChange"
     @close="handleClose"
   >
-    <!-- Excel导入按钮 -->
-    <div class="import-btn-container">
-      <el-button type="primary" @click="importExcel" class="import-excel-btn">
-        <el-icon><Upload /></el-icon>
-        从Excel导入
-      </el-button>
-    </div>
-
     <!-- Tab切换 -->
     <el-tabs v-model="activeTab" class="form-tabs">
       <!-- Tab 1: 基本信息 -->
@@ -155,14 +147,25 @@
           </el-form-item>
         </el-form>
       </el-tab-pane>
+
+      <!-- Tab 3: 成员管理（仅编辑模式显示） -->
+      <el-tab-pane v-if="isEdit && companyId" label="成员管理" name="members">
+        <MemberManager :company-id="companyId" />
+      </el-tab-pane>
     </el-tabs>
     
     <template #footer>
       <span class="dialog-footer">
-        <el-button @click="handleCancel">取消</el-button>
-        <el-button type="primary" @click="handleSubmit" :loading="submitting">
-          保存
+        <el-button @click="importExcel">
+          <el-icon><Upload /></el-icon>
+          从Excel导入
         </el-button>
+        <div class="footer-right">
+          <el-button @click="handleCancel">取消</el-button>
+          <el-button type="primary" @click="handleSubmit" :loading="submitting">
+            保存
+          </el-button>
+        </div>
       </span>
     </template>
   </el-dialog>
@@ -177,11 +180,13 @@ import type { CompanyVO } from '@/api/recruit/company/types'
 import * as XLSX from 'xlsx'
 import { getAreaTree } from '@/api/system/area'
 import { defaultProps, treeToString } from '@/utils/tree'
+import MemberManager from './MemberManager.vue'
 
 export default defineComponent({
   name: 'CompanyFormDialog',
   components: {
-    Upload
+    Upload,
+    MemberManager
   },
   props: {
     visible: {
@@ -249,10 +254,14 @@ export default defineComponent({
       areaList.value = await getAreaTree()
     })
 
+    // 是否正在加载数据（用于区分数据加载和用户修改）
+    const isLoadingData = ref(false)
+
     watch(() => props.visible, async (newVal) => {
       if (newVal) {
         hasUnsavedChanges.value = false
         activeTab.value = 'basic'
+        isLoadingData.value = true
         
         Object.assign(formData, initFormData())
         
@@ -269,7 +278,10 @@ export default defineComponent({
           }
         }
         
+        // 数据加载完成后，重置脏数据标记
         nextTick(() => {
+          hasUnsavedChanges.value = false
+          isLoadingData.value = false
           if (basicFormRef.value) {
             basicFormRef.value.clearValidate()
           }
@@ -281,7 +293,10 @@ export default defineComponent({
     })
 
     watch(formData, () => {
-      hasUnsavedChanges.value = true
+      // 只有在非数据加载状态时才标记为有未保存的更改
+      if (!isLoadingData.value) {
+        hasUnsavedChanges.value = true
+      }
     }, { deep: true })
 
     const handleBeforeClose = (done: () => void) => {
@@ -537,21 +552,12 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.import-btn-container {
-  margin-bottom: 0px;
-  text-align: right;
-}
-
-.import-excel-btn {
-  margin-bottom: 0px;
-}
-
 .form-tabs {
   margin-top: 0px;
 }
 
 .form-tabs :deep(.el-tabs__header) {
-  margin-bottom: 20px;
+  margin-bottom: 15px;
 }
 
 .form-tabs :deep(.el-tabs__item) {
@@ -561,6 +567,14 @@ export default defineComponent({
 
 .tab-form {
   padding-right: 10px;
+}
+
+.tab-form :deep(.el-form-item) {
+  margin-bottom: 16px;
+}
+
+.tab-form :deep(.el-form-item:last-child) {
+  margin-bottom: 0;
 }
 
 .tab-form::-webkit-scrollbar {
@@ -583,10 +597,16 @@ export default defineComponent({
 
 .dialog-footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   gap: 10px;
-  margin-top: 20px;
-  padding-top: 20px;
+  margin-top: 15px;
+  padding-top: 15px;
   border-top: 1px solid #e8e8e8;
+}
+
+.footer-right {
+  display: flex;
+  gap: 10px;
 }
 </style>

@@ -93,51 +93,48 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" align="center" width="auto" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="scope">
-              <el-button
-                type="primary"
-                link
-                @click="handleView(scope.row)"
-                v-hasPermi="['recruit:application:query']"
-              >
-                查看
-              </el-button>
-              <el-button
-                v-if="scope.row.resumeAttachment"
-                type="primary"
-                link
-                @click="handlePreviewAttachment(scope.row)"
-                v-hasPermi="['recruit:application:query']"
-              >
-                查看简历
-              </el-button>
-              <el-button
-                v-if="scope.row.status === 'PENDING' || scope.row.status === 'REVIEWING'"
-                type="success"
-                link
-                @click="handleApprove(scope.row)"
-                v-hasPermi="['recruit:application:update']"
-              >
-                通过
-              </el-button>
-              <el-button
-                v-if="scope.row.status === 'PENDING' || scope.row.status === 'REVIEWING'"
-                type="danger"
-                link
-                @click="handleReject(scope.row)"
-                v-hasPermi="['recruit:application:update']"
-              >
-                拒绝
-              </el-button>
-              <el-button
-                type="danger"
-                link
-                @click="handleDelete(scope.row.id)"
-                v-hasPermi="['recruit:application:delete']"
-              >
-                删除
-              </el-button>
+              <el-dropdown trigger="click">
+                <el-button type="primary" link>
+                  更多 <Icon icon="ep:arrow-down" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleView(scope.row)" v-hasPermi="['recruit:application:query']">
+                      <Icon icon="ep:view" class="mr-5px" /> 查看
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="scope.row.resumeAttachment"
+                      @click="handlePreviewAttachment(scope.row)"
+                      v-hasPermi="['recruit:application:query']"
+                    >
+                      <Icon icon="ep:document" class="mr-5px" /> 查看简历
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="scope.row.status === 'PENDING' || scope.row.status === 'REVIEWING'"
+                      @click="handleApprove(scope.row)"
+                      v-hasPermi="['recruit:application:update']"
+                    >
+                      <Icon icon="ep:check" class="mr-5px text-success" /> 通过
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="scope.row.status === 'PENDING' || scope.row.status === 'REVIEWING'"
+                      @click="handleReject(scope.row)"
+                      v-hasPermi="['recruit:application:update']"
+                    >
+                      <Icon icon="ep:close" class="mr-5px text-warning" /> 拒绝
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      @click="handleDelete(scope.row.id)"
+                      v-hasPermi="['recruit:application:delete']"
+                      divided
+                    >
+                      <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -437,3 +434,17 @@ onMounted(() => {
   getList()
 })
 </script>
+
+<style scoped>
+.text-danger {
+  color: var(--el-color-danger);
+}
+
+.text-success {
+  color: var(--el-color-success);
+}
+
+.text-warning {
+  color: var(--el-color-warning);
+}
+</style>

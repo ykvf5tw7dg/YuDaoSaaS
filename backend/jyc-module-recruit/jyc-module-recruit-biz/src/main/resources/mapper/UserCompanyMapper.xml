@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.UserCompanyMapper">
+
+    <!-- 根据公司ID查询成员列表 -->
+    <select id="selectByCompanyId" resultType="com.jyc.module.recruit.dal.dataobject.UserCompanyDO">
+        SELECT * FROM recruit_user_company
+        WHERE company_id = #{companyId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据用户ID查询关联公司列表 -->
+    <select id="selectByUserId" resultType="com.jyc.module.recruit.dal.dataobject.UserCompanyDO">
+        SELECT * FROM recruit_user_company
+        WHERE user_id = #{userId}
+        AND deleted = 0
+        ORDER BY is_default DESC, create_time DESC
+    </select>
+
+    <!-- 根据用户ID和公司ID查询关联记录 -->
+    <select id="selectByUserIdAndCompanyId" resultType="com.jyc.module.recruit.dal.dataobject.UserCompanyDO">
+        SELECT * FROM recruit_user_company
+        WHERE user_id = #{userId}
+        AND company_id = #{companyId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 软删除用户-公司关联记录 -->
+    <update id="deleteByUserIdAndCompanyId">
+        UPDATE recruit_user_company
+        SET deleted = 1, update_time = NOW()
+        WHERE user_id = #{userId}
+        AND company_id = #{companyId}
+        AND deleted = 0
+    </update>
+
+    <!-- 检查用户是否已关联公司 -->
+    <select id="existsByUserIdAndCompanyId" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM recruit_user_company
+        WHERE user_id = #{userId}
+        AND company_id = #{companyId}
+        AND deleted = 0
+    </select>
+
+</mapper>

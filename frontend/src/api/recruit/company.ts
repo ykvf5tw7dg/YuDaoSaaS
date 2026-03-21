@@ -99,4 +99,58 @@ export const getBindingCode = (companyId: number) => {
   return request.get<BindingCodeResponse>({ url: `/recruit-api/company/${companyId}/binding-code` })
 }
 
+// ==================== 成员管理相关 API ====================
+
+// 成员信息类型
+export interface UserCompanyMember {
+  id: number
+  userId: number
+  companyId: number
+  role: string
+  roleName: string
+  isDefault: boolean
+  status: number
+  createTime: string
+  username: string
+  phone: string
+  email: string
+  avatar: string
+  userStatus: number
+  companyName: string
+}
+
+// 用户搜索结果类型
+export interface JobSeekerUser {
+  id: number
+  username: string
+  phone: string
+  email: string
+  avatar: string
+  status: number
+  createTime: string
+}
+
+// 获取公司成员列表
+export const getCompanyMembers = (companyId: number, params?: any) => {
+  return request.get({ url: `/recruit-api/company/${companyId}/members`, params })
+}
+
+// 添加公司成员
+export const addMember = (data: { userId: number; companyId: number; role?: string; isDefault?: boolean }) => {
+  return request.post({ url: '/recruit-api/company/member/create', data })
+}
+
+// 解除成员绑定
+export const removeMember = (userId: number, companyId: number) => {
+  return request.delete({ url: '/recruit-api/company/member/delete', params: { userId, companyId } })
+}
+
+// 搜索可添加的用户
+export const searchUsers = (keyword: string, companyId: number, params?: any) => {
+  return request.get({
+    url: '/recruit-api/company/search-users',
+    params: { keyword, companyId, ...params }
+  })
+}
+
 export type {CompanyVO}

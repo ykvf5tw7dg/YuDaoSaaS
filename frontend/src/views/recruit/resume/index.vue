@@ -102,22 +102,29 @@
             </template>
           </el-table-column>
           <el-table-column label="创建时间" prop="createTime" :formatter="dateFormatter" align="center" min-width="160"/>
-          <el-table-column label="操作" align="center" min-width="150" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="{row}">
-              <div class="flex items-center justify-center">
-                <el-button type="primary" link @click="handleUpdate(row)">
-                  编辑
+              <el-dropdown trigger="click">
+                <el-button type="primary" link>
+                  更多 <Icon icon="ep:arrow-down" />
                 </el-button>
-                <el-button type="primary" link @click="handlePreview(row)">
-                  预览
-                </el-button>
-                <el-button type="primary" link @click="handleAnalyzeResume(row)">
-                  AI解读
-                </el-button>
-                <el-button type="primary" link @click="handleDelete(row)" v-hasPermi="['recruit:resume:delete']">
-                  删除
-                </el-button>
-              </div>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleUpdate(row)">
+                      <Icon icon="ep:edit" class="mr-5px" /> 编辑
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handlePreview(row)">
+                      <Icon icon="ep:view" class="mr-5px" /> 预览
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleAnalyzeResume(row)">
+                      <Icon icon="ep:cpu" class="mr-5px" /> AI解读
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleDelete(row)" v-hasPermi="['recruit:resume:delete']" divided>
+                      <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -555,5 +562,9 @@ onMounted(async () => {
 
 .filter-item {
   margin-right: 10px;
+}
+
+.text-danger {
+  color: var(--el-color-danger);
 }
 </style>

@@ -103,52 +103,44 @@
           </el-table-column>
           <el-table-column label="创建时间" align="center" prop="createTime" :formatter="dateFormatter" min-width="160" />
           <el-table-column label="更新时间" align="center" prop="updateTime" :formatter="dateFormatter" min-width="160" />
-          <el-table-column label="操作" align="center" min-width="60" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="scope">
-              <div class="flex items-center justify-center">
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleView(scope.row.id)"
-                  v-hasPermi="['recruit:user:query']"
-                >
-                  详情
+              <el-dropdown trigger="click">
+                <el-button type="primary" link>
+                  更多 <Icon icon="ep:arrow-down" />
                 </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleSendMessage(scope.row)"
-                  v-hasPermi="['recruit:user:send-message']"
-                >
-                  发消息
-                </el-button>
-                <el-button
-                  v-if="scope.row.status === 0"
-                  type="primary"
-                  link
-                  @click="handleEnable(scope.row.id)"
-                  v-hasPermi="['recruit:user:update']"
-                >
-                  启用
-                </el-button>
-                <el-button
-                  v-if="scope.row.status === 1"
-                  type="primary"
-                  link
-                  @click="handleDisable(scope.row.id)"
-                  v-hasPermi="['recruit:user:update']"
-                >
-                  禁用
-                </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleDelete(scope.row.id)"
-                  v-hasPermi="['recruit:user:delete']"
-                >
-                  删除
-                </el-button>
-              </div>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleView(scope.row.id)" v-hasPermi="['recruit:user:query']">
+                      <Icon icon="ep:view" class="mr-5px" /> 详情
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleSendMessage(scope.row)" v-hasPermi="['recruit:user:send-message']">
+                      <Icon icon="ep:message" class="mr-5px" /> 发消息
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="scope.row.status === 0"
+                      @click="handleEnable(scope.row.id)"
+                      v-hasPermi="['recruit:user:update']"
+                    >
+                      <Icon icon="ep:check" class="mr-5px text-success" /> 启用
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="scope.row.status === 1"
+                      @click="handleDisable(scope.row.id)"
+                      v-hasPermi="['recruit:user:update']"
+                    >
+                      <Icon icon="ep:close" class="mr-5px text-warning" /> 禁用
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      @click="handleDelete(scope.row.id)"
+                      v-hasPermi="['recruit:user:delete']"
+                      divided
+                    >
+                      <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -452,3 +444,17 @@ onMounted(() => {
   getList()
 })
 </script>
+
+<style scoped>
+.text-danger {
+  color: var(--el-color-danger);
+}
+
+.text-success {
+  color: var(--el-color-success);
+}
+
+.text-warning {
+  color: var(--el-color-warning);
+}
+</style>
