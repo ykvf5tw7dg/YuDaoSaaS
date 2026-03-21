@@ -219,3 +219,10 @@ recruit:
       url: http://47.121.182.83:5001
       timeout:
         read: 180000
+
+labor:
+  assistant:
+    flask-service:
+      url: http://47.121.182.83:5001
+      timeout:
+        read: 180000
