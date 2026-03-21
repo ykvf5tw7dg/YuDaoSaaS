@@ -9,7 +9,7 @@ import cn.iocoder.yudao.module.trade.enums.aftersale.AfterSaleOperateTypeEnum;
 import cn.iocoder.yudao.module.trade.framework.aftersale.core.annotations.AfterSaleLog;
 import cn.iocoder.yudao.module.trade.service.aftersale.AfterSaleLogService;
 import cn.iocoder.yudao.module.trade.service.aftersale.bo.AfterSaleLogCreateReqBO;
-import jakarta.annotation.Resource;
+import javax.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterReturning;
@@ -79,7 +79,7 @@ public class AfterSaleLogAspect {
             Integer beforeStatus = BEFORE_STATUS.get();
             Integer afterStatus = AFTER_STATUS.get();
             Map<String, Object> exts = ObjectUtil.defaultIfNull(EXTS.get(), emptyMap());
-            String content = StrUtil.format(afterSaleLog.operateType().getContent(), exts);
+            String content = StrUtil.format(operateType.getContent(), exts);
 
             // 2. 记录日志
             AfterSaleLogCreateReqBO createBO = new AfterSaleLogCreateReqBO()
@@ -113,6 +113,9 @@ public class AfterSaleLogAspect {
      * @return 用户类型
      */
     private static Long getUserId() {
+        if (USER_ID.get() != null) {
+            return USER_ID.get();
+        }
         return ObjectUtil.defaultIfNull(WebFrameworkUtils.getLoginUserId(), TradeOrderLogDO.USER_ID_SYSTEM);
     }
 

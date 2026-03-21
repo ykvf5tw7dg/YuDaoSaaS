@@ -2,9 +2,10 @@ package cn.iocoder.yudao.module.pay.framework.pay.core.client.impl.weixin;
 
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
 import cn.iocoder.yudao.module.pay.framework.pay.core.client.PayClientConfig;
-import jakarta.validation.Validator;
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
+
+import javax.validation.Validator;
+import javax.validation.constraints.NotBlank;
 
 /**
  * 微信支付的 PayClientConfig 实现类
@@ -81,7 +82,6 @@ public class WxPayClientConfig implements PayClientConfig {
     /**
      * pub_key.pem 证书文件的对应字符串
      */
-    @NotBlank(message = "pub_key.pem 不能为空", groups = V3.class)
     private String publicKeyContent;
     @NotBlank(message = "publicKeyId 不能为空", groups = V3.class)
     private String publicKeyId;

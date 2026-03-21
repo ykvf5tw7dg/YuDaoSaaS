@@ -18,12 +18,12 @@ import cn.iocoder.yudao.module.member.service.user.MemberUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
-import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.Resource;
+import javax.validation.Valid;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -82,7 +82,17 @@ public class MemberUserController {
     @PreAuthorize("@ss.hasPermission('member:user:query')")
     public CommonResult<MemberUserRespVO> getUser(@RequestParam("id") Long id) {
         MemberUserDO user = memberUserService.getUser(id);
-        return success(MemberUserConvert.INSTANCE.convert03(user));
+        if (user == null) {
+            return success(null);
+        }
+        MemberUserRespVO userVO = MemberUserConvert.INSTANCE.convert03(user);
+        if (user.getLevelId() != null) {
+            MemberLevelDO level = memberLevelService.getLevel(userVO.getId());
+            if (level != null) {
+                userVO.setLevelName(level.getName());
+            }
+        }
+        return success(userVO);
     }
 
     @GetMapping("/page")

@@ -5,12 +5,20 @@ import cn.iocoder.yudao.module.system.api.logger.dto.LoginLogCreateReqDTO;
 import cn.iocoder.yudao.module.system.controller.admin.logger.vo.loginlog.LoginLogPageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.logger.LoginLogDO;
 
-import jakarta.validation.Valid;
+import javax.validation.Valid;
 
 /**
  * 登录日志 Service 接口
  */
 public interface LoginLogService {
+
+    /**
+     * 获得登录日志
+     *
+     * @param id 编号
+     * @return 登录日志
+     */
+    LoginLogDO getLoginLog(Long id);
 
     /**
      * 获得登录日志分页

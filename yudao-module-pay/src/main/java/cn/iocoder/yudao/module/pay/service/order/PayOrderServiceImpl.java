@@ -36,7 +36,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import jakarta.annotation.Resource;
+import javax.annotation.Resource;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
@@ -77,6 +77,11 @@ public class PayOrderServiceImpl implements PayOrderService {
     @Override
     public PayOrderDO getOrder(Long id) {
         return orderMapper.selectById(id);
+    }
+
+    @Override
+    public PayOrderDO getOrder(String no) {
+        return orderMapper.selectByNo(no);
     }
 
     @Override

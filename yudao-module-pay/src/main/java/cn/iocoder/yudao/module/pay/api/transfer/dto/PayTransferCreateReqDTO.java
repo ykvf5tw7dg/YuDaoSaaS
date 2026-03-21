@@ -4,11 +4,11 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import javax.validation.constraints.Min;
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -127,6 +127,20 @@ public class PayTransferCreateReqDTO {
         // 设置场景ID和场景报备信息
         channelExtras.put("sceneId", StrUtil.toString(sceneId));
         channelExtras.put("sceneReportInfos", JsonUtils.toJsonString(sceneReportInfos));
+        return channelExtras;
+    }
+
+    // ========== 支付宝场景 ==========
+
+    /**
+     * 【支付宝】构建转账渠道额外参数
+     *
+     * @param sceneName 转账场景名称，用于描述转账用途
+     * @return channelExtras
+     */
+    public static Map<String, String> buildAlipayChannelExtra(String sceneName) {
+        Map<String, String> channelExtras = new HashMap<>();
+        channelExtras.put("sceneName", sceneName);
         return channelExtras;
     }
 
