@@ -223,6 +223,6 @@ recruit:
 labor:
   assistant:
     flask-service:
-      url: http://47.121.182.83:5001
+      url: http://47.121.182.83:5001/assistant
       timeout:
         read: 180000
