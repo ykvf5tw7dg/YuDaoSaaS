@@ -125,7 +125,7 @@ import { ElMessage } from 'element-plus'
 import Dialog from '@/components/Dialog/src/Dialog.vue'
 import { sendPayslip, loadMailConfig, saveMailConfig } from '@/api/labor/salary'
 import { getAccessToken } from '@/utils/auth'
-import { WebSocketManager, WebSocketStatus } from '@/utils/websocket'
+import { WebSocketManager, WebSocketStatus, getWebSocketUrl } from '@/utils/websocket'
 
 const dialogVisible = ref(false)
 const loading = ref(false)
@@ -293,10 +293,9 @@ const initWebSocketManager = () => {
 const connectWebSocket = () => {
   const manager = initWebSocketManager()
   
-  // 使用环境变量配置 WebSocket 地址
-  const baseUrl = import.meta.env.VITE_BASE_URL || ''
+  // 使用动态获取的 WebSocket 地址，支持局域网访问
   const token = getAccessToken()
-  const wsUrl = baseUrl.replace(/^http/, 'ws') + '/infra/ws?token=' + token
+  const wsUrl = getWebSocketUrl('/infra/ws?token=' + token)
   
   console.log('正在连接 WebSocket:', wsUrl)
   manager.connect(wsUrl)

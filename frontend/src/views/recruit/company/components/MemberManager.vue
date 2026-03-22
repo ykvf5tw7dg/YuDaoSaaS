@@ -49,11 +49,13 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="加入时间" prop="createTime" align="center" width="180">
-        <template #default="scope">
-          {{ formatDate(scope.row.createTime) }}
-        </template>
-      </el-table-column>
+      <el-table-column
+        label="加入时间"
+        prop="createTime"
+        align="center"
+        width="180"
+        :formatter="dateFormatter"
+      />
       <el-table-column label="操作" align="center" width="120" fixed="right">
         <template #default="scope">
           <el-button
@@ -98,6 +100,7 @@ import { Plus, Delete } from '@element-plus/icons-vue'
 import { getCompanyMembers, removeMember } from '@/api/recruit/company'
 import type { UserCompanyMember } from '@/api/recruit/company'
 import AddMemberDialog from './AddMemberDialog.vue'
+import { dateFormatter } from '@/utils/formatTime'
 
 export default defineComponent({
   name: 'MemberManager',
@@ -221,12 +224,6 @@ export default defineComponent({
       return typeMap[role] || ''
     }
 
-    // 格式化日期
-    const formatDate = (dateStr: string): string => {
-      if (!dateStr) return ''
-      return dateStr.replace('T', ' ').substring(0, 19)
-    }
-
     return {
       loading,
       memberList,
@@ -240,7 +237,7 @@ export default defineComponent({
       handleCurrentChange,
       getRoleName,
       getRoleTagType,
-      formatDate
+      dateFormatter
     }
   }
 })

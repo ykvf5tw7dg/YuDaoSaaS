@@ -108,6 +108,12 @@ export default ({command, mode}: ConfigEnv): UserConfig => {
             'Access-Control-Allow-Credentials': 'true',
             'Access-Control-Max-Age': '86400'
           }
+        },
+        // WebSocket 代理配置
+        '/infra/ws': {
+          target: env.VITE_BASE_URL.replace(/^http/, 'ws'),
+          ws: true,
+          changeOrigin: true
         }
       },
     },

@@ -15,11 +15,7 @@
         clearable
         @keyup.enter="handleSearch"
         style="width: 300px;"
-      >
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
+      />
       <el-button type="primary" @click="handleSearch" :loading="searching">
         搜索
       </el-button>
@@ -95,15 +91,11 @@
 <script lang="ts">
 import { defineComponent, ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search } from '@element-plus/icons-vue'
 import { searchUsers, addMember } from '@/api/recruit/company'
 import type { JobSeekerUser } from '@/api/recruit/company'
 
 export default defineComponent({
   name: 'AddMemberDialog',
-  components: {
-    Search
-  },
   props: {
     visible: {
       type: Boolean,
