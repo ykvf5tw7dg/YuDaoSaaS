@@ -54,7 +54,7 @@
             </el-form-item>
 
             <el-form-item label="发件人:">
-              <el-input v-model="mailConfig.from_address" placeholder="your_email@example.com"/>
+              <el-input v-model="mailConfig.fromAddress" placeholder="your_email@example.com"/>
             </el-form-item>
           </div>
         </el-card>
@@ -63,12 +63,22 @@
       <!-- 右侧列：服务器返回的日志 -->
       <div class="h-full">
         <el-card class="h-full">
-          <div class="mb-2">
-            <span class="font-medium">连接状态: </span>
-            <el-tag
-              :type="websocketStatus === 'CONNECTED' ? 'success' : websocketStatus === 'CONNECTING' ? 'warning' : 'danger'">
-              {{ websocketStatus === 'CONNECTED' ? '已连接' : websocketStatus === 'CONNECTING' ? '连接中' : '已断开' }}
-            </el-tag>
+          <div class="mb-2 flex items-center justify-between">
+            <div>
+              <span class="font-medium">连接状态: </span>
+              <el-tag :type="getStatusTagType">
+                {{ getStatusText }}
+              </el-tag>
+            </div>
+            <!-- 手动重连按钮 -->
+            <el-button
+              v-if="websocketStatus === 'DISCONNECTED'"
+              type="primary"
+              size="small"
+              @click="handleManualReconnect"
+              :loading="reconnecting">
+              重新连接
+            </el-button>
           </div>
 
           <div v-if="processingStatus" class="mb-2">
@@ -77,8 +87,9 @@
           </div>
 
           <div
-v-if="progressMessages.length > 0" class="overflow-y-auto border rounded p-2 progress-messages-container"
-               style="max-height: 340px;">
+            v-if="progressMessages.length > 0"
+            class="overflow-y-auto border rounded p-2 progress-messages-container"
+            style="max-height: 340px;">
             <div v-for="(msg, index) in progressMessages" :key="index" class="text-sm py-1 border-b border-gray-100 last:border-b-0">
               <div class="flex items-start">
                 <span :class="getMessageColorClass(msg.status) + ' mr-2'">▶</span>
@@ -107,13 +118,14 @@ v-if="progressMessages.length > 0" class="overflow-y-auto border rounded p-2 pro
 </template>
 
 <script lang="ts" setup>
-import {ref, reactive, computed, onUnmounted} from 'vue'
-import {propTypes} from '@/utils/propTypes'
-import type {UploadFile, UploadUserFile} from 'element-plus/es/components/upload/src/upload'
-import {ElMessage} from 'element-plus'
+import { ref, reactive, computed, onUnmounted } from 'vue'
+import { propTypes } from '@/utils/propTypes'
+import type { UploadFile, UploadUserFile } from 'element-plus/es/components/upload/src/upload'
+import { ElMessage } from 'element-plus'
 import Dialog from '@/components/Dialog/src/Dialog.vue'
-import {sendPayslip, loadMailConfig, saveMailConfig} from '@/api/labor/salary'
-import {io, Socket} from 'socket.io-client'
+import { sendPayslip, loadMailConfig, saveMailConfig } from '@/api/labor/salary'
+import { getAccessToken } from '@/utils/auth'
+import { WebSocketManager, WebSocketStatus } from '@/utils/websocket'
 
 const dialogVisible = ref(false)
 const loading = ref(false)
@@ -121,17 +133,23 @@ const employeeFileName = ref('未选择文件')
 const salaryFileName = ref('未选择文件')
 const employeeFileList = ref<UploadUserFile[]>([])
 const salaryFileList = ref<UploadUserFile[]>([])
-const websocketStatus = ref<'DISCONNECTED' | 'CONNECTING' | 'CONNECTED'>('DISCONNECTED')
+const websocketStatus = ref<WebSocketStatus>('DISCONNECTED')
 const processingStatus = ref('')
 const progressMessages = ref<Array<{ status: string, message: string, timestamp: string }>>([])
-const socket = ref<Socket | null>(null)
+const reconnecting = ref(false)
+const retryCount = ref(0)
+
+// WebSocket 管理器实例
+let wsManager: WebSocketManager | null = null
+// 状态同步定时器
+let statusSyncTimer: ReturnType<typeof setInterval> | null = null
 
 const mailConfig = reactive({
   server: 'smtp.exmail.qq.com',
   port: 465,
   username: 'yangqiongna@joyangconsulting.com',
   password: '',
-  from_address: 'yangqiongna@joyangconsulting.com'
+  fromAddress: 'yangqiongna@joyangconsulting.com'
 })
 
 const canProcess = computed(() => {
@@ -140,6 +158,35 @@ const canProcess = computed(() => {
     mailConfig.server &&
     mailConfig.username &&
     mailConfig.password
+})
+
+// 状态标签类型
+const getStatusTagType = computed(() => {
+  switch (websocketStatus.value) {
+    case 'CONNECTED':
+      return 'success'
+    case 'CONNECTING':
+    case 'RECONNECTING':
+      return 'warning'
+    case 'DISCONNECTED':
+    default:
+      return 'danger'
+  }
+})
+
+// 状态文本
+const getStatusText = computed(() => {
+  switch (websocketStatus.value) {
+    case 'CONNECTED':
+      return '已连接'
+    case 'CONNECTING':
+      return '连接中...'
+    case 'RECONNECTING':
+      return `重连中(${retryCount.value}次)...`
+    case 'DISCONNECTED':
+    default:
+      return '已断开'
+  }
 })
 
 const handleEmployeeFileChange = (uploadFile: UploadFile) => {
@@ -160,9 +207,7 @@ const handleSalaryFileRemove = () => {
 }
 
 const handleEmployeeFileExceed = (files: FileList) => {
-  // 清除已选择的文件并用新文件替换
   employeeFileList.value = []
-  // 使用 setTimeout 确保 DOM 更新后再设置新文件
   setTimeout(() => {
     const file = files[0]
     employeeFileList.value = [{
@@ -174,9 +219,7 @@ const handleEmployeeFileExceed = (files: FileList) => {
 }
 
 const handleSalaryFileExceed = (files: FileList) => {
-  // 清除已选择的文件并用新文件替换
   salaryFileList.value = []
-  // 使用 setTimeout 确保 DOM 更新后再设置新文件
   setTimeout(() => {
     const file = files[0]
     salaryFileList.value = [{
@@ -194,77 +237,107 @@ const handleSalaryFileChange = (uploadFile: UploadFile) => {
   salaryFileName.value = file.name
 }
 
-// 建立 Socket.IO 连接
-const connectSocketIO = () => {
-  // 使用环境变量配置 WebSocket 地址
-  const socketUrl = import.meta.env.VITE_QA_API_BASE_URL
-  socket.value = io(socketUrl, {
-    transports: ['websocket', 'polling'], // 优先尝试 WebSocket
-    upgrade: true,
-    forceNew: false,
-    reconnection: true,
-    reconnectionAttempts: Infinity,
-    reconnectionDelay: 1000,
-    reconnectionDelayMax: 5000,
-    timeout: 20000,
-    autoConnect: true
-  });
-
-  // 连接事件
-  socket.value?.on('connect', () => {
-    console.log('✅ 连接成功, ID:', socket.value?.id);
-    websocketStatus.value = 'CONNECTED'
-  });
-
-  // 连接错误事件 - 详细错误信息
-  socket.value?.on('connect_error', (error) => {
-    console.error('❌ 连接错误:', error);
-
-    // 如果是 WebSocket 错误，显示详细原因
-    if (error.message.includes('websocket')) {
-      console.log('提示: 可能服务器未正确配置 WebSocket 支持');
+// 初始化 WebSocket 管理器
+const initWebSocketManager = () => {
+  if (wsManager) {
+    return wsManager
+  }
+  
+  wsManager = new WebSocketManager({
+    maxRetries: 10,
+    initialDelay: 1000,
+    maxDelay: 30000,
+    heartbeatInterval: 30000,
+    heartbeatTimeout: 10000
+  })
+  
+  // 监听状态变化
+  wsManager.onStatus((status, count) => {
+    websocketStatus.value = status
+    if (count !== undefined) {
+      retryCount.value = count
     }
-  });
-
-  // 断开连接事件
-  socket.value?.on('disconnect', (reason) => {
-    console.log('⚠️ 断开连接:', reason);
-    websocketStatus.value = 'DISCONNECTED'
-  });
-
-  // 重连尝试事件
-  socket.value?.on('reconnect_attempt', (attempt) => {
-    console.log('尝试重新连接 (' + attempt + ')');
-    websocketStatus.value = 'CONNECTING'
-  });
-
-  socket.value?.on('reconnect', (attempt) => {
-    console.log('重新连接成功 (尝试次数: ' + attempt + ')');
-    websocketStatus.value = 'CONNECTED'
-  });
-
-  // 监听服务器消息
-  socket.value?.on('process_update', (data) => {
-    console.log('服务器: ' + JSON.stringify(data));
-    handleSocketMessage(data.message);
-  });
-
-  socket.value?.on('log', (data) => {
-    console.log('响应: ' + JSON.stringify(data));
-  });
+  })
+  
+  // 监听消息
+  wsManager.onMessage((data) => {
+    handleSocketMessage(data)
+  })
+  
+  // 重连成功后提示用户
+  wsManager.onReconnectSuccess(() => {
+    console.log('[PayslipSendDialog] WebSocket 重连成功')
+    ElMessage.success('WebSocket 重连成功，连接已恢复')
+    // 注意：由于 WebSocket 是实时推送，断线期间的消息无法恢复
+    // 如果正在处理工资条，建议用户检查处理结果或重新提交
+    if (processingStatus.value && !progressMessages.value.some(m => m.status === 'completed')) {
+      ElMessage.warning('断线期间可能丢失了部分处理消息，建议检查处理结果')
+    }
+  })
+  
+  // 定期同步状态（每5秒检查一次实际连接状态）
+  statusSyncTimer = setInterval(() => {
+    if (wsManager) {
+      const actualState = wsManager.getActualState()
+      if (actualState !== websocketStatus.value) {
+        console.log('[PayslipSendDialog] 状态不同步，修正:', websocketStatus.value, '->', actualState)
+        websocketStatus.value = actualState
+      }
+    }
+  }, 5000)
+  
+  return wsManager
 }
 
-// 处理 Socket.IO 消息
-const handleSocketMessage = (messageData: any) => {
-  // 根据不同的 status 设置不同的颜色和显示
-  const messageObj = {
-    status: messageData.status,
-    message: messageData.message,
-    timestamp: messageData.timestamp
+// 连接 WebSocket
+const connectWebSocket = () => {
+  const manager = initWebSocketManager()
+  
+  // 使用环境变量配置 WebSocket 地址
+  const baseUrl = import.meta.env.VITE_BASE_URL || ''
+  const token = getAccessToken()
+  const wsUrl = baseUrl.replace(/^http/, 'ws') + '/infra/ws?token=' + token
+  
+  console.log('正在连接 WebSocket:', wsUrl)
+  manager.connect(wsUrl)
+}
+
+// 处理 WebSocket 消息
+const handleSocketMessage = (data: any) => {
+  let messageObj = {
+    status: 'info',
+    message: '',
+    timestamp: new Date().toISOString()
+  }
+  
+  // 处理框架消息格式
+  if (data.type === 'process_update' && data.content) {
+    try {
+      const content = typeof data.content === 'string' ? JSON.parse(data.content) : data.content
+      const messageType = content.type || 'info'
+      messageObj = {
+        status: messageType,
+        message: content.message || '',
+        timestamp: content.timestamp ? new Date(content.timestamp).toISOString() : new Date().toISOString()
+      }
+    } catch (e) {
+      console.error('解析 content 失败:', e)
+      messageObj.message = data.content
+    }
+  } else if (data.type) {
+    messageObj.message = data.content || data.type
+  } else if (data.status) {
+    messageObj = {
+      status: data.status,
+      message: data.message || '',
+      timestamp: data.timestamp || new Date().toISOString()
+    }
+  } else if (typeof data === 'string') {
+    messageObj.message = data
   }
 
   progressMessages.value.push(messageObj)
-  processingStatus.value = messageData.message
+  processingStatus.value = messageObj.message
 
   // 自动滚动到最新的消息
   setTimeout(() => {
@@ -283,10 +356,13 @@ const getMessageColorClass = (status: string) => {
     case 'validating':
       return 'text-yellow-500'
     case 'processing':
+    case 'progress':
       return 'text-purple-500'
     case 'completed':
+    case 'success':
       return 'text-green-500'
     case 'failed':
+    case 'error':
       return 'text-red-500'
     case 'warning':
       return 'text-orange-500'
@@ -317,61 +393,71 @@ const loadMailConfigFromServer = async () => {
   try {
     const response = await loadMailConfig()
     if (response) {
-      // 逐个赋值以确保响应式更新
       mailConfig.server = response.server || ''
       mailConfig.port = response.port || 465
       mailConfig.username = response.username || ''
       mailConfig.password = response.password || ''
-      mailConfig.from_address = response.from_address || ''
+      mailConfig.fromAddress = response.fromAddress || ''
     }
   } catch (error) {
     console.error('加载邮件配置失败:', error)
-    // 失败时使用默认配置
+  }
+}
+
+// 手动重连
+const handleManualReconnect = () => {
+  if (wsManager) {
+    reconnecting.value = true
+    wsManager.reconnect()
+    
+    // 短暂延迟后重置状态
+    setTimeout(() => {
+      reconnecting.value = false
+    }, 1000)
   }
 }
 
 // 组件卸载时关闭连接
 onUnmounted(() => {
-  if (socket.value) {
-    socket.value.disconnect()
-    socket.value = null
+  // 清理状态同步定时器
+  if (statusSyncTimer) {
+    clearInterval(statusSyncTimer)
+    statusSyncTimer = null
+  }
+  // 关闭WebSocket连接
+  if (wsManager) {
+    wsManager.close()
+    wsManager = null
   }
 })
 
 const processFiles = async () => {
   loading.value = true
-  // 清空处理状态和消息
   processingStatus.value = ''
   progressMessages.value = []
+  
   try {
-    // 检查是否选择了文件
     if (employeeFileList.value.length === 0 || salaryFileList.value.length === 0) {
       ElMessage.error('请选择员工花名册文件和工资明细文件')
       return
     }
 
-    // 创建FormData对象
     const formData = new FormData()
-
-    // 添加文件
     formData.append('employee-file', employeeFileList.value[0].raw!)
     formData.append('salary-file', salaryFileList.value[0].raw!)
-
-    // 添加邮件配置（转换为JSON字符串）
     formData.append('mail-config', JSON.stringify(mailConfig))
 
-    // 保存邮件配置到服务器，使用解构创建普通对象避免传递 proxy
-    await saveMailConfig({...mailConfig})
-
-    // 调用API发送文件
+    await saveMailConfig({ ...mailConfig })
     const response = await sendPayslip(formData)
 
-    // 获取 sessionId 并建立 Socket.IO 连接
-    if (response && response.sessionId) {
-      socket.value?.emit("register_client", {"session_id": response.sessionId})
-      ElMessage.success('文件上传成功，开始处理工资条')
+    if (response && response.data.status === 'processing_started') {
+      if (wsManager && wsManager.isConnected()) {
+        ElMessage.success('文件上传成功，开始处理工资条')
+      } else {
+        ElMessage.warning('WebSocket 连接未就绪，但处理已开始')
+      }
     } else {
-      ElMessage.error('服务器返回数据异常，无法建立实时连接')
+      ElMessage.error('服务器返回数据异常')
     }
   } catch (error) {
     console.error('处理文件失败:', error)
@@ -383,7 +469,6 @@ const processFiles = async () => {
 
 const open = () => {
   dialogVisible.value = true
-  // 重置表单和Socket.IO状态
   employeeFileList.value = []
   salaryFileList.value = []
   employeeFileName.value = '未选择文件'
@@ -391,13 +476,10 @@ const open = () => {
   websocketStatus.value = 'DISCONNECTED'
   processingStatus.value = ''
   progressMessages.value = []
+  retryCount.value = 0
 
-  // 关闭现有的Socket.IO连接
-  if (!socket.value) {
-    connectSocketIO()
-  } else {
-    websocketStatus.value = 'CONNECTED'
-  }
+  // 初始化并连接 WebSocket
+  connectWebSocket()
 
   // 加载邮件配置
   loadMailConfigFromServer()
@@ -410,7 +492,7 @@ defineProps({
   width: propTypes.oneOfType([String, Number]).def('1000px')
 })
 
-defineExpose({open})
+defineExpose({ open })
 </script>
 
 <style scoped>

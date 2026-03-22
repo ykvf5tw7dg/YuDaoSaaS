@@ -113,7 +113,7 @@ export interface MailConfig {
   port: number
   username: string
   password: string
-  from_address: string
+  fromAddress: string
 }
 
 // 
