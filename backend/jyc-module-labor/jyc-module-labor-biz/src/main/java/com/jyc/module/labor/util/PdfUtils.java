@@ -345,7 +345,7 @@ public class PdfUtils {
                     return BaseFont.createFont(fontPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
                 }
             } catch (Exception e) {
-                log.warn("字体加载失败: {}", fontPath);
+                log.warn("字体加载失败: {}", fontPath, e);
             }
         }
 
