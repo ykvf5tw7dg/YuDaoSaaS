@@ -1,0 +1,8 @@
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (1, 1, 'admin', '2022-05-02 07:25:24', 'admin', '2022-05-02 07:25:24', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (100, 1, 'admin', '2022-05-02 07:25:24', 'admin', '2022-05-02 07:25:24', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (104, 1, '1', '2022-05-16 19:36:28', '1', '2022-05-16 19:36:28', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (117, 2, '1', '2022-07-09 17:40:26', '1', '2022-07-09 17:40:26', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (118, 1, '1', '2022-07-09 17:44:44', '1', '2022-07-09 17:44:44', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (114, 5, '1', '2024-03-24 20:45:51', '1', '2024-03-24 20:45:51', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (115, 1, '1', '2024-04-04 09:37:14', '1', '2024-04-04 09:37:14', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.system_user_post (user_id, post_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (115, 2, '1', '2024-04-04 09:37:14', '1', '2024-04-04 09:37:14', false, 1);

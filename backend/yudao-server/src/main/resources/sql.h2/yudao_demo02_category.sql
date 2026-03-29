@@ -1,0 +1,6 @@
+INSERT INTO `RUOYI-VUE-PRO`.yudao_demo02_category (name, parent_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('土豆', 0, '1', '2023-11-15 23:34:30', '1', '2023-11-16 20:24:23', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.yudao_demo02_category (name, parent_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('番茄', 0, '1', '2023-11-16 20:24:00', '1', '2023-11-16 20:24:15', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.yudao_demo02_category (name, parent_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('怪怪', 0, '1', '2023-11-16 20:24:32', '1', '2023-11-16 20:24:32', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.yudao_demo02_category (name, parent_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('小番茄', 2, '1', '2023-11-16 20:24:39', '1', '2023-11-16 20:24:39', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.yudao_demo02_category (name, parent_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('大番茄', 2, '1', '2023-11-16 20:24:46', '1', '2023-11-16 20:24:46', false, 1);
+INSERT INTO `RUOYI-VUE-PRO`.yudao_demo02_category (name, parent_id, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('11', 3, '1', '2023-11-24 19:29:34', '1', '2023-11-24 19:29:34', false, 1);
