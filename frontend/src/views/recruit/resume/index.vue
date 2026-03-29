@@ -165,6 +165,8 @@
     v-model:visible="attachmentPreviewVisible"
     :resume-id="attachmentResumeId"
     :file-name="currentFileName"
+    :name="currentResumeName"
+    :applied-position="currentAppliedPosition"
     @close="handleCloseAttachmentPreview"
   />
   
@@ -222,6 +224,8 @@ const loadingInstance = ref<any>(null)
 const attachmentPreviewVisible = ref(false)
 const attachmentResumeId = ref<number>(0)
 const currentFileName = ref<string>('')
+const currentResumeName = ref<string>('')
+const currentAppliedPosition = ref<string>('')
 
 // 简历预览对话框相关状态
 const previewDialogVisible = ref(false)
@@ -497,6 +501,8 @@ const handlePreviewAttachment = async (row: any) => {
   if (ext === 'pdf' || ext === 'doc' || ext === 'docx') {
     attachmentResumeId.value = row.id
     currentFileName.value = fileName
+    currentResumeName.value = row.name
+    currentAppliedPosition.value = row.appliedPosition
     attachmentPreviewVisible.value = true
   } else {
     // 非 PDF 文件提示不支持预览
@@ -509,6 +515,8 @@ const handleCloseAttachmentPreview = () => {
   attachmentPreviewVisible.value = false
   attachmentResumeId.value = 0
   currentFileName.value = ''
+  currentResumeName.value = ''
+  currentAppliedPosition.value = ''
 }
 
 /** 处理简历表单对话框中的附件预览请求 */

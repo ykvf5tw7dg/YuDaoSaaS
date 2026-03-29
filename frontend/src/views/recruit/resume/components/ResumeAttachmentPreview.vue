@@ -2,42 +2,35 @@
   <el-dialog
     :model-value="visible"
     :title="dialogTitle"
-    width="80%"
+    width="85%"
     :before-close="handleClose"
     destroy-on-close
     @update:model-value="handleDialogVisibleChange"
   >
     <div class="attachment-preview-container">
-      <!-- 预览区域 -->
-      <div class="preview-area">
-        <iframe
-          v-if="pdfUrl"
-          ref="iframeRef"
-          :src="pdfUrl"
-          width="100%"
-          height="100%"
-          frameborder="0"
-          class="pdf-iframe"
-        >
-          您的浏览器不支持 iframe，请升级浏览器或使用其他方式查看 PDF。
-        </iframe>
-        
-        <div v-else-if="loading" class="loading-container">
-          <el-icon class="is-loading">
-            <Loading />
-          </el-icon>
+      <!-- 工具栏 -->
+      <div class="toolbar">
+        <el-button type="primary" @click="handleDownload" :loading="downloadLoading">
+          <Icon icon="ep:download" class="mr-5px" />
+          下载简历
+        </el-button>
+      </div>
+      
+      <!-- PDF 预览区域 -->
+      <div class="preview-area" ref="previewContainer">
+        <div v-if="loading" class="loading-container">
+          <el-icon class="is-loading"><Loading /></el-icon>
           <span>正在加载PDF文件...</span>
         </div>
         <div v-else-if="error" class="error-container">
-          <el-icon color="#F56C6C">
-            <Warning />
-          </el-icon>
+          <el-icon color="#F56C6C"><Warning /></el-icon>
           <span>{{ error }}</span>
         </div>
+        <div v-else-if="pdfUrl" class="pdf-wrapper">
+          <iframe :src="pdfUrl" class="pdf-iframe"></iframe>
+        </div>
         <div v-else class="empty-container">
-          <el-icon color="#909399">
-            <Document />
-          </el-icon>
+          <el-icon color="#909399"><Document /></el-icon>
           <span>暂无文件可预览</span>
         </div>
       </div>
@@ -55,12 +48,14 @@
 import { ref, watch, computed, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Loading, Warning, Document } from '@element-plus/icons-vue'
-import {previewResumeAttachment} from '@/api/recruit/resume'
+import { previewResumeAttachment, downloadResumeAttachment } from '@/api/recruit/resume'
 
 interface Props {
   visible: boolean
   resumeId: number
   fileName?: string
+  name?: string
+  appliedPosition?: string
 }
 
 const props = defineProps<Props>()
@@ -70,47 +65,24 @@ const emit = defineEmits<{
 }>()
 
 // 状态
-const pdfUrl = ref<string>('')
 const loading = ref(false)
 const error = ref<string>('')
-const iframeRef = ref<HTMLIFrameElement | null>(null)
+const downloadLoading = ref(false)
+const pdfUrl = ref<string>('')
 
 // 计算属性
 const dialogTitle = computed(() => {
-  return props.fileName ? `预览简历附件 - ${props.fileName}` : '预览简历附件'
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const name = props.name || '未知'
+  const position = props.appliedPosition || '未指定职位'
+  return `${position}-${name}-${date}-JY推荐`
 })
-
-// 创建 blob URL
-const createBlobUrl = (blob: Blob): string => {
-  return URL.createObjectURL(blob)
-}
-
-// 清理 blob URL
-const revokeBlobUrl = (url: string) => {
-  URL.revokeObjectURL(url)
-}
-
-// 清理资源
-const cleanup = () => {
-  if (pdfUrl.value) {
-    revokeBlobUrl(pdfUrl.value)
-    pdfUrl.value = ''
-  }
-  loading.value = false
-  error.value = ''
-}
 
 // 加载 PDF 文件
 const loadPdf = async () => {
   if (!props.resumeId) {
     error.value = '未指定简历ID'
     return
-  }
-
-  // 清理之前的 blob URL
-  if (pdfUrl.value) {
-    revokeBlobUrl(pdfUrl.value)
-    pdfUrl.value = ''
   }
 
   loading.value = true
@@ -120,30 +92,52 @@ const loadPdf = async () => {
     const response = await previewResumeAttachment(props.resumeId)
     
     let blob: Blob
-    
-    // 确保响应是 Blob 类型
     if (response instanceof Blob) {
-      // 如果类型是 application/octet-stream，转换为 application/pdf
+      console.log('PDF response type:', response.type, 'size:', response.size)
       if (response.type === 'application/octet-stream' || response.type === '') {
-        // 重新创建Blob，指定正确的MIME类型
         const arrayBuffer = await response.arrayBuffer()
         blob = new Blob([arrayBuffer], { type: 'application/pdf' })
       } else {
         blob = response
       }
     } else {
-      // 如果不是 Blob，尝试转换为 Blob
       blob = new Blob([response], { type: 'application/pdf' })
     }
     
     // 创建 blob URL
-    pdfUrl.value = createBlobUrl(blob)
+    if (pdfUrl.value) {
+      URL.revokeObjectURL(pdfUrl.value)
+    }
+    pdfUrl.value = URL.createObjectURL(blob)
+    console.log('PDF blob URL:', pdfUrl.value)
     
   } catch (err) {
+    console.error('加载PDF失败:', err)
     error.value = '加载PDF文件失败，请稍后重试'
     ElMessage.error('加载PDF文件失败')
   } finally {
     loading.value = false
+  }
+}
+
+// 下载简历
+const handleDownload = async () => {
+  if (!props.resumeId) {
+    ElMessage.warning('简历ID不存在')
+    return
+  }
+  
+  const downloadName = props.name || '未知'
+  const downloadPosition = props.appliedPosition || '未指定职位'
+
+  downloadLoading.value = true
+  try {
+    await downloadResumeAttachment(props.resumeId, downloadPosition, downloadName)
+    ElMessage.success('下载成功')
+  } catch (err) {
+    ElMessage.error('下载失败')
+  } finally {
+    downloadLoading.value = false
   }
 }
 
@@ -161,13 +155,21 @@ const handleClose = () => {
   emit('close')
 }
 
-// 监听 visible 和 resumeId 变化，加载 PDF
+// 清理资源
+const cleanup = () => {
+  if (pdfUrl.value) {
+    URL.revokeObjectURL(pdfUrl.value)
+    pdfUrl.value = ''
+  }
+  error.value = ''
+  loading.value = false
+}
+
+// 监听 visible 和 resumeId 变化
 watch(() => [props.visible, props.resumeId], ([newVisible, newId]) => {
   if (newVisible && newId) {
-    // 只有当对话框可见且有简历ID时才加载
     loadPdf()
   } else if (!newVisible) {
-    // 对话框不可见时清理
     cleanup()
   }
 }, { immediate: true })
@@ -182,7 +184,16 @@ onUnmounted(() => {
 .attachment-preview-container {
   display: flex;
   flex-direction: column;
-  height: 70vh;
+  height: 75vh;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e4e7ed;
+  margin-bottom: 10px;
 }
 
 .preview-area {
@@ -190,7 +201,14 @@ onUnmounted(() => {
   border: 1px solid #e4e7ed;
   border-radius: 4px;
   overflow: hidden;
-  background: #fafafa;
+  background: #f5f5f5;
+}
+
+.pdf-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
 }
 
 .pdf-iframe {
@@ -233,6 +251,5 @@ onUnmounted(() => {
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
 }
 </style>

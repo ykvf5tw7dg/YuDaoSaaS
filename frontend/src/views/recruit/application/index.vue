@@ -197,6 +197,8 @@
     v-model:visible="attachmentPreviewVisible"
     :resume-id="attachmentResumeId"
     :file-name="currentFileName"
+    :name="currentApplicantName"
+    :applied-position="currentPositionName"
     @close="handleCloseAttachmentPreview"
   />
 </template>
@@ -248,6 +250,8 @@ const remarkLoading = ref(false)
 const attachmentPreviewVisible = ref(false)
 const attachmentResumeId = ref<number>(0)
 const currentFileName = ref<string>('')
+const currentApplicantName = ref<string>('')
+const currentPositionName = ref<string>('')
 
 /** 格式化日期时间 */
 const formatDateTime = (date: any) => {
@@ -420,6 +424,8 @@ const handlePreviewAttachment = (row: any) => {
   }
   attachmentResumeId.value = row.resumeId
   currentFileName.value = row.resumeAttachment
+  currentApplicantName.value = row.applicantName
+  currentPositionName.value = row.positionName
   attachmentPreviewVisible.value = true
 }
 
@@ -428,6 +434,8 @@ const handleCloseAttachmentPreview = () => {
   attachmentPreviewVisible.value = false
   attachmentResumeId.value = 0
   currentFileName.value = ''
+  currentApplicantName.value = ''
+  currentPositionName.value = ''
 }
 
 onMounted(() => {

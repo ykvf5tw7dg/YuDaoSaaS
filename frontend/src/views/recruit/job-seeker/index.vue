@@ -212,6 +212,8 @@
     v-model:visible="attachmentPreviewVisible"
     :resume-id="attachmentResumeId"
     :file-name="currentFileName"
+    :name="currentUserName"
+    :applied-position="currentUserAppliedPosition"
     @close="handleCloseAttachmentPreview"
   />
 </template>
@@ -271,6 +273,8 @@ const userDetail = ref<any>(null)
 const attachmentPreviewVisible = ref(false)
 const attachmentResumeId = ref<number>(0)
 const currentFileName = ref<string>('')
+const currentUserName = ref<string>('')
+const currentUserAppliedPosition = ref<string>('')
 
 /** 查询列表 */
 const getList = async () => {
@@ -330,6 +334,8 @@ const handlePreviewAttachment = async (row: any) => {
 
   attachmentResumeId.value = row.resumeId
   currentFileName.value = row.resumeAttachment
+  currentUserName.value = row.username
+  currentUserAppliedPosition.value = row.appliedPosition
   attachmentPreviewVisible.value = true
 }
 
@@ -338,6 +344,8 @@ const handleCloseAttachmentPreview = () => {
   attachmentPreviewVisible.value = false
   attachmentResumeId.value = 0
   currentFileName.value = ''
+  currentUserName.value = ''
+  currentUserAppliedPosition.value = ''
 }
 
 const importFormRef = ref()
