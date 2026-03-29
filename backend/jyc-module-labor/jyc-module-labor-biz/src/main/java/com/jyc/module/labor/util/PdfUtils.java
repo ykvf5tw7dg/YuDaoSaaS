@@ -14,7 +14,11 @@ import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
@@ -25,24 +29,49 @@ import java.util.Set;
 /**
  * PDF工具类
  * 用于生成和加密工资条PDF
+ * 
+ * 注意：OpenPDF不支持 .ttc (TrueType Collection) 格式字体
+ * 必须使用 .ttf (TrueType Font) 或 .otf (OpenType Font) 格式
  */
 @Slf4j
 public class PdfUtils {
 
     /**
      * 中文字体路径（可配置）
+     * 
+     * 重要：OpenPDF 不支持 .ttc 格式，只支持 .ttf 和 .otf 格式
+     * .ttc 是 TrueType Collection，包含多个字体，OpenPDF 无法正确解析
      */
     private static final String[] CHINESE_FONT_PATHS = {
-            // Linux 字体
-            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-            // Windows 字体
+            // Linux - 手动安装的中文字体（推荐路径）
+            "/usr/share/fonts/chinese/simhei.ttf",
+            "/usr/share/fonts/chinese/SourceHanSansCN-Regular.otf",
+            "/usr/share/fonts/chinese/msyh.ttf",
+            "/usr/share/fonts/simhei.ttf",
+            "/usr/local/share/fonts/simhei.ttf",
+            "/usr/local/share/fonts/SourceHanSansCN-Regular.otf",
+            "/opt/fonts/simhei.ttf",
+            "/opt/fonts/SourceHanSansCN-Regular.otf",
+            // Linux - Noto Sans CJK（部分安装是 .ttf 格式）
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttf",
+            "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttf",
+            // Linux - WenQuanYi（注意：大部分是 .ttc 格式，这里尝试可能的 .ttf 路径）
+            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttf",
+            "/usr/share/fonts/wqy-microhei.ttf",
+            // Windows - 必须使用 .ttf 格式
             "C:/Windows/Fonts/simhei.ttf",
-            "C:/Windows/Fonts/simsun.ttc",
-            // macOS 字体
-            "/System/Library/Fonts/PingFang.ttc",
-            "/Library/Fonts/Arial Unicode.ttf"
+            "C:/Windows/Fonts/msyh.ttf",
+            // macOS
+            "/Library/Fonts/Arial Unicode.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
+    };
+
+    /**
+     * 内嵌字体资源路径（从classpath加载）
+     */
+    private static final String[] EMBEDDED_FONT_RESOURCES = {
+            "/fonts/SourceHanSansCN-Regular.otf",
+            "/fonts/simhei.ttf"
     };
 
     /**
@@ -335,23 +364,90 @@ public class PdfUtils {
 
     /**
      * 获取中文字体
+     * 
+     * 加载顺序：
+     * 1. 从classpath加载内嵌字体（最可靠，适合Docker部署）
+     * 2. 从系统路径加载字体
+     * 3. 抛出异常（不再使用默认字体，因为默认字体不支持中文）
+     * 
+     * @return BaseFont 中文字体
+     * @throws Exception 如果找不到任何可用的中文字体
      */
     private static BaseFont getChineseFont() throws Exception {
-        // 尝试加载系统中文字体
+        // 1. 优先从classpath加载内嵌字体
+        BaseFont embeddedFont = loadEmbeddedFont();
+        if (embeddedFont != null) {
+            log.info("成功加载内嵌中文字体");
+            return embeddedFont;
+        }
+        
+        // 2. 尝试加载系统中文字体
         for (String fontPath : CHINESE_FONT_PATHS) {
             try {
-                java.io.File fontFile = new java.io.File(fontPath);
-                if (fontFile.exists()) {
-                    return BaseFont.createFont(fontPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                File fontFile = new File(fontPath);
+                if (fontFile.exists() && fontFile.canRead()) {
+                    log.info("正在加载系统字体: {}", fontPath);
+                    BaseFont font = BaseFont.createFont(fontPath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                    log.info("成功加载系统中文字体: {}", fontPath);
+                    return font;
                 }
             } catch (Exception e) {
-                log.warn("字体加载失败: {}", fontPath, e);
+                log.warn("字体加载失败: {}, 错误: {}", fontPath, e.getMessage());
             }
         }
 
-        // 如果没有找到中文字体，使用默认字体
-        log.warn("未找到中文字体，使用默认字体");
-        return BaseFont.createFont();
+        // 3. 没有找到中文字体，抛出异常
+        String errorMsg = "未找到可用的中文字体！请安装中文字体或将字体文件放入 resources/fonts/ 目录。" +
+                "支持的字体格式：.ttf, .otf（不支持 .ttc 格式）";
+        log.error(errorMsg);
+        log.error("已尝试的系统字体路径: {}", String.join(", ", CHINESE_FONT_PATHS));
+        log.error("已尝试的内嵌字体资源: {}", String.join(", ", EMBEDDED_FONT_RESOURCES));
+        throw new RuntimeException(errorMsg);
+    }
+    
+    /**
+     * 从classpath加载内嵌字体
+     * 
+     * @return BaseFont 或 null（如果加载失败）
+     */
+    private static BaseFont loadEmbeddedFont() {
+        for (String resourcePath : EMBEDDED_FONT_RESOURCES) {
+            try (InputStream is = PdfUtils.class.getResourceAsStream(resourcePath)) {
+                if (is == null) {
+                    log.debug("内嵌字体资源不存在: {}", resourcePath);
+                    continue;
+                }
+                
+                // 将字体写入临时文件（OpenPDF需要文件路径）
+                File tempFile = File.createTempFile("pdf-font-", getFontExtension(resourcePath));
+                tempFile.deleteOnExit();
+                
+                Files.copy(is, tempFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                
+                log.info("从classpath加载内嵌字体: {} -> {}", resourcePath, tempFile.getAbsolutePath());
+                BaseFont font = BaseFont.createFont(tempFile.getAbsolutePath(), BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                log.info("成功加载内嵌字体: {}", resourcePath);
+                return font;
+                
+            } catch (Exception e) {
+                log.warn("内嵌字体加载失败: {}, 错误: {}", resourcePath, e.getMessage());
+            }
+        }
+        return null;
+    }
+    
+    /**
+     * 获取字体文件扩展名
+     */
+    private static String getFontExtension(String path) {
+        if (path.endsWith(".ttf")) {
+            return ".ttf";
+        } else if (path.endsWith(".otf")) {
+            return ".otf";
+        } else if (path.endsWith(".ttc")) {
+            return ".ttc";
+        }
+        return ".ttf";
     }
 
     /**
