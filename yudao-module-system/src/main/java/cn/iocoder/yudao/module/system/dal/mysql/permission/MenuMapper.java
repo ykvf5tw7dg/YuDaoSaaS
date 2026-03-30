@@ -22,6 +22,7 @@ public interface MenuMapper extends BaseMapperX<MenuDO> {
     default List<MenuDO> selectList(MenuListReqVO reqVO) {
         return selectList(new LambdaQueryWrapperX<MenuDO>()
                 .likeIfPresent(MenuDO::getName, reqVO.getName())
+                .likeIfPresent(MenuDO::getNameEn, reqVO.getNameEn())
                 .eqIfPresent(MenuDO::getStatus, reqVO.getStatus()));
     }
 

@@ -20,6 +20,10 @@ public class MenuRespVO {
     @Size(max = 50, message = "菜单名称长度不能超过50个字符")
     private String name;
 
+    @Schema(description = "菜单名称（英文）", example = "Yudao")
+    @Size(max = 100, message = "菜单名称（英文）长度不能超过100个字符")
+    private String nameEn;
+
     @Schema(description = "权限标识,仅菜单类型为按钮时，才需要传递", example = "sys:menu:add")
     @Size(max = 100)
     private String permission;
