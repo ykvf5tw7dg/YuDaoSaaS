@@ -2,7 +2,7 @@
 SET MODE MySQL;
 SET REFERENTIAL_INTEGRITY FALSE;
 
-create table ACT_EVT_LOG
+create table if not exists ACT_EVT_LOG
 (
  LOG_NR_ bigint auto_increment
  primary key,
@@ -19,7 +19,7 @@ create table ACT_EVT_LOG
  IS_PROCESSED_ tinyint default 0 null
 );
 
-create table ACT_GE_PROPERTY
+create table if not exists ACT_GE_PROPERTY
 (
  NAME_ varchar(64) not null
  primary key,
@@ -27,7 +27,7 @@ create table ACT_GE_PROPERTY
  REV_ int null
 );
 
-create table ACT_HI_ACTINST
+create table if not exists ACT_HI_ACTINST
 (
  ID_ varchar(64) not null
  primary key,
@@ -49,19 +49,19 @@ create table ACT_HI_ACTINST
  TENANT_ID_ varchar(255) default '' null
 );
 
-create index ACT_IDX_HI_ACT_INST_END
+create index if not exists ACT_IDX_HI_ACT_INST_END
  on ACT_HI_ACTINST (END_TIME_);
 
-create index ACT_IDX_HI_ACT_INST_EXEC
+create index if not exists ACT_IDX_HI_ACT_INST_EXEC
  on ACT_HI_ACTINST (EXECUTION_ID_, ACT_ID_);
 
-create index ACT_IDX_HI_ACT_INST_PROCINST
+create index if not exists ACT_IDX_HI_ACT_INST_PROCINST
  on ACT_HI_ACTINST (PROC_INST_ID_, ACT_ID_);
 
-create index ACT_IDX_HI_ACT_INST_START
+create index if not exists ACT_IDX_HI_ACT_INST_START
  on ACT_HI_ACTINST (START_TIME_);
 
-create table ACT_HI_ATTACHMENT
+create table if not exists ACT_HI_ATTACHMENT
 (
  ID_ varchar(64) not null
  primary key,
@@ -77,7 +77,7 @@ create table ACT_HI_ATTACHMENT
  TIME_ datetime null
 );
 
-create table ACT_HI_COMMENT
+create table if not exists ACT_HI_COMMENT
 (
  ID_ varchar(64) not null
  primary key,
@@ -91,7 +91,7 @@ create table ACT_HI_COMMENT
  FULL_MSG_ blob null
 );
 
-create table ACT_HI_DETAIL
+create table if not exists ACT_HI_DETAIL
 (
  ID_ varchar(64) not null
  primary key,
@@ -111,22 +111,22 @@ create table ACT_HI_DETAIL
  TEXT2_ varchar(4000) null
 );
 
-create index ACT_IDX_HI_DETAIL_ACT_INST
+create index if not exists ACT_IDX_HI_DETAIL_ACT_INST
  on ACT_HI_DETAIL (ACT_INST_ID_);
 
-create index ACT_IDX_HI_DETAIL_NAME
+create index if not exists ACT_IDX_HI_DETAIL_NAME
  on ACT_HI_DETAIL (NAME_);
 
-create index ACT_IDX_HI_DETAIL_PROC_INST
+create index if not exists ACT_IDX_HI_DETAIL_PROC_INST
  on ACT_HI_DETAIL (PROC_INST_ID_);
 
-create index ACT_IDX_HI_DETAIL_TASK_ID
+create index if not exists ACT_IDX_HI_DETAIL_TASK_ID
  on ACT_HI_DETAIL (TASK_ID_);
 
-create index ACT_IDX_HI_DETAIL_TIME
+create index if not exists ACT_IDX_HI_DETAIL_TIME
  on ACT_HI_DETAIL (TIME_);
 
-create table ACT_HI_ENTITYLINK
+create table if not exists ACT_HI_ENTITYLINK
 (
  ID_ varchar(64) not null
  primary key,
@@ -145,19 +145,19 @@ create table ACT_HI_ENTITYLINK
  HIERARCHY_TYPE_ varchar(255) null
 );
 
-create index ACT_IDX_HI_ENT_LNK_REF_SCOPE
+create index if not exists ACT_IDX_HI_ENT_LNK_REF_SCOPE
  on ACT_HI_ENTITYLINK (REF_SCOPE_ID_, REF_SCOPE_TYPE_, LINK_TYPE_);
 
-create index ACT_IDX_HI_ENT_LNK_ROOT_SCOPE
+create index if not exists ACT_IDX_HI_ENT_LNK_ROOT_SCOPE
  on ACT_HI_ENTITYLINK (ROOT_SCOPE_ID_, ROOT_SCOPE_TYPE_, LINK_TYPE_);
 
-create index ACT_IDX_HI_ENT_LNK_SCOPE
+create index if not exists ACT_IDX_HI_ENT_LNK_SCOPE
  on ACT_HI_ENTITYLINK (SCOPE_ID_, SCOPE_TYPE_, LINK_TYPE_);
 
-create index ACT_IDX_HI_ENT_LNK_SCOPE_DEF
+create index if not exists ACT_IDX_HI_ENT_LNK_SCOPE_DEF
  on ACT_HI_ENTITYLINK (SCOPE_DEFINITION_ID_, SCOPE_TYPE_, LINK_TYPE_);
 
-create table ACT_HI_IDENTITYLINK
+create table if not exists ACT_HI_IDENTITYLINK
 (
  ID_ varchar(64) not null
  primary key,
@@ -173,25 +173,25 @@ create table ACT_HI_IDENTITYLINK
  SCOPE_DEFINITION_ID_ varchar(255) null
 );
 
-create index ACT_IDX_HI_IDENT_LNK_PROCINST
+create index if not exists ACT_IDX_HI_IDENT_LNK_PROCINST
  on ACT_HI_IDENTITYLINK (PROC_INST_ID_);
 
-create index ACT_IDX_HI_IDENT_LNK_SCOPE
+create index if not exists ACT_IDX_HI_IDENT_LNK_SCOPE
  on ACT_HI_IDENTITYLINK (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_HI_IDENT_LNK_SCOPE_DEF
+create index if not exists ACT_IDX_HI_IDENT_LNK_SCOPE_DEF
  on ACT_HI_IDENTITYLINK (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_HI_IDENT_LNK_SUB_SCOPE
+create index if not exists ACT_IDX_HI_IDENT_LNK_SUB_SCOPE
  on ACT_HI_IDENTITYLINK (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_HI_IDENT_LNK_TASK
+create index if not exists ACT_IDX_HI_IDENT_LNK_TASK
  on ACT_HI_IDENTITYLINK (TASK_ID_);
 
-create index ACT_IDX_HI_IDENT_LNK_USER
+create index if not exists ACT_IDX_HI_IDENT_LNK_USER
  on ACT_HI_IDENTITYLINK (USER_ID_);
 
-create table ACT_HI_PROCINST
+create table if not exists ACT_HI_PROCINST
 (
  ID_ varchar(64) not null
  primary key,
@@ -219,16 +219,16 @@ create table ACT_HI_PROCINST
  unique (PROC_INST_ID_)
 );
 
-create index ACT_IDX_HI_PRO_INST_END
+create index if not exists ACT_IDX_HI_PRO_INST_END
  on ACT_HI_PROCINST (END_TIME_);
 
-create index ACT_IDX_HI_PRO_I_BUSKEY
+create index if not exists ACT_IDX_HI_PRO_I_BUSKEY
  on ACT_HI_PROCINST (BUSINESS_KEY_);
 
-create index ACT_IDX_HI_PRO_SUPER_PROCINST
+create index if not exists ACT_IDX_HI_PRO_SUPER_PROCINST
  on ACT_HI_PROCINST (SUPER_PROCESS_INSTANCE_ID_);
 
-create table ACT_HI_TASKINST
+create table if not exists ACT_HI_TASKINST
 (
  ID_ varchar(64) not null
  primary key,
@@ -261,19 +261,19 @@ create table ACT_HI_TASKINST
  LAST_UPDATED_TIME_ datetime null
 );
 
-create index ACT_IDX_HI_TASK_INST_PROCINST
+create index if not exists ACT_IDX_HI_TASK_INST_PROCINST
  on ACT_HI_TASKINST (PROC_INST_ID_);
 
-create index ACT_IDX_HI_TASK_SCOPE
+create index if not exists ACT_IDX_HI_TASK_SCOPE
  on ACT_HI_TASKINST (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_HI_TASK_SCOPE_DEF
+create index if not exists ACT_IDX_HI_TASK_SCOPE_DEF
  on ACT_HI_TASKINST (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_HI_TASK_SUB_SCOPE
+create index if not exists ACT_IDX_HI_TASK_SUB_SCOPE
  on ACT_HI_TASKINST (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create table ACT_HI_TSK_LOG
+create table if not exists ACT_HI_TSK_LOG
 (
  ID_ bigint auto_increment
  primary key,
@@ -292,7 +292,7 @@ create table ACT_HI_TSK_LOG
  TENANT_ID_ varchar(255) default '' null
 );
 
-create table ACT_HI_VARINST
+create table if not exists ACT_HI_VARINST
 (
  ID_ varchar(64) not null
  primary key,
@@ -314,25 +314,25 @@ create table ACT_HI_VARINST
  LAST_UPDATED_TIME_ datetime null
 );
 
-create index ACT_IDX_HI_PROCVAR_EXE
+create index if not exists ACT_IDX_HI_PROCVAR_EXE
  on ACT_HI_VARINST (EXECUTION_ID_);
 
-create index ACT_IDX_HI_PROCVAR_NAME_TYPE
+create index if not exists ACT_IDX_HI_PROCVAR_NAME_TYPE
  on ACT_HI_VARINST (NAME_, VAR_TYPE_);
 
-create index ACT_IDX_HI_PROCVAR_PROC_INST
+create index if not exists ACT_IDX_HI_PROCVAR_PROC_INST
  on ACT_HI_VARINST (PROC_INST_ID_);
 
-create index ACT_IDX_HI_PROCVAR_TASK_ID
+create index if not exists ACT_IDX_HI_PROCVAR_TASK_ID
  on ACT_HI_VARINST (TASK_ID_);
 
-create index ACT_IDX_HI_VAR_SCOPE_ID_TYPE
+create index if not exists ACT_IDX_HI_VAR_SCOPE_ID_TYPE
  on ACT_HI_VARINST (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_HI_VAR_SUB_ID_TYPE
+create index if not exists ACT_IDX_HI_VAR_SUB_ID_TYPE
  on ACT_HI_VARINST (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create table ACT_ID_BYTEARRAY
+create table if not exists ACT_ID_BYTEARRAY
 (
  ID_ varchar(64) not null
  primary key,
@@ -341,7 +341,7 @@ create table ACT_ID_BYTEARRAY
  BYTES_ blob null
 );
 
-create table ACT_ID_GROUP
+create table if not exists ACT_ID_GROUP
 (
  ID_ varchar(64) not null
  primary key,
@@ -350,7 +350,7 @@ create table ACT_ID_GROUP
  TYPE_ varchar(255) null
 );
 
-create table ACT_ID_INFO
+create table if not exists ACT_ID_INFO
 (
  ID_ varchar(64) not null
  primary key,
@@ -363,7 +363,7 @@ create table ACT_ID_INFO
  PARENT_ID_ varchar(255) null
 );
 
-create table ACT_ID_PRIV
+create table if not exists ACT_ID_PRIV
 (
  ID_ varchar(64) not null
  primary key,
@@ -372,7 +372,7 @@ create table ACT_ID_PRIV
  unique (NAME_)
 );
 
-create table ACT_ID_PRIV_MAPPING
+create table if not exists ACT_ID_PRIV_MAPPING
 (
  ID_ varchar(64) not null
  primary key,
@@ -383,13 +383,13 @@ create table ACT_ID_PRIV_MAPPING
  foreign key (PRIV_ID_) references ACT_ID_PRIV (ID_)
 );
 
-create index ACT_IDX_PRIV_GROUP
+create index if not exists ACT_IDX_PRIV_GROUP
  on ACT_ID_PRIV_MAPPING (GROUP_ID_);
 
-create index ACT_IDX_PRIV_USER
+create index if not exists ACT_IDX_PRIV_USER
  on ACT_ID_PRIV_MAPPING (USER_ID_);
 
-create table ACT_ID_PROPERTY
+create table if not exists ACT_ID_PROPERTY
 (
  NAME_ varchar(64) not null
  primary key,
@@ -397,7 +397,7 @@ create table ACT_ID_PROPERTY
  REV_ int null
 );
 
-create table ACT_ID_TOKEN
+create table if not exists ACT_ID_TOKEN
 (
  ID_ varchar(64) not null
  primary key,
@@ -410,7 +410,7 @@ create table ACT_ID_TOKEN
  TOKEN_DATA_ varchar(2000) null
 );
 
-create table ACT_ID_USER
+create table if not exists ACT_ID_USER
 (
  ID_ varchar(64) not null
  primary key,
@@ -424,7 +424,7 @@ create table ACT_ID_USER
  TENANT_ID_ varchar(255) default '' null
 );
 
-create table ACT_ID_MEMBERSHIP
+create table if not exists ACT_ID_MEMBERSHIP
 (
  USER_ID_ varchar(64) not null,
  GROUP_ID_ varchar(64) not null,
@@ -435,7 +435,7 @@ create table ACT_ID_MEMBERSHIP
  foreign key (USER_ID_) references ACT_ID_USER (ID_)
 );
 
-create table ACT_RE_DEPLOYMENT
+create table if not exists ACT_RE_DEPLOYMENT
 (
  ID_ varchar(64) not null
  primary key,
@@ -450,7 +450,7 @@ create table ACT_RE_DEPLOYMENT
  ENGINE_VERSION_ varchar(255) null
 );
 
-create table ACT_GE_BYTEARRAY
+create table if not exists ACT_GE_BYTEARRAY
 (
  ID_ varchar(64) not null
  primary key,
@@ -463,7 +463,7 @@ create table ACT_GE_BYTEARRAY
  foreign key (DEPLOYMENT_ID_) references ACT_RE_DEPLOYMENT (ID_)
 );
 
-create table ACT_RE_MODEL
+create table if not exists ACT_RE_MODEL
 (
  ID_ varchar(64) not null
  primary key,
@@ -487,7 +487,7 @@ create table ACT_RE_MODEL
  foreign key (EDITOR_SOURCE_EXTRA_VALUE_ID_) references ACT_GE_BYTEARRAY (ID_)
 );
 
-create table ACT_RE_PROCDEF
+create table if not exists ACT_RE_PROCDEF
 (
  ID_ varchar(64) not null
  primary key,
@@ -512,7 +512,7 @@ create table ACT_RE_PROCDEF
  unique (KEY_, VERSION_, DERIVED_VERSION_, TENANT_ID_)
 );
 
-create table ACT_PROCDEF_INFO
+create table if not exists ACT_PROCDEF_INFO
 (
  ID_ varchar(64) not null
  primary key,
@@ -527,10 +527,10 @@ create table ACT_PROCDEF_INFO
  foreign key (PROC_DEF_ID_) references ACT_RE_PROCDEF (ID_)
 );
 
-create index ACT_IDX_INFO_PROCDEF
+create index if not exists ACT_IDX_INFO_PROCDEF
  on ACT_PROCDEF_INFO (PROC_DEF_ID_);
 
-create table ACT_RU_ACTINST
+create table if not exists ACT_RU_ACTINST
 (
  ID_ varchar(64) not null
  primary key,
@@ -552,28 +552,28 @@ create table ACT_RU_ACTINST
  TENANT_ID_ varchar(255) default '' null
 );
 
-create index ACT_IDX_RU_ACTI_END
+create index if not exists ACT_IDX_RU_ACTI_END
  on ACT_RU_ACTINST (END_TIME_);
 
-create index ACT_IDX_RU_ACTI_EXEC
+create index if not exists ACT_IDX_RU_ACTI_EXEC
  on ACT_RU_ACTINST (EXECUTION_ID_);
 
-create index ACT_IDX_RU_ACTI_EXEC_ACT
+create index if not exists ACT_IDX_RU_ACTI_EXEC_ACT
  on ACT_RU_ACTINST (EXECUTION_ID_, ACT_ID_);
 
-create index ACT_IDX_RU_ACTI_PROC
+create index if not exists ACT_IDX_RU_ACTI_PROC
  on ACT_RU_ACTINST (PROC_INST_ID_);
 
-create index ACT_IDX_RU_ACTI_PROC_ACT
+create index if not exists ACT_IDX_RU_ACTI_PROC_ACT
  on ACT_RU_ACTINST (PROC_INST_ID_, ACT_ID_);
 
-create index ACT_IDX_RU_ACTI_START
+create index if not exists ACT_IDX_RU_ACTI_START
  on ACT_RU_ACTINST (START_TIME_);
 
-create index ACT_IDX_RU_ACTI_TASK
+create index if not exists ACT_IDX_RU_ACTI_TASK
  on ACT_RU_ACTINST (TASK_ID_);
 
-create table ACT_RU_ENTITYLINK
+create table if not exists ACT_RU_ENTITYLINK
 (
  ID_ varchar(64) not null
  primary key,
@@ -593,19 +593,19 @@ create table ACT_RU_ENTITYLINK
  HIERARCHY_TYPE_ varchar(255) null
 );
 
-create index ACT_IDX_ENT_LNK_REF_SCOPE
+create index if not exists ACT_IDX_ENT_LNK_REF_SCOPE
  on ACT_RU_ENTITYLINK (REF_SCOPE_ID_, REF_SCOPE_TYPE_, LINK_TYPE_);
 
-create index ACT_IDX_ENT_LNK_ROOT_SCOPE
+create index if not exists ACT_IDX_ENT_LNK_ROOT_SCOPE
  on ACT_RU_ENTITYLINK (ROOT_SCOPE_ID_, ROOT_SCOPE_TYPE_, LINK_TYPE_);
 
-create index ACT_IDX_ENT_LNK_SCOPE
+create index if not exists ACT_IDX_ENT_LNK_SCOPE
  on ACT_RU_ENTITYLINK (SCOPE_ID_, SCOPE_TYPE_, LINK_TYPE_);
 
-create index ACT_IDX_ENT_LNK_SCOPE_DEF
+create index if not exists ACT_IDX_ENT_LNK_SCOPE_DEF
  on ACT_RU_ENTITYLINK (SCOPE_DEFINITION_ID_, SCOPE_TYPE_, LINK_TYPE_);
 
-create table ACT_RU_EXECUTION
+create table if not exists ACT_RU_EXECUTION
 (
  ID_ varchar(64) not null
  primary key,
@@ -660,7 +660,7 @@ create table ACT_RU_EXECUTION
  on delete cascade
 );
 
-create table ACT_RU_DEADLETTER_JOB
+create table if not exists ACT_RU_DEADLETTER_JOB
 (
  ID_ varchar(64) not null
  primary key,
@@ -699,25 +699,25 @@ create table ACT_RU_DEADLETTER_JOB
  foreign key (PROC_DEF_ID_) references ACT_RE_PROCDEF (ID_)
 );
 
-create index ACT_IDX_DEADLETTER_JOB_CORRELATION_ID
+create index if not exists ACT_IDX_DEADLETTER_JOB_CORRELATION_ID
  on ACT_RU_DEADLETTER_JOB (CORRELATION_ID_);
 
-create index ACT_IDX_DEADLETTER_JOB_CUSTOM_VALUES_ID
+create index if not exists ACT_IDX_DEADLETTER_JOB_CUSTOM_VALUES_ID
  on ACT_RU_DEADLETTER_JOB (CUSTOM_VALUES_ID_);
 
-create index ACT_IDX_DEADLETTER_JOB_EXCEPTION_STACK_ID
+create index if not exists ACT_IDX_DEADLETTER_JOB_EXCEPTION_STACK_ID
  on ACT_RU_DEADLETTER_JOB (EXCEPTION_STACK_ID_);
 
-create index ACT_IDX_DJOB_SCOPE
+create index if not exists ACT_IDX_DJOB_SCOPE
  on ACT_RU_DEADLETTER_JOB (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_DJOB_SCOPE_DEF
+create index if not exists ACT_IDX_DJOB_SCOPE_DEF
  on ACT_RU_DEADLETTER_JOB (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_DJOB_SUB_SCOPE
+create index if not exists ACT_IDX_DJOB_SUB_SCOPE
  on ACT_RU_DEADLETTER_JOB (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create table ACT_RU_EVENT_SUBSCR
+create table if not exists ACT_RU_EVENT_SUBSCR
 (
  ID_ varchar(64) not null
  primary key,
@@ -741,22 +741,22 @@ create table ACT_RU_EVENT_SUBSCR
  foreign key (EXECUTION_ID_) references ACT_RU_EXECUTION (ID_)
 );
 
-create index ACT_IDX_EVENT_SUBSCR_CONFIG_
+create index if not exists ACT_IDX_EVENT_SUBSCR_CONFIG_
  on ACT_RU_EVENT_SUBSCR (CONFIGURATION_);
 
-create index ACT_IDX_EVENT_SUBSCR_SCOPEREF_
+create index if not exists ACT_IDX_EVENT_SUBSCR_SCOPEREF_
  on ACT_RU_EVENT_SUBSCR (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDC_EXEC_ROOT
+create index if not exists ACT_IDC_EXEC_ROOT
  on ACT_RU_EXECUTION (ROOT_PROC_INST_ID_);
 
-create index ACT_IDX_EXEC_BUSKEY
+create index if not exists ACT_IDX_EXEC_BUSKEY
  on ACT_RU_EXECUTION (BUSINESS_KEY_);
 
-create index ACT_IDX_EXEC_REF_ID_
+create index if not exists ACT_IDX_EXEC_REF_ID_
  on ACT_RU_EXECUTION (REFERENCE_ID_);
 
-create table ACT_RU_EXTERNAL_JOB
+create table if not exists ACT_RU_EXTERNAL_JOB
 (
  ID_ varchar(64) not null
  primary key,
@@ -792,25 +792,25 @@ create table ACT_RU_EXTERNAL_JOB
  foreign key (EXCEPTION_STACK_ID_) references ACT_GE_BYTEARRAY (ID_)
 );
 
-create index ACT_IDX_EJOB_SCOPE
+create index if not exists ACT_IDX_EJOB_SCOPE
  on ACT_RU_EXTERNAL_JOB (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_EJOB_SCOPE_DEF
+create index if not exists ACT_IDX_EJOB_SCOPE_DEF
  on ACT_RU_EXTERNAL_JOB (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_EJOB_SUB_SCOPE
+create index if not exists ACT_IDX_EJOB_SUB_SCOPE
  on ACT_RU_EXTERNAL_JOB (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_EXTERNAL_JOB_CORRELATION_ID
+create index if not exists ACT_IDX_EXTERNAL_JOB_CORRELATION_ID
  on ACT_RU_EXTERNAL_JOB (CORRELATION_ID_);
 
-create index ACT_IDX_EXTERNAL_JOB_CUSTOM_VALUES_ID
+create index if not exists ACT_IDX_EXTERNAL_JOB_CUSTOM_VALUES_ID
  on ACT_RU_EXTERNAL_JOB (CUSTOM_VALUES_ID_);
 
-create index ACT_IDX_EXTERNAL_JOB_EXCEPTION_STACK_ID
+create index if not exists ACT_IDX_EXTERNAL_JOB_EXCEPTION_STACK_ID
  on ACT_RU_EXTERNAL_JOB (EXCEPTION_STACK_ID_);
 
-create table ACT_RU_HISTORY_JOB
+create table if not exists ACT_RU_HISTORY_JOB
 (
  ID_ varchar(64) not null
  primary key,
@@ -829,7 +829,7 @@ create table ACT_RU_HISTORY_JOB
  TENANT_ID_ varchar(255) default '' null
 );
 
-create table ACT_RU_JOB
+create table if not exists ACT_RU_JOB
 (
  ID_ varchar(64) not null
  primary key,
@@ -871,25 +871,25 @@ create table ACT_RU_JOB
  foreign key (PROC_DEF_ID_) references ACT_RE_PROCDEF (ID_)
 );
 
-create index ACT_IDX_JOB_CORRELATION_ID
+create index if not exists ACT_IDX_JOB_CORRELATION_ID
  on ACT_RU_JOB (CORRELATION_ID_);
 
-create index ACT_IDX_JOB_CUSTOM_VALUES_ID
+create index if not exists ACT_IDX_JOB_CUSTOM_VALUES_ID
  on ACT_RU_JOB (CUSTOM_VALUES_ID_);
 
-create index ACT_IDX_JOB_EXCEPTION_STACK_ID
+create index if not exists ACT_IDX_JOB_EXCEPTION_STACK_ID
  on ACT_RU_JOB (EXCEPTION_STACK_ID_);
 
-create index ACT_IDX_JOB_SCOPE
+create index if not exists ACT_IDX_JOB_SCOPE
  on ACT_RU_JOB (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_JOB_SCOPE_DEF
+create index if not exists ACT_IDX_JOB_SCOPE_DEF
  on ACT_RU_JOB (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_JOB_SUB_SCOPE
+create index if not exists ACT_IDX_JOB_SUB_SCOPE
  on ACT_RU_JOB (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create table ACT_RU_SUSPENDED_JOB
+create table if not exists ACT_RU_SUSPENDED_JOB
 (
  ID_ varchar(64) not null
  primary key,
@@ -929,25 +929,25 @@ create table ACT_RU_SUSPENDED_JOB
  foreign key (PROC_DEF_ID_) references ACT_RE_PROCDEF (ID_)
 );
 
-create index ACT_IDX_SJOB_SCOPE
+create index if not exists ACT_IDX_SJOB_SCOPE
  on ACT_RU_SUSPENDED_JOB (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_SJOB_SCOPE_DEF
+create index if not exists ACT_IDX_SJOB_SCOPE_DEF
  on ACT_RU_SUSPENDED_JOB (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_SJOB_SUB_SCOPE
+create index if not exists ACT_IDX_SJOB_SUB_SCOPE
  on ACT_RU_SUSPENDED_JOB (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_SUSPENDED_JOB_CORRELATION_ID
+create index if not exists ACT_IDX_SUSPENDED_JOB_CORRELATION_ID
  on ACT_RU_SUSPENDED_JOB (CORRELATION_ID_);
 
-create index ACT_IDX_SUSPENDED_JOB_CUSTOM_VALUES_ID
+create index if not exists ACT_IDX_SUSPENDED_JOB_CUSTOM_VALUES_ID
  on ACT_RU_SUSPENDED_JOB (CUSTOM_VALUES_ID_);
 
-create index ACT_IDX_SUSPENDED_JOB_EXCEPTION_STACK_ID
+create index if not exists ACT_IDX_SUSPENDED_JOB_EXCEPTION_STACK_ID
  on ACT_RU_SUSPENDED_JOB (EXCEPTION_STACK_ID_);
 
-create table ACT_RU_TASK
+create table if not exists ACT_RU_TASK
 (
  ID_ varchar(64) not null
  primary key,
@@ -988,7 +988,7 @@ create table ACT_RU_TASK
  foreign key (PROC_INST_ID_) references ACT_RU_EXECUTION (ID_)
 );
 
-create table ACT_RU_IDENTITYLINK
+create table if not exists ACT_RU_IDENTITYLINK
 (
  ID_ varchar(64) not null
  primary key,
@@ -1011,37 +1011,37 @@ create table ACT_RU_IDENTITYLINK
  foreign key (TASK_ID_) references ACT_RU_TASK (ID_)
 );
 
-create index ACT_IDX_ATHRZ_PROCEDEF
+create index if not exists ACT_IDX_ATHRZ_PROCEDEF
  on ACT_RU_IDENTITYLINK (PROC_DEF_ID_);
 
-create index ACT_IDX_IDENT_LNK_GROUP
+create index if not exists ACT_IDX_IDENT_LNK_GROUP
  on ACT_RU_IDENTITYLINK (GROUP_ID_);
 
-create index ACT_IDX_IDENT_LNK_SCOPE
+create index if not exists ACT_IDX_IDENT_LNK_SCOPE
  on ACT_RU_IDENTITYLINK (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_IDENT_LNK_SCOPE_DEF
+create index if not exists ACT_IDX_IDENT_LNK_SCOPE_DEF
  on ACT_RU_IDENTITYLINK (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_IDENT_LNK_SUB_SCOPE
+create index if not exists ACT_IDX_IDENT_LNK_SUB_SCOPE
  on ACT_RU_IDENTITYLINK (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_IDENT_LNK_USER
+create index if not exists ACT_IDX_IDENT_LNK_USER
  on ACT_RU_IDENTITYLINK (USER_ID_);
 
-create index ACT_IDX_TASK_CREATE
+create index if not exists ACT_IDX_TASK_CREATE
  on ACT_RU_TASK (CREATE_TIME_);
 
-create index ACT_IDX_TASK_SCOPE
+create index if not exists ACT_IDX_TASK_SCOPE
  on ACT_RU_TASK (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_TASK_SCOPE_DEF
+create index if not exists ACT_IDX_TASK_SCOPE_DEF
  on ACT_RU_TASK (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_TASK_SUB_SCOPE
+create index if not exists ACT_IDX_TASK_SUB_SCOPE
  on ACT_RU_TASK (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create table ACT_RU_TIMER_JOB
+create table if not exists ACT_RU_TIMER_JOB
 (
  ID_ varchar(64) not null
  primary key,
@@ -1083,28 +1083,28 @@ create table ACT_RU_TIMER_JOB
  foreign key (PROC_DEF_ID_) references ACT_RE_PROCDEF (ID_)
 );
 
-create index ACT_IDX_TIMER_JOB_CORRELATION_ID
+create index if not exists ACT_IDX_TIMER_JOB_CORRELATION_ID
  on ACT_RU_TIMER_JOB (CORRELATION_ID_);
 
-create index ACT_IDX_TIMER_JOB_CUSTOM_VALUES_ID
+create index if not exists ACT_IDX_TIMER_JOB_CUSTOM_VALUES_ID
  on ACT_RU_TIMER_JOB (CUSTOM_VALUES_ID_);
 
-create index ACT_IDX_TIMER_JOB_DUEDATE
+create index if not exists ACT_IDX_TIMER_JOB_DUEDATE
  on ACT_RU_TIMER_JOB (DUEDATE_);
 
-create index ACT_IDX_TIMER_JOB_EXCEPTION_STACK_ID
+create index if not exists ACT_IDX_TIMER_JOB_EXCEPTION_STACK_ID
  on ACT_RU_TIMER_JOB (EXCEPTION_STACK_ID_);
 
-create index ACT_IDX_TJOB_SCOPE
+create index if not exists ACT_IDX_TJOB_SCOPE
  on ACT_RU_TIMER_JOB (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_TJOB_SCOPE_DEF
+create index if not exists ACT_IDX_TJOB_SCOPE_DEF
  on ACT_RU_TIMER_JOB (SCOPE_DEFINITION_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_TJOB_SUB_SCOPE
+create index if not exists ACT_IDX_TJOB_SUB_SCOPE
  on ACT_RU_TIMER_JOB (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create table ACT_RU_VARIABLE
+create table if not exists ACT_RU_VARIABLE
 (
  ID_ varchar(64) not null
  primary key,
@@ -1130,16 +1130,16 @@ create table ACT_RU_VARIABLE
  foreign key (PROC_INST_ID_) references ACT_RU_EXECUTION (ID_)
 );
 
-create index ACT_IDX_RU_VAR_SCOPE_ID_TYPE
+create index if not exists ACT_IDX_RU_VAR_SCOPE_ID_TYPE
  on ACT_RU_VARIABLE (SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_RU_VAR_SUB_ID_TYPE
+create index if not exists ACT_IDX_RU_VAR_SUB_ID_TYPE
  on ACT_RU_VARIABLE (SUB_SCOPE_ID_, SCOPE_TYPE_);
 
-create index ACT_IDX_VARIABLE_TASK_ID
+create index if not exists ACT_IDX_VARIABLE_TASK_ID
  on ACT_RU_VARIABLE (TASK_ID_);
 
-create table FLW_CHANNEL_DEFINITION
+create table if not exists FLW_CHANNEL_DEFINITION
 (
  ID_ varchar(255) not null
  primary key,
@@ -1158,7 +1158,7 @@ create table FLW_CHANNEL_DEFINITION
  unique (KEY_, VERSION_, TENANT_ID_)
 );
 
-create table FLW_EVENT_DEFINITION
+create table if not exists FLW_EVENT_DEFINITION
 (
  ID_ varchar(255) not null
  primary key,
@@ -1174,7 +1174,7 @@ create table FLW_EVENT_DEFINITION
  unique (KEY_, VERSION_, TENANT_ID_)
 );
 
-create table FLW_EVENT_DEPLOYMENT
+create table if not exists FLW_EVENT_DEPLOYMENT
 (
  ID_ varchar(255) not null
  primary key,
@@ -1185,7 +1185,7 @@ create table FLW_EVENT_DEPLOYMENT
  PARENT_DEPLOYMENT_ID_ varchar(255) null
 );
 
-create table FLW_EVENT_RESOURCE
+create table if not exists FLW_EVENT_RESOURCE
 (
  ID_ varchar(255) not null
  primary key,
@@ -1194,7 +1194,7 @@ create table FLW_EVENT_RESOURCE
  RESOURCE_BYTES_ blob null
 );
 
-create table FLW_EV_DATABASECHANGELOG
+create table if not exists FLW_EV_DATABASECHANGELOG
 (
  ID varchar(255) not null,
  AUTHOR varchar(255) not null,
@@ -1212,7 +1212,7 @@ create table FLW_EV_DATABASECHANGELOG
  DEPLOYMENT_ID varchar(10) null
 );
 
-create table FLW_EV_DATABASECHANGELOGLOCK
+create table if not exists FLW_EV_DATABASECHANGELOGLOCK
 (
  ID int not null
  primary key,
@@ -1221,7 +1221,7 @@ create table FLW_EV_DATABASECHANGELOGLOCK
  LOCKEDBY varchar(255) null
 );
 
-create table FLW_RU_BATCH
+create table if not exists FLW_RU_BATCH
 (
  ID_ varchar(64) not null
  primary key,
@@ -1236,7 +1236,7 @@ create table FLW_RU_BATCH
  TENANT_ID_ varchar(255) default '' null
 );
 
-create table FLW_RU_BATCH_PART
+create table if not exists FLW_RU_BATCH_PART
 (
  ID_ varchar(64) not null
  primary key,
@@ -1257,10 +1257,10 @@ create table FLW_RU_BATCH_PART
  foreign key (BATCH_ID_) references FLW_RU_BATCH (ID_)
 );
 
-create index FLW_IDX_BATCH_PART
+create index if not exists FLW_IDX_BATCH_PART
  on FLW_RU_BATCH_PART (BATCH_ID_);
 
-create table QRTZ_CALENDARS
+create table if not exists QRTZ_CALENDARS
 (
  SCHED_NAME varchar(120) not null,
  CALENDAR_NAME varchar(190) not null,
@@ -1268,7 +1268,7 @@ create table QRTZ_CALENDARS
  primary key (SCHED_NAME, CALENDAR_NAME)
 );
 
-create table QRTZ_FIRED_TRIGGERS
+create table if not exists QRTZ_FIRED_TRIGGERS
 (
  SCHED_NAME varchar(120) not null,
  ENTRY_ID varchar(95) not null,
@@ -1286,25 +1286,25 @@ create table QRTZ_FIRED_TRIGGERS
  primary key (SCHED_NAME, ENTRY_ID)
 );
 
-create index IDX_QRTZ_FT_INST_JOB_REQ_RCVRY
+create index if not exists IDX_QRTZ_FT_INST_JOB_REQ_RCVRY
  on QRTZ_FIRED_TRIGGERS (SCHED_NAME, INSTANCE_NAME, REQUESTS_RECOVERY);
 
-create index IDX_QRTZ_FT_JG
+create index if not exists IDX_QRTZ_FT_JG
  on QRTZ_FIRED_TRIGGERS (SCHED_NAME, JOB_GROUP);
 
-create index IDX_QRTZ_FT_J_G
+create index if not exists IDX_QRTZ_FT_J_G
  on QRTZ_FIRED_TRIGGERS (SCHED_NAME, JOB_NAME, JOB_GROUP);
 
-create index IDX_QRTZ_FT_TG
+create index if not exists IDX_QRTZ_FT_TG
  on QRTZ_FIRED_TRIGGERS (SCHED_NAME, TRIGGER_GROUP);
 
-create index IDX_QRTZ_FT_TRIG_INST_NAME
+create index if not exists IDX_QRTZ_FT_TRIG_INST_NAME
  on QRTZ_FIRED_TRIGGERS (SCHED_NAME, INSTANCE_NAME);
 
-create index IDX_QRTZ_FT_T_G
+create index if not exists IDX_QRTZ_FT_T_G
  on QRTZ_FIRED_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP);
 
-create table QRTZ_JOB_DETAILS
+create table if not exists QRTZ_JOB_DETAILS
 (
  SCHED_NAME varchar(120) not null,
  JOB_NAME varchar(190) not null,
@@ -1319,27 +1319,27 @@ create table QRTZ_JOB_DETAILS
  primary key (SCHED_NAME, JOB_NAME, JOB_GROUP)
 );
 
-create index IDX_QRTZ_J_GRP
+create index if not exists IDX_QRTZ_J_GRP
  on QRTZ_JOB_DETAILS (SCHED_NAME, JOB_GROUP);
 
-create index IDX_QRTZ_J_REQ_RECOVERY
+create index if not exists IDX_QRTZ_J_REQ_RECOVERY
  on QRTZ_JOB_DETAILS (SCHED_NAME, REQUESTS_RECOVERY);
 
-create table QRTZ_LOCKS
+create table if not exists QRTZ_LOCKS
 (
  SCHED_NAME varchar(120) not null,
  LOCK_NAME varchar(40) not null,
  primary key (SCHED_NAME, LOCK_NAME)
 );
 
-create table QRTZ_PAUSED_TRIGGER_GRPS
+create table if not exists QRTZ_PAUSED_TRIGGER_GRPS
 (
  SCHED_NAME varchar(120) not null,
  TRIGGER_GROUP varchar(190) not null,
  primary key (SCHED_NAME, TRIGGER_GROUP)
 );
 
-create table QRTZ_SCHEDULER_STATE
+create table if not exists QRTZ_SCHEDULER_STATE
 (
  SCHED_NAME varchar(120) not null,
  INSTANCE_NAME varchar(190) not null,
@@ -1348,7 +1348,7 @@ create table QRTZ_SCHEDULER_STATE
  primary key (SCHED_NAME, INSTANCE_NAME)
 );
 
-create table QRTZ_TRIGGERS
+create table if not exists QRTZ_TRIGGERS
 (
  SCHED_NAME varchar(120) not null,
  TRIGGER_NAME varchar(190) not null,
@@ -1371,7 +1371,7 @@ create table QRTZ_TRIGGERS
  foreign key (SCHED_NAME, JOB_NAME, JOB_GROUP) references QRTZ_JOB_DETAILS (SCHED_NAME, JOB_NAME, JOB_GROUP)
 );
 
-create table QRTZ_BLOB_TRIGGERS
+create table if not exists QRTZ_BLOB_TRIGGERS
 (
  SCHED_NAME varchar(120) not null,
  TRIGGER_NAME varchar(190) not null,
@@ -1382,10 +1382,10 @@ create table QRTZ_BLOB_TRIGGERS
  foreign key (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP) references QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP)
 );
 
-create index SCHED_NAME
+create index if not exists SCHED_NAME
  on QRTZ_BLOB_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP);
 
-create table QRTZ_CRON_TRIGGERS
+create table if not exists QRTZ_CRON_TRIGGERS
 (
  SCHED_NAME varchar(120) not null,
  TRIGGER_NAME varchar(190) not null,
@@ -1397,7 +1397,7 @@ create table QRTZ_CRON_TRIGGERS
  foreign key (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP) references QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP)
 );
 
-create table QRTZ_SIMPLE_TRIGGERS
+create table if not exists QRTZ_SIMPLE_TRIGGERS
 (
  SCHED_NAME varchar(120) not null,
  TRIGGER_NAME varchar(190) not null,
@@ -1410,7 +1410,7 @@ create table QRTZ_SIMPLE_TRIGGERS
  foreign key (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP) references QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP)
 );
 
-create table QRTZ_SIMPROP_TRIGGERS
+create table if not exists QRTZ_SIMPROP_TRIGGERS
 (
  SCHED_NAME varchar(120) not null,
  TRIGGER_NAME varchar(190) not null,
@@ -1431,43 +1431,43 @@ create table QRTZ_SIMPROP_TRIGGERS
  foreign key (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP) references QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP)
 );
 
-create index IDX_QRTZ_T_C
+create index if not exists IDX_QRTZ_T_C
  on QRTZ_TRIGGERS (SCHED_NAME, CALENDAR_NAME);
 
-create index IDX_QRTZ_T_G
+create index if not exists IDX_QRTZ_T_G
  on QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_GROUP);
 
-create index IDX_QRTZ_T_J
+create index if not exists IDX_QRTZ_T_J
  on QRTZ_TRIGGERS (SCHED_NAME, JOB_NAME, JOB_GROUP);
 
-create index IDX_QRTZ_T_JG
+create index if not exists IDX_QRTZ_T_JG
  on QRTZ_TRIGGERS (SCHED_NAME, JOB_GROUP);
 
-create index IDX_QRTZ_T_NEXT_FIRE_TIME
+create index if not exists IDX_QRTZ_T_NEXT_FIRE_TIME
  on QRTZ_TRIGGERS (SCHED_NAME, NEXT_FIRE_TIME);
 
-create index IDX_QRTZ_T_NFT_MISFIRE
+create index if not exists IDX_QRTZ_T_NFT_MISFIRE
  on QRTZ_TRIGGERS (SCHED_NAME, MISFIRE_INSTR, NEXT_FIRE_TIME);
 
-create index IDX_QRTZ_T_NFT_ST
+create index if not exists IDX_QRTZ_T_NFT_ST
  on QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_STATE, NEXT_FIRE_TIME);
 
-create index IDX_QRTZ_T_NFT_ST_MISFIRE
+create index if not exists IDX_QRTZ_T_NFT_ST_MISFIRE
  on QRTZ_TRIGGERS (SCHED_NAME, MISFIRE_INSTR, NEXT_FIRE_TIME, TRIGGER_STATE);
 
-create index IDX_QRTZ_T_NFT_ST_MISFIRE_GRP
+create index if not exists IDX_QRTZ_T_NFT_ST_MISFIRE_GRP
  on QRTZ_TRIGGERS (SCHED_NAME, MISFIRE_INSTR, NEXT_FIRE_TIME, TRIGGER_GROUP, TRIGGER_STATE);
 
-create index IDX_QRTZ_T_N_G_STATE
+create index if not exists IDX_QRTZ_T_N_G_STATE
  on QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_GROUP, TRIGGER_STATE);
 
-create index IDX_QRTZ_T_N_STATE
+create index if not exists IDX_QRTZ_T_N_STATE
  on QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_NAME, TRIGGER_GROUP, TRIGGER_STATE);
 
-create index IDX_QRTZ_T_STATE
+create index if not exists IDX_QRTZ_T_STATE
  on QRTZ_TRIGGERS (SCHED_NAME, TRIGGER_STATE);
 
-create table infra_api_access_log
+create table if not exists infra_api_access_log
 (
  id bigint auto_increment
  primary key,
@@ -1497,10 +1497,10 @@ create table infra_api_access_log
  tenant_id bigint default 0 not null
 );
 
-create index idx_create_time
+create index if not exists idx_create_time
  on infra_api_access_log (create_time);
 
-create table infra_api_error_log
+create table if not exists infra_api_error_log
 (
  id int auto_increment
  primary key,
@@ -1533,7 +1533,7 @@ create table infra_api_error_log
  tenant_id bigint default 0 not null
 );
 
-create table infra_codegen_column
+create table if not exists infra_codegen_column
 (
  id bigint auto_increment
  primary key,
@@ -1561,7 +1561,7 @@ create table infra_codegen_column
  deleted bit default 0 not null
 );
 
-create table infra_codegen_table
+create table if not exists infra_codegen_table
 (
  id bigint auto_increment
  primary key,
@@ -1590,7 +1590,7 @@ create table infra_codegen_table
  deleted bit default 0 not null
 );
 
-create table infra_config
+create table if not exists infra_config
 (
  id int auto_increment
  primary key,
@@ -1608,7 +1608,7 @@ create table infra_config
  deleted bit default 0 not null
 );
 
-create table infra_data_source_config
+create table if not exists infra_data_source_config
 (
  id bigint auto_increment
  primary key,
@@ -1623,7 +1623,7 @@ create table infra_data_source_config
  deleted bit default 0 not null
 );
 
-create table infra_file
+create table if not exists infra_file
 (
  id bigint auto_increment
  primary key,
@@ -1640,7 +1640,7 @@ create table infra_file
  deleted bit default 0 not null
 );
 
-create table infra_file_config
+create table if not exists infra_file_config
 (
  id bigint auto_increment
  primary key,
@@ -1656,7 +1656,7 @@ create table infra_file_config
  deleted bit default 0 not null
 );
 
-create table infra_file_content
+create table if not exists infra_file_content
 (
  id bigint auto_increment
  primary key,
@@ -1670,7 +1670,7 @@ create table infra_file_content
  deleted bit default 0 not null
 );
 
-create table infra_job
+create table if not exists infra_job
 (
  id bigint auto_increment
  primary key,
@@ -1689,7 +1689,7 @@ create table infra_job
  deleted bit default 0 not null
 );
 
-create table infra_job_log
+create table if not exists infra_job_log
 (
  id bigint auto_increment
  primary key,
@@ -1709,7 +1709,7 @@ create table infra_job_log
  deleted bit default 0 not null
 );
 
-create table knowledge_base
+create table if not exists knowledge_base
 (
  id int auto_increment
  primary key,
@@ -1722,16 +1722,16 @@ create table knowledge_base
  updated_at datetime default CURRENT_TIMESTAMP not null
 );
 
-create index idx_category
+create index if not exists idx_category
  on knowledge_base (category);
 
-create index idx_sync_status
+create index if not exists idx_sync_status
  on knowledge_base (sync_status);
 
-create index idx_updated_at
+create index if not exists idx_updated_at
  on knowledge_base (updated_at);
 
-create table labor_attendance
+create table if not exists labor_attendance
 (
  id bigint auto_increment
  primary key,
@@ -1755,13 +1755,13 @@ create table labor_attendance
  tenant_id bigint default 0 null
 );
 
-create index idx_attendance_period
+create index if not exists idx_attendance_period
  on labor_attendance (attendance_period);
 
-create index idx_id_card_number
+create index if not exists idx_id_card_number
  on labor_attendance (id_card_number);
 
-create table labor_client_company
+create table if not exists labor_client_company
 (
  id bigint auto_increment
  primary key,
@@ -1780,7 +1780,7 @@ create table labor_client_company
  employee_count int default 0 null
 );
 
-create table labor_employee
+create table if not exists labor_employee
 (
  id bigint auto_increment
  primary key,
@@ -1808,13 +1808,13 @@ create table labor_employee
  tenant_id bigint default 0 null
 );
 
-create index idx_id_number
+create index if not exists idx_id_number
  on labor_employee (id_number);
 
-create index idx_mobile
+create index if not exists idx_mobile
  on labor_employee (mobile);
 
-create table labor_insurance
+create table if not exists labor_insurance
 (
  id bigint auto_increment
  primary key,
@@ -1848,13 +1848,13 @@ create table labor_insurance
  tenant_id bigint default 0 null
 );
 
-create index idx_employee_id
+create index if not exists idx_employee_id
  on labor_insurance (employee_id);
 
-create index idx_id_number
+create index if not exists idx_id_number
  on labor_insurance (id_number);
 
-create table labor_mail_config
+create table if not exists labor_mail_config
 (
  id int auto_increment
  primary key,
@@ -1873,19 +1873,19 @@ create table labor_mail_config
  tenant_id int default 0 null
 );
 
-create index idx_create_time
+create index if not exists idx_create_time
  on labor_mail_config (create_time);
 
-create index idx_deleted
+create index if not exists idx_deleted
  on labor_mail_config (deleted);
 
-create index idx_is_default
+create index if not exists idx_is_default
  on labor_mail_config (is_default);
 
-create index idx_tenant_id
+create index if not exists idx_tenant_id
  on labor_mail_config (tenant_id);
 
-create table labor_salary
+create table if not exists labor_salary
 (
  id bigint auto_increment
  primary key,
@@ -1941,16 +1941,16 @@ create table labor_salary
  tenant_id bigint default 0 null
 );
 
-create index idx_create_time
+create index if not exists idx_create_time
  on labor_salary (create_time);
 
-create index idx_employee_id
+create index if not exists idx_employee_id
  on labor_salary (employee_id);
 
-create index idx_id_number
+create index if not exists idx_id_number
  on labor_salary (id_number);
 
-create table mp_account
+create table if not exists mp_account
 (
  id bigint auto_increment
  primary key,
@@ -1971,12 +1971,12 @@ create table mp_account
  tenant_id bigint default 0 not null
 );
 
-create table mp_auto_reply
+create table if not exists mp_auto_reply
 (
  id bigint auto_increment
  primary key,
  account_id bigint not null,
- app_id varchar(128) collate utf8mb4_unicode_ci not null,
+ app_id varchar(128) not null,
  type tinyint not null,
  request_keyword varchar(255) null,
  request_match tinyint null,
@@ -1992,20 +1992,20 @@ create table mp_auto_reply
  response_articles varchar(1024) null,
  response_music_url varchar(1024) null,
  response_hq_music_url varchar(1024) null,
- creator varchar(64) collate utf8mb4_unicode_ci default '' null,
+ creator varchar(64) default '' null,
  create_time datetime default CURRENT_TIMESTAMP not null,
- updater varchar(64) collate utf8mb4_unicode_ci default '' null,
+ updater varchar(64) default '' null,
  update_time datetime default CURRENT_TIMESTAMP not null,
  deleted bit default 0 not null,
  tenant_id bigint default 0 not null
-) charset = utf8;
+);
 
-create table mp_material
+create table if not exists mp_material
 (
  id bigint auto_increment
  primary key,
  account_id bigint not null,
- app_id varchar(128) collate utf8mb4_unicode_ci not null,
+ app_id varchar(128) not null,
  media_id varchar(128) not null,
  type varchar(32) not null,
  permanent bit default 0 not null,
@@ -2014,20 +2014,20 @@ create table mp_material
  mp_url varchar(1024) null,
  title varchar(255) null,
  introduction varchar(255) null,
- creator varchar(64) collate utf8mb4_unicode_ci default '' null,
+ creator varchar(64) default '' null,
  create_time datetime default CURRENT_TIMESTAMP not null,
- updater varchar(64) collate utf8mb4_unicode_ci default '' null,
+ updater varchar(64) default '' null,
  update_time datetime default CURRENT_TIMESTAMP not null,
  deleted bit default 0 not null,
  tenant_id bigint default 0 not null
-) charset = utf8;
+);
 
-create table mp_menu
+create table if not exists mp_menu
 (
  id bigint auto_increment
  primary key,
  account_id bigint not null,
- app_id varchar(128) collate utf8mb4_unicode_ci not null,
+ app_id varchar(128) not null,
  name varchar(255) null,
  menu_key varchar(255) null,
  parent_id varchar(32) null,
@@ -2047,21 +2047,21 @@ create table mp_menu
  reply_articles varchar(1024) null,
  reply_music_url varchar(1024) null,
  reply_hq_music_url varchar(1024) null,
- creator varchar(64) collate utf8mb4_unicode_ci default '' null,
+ creator varchar(64) default '' null,
  create_time datetime default CURRENT_TIMESTAMP not null,
- updater varchar(64) collate utf8mb4_unicode_ci default '' null,
+ updater varchar(64) default '' null,
  update_time datetime default CURRENT_TIMESTAMP not null,
  deleted bit default 0 not null,
  tenant_id bigint default 0 not null
-) charset = utf8;
+);
 
-create table mp_message
+create table if not exists mp_message
 (
  id bigint auto_increment
  primary key,
  msg_id bigint null,
  account_id bigint not null,
- app_id varchar(128) collate utf8mb4_unicode_ci not null,
+ app_id varchar(128) not null,
  user_id bigint not null,
  openid varchar(100) not null,
  type varchar(32) not null,
@@ -2085,15 +2085,15 @@ create table mp_message
  hq_music_url varchar(1024) null,
  event varchar(64) null,
  event_key varchar(64) null,
- creator varchar(64) collate utf8mb4_unicode_ci default '' null,
+ creator varchar(64) default '' null,
  create_time datetime default CURRENT_TIMESTAMP not null,
- updater varchar(64) collate utf8mb4_unicode_ci default '' null,
+ updater varchar(64) default '' null,
  update_time datetime default CURRENT_TIMESTAMP not null,
  deleted bit default 0 not null,
  tenant_id bigint default 0 not null
-) charset = utf8;
+);
 
-create table mp_tag
+create table if not exists mp_tag
 (
  id bigint auto_increment
  primary key,
@@ -2101,16 +2101,16 @@ create table mp_tag
  name varchar(32) null,
  count int default 0 null,
  account_id bigint not null,
- app_id varchar(128) collate utf8mb4_unicode_ci not null,
- creator varchar(64) collate utf8mb4_unicode_ci default '' null,
+ app_id varchar(128) not null,
+ creator varchar(64) default '' null,
  create_time datetime default CURRENT_TIMESTAMP not null,
- updater varchar(64) collate utf8mb4_unicode_ci default '' null,
+ updater varchar(64) default '' null,
  update_time datetime default CURRENT_TIMESTAMP not null,
  deleted bit default 0 not null,
  tenant_id bigint default 0 not null
-) charset = utf8;
+);
 
-create table mp_user
+create table if not exists mp_user
 (
  id bigint auto_increment
  primary key,
@@ -2137,7 +2137,7 @@ create table mp_user
  tenant_id bigint default 0 not null
 );
 
-create table pelegant_job_description
+create table if not exists pelegant_job_description
 (
  id int auto_increment
  primary key,
@@ -2160,7 +2160,7 @@ create table pelegant_job_description
  tenant_id int null
 );
 
-create table pelegant_qa_record
+create table if not exists pelegant_qa_record
 (
  id int auto_increment
  primary key,
@@ -2172,15 +2172,15 @@ create table pelegant_qa_record
  update_time datetime default CURRENT_TIMESTAMP null,
  deleted int default 0 null,
  tenant_id int null
-) charset = utf8mb4;
+);
 
-create index idx_tenant_id
+create index if not exists idx_tenant_id
  on pelegant_qa_record (tenant_id);
 
-create index idx_user_id
+create index if not exists idx_user_id
  on pelegant_qa_record (user_id);
 
-create table pelegant_resume
+create table if not exists pelegant_resume
 (
  id int auto_increment
  primary key,
@@ -2199,7 +2199,7 @@ create table pelegant_resume
  tenant_id int null
 );
 
-create table pelegant_matching_log
+create table if not exists pelegant_matching_log
 (
  id int auto_increment
  primary key,
@@ -2221,13 +2221,13 @@ create table pelegant_matching_log
  foreign key (job_id) references pelegant_job_description (id)
 );
 
-create index job_id
+create index if not exists job_id
  on pelegant_matching_log (job_id);
 
-create index resume_id
+create index if not exists resume_id
  on pelegant_matching_log (resume_id);
 
-create table recruit_application
+create table if not exists recruit_application
 (
  id int auto_increment
  primary key,
@@ -2249,19 +2249,19 @@ create table recruit_application
  unique (user_id, job_id, deleted)
 );
 
-create index idx_create_time
+create index if not exists idx_create_time
  on recruit_application (create_time);
 
-create index idx_job_id
+create index if not exists idx_job_id
  on recruit_application (job_id);
 
-create index idx_status
+create index if not exists idx_status
  on recruit_application (status);
 
-create index idx_user_id
+create index if not exists idx_user_id
  on recruit_application (user_id);
 
-create table recruit_binding_attempt
+create table if not exists recruit_binding_attempt
 (
  id bigint auto_increment
  primary key,
@@ -2274,18 +2274,18 @@ create table recruit_binding_attempt
  device_id varchar(100) null,
  creator varchar(50) default 'system' null,
  create_time timestamp default CURRENT_TIMESTAMP not null
-) charset = utf8mb4;
+);
 
-create index idx_device_attempt_time
+create index if not exists idx_device_attempt_time
  on recruit_binding_attempt (device_id, create_time);
 
-create index idx_ip_attempt_time
+create index if not exists idx_ip_attempt_time
  on recruit_binding_attempt (ip_address, create_time);
 
-create index idx_user_attempt_time
+create index if not exists idx_user_attempt_time
  on recruit_binding_attempt (user_id, create_time);
 
-create table recruit_company_binding_code
+create table if not exists recruit_company_binding_code
 (
  id int auto_increment
  primary key,
@@ -2303,15 +2303,15 @@ create table recruit_company_binding_code
  tenant_id int default 1 null,
  constraint uk_company_binding
  unique (company_id, deleted)
-) charset = utf8mb4;
+);
 
-create index idx_binding_code
+create index if not exists idx_binding_code
  on recruit_company_binding_code (binding_code);
 
-create index idx_company_id
+create index if not exists idx_company_id
  on recruit_company_binding_code (company_id);
 
-create table recruit_company_info
+create table if not exists recruit_company_info
 (
  id int auto_increment
  primary key,
@@ -2336,7 +2336,7 @@ create table recruit_company_info
  other_notes text null
 );
 
-create table recruit_company_llm_standardize
+create table if not exists recruit_company_llm_standardize
 (
  id int auto_increment
  primary key,
@@ -2350,18 +2350,18 @@ create table recruit_company_llm_standardize
  update_time datetime default CURRENT_TIMESTAMP null,
  deleted int default 0 not null,
  tenant_id int null
-) charset = utf8mb4;
+);
 
-create index idx_analysis_timestamp
+create index if not exists idx_analysis_timestamp
  on recruit_company_llm_standardize (analysis_timestamp);
 
-create index idx_company_id
+create index if not exists idx_company_id
  on recruit_company_llm_standardize (company_id);
 
-create index idx_deleted
+create index if not exists idx_deleted
  on recruit_company_llm_standardize (deleted);
 
-create table recruit_company_resume_matching_log
+create table if not exists recruit_company_resume_matching_log
 (
  id int auto_increment
  primary key,
@@ -2381,16 +2381,16 @@ create table recruit_company_resume_matching_log
  tenant_id int null
 );
 
-create index idx_company_id
+create index if not exists idx_company_id
  on recruit_company_resume_matching_log (company_id);
 
-create index idx_create_time
+create index if not exists idx_create_time
  on recruit_company_resume_matching_log (create_time);
 
-create index idx_deleted
+create index if not exists idx_deleted
  on recruit_company_resume_matching_log (deleted);
 
-create table recruit_favorite
+create table if not exists recruit_favorite
 (
  id int auto_increment
  primary key,
@@ -2403,26 +2403,26 @@ create table recruit_favorite
  update_time datetime null,
  deleted tinyint default 0 null,
  tenant_id int default 1 null,
- constraint uk_user_job
+ constraint uk_favorite_user_job
  unique (user_id, job_id, deleted)
 );
 
-create index idx_create_time
+create index if not exists idx_create_time
  on recruit_favorite (create_time);
 
-create index idx_job_id
+create index if not exists idx_job_id
  on recruit_favorite (job_id);
 
-create index idx_user_id
+create index if not exists idx_user_id
  on recruit_favorite (user_id);
 
-create table recruit_job
+create table if not exists recruit_job
 (
  id int auto_increment
  primary key
 );
 
-create table recruit_job_requirement
+create table if not exists recruit_job_requirement
 (
  id int auto_increment
  primary key,
@@ -2461,10 +2461,10 @@ create table recruit_job_requirement
  foreign key (company_info_id) references recruit_company_info (id)
 );
 
-create index company_info_id
+create index if not exists company_info_id
  on recruit_job_requirement (company_info_id);
 
-create table recruit_message
+create table if not exists recruit_message
 (
  id int auto_increment
  primary key,
@@ -2483,16 +2483,16 @@ create table recruit_message
  tenant_id int default 1 null
 );
 
-create index idx_create_time
+create index if not exists idx_create_time
  on recruit_message (create_time);
 
-create index idx_status
+create index if not exists idx_status
  on recruit_message (status);
 
-create index idx_user_id
+create index if not exists idx_user_id
  on recruit_message (user_id);
 
-create table recruit_resume
+create table if not exists recruit_resume
 (
  id int auto_increment
  primary key,
@@ -2523,25 +2523,25 @@ create table recruit_resume
  recruit_user_id int null
 );
 
-create index idx_recruit_resume_deleted
+create index if not exists idx_recruit_resume_deleted
  on recruit_resume (deleted);
 
-create index idx_recruit_resume_name
+create index if not exists idx_recruit_resume_name
  on recruit_resume (name);
 
-create index idx_recruit_resume_position
+create index if not exists idx_recruit_resume_position
  on recruit_resume (applied_position);
 
-create index idx_recruit_resume_school
+create index if not exists idx_recruit_resume_school
  on recruit_resume (graduate_school);
 
-create index idx_recruit_resume_tenant
+create index if not exists idx_recruit_resume_tenant
  on recruit_resume (tenant_id);
 
-create index idx_recruit_user_id
+create index if not exists idx_recruit_user_id
  on recruit_resume (recruit_user_id);
 
-create table recruit_resume_llm_standardize
+create table if not exists recruit_resume_llm_standardize
 (
  id int auto_increment
  primary key,
@@ -2555,18 +2555,18 @@ create table recruit_resume_llm_standardize
  update_time datetime default CURRENT_TIMESTAMP null,
  deleted int default 0 not null,
  tenant_id int null
-) charset = utf8mb4;
+);
 
-create index idx_analysis_timestamp
+create index if not exists idx_analysis_timestamp
  on recruit_resume_llm_standardize (analysis_timestamp);
 
-create index idx_deleted
+create index if not exists idx_deleted
  on recruit_resume_llm_standardize (deleted);
 
-create index idx_resume_id
+create index if not exists idx_resume_id
  on recruit_resume_llm_standardize (resume_id);
 
-create table recruit_user
+create table if not exists recruit_user
 (
  id int auto_increment
  primary key,
@@ -2586,10 +2586,10 @@ create table recruit_user
  unique (phone)
 );
 
-create index idx_resume_id
+create index if not exists idx_resume_id
  on recruit_user (resume_id);
 
-create table recruit_user_company
+create table if not exists recruit_user_company
 (
  id int auto_increment
  primary key,
@@ -2608,16 +2608,16 @@ create table recruit_user_company
  unique (user_id, company_id, deleted)
 );
 
-create index idx_company_id
+create index if not exists idx_company_id
  on recruit_user_company (company_id);
 
-create index idx_user_company_status
+create index if not exists idx_user_company_status
  on recruit_user_company (user_id, company_id, status);
 
-create index idx_user_id
+create index if not exists idx_user_id
  on recruit_user_company (user_id);
 
-create table recruit_user_wx
+create table if not exists recruit_user_wx
 (
  id int auto_increment
  primary key,
@@ -2641,13 +2641,13 @@ create table recruit_user_wx
  unique (openid)
 );
 
-create index idx_openid
+create index if not exists idx_openid
  on recruit_user_wx (openid);
 
-create index idx_user_id
+create index if not exists idx_user_id
  on recruit_user_wx (user_id);
 
-create table system_dept
+create table if not exists system_dept
 (
  id bigint auto_increment
  primary key,
@@ -2666,7 +2666,7 @@ create table system_dept
  tenant_id bigint default 0 not null
 );
 
-create table system_dict_data
+create table if not exists system_dict_data
 (
  id bigint auto_increment
  primary key,
@@ -2685,7 +2685,7 @@ create table system_dict_data
  deleted bit default 0 not null
 );
 
-create table system_dict_type
+create table if not exists system_dict_type
 (
  id bigint auto_increment
  primary key,
@@ -2703,7 +2703,7 @@ create table system_dict_type
  unique (type)
 );
 
-create table system_login_log
+create table if not exists system_login_log
 (
  id bigint auto_increment
  primary key,
@@ -2723,7 +2723,7 @@ create table system_login_log
  tenant_id bigint default 0 not null
 );
 
-create table system_mail_account
+create table if not exists system_mail_account
 (
  id bigint auto_increment
  primary key,
@@ -2741,7 +2741,7 @@ create table system_mail_account
  deleted bit default 0 not null
 );
 
-create table system_mail_log
+create table if not exists system_mail_log
 (
  id bigint auto_increment
  primary key,
@@ -2767,7 +2767,7 @@ create table system_mail_log
  deleted bit default 0 not null
 );
 
-create table system_mail_template
+create table if not exists system_mail_template
 (
  id bigint auto_increment
  primary key,
@@ -2787,7 +2787,7 @@ create table system_mail_template
  deleted bit default 0 not null
 );
 
-create table system_menu
+create table if not exists system_menu
 (
  id bigint auto_increment
  primary key,
@@ -2801,9 +2801,9 @@ create table system_menu
  component varchar(255) null,
  component_name varchar(255) null,
  status tinyint default 0 not null,
- visible bit default b'1' not null,
- keep_alive bit default b'1' not null,
- always_show bit default b'1' not null,
+ visible bit default TRUE not null,
+ keep_alive bit default TRUE not null,
+ always_show bit default TRUE not null,
  creator varchar(64) default '' null,
  create_time datetime default CURRENT_TIMESTAMP not null,
  updater varchar(64) default '' null,
@@ -2811,7 +2811,7 @@ create table system_menu
  deleted bit default 0 not null
 );
 
-create table system_notice
+create table if not exists system_notice
 (
  id bigint auto_increment
  primary key,
@@ -2827,7 +2827,7 @@ create table system_notice
  tenant_id bigint default 0 not null
 );
 
-create table system_notify_message
+create table if not exists system_notify_message
 (
  id bigint auto_increment
  primary key,
@@ -2849,7 +2849,7 @@ create table system_notify_message
  tenant_id bigint default 0 not null
 );
 
-create table system_notify_template
+create table if not exists system_notify_template
 (
  id bigint auto_increment
  primary key,
@@ -2868,7 +2868,7 @@ create table system_notify_template
  deleted bit default 0 not null
 );
 
-create table system_oauth2_access_token
+create table if not exists system_oauth2_access_token
 (
  id bigint auto_increment
  primary key,
@@ -2888,13 +2888,13 @@ create table system_oauth2_access_token
  tenant_id bigint default 0 not null
 );
 
-create index idx_access_token
+create index if not exists idx_access_token
  on system_oauth2_access_token (access_token);
 
-create index idx_refresh_token
+create index if not exists idx_refresh_token
  on system_oauth2_access_token (refresh_token);
 
-create table system_oauth2_approve
+create table if not exists system_oauth2_approve
 (
  id bigint auto_increment
  primary key,
@@ -2912,7 +2912,7 @@ create table system_oauth2_approve
  tenant_id bigint default 0 not null
 );
 
-create table system_oauth2_client
+create table if not exists system_oauth2_client
 (
  id bigint auto_increment
  primary key,
@@ -2938,7 +2938,7 @@ create table system_oauth2_client
  deleted bit default 0 not null
 );
 
-create table system_oauth2_code
+create table if not exists system_oauth2_code
 (
  id bigint auto_increment
  primary key,
@@ -2958,7 +2958,7 @@ create table system_oauth2_code
  tenant_id bigint default 0 not null
 );
 
-create table system_oauth2_refresh_token
+create table if not exists system_oauth2_refresh_token
 (
  id bigint auto_increment
  primary key,
@@ -2976,7 +2976,7 @@ create table system_oauth2_refresh_token
  tenant_id bigint default 0 not null
 );
 
-create table system_operate_log
+create table if not exists system_operate_log
 (
  id bigint auto_increment
  primary key,
@@ -3000,7 +3000,7 @@ create table system_operate_log
  tenant_id bigint default 0 not null
 );
 
-create table system_post
+create table if not exists system_post
 (
  id bigint auto_increment
  primary key,
@@ -3017,7 +3017,7 @@ create table system_post
  tenant_id bigint default 0 not null
 );
 
-create table system_role
+create table if not exists system_role
 (
  id bigint auto_increment
  primary key,
@@ -3037,7 +3037,7 @@ create table system_role
  tenant_id bigint default 0 not null
 );
 
-create table system_role_menu
+create table if not exists system_role_menu
 (
  id bigint auto_increment
  primary key,
@@ -3051,7 +3051,7 @@ create table system_role_menu
  tenant_id bigint default 0 not null
 );
 
-create table system_sms_channel
+create table if not exists system_sms_channel
 (
  id bigint auto_increment
  primary key,
@@ -3069,7 +3069,7 @@ create table system_sms_channel
  deleted bit default 0 not null
 );
 
-create table system_sms_code
+create table if not exists system_sms_code
 (
  id bigint auto_increment
  primary key,
@@ -3089,10 +3089,10 @@ create table system_sms_code
  tenant_id bigint default 0 not null
 );
 
-create index idx_mobile
+create index if not exists idx_mobile
  on system_sms_code (mobile);
 
-create table system_sms_log
+create table if not exists system_sms_log
 (
  id bigint auto_increment
  primary key,
@@ -3124,7 +3124,7 @@ create table system_sms_log
  deleted bit default 0 not null
 );
 
-create table system_sms_template
+create table if not exists system_sms_template
 (
  id bigint auto_increment
  primary key,
@@ -3145,7 +3145,7 @@ create table system_sms_template
  deleted bit default 0 not null
 );
 
-create table system_social_client
+create table if not exists system_social_client
 (
  id bigint auto_increment
  primary key,
@@ -3164,7 +3164,7 @@ create table system_social_client
  tenant_id bigint default 0 not null
 );
 
-create table system_social_user
+create table if not exists system_social_user
 (
  id bigint unsigned auto_increment
  primary key,
@@ -3185,7 +3185,7 @@ create table system_social_user
  tenant_id bigint default 0 not null
 );
 
-create table system_social_user_bind
+create table if not exists system_social_user_bind
 (
  id bigint unsigned auto_increment
  primary key,
@@ -3201,7 +3201,7 @@ create table system_social_user_bind
  tenant_id bigint default 0 not null
 );
 
-create table system_tenant
+create table if not exists system_tenant
 (
  id bigint auto_increment
  primary key,
@@ -3221,7 +3221,7 @@ create table system_tenant
  deleted bit default 0 not null
 );
 
-create table system_tenant_package
+create table if not exists system_tenant_package
 (
  id bigint auto_increment
  primary key,
@@ -3236,7 +3236,7 @@ create table system_tenant_package
  deleted bit default 0 not null
 );
 
-create table system_user_post
+create table if not exists system_user_post
 (
  id bigint auto_increment
  primary key,
@@ -3250,7 +3250,7 @@ create table system_user_post
  tenant_id bigint default 0 not null
 );
 
-create table system_user_role
+create table if not exists system_user_role
 (
  id bigint auto_increment
  primary key,
@@ -3264,7 +3264,7 @@ create table system_user_role
  tenant_id bigint default 0 not null
 );
 
-create table system_users
+create table if not exists system_users
 (
  id bigint auto_increment
  primary key,
@@ -3292,7 +3292,7 @@ create table system_users
  unique (username, update_time, tenant_id)
 );
 
-create table yudao_demo01_contact
+create table if not exists yudao_demo01_contact
 (
  id bigint auto_increment
  primary key,
@@ -3309,7 +3309,7 @@ create table yudao_demo01_contact
  tenant_id bigint default 0 not null
 );
 
-create table yudao_demo02_category
+create table if not exists yudao_demo02_category
 (
  id bigint auto_increment
  primary key,
@@ -3323,7 +3323,7 @@ create table yudao_demo02_category
  tenant_id bigint default 0 not null
 );
 
-create table yudao_demo03_course
+create table if not exists yudao_demo03_course
 (
  id bigint auto_increment
  primary key,
@@ -3338,7 +3338,7 @@ create table yudao_demo03_course
  tenant_id bigint default 0 not null
 );
 
-create table yudao_demo03_grade
+create table if not exists yudao_demo03_grade
 (
  id bigint auto_increment
  primary key,
@@ -3353,7 +3353,7 @@ create table yudao_demo03_grade
  tenant_id bigint default 0 not null
 );
 
-create table yudao_demo03_student
+create table if not exists yudao_demo03_student
 (
  id bigint auto_increment
  primary key,
