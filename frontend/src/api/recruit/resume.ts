@@ -39,11 +39,33 @@ export const parseResumeFile = (data: FormData) => {
   })
 }
 
-// 下载简历数据
+// 预览简历附件
 export const previewResumeAttachment = (id: number) => {
   return request.download({
     url: `/recruit-api/resume/preview-attachment/${id}`,
+    responseType: 'blob',
+    params: { _t: Date.now() }  // 添加时间戳防止缓存
+  })
+}
+
+// 下载简历附件（带自定义文件名）
+export const downloadResumeAttachment = (id: number, position: string, name: string) => {
+  const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  const fileName = `${position}-${name}-${date}-JY推荐.pdf`
+  return request.download({
+    url: `/recruit-api/resume/download-attachment/${id}`,
+    params: { position, name },
     responseType: 'blob'
+  }).then((blob: Blob) => {
+    // 使用自定义文件名下载
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
   })
 }
 

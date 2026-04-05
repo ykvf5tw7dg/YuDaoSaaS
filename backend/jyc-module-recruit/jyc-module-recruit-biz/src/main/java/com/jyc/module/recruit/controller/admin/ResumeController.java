@@ -22,6 +22,9 @@ import reactor.core.publisher.Mono;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.net.URLEncoder;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -236,5 +239,50 @@ public class ResumeController {
     public Mono<ResponseEntity<byte[]>> previewResumeAttachment(@PathVariable Integer resumeId) {
         String endpoint = "/recruit-assistant/resume/preview-attachment/" + resumeId;
         return reactiveAssistantClient.forwardGetBinaryRequest(endpoint);
+    }
+
+    /**
+     * 下载简历附件（返回PDF文件，带自定义文件名）
+     */
+    @GetMapping("/download-attachment/{resumeId}")
+    @Operation(summary = "下载简历附件")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:download')")
+    public Mono<ResponseEntity<byte[]>> downloadResumeAttachment(
+            @PathVariable Integer resumeId,
+            @RequestParam(required = false) String position,
+            @RequestParam(required = false) String name) {
+
+        // 1. 查询简历信息（如果前端未传姓名/职位，则从数据库获取）
+        ResumeDO resume = resumeService.getResumeById(resumeId);
+        if (resume == null) {
+            return Mono.just(ResponseEntity.notFound().build());
+        }
+
+        // 2. 使用前端传参或数据库值
+        String finalName = (name != null && !name.isEmpty()) ? name : resume.getName();
+        String finalPosition = (position != null && !position.isEmpty()) ? position : resume.getAppliedPosition();
+
+        // 3. 生成文件名: 职位-姓名-YYYYMMDD-JY推荐.pdf
+        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String fileName;
+        try {
+            fileName = URLEncoder.encode(
+                    String.format("%s-%s-%s-JY推荐.pdf", finalPosition, finalName, date),
+                    "UTF-8"
+            );
+        } catch (Exception e) {
+            fileName = String.format("%s-%s-%s-JY推荐.pdf", finalPosition, finalName, date);
+        }
+
+        // 4. 调用 Python 服务获取 PDF
+        final String endpoint = "/recruit-assistant/resume/preview-attachment/" + resumeId;
+
+        final String finalFileName = fileName;
+        return reactiveAssistantClient.forwardGetBinaryRequest(endpoint)
+                .map(response -> ResponseEntity.ok()
+                        .header("Content-Disposition", "attachment; filename=\"" + finalFileName + "\"")
+                        .header("Content-Type", "application/pdf")
+                        .body(response.getBody())
+                );
     }
 }
