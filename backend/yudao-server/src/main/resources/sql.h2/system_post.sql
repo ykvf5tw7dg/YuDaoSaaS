@@ -1,4 +1,0 @@
-INSERT INTO `RUOYI-VUE-PRO`.system_post (code, name, sort, status, remark, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('ceo', '董事长', 1, 0, '', 'admin', '2021-01-06 17:03:48', '1', '2023-02-11 15:19:04', false, 1);
-INSERT INTO `RUOYI-VUE-PRO`.system_post (code, name, sort, status, remark, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('se', '项目经理', 2, 0, '', 'admin', '2021-01-05 17:03:48', '1', '2023-11-15 09:18:20', false, 1);
-INSERT INTO `RUOYI-VUE-PRO`.system_post (code, name, sort, status, remark, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('user', '普通员工', 4, 0, '111', 'admin', '2021-01-05 17:03:48', '1', '2023-12-02 10:04:37', false, 1);
-INSERT INTO `RUOYI-VUE-PRO`.system_post (code, name, sort, status, remark, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('HR', '人力资源', 5, 0, '', '1', '2024-03-24 20:45:40', '1', '2024-03-24 20:45:40', false, 1);

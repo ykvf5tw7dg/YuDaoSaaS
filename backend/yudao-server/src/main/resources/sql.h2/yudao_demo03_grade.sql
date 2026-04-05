@@ -1,3 +1,0 @@
-INSERT INTO `RUOYI-VUE-PRO`.yudao_demo03_grade (student_id, name, teacher, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (2, '三年 2 班', '周杰伦', '1', '2023-11-16 23:21:49', '1', '2023-11-16 23:21:49', false, 1);
-INSERT INTO `RUOYI-VUE-PRO`.yudao_demo03_grade (student_id, name, teacher, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (5, '华为', '遥遥领先', '1', '2023-11-16 23:22:46', '1', '2023-11-16 23:47:10', false, 1);
-INSERT INTO `RUOYI-VUE-PRO`.yudao_demo03_grade (student_id, name, teacher, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (9, '小图', '小娃111', '1', '2023-11-17 13:10:23', '1', '2023-11-17 13:10:23', false, 1);
