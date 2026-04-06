@@ -25,8 +25,11 @@ public class CompanyInfoCreateRequest {
     @Schema(description = "核心优势", example = "技术领先，企业文化优秀")
     private String coreAdvantages;
 
-    @Schema(description = "工作地点/公司地址", example = "深圳市南山区")
-    private String address;
+    @Schema(description = "地区ID", example = "440300")
+    private Integer areaId;
+
+    @Schema(description = "详细地址", example = "南山区科技园")
+    private String detailAddress;
 
     @Schema(description = "简历接收邮箱", example = "hr@tencent.com")
     private String resumeEmail;
@@ -37,8 +40,14 @@ public class CompanyInfoCreateRequest {
     @Schema(description = "所在行业", example = "互联网")
     private String industry;
 
+    @Schema(description = "所在行业ID（字典值）", example = "1")
+    private Integer industryId;
+
     @Schema(description = "公司规模", example = "10万人以上")
     private String companySize;
+
+    @Schema(description = "公司规模ID（字典值）", example = "1")
+    private Integer companySizeId;
 
     @Schema(description = "公司产品", example = "微信、QQ、腾讯云")
     private String companyProducts;

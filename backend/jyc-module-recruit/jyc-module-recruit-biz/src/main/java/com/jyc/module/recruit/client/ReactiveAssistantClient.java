@@ -245,7 +245,12 @@ public class ReactiveAssistantClient {
             WebClient.RequestHeadersSpec<?> requestSpec) {
 
         return Mono.fromCallable(() -> {
-                    CONCURRENT_SEMAPHORE.acquire();
+                    try {
+                        CONCURRENT_SEMAPHORE.acquire();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException("请求被中断", e);
+                    }
                     return null;
                 })
                 .subscribeOn(Schedulers.boundedElastic())
@@ -258,7 +263,12 @@ public class ReactiveAssistantClient {
      */
     private <T> Mono<T> withConcurrencyControl(Mono<T> mono) {
         return Mono.fromCallable(() -> {
-                    CONCURRENT_SEMAPHORE.acquire();
+                    try {
+                        CONCURRENT_SEMAPHORE.acquire();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new RuntimeException("请求被中断", e);
+                    }
                     return null;
                 })
                 .subscribeOn(Schedulers.boundedElastic())

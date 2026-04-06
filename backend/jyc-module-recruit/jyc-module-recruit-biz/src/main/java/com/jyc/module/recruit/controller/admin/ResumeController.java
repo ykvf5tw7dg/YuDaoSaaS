@@ -6,6 +6,9 @@ import com.alibaba.fastjson.JSON;
 import com.jyc.module.recruit.client.ReactiveAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeListResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
+import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.ResumeService;
@@ -22,6 +25,7 @@ import reactor.core.publisher.Mono;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import javax.validation.constraints.Min;
 import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -39,6 +43,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 public class ResumeController {
 
     private static final Logger log = LoggerFactory.getLogger(ResumeController.class);
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     @Resource
     private ResumeService resumeService;
@@ -51,9 +56,10 @@ public class ResumeController {
     @GetMapping("/list")
     @Operation(summary = "获取所有简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
-    public CommonResult<PageResult<ResumeDO>> getResumes() {
-        // 这里为了保持接口一致性，返回PageResult，但实际是获取所有
-        PageResult<ResumeDO> pageResult = new PageResult<>(resumeService.getAllResumes(), (long) resumeService.getAllResumes().size());
+    public CommonResult<PageResult<ResumeListResponse>> getResumes() {
+        List<ResumeDO> resumes = resumeService.getAllResumes();
+        List<ResumeListResponse> responseList = ResumeConverter.INSTANCE.toListResponseList(resumes);
+        PageResult<ResumeListResponse> pageResult = new PageResult<>(responseList, (long) responseList.size());
         return success(pageResult);
     }
 
@@ -63,9 +69,10 @@ public class ResumeController {
     @PostMapping("/page")
     @Operation(summary = "分页查询简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
-    public CommonResult<PageResult<ResumeDO>> getResumesPaginated(@Valid @RequestBody ResumePageRequest request) {
+    public CommonResult<PageResult<ResumeListResponse>> getResumesPaginated(@Valid @RequestBody ResumePageRequest request) {
         PageResult<ResumeDO> pageResult = resumeService.getResumesPaginated(request);
-        return success(pageResult);
+        List<ResumeListResponse> responseList = ResumeConverter.INSTANCE.toListResponseList(pageResult.getList());
+        return success(new PageResult<>(responseList, pageResult.getTotal()));
     }
 
     /**
@@ -74,9 +81,10 @@ public class ResumeController {
     @GetMapping("/{resumeId}")
     @Operation(summary = "根据ID获取简历详情")
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
-    public CommonResult<ResumeDO> getResume(@PathVariable Integer resumeId) {
+    public CommonResult<ResumeResponse> getResume(@PathVariable @Min(1) Integer resumeId) {
         ResumeDO resume = resumeService.getResumeById(resumeId);
-        return success(resume);
+        ResumeResponse response = ResumeConverter.INSTANCE.convert(resume);
+        return success(response);
     }
 
     /**
@@ -263,7 +271,7 @@ public class ResumeController {
         String finalPosition = (position != null && !position.isEmpty()) ? position : resume.getAppliedPosition();
 
         // 3. 生成文件名: 职位-姓名-YYYYMMDD-JY推荐.pdf
-        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String date = LocalDate.now().format(DATE_FORMATTER);
         String fileName;
         try {
             fileName = URLEncoder.encode(

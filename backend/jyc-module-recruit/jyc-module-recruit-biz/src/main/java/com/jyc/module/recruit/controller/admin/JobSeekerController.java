@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
-import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -33,15 +32,13 @@ public class JobSeekerController {
     private JobSeekerService jobSeekerService;
     
     /**
-     * 获取所有求职者
+     * 分页查询求职者（默认查询）
      */
-    @GetMapping("/list")
-    @Operation(summary = "获取所有求职者")
+    @PostMapping("/list")
+    @Operation(summary = "分页查询求职者")
     @PreAuthorize("@ss.hasPermission('recruit:user:query')")
-    public CommonResult<PageResult<JobSeekerDO>> getUsers() {
-        // 这里为了保持接口一致性，返回PageResult，但实际是获取所有
-        List<JobSeekerDO> allUsers = jobSeekerService.getAllUsers();
-        PageResult<JobSeekerDO> pageResult = new PageResult<>(allUsers, (long) allUsers.size());
+    public CommonResult<PageResult<JobSeekerWithResumeResponse>> getUsers(@Valid @RequestBody UserPageRequest request) {
+        PageResult<JobSeekerWithResumeResponse> pageResult = jobSeekerService.getUsersPaginated(request);
         return success(pageResult);
     }
     

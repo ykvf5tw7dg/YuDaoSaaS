@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeAnalyzeResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.ResumeListResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeParseResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
 import com.jyc.module.recruit.dal.dataobject.ResumeAnalysisDO;
@@ -14,6 +15,7 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.factory.Mappers;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 简历转换器
@@ -51,6 +53,16 @@ public interface ResumeConverter {
      * 将ResumeDO转换为ResumeResponse
      */
     ResumeResponse convert(ResumeDO resume);
+
+    /**
+     * 将ResumeDO转换为ResumeListResponse
+     */
+    ResumeListResponse toListResponse(ResumeDO resume);
+
+    /**
+     * 将ResumeDO列表转换为ResumeListResponse列表
+     */
+    List<ResumeListResponse> toListResponseList(List<ResumeDO> resumes);
 
     /**
      * 将ResumeParseResponse转换为ResumeCreateRequest

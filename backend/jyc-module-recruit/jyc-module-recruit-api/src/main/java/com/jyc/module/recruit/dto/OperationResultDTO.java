@@ -1,5 +1,6 @@
 package com.jyc.module.recruit.dto;
 
+import cn.iocoder.yudao.framework.common.exception.ErrorCode;
 import lombok.Data;
 
 /**
@@ -61,6 +62,17 @@ public class OperationResultDTO {
         OperationResultDTO result = new OperationResultDTO();
         result.setSuccess(false);
         result.setErrorCode(errorCode);
+        result.setMessage(message);
+        return result;
+    }
+    
+    /**
+     * 创建失败结果（带错误码对象）
+     */
+    public static OperationResultDTO failure(ErrorCode errorCode, String message) {
+        OperationResultDTO result = new OperationResultDTO();
+        result.setSuccess(false);
+        result.setErrorCode(errorCode.getCode());
         result.setMessage(message);
         return result;
     }

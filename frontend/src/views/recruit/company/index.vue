@@ -19,23 +19,35 @@
               class="!w-240px"
             />
           </el-form-item>
-          <el-form-item label="所在行业" prop="industry">
-            <el-input
-              v-model="listQuery.industry"
-              placeholder="请输入行业"
+          <el-form-item label="所在行业" prop="industryId">
+            <el-select
+              v-model="listQuery.industryId"
+              placeholder="请选择行业"
               clearable
-              @keyup.enter="handleFilter"
               class="!w-240px"
-            />
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.RECRUIT_COMPANY_INDUSTRY)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
           </el-form-item>
-          <el-form-item label="公司规模" prop="companySize">
-            <el-input
-              v-model="listQuery.companySize"
-              placeholder="请输入公司规模"
+          <el-form-item label="公司规模" prop="companySizeId">
+            <el-select
+              v-model="listQuery.companySizeId"
+              placeholder="请选择公司规模"
               clearable
-              @keyup.enter="handleFilter"
               class="!w-240px"
-            />
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.RECRUIT_COMPANY_SIZE)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
           </el-form-item>
           <el-form-item label="公司地址" prop="address">
             <el-input
@@ -67,7 +79,7 @@
           <el-table-column label="所在行业" prop="industry" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="公司规模" prop="companySize" align="center" min-width="100"/>
           <el-table-column label="成立时间" prop="establishedDate" align="center" min-width="100"/>
-          <el-table-column label="公司地址" prop="address" min-width="150" :show-overflow-tooltip="true"/>
+          <el-table-column label="公司地址" prop="fullAddress" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="联系方式" prop="contactInfo" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="简历邮箱" prop="resumeEmail" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="操作" align="center" width="100" fixed="right">
@@ -299,6 +311,7 @@ import CompanyFormDialog from './components/CompanyFormDialog.vue'
 import JobDialog from '@/views/recruit/jd/components/JobDialog.vue'
 import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes, deleteCompany, getBindingCode, generateBindingCode} from '@/api/recruit/company'
 import type {CompanyVO, ResumeItem, CompanyAnalysisResponse, MatchingLogDetail, BindingCodeResponse} from '@/api/recruit/company'
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 
 const loadingInstance = ref<any>(null)
 
@@ -306,8 +319,8 @@ interface ListQuery {
   pageNo: number
   pageSize: number
   companyName?: string
-  industry?: string
-  companySize?: string
+  industryId?: number
+  companySizeId?: number
   address?: string
 }
 
@@ -331,8 +344,8 @@ export default defineComponent({
         pageNo: 1,
         pageSize: 20,
         companyName: undefined,
-        industry: undefined,
-        companySize: undefined,
+        industryId: undefined,
+        companySizeId: undefined,
         address: undefined
       } as ListQuery,
       // 推荐简历相关状态
@@ -385,8 +398,8 @@ export default defineComponent({
     /** 重置查询 */
     const resetQuery = () => {
       state.listQuery.companyName = undefined
-      state.listQuery.industry = undefined
-      state.listQuery.companySize = undefined
+      state.listQuery.industryId = undefined
+      state.listQuery.companySizeId = undefined
       state.listQuery.address = undefined
       state.listQuery.pageNo = 1
       getList()
@@ -712,6 +725,8 @@ export default defineComponent({
     return {
       ...toRefs(state),
       router,
+      DICT_TYPE,
+      getIntDictOptions,
       getList,
       handleFilter,
       resetQuery,

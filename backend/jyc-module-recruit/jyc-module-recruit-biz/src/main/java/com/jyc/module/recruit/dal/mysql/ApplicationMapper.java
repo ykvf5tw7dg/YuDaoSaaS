@@ -21,4 +21,11 @@ public interface ApplicationMapper extends BaseMapper<ApplicationDO> {
      * @return 分页结果
      */
     Page<ApplicationResponse> selectApplicationPage(Page<ApplicationResponse> page, @Param("req") ApplicationPageRequest req);
+
+    /**
+     * 根据ID查询招聘申请详情（带关联信息）
+     * @param id 申请ID
+     * @return 申请详情
+     */
+    ApplicationResponse selectByIdWithDetails(@Param("id") Integer id);
 }

@@ -42,10 +42,15 @@ public class CompanyInfoDO {
     private String coreAdvantages;
 
     /**
-     * 工作地点/公司地址
+     * 详细地址
      */
-    @TableField("work_location")
-    private String address;
+    private String detailAddress;
+
+    /**
+     * 地区ID
+     * 关联 {@link cn.iocoder.yudao.framework.ip.core.Area#getId()}
+     */
+    private Integer areaId;
 
     /**
      * 简历接收邮箱
@@ -63,9 +68,19 @@ public class CompanyInfoDO {
     private String industry;
 
     /**
+     * 所在行业ID（字典值）
+     */
+    private Integer industryId;
+
+    /**
      * 公司规模
      */
     private String companySize;
+
+    /**
+     * 公司规模ID（字典值）
+     */
+    private Integer companySizeId;
 
     /**
      * 公司产品

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import javax.validation.constraints.Min;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -143,8 +144,11 @@ public class JobRequirementController {
     @Parameter(name = "publishType", description = "发布类型：1-修改发布状态为已发布，2-发布到WordPress", required = true)
     @PreAuthorize("@ss.hasPermission('recruit:job-requirement:publish')")
     public CommonResult<JobPublishResultDTO> publish(
-            @PathVariable Integer jobId,
+            @PathVariable @Min(1) Integer jobId,
             @RequestParam Integer publishType) {
+        if (publishType == null || (publishType != 1 && publishType != 2)) {
+            return CommonResult.error(400, "publishType 必须为 1 或 2");
+        }
         try {
             JobPublishResultDTO result = jobRequirementService.publish(jobId, publishType);
             

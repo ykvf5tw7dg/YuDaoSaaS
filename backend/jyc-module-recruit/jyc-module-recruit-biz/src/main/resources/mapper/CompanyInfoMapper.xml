@@ -8,11 +8,14 @@
         <result column="established_date" property="establishedDate"/>
         <result column="company_intro" property="companyIntro"/>
         <result column="core_advantages" property="coreAdvantages"/>
-        <result column="work_location" property="address"/>
+        <result column="area_id" property="areaId"/>
+        <result column="detail_address" property="detailAddress"/>
         <result column="resume_email" property="resumeEmail"/>
         <result column="contact_info" property="contactInfo"/>
         <result column="industry" property="industry"/>
+        <result column="industry_id" property="industryId"/>
         <result column="company_size" property="companySize"/>
+        <result column="company_size_id" property="companySizeId"/>
         <result column="company_products" property="companyProducts"/>
         <result column="founding_team_background" property="foundingTeamBackground"/>
         <result column="work_atmosphere" property="workAtmosphere"/>
@@ -27,7 +30,7 @@
 
     <sql id="Base_Column_List">
         id, company_name, established_date, company_intro, core_advantages,
-        work_location, resume_email, contact_info, industry, company_size,
+        area_id, detail_address, resume_email, contact_info, industry, industry_id, company_size, company_size_id,
         company_products, founding_team_background, work_atmosphere, other_notes,
         creator, create_time, updater, update_time, deleted, tenant_id
     </sql>

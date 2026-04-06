@@ -33,44 +33,40 @@
             />
           </el-form-item>
           
-          <el-form-item label="所属行业" prop="industry">
-            <el-select v-model="formData.industry" placeholder="请选择所属行业" style="width: 100%;">
-              <el-option label="新材料" value="新材料"/>
-              <el-option label="新能源" value="新能源"/>
-              <el-option label="半导体" value="半导体"/>
-              <el-option label="智能制造" value="智能制造"/>
-              <el-option label="生物科技" value="生物科技"/>
-              <el-option label="AI应用与大模型" value="AI应用与大模型"/>
-              <el-option label="AI硬件与机器人" value="AI硬件与机器人"/>
-              <el-option label="互联网与电商" value="互联网与电商"/>
-              <el-option label="科技服务" value="科技服务"/>
-              <el-option label="其他" value="其他"/>
+          <el-form-item label="所属行业" prop="industryId">
+            <el-select v-model="formData.industryId" placeholder="请选择所属行业" style="width: 100%;">
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.RECRUIT_COMPANY_INDUSTRY)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
             </el-select>
           </el-form-item>
           
-          <el-form-item label="公司规模" prop="companySize">
-            <el-select v-model="formData.companySize" placeholder="请选择公司规模" style="width: 100%;">
-              <el-option label="1-50人" value="1-50"/>
-              <el-option label="50-100人" value="50-100"/>
-              <el-option label="100-500人" value="100-500"/>
-              <el-option label="500-1000人" value="500-1000"/>
-              <el-option label="1000人以上" value="1000+"/>
+          <el-form-item label="公司规模" prop="companySizeId">
+            <el-select v-model="formData.companySizeId" placeholder="请选择公司规模" style="width: 100%;">
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.RECRUIT_COMPANY_SIZE)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
             </el-select>
           </el-form-item>
 
-          <el-form-item label="公司所在地" prop="tempAreaId">
-            <el-cascader 
-              v-model="formData.tempAreaId" 
-              :options="areaList" 
-              :props="defaultProps" 
+          <el-form-item label="公司所在地" prop="areaId">
+            <el-cascader
+              v-model="formData.areaId"
+              :options="areaList"
+              :props="defaultProps"
               placeholder="请选择省/市/区"
               style="width: 100%;"
-              @change="handleAreaChange"
             />
           </el-form-item>
 
-          <el-form-item label="详细地址" prop="address">
-            <el-input v-model="formData.address" placeholder="请输入详细地址（街道、门牌号等）"/>
+          <el-form-item label="详细地址" prop="detailAddress">
+            <el-input v-model="formData.detailAddress" placeholder="请输入详细地址（街道、门牌号等）"/>
           </el-form-item>
 
           <el-form-item label="简历邮箱" prop="resumeEmail">
@@ -179,7 +175,8 @@ import { createCompany, updateCompany, getCompany } from '@/api/recruit/company'
 import type { CompanyVO } from '@/api/recruit/company/types'
 import * as XLSX from 'xlsx'
 import { getAreaTree } from '@/api/system/area'
-import { defaultProps, treeToString } from '@/utils/tree'
+import { defaultProps } from '@/utils/tree'
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import MemberManager from './MemberManager.vue'
 
 export default defineComponent({
@@ -216,33 +213,35 @@ export default defineComponent({
     const activeTab = ref('basic')
     const areaList = ref([])
 
-    const initFormData = (): CompanyVO & { tempAreaId?: number } => ({
+    const initFormData = (): CompanyVO => ({
       id: undefined,
       companyName: '',
       establishedDate: '',
       companyIntro: '',
       coreAdvantages: '',
-      tempAreaId: undefined,
-      address: '',
+      areaId: undefined,
+      detailAddress: '',
       resumeEmail: '',
       contactInfo: '',
       industry: '',
+      industryId: undefined,
       companySize: '',
+      companySizeId: undefined,
       companyProducts: '',
       foundingTeamBackground: '',
       workAtmosphere: '',
       otherNotes: ''
     })
 
-    const formData = reactive<CompanyVO & { tempAreaId?: number }>(initFormData())
+    const formData = reactive<CompanyVO>(initFormData())
 
     const rules = reactive({
       companyName: [{ required: true, message: '请输入公司名称', trigger: 'blur' }],
       establishedDate: [{ required: true, message: '请选择成立时间', trigger: 'change' }],
-      industry: [{ required: true, message: '请选择所属行业', trigger: 'change' }],
-      companySize: [{ required: true, message: '请选择公司规模', trigger: 'change' }],
-      tempAreaId: [{ required: true, message: '请选择公司所在地', trigger: 'change' }],
-      address: [{ required: true, message: '请输入详细地址', trigger: 'blur' }],
+      industryId: [{ required: true, message: '请选择所属行业', trigger: 'change' }],
+      companySizeId: [{ required: true, message: '请选择公司规模', trigger: 'change' }],
+      areaId: [{ required: true, message: '请选择公司所在地', trigger: 'change' }],
+      detailAddress: [{ required: true, message: '请输入详细地址', trigger: 'blur' }],
       resumeEmail: [
         { required: true, message: '请输入简历邮箱', trigger: 'blur' },
         { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
@@ -262,9 +261,9 @@ export default defineComponent({
         hasUnsavedChanges.value = false
         activeTab.value = 'basic'
         isLoadingData.value = true
-        
+
         Object.assign(formData, initFormData())
-        
+
         if (props.isEdit && props.companyId) {
           loading.value = true
           try {
@@ -361,18 +360,6 @@ export default defineComponent({
         })
       } else {
         emit('close')
-      }
-    }
-
-    const handleAreaChange = (areaId: number) => {
-      if (areaId && areaList.value.length > 0) {
-        const areaText = treeToString(areaList.value, areaId)
-        if (formData.address) {
-          const detailMatch = formData.address.replace(/^[\s\S]+?(区|县|市)\s*/, '').trim()
-          formData.address = areaText + (detailMatch ? ' ' + detailMatch : '')
-        } else {
-          formData.address = areaText
-        }
       }
     }
 
@@ -539,12 +526,13 @@ export default defineComponent({
       activeTab,
       areaList,
       defaultProps,
+      DICT_TYPE,
+      getIntDictOptions,
       handleBeforeClose,
       handleDialogVisibleChange,
       handleClose,
       handleCancel,
       handleSubmit,
-      handleAreaChange,
       importExcel
     }
   }

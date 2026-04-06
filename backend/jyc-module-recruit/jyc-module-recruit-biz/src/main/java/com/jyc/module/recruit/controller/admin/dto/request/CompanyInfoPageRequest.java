@@ -16,8 +16,11 @@ public class CompanyInfoPageRequest extends PageParam {
     @Schema(description = "公司名称", example = "腾讯")
     private String companyName;
 
-    @Schema(description = "所在行业", example = "互联网")
-    private String industry;
+    @Schema(description = "所在行业ID（字典值）", example = "1")
+    private Integer industryId;
+
+    @Schema(description = "公司规模ID（字典值）", example = "1")
+    private Integer companySizeId;
 
     @Schema(description = "租户ID", example = "1")
     private Integer tenantId;

@@ -8,9 +8,11 @@ import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoPageReques
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.UserCompanyCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.UserCompanyPageRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.CompanyInfoListResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyInfoResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.CompanyMatchingLogDetailsResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.UserCompanyResponse;
+import com.jyc.module.recruit.convert.CompanyInfoConverter;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
 import com.jyc.module.recruit.dal.dataobject.JobSeekerDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
@@ -26,6 +28,7 @@ import reactor.core.publisher.Mono;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import javax.validation.constraints.Min;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -94,9 +97,10 @@ public class CompanyInfoController {
     @GetMapping("/list")
     @Operation(summary = "获取所有公司信息")
     @PreAuthorize("@ss.hasPermission('recruit:company-info:query')")
-    public CommonResult<List<CompanyInfoDO>> getCompanies() {
+    public CommonResult<List<CompanyInfoListResponse>> getCompanies() {
         List<CompanyInfoDO> companies = companyInfoService.getAllCompanies();
-        return success(companies);
+        List<CompanyInfoListResponse> responseList = CompanyInfoConverter.INSTANCE.toListResponseList(companies);
+        return success(responseList);
     }
 
     @GetMapping("/search")
@@ -122,8 +126,20 @@ public class CompanyInfoController {
             @RequestParam(required = false) Integer topK,
             @RequestParam(required = false) Boolean saveMatchingLog,
             @RequestParam(required = false) String creator) {
-        final String endpoint = "";
-        return reactiveAssistantClient.forwardGetRequest(endpoint);
+        StringBuilder endpoint = new StringBuilder("/recruit-assistant/company/" + companyId + "/recommend-resumes");
+        boolean hasParam = false;
+        if (topK != null) {
+            endpoint.append("?topK=").append(topK);
+            hasParam = true;
+        }
+        if (saveMatchingLog != null) {
+            endpoint.append(hasParam ? "&" : "?").append("saveMatchingLog=").append(saveMatchingLog);
+            hasParam = true;
+        }
+        if (creator != null && !creator.isEmpty()) {
+            endpoint.append(hasParam ? "&" : "?").append("creator=").append(creator);
+        }
+        return reactiveAssistantClient.forwardGetRequest(endpoint.toString());
     }
 
     /**
@@ -147,7 +163,7 @@ public class CompanyInfoController {
     @PreAuthorize("@ss.hasPermission('recruit:company-info:query')")
     public Mono<ResponseEntity<String>> getCompanyLlmAnalyze(
             @PathVariable Integer companyId) {
-        final String endpoint = "";
+        final String endpoint = "/recruit-assistant/company/" + companyId + "/analyze";
         return reactiveAssistantClient.forwardGetRequest(endpoint);
     }
 
@@ -183,8 +199,8 @@ public class CompanyInfoController {
     @Operation(summary = "解除成员绑定")
     @PreAuthorize("@ss.hasPermission('recruit:company-info:update')")
     public CommonResult<Boolean> removeMember(
-            @RequestParam Integer userId,
-            @RequestParam Integer companyId) {
+            @RequestParam @Min(1) Integer userId,
+            @RequestParam @Min(1) Integer companyId) {
         userCompanyService.removeMember(userId, companyId);
         return success(true);
     }

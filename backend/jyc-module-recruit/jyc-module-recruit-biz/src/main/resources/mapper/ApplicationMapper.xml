@@ -51,4 +51,32 @@
         ORDER BY a.apply_time DESC
     </select>
 
+    <select id="selectByIdWithDetails" resultType="com.jyc.module.recruit.controller.admin.dto.response.ApplicationResponse">
+        SELECT 
+            a.id,
+            a.user_id AS userId,
+            a.job_id AS jobId,
+            a.resume_id AS resumeId,
+            a.status,
+            a.apply_time AS applyTime,
+            a.review_time AS reviewTime,
+            a.interview_time AS interviewTime,
+            a.notes,
+            a.create_time AS createTime,
+            a.update_time AS updateTime,
+            c.company_name AS companyName,
+            j.position_name AS positionName,
+            r.name AS applicantName,
+            r.phone AS applicantPhone,
+            r.graduate_school AS graduateSchool,
+            r.education_level AS educationLevel,
+            r.major,
+            r.resume_attachment AS resumeAttachment
+        FROM recruit_application a
+        LEFT JOIN recruit_job_requirement j ON a.job_id = j.id AND j.deleted = 0
+        LEFT JOIN recruit_company_info c ON j.company_info_id = c.id AND c.deleted = 0
+        LEFT JOIN recruit_resume r ON a.resume_id = r.id AND r.deleted = 0
+        WHERE a.id = #{id} AND a.deleted = 0
+    </select>
+
 </mapper>

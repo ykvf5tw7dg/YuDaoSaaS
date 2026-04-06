@@ -33,7 +33,11 @@ public class TencentGisService {
 
     private static final String GEOCODER_PATH = "/ws/geocoder/v1/";
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+
+    public TencentGisService(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
 
     private static final int SCALE = 8;
     private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;

@@ -221,4 +221,6 @@ export enum DICT_TYPE {
   // ========== RECRUIT 招聘模块 =============
   RECRUIT_JOB_PUBLISH_STATUS = 'recruit_job_publish_status', // 职位发布状态
   RECRUIT_POSITION_TYPE = 'recruit_position_type', // 职位类型
+  RECRUIT_COMPANY_INDUSTRY = 'recruit_company_industry', // 公司所属行业
+  RECRUIT_COMPANY_SIZE = 'recruit_company_size', // 公司规模
 }

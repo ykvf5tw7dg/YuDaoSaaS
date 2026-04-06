@@ -105,14 +105,31 @@ public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, Compa
     @Override
     public PageResult<CompanyInfoResponse> getPage(CompanyInfoPageRequest request) {
         Page<CompanyInfoDO> pageParam = new Page<>(request.getPageNo(), request.getPageSize());
-        
-        // 根据查询条件构建查询
-        IPage<CompanyInfoDO> companyPage;
-        if (request.getCompanyName() != null && !request.getCompanyName().isEmpty()) {
-            companyPage = companyInfoMapper.selectCompanyByName(pageParam, request.getCompanyName());
-        } else {
-            companyPage = companyInfoMapper.selectCompanyPage(pageParam);
+
+        // 构建查询条件
+        LambdaQueryWrapper<CompanyInfoDO> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(CompanyInfoDO::getDeleted, 0);
+
+        // 公司名称模糊查询
+        if (StringUtils.isNotBlank(request.getCompanyName())) {
+            queryWrapper.like(CompanyInfoDO::getCompanyName, request.getCompanyName());
         }
+
+        // 行业ID精确查询
+        if (request.getIndustryId() != null) {
+            queryWrapper.eq(CompanyInfoDO::getIndustryId, request.getIndustryId());
+        }
+
+        // 公司规模ID精确查询
+        if (request.getCompanySizeId() != null) {
+            queryWrapper.eq(CompanyInfoDO::getCompanySizeId, request.getCompanySizeId());
+        }
+
+        // 按创建时间倒序
+        queryWrapper.orderByDesc(CompanyInfoDO::getCreateTime);
+
+        // 执行分页查询
+        IPage<CompanyInfoDO> companyPage = companyInfoMapper.selectPage(pageParam, queryWrapper);
 
         // 转换为Response
         List<CompanyInfoResponse> responseList = companyPage.getRecords().stream()

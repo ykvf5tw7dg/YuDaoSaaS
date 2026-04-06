@@ -106,7 +106,14 @@ public interface JobRequirementConverter {
      */
     @Named("mapWorkLocation")
     default String mapWorkLocation(CompanyInfoDO company) {
-        return company != null ? company.getAddress() : null;
+        if (company == null) return null;
+        // 使用 areaId 格式化地址
+        String areaStr = company.getAreaId() != null ?
+            cn.iocoder.yudao.framework.ip.core.utils.AreaUtils.format(company.getAreaId(), " ") : "";
+        if (company.getDetailAddress() != null && !company.getDetailAddress().isEmpty()) {
+            return areaStr.isEmpty() ? company.getDetailAddress() : areaStr + " " + company.getDetailAddress();
+        }
+        return areaStr;
     }
 
     /**

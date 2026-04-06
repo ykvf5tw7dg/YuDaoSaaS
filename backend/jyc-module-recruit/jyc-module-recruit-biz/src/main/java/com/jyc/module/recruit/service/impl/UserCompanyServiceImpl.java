@@ -1,5 +1,6 @@
 package com.jyc.module.recruit.service.impl;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -22,6 +23,8 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
 
 /**
  * 用户-公司关联 Service 实现
@@ -117,25 +120,21 @@ public class UserCompanyServiceImpl implements UserCompanyService {
     @Override
     @Transactional
     public void addMember(UserCompanyCreateRequest request) {
-        // 检查用户是否存在
         JobSeekerDO user = jobSeekerMapper.selectById(request.getUserId());
         if (user == null || user.getDeleted() == 1) {
-            throw new RuntimeException("用户不存在");
+            throw new ServiceException(USER_NOT_FOUND);
         }
 
-        // 检查公司是否存在
         CompanyInfoDO company = companyInfoMapper.selectById(request.getCompanyId());
         if (company == null || company.getDeleted() == 1) {
-            throw new RuntimeException("公司不存在");
+            throw new ServiceException(COMPANY_NOT_FOUND);
         }
 
-        // 检查是否已存在关联
         boolean exists = userCompanyMapper.existsByUserIdAndCompanyId(request.getUserId(), request.getCompanyId());
         if (exists) {
-            throw new RuntimeException("该用户已关联此公司");
+            throw new ServiceException(USER_COMPANY_EXISTS);
         }
 
-        // 创建关联记录
         UserCompanyDO userCompany = new UserCompanyDO();
         userCompany.setUserId(request.getUserId());
         userCompany.setCompanyId(request.getCompanyId());
@@ -153,7 +152,7 @@ public class UserCompanyServiceImpl implements UserCompanyService {
     public void removeMember(Integer userId, Integer companyId) {
         int deleted = userCompanyMapper.deleteByUserIdAndCompanyId(userId, companyId);
         if (deleted == 0) {
-            throw new RuntimeException("关联记录不存在或已被删除");
+            throw new ServiceException(RELATION_NOT_FOUND);
         }
         log.info("解除成员绑定: companyId={}, userId={}", companyId, userId);
     }

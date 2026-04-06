@@ -50,61 +50,37 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     public ApplicationResponse getApplicationById(Integer id) {
-        ApplicationDO applicationDO = applicationMapper.selectById(id);
-        if (applicationDO == null || applicationDO.getDeleted() == 1) {
-            return null;
-        }
-        
-        ApplicationResponse response = convertToResponse(applicationDO);
-        
-        // 设置职位信息
-        if (applicationDO.getJobId() != null) {
-            JobRequirementDO job = jobRequirementMapper.selectById(applicationDO.getJobId());
-            if (job != null) {
-                response.setPositionName(job.getPositionName());
-                
-                // 设置公司信息
-                if (job.getCompanyInfoId() != null) {
-                    CompanyInfoDO company = companyInfoMapper.selectById(job.getCompanyInfoId());
-                    if (company != null) {
-                        response.setCompanyName(company.getCompanyName());
-                    }
-                }
-            }
-        }
-        
-        // 设置简历/求职者信息
-        if (applicationDO.getResumeId() != null) {
-            ResumeDO resume = resumeMapper.selectById(applicationDO.getResumeId());
-            if (resume != null) {
-                response.setApplicantName(resume.getName());
-                response.setApplicantPhone(resume.getPhone());
-                response.setGraduateSchool(resume.getGraduateSchool());
-                response.setEducationLevel(resume.getEducationLevel());
-                response.setMajor(resume.getMajor());
-                response.setResumeAttachment(resume.getResumeAttachment());
-            }
-        }
-        
-        return response;
+        return applicationMapper.selectByIdWithDetails(id);
     }
 
     @Override
     @Transactional
     public boolean approve(Integer id, String notes) {
-        return updateStatus(id, "ACCEPTED", notes);
+        boolean result = updateStatus(id, "ACCEPTED", notes);
+        if (result) {
+            log.info("申请审批通过: applicationId={}, notes={}", id, notes);
+        }
+        return result;
     }
 
     @Override
     @Transactional
     public boolean reject(Integer id, String notes) {
-        return updateStatus(id, "REJECTED", notes);
+        boolean result = updateStatus(id, "REJECTED", notes);
+        if (result) {
+            log.info("申请审批拒绝: applicationId={}, notes={}", id, notes);
+        }
+        return result;
     }
 
     @Override
     @Transactional
     public boolean cancel(Integer id) {
-        return updateStatus(id, "CANCELLED", null);
+        boolean result = updateStatus(id, "CANCELLED", null);
+        if (result) {
+            log.info("申请取消: applicationId={}", id);
+        }
+        return result;
     }
 
     @Override
@@ -114,7 +90,11 @@ public class ApplicationServiceImpl implements ApplicationService {
         wrapper.eq(ApplicationDO::getId, id)
                 .set(ApplicationDO::getDeleted, 1)
                 .set(ApplicationDO::getUpdateTime, LocalDateTime.now());
-        return applicationMapper.update(null, wrapper) > 0;
+        boolean result = applicationMapper.update(null, wrapper) > 0;
+        if (result) {
+            log.warn("申请删除: applicationId={}", id);
+        }
+        return result;
     }
 
     /**

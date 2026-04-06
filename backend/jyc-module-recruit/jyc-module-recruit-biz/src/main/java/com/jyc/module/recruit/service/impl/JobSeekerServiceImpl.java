@@ -1,5 +1,6 @@
 package com.jyc.module.recruit.service.impl;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -26,6 +27,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserNickname;
+import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.USER_NOT_FOUND;
 
 /**
  * 求职者 Service 实现
@@ -123,21 +127,19 @@ public class JobSeekerServiceImpl extends ServiceImpl<JobSeekerMapper, JobSeeker
     @Override
     @Transactional
     public boolean sendMessage(UserSendMessageRequest request) {
-        // 验证用户是否存在
         JobSeekerDO jobSeekerDO = getUserById(request.getUserId());
         if (jobSeekerDO == null) {
-            throw new RuntimeException("用户不存在");
+            throw new ServiceException(USER_NOT_FOUND);
         }
         
-        // 创建消息
         MessageDO messageDO = new MessageDO();
         messageDO.setUserId(request.getUserId());
         messageDO.setTitle(request.getTitle());
         messageDO.setContent(request.getContent());
         messageDO.setMessageType(request.getMessageType());
-        messageDO.setStatus(0); // 未读
+        messageDO.setStatus(0);
         messageDO.setRelatedId(request.getRelatedId());
-        messageDO.setCreator("admin");
+        messageDO.setCreator(getLoginUserNickname());
         messageDO.setDeleted(0);
         messageDO.setTenantId(jobSeekerDO.getTenantId());
         
@@ -154,7 +156,7 @@ public class JobSeekerServiceImpl extends ServiceImpl<JobSeekerMapper, JobSeeker
         }
         
         jobSeekerDO.setStatus(1); // 正常
-        jobSeekerDO.setUpdater("admin");
+        jobSeekerDO.setUpdater(getLoginUserNickname());
         jobSeekerDO.setUpdateTime(LocalDateTime.now());
         return this.updateById(jobSeekerDO);
     }
@@ -168,7 +170,7 @@ public class JobSeekerServiceImpl extends ServiceImpl<JobSeekerMapper, JobSeeker
         }
         
         jobSeekerDO.setStatus(0); // 禁用
-        jobSeekerDO.setUpdater("admin");
+        jobSeekerDO.setUpdater(getLoginUserNickname());
         jobSeekerDO.setUpdateTime(LocalDateTime.now());
         return this.updateById(jobSeekerDO);
     }
@@ -217,7 +219,7 @@ public class JobSeekerServiceImpl extends ServiceImpl<JobSeekerMapper, JobSeeker
             response.setResumeId(resume.getId());
             response.setUsername(resume.getName());
             response.setPhone(resume.getPhone());
-            response.setEmail(response.getEmail());
+            response.setEmail(resume.getEmail());
             response.setAppliedPosition(resume.getAppliedPosition());
             response.setGraduateSchool(resume.getGraduateSchool());
             response.setEducationLevel(resume.getEducationLevel());

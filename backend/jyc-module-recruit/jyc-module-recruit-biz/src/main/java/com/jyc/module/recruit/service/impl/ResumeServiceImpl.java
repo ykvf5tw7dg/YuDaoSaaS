@@ -1,5 +1,6 @@
 package com.jyc.module.recruit.service.impl;
 
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -82,10 +83,9 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     public ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request) {
         ResumeDO resume = getResumeById(resumeId);
         if (resume == null) {
-            throw new RuntimeException("简历不存在");
+            throw new ServiceException(RESUME_NOT_FOUND);
         }
         
-        // 使用MapStruct更新字段
         ResumeConverter.INSTANCE.update(request, resume);
         
         this.updateById(resume);

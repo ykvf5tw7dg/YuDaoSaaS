@@ -4,11 +4,15 @@ export interface CompanyVO {
   establishedDate?: string
   companyIntro?: string
   coreAdvantages?: string
-  address?: string
+  areaId?: number
+  detailAddress?: string
+  fullAddress?: string
   resumeEmail?: string
   contactInfo?: string
   industry?: string
+  industryId?: number
   companySize?: string
+  companySizeId?: number
   companyProducts?: string
   foundingTeamBackground?: string
   workAtmosphere?: string
