@@ -56,6 +56,7 @@ public class JobTagRelationDO {
     /**
      * 租户ID
      */
+    @TableField(fill = FieldFill.INSERT)
     private Long tenantId;
 
     /**
