@@ -21,4 +21,10 @@ public interface RecruitErrorCodeConstants {
     ErrorCode USER_NOT_FOUND = new ErrorCode(1_001_301, "用户不存在");
     ErrorCode USER_COMPANY_EXISTS = new ErrorCode(1_001_302, "用户已关联此公司");
     ErrorCode RELATION_NOT_FOUND = new ErrorCode(1_001_303, "关联记录不存在");
+
+    // ========== 职位标签相关 1-001-400 ~ 1-001-500 ==========
+    ErrorCode JOB_TAG_NOT_EXISTS = new ErrorCode(1_001_401, "职位标签不存在");
+    ErrorCode JOB_TAG_NAME_EXISTS = new ErrorCode(1_001_402, "职位标签名称已存在");
+    ErrorCode JOB_TAG_HAS_JOB = new ErrorCode(1_001_403, "职位标签下存在关联职位，无法删除");
+    ErrorCode JOB_TAG_LIMIT_EXCEEDED = new ErrorCode(1_001_404, "每个职位最多关联5个标签");
 }

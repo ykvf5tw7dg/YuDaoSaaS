@@ -39,3 +39,13 @@ export const unpublishJobRequirement = (id: number) => {
 export const deleteJobRequirement = (id: number) => {
   return request.delete({ url: `/recruit-api/job-requirements/delete/${id}` })
 }
+
+// 获取职位的标签ID列表
+export const getJobTagIds = (jobId: number) => {
+  return request.get<number[]>({ url: `/recruit-api/job-requirements/${jobId}/tags` })
+}
+
+// 更新职位标签
+export const updateJobTags = (jobId: number, tagIds: number[]) => {
+  return request.put({ url: `/recruit-api/job-requirements/${jobId}/tags`, data: tagIds })
+}

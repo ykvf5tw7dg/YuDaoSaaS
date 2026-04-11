@@ -66,6 +66,38 @@
                   />
                 </el-form-item>
 
+                <el-form-item label="职位标签">
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <el-tag
+                      v-for="tag in tagList.filter(t => selectedTagIds.includes(t.id!))"
+                      :key="tag.id"
+                      :color="tag.color"
+                      closable
+                      style="color: #fff;"
+                      @close="selectedTagIds = selectedTagIds.filter(id => id !== tag.id)"
+                    >
+                      {{ tag.name }}
+                    </el-tag>
+                    <el-select
+                      v-model="selectedTagIds"
+                      multiple
+                      placeholder="选择标签"
+                      class="!w-48"
+                      :disabled="selectedTagIds.length >= 5"
+                    >
+                      <el-option
+                        v-for="tag in tagList.filter(t => !selectedTagIds.includes(t.id!))"
+                        :key="tag.id"
+                        :label="tag.name"
+                        :value="tag.id!"
+                      >
+                        <el-tag :color="tag.color" style="color: #fff;" size="small">{{ tag.name }}</el-tag>
+                      </el-option>
+                    </el-select>
+                    <span class="text-gray-400 text-sm">{{ selectedTagIds.length }}/5</span>
+                  </div>
+                </el-form-item>
+
               </div>
             </el-card>
           </el-form>
@@ -249,10 +281,14 @@ import {
   createJobRequirement,
   getJobRequirement,
   updateJobRequirement,
-  createJob
+  createJob,
+  getJobTagIds,
+  updateJobTags
 } from '@/api/recruit/job_requirement'
+import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {CompanyVO, getCompany, updateCompany, searchCompany} from '@/api/recruit/company'
 import type {JobRequirement} from '@/api/recruit/job_requirement/types'
+import type {JobTag} from '@/api/recruit/job-tag/types'
 import {getDictOptions} from '@/utils/dict'
 
 interface Props {
@@ -393,6 +429,10 @@ const experienceOptions = [
 // 学历选项 - 从系统字典 education_level 加载
 const educationOptions = ref<Array<{ label: string, value: string }>>([])
 
+// 标签相关
+const tagList = ref<JobTag[]>([])
+const selectedTagIds = ref<number[]>([])
+
 // 加载学历字典
 const loadEducationDict = async () => {
   const dictOptions = getDictOptions('education_level')
@@ -401,6 +441,15 @@ const loadEducationDict = async () => {
     label: item.label,
     value: item.value
   }))
+}
+
+// 加载标签列表
+const loadTagList = async () => {
+  try {
+    tagList.value = await getJobTagSimpleList()
+  } catch (error) {
+    console.error('加载标签列表失败:', error)
+  }
 }
 
 // 提交表单
@@ -422,8 +471,15 @@ const submit = async () => {
     return
   }
 
+  // 验证标签数量
+  if (selectedTagIds.value.length > 5) {
+    ElMessage.error('每个职位最多关联5个标签')
+    return
+  }
+
   loading.value = true
   try {
+    let jobId: number | undefined
     if (isEdit.value && props.jobId) {
       // 更新职位需求
       const updateData = {
@@ -431,6 +487,7 @@ const submit = async () => {
         id: props.jobId
       }
       await updateJobRequirement(props.jobId, updateData)
+      jobId = props.jobId
 
       // 如果存在公司信息ID，更新公司信息
       if (jdData.value.companyInfoId) {
@@ -440,6 +497,9 @@ const submit = async () => {
         }
         await updateCompany(companyUpdateData, jdData.value.companyInfoId)
       }
+
+      // 更新标签
+      await updateJobTags(props.jobId, selectedTagIds.value)
 
       ElMessage.success('更新成功')
       emit('success')
@@ -452,13 +512,21 @@ const submit = async () => {
           jobRequirements: [jdData.value],
           companyInfo: companyData.value
         }
-        await createJob(jobData)
+        const res = await createJob(jobData)
+        jobId = res?.id
         ElMessage.success('创建职位成功')
       } else {
         // 使用现有公司创建职位需求
-        await createJobRequirement(jdData.value)
+        const res = await createJobRequirement(jdData.value)
+        jobId = res?.id
         ElMessage.success('创建职位需求成功')
       }
+
+      // 创建成功后更新标签
+      if (jobId && selectedTagIds.value.length > 0) {
+        await updateJobTags(jobId, selectedTagIds.value)
+      }
+
       emit('success')
       dialogVisible.value = false
     }
@@ -599,6 +667,14 @@ const loadJobData = async () => {
     const jobRes = await getJobRequirement(props.jobId)
     jdData.value = jobRes as JobRequirement
 
+    // 加载职位的标签
+    try {
+      const tagIds = await getJobTagIds(props.jobId)
+      selectedTagIds.value = tagIds || []
+    } catch (error) {
+      selectedTagIds.value = []
+    }
+
     // 如果存在公司信息ID，加载公司信息
     if (jobRes.companyInfoId) {
       companyData.value = await getCompany(jobRes.companyInfoId)
@@ -640,9 +716,17 @@ const initData = async () => {
   // 每次打开对话框时重置表单
   resetFormData()
 
+  // 重置标签选择
+  selectedTagIds.value = []
+
   // 加载学历字典（只需要加载一次）
   if (educationOptions.value.length === 0) {
     await loadEducationDict()
+  }
+
+  // 加载标签列表（只需要加载一次）
+  if (tagList.value.length === 0) {
+    await loadTagList()
   }
 
   // 根据不同的模式加载数据

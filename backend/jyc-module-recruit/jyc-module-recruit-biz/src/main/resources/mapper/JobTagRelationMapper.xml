@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.JobTagRelationMapper">
+
+    <resultMap id="BaseResultMap" type="com.jyc.module.recruit.dal.dataobject.JobTagRelationDO">
+        <id column="id" property="id"/>
+        <result column="job_id" property="jobId"/>
+        <result column="tag_id" property="tagId"/>
+        <result column="creator" property="creator"/>
+        <result column="create_time" property="createTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="tenant_id" property="tenantId"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, job_id, tag_id, creator, create_time, deleted, tenant_id
+    </sql>
+
+    <!-- 根据职位ID删除所有关联 -->
+    <update id="deleteByJobId">
+        UPDATE recruit_job_tag_relation
+        SET deleted = 1
+        WHERE job_id = #{jobId}
+          AND deleted = 0
+    </update>
+
+    <!-- 根据标签ID删除所有关联 -->
+    <update id="deleteByTagId">
+        UPDATE recruit_job_tag_relation
+        SET deleted = 1
+        WHERE tag_id = #{tagId}
+          AND deleted = 0
+    </update>
+
+    <!-- 根据职位ID查询标签ID列表 -->
+    <select id="selectTagIdsByJobId" resultType="java.lang.Long">
+        SELECT tag_id
+        FROM recruit_job_tag_relation
+        WHERE job_id = #{jobId}
+          AND deleted = 0
+    </select>
+
+    <!-- 根据标签ID查询职位ID列表 -->
+    <select id="selectJobIdsByTagId" resultType="java.lang.Integer">
+        SELECT job_id
+        FROM recruit_job_tag_relation
+        WHERE tag_id = #{tagId}
+          AND deleted = 0
+    </select>
+
+    <!-- 批量插入关联 -->
+    <insert id="insertBatch">
+        INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, tenant_id)
+        VALUES
+        <foreach collection="relations" item="relation" separator=",">
+            (#{relation.jobId}, #{relation.tagId}, #{relation.creator}, NOW(), #{relation.tenantId})
+        </foreach>
+    </insert>
+
+</mapper>

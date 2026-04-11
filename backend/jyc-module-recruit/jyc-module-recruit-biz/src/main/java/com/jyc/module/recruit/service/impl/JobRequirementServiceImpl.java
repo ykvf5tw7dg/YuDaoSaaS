@@ -1,5 +1,6 @@
 package com.jyc.module.recruit.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -10,14 +11,19 @@ import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.convert.JobRequirementConverter;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
+import com.jyc.module.recruit.dal.dataobject.JobTagDO;
+import com.jyc.module.recruit.dal.dataobject.JobTagRelationDO;
 import com.jyc.module.recruit.dal.mysql.CompanyInfoMapper;
 import com.jyc.module.recruit.dal.mysql.JobRequirementMapper;
+import com.jyc.module.recruit.dal.mysql.JobTagMapper;
+import com.jyc.module.recruit.dal.mysql.JobTagRelationMapper;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.JobRequirementService;
 import com.jyc.module.recruit.service.TencentGisService;
 
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
 
 import lombok.RequiredArgsConstructor;
@@ -45,6 +51,8 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
     private final CompanyInfoMapper companyInfoMapper;
     private final TencentGisService tencentGisService;
     private final JobRequirementMapper jobRequirementMapper;
+    private final JobTagMapper jobTagMapper;
+    private final JobTagRelationMapper jobTagRelationMapper;
 
     @Override
     public List<JobRequirementDO> getAllJobRequirements() {
@@ -73,8 +81,19 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
             }
         }
 
+        // 1.1 若有标签过滤条件，先查出匹配的 jobIds
+        List<Integer> filterJobIds = null;
+        if (reqVO.getTagId() != null) {
+            filterJobIds = jobTagRelationMapper.selectJobIdsByTagId(reqVO.getTagId());
+            // 若没有匹配的职位，直接返回空结果
+            if (filterJobIds.isEmpty()) {
+                return new PageResult<>(Collections.emptyList(), 0L);
+            }
+        }
+
         // 2. 分页查询 JobRequirementDO（带过滤条件）
         final List<Integer> finalFilterCompanyIds = filterCompanyIds;
+        final List<Integer> finalFilterJobIds = filterJobIds;
         Page<JobRequirementDO> pageParam = new Page<>(reqVO.getPageNo(), reqVO.getPageSize());
         IPage<JobRequirementDO> jobPage = this.lambdaQuery()
                 .eq(JobRequirementDO::getDeleted, 0)
@@ -82,6 +101,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                 .eq(StringUtils.hasText(reqVO.getPositionType()), JobRequirementDO::getPositionType, reqVO.getPositionType())
                 .eq(StringUtils.hasText(reqVO.getPriority()), JobRequirementDO::getPriority, reqVO.getPriority())
                 .in(finalFilterCompanyIds != null, JobRequirementDO::getCompanyInfoId, finalFilterCompanyIds != null ? finalFilterCompanyIds : Collections.emptyList())
+                .in(finalFilterJobIds != null, JobRequirementDO::getId, finalFilterJobIds != null ? finalFilterJobIds : Collections.emptyList())
                 // 发布日期区间过滤
                 .ge(reqVO.getPublishStartTime() != null, JobRequirementDO::getPublishDate, reqVO.getPublishStartTime())
                 .le(reqVO.getPublishEndTime() != null, JobRequirementDO::getPublishDate, reqVO.getPublishEndTime())
@@ -309,5 +329,47 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         result.setSuccess(success);
         result.setMessage(success ? "发布状态更新成功" : "职位要求不存在");
         return result;
+    }
+
+    @Override
+    @Transactional
+    public void updateJobTags(Integer jobId, List<Long> tagIds) {
+        // 1. 校验职位是否存在
+        JobRequirementDO job = this.lambdaQuery()
+                .eq(JobRequirementDO::getId, jobId)
+                .eq(JobRequirementDO::getDeleted, 0)
+                .one();
+        if (job == null) {
+            throw exception(JOB_REQUIREMENT_NOT_FOUND);
+        }
+
+        // 2. 校验标签数量（最多5个）
+        if (tagIds != null && tagIds.size() > 5) {
+            throw exception(JOB_TAG_LIMIT_EXCEEDED);
+        }
+
+        // 3. 校验标签是否存在
+        if (CollUtil.isNotEmpty(tagIds)) {
+            List<JobTagDO> tags = jobTagMapper.selectBatchIds(tagIds);
+            if (tags.size() != tagIds.size()) {
+                throw exception(JOB_TAG_NOT_EXISTS);
+            }
+        }
+
+        // 4. 删除原有关联
+        jobTagRelationMapper.deleteByJobId(jobId);
+
+        // 5. 新建关联
+        if (CollUtil.isNotEmpty(tagIds)) {
+            List<JobTagRelationDO> relations = tagIds.stream()
+                    .map(tagId -> new JobTagRelationDO(jobId, tagId))
+                    .collect(Collectors.toList());
+            jobTagRelationMapper.insertBatch(relations);
+        }
+    }
+
+    @Override
+    public List<Long> getJobTagIds(Integer jobId) {
+        return jobTagRelationMapper.selectTagIdsByJobId(jobId);
     }
 }

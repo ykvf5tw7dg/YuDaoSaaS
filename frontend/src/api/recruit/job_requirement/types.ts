@@ -1,4 +1,5 @@
 import {CompanyVO} from "@/api/recruit/company/types";
+import {JobTag} from "@/api/recruit/job-tag/types";
 
 export interface JobRequirement {
   id?: number
@@ -22,6 +23,9 @@ export interface JobRequirement {
   workTime?: string,
   workLocation?: string,
   publishStatus:string,
+  // 标签相关
+  tagIds?: number[],
+  tags?: JobTag[],
   creator?: string
   createTime?: string
   updater?: string
@@ -40,6 +44,7 @@ export interface JobRequirementPageReqVO {
   publishStartTime?: string
   publishEndTime?: string
   publishStatus?: number
+  tagId?: number
 }
 
 export interface JobRequirementPageRespVO {

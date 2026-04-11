@@ -47,6 +47,8 @@ CREATE SEQUENCE IF NOT EXISTS recruit_resume_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_user_company_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_user_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_user_wx_SEQ START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS recruit_job_tag_SEQ START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS recruit_job_tag_relation_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS system_dept_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS system_dict_data_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS system_dict_type_SEQ START WITH 1 INCREMENT BY 1;
@@ -1475,6 +1477,43 @@ create index if not exists idx_openid
 
 create index if not exists idx_user_id
  on recruit_user_wx (user_id);
+
+create table if not exists recruit_job_tag
+(
+ id bigint auto_increment
+ primary key,
+ name varchar(30) not null,
+ color varchar(20) default '#409EFF' null,
+ creator varchar(64) default '' null,
+ create_time datetime default CURRENT_TIMESTAMP not null,
+ updater varchar(64) default '' null,
+ update_time datetime default CURRENT_TIMESTAMP not null,
+ deleted bit default 0 not null,
+ tenant_id bigint default 0 not null
+);
+
+create index if not exists idx_tenant_id
+ on recruit_job_tag (tenant_id);
+
+create table if not exists recruit_job_tag_relation
+(
+ id bigint auto_increment
+ primary key,
+ job_id int not null,
+ tag_id bigint not null,
+ creator varchar(64) default '' null,
+ create_time datetime default CURRENT_TIMESTAMP not null,
+ deleted bit default 0 not null,
+ tenant_id bigint default 0 not null,
+ constraint uk_job_tag
+ unique (job_id, tag_id)
+);
+
+create index if not exists idx_job_id
+ on recruit_job_tag_relation (job_id);
+
+create index if not exists idx_tag_id
+ on recruit_job_tag_relation (tag_id);
 
 create table if not exists system_dept
 (

@@ -38,4 +38,7 @@ public class JobRequirementPageReqVO {
 
     @Schema(description = "发布状态：0-待发布，1-待审核，2-已发布", example = "0")
     private Integer publishStatus;
+
+    @Schema(description = "标签ID（精确匹配）", example = "1")
+    private Long tagId;
 }

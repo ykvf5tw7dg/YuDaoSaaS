@@ -74,4 +74,18 @@ public interface JobRequirementService {
      * @return 取消结果
      */
     JobPublishResultDTO unpublish(Integer jobId);
+
+    /**
+     * 更新职位标签
+     * @param jobId 职位ID
+     * @param tagIds 标签ID列表（最多5个）
+     */
+    void updateJobTags(Integer jobId, List<Long> tagIds);
+
+    /**
+     * 获取职位的标签ID列表
+     * @param jobId 职位ID
+     * @return 标签ID列表
+     */
+    List<Long> getJobTagIds(Integer jobId);
 }

@@ -31,13 +31,13 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 @RequestMapping("/recruit/job-requirements")
 @Validated
 public class JobRequirementController {
-    
+
     @Resource
     private JobRequirementService jobRequirementService;
-    
+
     /**
      * 分页查询职位要求（包含完整公司信息）
-     * 支持按职位名称、职位类型、优先级、公司名称、发布状态、发布日期过滤
+     * 支持按职位名称、职位类型、优先级、公司名称、发布状态、发布日期、标签过滤
      */
     @GetMapping("/page")
     @Operation(summary = "分页查询职位要求")
@@ -51,7 +51,8 @@ public class JobRequirementController {
             @RequestParam(required = false) String companyName,
             @RequestParam(required = false) Integer publishStatus,
             @RequestParam(required = false) String publishStartTime,
-            @RequestParam(required = false) String publishEndTime) {
+            @RequestParam(required = false) String publishEndTime,
+            @RequestParam(required = false) Long tagId) {
 
         JobRequirementPageReqVO reqVO = new JobRequirementPageReqVO();
         reqVO.setPageNo(page);
@@ -61,6 +62,7 @@ public class JobRequirementController {
         reqVO.setPriority(priority);
         reqVO.setCompanyName(companyName);
         reqVO.setPublishStatus(publishStatus);
+        reqVO.setTagId(tagId);
         // 转换日期字符串为 LocalDateTime
         if (publishStartTime != null && !publishStartTime.isEmpty()) {
             reqVO.setPublishStartTime(java.time.LocalDateTime.parse(publishStartTime + "T00:00:00"));
@@ -71,7 +73,7 @@ public class JobRequirementController {
 
         return success(jobRequirementService.getJobRequirementsWithFullCompanyPaginated(reqVO));
     }
-    
+
     /**
      * 根据ID获取职位要求（包含完整公司信息）
      */
@@ -82,7 +84,7 @@ public class JobRequirementController {
         JobRequirementWithCompanyDTO job = jobRequirementService.getJobRequirementWithCompanyById(jobId);
         return success(job);
     }
-    
+
     /**
      * 根据公司ID获取职位要求
      */
@@ -93,7 +95,7 @@ public class JobRequirementController {
         List<JobRequirementDO> jobRequirements = jobRequirementService.getJobRequirementsByCompany(companyId);
         return success(jobRequirements);
     }
-    
+
     /**
      * 创建职位要求
      */
@@ -117,7 +119,7 @@ public class JobRequirementController {
         JobRequirementDO job = jobRequirementService.updateJobRequirement(jobId, reqVO);
         return success(job);
     }
-    
+
     /**
      * 删除职位要求
      */
@@ -129,11 +131,11 @@ public class JobRequirementController {
         if (result.getSuccess()) {
             return CommonResult.success(result.getMessage());
         } else {
-            return CommonResult.error(result.getErrorCode() != null ? result.getErrorCode() : 500, 
+            return CommonResult.error(result.getErrorCode() != null ? result.getErrorCode() : 500,
                                       result.getMessage());
         }
     }
-    
+
     /**
      * 发布职位
      * @param jobId 职位ID
@@ -151,7 +153,7 @@ public class JobRequirementController {
         }
         try {
             JobPublishResultDTO result = jobRequirementService.publish(jobId, publishType);
-            
+
             if (result.getSuccess()) {
                 return success(result);
             } else {
@@ -181,5 +183,34 @@ public class JobRequirementController {
         } catch (RuntimeException e) {
             return CommonResult.error(500, e.getMessage());
         }
+    }
+
+    /**
+     * 更新职位标签
+     * @param jobId 职位ID
+     * @param tagIds 标签ID列表
+     */
+    @PutMapping("/{jobId}/tags")
+    @Operation(summary = "更新职位标签")
+    @Parameter(name = "jobId", description = "职位ID", required = true)
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:update')")
+    public CommonResult<Boolean> updateJobTags(
+            @PathVariable Integer jobId,
+            @RequestBody List<Long> tagIds) {
+        jobRequirementService.updateJobTags(jobId, tagIds);
+        return success(true);
+    }
+
+    /**
+     * 获取职位的标签ID列表
+     * @param jobId 职位ID
+     */
+    @GetMapping("/{jobId}/tags")
+    @Operation(summary = "获取职位的标签ID列表")
+    @Parameter(name = "jobId", description = "职位ID", required = true)
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:query')")
+    public CommonResult<List<Long>> getJobTags(@PathVariable Integer jobId) {
+        List<Long> tagIds = jobRequirementService.getJobTagIds(jobId);
+        return success(tagIds);
     }
 }

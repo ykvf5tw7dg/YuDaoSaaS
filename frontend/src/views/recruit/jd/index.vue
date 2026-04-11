@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
-import {getJobRequirementPage, deleteJobRequirement} from '@/api/recruit/job_requirement'
+import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags} from '@/api/recruit/job_requirement'
+import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {searchCompany} from '@/api/recruit/company'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
+import type {JobTag} from '@/api/recruit/job-tag/types'
 import {getIntDictOptions, getStrDictOptions, DICT_TYPE} from '@/utils/dict'
 import JobDialog from './components/JobDialog.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
@@ -21,12 +23,17 @@ const queryParams = reactive<JobRequirementPageReqVO>({
   companyName: '',
   publishStartTime: undefined,
   publishEndTime: undefined,
-  publishStatus: undefined
+  publishStatus: undefined,
+  tagId: undefined
 })
 
 // 公司远程搜索
 const companyLoading = ref(false)
 const companyOptions = ref<{id: number, companyName: string}[]>([])
+
+// 标签列表（用于筛选和显示）
+const tagList = ref<JobTag[]>([])
+const tagLoading = ref(false)
 
 // 日期范围
 const publishDateRange = ref<[string, string] | null>(null)
@@ -97,6 +104,11 @@ const currentPublishJobId = ref<number>()
 // 子组件引用
 const jobWechatPreviewRef = ref()
 
+// 标签选择对话框
+const tagSelectDialogVisible = ref(false)
+const currentEditJobId = ref<number>()
+const selectedTagIds = ref<number[]>([])
+
 const getList = async () => {
   loading.value = true
   try {
@@ -109,6 +121,24 @@ const getList = async () => {
   } finally {
     loading.value = false
   }
+}
+
+// 获取标签列表
+const getTagList = async () => {
+  tagLoading.value = true
+  try {
+    tagList.value = await getJobTagSimpleList()
+  } catch (error) {
+    console.error('获取标签列表失败:', error)
+  } finally {
+    tagLoading.value = false
+  }
+}
+
+// 根据标签ID列表获取标签对象列表
+const getTagsByIds = (tagIds: number[] | undefined): JobTag[] => {
+  if (!tagIds || tagIds.length === 0) return []
+  return tagList.value.filter(tag => tagIds.includes(tag.id!))
 }
 
 const handleFilter = () => {
@@ -132,6 +162,7 @@ const handleReset = () => {
   queryParams.publishStatus = undefined
   queryParams.publishStartTime = undefined
   queryParams.publishEndTime = undefined
+  queryParams.tagId = undefined
   publishDateRange.value = null
   queryParams.page = 1
   getList()
@@ -182,7 +213,7 @@ const confirmPublishToWechat = async () => {
 
     // 直接调用子组件的 confirmPublishToWechat 方法
     const success = await jobWechatPreviewRef.value.confirmPublishToWechat()
-    
+
     if (success) {
       wechatPublishDialogVisible.value = false
       ElMessage.success('发布到微信公众号成功')
@@ -246,8 +277,57 @@ const handleDelete = (row: JobRequirement) => {
   })
 }
 
+// 打开标签选择对话框
+const handleEditTags = async (row: JobRequirement) => {
+  if (!row.id) return
+  currentEditJobId.value = row.id
+  // 获取当前职位的标签
+  try {
+    const tagIds = await getJobTagIds(row.id)
+    selectedTagIds.value = tagIds || []
+  } catch (error) {
+    selectedTagIds.value = []
+  }
+  tagSelectDialogVisible.value = true
+}
+
+// 确认更新标签
+const confirmUpdateTags = async () => {
+  if (!currentEditJobId.value) return
+
+  // 检查标签数量限制
+  if (selectedTagIds.value.length > 5) {
+    ElMessage.warning('每个职位最多关联5个标签')
+    return
+  }
+
+  try {
+    await updateJobTags(currentEditJobId.value, selectedTagIds.value)
+    ElMessage.success('标签更新成功')
+    tagSelectDialogVisible.value = false
+    getList()
+  } catch (error: any) {
+    ElMessage.error(error.message || '更新失败')
+  }
+}
+
+// 移除单个标签
+const handleRemoveTag = async (row: JobRequirement, tagId: number) => {
+  if (!row.id || !row.tagIds) return
+
+  const newTagIds = row.tagIds.filter(id => id !== tagId)
+  try {
+    await updateJobTags(row.id, newTagIds)
+    ElMessage.success('标签移除成功')
+    getList()
+  } catch (error: any) {
+    ElMessage.error(error.message || '移除失败')
+  }
+}
+
 onMounted(() => {
   getList()
+  getTagList()
 })
 </script>
 
@@ -325,6 +405,24 @@ onMounted(() => {
               />
             </el-select>
           </el-form-item>
+          <el-form-item label="标签筛选" prop="tagId">
+            <el-select
+              v-model="queryParams.tagId"
+              placeholder="请选择标签"
+              clearable
+              class="!w-240px"
+            >
+              <el-option label="全部" :value="undefined" />
+              <el-option
+                v-for="tag in tagList"
+                :key="tag.id"
+                :label="tag.name"
+                :value="tag.id"
+              >
+                <el-tag :color="tag.color" style="color: #fff;" size="small">{{ tag.name }}</el-tag>
+              </el-option>
+            </el-select>
+          </el-form-item>
           <el-form-item label="发布日期" prop="publishDate">
             <el-date-picker
               v-model="publishDateRange"
@@ -371,6 +469,33 @@ onMounted(() => {
               <el-tag :type="getPublishStatusType(row.publishStatus)">
                 {{ translatePublishStatus(row.publishStatus) }}
               </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="标签" align="center" min-width="200">
+            <template #default="{row}">
+              <div class="flex flex-wrap gap-1 items-center">
+                <template v-if="row.tagIds && row.tagIds.length > 0">
+                  <el-tag
+                    v-for="tag in getTagsByIds(row.tagIds)"
+                    :key="tag.id"
+                    :color="tag.color"
+                    closable
+                    style="color: #fff;"
+                    @close="handleRemoveTag(row, tag.id!)"
+                  >
+                    {{ tag.name }}
+                  </el-tag>
+                </template>
+                <el-button
+                  type="primary"
+                  link
+                  size="small"
+                  @click="handleEditTags(row)"
+                  v-hasPermi="['recruit:job-requirement:update']"
+                >
+                  <Icon icon="ep:plus" /> 添加
+                </el-button>
+              </div>
             </template>
           </el-table-column>
           <el-table-column label="操作" align="center" min-width="160" fixed="right">
@@ -441,8 +566,8 @@ onMounted(() => {
     >
       <div>
         <div class="wechat-publish-section">
-          <JobWechatPreview 
-            ref="jobWechatPreviewRef" 
+          <JobWechatPreview
+            ref="jobWechatPreviewRef"
             :job-id="currentPublishJobId"
             @success="handleWechatPublishDialogClose"
           />
@@ -458,6 +583,31 @@ onMounted(() => {
             确认发布
           </el-button>
         </span>
+      </template>
+    </el-dialog>
+
+    <!-- 标签选择对话框 -->
+    <el-dialog
+      v-model="tagSelectDialogVisible"
+      title="选择标签"
+      width="500px"
+    >
+      <div class="mb-4">
+        <span class="text-gray-500 text-sm">已选择 {{ selectedTagIds.length }} 个标签（最多5个）</span>
+      </div>
+      <el-checkbox-group v-model="selectedTagIds" class="flex flex-wrap gap-2">
+        <el-checkbox
+          v-for="tag in tagList"
+          :key="tag.id"
+          :label="tag.id"
+          :disabled="selectedTagIds.length >= 5 && !selectedTagIds.includes(tag.id!)"
+        >
+          <el-tag :color="tag.color" style="color: #fff;">{{ tag.name }}</el-tag>
+        </el-checkbox>
+      </el-checkbox-group>
+      <template #footer>
+        <el-button @click="tagSelectDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmUpdateTags">确定</el-button>
       </template>
     </el-dialog>
 </template>
