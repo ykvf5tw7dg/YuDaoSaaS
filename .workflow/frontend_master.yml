@@ -27,7 +27,7 @@ stages:
         artifacts:
           - name: BUILD_ARTIFACT
             path:
-              - ./dist
+              - ./frontend/dist
         caches:
           - ~/.npm
           - ~/.yarn
