@@ -29,7 +29,8 @@ stages:
         artifacts:
           - name: BACKEND_ARTIFACT
             path:
-              - ./backend/yudao-server/target
+              - ./backend/yudao-server/target/*.jar
+              - ./deploy_backend.sh
         strategy: {}
   - name: stage-5e0fb700
     displayName: 上传制品
@@ -72,32 +73,10 @@ stages:
             artifactName: joyang-oa-backend
             artifactVersion: latest
         script:
-          - '# 重新生成时间戳变量（因为跨步骤环境变量会丢失，需要在 script 里重新生成）'
-          - export TIMESTAMP=$(date +%Y%m%d%H%M%S)
-          - JAR_NAME=yudao-server.jar
-          - '# 定义部署目录'
-          - APP_DIR=/opt/joyang-oa
-          - mkdir -p $APP_DIR
-          - '# 1. 停止旧服务'
-          - echo "停止旧服务..."
-          - pid=$(ps -ef | grep $JAR_NAME | grep -v grep | awk '{print $2}')
-          - if [ -n "$pid" ]; then kill -9 $pid && echo "已停止进程 $pid"; else echo "未找到运行中的服务"; fi
-          - '# 2. 备份旧文件'
-          - '[ -f $APP_DIR/$JAR_NAME ] && mv $APP_DIR/$JAR_NAME $APP_DIR/$JAR_NAME.bak'
-          - '# 3. 解压新制品到临时目录'
-          - echo "解压新制品..."
-          - mkdir -p /tmp/yudao_extract
-          - tar -zxvf ~/gitee_go/deploy/joyang-oa-backend.tar.gz -C /tmp/yudao_extract
-          - '# 4. 移动并重命名 jar 包 (加上时间戳，方便在服务器上追溯)'
-          - mv /tmp/yudao_extract/target/$JAR_NAME $APP_DIR/${JAR_NAME%.jar}_$TIMESTAMP.jar
-          - rm -rf /tmp/yudao_extract
-          - '# 5. 创建软链接指向最新包 (这是一种非常优雅的运维方式，脚本永远只启动 yudao-server.jar)'
-          - ln -sf $APP_DIR/${JAR_NAME%.jar}_$TIMESTAMP.jar $APP_DIR/$JAR_NAME
-          - '# 6. 启动新服务'
-          - echo "启动新服务: ${JAR_NAME%.jar}_$TIMESTAMP.jar"
-          - cd $APP_DIR
-          - nohup java -jar $APP_DIR/$JAR_NAME > $APP_DIR/app.log 2>&1 &
-          - echo '阿里云ECS部署完成!'
+          - cd ~/gitee_go/deploy
+          - tar -zxvf joyang-oa-backend.tar.gz
+          - chmod +x ~/gitee_go/deploy/deploy_backend.sh
+          - bash deploy_backend.sh
         notify: []
         strategy:
           retry: '0'
