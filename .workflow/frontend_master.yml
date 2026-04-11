@@ -14,7 +14,7 @@ stages:
   - name: stage-dcd15f78
     displayName: 编译
     strategy: naturally
-    trigger: manual
+    trigger: auto
     executor: []
     steps:
       - step: build@nodejs
@@ -26,7 +26,7 @@ stages:
           - npm config set registry https://registry.npmmirror.com
           - cd ./frontend
           - '# 执行编译命令'
-          - npm install && npm run build:prod
+          - npm install --legacy-peer-deps && npm run build:prod
         artifacts:
           - name: BUILD_ARTIFACT
             path:
