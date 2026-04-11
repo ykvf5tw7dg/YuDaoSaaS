@@ -2,6 +2,7 @@ package com.jyc.module.recruit.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -361,8 +362,13 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
         // 5. 新建关联
         if (CollUtil.isNotEmpty(tagIds)) {
+            Long tenantId = TenantContextHolder.getTenantId();
             List<JobTagRelationDO> relations = tagIds.stream()
-                    .map(tagId -> new JobTagRelationDO(jobId, tagId))
+                    .map(tagId -> {
+                        JobTagRelationDO relation = new JobTagRelationDO(jobId, tagId);
+                        relation.setTenantId(tenantId);
+                        return relation;
+                    })
                     .collect(Collectors.toList());
             jobTagRelationMapper.insertBatch(relations);
         }
