@@ -56,6 +56,7 @@ export default defineComponent({
     // 注册
     onMounted(() => {
       const tableRef = unref(elTableRef)
+      // eslint-disable-next-line vue/no-ref-as-operand
       emit('register', tableRef?.$parent, elTableRef)
     })
 
