@@ -19,8 +19,8 @@ stages:
     steps:
       - step: build@maven
         name: build_maven
-        displayName: Maven 构建（后端）
-        jdkVersion: 8
+        displayName: Maven 构建
+        jdkVersion: '8'
         mavenVersion: 3.3.9
         commands:
           - cd ./backend
@@ -29,18 +29,7 @@ stages:
           - name: BACKEND_ARTIFACT
             path:
               - ./backend/target
-      - step: build@nodejs
-        name: build_nodejs
-        displayName: Nodejs 构建（前端）
-        nodeVersion: 16.14.2
-        commands:
-          - cd ./frontend
-          - npm install
-          - npm run build:prod
-        artifacts:
-          - name: FRONTEND_ARTIFACT
-            path:
-              - ./frontend/dist
+        strategy: {}
   - name: stage-5e0fb700
     displayName: 上传制品
     strategy: naturally
@@ -51,7 +40,7 @@ stages:
         name: publish_general_artifacts
         displayName: 上传制品
         dependArtifact: BACKEND_ARTIFACT
-        artifactName: output
+        artifactName: joyang-oa-backend
         notify: []
         strategy:
           retry: '0'
@@ -63,9 +52,10 @@ stages:
       - step: publish@release_artifacts
         name: publish_release_artifacts
         displayName: 发布制品
-        dependArtifact: combined_output
+        dependArtifact: joyang-oa-backend
         version: 1.0.0.0
         autoIncrement: true
+        strategy: {}
       - step: deploy@agent
         name: deploy_agent
         displayName: 主机部署
