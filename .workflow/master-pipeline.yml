@@ -10,7 +10,6 @@ triggers:
     paths:
       precise:
         - /backend
-        - /frontend
 stages:
   - name: compile
     displayName: 编译
