@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 职位要求与公司信息 DTO
@@ -71,8 +72,11 @@ public class JobRequirementWithCompanyDTO {
     
     // 公司信息字段
     private String companyName;
-    
+
     private String address;
-    
+
     private String industry;
+
+    // 标签ID列表
+    private List<Long> tagIds;
 }

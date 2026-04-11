@@ -124,13 +124,31 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                     .collect(Collectors.toMap(CompanyInfoDO::getId, Function.identity()));
         }
 
-        // 4. 使用与 getJobRequirementWithCompanyById 一致的转换器转换为 DTO
+        // 4. 批量查询职位标签关联
+        List<Integer> jobIds = jobPage.getRecords().stream()
+                .map(JobRequirementDO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+
+        Map<Integer, List<Long>> jobTagIdsMap = Collections.emptyMap();
+        if (!jobIds.isEmpty()) {
+            jobTagIdsMap = jobIds.stream()
+                    .collect(Collectors.toMap(
+                            jobId -> jobId,
+                            jobId -> jobTagRelationMapper.selectTagIdsByJobId(jobId)
+                    ));
+        }
+
+        // 5. 使用与 getJobRequirementWithCompanyById 一致的转换器转换为 DTO
         final Map<Integer, CompanyInfoDO> finalCompanyMap = companyMap;
+        final Map<Integer, List<Long>> finalJobTagIdsMap = jobTagIdsMap;
         List<JobRequirementWithCompanyDTO> dtoList = jobPage.getRecords().stream()
                 .map(job -> {
                     CompanyInfoDO company = job.getCompanyInfoId() != null ?
                             finalCompanyMap.get(job.getCompanyInfoId()) : null;
-                    return JobRequirementConverter.INSTANCE.convert(job, company);
+                    JobRequirementWithCompanyDTO dto = JobRequirementConverter.INSTANCE.convert(job, company);
+                    dto.setTagIds(finalJobTagIdsMap.getOrDefault(job.getId(), Collections.emptyList()));
+                    return dto;
                 })
                 .collect(Collectors.toList());
 
@@ -156,7 +174,12 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         }
 
         // 3. 使用MapStruct转换器转换为DTO
-        return JobRequirementConverter.INSTANCE.convert(job, company);
+        JobRequirementWithCompanyDTO dto = JobRequirementConverter.INSTANCE.convert(job, company);
+
+        // 4. 查询标签ID列表
+        dto.setTagIds(jobTagRelationMapper.selectTagIdsByJobId(jobId));
+
+        return dto;
     }
 
     @Override
