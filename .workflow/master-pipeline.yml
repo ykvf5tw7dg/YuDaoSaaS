@@ -21,16 +21,15 @@ stages:
         name: build_maven
         displayName: Maven 构建
         jdkVersion: '8'
-        mavenVersion: 3.8.8
+        mavenVersion: 3.9.6
         commands:
-          - export VERSION_NAME=v1.0.0_$(date +%Y%m%d%H%M%S)
-          - echo "当前构建版本号为：$VERSION_NAME"
           - cd ./backend
           - mvn -B clean package -Dmaven.test.skip=true
+          - ls -lh ./yudao-server/target/*.jar
         artifacts:
           - name: BACKEND_ARTIFACT
             path:
-              - ./backend/target
+              - ./backend/yudao-server/target
         strategy: {}
   - name: stage-5e0fb700
     displayName: 上传制品
@@ -73,25 +72,31 @@ stages:
             artifactName: joyang-oa-backend
             artifactVersion: latest
         script:
-          - '# 1. 定义部署目录（可根据你的阿里云ECS实际情况修改）'
+          - '# 重新生成时间戳变量（因为跨步骤环境变量会丢失，需要在 script 里重新生成）'
+          - export TIMESTAMP=$(date +%Y%m%d%H%M%S)
+          - JAR_NAME=yudao-server.jar
+          - '# 定义部署目录'
           - APP_DIR=/opt/joyang-oa
           - mkdir -p $APP_DIR
-          - '# 2. 停止旧服务 (请将 joyang-oa.jar 替换为你实际打出的 jar 包名称)'
+          - '# 1. 停止旧服务'
           - echo "停止旧服务..."
-          - pid=$(ps -ef | grep joyang-oa.jar | grep -v grep | awk '{print $2}')
+          - pid=$(ps -ef | grep $JAR_NAME | grep -v grep | awk '{print $2}')
           - if [ -n "$pid" ]; then kill -9 $pid && echo "已停止进程 $pid"; else echo "未找到运行中的服务"; fi
-          - '# 3. 备份旧文件（可选，建议保留）'
-          - '[ -f $APP_DIR/joyang-oa.jar ] && mv $APP_DIR/joyang-oa.jar $APP_DIR/joyang-oa.jar.bak'
-          - '# 4. 解压新制品'
-          - '# 注意：因为构建时上传的是 target 目录，所以解压后里面会有一层 target 文件夹'
+          - '# 2. 备份旧文件'
+          - '[ -f $APP_DIR/$JAR_NAME ] && mv $APP_DIR/$JAR_NAME $APP_DIR/$JAR_NAME.bak'
+          - '# 3. 解压新制品到临时目录'
           - echo "解压新制品..."
-          - tar -zxvf ~/gitee_go/deploy/joyang-oa-backend.tar.gz -C $APP_DIR
-          - '# 5. 移动 jar 包到标准目录 (假设你的 jar 包叫 joyang-oa.jar，请根据 backend/target 目录里的实际文件名修改)'
-          - mv $APP_DIR/target/*.jar $APP_DIR/joyang-oa.jar
+          - mkdir -p /tmp/yudao_extract
+          - tar -zxvf ~/gitee_go/deploy/joyang-oa-backend.tar.gz -C /tmp/yudao_extract
+          - '# 4. 移动并重命名 jar 包 (加上时间戳，方便在服务器上追溯)'
+          - mv /tmp/yudao_extract/target/$JAR_NAME $APP_DIR/${JAR_NAME%.jar}_$TIMESTAMP.jar
+          - rm -rf /tmp/yudao_extract
+          - '# 5. 创建软链接指向最新包 (这是一种非常优雅的运维方式，脚本永远只启动 yudao-server.jar)'
+          - ln -sf $APP_DIR/${JAR_NAME%.jar}_$TIMESTAMP.jar $APP_DIR/$JAR_NAME
           - '# 6. 启动新服务'
-          - echo "启动新服务..."
+          - echo "启动新服务: ${JAR_NAME%.jar}_$TIMESTAMP.jar"
           - cd $APP_DIR
-          - nohup java -jar $APP_DIR/joyang-oa.jar > $APP_DIR/app.log 2>&1 &
+          - nohup java -jar $APP_DIR/$JAR_NAME > $APP_DIR/app.log 2>&1 &
           - echo '阿里云ECS部署完成!'
         notify: []
         strategy:
