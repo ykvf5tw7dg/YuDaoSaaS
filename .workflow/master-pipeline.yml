@@ -21,7 +21,7 @@ stages:
         name: build_maven
         displayName: Maven 构建
         jdkVersion: '8'
-        mavenVersion: 3.3.9
+        mavenVersion: 3.8.8
         commands:
           - export VERSION_NAME=v1.0.0_$(date +%Y%m%d%H%M%S)
           - echo "当前构建版本号为：$VERSION_NAME"
