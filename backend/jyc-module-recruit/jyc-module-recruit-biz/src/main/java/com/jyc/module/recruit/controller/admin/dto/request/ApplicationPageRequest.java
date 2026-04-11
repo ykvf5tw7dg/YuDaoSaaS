@@ -1,15 +1,13 @@
 package com.jyc.module.recruit.controller.admin.dto.request;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 
-/**
- * 招聘申请分页查询请求
- */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "招聘申请分页查询请求")
@@ -28,8 +26,10 @@ public class ApplicationPageRequest extends PageParam {
     private String status;
 
     @Schema(description = "申请日期开始", example = "2024-01-01 00:00:00")
-    private LocalDateTime applyTimeStart;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date applyTimeStart;
 
     @Schema(description = "申请日期结束", example = "2024-12-31 23:59:59")
-    private LocalDateTime applyTimeEnd;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private Date applyTimeEnd;
 }

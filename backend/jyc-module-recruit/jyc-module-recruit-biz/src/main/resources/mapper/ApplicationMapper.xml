@@ -33,10 +33,10 @@
                 AND a.status = #{req.status}
             </if>
             <if test="req.applyTimeStart != null">
-                AND a.apply_time &gt; #{req.applyTimeStart}
+                AND a.apply_time &gt;= #{req.applyTimeStart}
             </if>
             <if test="req.applyTimeEnd != null">
-                AND a.apply_time &lt; #{req.applyTimeEnd}
+                AND a.apply_time &lt;= #{req.applyTimeEnd}
             </if>
             <if test="req.companyName != null and req.companyName != ''">
                 AND c.company_name LIKE CONCAT('%', #{req.companyName}, '%')
