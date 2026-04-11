@@ -9,7 +9,7 @@ triggers:
         - master
     paths:
       precise:
-        - ./frontend
+        - /frontend
 stages:
   - name: stage-dcd15f78
     displayName: 编译
