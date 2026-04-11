@@ -1,13 +1,11 @@
 package com.jyc.module.recruit.controller.admin.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 
-/**
- * 职位要求分页查询请求 VO
- */
 @Data
 @Schema(description = "职位要求分页查询请求")
 public class JobRequirementPageReqVO {
@@ -31,10 +29,12 @@ public class JobRequirementPageReqVO {
     private String companyName;
 
     @Schema(description = "发布开始时间", example = "2024-01-01T00:00:00")
-    private LocalDateTime publishStartTime;
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date publishStartTime;
 
     @Schema(description = "发布结束时间", example = "2024-12-31T23:59:59")
-    private LocalDateTime publishEndTime;
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date publishEndTime;
 
     @Schema(description = "发布状态：0-待发布，1-待审核，2-已发布", example = "0")
     private Integer publishStatus;

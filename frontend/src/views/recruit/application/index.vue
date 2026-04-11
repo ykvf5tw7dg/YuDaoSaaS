@@ -60,7 +60,7 @@
               range-separator="-"
               start-placeholder="开始日期"
               end-placeholder="结束日期"
-              value-format="YYYY-MM-DD HH:mm:ss"
+              value-format="YYYY-MM-DD"
               class="!w-240px"
               @change="handleDateChange"
             />
@@ -300,8 +300,8 @@ const resetQuery = () => {
 /** 日期范围变化 */
 const handleDateChange = (val: [string, string] | null) => {
   if (val) {
-    queryParams.applyTimeStart = val[0]
-    queryParams.applyTimeEnd = val[1]
+    queryParams.applyTimeStart = val[0] + ' 00:00:00'
+    queryParams.applyTimeEnd = val[1] + ' 23:59:59'
   } else {
     queryParams.applyTimeStart = undefined
     queryParams.applyTimeEnd = undefined

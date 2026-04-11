@@ -12,13 +12,14 @@ import com.jyc.module.recruit.service.JobRequirementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
-import javax.validation.constraints.Min;
+import java.util.Date;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -50,8 +51,8 @@ public class JobRequirementController {
             @RequestParam(required = false) String priority,
             @RequestParam(required = false) String companyName,
             @RequestParam(required = false) Integer publishStatus,
-            @RequestParam(required = false) String publishStartTime,
-            @RequestParam(required = false) String publishEndTime) {
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date publishStartTime,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date publishEndTime) {
 
         JobRequirementPageReqVO reqVO = new JobRequirementPageReqVO();
         reqVO.setPageNo(page);
@@ -61,12 +62,12 @@ public class JobRequirementController {
         reqVO.setPriority(priority);
         reqVO.setCompanyName(companyName);
         reqVO.setPublishStatus(publishStatus);
-        // 转换日期字符串为 LocalDateTime
-        if (publishStartTime != null && !publishStartTime.isEmpty()) {
-            reqVO.setPublishStartTime(java.time.LocalDateTime.parse(publishStartTime + "T00:00:00"));
+        // 转换日期字符串为 Date
+        if (publishStartTime != null ){
+            reqVO.setPublishStartTime(publishStartTime);
         }
-        if (publishEndTime != null && !publishEndTime.isEmpty()) {
-            reqVO.setPublishEndTime(java.time.LocalDateTime.parse(publishEndTime + "T23:59:59"));
+        if (publishEndTime != null){
+            reqVO.setPublishEndTime(publishEndTime);
         }
 
         return success(jobRequirementService.getJobRequirementsWithFullCompanyPaginated(reqVO));
@@ -144,11 +145,8 @@ public class JobRequirementController {
     @Parameter(name = "publishType", description = "发布类型：1-修改发布状态为已发布，2-发布到WordPress", required = true)
     @PreAuthorize("@ss.hasPermission('recruit:job-requirement:publish')")
     public CommonResult<JobPublishResultDTO> publish(
-            @PathVariable @Min(1) Integer jobId,
+            @PathVariable Integer jobId,
             @RequestParam Integer publishType) {
-        if (publishType == null || (publishType != 1 && publishType != 2)) {
-            return CommonResult.error(400, "publishType 必须为 1 或 2");
-        }
         try {
             JobPublishResultDTO result = jobRequirementService.publish(jobId, publishType);
             
