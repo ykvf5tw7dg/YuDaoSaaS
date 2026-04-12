@@ -3,6 +3,7 @@ package com.jyc.module.recruit.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jyc.module.recruit.controller.admin.vo.jobtag.JobTagCreateReqVO;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -46,6 +48,11 @@ public class JobTagServiceImpl implements JobTagService {
         if (tag.getColor() == null || tag.getColor().isEmpty()) {
             tag.setColor("#409EFF");
         }
+        // 手动设置必要字段
+        tag.setCreateTime(LocalDateTime.now());
+        tag.setCreator("1");
+        tag.setTenantId(TenantContextHolder.getTenantId());
+        tag.setDeleted(false);
         jobTagMapper.insert(tag);
         // 返回
         return tag.getId();
@@ -59,6 +66,9 @@ public class JobTagServiceImpl implements JobTagService {
         validateTagNameUnique(updateReqVO.getId(), updateReqVO.getName());
         // 更新
         JobTagDO updateObj = JobTagConvert.INSTANCE.convert(updateReqVO);
+        // 手动设置必要字段
+        updateObj.setUpdateTime(LocalDateTime.now());
+        updateObj.setUpdater("1");
         jobTagMapper.updateById(updateObj);
     }
 
