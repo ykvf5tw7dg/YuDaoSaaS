@@ -59,11 +59,11 @@ stages:
         strategy: {}
       - step: deploy@agent
         name: deploy_agent
-        displayName: 阿里云ECS主机部署
+        displayName: 主机部署
         hostGroupID:
-          ID: joyang-oa
+          ID: joyang-oa-tencent-cloud
           hostID:
-            - 5cfbf45e-dd12-4f72-8282-24a4f22df228
+            - 11153663-b0c6-48b6-ab53-7fdd6c98a0a6
         deployArtifact:
           - source: artifact
             name: joyang-oa-backend
