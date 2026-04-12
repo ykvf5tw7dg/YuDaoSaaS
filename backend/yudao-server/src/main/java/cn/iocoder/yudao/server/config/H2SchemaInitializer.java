@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.server.config;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.Resource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
@@ -11,7 +12,12 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
+/**
+ * H2 数据库 Schema 初始化器
+ * 仅在 local 环境下执行（使用 H2 内存数据库）
+ */
 @Component
+@Profile("local")  // 只在 local profile 下激活
 public class H2SchemaInitializer {
 
     private final Resource schemaScript;
