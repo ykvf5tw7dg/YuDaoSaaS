@@ -390,6 +390,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
                     .map(tagId -> {
                         JobTagRelationDO relation = new JobTagRelationDO(jobId, tagId);
                         relation.setTenantId(tenantId);
+                        relation.setDeleted(false);
                         return relation;
                     })
                     .collect(Collectors.toList());

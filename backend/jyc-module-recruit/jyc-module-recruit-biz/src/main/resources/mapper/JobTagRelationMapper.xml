@@ -16,28 +16,23 @@
         id, job_id, tag_id, creator, create_time, deleted, tenant_id
     </sql>
 
-    <!-- 根据职位ID删除所有关联 -->
-    <update id="deleteByJobId">
-        UPDATE recruit_job_tag_relation
-        SET deleted = 1
+    <!-- 根据职位ID删除所有关联（物理删除） -->
+    <delete id="deleteByJobId">
+        DELETE FROM recruit_job_tag_relation
         WHERE job_id = #{jobId}
-          AND deleted = 0
-    </update>
+    </delete>
 
-    <!-- 根据标签ID删除所有关联 -->
-    <update id="deleteByTagId">
-        UPDATE recruit_job_tag_relation
-        SET deleted = 1
+    <!-- 根据标签ID删除所有关联（物理删除） -->
+    <delete id="deleteByTagId">
+        DELETE FROM recruit_job_tag_relation
         WHERE tag_id = #{tagId}
-          AND deleted = 0
-    </update>
+    </delete>
 
     <!-- 根据职位ID查询标签ID列表 -->
     <select id="selectTagIdsByJobId" resultType="java.lang.Long">
         SELECT tag_id
         FROM recruit_job_tag_relation
         WHERE job_id = #{jobId}
-          AND deleted = 0
     </select>
 
     <!-- 根据标签ID查询职位ID列表 -->
@@ -45,7 +40,6 @@
         SELECT job_id
         FROM recruit_job_tag_relation
         WHERE tag_id = #{tagId}
-          AND deleted = 0
     </select>
 
     <!-- 批量插入关联 -->

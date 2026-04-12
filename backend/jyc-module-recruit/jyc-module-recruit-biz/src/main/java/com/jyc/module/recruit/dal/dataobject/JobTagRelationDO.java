@@ -48,9 +48,8 @@ public class JobTagRelationDO {
     private LocalDateTime createTime;
 
     /**
-     * 删除标记：0-未删除，1-已删除
+     * 删除标记（保留字段，实际使用物理删除）
      */
-    @TableLogic
     private Boolean deleted;
 
     /**
