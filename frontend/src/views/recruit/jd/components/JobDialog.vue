@@ -633,7 +633,7 @@ const resetFormData = () => {
     id: 0,
     industry: "",
     resumeEmail: "",
-    workLocation: ""
+    address: ""
   }
 
   jdData.value = {

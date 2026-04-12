@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
-import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags} from '@/api/recruit/job_requirement'
+import {getJobRequirementPage, deleteJobRequirement, getJobTagIds} from '@/api/recruit/job_requirement'
 import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {searchCompany} from '@/api/recruit/company'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
