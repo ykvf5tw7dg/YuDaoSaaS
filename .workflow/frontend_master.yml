@@ -27,12 +27,11 @@ stages:
           - cd ./frontend
           - '# 执行编译命令'
           - npm install --legacy-peer-deps && npm run build:prod
-          - '# 将部署脚本复制到制品目录中一起打包'
-          - cp ../deploy_frontend.sh ./dist-prod/
         artifacts:
           - name: BUILD_ARTIFACT
             path:
               - ./frontend/dist-prod
+              - ./deploy_frontend.sh
         caches:
           - ~/.npm
           - ~/.yarn
@@ -95,7 +94,7 @@ stages:
           - tar -xzf ~/gitee_go/deploy/joyang-oa-frontend.tar.gz -C ~/gitee_go/deploy/frontend_dist
           - '# 2. 执行部署脚本'
           - chmod +x ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh
-          - sh ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh ~/gitee_go/deploy/frontend_dist
+          - sh ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh ~/gitee_go/deploy/frontend_dist/disp-prod
         notify: []
         strategy:
           retry: '0'
