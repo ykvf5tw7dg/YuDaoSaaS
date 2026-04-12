@@ -76,9 +76,9 @@ stages:
         name: deploy_agent
         displayName: 主机部署
         hostGroupID:
-          ID: joyang-oa
+          ID: joyang-oa-tencent-cloud
           hostID:
-            - 5cfbf45e-dd12-4f72-8282-24a4f22df228
+            - 11153663-b0c6-48b6-ab53-7fdd6c98a0a6
         deployArtifact:
           - source: artifact
             name: joyang-oa-frontend
@@ -89,8 +89,8 @@ stages:
         script:
           - '# 功能：部署脚本会在部署主机组的每台机器上执行'
           - '# 解压制品并部署到 /opt/www/oa 目录'
-          - 'chmod +x ~/gitee_go/deploy/deploy_frontend.sh || true'
-          - 'sh ~/gitee_go/deploy/deploy_frontend.sh'
+          - chmod +x ~/gitee_go/deploy/deploy_frontend.sh || true
+          - sh ~/gitee_go/deploy/deploy_frontend.sh
         notify: []
         strategy:
           retry: '0'
