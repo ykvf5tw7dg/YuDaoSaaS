@@ -27,6 +27,8 @@ stages:
           - cd ./frontend
           - '# 执行编译命令'
           - npm install --legacy-peer-deps && npm run build:prod
+          - '# 将部署脚本复制到制品目录中一起打包'
+          - cp ../deploy_frontend.sh ./dist-prod/
         artifacts:
           - name: BUILD_ARTIFACT
             path:
@@ -88,9 +90,12 @@ stages:
             artifactVersion: latest
         script:
           - '# 功能：部署脚本会在部署主机组的每台机器上执行'
-          - '# 解压制品并部署到 /opt/www/oa 目录'
-          - chmod +x ~/gitee_go/deploy/deploy_frontend.sh || true
-          - sh ~/gitee_go/deploy/deploy_frontend.sh
+          - '# 1. 解压制品'
+          - mkdir -p ~/gitee_go/deploy/frontend_dist
+          - tar -xzf ~/gitee_go/deploy/joyang-oa-frontend.tar.gz -C ~/gitee_go/deploy/frontend_dist
+          - '# 2. 执行部署脚本'
+          - chmod +x ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh
+          - sh ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh ~/gitee_go/deploy/frontend_dist
         notify: []
         strategy:
           retry: '0'
