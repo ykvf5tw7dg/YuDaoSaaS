@@ -4202,6 +4202,22 @@ INSERT INTO recruit_job_tag (id, name, color, creator, create_time, updater, upd
 INSERT INTO recruit_job_tag (id, name, color, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (3, '远程办公', '#67C23A', '1', '2026-04-08 00:00:00', '1', '2026-04-08 00:00:00', 0, 1);
 INSERT INTO recruit_job_tag (id, name, color, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (4, '弹性工作', '#409EFF', '1', '2026-04-08 00:00:00', '1', '2026-04-08 00:00:00', 0, 1);
 INSERT INTO recruit_job_tag (id, name, color, creator, create_time, updater, update_time, deleted, tenant_id) VALUES (5, '双休', '#909399', '1', '2026-04-08 00:00:00', '1', '2026-04-08 00:00:00', 0, 1);
+-- 职位标签关联初始数据
+-- job_id 1: job1 -> 急招、高薪
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (1, 1, '1', NOW(), 0, 1);
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (1, 2, '1', NOW(), 0, 1);
+-- job_id 2: 前端开发工程师 -> 高薪、弹性工作
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (2, 2, '1', NOW(), 0, 1);
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (2, 4, '1', NOW(), 0, 1);
+-- job_id 3: 后端开发工程师 -> 急招、高薪、双休
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (3, 1, '1', NOW(), 0, 1);
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (3, 2, '1', NOW(), 0, 1);
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (3, 5, '1', NOW(), 0, 1);
+-- job_id 4: 产品经理 -> 远程办公、弹性工作
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (4, 3, '1', NOW(), 0, 1);
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (4, 4, '1', NOW(), 0, 1);
+-- job_id 7: HRBP经理/主管 -> 急招
+INSERT INTO recruit_job_tag_relation (job_id, tag_id, creator, create_time, deleted, tenant_id) VALUES (7, 1, '1', NOW(), 0, 1);
 INSERT INTO system_dept (name, parent_id, sort, leader_user_id, phone, email, status, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('芋道源码', 0, 0, 1, '15888888888', 'ry@qq.com', 0, 'admin', '2021-01-05 17:03:47', '1', '2023-11-14 23:30:36', false, 1);
 INSERT INTO system_dept (name, parent_id, sort, leader_user_id, phone, email, status, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('深圳总公司', 100, 1, 104, '15888888888', 'ry@qq.com', 0, 'admin', '2021-01-05 17:03:47', '1', '2023-12-02 09:53:35', false, 1);
 INSERT INTO system_dept (name, parent_id, sort, leader_user_id, phone, email, status, creator, create_time, updater, update_time, deleted, tenant_id) VALUES ('长沙分公司', 100, 2, null, '15888888888', 'ry@qq.com', 0, 'admin', '2021-01-05 17:03:47', '', '2021-12-15 05:01:40', false, 1);
