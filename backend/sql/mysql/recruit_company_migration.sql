@@ -33,15 +33,15 @@ VALUES ('公司规模', 'recruit_company_size', 0, '', '1', NOW(), '1', NOW(), f
 
 -- 2.2 添加行业字典数据
 INSERT INTO system_dict_data (sort, label, value, dict_type, status, color_type, css_class, remark, creator, create_time, updater, update_time, deleted) VALUES
-(1, '互联网/IT', '1', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(2, '电子商务', '2', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(3, '金融/银行', '3', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(4, '教育/培训', '4', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(5, '医疗/健康', '5', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(6, '制造业', '6', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(7, '房地产/建筑', '7', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(8, '咨询服务', '8', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
-(9, '文化传媒', '9', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(1, '新材料', '1', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(2, '新能源', '2', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(3, '半导体', '3', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(4, '智能制造', '4', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(5, '生物科技', '5', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(6, 'AI应用与大模型', '6', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(7, 'AI硬件与机器人', '7', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(8, '互联网与电商', '8', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
+(9, '科技服务', '9', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false),
 (10, '其他', '10', 'recruit_company_industry', 0, '', '', '', '1', NOW(), '1', NOW(), false);
 
 -- 2.3 添加公司规模字典数据

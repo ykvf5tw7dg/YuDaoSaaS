@@ -47,7 +47,7 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:mysql://192.168.31.82:3306/RUOYI-VUE-PRO?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
+          url: jdbc:mysql://192.168.31.213:3306/RUOYI-VUE-PRO?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
           username: root
           password: 1qaz@WSX
 
@@ -245,9 +245,24 @@ justauth:
     type: REDIS
     prefix: 'social_auth_state:' # 缓存前缀，目前只对 Redis 缓存生效，默认 JUSTAUTH::STATE::
     timeout: 24h # 超时时长，目前只对 Redis 缓存生效，默认 3 分钟
-recruit:
-  assistant:
-    python-service:
-      url: http://127.0.0.1:5001
-      timeout:
-        read: 180000
+--- #################### LLM配置 ####################
+
+llm:
+  provider: hunyuan
+  providers:
+    hunyuan:
+      api-url: https://api.hunyuan.cloud.tencent.com/v1
+      api-key: sk-JkZGVgm3E4RpVhCAJKs6nU8nIdfZCg32CD7QoXQvkjqNvqgu
+      model: hunyuan-lite
+      temperature: 0.3
+    deepseek:
+      api-url: https://api.deepseek.com/v1
+      api-key: ${DEEPSEEK_API_KEY:sk-xxx}
+      model: deepseek-chat
+      temperature: 0.3
+    openai:
+      api-url: https://api.openai.com/v1
+      api-key: ${OPENAI_API_KEY:sk-xxx}
+      model: gpt-4
+      temperature: 0.3
+  timeout: 180000

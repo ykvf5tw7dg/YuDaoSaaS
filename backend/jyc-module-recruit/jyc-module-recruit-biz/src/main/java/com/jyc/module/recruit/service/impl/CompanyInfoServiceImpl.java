@@ -5,7 +5,6 @@ import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.jyc.module.recruit.client.ReactiveAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequest;
@@ -40,7 +39,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CompanyInfoServiceImpl extends ServiceImpl<CompanyInfoMapper, CompanyInfoDO> implements CompanyInfoService {
 
-    private final ReactiveAssistantClient reactiveAssistantClient;
     private final CompanyInfoMapper companyInfoMapper;
     private final CompanyResumeMatchingLogMapper companyResumeMatchingLogMapper;
     private final JobRequirementMapper jobRequirementMapper;

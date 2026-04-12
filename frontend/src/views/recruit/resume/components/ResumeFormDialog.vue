@@ -140,6 +140,7 @@
             <el-table-column prop="company" label="公司名称" min-width="120" />
             <el-table-column prop="position" label="职位" min-width="100" />
             <el-table-column prop="duration" label="工作年限" min-width="100" />
+            <el-table-column prop="description" label="工作描述" min-width="200" show-overflow-tooltip />
             <el-table-column label="操作" width="120" align="center">
               <template #default="{ $index }">
                 <el-link type="primary" @click="openWorkExperienceDialog($index)">编辑</el-link>
@@ -250,17 +251,42 @@ Redis'
     <el-dialog
       v-model="workExperienceDialog.visible"
       :title="workExperienceDialog.isEdit ? '编辑工作经历' : '添加工作经历'"
-      width="600px"
+      width="700px"
     >
       <el-form :model="workExperienceDialog.form" label-width="100px">
-        <el-form-item label="公司名称">
-          <el-input v-model="workExperienceDialog.form.company" placeholder="请输入公司名称" maxlength="100" />
-        </el-form-item>
-        <el-form-item label="职位">
-          <el-input v-model="workExperienceDialog.form.position" placeholder="请输入职位" maxlength="100" />
-        </el-form-item>
-        <el-form-item label="工作年限">
-          <el-input v-model="workExperienceDialog.form.duration" placeholder="如：2018-2023" maxlength="50" />
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="公司名称">
+              <el-input v-model="workExperienceDialog.form.company" placeholder="请输入公司名称" maxlength="100" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="职位">
+              <el-input v-model="workExperienceDialog.form.position" placeholder="请输入职位" maxlength="100" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="开始时间">
+              <el-input v-model="workExperienceDialog.form.start_date" placeholder="如：2023-01" maxlength="20" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="结束时间">
+              <el-input v-model="workExperienceDialog.form.end_date" placeholder="如：2023-12" maxlength="20" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="工作描述">
+          <el-input
+            v-model="workExperienceDialog.form.description"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入工作描述"
+            maxlength="500"
+            show-word-limit
+          />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -558,7 +584,7 @@ const initFormData = (): FormData => ({
 const formData = reactive<FormData>(initFormData())
 
 // 数组数据
-const workExperiences = ref<Array<{company: string; position: string; duration: string}>>([])
+const workExperiences = ref<Array<{company: string; position: string; duration: string; start_date: string; end_date: string; description: string}>>([])
 const educations = ref<Array<{school: string; degree: string; major: string; start_date: string; end_date: string; description: string}>>([])
 const projectExperiences = ref<Array<{name: string; role: string; description: string; start_date: string; end_date: string; technologies: string}>>([])
 const skillsList = ref<string[]>([])
@@ -604,7 +630,10 @@ const workExperienceDialog = reactive({
   form: {
     company: '',
     position: '',
-    duration: ''
+    duration: '',
+    start_date: '',
+    end_date: '',
+    description: ''
   }
 })
 
@@ -769,86 +798,98 @@ const handleUpload = () => {
 // 解析简历响应数据并填充表单
 const parseResumeResponse = (data: any) => {
   if (!data) return
-  
+
+  // 支持后端返回的下划线命名格式，转换为驼峰命名
+  const mappedData = {
+    name: data.name || data.name,
+    gender: data.gender,
+    birthDate: data.birthDate || data.birth_date,
+    phone: data.phone,
+    email: data.email,
+    appliedPosition: data.appliedPosition || data.applied_position,
+    graduateSchool: data.graduateSchool || data.graduate_school,
+    graduationDate: data.graduationDate || data.graduation_date,
+    educationLevel: data.educationLevel || data.education_level,
+    major: data.major,
+    resumeAttachment: data.resumeAttachment || data.resume_attachment
+  }
+
   // 填充基本信息
-  if (data.name) formData.name = data.name
-  if (data.gender) formData.gender = data.gender
-  if (data.birthDate) formData.birthDate = data.birthDate
-  if (data.phone) formData.phone = data.phone
-  if (data.email) formData.email = data.email
-  if (data.appliedPosition) formData.appliedPosition = data.appliedPosition
-  if (data.graduateSchool) formData.graduateSchool = data.graduateSchool
-  if (data.graduationDate) formData.graduationDate = data.graduationDate
-  if (data.educationLevel) formData.educationLevel = data.educationLevel
-  if (data.major) formData.major = data.major
-  if (data.resumeAttachment) formData.resumeAttachment = data.resumeAttachment
-  
-  // 解析并填充工作经历 - 直接处理API返回的数组
-  if (data.workExperience && Array.isArray(data.workExperience)) {
-    workExperiences.value = data.workExperience.map((item: any) => ({
+  Object.assign(formData, mappedData)
+
+  // 解析并填充工作经历 - 后端返回 work_experience 字段
+  const workExpData = data.workExperience || data.work_experience
+  if (workExpData && Array.isArray(workExpData)) {
+    workExperiences.value = workExpData.map((item: any) => ({
       company: item.company || '',
       position: item.position || '',
-      duration: `${item.start_date || ''} ~ ${item.end_date || ''}`.trim(),
-      start_date: item.start_date || '',
-      end_date: item.end_date || ''
+      duration: `${item.start_date || item.startDate || ''} ~ ${item.end_date || item.endDate || ''}`.trim(),
+      start_date: item.start_date || item.startDate || '',
+      end_date: item.end_date || item.endDate || '',
+      description: item.description || ''
     }))
-  } else if (typeof data.workExperience === 'string') {
+  } else if (typeof workExpData === 'string') {
     // 如果是字符串格式，使用原来的解析方法
-    workExperiences.value = parseWorkExperienceArray(data.workExperience)
+    workExperiences.value = parseWorkExperienceArray(workExpData)
   }
-  
-  // 解析并填充教育背景
-  if (data.education && Array.isArray(data.education)) {
-    educations.value = data.education.map((item: any) => ({
+
+  // 解析并填充教育背景 - 后端返回 education 字段
+  const eduData = data.education
+  if (eduData && Array.isArray(eduData)) {
+    educations.value = eduData.map((item: any) => ({
       school: item.school || '',
       degree: item.degree || '',
       major: item.major || '',
-      start_date: item.start_date || '',
-      end_date: item.end_date || '',
+      start_date: item.start_date || item.startDate || '',
+      end_date: item.end_date || item.endDate || '',
       description: item.description || ''
     }))
-  } else if (typeof data.education === 'string') {
-    educations.value = parseEducationArray(data.education)
+  } else if (typeof eduData === 'string') {
+    educations.value = parseEducationArray(eduData)
   }
-  
-  // 解析并填充项目经历
-  if (data.projectExperience && Array.isArray(data.projectExperience)) {
-    projectExperiences.value = data.projectExperience.map((item: any) => ({
+
+  // 解析并填充项目经历 - 后端返回 project_experience 字段
+  const projExpData = data.projectExperience || data.project_experience
+  if (projExpData && Array.isArray(projExpData)) {
+    projectExperiences.value = projExpData.map((item: any) => ({
       name: item.name || '',
       role: item.role || '',
       description: item.description || '',
-      start_date: item.start_date || '',
-      end_date: item.end_date || '',
+      start_date: item.start_date || item.startDate || '',
+      end_date: item.end_date || item.endDate || '',
       technologies: Array.isArray(item.technologies) ? item.technologies.join(', ') : (item.technologies || '')
     }))
-  } else if (typeof data.projectExperience === 'string') {
-    projectExperiences.value = parseProjectExperienceArray(data.projectExperience)
+  } else if (typeof projExpData === 'string') {
+    projectExperiences.value = parseProjectExperienceArray(projExpData)
   }
-  
-  // 解析并填充专业技能
-  if (data.skills && Array.isArray(data.skills)) {
-    skillsList.value = data.skills
-  } else if (typeof data.skills === 'string') {
-    skillsList.value = parseArrayField(data.skills)
+
+  // 解析并填充专业技能 - 后端返回 skills 字段
+  const skillsData = data.skills
+  if (skillsData && Array.isArray(skillsData)) {
+    skillsList.value = skillsData
+  } else if (typeof skillsData === 'string') {
+    skillsList.value = parseArrayField(skillsData)
   }
-  
-  // 解析并填充荣誉与奖励
-  if (data.certifications && Array.isArray(data.certifications)) {
-    certificationsList.value = data.certifications
-  } else if (typeof data.certifications === 'string') {
-    certificationsList.value = parseArrayField(data.certifications)
+
+  // 解析并填充荣誉与奖励 - 后端返回 certifications 字段
+  const certsData = data.certifications
+  if (certsData && Array.isArray(certsData)) {
+    certificationsList.value = certsData
+  } else if (typeof certsData === 'string') {
+    certificationsList.value = parseArrayField(certsData)
   }
-  
-  // 解析并填充科研成果
-  if (data.researchAchievements && Array.isArray(data.researchAchievements)) {
-    researchAchievementsList.value = data.researchAchievements
-  } else if (typeof data.researchAchievements === 'string') {
-    researchAchievementsList.value = parseArrayField(data.researchAchievements)
+
+  // 解析并填充科研成果 - 后端返回 research_achievements 字段
+  const researchData = data.researchAchievements || data.research_achievements
+  if (researchData && Array.isArray(researchData)) {
+    researchAchievementsList.value = researchData
+  } else if (typeof researchData === 'string') {
+    researchAchievementsList.value = parseArrayField(researchData)
   }
-  
+
   // 更新初始状态
   updateInitialState()
-  
+
   // 自动切换到基本信息标签页
   activeTab.value = 'basic'
 }
@@ -969,7 +1010,7 @@ const loadResumeData = async () => {
 
 // 保存初始数据状态用于比较
 let initialFormData: FormData = initFormData()
-let initialWorkExperiences: Array<{company: string; position: string; duration: string}> = []
+let initialWorkExperiences: Array<{company: string; position: string; duration: string; start_date: string; end_date: string; description: string}> = []
 let initialEducations: Array<{school: string; degree: string; major: string; start_date: string; end_date: string; description: string}> = []
 let initialProjectExperiences: Array<{name: string; role: string; description: string; start_date: string; end_date: string; technologies: string}> = []
 let initialSkillsList: string[] = []
@@ -1140,7 +1181,7 @@ const openWorkExperienceDialog = (index = -1) => {
   if (index >= 0) {
     Object.assign(workExperienceDialog.form, workExperiences.value[index])
   } else {
-    workExperienceDialog.form = { company: '', position: '', duration: '' }
+    workExperienceDialog.form = { company: '', position: '', duration: '', start_date: '', end_date: '', description: '' }
   }
   workExperienceDialog.visible = true
 }
@@ -1184,10 +1225,13 @@ const openResearchAchievementsDialog = () => {
 
 // 保存数据方法
 const saveWorkExperience = () => {
+  const form = { ...workExperienceDialog.form }
+  // 根据 start_date 和 end_date 自动计算 duration
+  form.duration = `${form.start_date || ''} ~ ${form.end_date || ''}`.trim()
   if (workExperienceDialog.isEdit && workExperienceDialog.editIndex >= 0) {
-    workExperiences.value[workExperienceDialog.editIndex] = { ...workExperienceDialog.form }
+    workExperiences.value[workExperienceDialog.editIndex] = form
   } else {
-    workExperiences.value.push({ ...workExperienceDialog.form })
+    workExperiences.value.push(form)
   }
   workExperienceDialog.visible = false
 }
@@ -1303,25 +1347,42 @@ const handleSubmit = () => {
   validate((valid: boolean) => {
     if (valid) {
       submitting.value = true
-      
+
       // 将数组字段转换为JSON字符串
-      const workExperienceJson = JSON.stringify(workExperiences.value.filter(item => 
-        item.company || item.position || item.duration
-      ))
-      const educationJson = JSON.stringify(educations.value.filter(item => 
+      const workExperienceJson = JSON.stringify(workExperiences.value.filter(item =>
+        item.company || item.position
+      ).map(item => ({
+        company: item.company,
+        position: item.position,
+        startDate: item.start_date,
+        endDate: item.end_date,
+        description: item.description
+      })))
+      const educationJson = JSON.stringify(educations.value.filter(item =>
         item.school || item.degree || item.major
-      ))
-      const projectExperienceJson = JSON.stringify(projectExperiences.value.filter(item => 
+      ).map(item => ({
+        school: item.school,
+        degree: item.degree,
+        major: item.major,
+        startDate: item.start_date,
+        endDate: item.end_date,
+        description: item.description
+      })))
+      const projectExperienceJson = JSON.stringify(projectExperiences.value.filter(item =>
         item.name || item.role || item.description
       ).map(item => ({
-        ...item,
+        name: item.name,
+        role: item.role,
+        description: item.description,
+        startDate: item.start_date,
+        endDate: item.end_date,
         technologies: item.technologies ? item.technologies.split(',').map(tech => tech.trim()).filter(tech => tech) : []
       })))
       const skillsJson = JSON.stringify(skillsList.value)
       const certificationsJson = JSON.stringify(certificationsList.value)
       const researchAchievementsJson = JSON.stringify(researchAchievementsList.value)
 
-      // 将驼峰字段转换为下划线字段用于API请求
+      // 提交数据使用驼峰命名（与前端类型定义一致）
       const submitData = {
         id: formData.id,
         name: formData.name,

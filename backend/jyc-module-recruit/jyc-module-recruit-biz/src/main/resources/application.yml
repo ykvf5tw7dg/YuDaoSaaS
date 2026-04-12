@@ -2,28 +2,9 @@ spring:
   application:
     name: recruit-biz
 
-openai:
-  api:
-    key: ${OPENAI_API_KEY:sk-your-openai-key}
-    url: https://api.openai.com/v1/chat/completions
-
-deepseek:
-  api:
-    key: ${DEEPSEEK_API_KEY:sk-e5c7e97436674f85ad30ef93e81c4b1e}
-    url: https://api.deepseek.com/v1/chat/completions
-
 file:
   upload:
     path: ${user.home}/uploads/resumes
-
-recruit:
-  assistant:
-    python-service:
-      url: ${PYTHON_SERVICE_URL:http://localhost:5000}
-      timeout:
-        connect: 5000
-        read: 90000
-        write: 90000
 
 tencent:
   gis:

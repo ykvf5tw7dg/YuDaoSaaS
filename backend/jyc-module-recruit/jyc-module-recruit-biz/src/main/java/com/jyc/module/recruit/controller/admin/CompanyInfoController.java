@@ -2,7 +2,7 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import com.jyc.module.recruit.client.ReactiveAssistantClient;
+// import com.jyc.module.recruit.client.ReactiveAssistantClient; // 已删除Python服务依赖
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoUpdateRequest;
@@ -20,11 +20,11 @@ import com.jyc.module.recruit.service.CompanyInfoService;
 import com.jyc.module.recruit.service.UserCompanyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.http.ResponseEntity;
+// import org.springframework.http.ResponseEntity; // Python服务已移除
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
-import reactor.core.publisher.Mono;
+// import reactor.core.publisher.Mono; // Python服务已移除
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -44,8 +44,8 @@ public class CompanyInfoController {
 
     @Resource
     private CompanyInfoService companyInfoService;
-    @Resource
-    private ReactiveAssistantClient reactiveAssistantClient;
+    // @Resource
+    // private ReactiveAssistantClient reactiveAssistantClient; // 已删除Python服务依赖
     @Resource
     private UserCompanyService userCompanyService;
 
@@ -117,7 +117,10 @@ public class CompanyInfoController {
 
     /**
      * 根据公司ID推荐匹配的简历 - 透传到Python服务
+     * 注意：此功能依赖Python向量数据库，暂未迁移到Java
      */
+    // TODO: 需要决定是否迁移向量数据库匹配功能，或保持Python服务调用
+    /*
     @GetMapping(path = {"/{companyId}/recommend-resumes", "/{companyId}/rematch"})
     @Operation(summary = "根据公司ID推荐匹配的简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:recommend')")
@@ -141,6 +144,7 @@ public class CompanyInfoController {
         }
         return reactiveAssistantClient.forwardGetRequest(endpoint.toString());
     }
+    */
 
     /**
      * 获取公司匹配记录详情
@@ -157,7 +161,10 @@ public class CompanyInfoController {
 
     /**
      * 获取公司LLM标准化分析结果 - 透传到Python服务
+     * 注意：此功能依赖Python向量数据库，暂未迁移到Java
      */
+    // TODO: 需要决定是否迁移向量数据库匹配功能，或保持Python服务调用
+    /*
     @GetMapping("/{companyId}/analyze")
     @Operation(summary = "获取公司LLM标准化分析结果")
     @PreAuthorize("@ss.hasPermission('recruit:company-info:query')")
@@ -166,6 +173,7 @@ public class CompanyInfoController {
         final String endpoint = "/recruit-assistant/company/" + companyId + "/analyze";
         return reactiveAssistantClient.forwardGetRequest(endpoint);
     }
+    */
 
     // ==================== 成员管理相关接口 ====================
 

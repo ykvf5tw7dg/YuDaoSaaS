@@ -5,8 +5,10 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 简历 Service 接口
@@ -47,4 +49,26 @@ public interface ResumeService {
      * @return 简历列表
      */
     List<ResumeDO> getResumesByRecruitUserIds(List<Integer> recruitUserIds);
+
+    /**
+     * 解析简历文件（使用LLM提取结构化数据）
+     * @param file 简历文件（PDF/DOCX/TXT）
+     * @return 解析后的结构化数据
+     */
+    Map<String, Object> parseResumeFile(MultipartFile file);
+
+    /**
+     * 创建简历（直接保存数据）
+     * @param data 简历数据（已解析的结构化数据）
+     * @param resumeFile 简历文件（可选，用于保存附件）
+     * @return 创建的简历实体
+     */
+    ResumeDO createResume(Map<String, Object> data, MultipartFile resumeFile);
+
+    /**
+     * 解析并创建简历（一步完成）
+     * @param file 简历文件
+     * @return 创建的简历实体
+     */
+    ResumeDO parseAndCreateResume(MultipartFile file);
 }
