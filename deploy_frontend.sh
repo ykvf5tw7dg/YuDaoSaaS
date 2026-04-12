@@ -8,7 +8,7 @@
 set -e
 
 # 配置
-SOURCE_DIR="${1:-/root/gitee_go/deploy/frontend_dist}"
+SOURCE_DIR="${1:-/root/gitee_go/deploy/frontend_dist/dist-prod}"
 DEPLOY_DIR="/opt/www/oa"
 BACKUP_DIR="/opt/www/oa_backup"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
@@ -26,7 +26,7 @@ if [ ! -d "$SOURCE_DIR" ]; then
 fi
 
 # 检查源目录是否有文件（排除 deploy_frontend.sh）
-FILE_COUNT=$(find "$SOURCE_DIR" -type f ! -name "deploy_frontend.sh" | wc -l)
+FILE_COUNT=$(find "$SOURCE_DIR" -type f | wc -l)
 if [ "$FILE_COUNT" -eq 0 ]; then
     echo "错误: 源目录中没有前端文件"
     exit 1
@@ -57,7 +57,7 @@ rm -rf "$DEPLOY_DIR"/*
 
 # 复制前端文件到部署目录（排除部署脚本本身）
 echo "复制前端文件到: $DEPLOY_DIR"
-find "$SOURCE_DIR" -type f ! -name "deploy_frontend.sh" -exec cp --parents {} "$DEPLOY_DIR/" \; 2>/dev/null || \
+find "$SOURCE_DIR" -type f" -exec cp --parents {} "$DEPLOY_DIR/" \; 2>/dev/null || \
     rsync -av --exclude='deploy_frontend.sh' "$SOURCE_DIR/" "$DEPLOY_DIR/"
 
 # 检查部署结果
