@@ -2,7 +2,6 @@ package com.jyc.module.recruit.parser.impl;
 
 import com.jyc.module.recruit.parser.ResumeFileParser;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.stereotype.Component;
@@ -14,7 +13,7 @@ import java.io.InputStream;
 
 /**
  * PDF简历文件解析器
- * 使用PDFBox提取文本内容
+ * 使用PDFBox 2.x提取文本内容
  */
 @Component
 @Slf4j
@@ -29,7 +28,7 @@ public class PdfResumeParser implements ResumeFileParser {
     public String parse(MultipartFile file) {
         log.info("开始解析PDF文件: {}", file.getOriginalFilename());
         try (InputStream inputStream = file.getInputStream();
-             PDDocument document = Loader.loadPDF(inputStream.readAllBytes())) {
+             PDDocument document = PDDocument.load(inputStream)) {
 
             PDFTextStripper stripper = new PDFTextStripper();
             // 设置提取所有页面的文本
@@ -54,7 +53,7 @@ public class PdfResumeParser implements ResumeFileParser {
             throw new RuntimeException("文件不存在: " + filePath);
         }
 
-        try (PDDocument document = Loader.loadPDF(file)) {
+        try (PDDocument document = PDDocument.load(file)) {
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setStartPage(1);
             stripper.setEndPage(document.getNumberOfPages());
