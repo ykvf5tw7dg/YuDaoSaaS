@@ -172,7 +172,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     @Override
     @Transactional
     public ResumeDO createResume(Map<String, Object> data, MultipartFile resumeFile) {
-        log.info("开始创建简历 - 姓名: {}", data.get("name"));
+        log.info("开始创建简历 - 姓名: {}, 数据中的id: {}", data.get("name"), data.get("id"));
 
         // 1. 如果有文件，保存附件信息
         if (resumeFile != null && !resumeFile.isEmpty()) {
@@ -182,6 +182,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
         // 2. 转换数据并创建实体
         ResumeDO resume = convertToResumeDO(data);
+        log.info("转换后的实体 - id是否为null: {}, name: {}", resume.getId() == null, resume.getName());
 
         // 3. 保存到数据库
         this.save(resume);
