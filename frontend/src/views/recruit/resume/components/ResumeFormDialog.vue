@@ -567,6 +567,7 @@ interface FormData {
 
 // 初始化表单数据
 const initFormData = (): FormData => ({
+  id: undefined,
   name: '',
   gender: '',
   birthDate: '',
