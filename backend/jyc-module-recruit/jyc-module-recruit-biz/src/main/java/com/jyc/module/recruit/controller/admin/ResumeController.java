@@ -97,19 +97,6 @@ public class ResumeController {
         // 解析前端发送的JSON数据（驼峰命名）
         Map<String, Object> dataMap = JSON.parseObject(request, Map.class);
 
-        log.info("解析后的字段: id={}, name={}, graduateSchool={}, major={}, educationLevel={}",
-            dataMap.get("id"),
-            dataMap.get("name"),
-            dataMap.get("graduateSchool"),
-            dataMap.get("major"),
-            dataMap.get("educationLevel"));
-
-        // 如果有id字段，移除它（创建时不应该有id）
-        if (dataMap.containsKey("id") && dataMap.get("id") != null) {
-            log.warn("创建简历请求包含id字段: {}，将移除", dataMap.get("id"));
-            dataMap.remove("id");
-        }
-
         // 直接调用Java服务创建简历
         ResumeDO resume = resumeService.createResume(dataMap, resumeFile);
         return success(resume);
