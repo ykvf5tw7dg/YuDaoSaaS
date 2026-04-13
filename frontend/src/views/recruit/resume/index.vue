@@ -38,13 +38,18 @@
             />
           </el-form-item>
           <el-form-item label="学历" prop="educationLevel">
-            <el-input
+            <el-select
               v-model="listQuery.educationLevel"
-              placeholder="请输入学历"
+              placeholder="请选择学历"
               clearable
-              @keyup.enter="handleFilter"
               class="!w-180px"
-            />
+            >
+              <el-option label="高中" value="高中" />
+              <el-option label="大专" value="大专" />
+              <el-option label="本科" value="本科" />
+              <el-option label="硕士" value="硕士" />
+              <el-option label="博士" value="博士" />
+            </el-select>
           </el-form-item>
           <el-form-item label="专业" prop="major">
             <el-input
@@ -53,6 +58,18 @@
               clearable
               @keyup.enter="handleFilter"
               class="!w-180px"
+            />
+          </el-form-item>
+          <el-form-item label="创建日期" prop="createTime">
+            <el-date-picker
+              v-model="createTimeRange"
+              type="daterange"
+              range-separator="-"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              value-format="YYYY-MM-DD"
+              class="!w-220px"
+              @change="handleCreateTimeChange"
             />
           </el-form-item>
           <el-form-item>
@@ -203,8 +220,24 @@ const listQuery = reactive({
   appliedPosition: undefined as string | undefined,
   graduateSchool: undefined as string | undefined,
   educationLevel: undefined as string | undefined,
-  major: undefined as string | undefined
+  major: undefined as string | undefined,
+  createTimeStart: undefined as string | undefined,
+  createTimeEnd: undefined as string | undefined
 })
+
+// 创建日期区间选择器的值
+const createTimeRange = ref<[string, string] | null>(null)
+
+// 处理创建日期区间变化
+const handleCreateTimeChange = (val: [string, string] | null) => {
+  if (val && val.length === 2) {
+    listQuery.createTimeStart = val[0]
+    listQuery.createTimeEnd = val[1]
+  } else {
+    listQuery.createTimeStart = undefined
+    listQuery.createTimeEnd = undefined
+  }
+}
 
 // 简历表单对话框相关状态
 const resumeFormDialogVisible = ref(false)
@@ -268,6 +301,9 @@ const resetQuery = () => {
   listQuery.graduateSchool = undefined
   listQuery.educationLevel = undefined
   listQuery.major = undefined
+  listQuery.createTimeStart = undefined
+  listQuery.createTimeEnd = undefined
+  createTimeRange.value = null
   listQuery.pageNo = 1
   getList()
 }

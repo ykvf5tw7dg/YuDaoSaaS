@@ -77,8 +77,16 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
         if (request.getMajor() != null) {
             wrapper.like(ResumeDO::getMajor, request.getMajor());
         }
+        // 创建日期区间查询
+        if (request.getCreateTimeStart() != null) {
+            wrapper.ge(ResumeDO::getCreateTime, request.getCreateTimeStart().atStartOfDay());
+        }
+        if (request.getCreateTimeEnd() != null) {
+            wrapper.le(ResumeDO::getCreateTime, request.getCreateTimeEnd().atTime(23, 59, 59));
+        }
 
-        wrapper.orderByDesc(ResumeDO::getCreateTime);
+        // 按ID降序排序
+        wrapper.orderByDesc(ResumeDO::getId);
         IPage<ResumeDO> resumePage = this.page(pageParam, wrapper);
 
         return new PageResult<>(resumePage.getRecords(), resumePage.getTotal());
