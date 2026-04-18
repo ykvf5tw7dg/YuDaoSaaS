@@ -26,11 +26,7 @@ public class DefaultController {
                 "[工作流模块 yudao-module-bpm - 已禁用][参考 https://doc.iocoder.cn/bpm/ 开启]");
     }
 
-    @RequestMapping("/admin-api/mp/**")
-    public CommonResult<Boolean> mp404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[微信公众号 yudao-module-mp - 已禁用][参考 https://doc.iocoder.cn/mp/build/ 开启]");
-    }
+    // 已引入 yudao-module-mp 时勿保留 /admin-api/mp/**，否则与真实 Controller 映射冲突导致启动失败。
 
     @RequestMapping(value = { "/admin-api/product/**", // 商品中心
             "/admin-api/trade/**", // 交易中心

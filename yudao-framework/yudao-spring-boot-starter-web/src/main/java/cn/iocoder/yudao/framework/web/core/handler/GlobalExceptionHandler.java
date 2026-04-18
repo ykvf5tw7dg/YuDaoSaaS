@@ -409,9 +409,9 @@ public class GlobalExceptionHandler {
         }
         // 3. 微信公众号
         if (message.contains("mp_")) {
-            log.error("[微信公众号 yudao-module-mp - 表结构未导入][参考 https://cloud.iocoder.cn/mp/build/ 开启]");
-            return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                    "[微信公众号 yudao-module-mp - 表结构未导入][参考 https://cloud.iocoder.cn/mp/build/ 开启]");
+            String mpHint = "[微信公众号 yudao-module-mp - 表结构未导入] 请在当前库执行 sql/mysql/mp.sql，并确认已启用 yudao-module-mp 依赖、jdbc 库名一致。[参考 https://doc.iocoder.cn/mp/build/ ]";
+            log.error(mpHint);
+            return CommonResult.error(NOT_IMPLEMENTED.getCode(), mpHint);
         }
         // 4. 商城系统
         if (StrUtil.containsAny(message, "product_", "promotion_", "trade_")) {
