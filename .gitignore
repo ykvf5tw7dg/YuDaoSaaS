@@ -52,3 +52,6 @@ application-my.yaml
 
 /yudao-ui-app/unpackage/
 **/.DS_Store
+
+# 积木官方全量 dump（约 9MB，仅本地用于生成 jimureport.mysql.create.sql）
+sql/mysql/jimureport.mysql5.7.create.full.sql
