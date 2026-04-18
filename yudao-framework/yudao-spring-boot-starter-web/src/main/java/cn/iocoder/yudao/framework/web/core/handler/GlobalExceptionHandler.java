@@ -390,7 +390,9 @@ public class GlobalExceptionHandler {
      */
     private CommonResult<?> handleTableNotExists(Throwable ex) {
         String message = ExceptionUtil.getRootCauseMessage(ex);
-        if (!message.contains("doesn't exist")) {
+        // MySQL: Table 'db.xxx' doesn't exist；部分环境为 Unknown table；少数驱动/汉化为「表…不存在」等
+        if (!StrUtil.containsAny(message, "doesn't exist", "Unknown table")
+                && !StrUtil.containsAny(message, "表或视图不存在", "指定的表不存在", "对象不存在")) {
             return null;
         }
         // 1. 数据报表
@@ -431,9 +433,9 @@ public class GlobalExceptionHandler {
         }
         // 7. 支付平台
         if (message.contains("pay_")) {
-            log.error("[支付模块 yudao-module-pay - 表结构未导入][参考 https://cloud.iocoder.cn/pay/build/ 开启]");
-            return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                    "[支付模块 yudao-module-pay - 表结构未导入][参考 https://cloud.iocoder.cn/pay/build/ 开启]");
+            String payHint = "[支付模块 yudao-module-pay - 表结构未导入] 请在当前应用连接的 MySQL 库执行 sql/mysql/pay.sql（创建 pay_* 表），确认 jdbc url 中的库名与执行脚本的目标库一致，然后重启服务。[参考 https://doc.iocoder.cn/pay/build/ ]";
+            log.error(payHint);
+            return CommonResult.error(NOT_IMPLEMENTED.getCode(), payHint);
         }
         // 8. AI 大模型
         if (message.contains("ai_")) {

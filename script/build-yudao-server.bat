@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-REM 必须在父工程根目录执行 Maven，才能解析 yudao-module-bpm、yudao-module-crm 等同仓库模块
+REM 必须在父工程根目录执行 Maven，才能解析 yudao-module-bpm、yudao-module-crm、yudao-module-pay 等同仓库模块
 cd /d "%~dp0.."
 echo Working directory: %CD%
 mvn clean package -pl yudao-server -am -DskipTests %*
