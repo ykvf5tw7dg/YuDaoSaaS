@@ -11,6 +11,7 @@ import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.ResumeService;
+import com.jyc.module.recruit.util.ResumeAttachmentMigrationTool;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import java.util.List;
@@ -43,6 +45,9 @@ public class ResumeController {
 
     @Resource
     private ResumeService resumeService;
+
+    @Resource
+    private ResumeAttachmentMigrationTool migrationTool;
 
     /**
      * 获取所有简历
@@ -170,5 +175,40 @@ public class ResumeController {
 
         log.info("简历创建成功 - ID: {}, 姓名: {}", resume.getId(), resume.getName());
         return success(resume);
+    }
+
+    /**
+     * 预览简历附件
+     * 返回PDF流用于iframe预览
+     */
+    @GetMapping("/preview-attachment/{resumeId}")
+    @Operation(summary = "预览简历附件")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public void previewAttachment(@PathVariable Integer resumeId, HttpServletResponse response) {
+        resumeService.previewAttachment(resumeId, response);
+    }
+
+    /**
+     * 下载简历附件
+     * 返回带自定义文件名的下载文件
+     */
+    @GetMapping("/download-attachment/{resumeId}")
+    @Operation(summary = "下载简历附件")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public void downloadAttachment(@PathVariable Integer resumeId, HttpServletResponse response) {
+        resumeService.downloadAttachment(resumeId, response);
+    }
+
+    /**
+     * 迁移历史附件到OSS
+     * 仅管理员可调用
+     */
+    @PostMapping("/migrate-attachments")
+    @Operation(summary = "迁移历史附件到OSS")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:migrate')")
+    public CommonResult<ResumeAttachmentMigrationTool.MigrationResult> migrateAttachments() {
+        log.info("开始执行附件迁移...");
+        ResumeAttachmentMigrationTool.MigrationResult result = migrationTool.migrate();
+        return success(result);
     }
 }

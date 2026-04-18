@@ -7,6 +7,7 @@ import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Map;
 
@@ -71,4 +72,18 @@ public interface ResumeService {
      * @return 创建的简历实体
      */
     ResumeDO parseAndCreateResume(MultipartFile file);
+
+    /**
+     * 预览简历附件
+     * @param resumeId 简历ID
+     * @param response HTTP响应，用于输出文件流
+     */
+    void previewAttachment(Integer resumeId, HttpServletResponse response);
+
+    /**
+     * 下载简历附件
+     * @param resumeId 简历ID
+     * @param response HTTP响应，用于输出文件流
+     */
+    void downloadAttachment(Integer resumeId, HttpServletResponse response);
 }

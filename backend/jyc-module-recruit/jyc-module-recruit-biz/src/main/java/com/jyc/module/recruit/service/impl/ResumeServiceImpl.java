@@ -2,6 +2,7 @@ package com.jyc.module.recruit.service.impl;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.infra.api.file.FileApi;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -24,7 +25,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.servlet.http.HttpServletResponse;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URL;
+import java.net.URLConnection;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -44,6 +52,10 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private final ResumeFileParserFactory parserFactory;
     private final LLMService llmService;
     private final ResumeDataValidator dataValidator;
+    private final FileApi fileApi;  // 文件上传API，用于OSS存储
+
+    // 本地历史附件存储路径（用于兼容历史数据和迁移）
+    private static final String LOCAL_ATTACHMENT_PATH = System.getProperty("user.home") + "/uploads/resumes";
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -233,20 +245,24 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     }
 
     /**
-     * 保存简历附件（返回相对路径）
-     * TODO: 实现文件存储逻辑（本地存储或OSS）
+     * 保存简历附件到OSS
+     * 返回完整的OSS URL
      */
     private String saveResumeAttachment(MultipartFile file) {
-        // 简单实现：生成唯一文件名
-        String originalFilename = file.getOriginalFilename();
-        String extension = getFileExtension(originalFilename);
-        String timestamp = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        String newFilename = "resumes/" + timestamp + "_" + System.nanoTime() + "." + extension;
+        try {
+            String originalFilename = file.getOriginalFilename();
+            String extension = getFileExtension(originalFilename);
+            String timestamp = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            String path = "resumes/" + timestamp + "_" + System.nanoTime() + "." + extension;
 
-        // TODO: 实际保存文件到存储
-        // 目前仅返回路径，实际存储需要在后续实现
-        log.info("简历附件路径: {}", newFilename);
-        return newFilename;
+            // 调用FileApi上传到OSS
+            String url = fileApi.createFile(originalFilename, path, file.getBytes());
+            log.info("简历附件上传成功 - URL: {}", url);
+            return url;
+        } catch (Exception e) {
+            log.error("简历附件上传失败", e);
+            throw new ServiceException(500, "简历附件上传失败: " + e.getMessage());
+        }
     }
 
     /**
@@ -338,5 +354,119 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
         }
         // 如果是列表或对象，转换为JSON字符串
         return JSON.toJSONString(value);
+    }
+
+    @Override
+    public void previewAttachment(Integer resumeId, HttpServletResponse response) {
+        ResumeDO resume = getResumeById(resumeId);
+        if (resume == null) {
+            throw new ServiceException(RESUME_NOT_FOUND);
+        }
+        if (resume.getResumeAttachment() == null) {
+            throw new ServiceException(400, "简历附件不存在");
+        }
+
+        String attachmentPath = resume.getResumeAttachment();
+        try {
+            response.setContentType("application/pdf");
+            response.setHeader("Content-Disposition", "inline; filename=\"" + getSafeFilename(resume) + "\"");
+
+            OutputStream out = response.getOutputStream();
+            if (attachmentPath.startsWith("http")) {
+                // OSS URL，从远程获取
+                streamFromUrl(attachmentPath, out);
+            } else {
+                // 本地路径，从本地读取
+                streamFromLocal(attachmentPath, out);
+            }
+            out.flush();
+        } catch (Exception e) {
+            log.error("预览简历附件失败: {}", e.getMessage());
+            throw new ServiceException(500, "预览简历附件失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void downloadAttachment(Integer resumeId, HttpServletResponse response) {
+        ResumeDO resume = getResumeById(resumeId);
+        if (resume == null) {
+            throw new ServiceException(RESUME_NOT_FOUND);
+        }
+        if (resume.getResumeAttachment() == null) {
+            throw new ServiceException(400, "简历附件不存在");
+        }
+
+        String attachmentPath = resume.getResumeAttachment();
+        try {
+            String filename = generateDownloadFilename(resume);
+            response.setContentType("application/octet-stream");
+            response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+
+            OutputStream out = response.getOutputStream();
+            if (attachmentPath.startsWith("http")) {
+                // OSS URL，从远程获取
+                streamFromUrl(attachmentPath, out);
+            } else {
+                // 本地路径，从本地读取
+                streamFromLocal(attachmentPath, out);
+            }
+            out.flush();
+        } catch (Exception e) {
+            log.error("下载简历附件失败: {}", e.getMessage());
+            throw new ServiceException(500, "下载简历附件失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 从URL获取内容并写入输出流
+     */
+    private void streamFromUrl(String url, OutputStream out) throws IOException {
+        URLConnection conn = new URL(url).openConnection();
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(30000);
+        try (InputStream in = conn.getInputStream()) {
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                out.write(buffer, 0, bytesRead);
+            }
+        }
+    }
+
+    /**
+     * 从本地文件读取并写入输出流
+     */
+    private void streamFromLocal(String path, OutputStream out) throws IOException {
+        File file = new File(LOCAL_ATTACHMENT_PATH, path);
+        if (!file.exists()) {
+            throw new IOException("本地文件不存在: " + file.getAbsolutePath());
+        }
+        try (FileInputStream in = new FileInputStream(file)) {
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                out.write(buffer, 0, bytesRead);
+            }
+        }
+    }
+
+    /**
+     * 生成下载文件名
+     */
+    private String generateDownloadFilename(ResumeDO resume) {
+        String date = java.time.LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String position = resume.getAppliedPosition() != null ? resume.getAppliedPosition() : "未知职位";
+        String name = resume.getName() != null ? resume.getName() : "未知";
+        String extension = getFileExtension(resume.getResumeAttachment());
+        return position + "-" + name + "-" + date + "-JY推荐." + extension;
+    }
+
+    /**
+     * 获取安全的文件名（用于预览）
+     */
+    private String getSafeFilename(ResumeDO resume) {
+        String name = resume.getName() != null ? resume.getName() : "resume";
+        String extension = getFileExtension(resume.getResumeAttachment());
+        return name + "." + extension;
     }
 }
