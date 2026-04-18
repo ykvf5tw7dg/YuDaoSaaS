@@ -28,13 +28,8 @@ public class DefaultController {
 
     // 已引入 yudao-module-mp 时勿保留 /admin-api/mp/**，否则与真实 Controller 映射冲突导致启动失败。
 
-    @RequestMapping(value = { "/admin-api/product/**", // 商品中心
-            "/admin-api/trade/**", // 交易中心
-            "/admin-api/promotion/**" }) // 营销中心
-    public CommonResult<Boolean> mall404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[商城系统 yudao-module-mall - 已禁用][参考 https://doc.iocoder.cn/mall/build/ 开启]");
-    }
+    // 已引入 yudao-module-mall（product / trade / promotion / statistics）时勿保留
+    // /admin-api/product/**、/admin-api/trade/**、/admin-api/promotion/**，否则与真实 Controller 映射冲突导致启动失败。
 
     // 已引入 yudao-module-erp 时勿保留 /admin-api/erp/**，否则与真实 Controller 映射冲突导致启动失败。
 

@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS `product_property_value` (
     PRIMARY KEY("id")
 ) COMMENT '规格值';
 
-DROP TABLE IF EXISTS `product_comment` (
+CREATE TABLE IF NOT EXISTS `product_comment` (
     `id` bigint NOT NULL AUTO_INCREMENT COMMENT '评论编号，主键自增',
     `user_id` bigint DEFAULT NULL COMMENT '评价人的用户编号关联 MemberUserDO 的 id 编号',
     `user_nickname` varchar(255) DEFAULT NULL COMMENT '评价人名称',

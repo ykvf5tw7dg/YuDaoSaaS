@@ -413,11 +413,14 @@ public class GlobalExceptionHandler {
             log.error(mpHint);
             return CommonResult.error(NOT_IMPLEMENTED.getCode(), mpHint);
         }
-        // 4. 商城系统
+        // 4. 商城系统（product_ / promotion_ / trade_* 表未建时会误报成「已禁用」；实为库表未导入）
         if (StrUtil.containsAny(message, "product_", "promotion_", "trade_")) {
-            log.error("[商城系统 yudao-module-mall - 已禁用][参考 https://cloud.iocoder.cn/mall/build/ 开启]");
-            return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                    "[商城系统 yudao-module-mall - 已禁用][参考 https://cloud.iocoder.cn/mall/build/ 开启]");
+            String mallHint = "[商城系统 yudao-module-mall - 表结构未导入] 请在当前应用连接的 MySQL 库执行商城建表脚本"
+                    + "（各模块 src/test/resources/sql/create_tables.sql：product、promotion、trade、statistics），"
+                    + "或导入文档中的 mall 全量 SQL；并确认 yudao-server 已引入 product/promotion/trade/statistics 依赖、jdbc 库名一致。"
+                    + "[参考 https://doc.iocoder.cn/mall/build/ ]";
+            log.error(mallHint);
+            return CommonResult.error(NOT_IMPLEMENTED.getCode(), mallHint);
         }
         // 5. ERP 系统
         if (message.contains("erp_")) {
