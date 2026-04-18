@@ -421,9 +421,9 @@ public class GlobalExceptionHandler {
         }
         // 5. ERP 系统
         if (message.contains("erp_")) {
-            log.error("[ERP 系统 yudao-module-erp - 表结构未导入][参考 https://cloud.iocoder.cn/erp/build/ 开启]");
-            return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                    "[ERP 系统 yudao-module-erp - 表结构未导入][参考 https://cloud.iocoder.cn/erp/build/ 开启]");
+            String erpHint = "[ERP 系统 yudao-module-erp - 表结构未导入] 请在当前库执行 sql/mysql/erp.sql（或运行 python sql/tools/gen_erp_mysql_from_do.py 重新生成），官方完整脚本见文档。[参考 https://doc.iocoder.cn/erp/build/ ]";
+            log.error(erpHint);
+            return CommonResult.error(NOT_IMPLEMENTED.getCode(), erpHint);
         }
         // 6. CRM 系统
         if (message.contains("crm_")) {

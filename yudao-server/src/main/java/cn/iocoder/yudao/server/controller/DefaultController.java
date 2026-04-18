@@ -36,11 +36,7 @@ public class DefaultController {
                 "[商城系统 yudao-module-mall - 已禁用][参考 https://doc.iocoder.cn/mall/build/ 开启]");
     }
 
-    @RequestMapping("/admin-api/erp/**")
-    public CommonResult<Boolean> erp404() {
-        return CommonResult.error(NOT_IMPLEMENTED.getCode(),
-                "[ERP 模块 yudao-module-erp - 已禁用][参考 https://doc.iocoder.cn/erp/build/ 开启]");
-    }
+    // 已引入 yudao-module-erp 时勿保留 /admin-api/erp/**，否则与真实 Controller 映射冲突导致启动失败。
 
     @RequestMapping("/admin-api/crm/**")
     public CommonResult<Boolean> crm404() {
