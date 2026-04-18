@@ -77,14 +77,14 @@ const submitForm = async () => {
   const formData = new FormData()
   const file = fileList.value[0]
   if (file.raw instanceof Blob) {
-    formData.append('resumeFile', file.raw, file.name)  // 注意参数名改为'file'以匹配parseResumeFile API
+    formData.append('resumeFile', file.raw, file.name)
   } else {
     ElMessage.error('无效的文件格式')
     return
   }
 
   loading.value = true
-  
+
   // 显示全屏等待对话框
   const loadingInstance = ElLoading.service({
     lock: true,
@@ -95,19 +95,19 @@ const submitForm = async () => {
   try {
     // 调用parseResumeFile而不是uploadResume
     const response = await ResumeApi.parseResumeFile(formData)
-    
+
     // 关闭等待对话框
     loadingInstance.close()
-    
+
     ElMessage.success('简历解析成功')
     dialogVisible.value = false
-    
-    // 触发新的事件，传递解析结果
-    emit('parsed', response.data)
+
+    // 触发新的事件，传递解析结果和文件对象
+    emit('parsed', response.data, file.raw)
   } catch (error: any) {
     // 关闭等待对话框
     loadingInstance.close()
-    
+
     console.error('简历解析失败:', error)
     ElMessage.error('简历解析失败：' + (error.message || '请稍后重试'))
   } finally {

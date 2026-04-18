@@ -28,6 +28,14 @@ export function createResumeWithFile(data: FormData) {
 export function updateResume(data: RecruitResumeUpdateReqVO) {
   return request.put({ url: `/recruit-api/resume/${data.id}`, data })
 }
+
+// 更新简历（支持文件上传）
+export function updateResumeWithFile(id: number, data: FormData) {
+  return request.upload({
+    url: `/recruit-api/resume/${id}/update`,
+    data
+  })
+}
 // 解释简历数据
 export const parseResumeFile = (data: FormData) => {
   return request.upload({ 

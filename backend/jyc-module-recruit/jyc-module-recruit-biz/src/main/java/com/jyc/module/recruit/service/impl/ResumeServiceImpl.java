@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.convert.ResumeConverter;
@@ -18,6 +19,8 @@ import com.jyc.module.recruit.llm.LLMService;
 import com.jyc.module.recruit.parser.ResumeFileParser;
 import com.jyc.module.recruit.parser.ResumeFileParserFactory;
 import com.jyc.module.recruit.service.ResumeService;
+import com.jyc.module.recruit.service.ResumeWatermarkService;
+import com.jyc.module.recruit.util.ResumePdfConverter;
 import com.jyc.module.recruit.validator.ResumeDataValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,11 +29,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.io.File;
-import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URLEncoder;
 import java.net.URL;
 import java.net.URLConnection;
 import java.time.LocalDate;
@@ -53,9 +56,8 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private final LLMService llmService;
     private final ResumeDataValidator dataValidator;
     private final FileApi fileApi;  // 文件上传API，用于OSS存储
-
-    // 本地历史附件存储路径（用于兼容历史数据和迁移）
-    private static final String LOCAL_ATTACHMENT_PATH = System.getProperty("user.home") + "/uploads/resumes";
+    private final ResumeWatermarkService watermarkService;  // 水印服务
+    private final ResumePdfConverter pdfConverter;  // PDF转换工具
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -114,13 +116,21 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
     @Override
     @Transactional
-    public ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request) {
+    public ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request, MultipartFile resumeFile) {
         ResumeDO resume = getResumeById(resumeId);
         if (resume == null) {
             throw new ServiceException(RESUME_NOT_FOUND);
         }
 
+        // 更新基本信息
         ResumeConverter.INSTANCE.update(request, resume);
+
+        // 如果有新附件，保存并更新 URL
+        if (resumeFile != null && !resumeFile.isEmpty()) {
+            String attachmentPath = saveResumeAttachment(resumeFile);
+            resume.setResumeAttachment(attachmentPath);
+            log.info("更新简历附件 - ID: {}, 新URL: {}", resumeId, attachmentPath);
+        }
 
         this.updateById(resume);
         return resume;
@@ -191,17 +201,17 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
     @Override
     @Transactional
-    public ResumeDO createResume(Map<String, Object> data, MultipartFile resumeFile) {
-        log.info("开始创建简历 - 姓名: {}", data.get("name"));
+    public ResumeDO createResume(ResumeCreateRequest request, MultipartFile resumeFile) {
+        log.info("开始创建简历 - 姓名: {}", request.getName());
 
-        // 1. 如果有文件，保存附件信息
+        // 1. 转换数据并创建实体
+        ResumeDO resume = ResumeConverter.INSTANCE.convert(request);
+
+        // 2. 如果有文件，保存附件信息
         if (resumeFile != null && !resumeFile.isEmpty()) {
             String attachmentPath = saveResumeAttachment(resumeFile);
-            data.put("resumeAttachment", attachmentPath);
+            resume.setResumeAttachment(attachmentPath);
         }
-
-        // 2. 转换数据并创建实体
-        ResumeDO resume = convertToResumeDO(data);
 
         // 3. 保存到数据库
         this.save(resume);
@@ -366,22 +376,42 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             throw new ServiceException(400, "简历附件不存在");
         }
 
-        String attachmentPath = resume.getResumeAttachment();
+        String attachmentUrl = resume.getResumeAttachment();
         try {
+            // 1. 从OSS下载文件
+            byte[] fileBytes = downloadFromUrl(attachmentUrl);
+            log.info("下载简历附件成功 - 大小: {} bytes", fileBytes.length);
+
+            // 2. 判断文件类型并转换
+            String fileType = getFileExtension(attachmentUrl);
+            byte[] pdfBytes;
+
+            if ("pdf".equalsIgnoreCase(fileType)) {
+                pdfBytes = fileBytes;  // PDF直接使用
+            } else if ("docx".equalsIgnoreCase(fileType) || "doc".equalsIgnoreCase(fileType)) {
+                // Word转PDF
+                pdfBytes = pdfConverter.convertDocxToPdf(fileBytes);
+                log.info("Word转PDF成功 - 大小: {} bytes", pdfBytes.length);
+            } else {
+                throw new ServiceException(400, "不支持的文件格式: " + fileType);
+            }
+
+            // 3. 添加水印
+            byte[] watermarkedPdf = watermarkService.addWatermark(pdfBytes);
+            log.info("添加水印成功 - 大小: {} bytes", watermarkedPdf.length);
+
+            // 4. 返回带水印的PDF
             response.setContentType("application/pdf");
-            response.setHeader("Content-Disposition", "inline; filename=\"" + getSafeFilename(resume) + "\"");
+            String filename = URLEncoder.encode(getSafeFilename(resume), "UTF-8");
+            response.setHeader("Content-Disposition", "inline; filename*=UTF-8''" + filename);
+            response.setContentLength(watermarkedPdf.length);
 
             OutputStream out = response.getOutputStream();
-            if (attachmentPath.startsWith("http")) {
-                // OSS URL，从远程获取
-                streamFromUrl(attachmentPath, out);
-            } else {
-                // 本地路径，从本地读取
-                streamFromLocal(attachmentPath, out);
-            }
+            out.write(watermarkedPdf);
             out.flush();
+
         } catch (Exception e) {
-            log.error("预览简历附件失败: {}", e.getMessage());
+            log.error("预览简历附件失败: {}", e.getMessage(), e);
             throw new ServiceException(500, "预览简历附件失败: " + e.getMessage());
         }
     }
@@ -396,20 +426,14 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             throw new ServiceException(400, "简历附件不存在");
         }
 
-        String attachmentPath = resume.getResumeAttachment();
+        String attachmentUrl = resume.getResumeAttachment();
         try {
-            String filename = generateDownloadFilename(resume);
+            String filename = URLEncoder.encode(generateDownloadFilename(resume), "UTF-8");
             response.setContentType("application/octet-stream");
-            response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+            response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
 
             OutputStream out = response.getOutputStream();
-            if (attachmentPath.startsWith("http")) {
-                // OSS URL，从远程获取
-                streamFromUrl(attachmentPath, out);
-            } else {
-                // 本地路径，从本地读取
-                streamFromLocal(attachmentPath, out);
-            }
+            streamFromUrl(attachmentUrl, out);
             out.flush();
         } catch (Exception e) {
             log.error("下载简历附件失败: {}", e.getMessage());
@@ -434,19 +458,20 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     }
 
     /**
-     * 从本地文件读取并写入输出流
+     * 从URL下载文件字节
      */
-    private void streamFromLocal(String path, OutputStream out) throws IOException {
-        File file = new File(LOCAL_ATTACHMENT_PATH, path);
-        if (!file.exists()) {
-            throw new IOException("本地文件不存在: " + file.getAbsolutePath());
-        }
-        try (FileInputStream in = new FileInputStream(file)) {
+    private byte[] downloadFromUrl(String url) throws IOException {
+        URLConnection conn = new URL(url).openConnection();
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(30000);
+        try (InputStream in = conn.getInputStream()) {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             int bytesRead;
             while ((bytesRead = in.read(buffer)) != -1) {
-                out.write(buffer, 0, bytesRead);
+                baos.write(buffer, 0, bytesRead);
             }
+            return baos.toByteArray();
         }
     }
 

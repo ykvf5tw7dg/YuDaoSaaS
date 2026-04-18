@@ -3,6 +3,7 @@ package com.jyc.module.recruit.controller.admin;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.alibaba.fastjson.JSON;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeListResponse;
@@ -84,39 +85,44 @@ public class ResumeController {
 
     /**
      * 创建新简历（支持文件上传）
-     * 直接调用Java服务，数据使用驼峰命名
      */
     @PostMapping("/create")
     @Operation(summary = "创建新简历（支持文件上传）")
     @PreAuthorize("@ss.hasPermission('recruit:resume:create')")
-    public CommonResult<ResumeDO> createResume(
+    public CommonResult<ResumeResponse> createResume(
             @RequestParam(value = "resumeFile", required = false) MultipartFile resumeFile,
-            @RequestParam("data") String request) {
+            @RequestParam("data") String dataStr) {
 
-        log.info("创建简历请求 - data 参数内容长度: {}", request.length());
+        // 解析JSON字符串为DTO
+        ResumeCreateRequest request = JSON.parseObject(dataStr, ResumeCreateRequest.class);
 
-        // 解析前端发送的JSON数据（驼峰命名）
-        Map<String, Object> dataMap = JSON.parseObject(request, Map.class);
-
-        // 直接调用Java服务创建简历
-        ResumeDO resume = resumeService.createResume(dataMap, resumeFile);
-        return success(resume);
+        ResumeDO resume = resumeService.createResume(request, resumeFile);
+        ResumeResponse response = ResumeConverter.INSTANCE.convert(resume);
+        return success(response);
     }
 
     /**
-     * 更新简历信息
+     * 更新简历信息（支持重新上传附件）
      */
-    @PutMapping("/{resumeId}")
+    @PostMapping("/{resumeId}/update")
     @Operation(summary = "更新简历信息")
     @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
-    public CommonResult<ResumeDO> updateResume(
+    public CommonResult<ResumeResponse> updateResume(
             @PathVariable Integer resumeId,
-            @Valid @RequestBody ResumeUpdateRequest request) {
+            @RequestParam(value = "resumeFile", required = false) MultipartFile resumeFile,
+            @RequestParam(value = "data", required = false) String dataStr) {
 
-        // 确保请求中的ID与路径参数一致
+        // 解析 JSON 为 DTO
+        ResumeUpdateRequest request;
+        if (dataStr != null && !dataStr.isEmpty()) {
+            request = JSON.parseObject(dataStr, ResumeUpdateRequest.class);
+        } else {
+            request = new ResumeUpdateRequest();
+        }
         request.setId(resumeId);
-        ResumeDO resume = resumeService.updateResume(resumeId, request);
-        return success(resume);
+
+        ResumeDO resume = resumeService.updateResume(resumeId, request, resumeFile);
+        return success(ResumeConverter.INSTANCE.convert(resume));
     }
 
     /**
@@ -162,15 +168,16 @@ public class ResumeController {
     @PostMapping("/upload-and-create")
     @Operation(summary = "解析并创建简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:create')")
-    public CommonResult<ResumeDO> uploadAndCreateResume(
+    public CommonResult<ResumeResponse> uploadAndCreateResume(
             @RequestParam("resumeFile") MultipartFile file) {
 
         log.info("开始解析并创建简历: {}", file.getOriginalFilename());
 
         ResumeDO resume = resumeService.parseAndCreateResume(file);
+        ResumeResponse response = ResumeConverter.INSTANCE.convert(resume);
 
         log.info("简历创建成功 - ID: {}, 姓名: {}", resume.getId(), resume.getName());
-        return success(resume);
+        return success(response);
     }
 
     /**

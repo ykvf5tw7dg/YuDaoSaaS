@@ -163,6 +163,7 @@
     :resume-id="currentResumeId"
     :is-edit="isEditMode"
     :parsed-data="parsedResumeData"
+    :parsed-file="parsedResumeFile"
     @close="handleResumeFormDialogClose"
     @success="handleResumeFormSuccess"
     @preview-attachment="handleFormDialogPreviewAttachment"
@@ -245,6 +246,7 @@ const resumeFormDialogTitle = ref('')
 const currentResumeId = ref<number | undefined>(undefined)
 const isEditMode = ref(false)
 const parsedResumeData = ref<any>(null)
+const parsedResumeFile = ref<File | null>(null)  // 暂存导入的文件
 
 // AI解读相关状态
 const analysisDialogVisible = ref(false)
@@ -322,13 +324,14 @@ const handleImport = () => {
 }
 
 /** 处理简历解析结果 */
-const handleResumeParsed = (parsedData: any) => {
+const handleResumeParsed = (parsedData: any, file?: File) => {
   // 打开ResumeFormDialog
   resumeFormDialogTitle.value = '新增简历（从文件导入）'
   currentResumeId.value = undefined
   isEditMode.value = false
   // 保存解析数据到临时变量，ResumeFormDialog会监听这个变化
   parsedResumeData.value = parsedData
+  parsedResumeFile.value = file || null  // 暂存导入的文件
   resumeFormDialogVisible.value = true
 }
 
@@ -341,15 +344,17 @@ const handleUpdate = (row: any) => {
 
 /** 简历表单对话框关闭 */
 const handleResumeFormDialogClose = () => {
-  // 清理解析数据
+  // 清理解析数据和文件
   parsedResumeData.value = null
+  parsedResumeFile.value = null
   resumeFormDialogVisible.value = false
 }
 
 /** 简历表单对话框保存成功 */
 const handleResumeFormSuccess = () => {
-  // 清理解析数据
+  // 清理解析数据和文件
   parsedResumeData.value = null
+  parsedResumeFile.value = null
   getList()
 }
 
@@ -556,18 +561,20 @@ const handleCloseAttachmentPreview = () => {
 }
 
 /** 处理简历表单对话框中的附件预览请求 */
-const handleFormDialogPreviewAttachment = (resumeId: number, fileName: string) => {
+const handleFormDialogPreviewAttachment = (resumeId: number, fileName: string, name?: string, appliedPosition?: string) => {
   if (!fileName) {
     ElMessage.warning('该简历没有附件')
     return
   }
 
   const ext = fileName.split('.').pop()?.toLowerCase()
-  
+
   // 只支持 PDF 文件预览
   if (ext === 'pdf' || ext === 'doc' || ext === 'docx') {
     attachmentResumeId.value = resumeId
     currentFileName.value = fileName
+    currentResumeName.value = name || ''
+    currentAppliedPosition.value = appliedPosition || ''
     attachmentPreviewVisible.value = true
   } else {
     // 非 PDF 文件提示不支持预览

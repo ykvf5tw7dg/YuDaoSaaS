@@ -490,25 +490,33 @@ Redis'
     <template #footer>
       <span class="dialog-footer">
         <!-- 简历附件显示区域 -->
-        <div class="attachment-display" v-if="formData.resumeAttachment">
+        <!-- 显示导入的文件或已暂存的文件或已有的附件 -->
+        <div class="attachment-display" v-if="props.parsedFile || uploadDialog.storedFile || formData.resumeAttachment">
           <span class="attachment-label">简历附件：</span>
-          <span class="file-name" @click="handlePreviewAttachment">{{ getFileName(formData.resumeAttachment) }}</span>
+          <span class="file-name" @click="handlePreviewAttachment">
+            <!-- 优先显示导入文件名，其次暂存文件名，最后已有附件名 -->
+            {{ props.parsedFile?.name || uploadDialog.storedFileName || getFileName(formData.resumeAttachment) }}
+          </span>
+          <!-- 导入文件状态提示 -->
+          <span class="file-status" v-if="props.parsedFile" style="color: #67c23a;">
+            （导入文件，保存时上传）
+          </span>
           <!-- 暂存文件状态提示 -->
-          <span class="file-status" v-if="uploadDialog.storedFile">
+          <span class="file-status" v-else-if="uploadDialog.storedFile">
             （已暂存，保存时上传）
           </span>
-          <el-button 
-            class="remove-btn" 
-            type="text" 
+          <el-button
+            class="remove-btn"
+            type="text"
             @click="handleRemoveAttachment"
             title="删除附件"
           >
             ×
           </el-button>
         </div>
-        
+
         <el-button @click="openUploadDialog">
-          {{ formData.resumeAttachment ? '重新上传' : '上传简历' }}
+          {{ formData.resumeAttachment || props.parsedFile || uploadDialog.storedFile ? '重新上传' : '上传简历' }}
         </el-button>
         <el-button @click="handleCancel">取消</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitting">
@@ -523,7 +531,7 @@ Redis'
 import { ref, reactive, watch, nextTick, computed } from 'vue'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
-import { createResume, updateResume, getResume, parseResumeFile, createResumeWithFile } from '@/api/recruit/resume'
+import { createResume, updateResume, getResume, parseResumeFile, createResumeWithFile, updateResumeWithFile } from '@/api/recruit/resume'
 
 const props = defineProps<{
   // 对话框模式属性
@@ -533,6 +541,8 @@ const props = defineProps<{
   isEdit?: boolean
   // 解析的简历数据（用于从文件导入）
   parsedData?: any
+  // 解析时上传的文件（用于保存时一并提交）
+  parsedFile?: File | null
 }>()
 
 const emit = defineEmits<{
@@ -587,6 +597,21 @@ const formData = reactive<FormData>(initFormData())
 // 数组数据
 const workExperiences = ref<Array<{company: string; position: string; duration: string; start_date: string; end_date: string; description: string}>>([])
 const educations = ref<Array<{school: string; degree: string; major: string; start_date: string; end_date: string; description: string}>>([])
+
+/**
+ * 将后端返回的日期格式转换为字符串格式
+ * 后端返回: [2026, 7, 1] 或 "2026-07-01"
+ * 前端期望: "2026-07-01" (el-date-picker value-format)
+ */
+const formatDateValue = (date: any): string | null => {
+  if (!date) return null
+  if (typeof date === 'string') return date
+  if (Array.isArray(date) && date.length >= 3) {
+    const [year, month, day] = date
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  }
+  return null
+}
 const projectExperiences = ref<Array<{name: string; role: string; description: string; start_date: string; end_date: string; technologies: string}>>([])
 const skillsList = ref<string[]>([])
 const certificationsList = ref<string[]>([])
@@ -804,12 +829,12 @@ const parseResumeResponse = (data: any) => {
   const mappedData = {
     name: data.name || data.name,
     gender: data.gender,
-    birthDate: data.birthDate || data.birth_date,
+    birthDate: formatDateValue(data.birthDate || data.birth_date),
     phone: data.phone,
     email: data.email,
     appliedPosition: data.appliedPosition || data.applied_position,
     graduateSchool: data.graduateSchool || data.graduate_school,
-    graduationDate: data.graduationDate || data.graduation_date,
+    graduationDate: formatDateValue(data.graduationDate || data.graduation_date),
     educationLevel: data.educationLevel || data.education_level,
     major: data.major,
     resumeAttachment: data.resumeAttachment || data.resume_attachment
@@ -977,10 +1002,10 @@ const loadResumeData = async () => {
         id: res.id,
         name: res.name,
         gender: res.gender,
-        birthDate: res.birthDate,
+        birthDate: formatDateValue(res.birthDate),
         appliedPosition: res.appliedPosition,
         graduateSchool: res.graduateSchool,
-        graduationDate: res.graduationDate,
+        graduationDate: formatDateValue(res.graduationDate),
         educationLevel: res.educationLevel,
         major: res.major,
         resumeAttachment: res.resumeAttachment,
@@ -1301,7 +1326,7 @@ const handlePreviewAttachment = () => {
   // 如果有简历ID，可以打开预览对话框
   if (props.resumeId) {
     // 触发预览事件，让父组件打开预览对话框
-    emit('preview-attachment', props.resumeId, formData.resumeAttachment)
+    emit('preview-attachment', props.resumeId, formData.resumeAttachment, formData.name, formData.appliedPosition)
   } else {
     // 对于新建的简历，可能还没有ID，无法预览
     ElMessage.info('请先保存简历，然后才能预览附件')
@@ -1384,14 +1409,27 @@ const handleSubmit = () => {
       const researchAchievementsJson = JSON.stringify(researchAchievementsList.value)
 
       // 提交数据使用驼峰命名（与前端类型定义一致）
+      // 确保日期字段为字符串格式
+      const formatDate = (date: any): string | null => {
+        if (!date) return null
+        if (typeof date === 'string') return date
+        if (date instanceof Date) {
+          const year = date.getFullYear()
+          const month = String(date.getMonth() + 1).padStart(2, '0')
+          const day = String(date.getDate()).padStart(2, '0')
+          return `${year}-${month}-${day}`
+        }
+        return null
+      }
+
       const submitData = {
         id: formData.id,
         name: formData.name,
         gender: formData.gender,
-        birthDate: formData.birthDate,
+        birthDate: formatDate(formData.birthDate),
         appliedPosition: formData.appliedPosition,
         graduateSchool: formData.graduateSchool,
-        graduationDate: formData.graduationDate,
+        graduationDate: formatDate(formData.graduationDate),
         educationLevel: formData.educationLevel,
         major: formData.major,
         resumeAttachment: formData.resumeAttachment,
@@ -1408,19 +1446,21 @@ const handleSubmit = () => {
       
       // 检查是否有暂存的文件需要上传
       const isEditMode = formData.id !== undefined
-      
+
       if (!isEditMode) {
-        // 新建简历且有暂存文件：使用文件上传方式
+        // 新建简历：使用文件上传方式
         const formDataObj = new FormData()
-        
+
         // 添加data部分（JSON字符串）
         formDataObj.append('data', JSON.stringify(submitData))
-        
-        // 添加resumeFile部分
-        if (uploadDialog.storedFile) {
+
+        // 添加resumeFile部分（优先使用导入的文件，其次使用暂存文件）
+        if (props.parsedFile) {
+          formDataObj.append('resumeFile', props.parsedFile)
+        } else if (uploadDialog.storedFile) {
           formDataObj.append('resumeFile', uploadDialog.storedFile)
         }
-        
+
         // 使用支持文件上传的API
         createResumeWithFile(formDataObj).then(() => {
           ElMessage.success('保存成功')
@@ -1437,7 +1477,16 @@ const handleSubmit = () => {
           submitting.value = false
         })
       } else {
-        updateResume(submitData as any).then(() => {
+        // 编辑模式：使用 multipart 格式（支持附件重新上传）
+        const formDataObj = new FormData()
+        formDataObj.append('data', JSON.stringify(submitData))
+
+        // 如果有暂存文件，添加到FormData
+        if (uploadDialog.storedFile) {
+          formDataObj.append('resumeFile', uploadDialog.storedFile)
+        }
+
+        updateResumeWithFile(formData.id!, formDataObj).then(() => {
           ElMessage.success('保存成功')
           hasUnsavedChanges.value = false
           // 清空暂存文件（如果有）

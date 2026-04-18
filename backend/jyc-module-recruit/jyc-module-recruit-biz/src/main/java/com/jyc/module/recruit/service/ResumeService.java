@@ -1,6 +1,7 @@
 package com.jyc.module.recruit.service;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
@@ -34,7 +35,7 @@ public interface ResumeService {
     /**
      * 更新简历
      */
-    ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request);
+    ResumeDO updateResume(Integer resumeId, ResumeUpdateRequest request, MultipartFile resumeFile);
 
     /**
      * 删除简历
@@ -60,11 +61,11 @@ public interface ResumeService {
 
     /**
      * 创建简历（直接保存数据）
-     * @param data 简历数据（已解析的结构化数据）
+     * @param request 简历数据
      * @param resumeFile 简历文件（可选，用于保存附件）
      * @return 创建的简历实体
      */
-    ResumeDO createResume(Map<String, Object> data, MultipartFile resumeFile);
+    ResumeDO createResume(ResumeCreateRequest request, MultipartFile resumeFile);
 
     /**
      * 解析并创建简历（一步完成）
