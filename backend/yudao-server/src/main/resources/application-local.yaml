@@ -120,3 +120,22 @@ yudao:
   demo: false
 
 debug: false
+llm:
+  provider: hunyuan
+  providers:
+    hunyuan:
+      api-url: https://api.hunyuan.cloud.tencent.com/v1
+      api-key: sk-JkZGVgm3E4RpVhCAJKs6nU8nIdfZCg32CD7QoXQvkjqNvqgu
+      model: hunyuan-lite
+      temperature: 0.3
+    deepseek:
+      api-url: https://api.deepseek.com/v1
+      api-key: ${DEEPSEEK_API_KEY:sk-xxx}
+      model: deepseek-chat
+      temperature: 0.3
+    openai:
+      api-url: https://api.openai.com/v1
+      api-key: ${OPENAI_API_KEY:sk-xxx}
+      model: gpt-4
+      temperature: 0.3
+  timeout: 180000
