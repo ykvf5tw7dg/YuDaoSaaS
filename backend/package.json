@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "claude-code": "^1.0.0",
     "element-china-area-data": "^6.1.0"
   }
 }
