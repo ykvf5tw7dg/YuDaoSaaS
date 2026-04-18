@@ -1,0 +1,89 @@
+package cn.iocoder.yudao.module.iot.mcp.tool.thingmodel;
+
+import cn.hutool.extra.spring.SpringUtil;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
+import cn.iocoder.yudao.module.iot.dal.dataobject.product.IotProductDO;
+import cn.iocoder.yudao.module.iot.dal.dataobject.thingmodel.IotThingModelDO;
+import cn.iocoder.yudao.module.iot.enums.thingmodel.IotThingModelTypeEnum;
+import cn.iocoder.yudao.module.iot.mcp.support.McpToolUtils;
+import cn.iocoder.yudao.module.iot.service.product.IotProductService;
+import cn.iocoder.yudao.module.iot.service.thingmodel.IotThingModelService;
+import jakarta.annotation.Resource;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.stereotype.Component;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * IoT 物模型 MCP 工具
+ */
+@Component
+public class IotThingModelMcpTool {
+
+    @Resource
+    private IotThingModelService thingModelService;
+    @Resource
+    private IotProductService productService;
+
+    private IotProductService getProductService() {
+        return productService != null ? productService : SpringUtil.getBean(IotProductService.class);
+    }
+
+    private IotThingModelService getThingModelService() {
+        return thingModelService != null ? thingModelService : SpringUtil.getBean(IotThingModelService.class);
+    }
+
+    @Tool(name = "iot_get_thing_model", description = "查询产品的物模型定义（属性、服务、事件）。入参：productId（Long）、productKey（String）、productName（String）三选一，方便按名称或 Key 查询。返回属性/服务/事件列表，包含标识符、名称、类型、访问模式等。")
+    public String getThingModel(Long productId, String productKey, String productName) {
+        return TenantUtils.executeIgnore(() -> {
+            McpToolUtils.ProductResolveResult resolved = McpToolUtils.resolveProduct(getProductService(), productId, productKey, productName);
+            if (resolved.errorJson != null) {
+                return JsonUtils.toJsonString(resolved.errorJson);
+            }
+            if (resolved.product == null) {
+                return JsonUtils.toJsonString(Map.of("error", "product_required", "hint", "请提供 productId、productKey 或 productName 其中之一"));
+            }
+            IotProductDO product = resolved.product;
+            Long resolvedProductId = product.getId();
+            List<IotThingModelDO> list = getThingModelService().getThingModelListByProductId(resolvedProductId);
+            List<Map<String, Object>> items = list.stream().map(this::toMap).collect(Collectors.toList());
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("productId", resolvedProductId);
+            result.put("productKey", product.getProductKey());
+            result.put("productName", product.getName());
+            result.put("items", items);
+            return JsonUtils.toJsonString(result);
+        });
+    }
+
+    /**
+     * 物模型 DO 转 Map
+     *
+     * @param m 物模型 DO
+     * @return 物模型信息 Map
+     */
+    private Map<String, Object> toMap(IotThingModelDO m) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", m.getId());
+        map.put("identifier", m.getIdentifier());
+        map.put("name", m.getName());
+        map.put("description", m.getDescription());
+        map.put("type", m.getType());
+        map.put("typeName", IotThingModelTypeEnum.getDisplayName(m.getType()));
+        if (m.getProperty() != null) {
+            map.put("property", m.getProperty());
+        }
+        if (m.getService() != null) {
+            map.put("service", m.getService());
+        }
+        if (m.getEvent() != null) {
+            map.put("event", m.getEvent());
+        }
+        return map;
+    }
+
+}

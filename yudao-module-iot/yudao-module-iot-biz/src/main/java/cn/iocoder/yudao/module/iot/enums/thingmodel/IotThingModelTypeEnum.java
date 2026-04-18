@@ -35,4 +35,22 @@ public enum IotThingModelTypeEnum implements ArrayValuable<Integer> {
         return ARRAYS;
     }
 
+    /**
+     * 根据类型值返回显示名称
+     *
+     * @param type 类型值
+     * @return 属性/服务/事件，null 或未知时返回「未知」
+     */
+    public static String getDisplayName(Integer type) {
+        if (type == null) {
+            return null;
+        }
+        for (IotThingModelTypeEnum e : values()) {
+            if (e.getType().equals(type)) {
+                return e.getDescription();
+            }
+        }
+        return "未知";
+    }
+
 }
