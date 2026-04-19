@@ -47,9 +47,9 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:mysql://192.168.31.213:3306/RUOYI-VUE-PRO?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
-          username: root
-          password: 1qaz@WSX
+          url: ${DB_MASTER_URL}
+          username: ${DB_MASTER_USERNAME}
+          password: ${DB_MASTER_PASSWORD}
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   redis:
@@ -162,37 +162,33 @@ debug: false
 
 wechat:
   cp:
-    corpId: wwb3e15ab5f73031c5
+    corpId: ${WECHAT_WORK_CORP_ID}
     appConfigs:
-      - agentId: 1000006
-        secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
-        token: CawvDMalNWa
-        aesKey: TmzywOoxyJt5xSNW2664kL2YHBGkwhxrURpI0kb8SvB
+      - agentId: ${WECHAT_WORK_AGENT_ID}
+        secret: ${WECHAT_WORK_SECRET}
+        token: ${WECHAT_WORK_TOKEN}
+        aesKey: ${WECHAT_WORK_AES_KEY}
 
 --- #################### 微信公众号、小程序相关配置 ####################
 wx:
   cp:
-    corpId: wwb3e15ab5f73031c5
+    corpId: ${WECHAT_WORK_CORP_ID}
     appConfigs:
-      - agentId: 1000006
-        secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
-        token: CawvDMalNWa
-        aesKey: TmzywOoxyJuj5xSNW2664kL2YHBGkwhxrURpI0kb8SvB
+      - agentId: ${WECHAT_WORK_AGENT_ID}
+        secret: ${WECHAT_WORK_SECRET}
+        token: ${WECHAT_WORK_TOKEN}
+        aesKey: ${WECHAT_WORK_AES_KEY}
   mp: # 公众号配置（必填），参见 https://github.com/Wechat-Group/WxJava/blob/develop/spring-boot-starters/wx-java-mp-spring-boot-starter/README.md 文档
-    app-id: wx041349c6f39b268b # 测试号（牛希尧提供的）
-    secret: 5abee519483bc9f8cb37ce280e814bd0
+    app-id: ${WX_MP_APP_ID}
+    secret: ${WX_MP_SECRET}
     # 存储配置，解决 AccessToken 的跨节点的共享
     config-storage:
       type: RedisTemplate # 采用 RedisTemplate 操作 Redis，会自动从 Spring 中获取
       key-prefix: wx # Redis Key 的前缀
       http-client-type: HttpClient # 采用 HttpClient 请求微信公众号平台
   miniapp: # 小程序配置（必填），参见 https://github.com/Wechat-Group/WxJava/blob/develop/spring-boot-starters/wx-java-miniapp-spring-boot-starter/README.md 文档
-    #    appid: wx62056c0d5e8db250 # 测试号（牛希尧提供的）
-    #    secret: 333ae72f41552af1e998fe1f54e1584a
-    appid: wx63c280fe3248a3kt7 # wenhualian的接口测试号
-    secret: 6f270509224a7ae1296bbf1c8cb97aed
-#    appid: wxc4598c446f8a9cb3 # 测试号（Kongdy 提供的）
-#    secret: 4a1a04e07f6a4a0751b39c3064a92c8b
+    appid: ${WX_MINI_APP_ID}
+    secret: ${WX_MINI_APP_SECRET}
     config-storage:
       type: RedisTemplate # 采用 RedisTemplate 操作 Redis，会自动从 Spring 中获取
       key-prefix: wa # Redis Key 的前缀
@@ -217,19 +213,19 @@ yudao:
   access-log: # 访问日志的配置项
     enable: false
   demo: false # 关闭演示模式
-  tencent-lbs-key: TVDBZ-TDILD-4ON4B-PFDZA-RNLKH-VVF6E # QQ 地图的密钥 https://lbs.qq.com/service/staticV2/staticGuide/staticDoc
+  tencent-lbs-key: ${TENCENT_LBS_KEY} # QQ 地图的密钥 https://lbs.qq.com/service/staticV2/staticGuide/staticDoc
 
 justauth:
   enabled: true
   type:
     DINGTALK: # 钉钉
-      client-id: dingvrnreaje3yqvzhxg
-      client-secret: i8E6iZyDvZj51JIb0tYsYfVQYOks9Cq1lgryEjFRqC79P3iJcrxEwT6Qk2QvLrLI
+      client-id: ${DINGTALK_CLIENT_ID}
+      client-secret: ${DINGTALK_CLIENT_SECRET}
       ignore-check-redirect-uri: true
     WECHAT_ENTERPRISE: # 企业微信
-      client-id: wwb3e15ab5f73031c5
-      client-secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
-      agent-id: 1000006
+      client-id: ${WECHAT_WORK_CORP_ID}
+      client-secret: ${WECHAT_WORK_SECRET}
+      agent-id: ${WECHAT_WORK_AGENT_ID}
       ignore-check-redirect-uri: true
     # noinspection SpringBootApplicationYaml
     WECHAT_MINI_APP: # 微信小程序
@@ -252,17 +248,17 @@ llm:
   providers:
     hunyuan:
       api-url: https://api.hunyuan.cloud.tencent.com/v1
-      api-key: sk-JkZGVgm3E4RpVhCAJKs6nU8nIdfZCg32CD7QoXQvkjqNvqgu
+      api-key: ${HUNYUAN_API_KEY}
       model: hunyuan-lite
       temperature: 0.3
     deepseek:
       api-url: https://api.deepseek.com/v1
-      api-key: ${DEEPSEEK_API_KEY:sk-xxx}
+      api-key: ${DEEPSEEK_API_KEY}
       model: deepseek-chat
       temperature: 0.3
     openai:
       api-url: https://api.openai.com/v1
-      api-key: ${OPENAI_API_KEY:sk-xxx}
+      api-key: ${OPENAI_API_KEY}
       model: gpt-4
       temperature: 0.3
   timeout: 180000

@@ -43,9 +43,9 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:mysql://gz-cdb-rslbs28b.sql.tencentcdb.com:28556/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
-          username: root
-          password: 1qaz@WSX
+          url: ${DB_MASTER_URL}
+          username: ${DB_MASTER_USERNAME}
+          password: ${DB_MASTER_PASSWORD}
         # slave: # 模拟从库，可根据自己需要修改 # 模拟从库，可根据自己需要修改
           # lazy: true # 开启懒加载，保证启动速度
           # url: jdbc:mysql://127.0.0.1:3306/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
@@ -54,10 +54,10 @@ spring:
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   redis:
-    host: 127.0.0.1 # 地址
-    port: 6379 # 端口
+    host: ${REDIS_HOST} # 地址
+    port: ${REDIS_PORT} # 端口
     database: 0 # 数据库索引
-#    password: 123456 # 密码，建议生产环境开启
+    password: ${REDIS_PASSWORD} # 密码，建议生产环境开启
 
 --- #################### 定时任务相关配置 ####################
 
@@ -144,24 +144,24 @@ logging:
 --- #################### 微信公众号相关配置 ####################
 wx: # 参见 https://github.com/Wechat-Group/WxJava/blob/develop/spring-boot-starters/wx-java-mp-spring-boot-starter/README.md 文档
   cp:
-    corpId: wwb3e15ab5f73031c5
+    corpId: ${WECHAT_WORK_CORP_ID}
     appConfigs:
-      - agentId: 1000006
-        secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
-        token: CawvDMalNWa
-        aesKey: TmzywOoxyJt5xSNW2664kL2YHBGkwhxrURpI0kb8SvB
+      - agentId: ${WECHAT_WORK_AGENT_ID}
+        secret: ${WECHAT_WORK_SECRET}
+        token: ${WECHAT_WORK_TOKEN}
+        aesKey: ${WECHAT_WORK_AES_KEY}
   mp:
     # 公众号配置(必填)
-    app-id: wx9b02567836e56757
-    secret: 3241bcaec9a7d97c1d11532d06d38a23
+    app-id: ${WX_MP_APP_ID}
+    secret: ${WX_MP_SECRET}
     # 存储配置，解决 AccessToken 的跨节点的共享
     config-storage:
       type: RedisTemplate # 采用 RedisTemplate 操作 Redis，会自动从 Spring 中获取
       key-prefix: wx # Redis Key 的前缀
       http-client-type: HttpClient # 采用 HttpClient 请求微信公众号平台
   miniapp: # 小程序配置（必填），参见 https://github.com/Wechat-Group/WxJava/blob/develop/spring-boot-starters/wx-java-miniapp-spring-boot-starter/README.md 文档
-    appid: wx63c280fe3248a3e7
-    secret: 6f270509224a7ae1296bbf1c8cb97aed
+    appid: ${WX_MINI_APP_ID}
+    secret: ${WX_MINI_APP_SECRET}
     config-storage:
       type: RedisTemplate # 采用 RedisTemplate 操作 Redis，会自动从 Spring 中获取
       key-prefix: wa # Redis Key 的前缀
@@ -184,19 +184,19 @@ yudao:
     order-notify-url: http://yunai.natapp1.cc/admin-api/pay/notify/order # 支付渠道的【支付】回调地址
     refund-notify-url: http://yunai.natapp1.cc/admin-api/pay/notify/refund # 支付渠道的【退款】回调地址
   demo: false # 关闭演示模式
-  tencent-lbs-key: TVDBZ-TDILD-4ON4B-PFDZA-RNLKH-VVF6E # QQ 地图的密钥 https://lbs.qq.com/service/staticV2/staticGuide/staticDoc
+  tencent-lbs-key: ${TENCENT_LBS_KEY} # QQ 地图的密钥 https://lbs.qq.com/service/staticV2/staticGuide/staticDoc
 
 justauth:
   enabled: true
   type:
     DINGTALK: # 钉钉
-      client-id: dingvrnreaje3yqvzhxg
-      client-secret: i8E6iZyDvZj51JIb0tYsYfVQYOks9Cq1lgryEjFRqC79P3iJcrxEwT6Qk2QvLrLI
+      client-id: ${DINGTALK_CLIENT_ID}
+      client-secret: ${DINGTALK_CLIENT_SECRET}
       ignore-check-redirect-uri: true
     WECHAT_ENTERPRISE: # 企业微信
-      client-id: wwb3e15ab5f73031c5
-      client-secret: q8L9HiJjEB8LlKn3aBpz_15GiN2gRtYoCon_oLBdxvU
-      agent-id: 1000006
+      client-id: ${WECHAT_WORK_CORP_ID}
+      client-secret: ${WECHAT_WORK_SECRET}
+      agent-id: ${WECHAT_WORK_AGENT_ID}
       ignore-check-redirect-uri: true
     # noinspection SpringBootApplicationYaml
     WECHAT_MINI_APP: # 微信小程序
