@@ -418,31 +418,53 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
         String objectName = resume.getResumeAttachment();
         try {
-            // 使用 ResumeFileService 获取文件内容
+            // 1. 使用 ResumeFileService 获取文件（OSS → 本地降级）
             byte[] fileBytes = resumeFileService.getFile(objectName);
+            log.info("下载简历附件成功 - 大小: {} bytes", fileBytes.length);
 
-            String filename = URLEncoder.encode(generateDownloadFilename(resume), "UTF-8");
-            response.setContentType("application/octet-stream");
+            // 2. 判断文件类型并转换
+            String fileType = getFileExtension(objectName);
+            byte[] pdfBytes;
+
+            if ("pdf".equalsIgnoreCase(fileType)) {
+                pdfBytes = fileBytes;  // PDF直接使用
+            } else if ("docx".equalsIgnoreCase(fileType) || "doc".equalsIgnoreCase(fileType)) {
+                // Word转PDF
+                pdfBytes = pdfConverter.convertDocxToPdf(fileBytes);
+                log.info("Word转PDF成功 - 大小: {} bytes", pdfBytes.length);
+            } else {
+                throw new ServiceException(400, "不支持的文件格式: " + fileType);
+            }
+
+            // 3. 添加水印
+            byte[] watermarkedPdf = watermarkService.addWatermark(pdfBytes);
+            log.info("添加水印成功 - 大小: {} bytes", watermarkedPdf.length);
+
+            // 4. 返回带水印的PDF
+            String filename = URLEncoder.encode(generateDownloadFilename(resume, "pdf"), "UTF-8");
+            response.setContentType("application/pdf");
             response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
-            response.setContentLength(fileBytes.length);
+            response.setContentLength(watermarkedPdf.length);
 
             OutputStream out = response.getOutputStream();
-            out.write(fileBytes);
+            out.write(watermarkedPdf);
             out.flush();
+
         } catch (Exception e) {
-            log.error("下载简历附件失败: {}", e.getMessage());
+            log.error("下载简历附件失败: {}", e.getMessage(), e);
             throw new ServiceException(500, "下载简历附件失败: " + e.getMessage());
         }
     }
 
     /**
      * 生成下载文件名
+     * @param resume 简历实体
+     * @param extension 文件扩展名（如 "pdf"）
      */
-    private String generateDownloadFilename(ResumeDO resume) {
+    private String generateDownloadFilename(ResumeDO resume, String extension) {
         String date = java.time.LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String position = resume.getAppliedPosition() != null ? resume.getAppliedPosition() : "未知职位";
         String name = resume.getName() != null ? resume.getName() : "未知";
-        String extension = getFileExtension(resume.getResumeAttachment());
         return position + "-" + name + "-" + date + "-JY推荐." + extension;
     }
 

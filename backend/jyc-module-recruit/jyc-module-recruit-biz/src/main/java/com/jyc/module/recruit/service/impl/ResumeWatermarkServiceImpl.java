@@ -8,6 +8,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.util.Matrix;
 import org.springframework.stereotype.Service;
 
@@ -105,12 +106,18 @@ public class ResumeWatermarkServiceImpl implements ResumeWatermarkService {
         float pageWidth = mediaBox.getWidth();
         float pageHeight = mediaBox.getHeight();
 
-        // 使用PREPEND模式，水印在正文之下（不遮挡内容）
+        // 使用APPEND模式（原生PDF可能有白色背景层，PREPEND的水印会被覆盖）
         PDPageContentStream contentStream = new PDPageContentStream(
-                document, page, PDPageContentStream.AppendMode.PREPEND, true, true);
+                document, page, PDPageContentStream.AppendMode.APPEND, true, true);
 
-        // 设置水印颜色（更浅的灰色，更透明）
-        contentStream.setNonStrokingColor(new Color(220, 220, 220));
+        // 设置透明度（25%不透明度），水印可见但不遮挡文字
+        PDExtendedGraphicsState graphicsState = new PDExtendedGraphicsState();
+        graphicsState.setNonStrokingAlphaConstant(0.25f);
+        graphicsState.setStrokingAlphaConstant(0.25f);
+        contentStream.setGraphicsStateParameters(graphicsState);
+
+        // 设置水印颜色（浅灰色）
+        contentStream.setNonStrokingColor(new Color(180, 180, 180));
 
         // 在页面上绘制多个水印（防止裁剪）
         for (int row = 0; row < 5; row++) {
