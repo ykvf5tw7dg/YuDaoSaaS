@@ -94,7 +94,7 @@ stages:
           - tar -xzf ~/gitee_go/deploy/joyang-oa-frontend.tar.gz -C ~/gitee_go/deploy/frontend_dist
           - '# 2. 执行部署脚本'
           - chmod +x ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh
-          - sh ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh ~/gitee_go/deploy/frontend_dist/disp-prod
+          - sh ~/gitee_go/deploy/frontend_dist/deploy_frontend.sh ~/gitee_go/deploy/frontend_dist/dist-prod
         notify: []
         strategy:
           retry: '0'
