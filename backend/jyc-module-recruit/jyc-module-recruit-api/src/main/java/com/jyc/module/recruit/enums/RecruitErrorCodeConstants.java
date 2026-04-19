@@ -10,10 +10,10 @@ public interface RecruitErrorCodeConstants {
     // ========== 公司信息相关 1-001-000 ~ 1-001-100 ==========
     ErrorCode COMPANY_NOT_FOUND = new ErrorCode(1_001_001, "公司信息不存在");
     ErrorCode COMPANY_HAS_JOBS = new ErrorCode(1_001_002, "公司存在关联职位");
-    
+
     // ========== 职位相关 1-001-100 ~ 1-001-200 ==========
     ErrorCode JOB_REQUIREMENT_NOT_FOUND = new ErrorCode(1_001_101, "职位信息不存在");
-    
+
     // ========== 简历相关 1-001-200 ~ 1-001-300 ==========
     ErrorCode RESUME_NOT_FOUND = new ErrorCode(1_001_201, "简历不存在");
 

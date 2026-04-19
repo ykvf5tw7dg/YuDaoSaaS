@@ -2,7 +2,6 @@ package com.jyc.module.recruit.service.impl;
 
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.infra.api.file.FileApi;
 import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -19,6 +18,7 @@ import com.jyc.module.recruit.llm.LLMService;
 import com.jyc.module.recruit.parser.ResumeFileParser;
 import com.jyc.module.recruit.parser.ResumeFileParserFactory;
 import com.jyc.module.recruit.service.ResumeService;
+import com.jyc.module.recruit.service.ResumeFileService;
 import com.jyc.module.recruit.service.ResumeWatermarkService;
 import com.jyc.module.recruit.util.ResumePdfConverter;
 import com.jyc.module.recruit.validator.ResumeDataValidator;
@@ -29,13 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
-import java.net.URL;
-import java.net.URLConnection;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -55,7 +50,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private final ResumeFileParserFactory parserFactory;
     private final LLMService llmService;
     private final ResumeDataValidator dataValidator;
-    private final FileApi fileApi;  // 文件上传API，用于OSS存储
+    private final ResumeFileService resumeFileService;  // 文件服务，OSS + 本地降级
     private final ResumeWatermarkService watermarkService;  // 水印服务
     private final ResumePdfConverter pdfConverter;  // PDF转换工具
 
@@ -256,19 +251,14 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
     /**
      * 保存简历附件到OSS
-     * 返回完整的OSS URL
+     * 返回 objectName（路径）
      */
     private String saveResumeAttachment(MultipartFile file) {
         try {
-            String originalFilename = file.getOriginalFilename();
-            String extension = getFileExtension(originalFilename);
-            String timestamp = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-            String path = "resumes/" + timestamp + "_" + System.nanoTime() + "." + extension;
-
-            // 调用FileApi上传到OSS
-            String url = fileApi.createFile(originalFilename, path, file.getBytes());
-            log.info("简历附件上传成功 - URL: {}", url);
-            return url;
+            // 调用 ResumeFileService 上传（OSS优先，失败时降级到本地）
+            String objectName = resumeFileService.uploadFile(file);
+            log.info("简历附件上传成功 - objectName: {}", objectName);
+            return objectName;
         } catch (Exception e) {
             log.error("简历附件上传失败", e);
             throw new ServiceException(500, "简历附件上传失败: " + e.getMessage());
@@ -376,14 +366,14 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             throw new ServiceException(400, "简历附件不存在");
         }
 
-        String attachmentUrl = resume.getResumeAttachment();
+        String objectName = resume.getResumeAttachment();
         try {
-            // 1. 从OSS下载文件
-            byte[] fileBytes = downloadFromUrl(attachmentUrl);
+            // 1. 使用 ResumeFileService 获取文件（OSS → 本地降级）
+            byte[] fileBytes = resumeFileService.getFile(objectName);
             log.info("下载简历附件成功 - 大小: {} bytes", fileBytes.length);
 
             // 2. 判断文件类型并转换
-            String fileType = getFileExtension(attachmentUrl);
+            String fileType = getFileExtension(objectName);
             byte[] pdfBytes;
 
             if ("pdf".equalsIgnoreCase(fileType)) {
@@ -426,52 +416,22 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             throw new ServiceException(400, "简历附件不存在");
         }
 
-        String attachmentUrl = resume.getResumeAttachment();
+        String objectName = resume.getResumeAttachment();
         try {
+            // 使用 ResumeFileService 获取文件内容
+            byte[] fileBytes = resumeFileService.getFile(objectName);
+
             String filename = URLEncoder.encode(generateDownloadFilename(resume), "UTF-8");
             response.setContentType("application/octet-stream");
             response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
+            response.setContentLength(fileBytes.length);
 
             OutputStream out = response.getOutputStream();
-            streamFromUrl(attachmentUrl, out);
+            out.write(fileBytes);
             out.flush();
         } catch (Exception e) {
             log.error("下载简历附件失败: {}", e.getMessage());
             throw new ServiceException(500, "下载简历附件失败: " + e.getMessage());
-        }
-    }
-
-    /**
-     * 从URL获取内容并写入输出流
-     */
-    private void streamFromUrl(String url, OutputStream out) throws IOException {
-        URLConnection conn = new URL(url).openConnection();
-        conn.setConnectTimeout(10000);
-        conn.setReadTimeout(30000);
-        try (InputStream in = conn.getInputStream()) {
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            while ((bytesRead = in.read(buffer)) != -1) {
-                out.write(buffer, 0, bytesRead);
-            }
-        }
-    }
-
-    /**
-     * 从URL下载文件字节
-     */
-    private byte[] downloadFromUrl(String url) throws IOException {
-        URLConnection conn = new URL(url).openConnection();
-        conn.setConnectTimeout(10000);
-        conn.setReadTimeout(30000);
-        try (InputStream in = conn.getInputStream()) {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            while ((bytesRead = in.read(buffer)) != -1) {
-                baos.write(buffer, 0, bytesRead);
-            }
-            return baos.toByteArray();
         }
     }
 

@@ -10,6 +10,9 @@ pip install oss2 pymysql
 - 数据库配置：修改 DB_CONFIG
 - OSS配置：修改 OSS_CONFIG
 - 本地附件路径：修改 LOCAL_ATTACHMENT_PATH
+
+注意：迁移后附件路径存储为 objectName 格式（如 resumes/xxx.pdf），
+      不再存储完整 URL，便于支持 OSS → 本地降级。
 """
 
 import os
@@ -35,8 +38,8 @@ DB_CONFIG = {
 
 # OSS配置
 OSS_CONFIG = {
-    'endpoint': 'oss-cn-hangzhou.aliyuncs.com',  # 根据实际region修改
-    'bucket_name': 'your-bucket-name',           # 你的bucket名称
+    'endpoint': 'oss-cn-heyuan.aliyuncs.com',  # 根据实际region修改
+    'bucket_name': 'joyang-recruit',           # 你的bucket名称
     'access_key_id': 'your-access-key-id',       # 阿里云AccessKey ID
     'access_key_secret': 'your-access-key-secret'  # 阿里云AccessKey Secret
 }
@@ -61,8 +64,10 @@ class ResumeAttachmentMigrator:
         self.stats = {
             'total': 0,
             'local_path': 0,
+            'url_format': 0,
             'migrated': 0,
-            'already_oss': 0,
+            'url_converted': 0,
+            'already_objectname': 0,
             'file_not_found': 0,
             'failed': 0
         }
@@ -85,11 +90,27 @@ class ResumeAttachmentMigrator:
             cursor.execute(sql)
             return cursor.fetchall()
 
-    def is_local_path(self, path):
-        """判断是否为本地路径（非OSS URL）"""
+    def is_url_format(self, path):
+        """判断是否为完整 URL 格式"""
         if not path:
             return False
-        return not path.startswith('http://') and not path.startswith('https://')
+        return path.startswith('http://') or path.startswith('https://')
+
+    def is_objectname_format(self, path):
+        """判断是否为 objectName 格式（不以 http/https 开头，不以 / 开头）"""
+        if not path:
+            return False
+        return not path.startswith('http://') and not path.startswith('https://') and not path.startswith('/')
+
+    def extract_objectname_from_url(self, url):
+        """从完整 URL 中提取 objectName"""
+        # https://bucket.endpoint/resumes/xxx.pdf -> resumes/xxx.pdf
+        if '/' in url:
+            # 找到第三个 '/' 后面的内容
+            parts = url.split('/')
+            if len(parts) >= 4:
+                return '/'.join(parts[3:])
+        return url
 
     def get_local_file_path(self, relative_path):
         """获取本地文件完整路径"""
@@ -99,28 +120,29 @@ class ResumeAttachmentMigrator:
         return os.path.join(LOCAL_ATTACHMENT_PATH, relative_path)
 
     def upload_to_oss(self, local_path, original_relative_path):
-        """上传文件到OSS，返回完整URL"""
+        """上传文件到OSS，返回 objectName"""
         # 生成OSS路径
-        timestamp = time.strftime('%Y%m%d_%H%M%S')
+        timestamp = time.strftime('%Y%m%d%H%M%S')
         ext = os.path.splitext(local_path)[1] or '.pdf'
-        oss_path = f"{OSS_PATH_PREFIX}{timestamp}_{int(time.time()*1000)}{ext}"
+        filename = os.path.basename(local_path)
+        oss_path = f"{OSS_PATH_PREFIX}{timestamp}_{filename}"
 
         # 上传文件
         with open(local_path, 'rb') as f:
             self.bucket.put_object(oss_path, f)
 
-        # 返回完整URL
-        return f"https://{OSS_CONFIG['bucket_name']}.{OSS_CONFIG['endpoint']}/{oss_path}"
+        # 返回 objectName（不是完整 URL）
+        return oss_path
 
-    def update_attachment_url(self, resume_id, new_url):
-        """更新数据库中的附件URL"""
+    def update_attachment_url(self, resume_id, new_objectname):
+        """更新数据库中的附件路径（存储 objectName 格式）"""
         with self.db.cursor() as cursor:
             sql = """
                 UPDATE recruit_resume
                 SET resume_attachment = %s, update_time = NOW()
                 WHERE id = %s
             """
-            cursor.execute(sql, (new_url, resume_id))
+            cursor.execute(sql, (new_objectname, resume_id))
         self.db.commit()
 
     def migrate(self):
@@ -130,6 +152,7 @@ class ResumeAttachmentMigrator:
         print("=" * 60)
         print(f"本地路径: {LOCAL_ATTACHMENT_PATH}")
         print(f"OSS Bucket: {OSS_CONFIG['bucket_name']}")
+        print(f"存储格式: objectName（如 resumes/xxx.pdf）")
         print("=" * 60)
 
         # 1. 查询简历
@@ -146,11 +169,25 @@ class ResumeAttachmentMigrator:
             print(f"\n[{resume_id}] {name}")
             print(f"  附件路径: {attachment}")
 
-            if not self.is_local_path(attachment):
-                print(f"  状态: 已是OSS URL，跳过")
-                self.stats['already_oss'] += 1
+            # 已是 objectName 格式，跳过
+            if self.is_objectname_format(attachment):
+                print(f"  状态: 已是 objectName 格式，跳过")
+                self.stats['already_objectname'] += 1
                 continue
 
+            # URL 格式：提取 objectName 并更新数据库（文件已在 OSS）
+            if self.is_url_format(attachment):
+                self.stats['url_format'] += 1
+                objectname = self.extract_objectname_from_url(attachment)
+                print(f"  提取 objectName: {objectname}")
+
+                # 更新数据库
+                self.update_attachment_url(resume_id, objectname)
+                print(f"  状态: URL 转换成功 ✓")
+                self.stats['url_converted'] += 1
+                continue
+
+            # 本地路径格式：需要上传到 OSS
             self.stats['local_path'] += 1
 
             # 读取本地文件
@@ -163,11 +200,11 @@ class ResumeAttachmentMigrator:
 
             # 上传到OSS
             try:
-                new_url = self.upload_to_oss(local_file, attachment)
-                print(f"  新URL: {new_url}")
+                new_objectname = self.upload_to_oss(local_file, attachment)
+                print(f"  新 objectName: {new_objectname}")
 
                 # 更新数据库
-                self.update_attachment_url(resume_id, new_url)
+                self.update_attachment_url(resume_id, new_objectname)
                 print(f"  状态: 迁移成功 ✓")
                 self.stats['migrated'] += 1
 
@@ -179,12 +216,14 @@ class ResumeAttachmentMigrator:
         print("\n" + "=" * 60)
         print("迁移完成统计")
         print("=" * 60)
-        print(f"总记录数:       {self.stats['total']}")
-        print(f"本地路径记录:   {self.stats['local_path']}")
-        print(f"迁移成功:       {self.stats['migrated']}")
-        print(f"已是OSS URL:    {self.stats['already_oss']}")
-        print(f"文件不存在:     {self.stats['file_not_found']}")
-        print(f"迁移失败:       {self.stats['failed']}")
+        print(f"总记录数:           {self.stats['total']}")
+        print(f"本地路径记录:       {self.stats['local_path']}")
+        print(f"本地迁移成功:       {self.stats['migrated']}")
+        print(f"URL格式记录:        {self.stats['url_format']}")
+        print(f"URL转换成功:        {self.stats['url_converted']}")
+        print(f"已是objectName:     {self.stats['already_objectname']}")
+        print(f"文件不存在:         {self.stats['file_not_found']}")
+        print(f"迁移失败:           {self.stats['failed']}")
         print("=" * 60)
 
         return self.stats

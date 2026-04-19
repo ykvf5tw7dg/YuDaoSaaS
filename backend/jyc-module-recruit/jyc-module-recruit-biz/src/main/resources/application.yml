@@ -2,9 +2,19 @@ spring:
   application:
     name: recruit-biz
 
+# 阿里云 OSS 配置
+aliyun:
+  oss:
+    endpoint: oss-cn-heyuan.aliyuncs.com
+    region: cn-heyuan
+    bucket-name: joyang-recruit
+    folder: resumes/
+
+# 本地文件存储配置（OSS降级：上传失败时保存、读取时文件不存在时读取）
 file:
-  upload:
-    path: ${user.home}/uploads/resumes
+  local:
+    base-path: ${user.home}/uploads/resumes
+    enabled: true
 
 tencent:
   gis:

@@ -4,7 +4,6 @@ import cn.iocoder.yudao.module.cp.service.handler.message.CpMsgHandler;
 import cn.iocoder.yudao.module.cp.service.handler.user.CpSubscribeHandler;
 import cn.iocoder.yudao.module.cp.service.handler.user.CpUnsubscribeHandler;
 import com.google.common.collect.Maps;
-import lombok.val;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.impl.WxCpServiceImpl;
@@ -61,13 +60,13 @@ public class CpConfiguration {
     @PostConstruct
     public void initServices() {
         cpServices = this.properties.getAppConfigs().stream().map(a -> {
-            val configStorage = new WxCpDefaultConfigImpl();
+            WxCpDefaultConfigImpl configStorage = new WxCpDefaultConfigImpl();
             configStorage.setCorpId(this.properties.getCorpId());
             configStorage.setAgentId(a.getAgentId());
             configStorage.setCorpSecret(a.getSecret());
             configStorage.setToken(a.getToken());
             configStorage.setAesKey(a.getAesKey());
-            val service = new WxCpServiceImpl();
+            WxCpServiceImpl service = new WxCpServiceImpl();
             service.setWxCpConfigStorage(configStorage);
             routers.put(a.getAgentId(), this.newRouter(service));
             return service;
@@ -75,7 +74,7 @@ public class CpConfiguration {
     }
 
     private WxCpMessageRouter newRouter(WxCpService wxCpService) {
-        final val newRouter = new WxCpMessageRouter(wxCpService);
+        WxCpMessageRouter newRouter = new WxCpMessageRouter(wxCpService);
 
 //         记录所有事件的日志 （异步执行）
 //        newRouter.rule().handler(this.logHandler).next();
