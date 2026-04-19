@@ -39,7 +39,7 @@ public class OssService {
         try {
             // 从环境变量中获取访问凭证
             EnvironmentVariableCredentialsProvider credentialsProvider =
-                CredentialsProviderFactory.newEnvironmentVariableCredentialsProvider();
+                    CredentialsProviderFactory.newEnvironmentVariableCredentialsProvider();
 
             // 创建OSSClient实例
             ClientBuilderConfiguration clientBuilderConfiguration = new ClientBuilderConfiguration();
@@ -51,10 +51,10 @@ public class OssService {
                     .region(ossConfig.getRegion())
                     .build();
             log.info("OSS客户端初始化成功，Endpoint: {}, Bucket: {}",
-                ossConfig.getEndpoint(), ossConfig.getBucketName());
+                    ossConfig.getEndpoint(), ossConfig.getBucketName());
         } catch (Exception e) {
             log.error("OSS客户端初始化失败，请检查环境变量配置: OSS_ACCESS_KEY_ID, OSS_ACCESS_KEY_SECRET。错误信息: {}",
-                e.getMessage());
+                    e.getMessage());
             // 初始化失败时 ossClient 保持为 null，后续操作会抛出 NullPointerException
             // 这样可以确保应用能启动，但 OSS 操作会失败并降级到本地
         }
@@ -82,14 +82,14 @@ public class OssService {
 
         // 生成文件名：resumes/{timestamp}_{originalFilename}
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
-        String objectName = ossConfig.getFolder() + timestamp + "_" + originalFilename;
+        String objectName = timestamp + "_" + originalFilename;
 
         // 上传文件
         try (InputStream inputStream = file.getInputStream()) {
             ossClient.putObject(
-                ossConfig.getBucketName(),
-                objectName,
-                inputStream
+                    ossConfig.getBucketName(),
+                    ossConfig.getFolder() + objectName,
+                    inputStream
             );
         }
 
@@ -104,7 +104,7 @@ public class OssService {
      * @return 完整 URL
      */
     public String getObjectUrl(String objectName) {
-        return "https://" + ossConfig.getBucketName() + "." + ossConfig.getEndpoint() + "/" + objectName;
+        return "https://" + ossConfig.getBucketName() + "." + ossConfig.getEndpoint() + "/" + ossConfig.getFolder() + objectName;
     }
 
     /**
@@ -114,7 +114,7 @@ public class OssService {
      * @return 文件内容（字节数组）
      */
     public byte[] downloadFile(String objectName) throws IOException {
-        OSSObject ossObject = ossClient.getObject(ossConfig.getBucketName(), objectName);
+        OSSObject ossObject = ossClient.getObject(ossConfig.getBucketName(), ossConfig.getFolder() + objectName);
 
         try (InputStream inputStream = ossObject.getObjectContent();
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
