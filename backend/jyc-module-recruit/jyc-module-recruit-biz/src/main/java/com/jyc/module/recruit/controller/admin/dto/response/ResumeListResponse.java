@@ -53,6 +53,11 @@ public class ResumeListResponse {
     @Schema(description = "邮箱", example = "zhangsan@example.com")
     private String email;
 
+    @Schema(description = "简历附件路径", example = "resume/xxx.pdf")
+    @JsonProperty("resumeAttachment")
+    @JsonAlias("resume_attachment")
+    private String resumeAttachment;
+
     @Schema(description = "创建时间", example = "2023-01-01 10:00:00")
     @JsonProperty("createTime")
     @JsonAlias("create_time")
