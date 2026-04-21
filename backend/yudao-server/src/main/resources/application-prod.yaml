@@ -226,3 +226,22 @@ labor:
       url: http://47.121.182.83:5001/assistant
       timeout:
         read: 180000
+llm:      
+  provider: hunyuan
+  providers:
+    hunyuan:
+      api-url: https://api.hunyuan.cloud.tencent.com/v1
+      api-key: ${HUNYUAN_API_KEY}
+      model: hunyuan-lite
+      temperature: 0.3
+    deepseek:
+      api-url: https://api.deepseek.com/v1
+      api-key: ${DEEPSEEK_API_KEY}
+      model: deepseek-chat
+      temperature: 0.3
+    openai:
+      api-url: https://api.openai.com/v1
+      api-key: ${OPENAI_API_KEY}
+      model: gpt-4
+      temperature: 0.3
+  timeout: 180000
