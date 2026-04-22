@@ -26,12 +26,13 @@ public class AliyunOcrClient extends AbstractOcrClient {
 
     public AliyunOcrClient(OcrProperties.AliyunConfig config) throws Exception {
         // 创建阿里云OCR客户端
+        // 注意：ocr_api20210707 SDK使用的是ocr-api endpoint，格式为ocr-api.cn-hangzhou.aliyuncs.com
         Config clientConfig = new Config()
                 .setAccessKeyId(config.getAccessKeyId())
                 .setAccessKeySecret(config.getAccessKeySecret())
-                .setEndpoint("ocr-api.cn-hangzhou.aliyuncs.com");
+                .setEndpoint(config.getEndpoint() != null ? config.getEndpoint() : "ocr-api.cn-hangzhou.aliyuncs.com");
         this.client = new Client(clientConfig);
-        log.info("阿里云OCR客户端初始化成功");
+        log.info("阿里云OCR客户端初始化成功，endpoint: {}", clientConfig.endpoint);
     }
 
     @Override
@@ -81,24 +82,62 @@ public class AliyunOcrClient extends AbstractOcrClient {
 
     /**
      * 从JSON响应中提取content字段
+     * 使用简单的JSON解析，处理转义字符
      */
     private String extractContentFromJson(String jsonData) {
         try {
-            // 使用简单的JSON解析提取content字段
+            // 查找content字段位置
             int contentStart = jsonData.indexOf("\"content\":\"");
             if (contentStart == -1) {
-                return jsonData; // 如果没有content字段，返回原始数据
-            }
-            contentStart += "\"content\":\"".length();
-            int contentEnd = jsonData.indexOf("\"", contentStart);
-            if (contentEnd == -1) {
+                log.warn("JSON中未找到content字段，返回原始数据");
                 return jsonData;
             }
-            return jsonData.substring(contentStart, contentEnd);
+            contentStart += "\"content\":\"".length();
+
+            // 手动解析，处理转义字符
+            StringBuilder content = new StringBuilder();
+            int i = contentStart;
+            while (i < jsonData.length()) {
+                char c = jsonData.charAt(i);
+                if (c == '"') {
+                    // 检查是否是转义的引号
+                    int backslashCount = 0;
+                    int j = i - 1;
+                    while (j >= contentStart && jsonData.charAt(j) == '\\') {
+                        backslashCount++;
+                        j--;
+                    }
+                    // 奇数个反斜杠说明这个引号是被转义的
+                    if (backslashCount % 2 == 1) {
+                        content.append(c);
+                        i++;
+                    } else {
+                        // 偶数个反斜杠（包括0），说明这是结束引号
+                        break;
+                    }
+                } else {
+                    content.append(c);
+                    i++;
+                }
+            }
+
+            // 处理转义字符
+            return unescapeJson(content.toString());
         } catch (Exception e) {
             log.warn("解析OCR JSON响应失败，返回原始数据: {}", e.getMessage());
             return jsonData;
         }
+    }
+
+    /**
+     * 处理JSON转义字符
+     */
+    private String unescapeJson(String str) {
+        return str.replace("\\\"", "\"")
+                .replace("\\n", "\n")
+                .replace("\\r", "\r")
+                .replace("\\t", "\t")
+                .replace("\\\\", "\\");
     }
 
     @Override

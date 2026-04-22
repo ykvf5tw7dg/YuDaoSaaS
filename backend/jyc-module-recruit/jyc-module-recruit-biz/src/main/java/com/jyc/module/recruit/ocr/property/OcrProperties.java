@@ -43,8 +43,9 @@ public class OcrProperties {
 
         /**
          * OCR服务endpoint
+         * ocr_api20210707 SDK格式: ocr-api.cn-hangzhou.aliyuncs.com
          */
-        private String endpoint = "https://ocr.cn-shanghai.aliyuncs.com";
+        private String endpoint = "ocr-api.cn-hangzhou.aliyuncs.com";
     }
 
     @Data

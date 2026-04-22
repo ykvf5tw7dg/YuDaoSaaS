@@ -253,7 +253,8 @@ ocr:
   aliyun:
     access-key-id: ${ALIYUN_ACCESS_KEY_ID}
     access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET}
-    endpoint: https://ocr.cn-shanghai.aliyuncs.com
+    # ocr_api20210707 SDK endpoint格式: ocr-api.cn-hangzhou.aliyuncs.com（不带https://）
+    endpoint: ocr-api.cn-hangzhou.aliyuncs.com
   tencent:
     secret-id: ${TENCENT_SECRET_ID}
     secret-key: ${TENCENT_SECRET_KEY}
