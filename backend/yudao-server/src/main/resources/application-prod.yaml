@@ -226,3 +226,35 @@ labor:
       url: http://47.121.182.83:5001/assistant
       timeout:
         read: 180000
+llm:
+  provider: hunyuan
+  providers:
+    hunyuan:
+      api-url: https://api.hunyuan.cloud.tencent.com/v1
+      api-key: ${HUNYUAN_API_KEY}
+      model: hunyuan-lite
+      temperature: 0.3
+    deepseek:
+      api-url: https://api.deepseek.com/v1
+      api-key: ${DEEPSEEK_API_KEY}
+      model: deepseek-chat
+      temperature: 0.3
+    openai:
+      api-url: https://api.openai.com/v1
+      api-key: ${OPENAI_API_KEY}
+      model: gpt-4
+      temperature: 0.3
+  timeout: 180000
+
+# OCR配置（支持阿里云/腾讯云切换）
+ocr:
+  enabled: true
+  provider: ${OCR_PROVIDER:ALIYUN}
+  aliyun:
+    access-key-id: ${ALIYUN_ACCESS_KEY_ID}
+    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET}
+    endpoint: https://ocr.cn-shanghai.aliyuncs.com
+  tencent:
+    secret-id: ${TENCENT_SECRET_ID}
+    secret-key: ${TENCENT_SECRET_KEY}
+    region: ap-shanghai

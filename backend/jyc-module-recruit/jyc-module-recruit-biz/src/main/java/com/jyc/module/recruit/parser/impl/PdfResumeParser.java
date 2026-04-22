@@ -1,9 +1,12 @@
 package com.jyc.module.recruit.parser.impl;
 
+import com.jyc.module.recruit.ocr.client.OcrClient;
+import com.jyc.module.recruit.ocr.client.dto.OcrResultDTO;
 import com.jyc.module.recruit.parser.ResumeFileParser;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,11 +16,23 @@ import java.io.InputStream;
 
 /**
  * PDF简历文件解析器
- * 使用PDFBox 2.x提取文本内容
+ * 使用PDFBox提取文本内容，对于图片型PDF自动启用OCR识别
  */
 @Component
 @Slf4j
 public class PdfResumeParser implements ResumeFileParser {
+
+    /**
+     * OCR客户端（可选注入，仅在ocr.enabled=true时存在）
+     */
+    @Autowired(required = false)
+    private OcrClient ocrClient;
+
+    /**
+     * 触发OCR的最小文本长度阈值
+     * 如果PDFBox提取的文本长度小于此值，则认为是图片型PDF
+     */
+    private static final int OCR_THRESHOLD = 50;
 
     @Override
     public boolean supports(String extension) {
@@ -27,22 +42,15 @@ public class PdfResumeParser implements ResumeFileParser {
     @Override
     public String parse(MultipartFile file) {
         log.info("开始解析PDF文件: {}", file.getOriginalFilename());
-        try (InputStream inputStream = file.getInputStream();
-             PDDocument document = PDDocument.load(inputStream)) {
 
-            PDFTextStripper stripper = new PDFTextStripper();
-            // 设置提取所有页面的文本
-            stripper.setStartPage(1);
-            stripper.setEndPage(document.getNumberOfPages());
-
-            String text = stripper.getText(document);
-            log.info("PDF解析完成 - 提取文本长度: {}", text.length());
-            return text.trim();
-
+        byte[] pdfBytes;
+        try {
+            pdfBytes = file.getBytes();
         } catch (IOException e) {
-            log.error("PDF文件解析失败: {}", e.getMessage(), e);
-            throw new RuntimeException("PDF文件解析失败: " + e.getMessage(), e);
+            throw new RuntimeException("读取PDF文件失败: " + e.getMessage(), e);
         }
+
+        return parsePdfBytes(pdfBytes, file.getOriginalFilename());
     }
 
     @Override
@@ -53,18 +61,67 @@ public class PdfResumeParser implements ResumeFileParser {
             throw new RuntimeException("文件不存在: " + filePath);
         }
 
-        try (PDDocument document = PDDocument.load(file)) {
+        try {
+            byte[] pdfBytes = java.nio.file.Files.readAllBytes(file.toPath());
+            return parsePdfBytes(pdfBytes, filePath);
+        } catch (IOException e) {
+            throw new RuntimeException("读取PDF文件失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 解析PDF字节数据
+     * 先尝试PDFBox提取，如果文本过短则使用OCR
+     */
+    private String parsePdfBytes(byte[] pdfBytes, String fileName) {
+        // 1. 先用PDFBox尝试提取文本
+        String text = extractWithPdfBox(pdfBytes);
+        log.info("PDFBox提取文本长度: {}", text.length());
+
+        // 2. 如果文本过短，可能是图片型PDF，启用OCR
+        if (text.length() < OCR_THRESHOLD) {
+            log.info("PDF文本过短(< {} 字符)，判定为图片型PDF", OCR_THRESHOLD);
+
+            if (ocrClient != null) {
+                log.info("启用OCR识别: {}", fileName);
+                OcrResultDTO ocrResult = ocrClient.extractTextFromPdf(pdfBytes);
+
+                if (ocrResult.getSuccess() && ocrResult.getText() != null) {
+                    log.info("OCR识别成功，提取文本长度: {}", ocrResult.getText().length());
+                    return ocrResult.getText();
+                } else {
+                    log.warn("OCR识别失败: {}", ocrResult.getErrorMessage());
+                    // OCR失败时返回PDFBox提取的结果（即使很短）
+                    return text;
+                }
+            } else {
+                log.warn("OCR服务未启用(ocr.enabled=false)，无法识别图片型PDF");
+                return text;
+            }
+        }
+
+        // 3. PDFBox成功提取足够文本，直接返回
+        log.info("PDF解析完成 - 提取文本长度: {}", text.length());
+        return text;
+    }
+
+    /**
+     * 使用PDFBox提取文本
+     */
+    private String extractWithPdfBox(byte[] pdfBytes) {
+        try (InputStream inputStream = new java.io.ByteArrayInputStream(pdfBytes);
+             PDDocument document = PDDocument.load(inputStream)) {
+
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setStartPage(1);
             stripper.setEndPage(document.getNumberOfPages());
 
             String text = stripper.getText(document);
-            log.info("PDF解析完成 - 提取文本长度: {}", text.length());
-            return text.trim();
+            return text != null ? text.trim() : "";
 
         } catch (IOException e) {
-            log.error("PDF文件解析失败: {}", e.getMessage(), e);
-            throw new RuntimeException("PDF文件解析失败: " + e.getMessage(), e);
+            log.error("PDFBox提取文本失败: {}", e.getMessage(), e);
+            return "";
         }
     }
 }
