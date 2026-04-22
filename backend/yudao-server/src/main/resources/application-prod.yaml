@@ -226,7 +226,7 @@ labor:
       url: http://47.121.182.83:5001/assistant
       timeout:
         read: 180000
-llm:      
+llm:
   provider: hunyuan
   providers:
     hunyuan:
@@ -245,3 +245,17 @@ llm:
       model: gpt-4
       temperature: 0.3
   timeout: 180000
+
+# OCR配置（支持阿里云/腾讯云切换）
+ocr:
+  enabled: true
+  provider: ${OCR_PROVIDER:ALIYUN}
+  aliyun:
+    access-key-id: ${ALIYUN_ACCESS_KEY_ID}
+    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET}
+    # ocr_api20210707 SDK endpoint格式: ocr-api.cn-hangzhou.aliyuncs.com（不带https://）
+    endpoint: ocr-api.cn-hangzhou.aliyuncs.com
+  tencent:
+    secret-id: ${TENCENT_SECRET_ID}
+    secret-key: ${TENCENT_SECRET_KEY}
+    region: ap-shanghai

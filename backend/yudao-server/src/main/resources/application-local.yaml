@@ -139,3 +139,8 @@ llm:
       model: gpt-4
       temperature: 0.3
   timeout: 180000
+
+# OCR配置（本地使用Mock模式）
+ocr:
+  enabled: true
+  provider: MOCK
