@@ -92,7 +92,7 @@ const loadPdf = async () => {
     if (pdfUrl.value) {
       URL.revokeObjectURL(pdfUrl.value)
     }
-    pdfUrl.value = URL.createObjectURL(blob)
+    pdfUrl.value = URL.createObjectURL(blob) + '#toolbar=0'
     
   } catch {
     ElMessage.error('加载PDF文件失败')
@@ -135,7 +135,7 @@ const handleClose = () => {
 
 const cleanup = () => {
   if (pdfUrl.value) {
-    URL.revokeObjectURL(pdfUrl.value)
+    URL.revokeObjectURL(pdfUrl.value.replace('#toolbar=0', ''))
     pdfUrl.value = ''
   }
   loading.value = false

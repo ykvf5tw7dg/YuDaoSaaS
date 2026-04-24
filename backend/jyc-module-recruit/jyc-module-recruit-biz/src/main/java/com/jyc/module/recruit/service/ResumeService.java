@@ -87,4 +87,11 @@ public interface ResumeService {
      * @param response HTTP响应，用于输出文件流
      */
     void downloadAttachment(Integer resumeId, HttpServletResponse response);
+
+    /**
+     * 根据简历ID推荐匹配的公司
+     * @param resumeId 简历ID
+     * @return 推荐公司列表及评分
+     */
+    Map<String, Object> recommendCompanies(Integer resumeId);
 }

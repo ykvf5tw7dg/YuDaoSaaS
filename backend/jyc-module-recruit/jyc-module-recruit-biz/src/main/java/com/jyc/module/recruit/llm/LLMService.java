@@ -48,6 +48,19 @@ public class LLMService {
     }
 
     /**
+     * 简历-公司匹配（公开方法）
+     * @param prompt 匹配提示词
+     * @return LLM返回的结构化匹配结果
+     */
+    public Map<String, Object> matchResumeToCompanies(String prompt) {
+        log.info("开始LLM简历-公司匹配");
+        String responseText = callLLM(prompt);
+        Map<String, Object> result = parseJsonResponse(responseText);
+        log.info("LLM简历-公司匹配完成");
+        return result;
+    }
+
+    /**
      * 调用LLM API
      * @param prompt 提示词
      * @return LLM响应文本

@@ -201,4 +201,15 @@ public class ResumeController {
     public void downloadAttachment(@PathVariable Integer resumeId, HttpServletResponse response) {
         resumeService.downloadAttachment(resumeId, response);
     }
+
+    /**
+     * 根据简历ID推荐匹配的公司
+     */
+    @GetMapping("/{resumeId}/recommend-companies")
+    @Operation(summary = "根据简历推荐匹配的公司")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> recommendCompanies(@PathVariable @Min(1) Integer resumeId) {
+        Map<String, Object> result = resumeService.recommendCompanies(resumeId);
+        return success(result);
+    }
 }

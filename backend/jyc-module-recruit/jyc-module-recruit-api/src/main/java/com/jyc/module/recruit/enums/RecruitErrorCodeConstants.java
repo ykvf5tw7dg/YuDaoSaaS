@@ -27,4 +27,7 @@ public interface RecruitErrorCodeConstants {
     ErrorCode JOB_TAG_NAME_EXISTS = new ErrorCode(1_001_402, "职位标签名称已存在");
     ErrorCode JOB_TAG_HAS_JOB = new ErrorCode(1_001_403, "职位标签下存在关联职位，无法删除");
     ErrorCode JOB_TAG_LIMIT_EXCEEDED = new ErrorCode(1_001_404, "每个职位最多关联5个标签");
+
+    // ========== 招聘申请相关 1-001-500 ~ 1-001-600 ==========
+    ErrorCode APPLICATION_DUPLICATE = new ErrorCode(1_001_501, "该简历已推荐到此职位，请勿重复推荐");
 }

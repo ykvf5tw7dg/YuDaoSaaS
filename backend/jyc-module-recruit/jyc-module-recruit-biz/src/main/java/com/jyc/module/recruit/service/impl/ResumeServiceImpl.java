@@ -11,10 +11,13 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.convert.ResumeConverter;
+import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
+import com.jyc.module.recruit.dal.mysql.CompanyInfoMapper;
 import com.jyc.module.recruit.dal.mysql.ResumeMapper;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.llm.LLMService;
+import com.jyc.module.recruit.llm.prompts.ResumeCompanyMatchPrompt;
 import com.jyc.module.recruit.parser.ResumeFileParser;
 import com.jyc.module.recruit.parser.ResumeFileParserFactory;
 import com.jyc.module.recruit.service.ResumeService;
@@ -35,6 +38,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.RESUME_NOT_FOUND;
 
@@ -47,6 +51,7 @@ import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.RESUME_NOT_
 public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> implements ResumeService {
 
     private final ResumeMapper resumeMapper;
+    private final CompanyInfoMapper companyInfoMapper;
     private final ResumeFileParserFactory parserFactory;
     private final LLMService llmService;
     private final ResumeDataValidator dataValidator;
@@ -433,6 +438,80 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             log.error("下载简历附件失败: {}", e.getMessage());
             throw new ServiceException(500, "下载简历附件失败: " + e.getMessage());
         }
+    }
+
+    @Override
+    public Map<String, Object> recommendCompanies(Integer resumeId) {
+        // 1. 查询简历
+        ResumeDO resume = getResumeById(resumeId);
+        if (resume == null) {
+            throw new ServiceException(RESUME_NOT_FOUND);
+        }
+
+        // 2. 查询所有未删除的公司
+        List<CompanyInfoDO> companies = companyInfoMapper.selectList(
+                new LambdaQueryWrapper<CompanyInfoDO>()
+                        .eq(CompanyInfoDO::getDeleted, 0));
+
+        if (companies.isEmpty()) {
+            log.warn("公司列表为空，无法推荐");
+            Map<String, Object> emptyResult = new java.util.HashMap<>();
+            emptyResult.put("list", java.util.Collections.emptyList());
+            emptyResult.put("total", 0);
+            return emptyResult;
+        }
+
+        // 3. 构建简历数据Map
+        Map<String, Object> resumeData = buildResumeDataMap(resume);
+
+        // 4. 构建公司数据列表
+        List<Map<String, Object>> companyList = companies.stream()
+                .map(this::buildCompanyDataMap)
+                .collect(Collectors.toList());
+
+        // 5. 构建提示词并调用LLM
+        String prompt = ResumeCompanyMatchPrompt.getPrompt(resumeData, companyList);
+        Map<String, Object> result = llmService.matchResumeToCompanies(prompt);
+
+        log.info("简历-公司匹配完成 - resumeId: {}, 推荐公司数: {}", resumeId, result.get("total"));
+        return result;
+    }
+
+    /**
+     * 构建简历数据的Map，用于LLM提示词
+     */
+    private Map<String, Object> buildResumeDataMap(ResumeDO resume) {
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("name", resume.getName());
+        data.put("gender", resume.getGender());
+        data.put("appliedPosition", resume.getAppliedPosition());
+        data.put("educationLevel", resume.getEducationLevel());
+        data.put("graduateSchool", resume.getGraduateSchool());
+        data.put("major", resume.getMajor());
+        data.put("workExperience", resume.getWorkExperience());
+        data.put("education", resume.getEducation());
+        data.put("projectExperience", resume.getProjectExperience());
+        data.put("skills", resume.getSkills());
+        data.put("certifications", resume.getCertifications());
+        data.put("researchAchievements", resume.getResearchAchievements());
+        return data;
+    }
+
+    /**
+     * 构建公司数据的Map，用于LLM提示词
+     */
+    private Map<String, Object> buildCompanyDataMap(CompanyInfoDO company) {
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("companyId", company.getId());
+        data.put("companyName", company.getCompanyName());
+        data.put("industry", company.getIndustry());
+        data.put("companySize", company.getCompanySize());
+        data.put("companyIntro", company.getCompanyIntro());
+        data.put("coreAdvantages", company.getCoreAdvantages());
+        data.put("companyProducts", company.getCompanyProducts());
+        data.put("foundingTeamBackground", company.getFoundingTeamBackground());
+        data.put("workAtmosphere", company.getWorkAtmosphere());
+        return data;
     }
 
     /**

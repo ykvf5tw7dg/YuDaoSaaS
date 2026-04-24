@@ -136,6 +136,9 @@
                     <el-dropdown-item @click="handleAnalyzeResume(row)">
                       <Icon icon="ep:cpu" class="mr-5px" /> AI解读
                     </el-dropdown-item>
+                    <el-dropdown-item @click="handleRecommendCompany(row)">
+                      <Icon icon="ep:promotion" class="mr-5px" /> 推荐公司
+                    </el-dropdown-item>
                     <el-dropdown-item @click="handleDelete(row)" v-hasPermi="['recruit:resume:delete']" divided>
                       <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
                     </el-dropdown-item>
@@ -194,6 +197,14 @@
     :resume-data="previewResumeData"
     @close="handleClosePreviewDialog"
   />
+
+  <!-- 推荐公司对话框 -->
+  <CompanyRecommendDialog
+    :visible="companyRecommendDialogVisible"
+    :resume-id="currentRecommendResumeId"
+    @close="companyRecommendDialogVisible = false; currentRecommendResumeId = undefined"
+    @success="handleRecommendCompanySuccess"
+  />
 </template>
 
 <script lang="ts" setup>
@@ -207,6 +218,7 @@ import ResumeAnalysisDialog from './components/ResumeAnalysisDialog.vue'
 import ResumeAttachmentPreview from './components/ResumeAttachmentPreview.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import ResumeFormDialog from './components/ResumeFormDialog.vue'
+import CompanyRecommendDialog from './components/CompanyRecommendDialog.vue'
 import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
@@ -267,6 +279,10 @@ const previewDialogVisible = ref(false)
 const previewResumeData = ref<any>(null)
 const previewLoading = ref(false)
 const currentPreviewResumeId = ref<number>(0)
+
+// 推荐公司相关状态
+const companyRecommendDialogVisible = ref(false)
+const currentRecommendResumeId = ref<number | undefined>(undefined)
 
 const getList = () => {
   listLoading.value = true
@@ -356,6 +372,17 @@ const handleResumeFormSuccess = () => {
   parsedResumeData.value = null
   parsedResumeFile.value = null
   getList()
+}
+
+/** 推荐公司 */
+const handleRecommendCompany = (row: any) => {
+  currentRecommendResumeId.value = row.id
+  companyRecommendDialogVisible.value = true
+}
+
+/** 推荐公司成功 */
+const handleRecommendCompanySuccess = () => {
+  // 成功后可选刷新列表
 }
 
 /** 删除简历 */
