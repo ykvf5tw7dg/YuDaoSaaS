@@ -2,10 +2,8 @@ package com.jyc.module.recruit.controller.admin.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import javax.validation.constraints.NotNull;
-import java.time.LocalDate;
 
 /**
  * 更新简历请求 DTO
@@ -25,8 +23,7 @@ public class ResumeUpdateRequest {
     private String gender;
 
     @Schema(description = "出生日期", example = "1990-01-01")
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    private LocalDate birthDate;
+    private String birthDate;
 
     @Schema(description = "应聘职位", example = "Java开发工程师")
     private String appliedPosition;
@@ -35,8 +32,7 @@ public class ResumeUpdateRequest {
     private String graduateSchool;
 
     @Schema(description = "毕业时间", example = "2015-06-01")
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    private LocalDate graduationDate;
+    private String graduationDate;
 
     @Schema(description = "学历", example = "本科")
     private String educationLevel;

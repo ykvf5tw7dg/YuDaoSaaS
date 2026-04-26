@@ -5,6 +5,7 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
+import com.jyc.module.recruit.dal.dataobject.ResumeEnDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -94,4 +95,26 @@ public interface ResumeService {
      * @return 推荐公司列表及评分
      */
     Map<String, Object> recommendCompanies(Integer resumeId);
+
+    /**
+     * 对已有简历进行中英双语标准化（旧简历按需转换）
+     * @param resumeId 简历ID
+     * @return 标准化结果（包含chinese、english、summary三部分）
+     */
+    Map<String, Object> standardizeResume(Integer resumeId);
+
+    /**
+     * 获取英文简历
+     * @param resumeId 中文简历ID
+     * @return 英文简历实体
+     */
+    ResumeEnDO getEnglishResume(Integer resumeId);
+
+    /**
+     * 保存异步翻译结果（英文翻译 + 检索摘要）
+     * 由 LLMService 的异步任务回调
+     * @param resumeId 简历ID
+     * @param translationResult LLM翻译结果，包含 english 和 summary 两部分
+     */
+    void saveEnglishAndSummaryFromTranslation(Integer resumeId, Map<String, Object> translationResult);
 }

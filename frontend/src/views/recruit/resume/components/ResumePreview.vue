@@ -2,6 +2,12 @@
   <div class="resume-preview-container">
     <!-- 操作栏 -->
     <div class="preview-toolbar">
+      <!-- 中英文切换 -->
+      <el-radio-group v-model="displayLanguage" size="small">
+        <el-radio-button label="zh">中文</el-radio-button>
+        <el-radio-button label="en">English</el-radio-button>
+      </el-radio-group>
+
       <el-button type="primary" @click="handlePrint">
         <Icon icon="ep:printer"/>
         打印
@@ -17,7 +23,7 @@
       <!-- 简历预览内容 -->
       <div class="resume-preview-content" ref="previewContent">
         <!-- 加载状态 -->
-        <div v-if="!props.resumeData" class="loading-container">
+        <div v-if="!displayData" class="loading-container">
           <el-empty description="正在加载简历数据..."/>
         </div>
 
@@ -26,8 +32,8 @@
           <div class="a4-paper">
             <!-- 页眉 -->
             <div class="resume-header">
-              <h1 class="resume-name">{{ props.resumeData.name }}</h1>
-              <div class="resume-position">{{ props.resumeData.appliedPosition }}</div>
+              <h1 class="resume-name">{{ displayData.name }}</h1>
+              <div class="resume-position">{{ displayData.appliedPosition }}</div>
             </div>
 
             <!-- 基本信息 -->
@@ -36,28 +42,28 @@
               <div class="basic-info">
                 <div class="info-row">
                   <span class="info-label">性别：</span>
-                  <span class="info-value">{{ props.resumeData.gender }}</span>
+                  <span class="info-value">{{ displayData.gender }}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">出生日期：</span>
-                  <span class="info-value">{{ props.resumeData.birthDate }}</span>
+                  <span class="info-value">{{ displayData.birthDate }}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">联系电话：</span>
-                  <span class="info-value">{{ props.resumeData.phone }}</span>
+                  <span class="info-value">{{ displayData.phone }}</span>
                 </div>
                 <div class="info-row">
                   <span class="info-label">邮箱：</span>
-                  <span class="info-value">{{ props.resumeData.email }}</span>
+                  <span class="info-value">{{ displayData.email }}</span>
                 </div>
               </div>
             </div>
 
             <!-- 教育背景 -->
-            <div class="section" v-if="props.resumeData.educations && props.resumeData.educations.length > 0">
-              <h2 class="section-title">教育背景</h2>
+            <div class="section" v-if="displayData.educations && displayData.educations.length > 0">
+              <h2 class="section-title">{{ displayLanguage === 'en' ? 'Education' : '教育背景' }}</h2>
               <div class="education-list">
-                <div v-for="(edu, index) in props.resumeData.educations" :key="index" class="education-item">
+                <div v-for="(edu, index) in displayData.educations" :key="index" class="education-item">
                   <div class="education-header">
                     <span class="school-name">{{ edu.school }}</span>
                     <span class="education-period">{{ edu.start_date }} - {{ edu.end_date }}</span>
@@ -72,60 +78,61 @@
             </div>
 
             <!-- 工作经历 -->
-            <div class="section" v-if="props.resumeData.workExperiences && props.resumeData.workExperiences.length > 0">
-              <h2 class="section-title">工作经历</h2>
+            <div class="section" v-if="displayData.workExperiences && displayData.workExperiences.length > 0">
+              <h2 class="section-title">{{ displayLanguage === 'en' ? 'Work Experience' : '工作经历' }}</h2>
               <div class="work-list">
-                <div v-for="(work, index) in props.resumeData.workExperiences" :key="index" class="work-item">
+                <div v-for="(work, index) in displayData.workExperiences" :key="index" class="work-item">
                   <div class="work-header">
                     <span class="company-name">{{ work.company }}</span>
                     <span class="work-period">{{ work.duration }}</span>
                   </div>
                   <div class="position">{{ work.position }}</div>
+                  <div v-if="work.description" class="work-description">{{ work.description }}</div>
                 </div>
               </div>
             </div>
 
             <!-- 项目经历 -->
-            <div class="section" v-if="props.resumeData.projectExperiences && props.resumeData.projectExperiences.length > 0">
-              <h2 class="section-title">项目经历</h2>
+            <div class="section" v-if="displayData.projectExperiences && displayData.projectExperiences.length > 0">
+              <h2 class="section-title">{{ displayLanguage === 'en' ? 'Project Experience' : '项目经历' }}</h2>
               <div class="project-list">
-                <div v-for="(project, index) in props.resumeData.projectExperiences" :key="index" class="project-item">
+                <div v-for="(project, index) in displayData.projectExperiences" :key="index" class="project-item">
                   <div class="project-header">
                     <span class="project-name">{{ project.name }}</span>
                     <span class="project-period">{{ project.start_date }} - {{ project.end_date }}</span>
                   </div>
-                  <div class="project-role">担任角色：{{ project.role }}</div>
-                  <div v-if="project.technologies" class="project-technologies">使用技术：{{ project.technologies }}</div>
+                  <div class="project-role">{{ displayLanguage === 'en' ? 'Role: ' : '担任角色：' }}{{ project.role }}</div>
+                  <div v-if="project.technologies" class="project-technologies">{{ displayLanguage === 'en' ? 'Tech: ' : '使用技术：' }}{{ project.technologies }}</div>
                   <div v-if="project.description" class="project-description">{{ project.description }}</div>
                 </div>
               </div>
             </div>
 
             <!-- 专业技能 -->
-            <div class="section" v-if="props.resumeData.skillsList && props.resumeData.skillsList.length > 0">
-              <h2 class="section-title">专业技能</h2>
+            <div class="section" v-if="displayData.skillsList && displayData.skillsList.length > 0">
+              <h2 class="section-title">{{ displayLanguage === 'en' ? 'Skills' : '专业技能' }}</h2>
               <div class="skills-list">
-                <span v-for="(skill, index) in props.resumeData.skillsList" :key="index" class="skill-tag">
+                <span v-for="(skill, index) in displayData.skillsList" :key="index" class="skill-tag">
                   {{ skill }}
                 </span>
               </div>
             </div>
 
             <!-- 荣誉与奖励 -->
-            <div class="section" v-if="props.resumeData.certificationsList && props.resumeData.certificationsList.length > 0">
-              <h2 class="section-title">荣誉与奖励</h2>
+            <div class="section" v-if="displayData.certificationsList && displayData.certificationsList.length > 0">
+              <h2 class="section-title">{{ displayLanguage === 'en' ? 'Honors & Awards' : '荣誉与奖励' }}</h2>
               <ul class="certifications-list">
-                <li v-for="(cert, index) in props.resumeData.certificationsList" :key="index">
+                <li v-for="(cert, index) in displayData.certificationsList" :key="index">
                   {{ cert }}
                 </li>
               </ul>
             </div>
 
             <!-- 科研成果 -->
-            <div class="section" v-if="props.resumeData.researchAchievementsList && props.resumeData.researchAchievementsList.length > 0">
-              <h2 class="section-title">科研成果</h2>
+            <div class="section" v-if="displayData.researchAchievementsList && displayData.researchAchievementsList.length > 0">
+              <h2 class="section-title">{{ displayLanguage === 'en' ? 'Research Achievements' : '科研成果' }}</h2>
               <ul class="achievements-list">
-                <li v-for="(achievement, index) in props.resumeData.researchAchievementsList" :key="index">
+                <li v-for="(achievement, index) in displayData.researchAchievementsList" :key="index">
                   {{ achievement }}
                 </li>
               </ul>
@@ -141,11 +148,12 @@
 </template>
 
 <script setup lang="ts">
-import {ref, onMounted} from 'vue'
-import {ElMessage} from 'element-plus'
+import { ref, computed } from 'vue'
+import { ElMessage } from 'element-plus'
 import ResumeComments from './ResumeComments.vue'
 
 interface ResumeData {
+  id?: number
   name: string
   gender: string
   birthDate: string
@@ -160,6 +168,7 @@ interface ResumeData {
     company: string
     position: string
     duration: string
+    description?: string
   }>
   educations: Array<{
     school: string
@@ -184,6 +193,7 @@ interface ResumeData {
 
 interface Props {
   resumeData: ResumeData
+  resumeEn?: any  // 英文数据
 }
 
 const props = defineProps<Props>()
@@ -192,6 +202,95 @@ const emit = defineEmits<{
 }>()
 
 const previewContent = ref<HTMLElement>()
+const displayLanguage = ref<'zh' | 'en'>('zh')
+
+// 合并英文数据：基本信息保留中文，经历字段用英文
+const displayData = computed(() => {
+  if (displayLanguage.value === 'en' && props.resumeEn) {
+    return mergeEnglishData(props.resumeEn)
+  }
+  return props.resumeData
+})
+
+const mergeEnglishData = (enData: any) => {
+  return {
+    ...props.resumeData,  // 基本信息保留中文
+    workExperiences: parseEnWorkExperiences(enData.workExperience),
+    educations: parseEnEducations(enData.education),
+    projectExperiences: parseEnProjectExperiences(enData.projectExperience),
+    skillsList: parseEnArrayField(enData.skills),
+    certificationsList: parseEnArrayField(enData.certifications),
+    researchAchievementsList: parseEnArrayField(enData.researchAchievements)
+  }
+}
+
+const parseEnWorkExperiences = (data: string) => {
+  if (!data) return []
+  try {
+    const parsed = JSON.parse(data)
+    if (Array.isArray(parsed)) {
+      return parsed.map((item: any) => ({
+        company: item.company || '',
+        position: item.position || '',
+        duration: `${item.startDate || ''} - ${item.endDate || ''}`,
+        description: item.description || ''
+      }))
+    }
+    return []
+  } catch {
+    return []
+  }
+}
+
+const parseEnEducations = (data: string) => {
+  if (!data) return []
+  try {
+    const parsed = JSON.parse(data)
+    if (Array.isArray(parsed)) {
+      return parsed.map((item: any) => ({
+        school: item.school || '',
+        degree: item.degree || '',
+        major: item.major || '',
+        start_date: item.startDate || '',
+        end_date: item.endDate || '',
+        description: item.description || ''
+      }))
+    }
+    return []
+  } catch {
+    return []
+  }
+}
+
+const parseEnProjectExperiences = (data: string) => {
+  if (!data) return []
+  try {
+    const parsed = JSON.parse(data)
+    if (Array.isArray(parsed)) {
+      return parsed.map((item: any) => ({
+        name: item.name || '',
+        role: item.role || '',
+        description: item.description || '',
+        start_date: item.startDate || '',
+        end_date: item.endDate || '',
+        technologies: Array.isArray(item.technologies) ? item.technologies.join(', ') : ''
+      }))
+    }
+    return []
+  } catch {
+    return []
+  }
+}
+
+const parseEnArrayField = (data: string) => {
+  if (!data) return []
+  try {
+    const parsed = JSON.parse(data)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
 
 // 打印功能
 const handlePrint = () => {
@@ -613,6 +712,13 @@ onMounted(() => {
 .position {
   color: #666;
   font-weight: 500;
+}
+
+.work-description {
+  color: #666;
+  line-height: 1.6;
+  font-size: 14px;
+  margin-top: 5px;
 }
 
 /* 项目经历 */

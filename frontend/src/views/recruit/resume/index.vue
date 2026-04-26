@@ -139,6 +139,9 @@
                     <el-dropdown-item @click="handleRecommendCompany(row)">
                       <Icon icon="ep:promotion" class="mr-5px" /> 推荐公司
                     </el-dropdown-item>
+                    <el-dropdown-item @click="handleStandardize(row)">
+                      <Icon icon="ep:document-copy" class="mr-5px" /> 生成中英双语
+                    </el-dropdown-item>
                     <el-dropdown-item @click="handleDelete(row)" v-hasPermi="['recruit:resume:delete']" divided>
                       <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
                     </el-dropdown-item>
@@ -195,6 +198,7 @@
   <ResumePreview
     v-if="previewDialogVisible"
     :resume-data="previewResumeData"
+    :resume-en="previewEnglishData"
     @close="handleClosePreviewDialog"
   />
 
@@ -220,6 +224,7 @@ import ResumePreview from './components/ResumePreview.vue'
 import ResumeFormDialog from './components/ResumeFormDialog.vue'
 import CompanyRecommendDialog from './components/CompanyRecommendDialog.vue'
 import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
+import {getEnglishResume, standardizeResume} from '@/api/recruit/resume_en'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
 const route = useRoute()
@@ -277,6 +282,7 @@ const currentAppliedPosition = ref<string>('')
 // 简历预览对话框相关状态
 const previewDialogVisible = ref(false)
 const previewResumeData = ref<any>(null)
+const previewEnglishData = ref<any>(null)
 const previewLoading = ref(false)
 const currentPreviewResumeId = ref<number>(0)
 
@@ -341,12 +347,14 @@ const handleImport = () => {
 
 /** 处理简历解析结果 */
 const handleResumeParsed = (parsedData: any, file?: File) => {
+  // 解压三合一结构，只取中文部分给表单使用
+  const dataToUse = parsedData?.chinese ? parsedData.chinese : parsedData
   // 打开ResumeFormDialog
   resumeFormDialogTitle.value = '新增简历（从文件导入）'
   currentResumeId.value = undefined
   isEditMode.value = false
   // 保存解析数据到临时变量，ResumeFormDialog会监听这个变化
-  parsedResumeData.value = parsedData
+  parsedResumeData.value = dataToUse
   parsedResumeFile.value = file || null  // 暂存导入的文件
   resumeFormDialogVisible.value = true
 }
@@ -417,10 +425,20 @@ const handlePreview = async (row: any) => {
   previewLoading.value = true
   currentPreviewResumeId.value = row.id
   previewDialogVisible.value = true
-  
+
   try {
-    const res = await getResume(row.id)
-    
+    // 并行加载中文和英文简历
+    const [zhRes, enRes] = await Promise.allSettled([
+      getResume(row.id),
+      getEnglishResume(row.id)
+    ])
+
+    if (zhRes.status === 'rejected') {
+      ElMessage.error('获取简历详情失败')
+      return
+    }
+    const res = zhRes.value
+
     // 解析JSON数组（重用preview.vue中的解析函数）
     const parseWorkExperienceArray = (workExperience: string) => {
       if (!workExperience) return []
@@ -491,9 +509,10 @@ const handlePreview = async (row: any) => {
         return []
       }
     }
-    
+
     // 将API返回的数据转换为ResumePreview组件需要的格式
     previewResumeData.value = {
+      id: res.id,
       name: res.name || '',
       gender: res.gender || '',
       birthDate: res.birthDate || '',
@@ -511,9 +530,15 @@ const handlePreview = async (row: any) => {
       certificationsList: parseArrayField(res.certifications),
       researchAchievementsList: parseArrayField(res.researchAchievements)
     }
+
+    // 加载英文数据
+    if (enRes.status === 'fulfilled' && enRes.value) {
+      previewEnglishData.value = enRes.value
+    } else {
+      previewEnglishData.value = null
+    }
   } catch (error) {
     ElMessage.error('获取简历详情失败')
-    // previewDialogVisible.value = false
   } finally {
     previewLoading.value = false
   }
@@ -613,7 +638,36 @@ const handleFormDialogPreviewAttachment = (resumeId: number, fileName: string, n
 const handleClosePreviewDialog = () => {
   previewDialogVisible.value = false
   previewResumeData.value = null
+  previewEnglishData.value = null
   currentPreviewResumeId.value = 0
+}
+
+/** 生成中英双语（旧简历按需转换） */
+const handleStandardize = async (row: any) => {
+  try {
+    await ElMessageBox.confirm(
+      '将调用AI对简历进行中英双语标准化处理，确认继续？',
+      '提示',
+      { confirmButtonText: '确认', cancelButtonText: '取消', type: 'info' }
+    )
+    // 显示全屏加载提示
+    const standardizeLoading = ElLoading.service({
+      lock: true,
+      text: '正在生成简历，请稍候...',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+    try {
+      await standardizeResume(row.id)
+      ElMessage.success('标准化完成')
+      getList()
+    } finally {
+      standardizeLoading.close()
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || '标准化失败')
+    }
+  }
 }
 
 onMounted(async () => {

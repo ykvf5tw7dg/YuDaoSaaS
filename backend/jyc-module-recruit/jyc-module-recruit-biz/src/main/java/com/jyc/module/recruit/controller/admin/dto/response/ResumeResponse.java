@@ -112,4 +112,8 @@ public class ResumeResponse {
     @JsonProperty("tenantId")
     @JsonAlias("tenant_id")
     private Integer tenantId;
+
+    @Schema(description = "是否已有英文版本")
+    @JsonProperty("hasEnglish")
+    private Boolean hasEnglish;
 }
