@@ -42,6 +42,7 @@ CREATE SEQUENCE IF NOT EXISTS recruit_favorite_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_job_requirement_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_job_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_message_SEQ START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS recruit_resume_en_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_resume_llm_standardize_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_resume_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_user_company_SEQ START WITH 1 INCREMENT BY 1;
@@ -1371,6 +1372,38 @@ create index if not exists idx_recruit_resume_tenant
 
 create index if not exists idx_recruit_user_id
  on recruit_resume (recruit_user_id);
+
+create table if not exists recruit_resume_en
+(
+ id int auto_increment
+ primary key,
+ resume_id int not null,
+ name varchar(255) null,
+ gender varchar(10) null,
+ birth_date date null,
+ applied_position varchar(255) null,
+ graduate_school varchar(255) null,
+ graduation_date date null,
+ education_level varchar(50) null,
+ major varchar(255) null,
+ phone varchar(50) null,
+ email varchar(255) null,
+ work_experience text null,
+ education text null,
+ project_experience text null,
+ research_achievements text null,
+ certifications text null,
+ skills text null,
+ creator varchar(64) null,
+ create_time datetime default CURRENT_TIMESTAMP null,
+ updater varchar(64) null,
+ update_time datetime default CURRENT_TIMESTAMP null,
+ deleted int default 0,
+ tenant_id int null
+);
+
+create index if not exists idx_resume_id_en
+ on recruit_resume_en (resume_id);
 
 create table if not exists recruit_resume_llm_standardize
 (

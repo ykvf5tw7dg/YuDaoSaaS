@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jyc.module.recruit.controller.admin.dto.request.ApplicationCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ApplicationPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ApplicationResponse;
 import com.jyc.module.recruit.dal.dataobject.ApplicationDO;
@@ -26,6 +27,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
 
 /**
  * 招聘申请 Service 实现
@@ -51,6 +55,49 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public ApplicationResponse getApplicationById(Integer id) {
         return applicationMapper.selectByIdWithDetails(id);
+    }
+
+    @Override
+    public java.util.List<Integer> getRecommendedJobIds(Integer resumeId) {
+        return applicationMapper.selectJobIdsByResumeId(resumeId);
+    }
+
+    @Override
+    @Transactional
+    public Integer createApplication(ApplicationCreateRequest request) {
+        // 1. 验证简历是否存在
+        ResumeDO resume = resumeMapper.selectById(request.getResumeId());
+        if (resume == null) {
+            throw exception(RESUME_NOT_FOUND);
+        }
+
+        // 2. 验证职位是否存在
+        JobRequirementDO job = jobRequirementMapper.selectById(request.getJobId());
+        if (job == null) {
+            throw exception(JOB_REQUIREMENT_NOT_FOUND);
+        }
+
+        // 3. 检查是否重复推荐
+        LambdaQueryWrapper<ApplicationDO> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ApplicationDO::getResumeId, request.getResumeId())
+                .eq(ApplicationDO::getJobId, request.getJobId())
+                .eq(ApplicationDO::getDeleted, 0);
+        Long count = applicationMapper.selectCount(wrapper);
+        if (count > 0) {
+            throw exception(APPLICATION_DUPLICATE);
+        }
+
+        // 4. 创建申请记录
+        ApplicationDO application = new ApplicationDO();
+        application.setResumeId(request.getResumeId());
+        application.setJobId(request.getJobId());
+        application.setStatus("PENDING");
+        application.setApplyTime(LocalDateTime.now());
+        applicationMapper.insert(application);
+
+        log.info("创建招聘申请: resumeId={}, jobId={}, applicationId={}",
+                request.getResumeId(), request.getJobId(), application.getId());
+        return application.getId();
     }
 
     @Override

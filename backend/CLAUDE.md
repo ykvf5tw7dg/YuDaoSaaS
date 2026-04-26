@@ -91,6 +91,7 @@ com.jyc.module.{module}/
 ### Controller URL Patterns
 - Admin API: `/admin-api/{module}/{function}` - Requires authentication, tenant-aware
 - App API: `/app-api/{module}/{function}` - For C-end users (member auth)
+- **Recruit 模块特殊路径**：`/recruit/{module}/{function}`（如 `/recruit/application/create`、`/recruit/job-requirements/page`），**不带** `/admin-api` 前缀
 
 ### Multi-Tenancy
 The system supports SaaS multi-tenancy. Tenant ID is passed via header `tenant-id`. Tables without tenant isolation are listed in `yudao.tenant.ignore-tables`.
@@ -121,6 +122,17 @@ Recruit and Labor modules call external Python/Flask AI services:
 - `recruit.assistant.python-service.url`
 - `labor.assistant.flask-service.url`
 
+## Development Workflow
+
+- **所有代码修改必须在 `dev` 分支上进行**，禁止在其他分支（如 `master`）上直接开发。
+- 修改代码前，必须先确认当前处于 `dev` 分支；若不在，需先切换：`git checkout dev`。
+- **提交代码到仓库之前，必须做代码检视（Code Review）**，检查点包括：
+  - 前后端接口参数名是否一致（如分页参数 `page/limit` vs `pageNo/pageSize`）
+  - DTO/VO 字段结构是否与前端类型定义匹配（扁平字段 vs 嵌套对象）
+  - 枚举/字典值类型是否一致（后端 Integer vs 前端 string）
+  - 分页组件使用是否正确（确认 Pagination 事件参数被实际使用）
+  - el-dialog 内使用 Pagination 时需处理浮动问题
+
 ## Code Conventions
 
 - Use MapStruct for object conversion (see `convert/` packages)
@@ -128,6 +140,9 @@ Recruit and Labor modules call external Python/Flask AI services:
 - Logical delete: `deleted=1` (deleted), `deleted=0` (active)
 - API responses wrapped in `CommonResult<T>` from framework
 - Error codes defined in `*ErrorCodeConstants.java` enums
+- **抛异常模式**：`import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;` + `throw exception(ERROR_CODE)`
+- **分页参数**：Controller 使用 `page`/`limit`（非 `pageNo`/`pageSize`），默认值 `page=1, limit=20`
+- **JobRequirementWithCompanyDTO**：公司字段是扁平的 `companyName` 字符串，不是嵌套的 `companyInfo` 对象
 
 ## Testing
 

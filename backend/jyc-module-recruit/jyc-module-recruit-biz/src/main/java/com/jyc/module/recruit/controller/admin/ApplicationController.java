@@ -2,6 +2,7 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.dto.request.ApplicationCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ApplicationPageRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ApplicationResponse;
 import com.jyc.module.recruit.service.ApplicationService;
@@ -47,6 +48,27 @@ public class ApplicationController {
     @PreAuthorize("@ss.hasPermission('recruit:application:query')")
     public CommonResult<ApplicationResponse> getApplication(@RequestParam("id") Integer id) {
         return success(applicationService.getApplicationById(id));
+    }
+
+    /**
+     * 创建招聘申请（推荐简历到职位）
+     */
+    @PostMapping("/create")
+    @Operation(summary = "创建招聘申请")
+    @PreAuthorize("@ss.hasPermission('recruit:application:create')")
+    public CommonResult<Integer> createApplication(@Validated @RequestBody ApplicationCreateRequest request) {
+        return success(applicationService.createApplication(request));
+    }
+
+    /**
+     * 根据简历ID查询已推荐的职位ID列表
+     */
+    @GetMapping("/resume/{resumeId}/recommended-jobs")
+    @Operation(summary = "查询简历已推荐的职位")
+    @Parameter(name = "resumeId", description = "简历ID", required = true)
+    @PreAuthorize("@ss.hasPermission('recruit:application:query')")
+    public CommonResult<java.util.List<Integer>> getRecommendedJobIds(@PathVariable Integer resumeId) {
+        return success(applicationService.getRecommendedJobIds(resumeId));
     }
 
     /**

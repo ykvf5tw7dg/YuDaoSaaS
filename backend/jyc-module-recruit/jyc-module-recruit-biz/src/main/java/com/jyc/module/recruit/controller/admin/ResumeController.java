@@ -10,6 +10,7 @@ import com.jyc.module.recruit.controller.admin.dto.response.ResumeListResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
+import com.jyc.module.recruit.dal.dataobject.ResumeEnDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
 import com.jyc.module.recruit.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -80,6 +81,9 @@ public class ResumeController {
     public CommonResult<ResumeResponse> getResume(@PathVariable @Min(1) Integer resumeId) {
         ResumeDO resume = resumeService.getResumeById(resumeId);
         ResumeResponse response = ResumeConverter.INSTANCE.convert(resume);
+        // 检查是否已有英文版本
+        ResumeEnDO enResume = resumeService.getEnglishResume(resumeId);
+        response.setHasEnglish(enResume != null);
         return success(response);
     }
 
@@ -200,5 +204,50 @@ public class ResumeController {
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
     public void downloadAttachment(@PathVariable Integer resumeId, HttpServletResponse response) {
         resumeService.downloadAttachment(resumeId, response);
+    }
+
+    /**
+     * 根据简历ID推荐匹配的公司
+     */
+    @GetMapping("/{resumeId}/recommend-companies")
+    @Operation(summary = "根据简历推荐匹配的公司")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> recommendCompanies(@PathVariable @Min(1) Integer resumeId) {
+        Map<String, Object> result = resumeService.recommendCompanies(resumeId);
+        return success(result);
+    }
+
+    /**
+     * 对简历进行中英双语标准化（旧简历按需调用）
+     */
+    @PostMapping("/{resumeId}/standardize")
+    @Operation(summary = "简历中英双语标准化")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> standardizeResume(@PathVariable @Min(1) Integer resumeId) {
+        return success(resumeService.standardizeResume(resumeId));
+    }
+
+    /**
+     * 获取英文简历
+     */
+    @GetMapping("/{resumeId}/english")
+    @Operation(summary = "获取英文简历")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> getEnglishResume(@PathVariable @Min(1) Integer resumeId) {
+        ResumeEnDO enResume = resumeService.getEnglishResume(resumeId);
+        if (enResume == null) {
+            return CommonResult.error(404, "英文简历不存在，请先调用标准化接口");
+        }
+        Map<String, Object> result = new java.util.HashMap<>();
+        result.put("id", enResume.getId());
+        result.put("resumeId", enResume.getResumeId());
+        result.put("name", enResume.getName());
+        result.put("workExperience", enResume.getWorkExperience());
+        result.put("education", enResume.getEducation());
+        result.put("projectExperience", enResume.getProjectExperience());
+        result.put("skills", enResume.getSkills());
+        result.put("certifications", enResume.getCertifications());
+        result.put("researchAchievements", enResume.getResearchAchievements());
+        return success(result);
     }
 }

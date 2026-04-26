@@ -79,4 +79,11 @@
         WHERE a.id = #{id} AND a.deleted = 0
     </select>
 
+    <select id="selectJobIdsByResumeId" resultType="java.lang.Integer">
+        SELECT j.id
+        FROM recruit_application a
+        INNER JOIN recruit_job_requirement j ON a.job_id = j.id AND j.deleted = 0
+        WHERE a.resume_id = #{resumeId} AND a.deleted = 0
+    </select>
+
 </mapper>

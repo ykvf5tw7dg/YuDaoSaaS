@@ -3,8 +3,9 @@ package com.jyc.module.recruit.llm;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.jyc.module.recruit.llm.prompts.ResumeParsePrompt;
-import lombok.RequiredArgsConstructor;
+import com.jyc.module.recruit.service.ResumeService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,11 +25,16 @@ import java.util.regex.Pattern;
  * 使用WebClient调用OpenAI-compatible API（支持DeepSeek、OpenAI等）
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class LLMService {
 
     private final LLMProperties llmProperties;
+    private final ResumeService resumeService;
+
+    public LLMService(LLMProperties llmProperties, @Lazy ResumeService resumeService) {
+        this.llmProperties = llmProperties;
+        this.resumeService = resumeService;
+    }
 
     /**
      * 解析简历文本，提取结构化数据
@@ -45,6 +52,19 @@ public class LLMService {
 
         log.info("LLM简历解析完成 - 提取字段: {}", parsedData.keySet());
         return parsedData;
+    }
+
+    /**
+     * 简历-公司匹配（公开方法）
+     * @param prompt 匹配提示词
+     * @return LLM返回的结构化匹配结果
+     */
+    public Map<String, Object> matchResumeToCompanies(String prompt) {
+        log.info("开始LLM简历-公司匹配");
+        String responseText = callLLM(prompt);
+        Map<String, Object> result = parseJsonResponse(responseText);
+        log.info("LLM简历-公司匹配完成");
+        return result;
     }
 
     /**
@@ -235,6 +255,49 @@ public class LLMService {
         return new ArrayList<>();
     }
 
+    /**
+     * 提取中文部分
+     * @param result LLM返回的三合一结果
+     * @return 中文结构化数据
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> extractChinesePart(Map<String, Object> result) {
+        Object chinese = result.get("chinese");
+        if (chinese instanceof Map) {
+            return (Map<String, Object>) chinese;
+        }
+        // 兼容旧格式：如果没有chinese字段，直接返回原结果
+        return result;
+    }
+
+    /**
+     * 提取英文部分
+     * @param result LLM返回的三合一结果
+     * @return 英文结构化数据
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> extractEnglishPart(Map<String, Object> result) {
+        Object english = result.get("english");
+        if (english instanceof Map) {
+            return (Map<String, Object>) english;
+        }
+        return new java.util.HashMap<>();
+    }
+
+    /**
+     * 提取检索摘要部分
+     * @param result LLM返回的三合一结果
+     * @return 检索摘要数据
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> extractSummaryPart(Map<String, Object> result) {
+        Object summary = result.get("summary");
+        if (summary instanceof Map) {
+            return (Map<String, Object>) summary;
+        }
+        return new java.util.HashMap<>();
+    }
+
     private List<Map<String, Object>> extractObjectArrayFromList(List<?> list) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (Object item : list) {
@@ -259,5 +322,30 @@ public class LLMService {
             }
         }
         return result;
+    }
+
+    /**
+     * 异步生成英文翻译和检索摘要
+     * 输入：已结构化的中文简历数据
+     * 输出：通过 ResumeService.saveEnglishAndSummaryFromTranslation 回调保存结果
+     */
+    public void generateEnglishAndSummaryAsync(Integer resumeId, Map<String, Object> chineseData) {
+        CompletableFuture.runAsync(() -> {
+            try {
+                log.info("开始异步生成英文翻译和摘要 - resumeId: {}", resumeId);
+
+                String chineseJson = JSON.toJSONString(chineseData);
+                String prompt = ResumeParsePrompt.getTranslatePrompt(chineseJson);
+                String responseText = callLLM(prompt);
+                Map<String, Object> result = parseJsonResponse(responseText);
+
+                // 通过注入的 ResumeService 回调保存结果
+                resumeService.saveEnglishAndSummaryFromTranslation(resumeId, result);
+
+                log.info("异步英文翻译和摘要生成完成 - resumeId: {}", resumeId);
+            } catch (Exception e) {
+                log.error("异步生成简历英文翻译失败 - resumeId: {}", resumeId, e);
+            }
+        });
     }
 }

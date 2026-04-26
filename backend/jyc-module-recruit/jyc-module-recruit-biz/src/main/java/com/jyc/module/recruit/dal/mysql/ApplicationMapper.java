@@ -28,4 +28,11 @@ public interface ApplicationMapper extends BaseMapper<ApplicationDO> {
      * @return 申请详情
      */
     ApplicationResponse selectByIdWithDetails(@Param("id") Integer id);
+
+    /**
+     * 根据简历ID查询已推荐的职位ID列表
+     * @param resumeId 简历ID
+     * @return 已推荐的职位ID列表
+     */
+    java.util.List<Integer> selectJobIdsByResumeId(@Param("resumeId") Integer resumeId);
 }

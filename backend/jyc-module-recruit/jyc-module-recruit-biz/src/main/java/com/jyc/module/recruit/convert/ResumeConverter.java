@@ -29,6 +29,8 @@ public interface ResumeConverter {
      * 将ResumeCreateRequest转换为ResumeDO
      */
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "birthDate", ignore = true)
+    @Mapping(target = "graduationDate", ignore = true)
     @Mapping(target = "creator", constant = "system")
     @Mapping(target = "createTime", expression = "java(LocalDateTime.now())")
     @Mapping(target = "updater", ignore = true)
@@ -41,6 +43,8 @@ public interface ResumeConverter {
      * 将ResumeUpdateRequest更新到ResumeDO
      */
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "birthDate", ignore = true)
+    @Mapping(target = "graduationDate", ignore = true)
     @Mapping(target = "updater", constant = "system")
     @Mapping(target = "updateTime", expression = "java(LocalDateTime.now())")
     @Mapping(target = "creator", ignore = true)

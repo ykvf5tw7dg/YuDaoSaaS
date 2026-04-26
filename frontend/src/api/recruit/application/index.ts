@@ -63,3 +63,18 @@ export const cancelApplication = (id: number) => {
 export const deleteApplication = (id: number) => {
   return request.delete({ url: `/recruit/application/delete?id=${id}` })
 }
+
+export interface ApplicationCreateReqVO {
+  resumeId: number
+  jobId: number
+}
+
+// 创建招聘申请（推荐简历到职位）
+export const createApplication = (data: ApplicationCreateReqVO) => {
+  return request.post({ url: '/recruit/application/create', data })
+}
+
+// 查询简历已推荐的职位ID列表
+export const getRecommendedJobIds = (resumeId: number) => {
+  return request.get<number[]>({ url: `/recruit/application/resume/${resumeId}/recommended-jobs` })
+}

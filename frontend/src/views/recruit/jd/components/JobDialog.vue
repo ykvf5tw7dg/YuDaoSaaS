@@ -203,13 +203,13 @@
                   <el-input v-model="companyData.establishedDate" placeholder="请输入成立时间"/>
                 </el-form-item>
 
-                <el-form-item label="公司规模" prop="companySize">
-                  <el-select v-model="companyData.companySize" placeholder="请选择公司规模" style="width: 100%">
+                <el-form-item label="公司规模" prop="companySizeId">
+                  <el-select v-model="companyData.companySizeId" placeholder="请选择公司规模" style="width: 100%">
                     <el-option
-                      v-for="option in companySizeOptions"
-                      :key="option.value"
-                      :label="option.label"
-                      :value="option.value"
+                      v-for="dict in getIntDictOptions(DICT_TYPE.RECRUIT_COMPANY_SIZE)"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
                     />
                   </el-select>
                 </el-form-item>
@@ -222,13 +222,13 @@
                   <el-input v-model="companyData.contactInfo" placeholder="请输入联系方式"/>
                 </el-form-item>
 
-                <el-form-item label="所在行业" prop="industry">
-                  <el-select v-model="companyData.industry" placeholder="请选择所在行业" style="width: 100%">
+                <el-form-item label="所在行业" prop="industryId">
+                  <el-select v-model="companyData.industryId" placeholder="请选择所在行业" style="width: 100%">
                     <el-option
-                      v-for="option in industryOptions"
-                      :key="option.value"
-                      :label="option.label"
-                      :value="option.value"
+                      v-for="dict in getIntDictOptions(DICT_TYPE.RECRUIT_COMPANY_INDUSTRY)"
+                      :key="dict.value"
+                      :label="dict.label"
+                      :value="dict.value"
                     />
                   </el-select>
                 </el-form-item>
@@ -289,7 +289,7 @@ import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {CompanyVO, getCompany, updateCompany, searchCompany} from '@/api/recruit/company'
 import type {JobRequirement} from '@/api/recruit/job_requirement/types'
 import type {JobTag} from '@/api/recruit/job-tag/types'
-import {getDictOptions} from '@/utils/dict'
+import {getDictOptions, DICT_TYPE, getIntDictOptions} from '@/utils/dict'
 
 interface Props {
   visible: boolean
@@ -351,12 +351,12 @@ const requirementsFormRef = ref()
 const companyData = ref<CompanyVO>({
   companyIntro: "",
   companyName: "",
-  companySize: "",
+  companySizeId: undefined,
   contactInfo: "",
   coreAdvantages: "",
   establishedDate: "",
   id: 0,
-  industry: "",
+  industryId: undefined,
   resumeEmail: "",
   address: ""
 })
@@ -397,27 +397,11 @@ const rules = {
 // 公司信息验证规则
 const companyRules = {
   companyName: [{required: true, message: '请输入公司名称', trigger: 'blur'}],
-  industry: [{required: true, message: '请选择所在行业', trigger: 'change'}],
-  companySize: [{required: true, message: '请选择公司规模', trigger: 'change'}]
+  industryId: [{required: true, message: '请选择所在行业', trigger: 'change'}],
+  companySizeId: [{required: true, message: '请选择公司规模', trigger: 'change'}]
 }
 
 // 下拉选项
-const industryOptions = [
-  {label: 'IT/互联网', value: 'IT/互联网'},
-  {label: '制造业', value: '制造业'},
-  {label: '医药', value: '医药'},
-  {label: '教育', value: '教育'},
-  {label: '金融', value: '金融'},
-  {label: '其他', value: '其他'}
-]
-
-const companySizeOptions = [
-  {label: '小于50人', value: '小于50人'},
-  {label: '50-100人', value: '50-100人'},
-  {label: '100-500人', value: '100-500人'},
-  {label: '500人以上', value: '500人以上'}
-]
-
 const experienceOptions = [
   {label: '不限', value: '不限'},
   {label: '1年以内', value: '1年以内'},
@@ -626,12 +610,12 @@ const resetFormData = () => {
   companyData.value = {
     companyIntro: "",
     companyName: "",
-    companySize: "",
+    companySizeId: undefined,
     contactInfo: "",
     coreAdvantages: "",
     establishedDate: "",
     id: 0,
-    industry: "",
+    industryId: undefined,
     resumeEmail: "",
     address: ""
   }
