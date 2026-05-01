@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.ApplicationStatisticsMapper">
+
+    <!-- 申请总数 -->
+    <select id="selectApplicationCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM recruit_application
+        <where>
+            deleted = 0
+            <if test="req.startDate != null and req.startDate != ''">
+                AND apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+            </if>
+            <if test="req.endDate != null and req.endDate != ''">
+                AND apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+            </if>
+        </where>
+    </select>
+
+    <!-- 各状态申请数 -->
+    <select id="selectStatusCounts" resultType="java.util.Map">
+        SELECT
+            status AS `key`,
+            COUNT(*) AS `value`
+        FROM recruit_application
+        <where>
+            deleted = 0
+            <if test="req.startDate != null and req.startDate != ''">
+                AND apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+            </if>
+            <if test="req.endDate != null and req.endDate != ''">
+                AND apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+            </if>
+        </where>
+        GROUP BY status
+    </select>
+
+    <!-- 每个职位的申请统计 -->
+    <select id="selectJobApplicationStats"
+            resultType="com.jyc.module.recruit.controller.admin.dto.response.JobApplicationStatsRespVO">
+        SELECT
+            j.id AS jobId,
+            j.position_name AS positionName,
+            c.company_name AS companyName,
+            j.headcount,
+            COUNT(a.id) AS applicationCount,
+            COALESCE(SUM(CASE WHEN a.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingCount,
+            COALESCE(SUM(CASE WHEN a.status = 'REVIEWING' THEN 1 ELSE 0 END), 0) AS reviewingCount,
+            COALESCE(SUM(CASE WHEN a.status = 'INTERVIEW' THEN 1 ELSE 0 END), 0) AS interviewCount,
+            COALESCE(SUM(CASE WHEN a.status = 'ACCEPTED' THEN 1 ELSE 0 END), 0) AS acceptedCount,
+            COALESCE(SUM(CASE WHEN a.status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedCount
+        FROM recruit_job_requirement j
+        LEFT JOIN recruit_company_info c ON j.company_info_id = c.id AND c.deleted = 0
+        LEFT JOIN recruit_application a ON j.id = a.job_id AND a.deleted = 0
+            <if test="req.startDate != null and req.startDate != ''">
+                AND a.apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+            </if>
+            <if test="req.endDate != null and req.endDate != ''">
+                AND a.apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+            </if>
+            <if test="req.companyId != null">
+                AND j.company_info_id = #{req.companyId}
+            </if>
+        <where>
+            j.deleted = 0
+        </where>
+        GROUP BY j.id, j.position_name, c.company_name, j.headcount
+        ORDER BY j.publish_date DESC
+        LIMIT 20
+    </select>
+
+    <!-- 每个职位的申请统计（计数） -->
+    <select id="selectJobApplicationStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM (
+            SELECT 1
+            FROM recruit_job_requirement j
+            LEFT JOIN recruit_company_info c ON j.company_info_id = c.id AND c.deleted = 0
+            LEFT JOIN recruit_application a ON j.id = a.job_id AND a.deleted = 0
+                <if test="req.startDate != null and req.startDate != ''">
+                    AND a.apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+                </if>
+                <if test="req.endDate != null and req.endDate != ''">
+                    AND a.apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+                </if>
+                <if test="req.companyId != null">
+                    AND j.company_info_id = #{req.companyId}
+                </if>
+            <where>
+                j.deleted = 0
+            </where>
+            GROUP BY j.id, j.position_name, c.company_name, j.headcount
+        ) t
+    </select>
+
+    <!-- 每个职位的申请统计（分页数据） -->
+    <select id="selectJobApplicationStatsPage"
+            resultType="com.jyc.module.recruit.controller.admin.dto.response.JobApplicationStatsRespVO">
+        SELECT
+            j.id AS jobId,
+            j.position_name AS positionName,
+            c.company_name AS companyName,
+            j.headcount,
+            COUNT(a.id) AS applicationCount,
+            COALESCE(SUM(CASE WHEN a.status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pendingCount,
+            COALESCE(SUM(CASE WHEN a.status = 'REVIEWING' THEN 1 ELSE 0 END), 0) AS reviewingCount,
+            COALESCE(SUM(CASE WHEN a.status = 'INTERVIEW' THEN 1 ELSE 0 END), 0) AS interviewCount,
+            COALESCE(SUM(CASE WHEN a.status = 'ACCEPTED' THEN 1 ELSE 0 END), 0) AS acceptedCount,
+            COALESCE(SUM(CASE WHEN a.status = 'REJECTED' THEN 1 ELSE 0 END), 0) AS rejectedCount
+        FROM recruit_job_requirement j
+        LEFT JOIN recruit_company_info c ON j.company_info_id = c.id AND c.deleted = 0
+        LEFT JOIN recruit_application a ON j.id = a.job_id AND a.deleted = 0
+            <if test="req.startDate != null and req.startDate != ''">
+                AND a.apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+            </if>
+            <if test="req.endDate != null and req.endDate != ''">
+                AND a.apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+            </if>
+            <if test="req.companyId != null">
+                AND j.company_info_id = #{req.companyId}
+            </if>
+        <where>
+            j.deleted = 0
+        </where>
+        GROUP BY j.id, j.position_name, c.company_name, j.headcount
+        ORDER BY j.publish_date DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 申请时间趋势 -->
+    <select id="selectApplicationTrend"
+            resultType="com.jyc.module.recruit.controller.admin.dto.response.ApplicationTrendRespVO">
+        SELECT
+            DATE_FORMAT(apply_time, '%Y-%m-%d') AS `date`,
+            COUNT(*) AS applicationCount
+        FROM recruit_application
+        <where>
+            deleted = 0
+            <if test="req.startDate != null and req.startDate != ''">
+                AND apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+            </if>
+            <if test="req.endDate != null and req.endDate != ''">
+                AND apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+            </if>
+        </where>
+        GROUP BY DATE_FORMAT(apply_time, '%Y-%m-%d')
+        ORDER BY `date` ASC
+    </select>
+
+    <!-- 公司维度统计 -->
+    <select id="selectCompanyStats"
+            resultType="com.jyc.module.recruit.controller.admin.dto.response.CompanyStatsRespVO">
+        SELECT
+            c.id AS companyId,
+            c.company_name AS companyName,
+            COUNT(DISTINCT j.id) AS positionCount,
+            COUNT(a.id) AS applicationCount
+        FROM recruit_company_info c
+        LEFT JOIN recruit_job_requirement j ON c.id = j.company_info_id AND j.deleted = 0
+            <if test="req.companyId != null">
+                AND c.id = #{req.companyId}
+            </if>
+        LEFT JOIN recruit_application a ON j.id = a.job_id AND a.deleted = 0
+            <if test="req.startDate != null and req.startDate != ''">
+                AND a.apply_time &gt;= CONCAT(#{req.startDate}, ' 00:00:00')
+            </if>
+            <if test="req.endDate != null and req.endDate != ''">
+                AND a.apply_time &lt;= CONCAT(#{req.endDate}, ' 23:59:59')
+            </if>
+        <where>
+            c.deleted = 0
+        </where>
+        GROUP BY c.id, c.company_name
+        ORDER BY applicationCount DESC
+    </select>
+
+</mapper>

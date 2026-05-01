@@ -6003,3 +6003,12 @@ INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon
 INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted) VALUES (2807, '修改标签', 'recruit:job-tag:update', 3, 2, 2805, '', '', '', '', 0, true, true, true, '1', '2026-04-08 00:00:00', '1', '2026-04-08 00:00:00', false);
 INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted) VALUES (2808, '删除标签', 'recruit:job-tag:delete', 3, 3, 2805, '', '', '', '', 0, true, true, true, '1', '2026-04-08 00:00:00', '1', '2026-04-08 00:00:00', false);
 INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted) VALUES (2809, '更新职位', 'recruit:job-requirement:update', 3, 5, 2782, '', '', '', '', 0, true, true, true, '1', '2026-03-15 11:58:30', '1', '2026-03-15 11:58:30', false);
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status,
+                           visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2810, '数据统计', 'recruit:statistics:query', 2, 10, 2781, 'statistics', 'ep:data-analysis', 'recruit/statistics/index',
+        'RecruitStatistics', 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
+
+-- 权限按钮：统计查询
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status,
+                           visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2811, '统计查询', 'recruit:statistics:query', 3, 1, 2810, '', '', '', NULL, 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
