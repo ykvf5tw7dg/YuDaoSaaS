@@ -640,6 +640,17 @@ const remainingRouter: AppRouteRecordRaw[] = [
           noCache: false,
           hidden: true
         }
+      },
+      {
+        path: 'poster-template/edit/:id',
+        component: () => import('@/views/recruit/poster-template/edit.vue'),
+        name: 'PosterTemplateEdit',
+        meta: {
+          title: '编辑海报模板',
+          noCache: false,
+          hidden: true,
+          canTo: true
+        }
       }
     ]
   }
