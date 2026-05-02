@@ -2,21 +2,26 @@ package com.jyc.module.recruit.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.jyc.module.recruit.config.OssConfig;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateCreateReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplatePageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateUpdateReqVO;
 import com.jyc.module.recruit.convert.PosterTemplateConvert;
 import com.jyc.module.recruit.dal.dataobject.PosterTemplateDO;
 import com.jyc.module.recruit.dal.mysql.PosterTemplateMapper;
+import com.jyc.module.recruit.service.OssService;
 import com.jyc.module.recruit.service.PosterTemplateService;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -33,13 +38,27 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
     @Resource
     private PosterTemplateMapper posterTemplateMapper;
 
+    @Resource
+    private OssService ossService;
+
+    @Resource
+    private OssConfig ossConfig;
+
+    @Override
+    public String uploadBackground(MultipartFile file) throws IOException {
+        return ossService.uploadFile(file, ossConfig.getPosterFolder());
+    }
+
+    @Override
+    public byte[] getBackgroundImage(String objectName) throws IOException {
+        return ossService.downloadFile(objectName, ossConfig.getPosterFolder());
+    }
+
     @Override
     public Long createTemplate(PosterTemplateCreateReqVO createReqVO) {
-        // 校验templateId唯一
         validateTemplateIdUnique(null, createReqVO.getTemplateId());
-        // 插入
         PosterTemplateDO template = PosterTemplateConvert.INSTANCE.convert(createReqVO);
-        // 设置默认值
+        template.setBackgroundValue(extractObjectName(template.getBackgroundValue()));
         if (template.getStatus() == null) {
             template.setStatus(true);
         }
@@ -48,18 +67,15 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
         template.setTenantId(TenantContextHolder.getTenantId());
         template.setDeleted(false);
         posterTemplateMapper.insert(template);
-        // 返回
         return template.getId();
     }
 
     @Override
     public void updateTemplate(PosterTemplateUpdateReqVO updateReqVO) {
-        // 校验存在
         validateTemplateExists(updateReqVO.getId());
-        // 校验templateId唯一
         validateTemplateIdUnique(updateReqVO.getId(), updateReqVO.getTemplateId());
-        // 更新
         PosterTemplateDO updateObj = PosterTemplateConvert.INSTANCE.convert(updateReqVO);
+        updateObj.setBackgroundValue(extractObjectName(updateObj.getBackgroundValue()));
         updateObj.setUpdateTime(LocalDateTime.now());
         updateObj.setUpdater("1");
         posterTemplateMapper.updateById(updateObj);
@@ -67,9 +83,7 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
 
     @Override
     public void deleteTemplate(Long id) {
-        // 校验存在
         validateTemplateExists(id);
-        // 删除
         posterTemplateMapper.deleteById(id);
     }
 
@@ -89,7 +103,6 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
         if (template == null) {
             return;
         }
-        // 如果 id 为空，说明不用比较是否为相同 id 的模板
         if (id == null) {
             throw exception(POSTER_TEMPLATE_ID_EXISTS);
         }
@@ -100,14 +113,22 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
 
     @Override
     public PosterTemplateDO getTemplate(Long id) {
-        return posterTemplateMapper.selectById(id);
+        PosterTemplateDO template = posterTemplateMapper.selectById(id);
+        if (template != null) {
+            template.setBackgroundValue(buildBackgroundUrl(template.getBackgroundValue()));
+        }
+        return template;
     }
 
     @Override
     public PosterTemplateDO getTemplateByTemplateId(String templateId) {
         LambdaQueryWrapper<PosterTemplateDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PosterTemplateDO::getTemplateId, templateId);
-        return posterTemplateMapper.selectOne(wrapper);
+        PosterTemplateDO template = posterTemplateMapper.selectOne(wrapper);
+        if (template != null) {
+            template.setBackgroundValue(buildBackgroundUrl(template.getBackgroundValue()));
+        }
+        return template;
     }
 
     @Override
@@ -122,6 +143,7 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
         wrapper.orderByDesc(PosterTemplateDO::getCreateTime);
         Page<PosterTemplateDO> page = new Page<>(pageReqVO.getPageNo(), pageReqVO.getPageSize());
         Page<PosterTemplateDO> result = posterTemplateMapper.selectPage(page, wrapper);
+        result.getRecords().forEach(t -> t.setBackgroundValue(buildBackgroundUrl(t.getBackgroundValue())));
         return new PageResult<>(result.getRecords(), result.getTotal());
     }
 
@@ -130,18 +152,19 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
         LambdaQueryWrapper<PosterTemplateDO> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(PosterTemplateDO::getStatus, true);
         wrapper.orderByDesc(PosterTemplateDO::getCreateTime);
-        return posterTemplateMapper.selectList(wrapper);
+        List<PosterTemplateDO> list = posterTemplateMapper.selectList(wrapper);
+        list.forEach(t -> t.setBackgroundValue(buildBackgroundUrl(t.getBackgroundValue())));
+        return list;
     }
 
     @Override
     public PosterTemplateDO toggleStatus(Long id) {
-        // 校验存在
         PosterTemplateDO template = validateTemplateExistsAndGet(id);
-        // 切换状态
         template.setStatus(!template.getStatus());
         template.setUpdateTime(LocalDateTime.now());
         template.setUpdater("1");
         posterTemplateMapper.updateById(template);
+        template.setBackgroundValue(buildBackgroundUrl(template.getBackgroundValue()));
         return template;
     }
 
@@ -151,5 +174,28 @@ public class PosterTemplateServiceImpl implements PosterTemplateService {
             throw exception(POSTER_TEMPLATE_NOT_EXISTS);
         }
         return template;
+    }
+
+    private static final String BACKGROUND_IMAGE_URL_PREFIX = "/recruit-api/poster-template/background-image?name=";
+
+    private String extractObjectName(String backgroundValue) {
+        if (backgroundValue == null || backgroundValue.startsWith("#")) {
+            return backgroundValue;
+        }
+        String posterPrefix = ossService.getFolderUrl(ossConfig.getPosterFolder());
+        if (backgroundValue.startsWith(posterPrefix)) {
+            return StrUtil.removePrefix(backgroundValue, posterPrefix);
+        }
+        if (backgroundValue.startsWith(BACKGROUND_IMAGE_URL_PREFIX)) {
+            return StrUtil.removePrefix(backgroundValue, BACKGROUND_IMAGE_URL_PREFIX);
+        }
+        return backgroundValue;
+    }
+
+    private String buildBackgroundUrl(String backgroundValue) {
+        if (backgroundValue == null || backgroundValue.startsWith("#") || backgroundValue.startsWith("http")) {
+            return backgroundValue;
+        }
+        return BACKGROUND_IMAGE_URL_PREFIX + backgroundValue;
     }
 }

@@ -15,9 +15,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import javax.annotation.security.PermitAll;
+import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
+import java.io.IOException;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -39,6 +43,30 @@ public class PosterTemplateController {
     @PreAuthorize("@ss.hasPermission('recruit:poster-template:create')")
     public CommonResult<Long> createTemplate(@Valid @RequestBody PosterTemplateCreateReqVO createReqVO) {
         return success(posterTemplateService.createTemplate(createReqVO));
+    }
+
+    @PostMapping("/upload-background")
+    @Operation(summary = "上传海报背景图片")
+    public CommonResult<String> uploadBackground(@RequestParam("file") MultipartFile file) throws Exception {
+        return success(posterTemplateService.uploadBackground(file));
+    }
+
+    @GetMapping("/background-image")
+    @Operation(summary = "获取海报背景图片")
+    @PermitAll
+    public void getBackgroundImage(@RequestParam("name") String objectName, HttpServletResponse response) throws IOException {
+        byte[] imageBytes = posterTemplateService.getBackgroundImage(objectName);
+        // 根据文件扩展名设置 Content-Type
+        String contentType = "image/jpeg";
+        if (objectName.toLowerCase().endsWith(".png")) {
+            contentType = "image/png";
+        } else if (objectName.toLowerCase().endsWith(".gif")) {
+            contentType = "image/gif";
+        } else if (objectName.toLowerCase().endsWith(".webp")) {
+            contentType = "image/webp";
+        }
+        response.setContentType(contentType);
+        response.getOutputStream().write(imageBytes);
     }
 
     @PutMapping("/update")

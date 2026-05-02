@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import ElementEditor from './ElementEditor.vue'
 import ColorInput from '@/components/ColorInput/index.vue'
-import UploadImg from '@/components/UploadFile/src/UploadImg.vue'
+import { uploadPosterBackground } from '@/api/recruit/poster-template'
 import type { PosterTemplate, ElementConfig } from '@/api/recruit/poster-template/types'
 
 interface Props {
@@ -65,6 +65,27 @@ const updateTemplateData = <K extends keyof PosterTemplate>(key: K, value: Poste
 }
 
 // 处理背景图片更新 - 自动获取图片尺寸并调整画布
+const bgUploading = ref(false)
+const bgFileInputRef = ref<HTMLInputElement | null>(null)
+
+const handleBgFileChange = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  bgUploading.value = true
+  try {
+    const res = await uploadPosterBackground(file)
+    const imageUrl = `/recruit-api/poster-template/background-image?name=${res.data}`
+    handleBackgroundImageUpdate(imageUrl)
+  } catch (error: any) {
+    ElMessage.error(error.message || '上传失败')
+  } finally {
+    bgUploading.value = false
+    target.value = ''
+  }
+}
+
 const handleBackgroundImageUpdate = (imageUrl: string) => {
   if (!imageUrl) {
     updateTemplateData('backgroundValue', imageUrl)
@@ -461,12 +482,29 @@ const copyJson = async () => {
 
         <div v-if="templateData.backgroundType === 'image'" class="mb-3">
           <div class="text-sm text-gray-500 mb-1">背景图片</div>
-          <UploadImg
-            :model-value="templateData.backgroundValue"
-            @update:model-value="handleBackgroundImageUpdate"
-            height="80px"
-            width="120px"
+          <input
+            type="file"
+            ref="bgFileInputRef"
+            accept="image/*"
+            style="display: none"
+            @change="handleBgFileChange"
           />
+          <div
+            class="bg-upload-area cursor-pointer"
+            :class="{ 'has-image': templateData.backgroundValue }"
+            @click="() => bgFileInputRef?.click()"
+          >
+            <img
+              v-if="templateData.backgroundValue && templateData.backgroundType === 'image'"
+              :src="templateData.backgroundValue"
+              class="bg-preview"
+            />
+            <div v-else class="bg-placeholder flex flex-col items-center justify-center text-gray-400">
+              <Icon icon="ep:plus" :size="24" />
+              <span class="text-xs mt-1">点击上传</span>
+            </div>
+          </div>
+          <div v-if="bgUploading" class="text-xs text-blue-500 mt-1">上传中...</div>
           <div class="text-xs text-gray-400 mt-1">上传后自动调整画布尺寸为图片尺寸</div>
         </div>
 
@@ -638,5 +676,34 @@ const copyJson = async () => {
 
 .json-display pre {
   margin: 0;
+}
+
+.bg-upload-area {
+  width: 120px;
+  height: 80px;
+  border: 1px dashed #d9d9d9;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.bg-upload-area:hover {
+  border-color: #409eff;
+}
+
+.bg-upload-area.has-image {
+  border-style: solid;
+  border-color: #d9d9d9;
+}
+
+.bg-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bg-placeholder {
+  width: 100%;
+  height: 100%;
+  background: #fafafa;
 }
 </style>

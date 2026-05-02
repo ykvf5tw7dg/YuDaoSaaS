@@ -30,4 +30,9 @@ public class OssConfig {
      * 文件存储目录前缀，如 resumes/
      */
     private String folder = "resumes/";
+
+    /**
+     * 海报背景图片目录前缀
+     */
+    private String posterFolder = "posters/";
 }

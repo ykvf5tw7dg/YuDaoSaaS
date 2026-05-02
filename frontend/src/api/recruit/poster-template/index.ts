@@ -35,3 +35,10 @@ export const deletePosterTemplate = (id: number) => {
 export const togglePosterTemplateStatus = (id: number) => {
   return request.put<PosterTemplate>({ url: '/recruit-api/poster-template/toggle-status', params: { id } })
 }
+
+// 上传海报背景图片
+export const uploadPosterBackground = (file: File) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.upload<any>({ url: '/recruit-api/poster-template/upload-background', data: formData })
+}
