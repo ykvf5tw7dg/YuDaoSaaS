@@ -37,6 +37,11 @@ public class MenuDO extends BaseDO {
      */
     private String name;
     /**
+     * 菜单名称（英文）
+     * 非必填
+     */
+    private String nameEn;
+    /**
      * 权限标识
      *
      * 一般格式为：${系统}:${模块}:${操作}

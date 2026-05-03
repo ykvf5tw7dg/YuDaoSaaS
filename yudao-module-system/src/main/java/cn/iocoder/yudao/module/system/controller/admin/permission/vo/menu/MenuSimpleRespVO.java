@@ -13,6 +13,9 @@ public class MenuSimpleRespVO {
     @Schema(description = "菜单名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋道")
     private String name;
 
+    @Schema(description = "菜单名称（英文）", example = "Yudao")
+    private String nameEn;
+
     @Schema(description = "父菜单 ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long parentId;
 
