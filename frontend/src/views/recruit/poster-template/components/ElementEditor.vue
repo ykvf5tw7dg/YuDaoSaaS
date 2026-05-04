@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import ColorInput from '@/components/ColorInput/index.vue'
 import type { ElementConfig } from '@/api/recruit/poster-template/types'
 
@@ -12,26 +12,21 @@ const emit = defineEmits<{
   (e: 'update', value: Partial<ElementConfig>): void
 }>()
 
-// 本地表单数据
 const formData = ref<ElementConfig>({ ...props.element })
 
-// 监听 element 变化
 watch(() => props.element, (newElement) => {
   formData.value = { ...newElement }
 }, { deep: true })
 
-// 更新属性
 const updateField = <K extends keyof ElementConfig>(field: K, value: ElementConfig[K]) => {
   formData.value[field] = value
   emit('update', { [field]: value })
 }
 
-// 清除背景颜色（设为透明）
 const clearBackgroundColor = () => {
   updateField('backgroundColor', undefined)
 }
 
-// 预设颜色选项
 const colorOptions = [
   { label: '黑色', value: '#333333' },
   { label: '白色', value: '#FFFFFF' },
@@ -39,6 +34,41 @@ const colorOptions = [
   { label: '蓝色', value: '#1A237E' },
   { label: '灰色', value: '#757575' }
 ]
+
+const contentTypeOptions = [
+  { label: '职位字段', value: 'job_field' },
+  { label: '当前日期', value: 'date' }
+]
+
+const jobFieldOptions = [
+  { label: '职位名称', value: 'positionName' },
+  { label: '薪资范围', value: 'salaryRange' },
+  { label: '工作地点', value: 'location' },
+  { label: '招聘人数', value: 'headcount' },
+  { label: '职位亮点', value: 'highlights' }
+]
+
+const contentType = computed(() => {
+  const lowerKey = formData.value.key?.toLowerCase()
+  if (lowerKey === 'date' || lowerKey === 'current_date' || lowerKey === 'currentdate') {
+    return 'date'
+  }
+  return 'job_field'
+})
+
+const handleContentTypeChange = (val: string) => {
+  if (val === 'date') {
+    updateField('key', 'date')
+    updateField('format', 'yyyy-MM-dd')
+  } else {
+    updateField('key', 'positionName')
+    updateField('format', undefined)
+  }
+}
+
+const handleKeyChange = (val: string) => {
+  updateField('key', val)
+}
 </script>
 
 <template>
@@ -47,27 +77,49 @@ const colorOptions = [
       <el-tag>{{ formData.type }}</el-tag>
     </el-form-item>
 
-    <el-form-item label="数据键名">
-      <el-input
-        v-model="formData.key"
-        @change="(val) => updateField('key', val)"
-        placeholder="对应数据字段"
-      />
-      <div class="text-xs text-gray-400 mt-1">
-        常用键名：positionName, salaryRange, location, date
-      </div>
-    </el-form-item>
+    <!-- 文本特有属性 -->
+    <template v-if="formData.type === 'text'">
+      <el-form-item label="内容类型">
+        <el-select
+          :model-value="contentType"
+          @change="handleContentTypeChange"
+          class="w-full"
+        >
+          <el-option
+            v-for="opt in contentTypeOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
+          />
+        </el-select>
+      </el-form-item>
 
-    <el-form-item label="日期格式" v-if="formData.key && formData.key.toLowerCase().includes('date')">
-      <el-input
-        v-model="formData.format"
-        @change="(val) => updateField('format', val)"
-        placeholder="yyyy-MM-dd"
-      />
-      <div class="text-xs text-gray-400 mt-1">
-        常用格式：yyyy-MM-dd、yyyy年MM月dd日、MM/dd/yyyy
-      </div>
-    </el-form-item>
+      <el-form-item label="职位字段" v-if="contentType === 'job_field'">
+        <el-select
+          v-model="formData.key"
+          @change="handleKeyChange"
+          class="w-full"
+        >
+          <el-option
+            v-for="opt in jobFieldOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
+          />
+        </el-select>
+      </el-form-item>
+
+      <el-form-item label="日期格式" v-if="contentType === 'date'">
+        <el-input
+          v-model="formData.format"
+          @change="(val) => updateField('format', val)"
+          placeholder="yyyy-MM-dd"
+        />
+        <div class="text-xs text-gray-400 mt-1">
+          常用格式：yyyy-MM-dd、yyyy年MM月dd日、MM/dd/yyyy
+        </div>
+      </el-form-item>
+    </template>
 
     <el-form-item label="X坐标">
       <el-input-number
@@ -105,16 +157,14 @@ const colorOptions = [
       />
     </el-form-item>
 
-    <!-- 文本特有属性 -->
-    <template v-if="formData.type === 'text'">
-      <el-form-item label="字体大小">
-        <el-input-number
-          v-model="formData.fontSize!"
-          @change="(val) => updateField('fontSize', val)"
-          :min="10"
-          :max="100"
-        />
-      </el-form-item>
+    <el-form-item label="字体大小" v-if="formData.type === 'text'">
+      <el-input-number
+        v-model="formData.fontSize!"
+        @change="(val) => updateField('fontSize', val)"
+        :min="10"
+        :max="100"
+      />
+    </el-form-item>
 
       <el-form-item label="字体颜色">
         <el-select
@@ -171,16 +221,15 @@ const colorOptions = [
         />
       </el-form-item>
 
-      <el-form-item label="占位文本">
+      <el-form-item label="占位文本" v-if="formData.type === 'text'">
         <el-input
           v-model="formData.placeholder"
           @change="(val) => updateField('placeholder', val)"
           placeholder="默认显示文本"
         />
       </el-form-item>
-    </template>
 
-    <!-- 图片特有属性 -->
+      <!-- 图片特有属性 -->
     <template v-if="formData.type === 'image'">
       <el-form-item label="圆角">
         <el-input-number

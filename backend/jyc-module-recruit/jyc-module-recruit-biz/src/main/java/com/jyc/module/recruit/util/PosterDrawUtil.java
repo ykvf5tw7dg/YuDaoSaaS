@@ -254,7 +254,12 @@ public class PosterDrawUtil {
         if ("date".equals(lowerKey) || "current_date".equals(lowerKey) || "currentdate".equals(lowerKey)) {
             LocalDate now = LocalDate.now();
             if (format != null && !format.isEmpty()) {
-                return now.format(DateTimeFormatter.ofPattern(format));
+                try {
+                    return now.format(DateTimeFormatter.ofPattern(format));
+                } catch (IllegalArgumentException e) {
+                    log.warn("无效的日期格式: {}, 使用默认格式 yyyy-MM-dd", format);
+                    return now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+                }
             }
             return now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         }
