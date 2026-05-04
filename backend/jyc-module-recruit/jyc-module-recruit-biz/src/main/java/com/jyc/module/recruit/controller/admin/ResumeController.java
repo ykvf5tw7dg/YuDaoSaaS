@@ -3,6 +3,7 @@ package com.jyc.module.recruit.controller.admin;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.alibaba.fastjson.JSON;
+import com.jyc.module.recruit.client.RecruitAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
@@ -46,6 +47,9 @@ public class ResumeController {
 
     @Resource
     private ResumeService resumeService;
+
+    @Resource
+    private RecruitAssistantClient recruitAssistantClient;
 
     /**
      * 获取所有简历
@@ -225,6 +229,51 @@ public class ResumeController {
     @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
     public CommonResult<Map<String, Object>> standardizeResume(@PathVariable @Min(1) Integer resumeId) {
         return success(resumeService.standardizeResume(resumeId));
+    }
+
+    /**
+     * 根据简历推荐匹配的岗位（通过Python AI服务）
+     */
+    @GetMapping("/{resumeId}/match-positions")
+    @Operation(summary = "根据简历推荐匹配岗位")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> matchPositions(
+            @PathVariable @Min(1) Integer resumeId,
+            @RequestParam(required = false, defaultValue = "10") Integer topK,
+            @RequestParam(required = false, defaultValue = "true") Boolean ensureStandardized) {
+
+        log.info("Received resume match-positions request - resumeId: {}, topK: {}", resumeId, topK);
+
+        try {
+            String response = recruitAssistantClient
+                    .matchPositions(resumeId, topK, ensureStandardized)
+                    .block();
+
+            Map<String, Object> pythonResp = JSON.parseObject(response, Map.class);
+            Integer code = (Integer) pythonResp.get("code");
+            if (code != null && code != 0) {
+                String msg = (String) pythonResp.get("msg");
+                log.warn("Python service returned error - code: {}, msg: {}", code, msg);
+                return CommonResult.error(code != null ? code : 500,
+                        msg != null ? msg : "岗位匹配服务返回错误");
+            }
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> data = (Map<String, Object>) pythonResp.get("data");
+            return success(data);
+
+        } catch (RuntimeException e) {
+            if (e.getCause() instanceof java.net.ConnectException) {
+                log.error("Python service unavailable - resumeId: {}", resumeId, e);
+                return CommonResult.error(503, "AI岗位匹配服务暂时不可用，请稍后重试");
+            }
+            if (e.getMessage() != null && e.getMessage().contains("timeout")) {
+                log.error("Python service timeout - resumeId: {}", resumeId, e);
+                return CommonResult.error(504, "AI岗位匹配服务响应超时，请稍后重试");
+            }
+            log.error("Resume match-positions processing error - resumeId: {}", resumeId, e);
+            return CommonResult.error(500, "岗位匹配失败: " + e.getMessage());
+        }
     }
 
     /**
