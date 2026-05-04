@@ -53,6 +53,20 @@ const colorOptions = [
         @change="(val) => updateField('key', val)"
         placeholder="对应数据字段"
       />
+      <div class="text-xs text-gray-400 mt-1">
+        常用键名：positionName, salaryRange, location, date
+      </div>
+    </el-form-item>
+
+    <el-form-item label="日期格式" v-if="formData.key && formData.key.toLowerCase().includes('date')">
+      <el-input
+        v-model="formData.format"
+        @change="(val) => updateField('format', val)"
+        placeholder="yyyy-MM-dd"
+      />
+      <div class="text-xs text-gray-400 mt-1">
+        常用格式：yyyy-MM-dd、yyyy年MM月dd日、MM/dd/yyyy
+      </div>
     </el-form-item>
 
     <el-form-item label="X坐标">

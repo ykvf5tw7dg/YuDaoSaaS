@@ -19,6 +19,7 @@ export interface ElementConfig {
   bold?: boolean
   borderRadius?: number
   placeholder?: string
+  format?: string // 日期格式（可选，如 yyyy-MM-dd）
 }
 
 /**

@@ -12,6 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +42,7 @@ public class PosterDrawUtil {
         public Boolean bold;     // 是否粗体
         public Integer borderRadius; // 圆角半径
         public String placeholder; // 占位文本
+        public String format;    // 日期格式（可选，如 yyyy-MM-dd）
     }
 
 /**
@@ -150,8 +153,7 @@ public class PosterDrawUtil {
      * 绘制文本元素
      */
     private static void drawTextElement(Graphics2D g2d, ElementConfig element, JobRequirementDO job) {
-        // 获取文本内容（根据key从职位数据映射）
-        String content = getTextContent(element.key, job, element.placeholder);
+        String content = getTextContent(element.key, job, element.placeholder, element.format);
 
         if (content == null || content.isEmpty()) {
             content = element.placeholder != null ? element.placeholder : "";
@@ -239,27 +241,39 @@ public class PosterDrawUtil {
     /**
      * 从职位数据获取文本内容（根据元素key映射）
      */
-    private static String getTextContent(String key, JobRequirementDO job, String placeholder) {
-        if (key == null || job == null) {
+    private static String getTextContent(String key, JobRequirementDO job, String placeholder, String format) {
+        if (key == null) {
             return placeholder;
         }
 
         // 元素key与职位字段映射表（使用HashMap兼容Java 8）
         Map<String, String> mapping = new HashMap<>();
-        mapping.put("positionName", job.getPositionName() != null ? job.getPositionName() : "");
-        mapping.put("position_name", job.getPositionName() != null ? job.getPositionName() : "");
-        mapping.put("title", job.getPositionName() != null ? job.getPositionName() : "");
-        mapping.put("salaryRange", job.getSalaryRange() != null ? job.getSalaryRange() : "");
-        mapping.put("salary_range", job.getSalaryRange() != null ? job.getSalaryRange() : "");
-        mapping.put("salary", job.getSalaryRange() != null ? job.getSalaryRange() : "");
-        mapping.put("location", job.getWorkLocation() != null ? job.getWorkLocation() : "");
-        mapping.put("work_location", job.getWorkLocation() != null ? job.getWorkLocation() : "");
-        mapping.put("headcount", job.getHeadcount() != null ? job.getHeadcount() : "");
-        mapping.put("description", job.getJobDescription() != null ? job.getJobDescription() : "");
-        mapping.put("highlights", job.getJobHighlights() != null ? job.getJobHighlights() : "");
-
-        // 转换key为小写并尝试匹配
+        
+        // 日期相关key处理
         String lowerKey = key.toLowerCase().replace("-", "_").replace(" ", "_");
+        if ("date".equals(lowerKey) || "current_date".equals(lowerKey) || "currentdate".equals(lowerKey)) {
+            LocalDate now = LocalDate.now();
+            if (format != null && !format.isEmpty()) {
+                return now.format(DateTimeFormatter.ofPattern(format));
+            }
+            return now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        }
+        
+        // 职位数据映射
+        if (job != null) {
+            mapping.put("positionname", job.getPositionName() != null ? job.getPositionName() : "");
+            mapping.put("position_name", job.getPositionName() != null ? job.getPositionName() : "");
+            mapping.put("title", job.getPositionName() != null ? job.getPositionName() : "");
+            mapping.put("salaryrange", job.getSalaryRange() != null ? job.getSalaryRange() : "");
+            mapping.put("salary_range", job.getSalaryRange() != null ? job.getSalaryRange() : "");
+            mapping.put("salary", job.getSalaryRange() != null ? job.getSalaryRange() : "");
+            mapping.put("location", job.getWorkLocation() != null ? job.getWorkLocation() : "");
+            mapping.put("work_location", job.getWorkLocation() != null ? job.getWorkLocation() : "");
+            mapping.put("headcount", job.getHeadcount() != null ? job.getHeadcount() : "");
+            mapping.put("description", job.getJobDescription() != null ? job.getJobDescription() : "");
+            mapping.put("highlights", job.getJobHighlights() != null ? job.getJobHighlights() : "");
+        }
+
         String value = mapping.get(lowerKey);
 
         return value != null ? value : placeholder;
