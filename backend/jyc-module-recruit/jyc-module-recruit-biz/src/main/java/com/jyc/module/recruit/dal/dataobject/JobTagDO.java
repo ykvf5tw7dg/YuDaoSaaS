@@ -32,6 +32,16 @@ public class JobTagDO {
     private String color;
 
     /**
+     * 标签类型：filter-筛选，display-展示，sort-排序（可多选，逗号分隔）
+     */
+    private String tagType;
+
+    /**
+     * 权重（排序标签使用，范围 1-100）
+     */
+    private Integer weight;
+
+    /**
      * 创建人
      */
     @TableField(fill = FieldFill.INSERT)
@@ -65,4 +75,13 @@ public class JobTagDO {
      * 租户ID
      */
     private Long tenantId;
+
+    /**
+     * 判断标签是否包含某种类型
+     * @param type 类型值：filter / display / sort
+     * @return 是否包含该类型
+     */
+    public boolean hasType(String type) {
+        return tagType != null && tagType.contains(type);
+    }
 }

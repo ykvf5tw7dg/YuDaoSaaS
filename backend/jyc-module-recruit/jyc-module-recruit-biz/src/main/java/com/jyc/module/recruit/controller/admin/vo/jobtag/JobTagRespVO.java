@@ -21,6 +21,12 @@ public class JobTagRespVO {
     @Schema(description = "标签颜色", example = "#F56C6C")
     private String color;
 
+    @Schema(description = "标签类型")
+    private String tagType;
+
+    @Schema(description = "权重")
+    private Integer weight;
+
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
 }

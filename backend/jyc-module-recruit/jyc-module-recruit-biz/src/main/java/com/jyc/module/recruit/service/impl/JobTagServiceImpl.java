@@ -132,8 +132,13 @@ public class JobTagServiceImpl implements JobTagService {
     @Override
     public PageResult<JobTagDO> getTagPage(JobTagPageReqVO pageReqVO) {
         LambdaQueryWrapper<JobTagDO> wrapper = new LambdaQueryWrapper<>();
+        // 标签名称筛选（模糊匹配）
         if (pageReqVO.getName() != null && !pageReqVO.getName().isEmpty()) {
             wrapper.like(JobTagDO::getName, pageReqVO.getName());
+        }
+        // 标签类型筛选（模糊匹配，支持多类型筛选）
+        if (pageReqVO.getTagType() != null && !pageReqVO.getTagType().isEmpty()) {
+            wrapper.like(JobTagDO::getTagType, pageReqVO.getTagType());
         }
         wrapper.orderByDesc(JobTagDO::getCreateTime);
         Page<JobTagDO> page = new Page<>(pageReqVO.getPageNo(), pageReqVO.getPageSize());

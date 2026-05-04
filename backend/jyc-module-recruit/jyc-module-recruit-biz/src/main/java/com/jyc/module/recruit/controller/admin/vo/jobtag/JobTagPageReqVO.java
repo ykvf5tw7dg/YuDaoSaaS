@@ -15,4 +15,7 @@ public class JobTagPageReqVO extends PageParam {
 
     @Schema(description = "标签名称，模糊匹配", example = "急招")
     private String name;
+
+    @Schema(description = "标签类型，模糊匹配", example = "filter")
+    private String tagType;
 }
