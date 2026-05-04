@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
@@ -277,6 +278,15 @@ public class PosterDrawUtil {
             mapping.put("headcount", job.getHeadcount() != null ? job.getHeadcount() : "");
             mapping.put("description", job.getJobDescription() != null ? job.getJobDescription() : "");
             mapping.put("highlights", job.getJobHighlights() != null ? job.getJobHighlights() : "");
+            
+            // 发布日期映射
+            if (job.getPublishDate() != null) {
+                LocalDateTime publishDate = job.getPublishDate();
+                String formattedDate = publishDate.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+                mapping.put("publishdate", formattedDate);
+                mapping.put("publish_date", formattedDate);
+                mapping.put("发布日期", formattedDate);
+            }
         }
 
         String value = mapping.get(lowerKey);
