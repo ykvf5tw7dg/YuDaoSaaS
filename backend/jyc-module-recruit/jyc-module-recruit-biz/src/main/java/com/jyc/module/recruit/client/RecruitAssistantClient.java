@@ -26,6 +26,31 @@ public class RecruitAssistantClient {
     }
 
     /**
+     * 调用 Python 服务：岗位标准化
+     */
+    public Mono<String> standardizePosition(Integer jobId, Boolean saveToVectorDb) {
+        log.info("Forwarding position standardize to Python service, jobId: {}, saveToVectorDb: {}",
+                jobId, saveToVectorDb);
+
+        return webClient.post()
+                .uri("/recruit/positions/{jobId}/standardize?saveToVectorDb={save}",
+                        jobId, saveToVectorDb)
+                .exchangeToMono(response -> {
+                    if (response.statusCode().isError()) {
+                        return response.bodyToMono(String.class)
+                                .doOnNext(body -> log.warn("Python service returned error status {}: {}",
+                                        response.statusCode(), body))
+                                .switchIfEmpty(Mono.just(String.format(
+                                        "{\"code\":%d,\"data\":null,\"msg\":\"AI服务返回%d错误\"}",
+                                        response.statusCode().value(), response.statusCode().value())));
+                    }
+                    return response.bodyToMono(String.class)
+                            .doOnNext(body -> log.debug("Python service response length: {}",
+                                    body != null ? body.length() : 0));
+                });
+    }
+
+    /**
      * 调用 Python 服务：简历匹配岗位
      */
     public Mono<String> matchPositions(Integer resumeId, Integer topK, Boolean ensureStandardized) {

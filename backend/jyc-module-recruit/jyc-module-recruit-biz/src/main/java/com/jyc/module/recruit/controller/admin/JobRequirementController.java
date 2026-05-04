@@ -2,6 +2,8 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.alibaba.fastjson.JSON;
+import com.jyc.module.recruit.client.RecruitAssistantClient;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
@@ -21,6 +23,7 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -35,6 +38,9 @@ public class JobRequirementController {
 
     @Resource
     private JobRequirementService jobRequirementService;
+
+    @Resource
+    private RecruitAssistantClient recruitAssistantClient;
 
     /**
      * 分页查询职位要求（包含完整公司信息）
@@ -210,5 +216,34 @@ public class JobRequirementController {
     public CommonResult<List<Long>> getJobTags(@PathVariable Integer jobId) {
         List<Long> tagIds = jobRequirementService.getJobTagIds(jobId);
         return success(tagIds);
+    }
+
+    /**
+     * 岗位标准化（调用Python AI服务生成结构化岗位画像）
+     */
+    @PostMapping("/{jobId}/standardize")
+    @Operation(summary = "岗位标准化")
+    @Parameter(name = "jobId", description = "职位ID", required = true)
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:update')")
+    public CommonResult<Map<String, Object>> standardizePosition(@PathVariable Integer jobId) {
+        try {
+            String response = recruitAssistantClient.standardizePosition(jobId, true).block();
+            Map<String, Object> pythonResp = JSON.parseObject(response, Map.class);
+            Integer code = (Integer) pythonResp.get("code");
+            if (code != null && code != 0) {
+                return CommonResult.error(code, (String) pythonResp.get("msg"));
+            }
+            return success((Map<String, Object>) pythonResp.get("data"));
+        } catch (org.springframework.web.reactive.function.client.WebClientRequestException e) {
+            if (e.getCause() instanceof java.net.ConnectException) {
+                return CommonResult.error(503, "AI岗位标准化服务暂时不可用");
+            }
+            return CommonResult.error(500, "岗位标准化失败: " + e.getMessage());
+        } catch (Exception e) {
+            if (e instanceof java.util.concurrent.TimeoutException) {
+                return CommonResult.error(504, "AI岗位标准化服务响应超时");
+            }
+            return CommonResult.error(500, "岗位标准化失败: " + e.getMessage());
+        }
     }
 }

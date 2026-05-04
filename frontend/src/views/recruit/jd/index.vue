@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
+import {ElMessage, ElMessageBox, ElLoading} from 'element-plus'
 import {formatDate} from '@/utils/formatTime'
-import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags} from '@/api/recruit/job_requirement'
+import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags, standardizePosition} from '@/api/recruit/job_requirement'
 import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {searchCompany} from '@/api/recruit/company'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
@@ -343,6 +343,37 @@ const handleGeneratePoster = (row: JobRequirement) => {
   posterGenerateDialogVisible.value = true
 }
 
+// 岗位标准化
+const handleStandardize = async (row: JobRequirement) => {
+  if (!row.id) {
+    ElMessage.warning('职位ID不存在')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      '将调用AI对岗位描述进行标准化处理，生成结构化岗位画像，确认继续？',
+      '提示',
+      { confirmButtonText: '确认', cancelButtonText: '取消', type: 'info' }
+    )
+    const standardizeLoading = ElLoading.service({
+      lock: true,
+      text: '正在调用AI进行岗位标准化，预计需要10-20秒，请稍候...',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+    try {
+      await standardizePosition(row.id!)
+      ElMessage.success('岗位标准化成功')
+      getList()
+    } finally {
+      standardizeLoading.close()
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || '标准化失败')
+    }
+  }
+}
+
 onMounted(() => {
   getList()
   getTagList()
@@ -521,40 +552,36 @@ onMounted(() => {
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" align="center" min-width="200" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="{row}">
-              <div class="flex items-center justify-center">
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleUpdate(row)"
-                  v-hasPermi="['recruit:job-requirement:update']"
-                >
-                  编辑
+              <el-dropdown trigger="click">
+                <el-button type="primary" link>
+                  更多 <Icon icon="ep:arrow-down" />
                 </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleGeneratePoster(row)"
-                >
-                  海报
-                </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handlePublishClick(row)"
-                >
-                  {{ row.publishStatus === '2' ? '下架' : '发布' }}
-                </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleDelete(row)"
-                  v-hasPermi="['recruit:job-requirement:delete']"
-                >
-                  删除
-                </el-button>
-              </div>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleUpdate(row)" v-hasPermi="['recruit:job-requirement:update']">
+                      <Icon icon="ep:edit" class="mr-5px" /> 编辑
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleGeneratePoster(row)">
+                      <Icon icon="ep:picture" class="mr-5px" /> 海报
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handlePublishClick(row)">
+                      <Icon :icon="row.publishStatus === '2' ? 'ep:download' : 'ep:upload'" class="mr-5px" />
+                      {{ row.publishStatus === '2' ? '下架' : '发布' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleEditTags(row)" v-hasPermi="['recruit:job-requirement:update']">
+                      <Icon icon="ep:price-tag" class="mr-5px" /> 编辑标签
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleStandardize(row)">
+                      <Icon icon="ep:document-copy" class="mr-5px" /> 标准化
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleDelete(row)" v-hasPermi="['recruit:job-requirement:delete']" divided>
+                      <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
