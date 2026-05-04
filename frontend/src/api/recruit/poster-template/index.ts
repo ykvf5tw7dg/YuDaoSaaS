@@ -42,3 +42,25 @@ export const uploadPosterBackground = (file: File) => {
   formData.append('file', file)
   return request.upload<any>({ url: '/recruit-api/poster-template/upload-background', data: formData })
 }
+
+// 生成职位海报
+export const generatePoster = (data: {
+  jobId: number
+  generateType?: string
+  templateId?: number
+  aiProvider?: string
+  userPrompt?: string
+  stylePreset?: string
+  imageSize?: string
+}) => {
+  return request.post<string>({ url: '/recruit-api/poster-template/generate', data })
+}
+
+// 获取生成的海报图片
+export const getGeneratedPosterImage = (objectName: string) => {
+  return request.download({
+    url: '/recruit-api/poster-template/generated-poster-image',
+    params: { name: objectName },
+    responseType: 'blob'
+  })
+}

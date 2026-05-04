@@ -1,6 +1,7 @@
 package com.jyc.module.recruit.service;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.vo.poster.PosterGenerateReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateCreateReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplatePageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateUpdateReqVO;
@@ -92,4 +93,12 @@ public interface PosterTemplateService {
      * @return 更新后的模板
      */
     PosterTemplateDO toggleStatus(Long id);
+
+    /**
+     * 生成职位海报
+     *
+     * @param reqVO 海报生成请求参数
+     * @return 海报图片OSS URL
+     */
+    String generatePoster(@Valid PosterGenerateReqVO reqVO);
 }

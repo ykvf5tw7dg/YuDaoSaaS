@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -196,5 +197,46 @@ public class OssService {
             return objectName.substring(lastSlash + 1);
         }
         return objectName;
+    }
+
+    /**
+     * 上传图片字节数组到 OSS
+     *
+     * @param imageBytes 图片字节数组
+     * @param folder     目录前缀，如 "generated-posters/"
+     * @return objectName（存储路径，如 "generated-posters/20260503_xxx.png"）
+     */
+    public String uploadImageBytes(byte[] imageBytes, String folder) {
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        String objectName = timestamp + "_poster_" + UUID.randomUUID().toString().substring(0, 8) + ".png";
+
+        ossClient.putObject(ossConfig.getBucketName(), folder + objectName, 
+                new ByteArrayInputStream(imageBytes));
+
+        log.info("图片上传成功，objectName: {}", folder + objectName);
+        return folder + objectName;
+    }
+
+    /**
+     * 下载生成的海报图片
+     *
+     * @param objectName objectName（已包含folder路径，如 "generated-posters/xxx.png"）
+     * @return 图片字节数组
+     */
+    public byte[] downloadGeneratedPoster(String objectName) throws IOException {
+        OSSObject ossObject = ossClient.getObject(ossConfig.getBucketName(), objectName);
+
+        try (InputStream inputStream = ossObject.getObjectContent();
+             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+
+            byte[] buffer = new byte[4096];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                outputStream.write(buffer, 0, bytesRead);
+            }
+
+            log.info("海报图片下载成功，objectName: {}, size: {} bytes", objectName, outputStream.size());
+            return outputStream.toByteArray();
+        }
     }
 }

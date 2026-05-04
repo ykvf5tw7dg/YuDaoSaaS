@@ -2,12 +2,14 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import com.jyc.module.recruit.controller.admin.vo.poster.PosterGenerateReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateCreateReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplatePageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateRespVO;
 import com.jyc.module.recruit.controller.admin.vo.poster.PosterTemplateUpdateReqVO;
 import com.jyc.module.recruit.convert.PosterTemplateConvert;
 import com.jyc.module.recruit.dal.dataobject.PosterTemplateDO;
+import com.jyc.module.recruit.service.OssService;
 import com.jyc.module.recruit.service.PosterTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -37,6 +39,9 @@ public class PosterTemplateController {
 
     @Resource
     private PosterTemplateService posterTemplateService;
+
+    @Resource
+    private OssService ossService;
 
     @PostMapping("/create")
     @Operation(summary = "创建海报模板")
@@ -118,5 +123,34 @@ public class PosterTemplateController {
     public CommonResult<PosterTemplateRespVO> toggleStatus(@RequestParam("id") Long id) {
         PosterTemplateDO template = posterTemplateService.toggleStatus(id);
         return success(PosterTemplateConvert.INSTANCE.convert(template));
+    }
+
+    @PostMapping("/generate")
+    @Operation(summary = "生成职位海报", description = "支持模板绘制和AI生成两种方式")
+    public CommonResult<String> generatePoster(@Valid @RequestBody PosterGenerateReqVO reqVO) {
+        String posterUrl = posterTemplateService.generatePoster(reqVO);
+        return success(posterUrl);
+    }
+
+    @GetMapping("/generated-poster-image")
+    @Operation(summary = "获取生成的海报图片")
+    @PermitAll
+    public void getGeneratedPosterImage(
+            @RequestParam("name") String objectName, 
+            HttpServletResponse response) throws IOException {
+        
+        byte[] imageBytes = ossService.downloadGeneratedPoster(objectName);
+        
+        String contentType = "image/png";
+        if (objectName.toLowerCase().endsWith(".jpg") || objectName.toLowerCase().endsWith(".jpeg")) {
+            contentType = "image/jpeg";
+        } else if (objectName.toLowerCase().endsWith(".gif")) {
+            contentType = "image/gif";
+        } else if (objectName.toLowerCase().endsWith(".webp")) {
+            contentType = "image/webp";
+        }
+        
+        response.setContentType(contentType);
+        response.getOutputStream().write(imageBytes);
     }
 }

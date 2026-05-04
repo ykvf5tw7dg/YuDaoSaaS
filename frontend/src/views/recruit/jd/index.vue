@@ -10,6 +10,7 @@ import {getIntDictOptions, getStrDictOptions, DICT_TYPE} from '@/utils/dict'
 import JobDialog from './components/JobDialog.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
 import PublishPreviewDialog from './components/PublishPreviewDialog.vue'
+import PosterGenerateDialog from './components/PosterGenerateDialog.vue'
 
 const loading = ref(false)
 const list = ref<JobRequirement[]>([])
@@ -108,6 +109,11 @@ const jobWechatPreviewRef = ref()
 const tagSelectDialogVisible = ref(false)
 const currentEditJobId = ref<number>()
 const selectedTagIds = ref<number[]>([])
+
+// 海报生成对话框
+const posterGenerateDialogVisible = ref(false)
+const posterGenerateJobId = ref<number>()
+const posterGenerateJobName = ref<string>()
 
 const getList = async () => {
   loading.value = true
@@ -325,6 +331,17 @@ const handleRemoveTag = async (row: JobRequirement, tagId: number) => {
   }
 }
 
+// 打开海报生成对话框
+const handleGeneratePoster = (row: JobRequirement) => {
+  if (!row.id) {
+    ElMessage.warning('职位ID不存在')
+    return
+  }
+  posterGenerateJobId.value = row.id
+  posterGenerateJobName.value = row.positionName
+  posterGenerateDialogVisible.value = true
+}
+
 onMounted(() => {
   getList()
   getTagList()
@@ -498,7 +515,7 @@ onMounted(() => {
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" align="center" min-width="160" fixed="right">
+          <el-table-column label="操作" align="center" min-width="200" fixed="right">
             <template #default="{row}">
               <div class="flex items-center justify-center">
                 <el-button
@@ -508,6 +525,13 @@ onMounted(() => {
                   v-hasPermi="['recruit:job-requirement:update']"
                 >
                   编辑
+                </el-button>
+                <el-button
+                  type="primary"
+                  link
+                  @click="handleGeneratePoster(row)"
+                >
+                  海报
                 </el-button>
                 <el-button
                   type="primary"
@@ -610,4 +634,11 @@ onMounted(() => {
         <el-button type="primary" @click="confirmUpdateTags">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 海报生成对话框 -->
+    <PosterGenerateDialog
+      v-model="posterGenerateDialogVisible"
+      :job-id="posterGenerateJobId!"
+      :job-name="posterGenerateJobName || ''"
+    />
 </template>
