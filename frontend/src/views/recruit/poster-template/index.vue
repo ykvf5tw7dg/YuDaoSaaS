@@ -46,6 +46,7 @@ const defaultElements: ElementConfig[] = [
   { type: 'text', key: 'positionName', x: 50, y: 150, width: 650, height: 50, fontSize: 32, fontColor: '#1A237E', align: 'left', maxWidth: 650, bold: true, placeholder: '职位名称' },
   { type: 'text', key: 'salary', x: 50, y: 220, width: 300, height: 30, fontSize: 26, fontColor: '#E53935', align: 'left', maxWidth: 300, bold: true, placeholder: '薪资范围' },
   { type: 'text', key: 'location', x: 300, y: 220, width: 400, height: 30, fontSize: 18, fontColor: '#424242', align: 'left', maxWidth: 400, placeholder: '工作地点' },
+  { type: 'text', key: 'date', x: 50, y: 270, width: 650, height: 30, fontSize: 18, fontColor: '#757575', align: 'left', maxWidth: 650, placeholder: '发布日期', format: 'yyyy-MM-dd' },
   { type: 'qrcode', key: 'wxacode', x: 265, y: 400, width: 220, height: 220 }
 ]
 
