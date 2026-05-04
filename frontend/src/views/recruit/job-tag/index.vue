@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { formatDate } from '@/utils/formatTime'
 import { getJobTagPage, createJobTag, updateJobTag, deleteJobTag } from '@/api/recruit/job-tag'
 import type { JobTag, JobTagPageReqVO } from '@/api/recruit/job-tag/types'
 
@@ -12,7 +13,8 @@ const total = ref(0)
 const queryParams = reactive<JobTagPageReqVO>({
   pageNo: 1,
   pageSize: 20,
-  name: ''
+  name: '',
+  tagType: ''
 })
 
 // 对话框相关
@@ -21,7 +23,9 @@ const dialogTitle = ref('')
 const formData = ref<JobTag>({
   id: undefined,
   name: '',
-  color: '#409EFF'
+  color: '#409EFF',
+  tagType: '',
+  weight: undefined
 })
 const formLoading = ref(false)
 
@@ -34,6 +38,36 @@ const colorOptions = [
   { label: '紫色', value: '#A855F7' },
   { label: '灰色', value: '#909399' }
 ]
+
+// 标签类型选项
+const tagTypeOptions = [
+  { label: '筛选标签', value: 'filter' },
+  { label: '展示标签', value: 'display' },
+  { label: '排序标签', value: 'sort' }
+]
+
+// 标签类型数组转换（用于checkbox-group）
+const tagTypeArray = computed({
+  get: () => formData.value.tagType ? formData.value.tagType.split(',').filter(Boolean) : [],
+  set: (val: string[]) => { 
+    formData.value.tagType = val.filter(Boolean).join(',')
+  }
+})
+
+// 翻译标签类型显示文本
+const translateTagType = (type: string) => {
+  const map: Record<string, string> = {
+    'filter': '筛选',
+    'display': '展示',
+    'sort': '排序'
+  }
+  return map[type] || type
+}
+
+// 获取标签类型列表（用于显示）
+const getTagTypeList = (tagType?: string) => {
+  return tagType ? tagType.split(',').filter(Boolean) : []
+}
 
 const getList = async () => {
   loading.value = true
@@ -56,6 +90,7 @@ const handleFilter = () => {
 
 const handleReset = () => {
   queryParams.name = ''
+  queryParams.tagType = ''
   queryParams.pageNo = 1
   getList()
 }
@@ -65,7 +100,9 @@ const handleCreate = () => {
   formData.value = {
     id: undefined,
     name: '',
-    color: '#409EFF'
+    color: '#409EFF',
+    tagType: '',
+    weight: undefined
   }
   dialogVisible.value = true
 }
@@ -146,6 +183,21 @@ onMounted(() => {
               class="!w-240px"
             />
           </el-form-item>
+          <el-form-item label="标签类型" prop="tagType">
+            <el-select
+              v-model="queryParams.tagType"
+              placeholder="请选择标签类型"
+              clearable
+              class="!w-240px"
+            >
+              <el-option
+                v-for="item in tagTypeOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
           <el-form-item>
             <el-button @click="handleFilter"><Icon icon="ep:search" />搜索</el-button>
             <el-button @click="handleReset"><Icon icon="ep:refresh" />重置</el-button>
@@ -179,7 +231,31 @@ onMounted(() => {
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" align="center" prop="createTime" min-width="180" />
+          <el-table-column label="标签类型" align="center" min-width="150">
+            <template #default="{ row }">
+              <div class="flex flex-wrap gap-1 justify-center">
+                <el-tag 
+                  v-for="type in getTagTypeList(row.tagType)" 
+                  :key="type"
+                  size="small"
+                  type="info"
+                >
+                  {{ translateTagType(type) }}
+                </el-tag>
+                <span v-if="!row.tagType" class="text-gray-400">-</span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="权重" align="center" prop="weight" width="80">
+            <template #default="{ row }">
+              {{ row.weight ?? '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column label="创建时间" align="center" prop="createTime" min-width="180">
+            <template #default="{ row }">
+              {{ row.createTime ? formatDate(new Date(row.createTime), 'YYYY-MM-DD HH:mm:ss') : '-' }}
+            </template>
+          </el-table-column>
           <el-table-column label="操作" align="center" width="150" fixed="right">
             <template #default="{ row }">
               <el-button
@@ -246,10 +322,48 @@ onMounted(() => {
           <el-color-picker v-model="formData.color" />
         </div>
       </el-form-item>
+      <el-form-item label="标签类型">
+        <el-checkbox-group v-model="tagTypeArray">
+          <el-checkbox 
+            v-for="item in tagTypeOptions" 
+            :key="item.value" 
+            :label="item.value"
+          >
+            {{ item.label }}
+          </el-checkbox>
+        </el-checkbox-group>
+      </el-form-item>
+      <el-form-item 
+        label="权重" 
+        v-if="tagTypeArray.includes('sort')"
+      >
+        <el-input-number 
+          v-model="formData.weight" 
+          :min="1"
+          :max="100"
+          placeholder="排序权重（1-100）"
+          style="width: 200px"
+        />
+      </el-form-item>
       <el-form-item label="预览">
-        <el-tag :color="formData.color" style="color: #fff;">
-          {{ formData.name || '标签预览' }}
-        </el-tag>
+        <div class="flex flex-col gap-2">
+          <el-tag :color="formData.color" style="color: #fff;">
+            {{ formData.name || '标签预览' }}
+          </el-tag>
+          <div v-if="tagTypeArray.length > 0" class="flex gap-1">
+            <el-tag 
+              v-for="type in tagTypeArray" 
+              :key="type"
+              size="small"
+              type="info"
+            >
+              {{ translateTagType(type) }}
+            </el-tag>
+          </div>
+          <span v-if="formData.weight" class="text-sm text-gray-500">
+            权重：{{ formData.weight }}
+          </span>
+        </div>
       </el-form-item>
     </el-form>
     <template #footer>
