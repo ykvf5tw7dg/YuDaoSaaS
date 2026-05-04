@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -69,32 +70,34 @@ public class OssService {
     }
 
     /**
+     * 上传文件到指定目录
+     *
+     * @param file   文件
+     * @param folder 目录前缀，如 "posters/"
+     * @return objectName
+     */
+    public String uploadFile(MultipartFile file, String folder) throws IOException {
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || originalFilename.isEmpty()) {
+            originalFilename = "file_" + UUID.randomUUID();
+        }
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        String objectName = timestamp + "_" + originalFilename;
+        try (InputStream inputStream = file.getInputStream()) {
+            ossClient.putObject(ossConfig.getBucketName(), folder + objectName, inputStream);
+        }
+        log.info("文件上传成功，objectName: {}", objectName);
+        return objectName;
+    }
+
+    /**
      * 上传简历文件到 OSS
      *
      * @param file 简历文件
      * @return objectName（如: resumes/20260418_test.pdf）
      */
     public String uploadResumeFile(MultipartFile file) throws IOException {
-        String originalFilename = file.getOriginalFilename();
-        if (originalFilename == null || originalFilename.isEmpty()) {
-            originalFilename = "resume_" + UUID.randomUUID().toString() + ".pdf";
-        }
-
-        // 生成文件名：resumes/{timestamp}_{originalFilename}
-        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
-        String objectName = timestamp + "_" + originalFilename;
-
-        // 上传文件
-        try (InputStream inputStream = file.getInputStream()) {
-            ossClient.putObject(
-                    ossConfig.getBucketName(),
-                    ossConfig.getFolder() + objectName,
-                    inputStream
-            );
-        }
-
-        log.info("简历文件上传成功，objectName: {}", objectName);
-        return objectName;
+        return uploadFile(file, ossConfig.getFolder());
     }
 
     /**
@@ -104,7 +107,28 @@ public class OssService {
      * @return 完整 URL
      */
     public String getObjectUrl(String objectName) {
-        return "https://" + ossConfig.getBucketName() + "." + ossConfig.getEndpoint() + "/" + ossConfig.getFolder() + objectName;
+        return getObjectUrl(objectName, ossConfig.getFolder());
+    }
+
+    /**
+     * 获取 OSS 文件 URL（指定目录）
+     *
+     * @param objectName objectName
+     * @param folder     目录前缀
+     * @return 完整 URL
+     */
+    public String getObjectUrl(String objectName, String folder) {
+        return "https://" + ossConfig.getBucketName() + "." + ossConfig.getEndpoint() + "/" + folder + objectName;
+    }
+
+    /**
+     * 获取指定目录的 OSS URL 前缀
+     *
+     * @param folder 目录前缀
+     * @return 完整 URL 前缀
+     */
+    public String getFolderUrl(String folder) {
+        return "https://" + ossConfig.getBucketName() + "." + ossConfig.getEndpoint() + "/" + folder;
     }
 
     /**
@@ -114,7 +138,18 @@ public class OssService {
      * @return 文件内容（字节数组）
      */
     public byte[] downloadFile(String objectName) throws IOException {
-        OSSObject ossObject = ossClient.getObject(ossConfig.getBucketName(), ossConfig.getFolder() + objectName);
+        return downloadFile(objectName, ossConfig.getFolder());
+    }
+
+    /**
+     * 从 OSS 下载文件（指定目录）
+     *
+     * @param objectName objectName
+     * @param folder     目录前缀
+     * @return 文件内容（字节数组）
+     */
+    public byte[] downloadFile(String objectName, String folder) throws IOException {
+        OSSObject ossObject = ossClient.getObject(ossConfig.getBucketName(), folder + objectName);
 
         try (InputStream inputStream = ossObject.getObjectContent();
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
@@ -162,5 +197,46 @@ public class OssService {
             return objectName.substring(lastSlash + 1);
         }
         return objectName;
+    }
+
+    /**
+     * 上传图片字节数组到 OSS
+     *
+     * @param imageBytes 图片字节数组
+     * @param folder     目录前缀，如 "generated-posters/"
+     * @return objectName（存储路径，如 "generated-posters/20260503_xxx.png"）
+     */
+    public String uploadImageBytes(byte[] imageBytes, String folder) {
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
+        String objectName = timestamp + "_poster_" + UUID.randomUUID().toString().substring(0, 8) + ".png";
+
+        ossClient.putObject(ossConfig.getBucketName(), folder + objectName, 
+                new ByteArrayInputStream(imageBytes));
+
+        log.info("图片上传成功，objectName: {}", folder + objectName);
+        return folder + objectName;
+    }
+
+    /**
+     * 下载生成的海报图片
+     *
+     * @param objectName objectName（已包含folder路径，如 "generated-posters/xxx.png"）
+     * @return 图片字节数组
+     */
+    public byte[] downloadGeneratedPoster(String objectName) throws IOException {
+        OSSObject ossObject = ossClient.getObject(ossConfig.getBucketName(), objectName);
+
+        try (InputStream inputStream = ossObject.getObjectContent();
+             ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+
+            byte[] buffer = new byte[4096];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                outputStream.write(buffer, 0, bytesRead);
+            }
+
+            log.info("海报图片下载成功，objectName: {}, size: {} bytes", objectName, outputStream.size());
+            return outputStream.toByteArray();
+        }
     }
 }

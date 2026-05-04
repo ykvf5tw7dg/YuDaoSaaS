@@ -91,3 +91,11 @@ export const analyzeResume = (id: number) => {
 export const deleteResume = (id: number) => {
   return request.delete({ url: `/recruit-api/resume/${id}` })
 }
+
+// 推荐岗位匹配
+export const matchPositions = (id: number, topK: number = 10, ensureStandardized: boolean = true) => {
+  return request.get({
+    url: `/recruit-api/resume/${id}/match-positions`,
+    params: { topK, ensureStandardized }
+  })
+}

@@ -136,5 +136,17 @@
             <artifactId>ocr_api20210707</artifactId>
             <version>3.1.2</version>
         </dependency>
+
+        <!-- ZXing 二维码处理 -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.5.1</version>
+        </dependency>
     </dependencies>
 </project>

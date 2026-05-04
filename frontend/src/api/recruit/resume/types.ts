@@ -143,3 +143,33 @@ export interface RecruitResumeQueryReqVO{
   educationLevel?: string
   major?: string
 }
+
+/**
+ * 岗位匹配结果
+ */
+export interface MatchDetailItem {
+  score?: number
+  matchedText?: string
+  section?: string
+  field?: string
+  [key: string]: any
+}
+
+export interface PositionMatchResult {
+  job_id: number
+  position_name: string
+  score: number
+  match_details?: Record<string, {
+    weight?: number
+    score?: number
+    match_count?: number
+    matched_items?: MatchDetailItem[]
+  }>
+}
+
+export interface MatchPositionsResponse {
+  resume_id: number
+  resume_name: string
+  total: number
+  results: PositionMatchResult[]
+}

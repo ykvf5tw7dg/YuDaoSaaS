@@ -139,6 +139,9 @@
                     <el-dropdown-item @click="handleRecommendCompany(row)">
                       <Icon icon="ep:promotion" class="mr-5px" /> 推荐公司
                     </el-dropdown-item>
+                    <el-dropdown-item @click="handleRecommendPositions(row)">
+                      <Icon icon="ep:star" class="mr-5px" /> 推荐岗位
+                    </el-dropdown-item>
                     <el-dropdown-item @click="handleStandardize(row)">
                       <Icon icon="ep:document-copy" class="mr-5px" /> 生成中英双语
                     </el-dropdown-item>
@@ -209,6 +212,13 @@
     @close="companyRecommendDialogVisible = false; currentRecommendResumeId = undefined"
     @success="handleRecommendCompanySuccess"
   />
+
+  <!-- 推荐岗位对话框 -->
+  <PositionRecommendDialog
+    :visible="positionRecommendDialogVisible"
+    :resume-id="currentPositionRecommendResumeId"
+    @close="positionRecommendDialogVisible = false; currentPositionRecommendResumeId = undefined"
+  />
 </template>
 
 <script lang="ts" setup>
@@ -223,6 +233,7 @@ import ResumeAttachmentPreview from './components/ResumeAttachmentPreview.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import ResumeFormDialog from './components/ResumeFormDialog.vue'
 import CompanyRecommendDialog from './components/CompanyRecommendDialog.vue'
+import PositionRecommendDialog from './components/PositionRecommendDialog.vue'
 import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
 import {getEnglishResume, standardizeResume} from '@/api/recruit/resume_en'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
@@ -289,6 +300,10 @@ const currentPreviewResumeId = ref<number>(0)
 // 推荐公司相关状态
 const companyRecommendDialogVisible = ref(false)
 const currentRecommendResumeId = ref<number | undefined>(undefined)
+
+// 推荐岗位相关状态
+const positionRecommendDialogVisible = ref(false)
+const currentPositionRecommendResumeId = ref<number | undefined>(undefined)
 
 const getList = () => {
   listLoading.value = true
@@ -391,6 +406,12 @@ const handleRecommendCompany = (row: any) => {
 /** 推荐公司成功 */
 const handleRecommendCompanySuccess = () => {
   // 成功后可选刷新列表
+}
+
+/** 推荐岗位 */
+const handleRecommendPositions = (row: any) => {
+  currentPositionRecommendResumeId.value = row.id
+  positionRecommendDialogVisible.value = true
 }
 
 /** 删除简历 */

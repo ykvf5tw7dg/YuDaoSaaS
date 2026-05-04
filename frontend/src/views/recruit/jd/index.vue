@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
-import {ElMessage, ElMessageBox} from 'element-plus'
-import {getJobRequirementPage, deleteJobRequirement, getJobTagIds} from '@/api/recruit/job_requirement'
+import {ElMessage, ElMessageBox, ElLoading} from 'element-plus'
+import {formatDate} from '@/utils/formatTime'
+import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags, standardizePosition} from '@/api/recruit/job_requirement'
 import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {searchCompany} from '@/api/recruit/company'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
@@ -10,6 +11,7 @@ import {getIntDictOptions, getStrDictOptions, DICT_TYPE} from '@/utils/dict'
 import JobDialog from './components/JobDialog.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
 import PublishPreviewDialog from './components/PublishPreviewDialog.vue'
+import PosterGenerateDialog from './components/PosterGenerateDialog.vue'
 
 const loading = ref(false)
 const list = ref<JobRequirement[]>([])
@@ -108,6 +110,11 @@ const jobWechatPreviewRef = ref()
 const tagSelectDialogVisible = ref(false)
 const currentEditJobId = ref<number>()
 const selectedTagIds = ref<number[]>([])
+
+// 海报生成对话框
+const posterGenerateDialogVisible = ref(false)
+const posterGenerateJobId = ref<number>()
+const posterGenerateJobName = ref<string>()
 
 const getList = async () => {
   loading.value = true
@@ -325,6 +332,48 @@ const handleRemoveTag = async (row: JobRequirement, tagId: number) => {
   }
 }
 
+// 打开海报生成对话框
+const handleGeneratePoster = (row: JobRequirement) => {
+  if (!row.id) {
+    ElMessage.warning('职位ID不存在')
+    return
+  }
+  posterGenerateJobId.value = row.id
+  posterGenerateJobName.value = row.positionName
+  posterGenerateDialogVisible.value = true
+}
+
+// 岗位标准化
+const handleStandardize = async (row: JobRequirement) => {
+  if (!row.id) {
+    ElMessage.warning('职位ID不存在')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      '将调用AI对岗位描述进行标准化处理，生成结构化岗位画像，确认继续？',
+      '提示',
+      { confirmButtonText: '确认', cancelButtonText: '取消', type: 'info' }
+    )
+    const standardizeLoading = ElLoading.service({
+      lock: true,
+      text: '正在调用AI进行岗位标准化，预计需要10-20秒，请稍候...',
+      background: 'rgba(0, 0, 0, 0.7)'
+    })
+    try {
+      await standardizePosition(row.id!)
+      ElMessage.success('岗位标准化成功')
+      getList()
+    } finally {
+      standardizeLoading.close()
+    }
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || '标准化失败')
+    }
+  }
+}
+
 onMounted(() => {
   getList()
   getTagList()
@@ -464,6 +513,11 @@ onMounted(() => {
           <el-table-column label="招聘人数" align="center" prop="headcount" min-width="80" />
           <el-table-column label="薪资范围" align="center" prop="salaryRange" min-width="100" />
           <el-table-column label="职位类型" align="center" prop="positionType" min-width="100" />
+          <el-table-column label="发布日期" align="center" min-width="100">
+            <template #default="{row}">
+              {{ row.publishDate ? formatDate(new Date(row.publishDate), 'YYYY-MM-DD') : '-' }}
+            </template>
+          </el-table-column>
           <el-table-column label="状态" align="center" min-width="80">
             <template #default="{row}">
               <el-tag :type="getPublishStatusType(row.publishStatus)">
@@ -498,33 +552,36 @@ onMounted(() => {
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" align="center" min-width="160" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="{row}">
-              <div class="flex items-center justify-center">
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleUpdate(row)"
-                  v-hasPermi="['recruit:job-requirement:update']"
-                >
-                  编辑
+              <el-dropdown trigger="click">
+                <el-button type="primary" link>
+                  更多 <Icon icon="ep:arrow-down" />
                 </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handlePublishClick(row)"
-                >
-                  {{ row.publishStatus === '2' ? '下架' : '发布' }}
-                </el-button>
-                <el-button
-                  type="primary"
-                  link
-                  @click="handleDelete(row)"
-                  v-hasPermi="['recruit:job-requirement:delete']"
-                >
-                  删除
-                </el-button>
-              </div>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="handleUpdate(row)" v-hasPermi="['recruit:job-requirement:update']">
+                      <Icon icon="ep:edit" class="mr-5px" /> 编辑
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleGeneratePoster(row)">
+                      <Icon icon="ep:picture" class="mr-5px" /> 海报
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handlePublishClick(row)">
+                      <Icon :icon="row.publishStatus === '2' ? 'ep:download' : 'ep:upload'" class="mr-5px" />
+                      {{ row.publishStatus === '2' ? '下架' : '发布' }}
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleEditTags(row)" v-hasPermi="['recruit:job-requirement:update']">
+                      <Icon icon="ep:price-tag" class="mr-5px" /> 编辑标签
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleStandardize(row)">
+                      <Icon icon="ep:document-copy" class="mr-5px" /> 标准化
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="handleDelete(row)" v-hasPermi="['recruit:job-requirement:delete']" divided>
+                      <span class="text-danger"><Icon icon="ep:delete" class="mr-5px" /> 删除</span>
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </template>
           </el-table-column>
         </el-table>
@@ -610,4 +667,11 @@ onMounted(() => {
         <el-button type="primary" @click="confirmUpdateTags">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 海报生成对话框 -->
+    <PosterGenerateDialog
+      v-model="posterGenerateDialogVisible"
+      :job-id="posterGenerateJobId!"
+      :job-name="posterGenerateJobName || ''"
+    />
 </template>

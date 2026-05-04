@@ -612,6 +612,26 @@ const remainingRouter: AppRouteRecordRaw[] = [
         }
       },
       {
+        path: 'statistics',
+        component: () => import('@/views/recruit/statistics/index.vue'),
+        name: 'RecruitStatistics',
+        meta: {
+          title: '数据统计',
+          icon: 'ep:data-analysis',
+          noCache: false
+        }
+      },
+      {
+        path: 'statistics/job-applications',
+        component: () => import('@/views/recruit/statistics/jobApplicationStats.vue'),
+        name: 'RecruitJobApplicationStats',
+        meta: {
+          title: '各职位申请统计',
+          noCache: false,
+          hidden: true
+        }
+      },
+      {
         path: 'file-preview-test',
         component: () => import('@/views/test/FilePreviewTest.vue'),
         name: 'FilePreviewTest',
@@ -619,6 +639,17 @@ const remainingRouter: AppRouteRecordRaw[] = [
           title: 'FilePreview 测试',
           noCache: false,
           hidden: true
+        }
+      },
+      {
+        path: 'poster-template/edit/:id',
+        component: () => import('@/views/recruit/poster-template/edit.vue'),
+        name: 'PosterTemplateEdit',
+        meta: {
+          title: '编辑海报模板',
+          noCache: false,
+          hidden: true,
+          canTo: true
         }
       }
     ]

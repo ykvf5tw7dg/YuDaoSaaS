@@ -30,4 +30,8 @@ public interface RecruitErrorCodeConstants {
 
     // ========== 招聘申请相关 1-001-500 ~ 1-001-600 ==========
     ErrorCode APPLICATION_DUPLICATE = new ErrorCode(1_001_501, "该简历已推荐到此职位，请勿重复推荐");
+
+    // ========== 海报模板相关 1-001-610 ~ 1-001-700 ==========
+    ErrorCode POSTER_TEMPLATE_NOT_EXISTS = new ErrorCode(1_001_611, "海报模板不存在");
+    ErrorCode POSTER_TEMPLATE_ID_EXISTS = new ErrorCode(1_001_612, "模板唯一标识已存在");
 }

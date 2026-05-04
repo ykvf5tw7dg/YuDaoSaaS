@@ -49,3 +49,8 @@ export const getJobTagIds = (jobId: number) => {
 export const updateJobTags = (jobId: number, tagIds: number[]) => {
   return request.put({ url: `/recruit-api/job-requirements/${jobId}/tags`, data: tagIds })
 }
+
+// 岗位标准化
+export const standardizePosition = (id: number) => {
+  return request.post({ url: `/recruit-api/job-requirements/${id}/standardize` })
+}

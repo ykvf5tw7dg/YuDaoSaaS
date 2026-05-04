@@ -1,8 +1,9 @@
 -- 招聘系统菜单 SQL
 -- 注意：ID 从 2800 开始，避免与现有菜单冲突
+-- 新增数据统计菜单：ID 2809-2810
 
 -- 删除已存在的菜单（如果存在）
-DELETE FROM `system_menu` WHERE `id` BETWEEN 2800 AND 2820;
+DELETE FROM `system_menu` WHERE `id` BETWEEN 2800 AND 2830;
 
 -- 1. 顶级菜单：招聘系统
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
@@ -39,5 +40,13 @@ VALUES (2807, '申请审核', 'recruit:application:update', 3, 2, 2805, '', '', 
 -- 9. 权限按钮：申请删除
 INSERT INTO `system_menu` (`id`, `name`, `permission`, `type`, `sort`, `parent_id`, `path`, `icon`, `component`, `component_name`, `status`, `visible`, `keep_alive`, `always_show`, `creator`, `create_time`, `updater`, `update_time`, `deleted`) 
 VALUES (2808, '申请删除', 'recruit:application:delete', 3, 3, 2805, '', '', '', NULL, 0, b'1', b'1', b'1', 'admin', NOW(), 'admin', NOW(), b'0');
+
+-- 10. 子菜单：数据统计
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2810, '数据统计', 'recruit:statistics:query', 2, 10, 2781, 'statistics', 'ep:data-analysis', 'recruit/statistics/index', 'RecruitStatistics', 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
+
+-- 11. 权限按钮：统计查询
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2811, '统计查询', 'recruit:statistics:query', 3, 1, 2810, '', '', '', NULL, 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
 
 COMMIT;

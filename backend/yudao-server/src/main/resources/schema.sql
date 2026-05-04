@@ -1548,6 +1548,34 @@ create index if not exists idx_job_id
 create index if not exists idx_tag_id
  on recruit_job_tag_relation (tag_id);
 
+-- 海报模板表
+CREATE SEQUENCE IF NOT EXISTS recruit_poster_template_SEQ START WITH 1 INCREMENT BY 1;
+
+create table if not exists recruit_poster_template
+(
+ id bigint auto_increment
+ primary key,
+ template_id varchar(50) not null,
+ name varchar(100) not null,
+ width int default 750 not null,
+ height int default 1000 not null,
+ background_type varchar(20) default 'color' not null,
+ background_value varchar(500) null,
+ elements_json text not null,
+ status bit default 1 not null,
+ creator varchar(64) default '' null,
+ create_time datetime default CURRENT_TIMESTAMP not null,
+ updater varchar(64) default '' null,
+ update_time datetime default CURRENT_TIMESTAMP not null,
+ deleted bit default 0 not null,
+ tenant_id bigint default 0 not null,
+ constraint uk_template_id
+ unique (template_id, deleted)
+);
+
+create index if not exists idx_poster_template_status
+ on recruit_poster_template (status, deleted);
+
 create table if not exists system_dept
 (
  id bigint auto_increment

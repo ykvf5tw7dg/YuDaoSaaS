@@ -95,8 +95,8 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
                 .object(path) // 相对路径作为 key
                 .stream(new ByteArrayInputStream(content), content.length, -1) // 文件内容
                 .build());
-        // 拼接返回路径
-        return config.getDomain() + "/" + path;
+        // 拼接返回路径 - 使用代理 URL 格式
+        return formatFileUrl(config.getDomain(), path);
     }
 
     @Override
@@ -125,7 +125,7 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
                 .expiry(10, TimeUnit.MINUTES) // 过期时间（秒数）取值范围：1 秒 ~ 7 天
                 .build()
         );
-        return new FilePresignedUrlRespDTO(uploadUrl, config.getDomain() + "/" + path);
+        return new FilePresignedUrlRespDTO(uploadUrl, formatFileUrl(config.getDomain(), path));
     }
 
 }
