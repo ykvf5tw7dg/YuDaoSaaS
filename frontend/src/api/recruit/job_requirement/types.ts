@@ -23,6 +23,7 @@ export interface JobRequirement {
   workTime?: string,
   workLocation?: string,
   publishStatus:string,
+  publishDate?: string,
   // 标签相关
   tagIds?: number[],
   tags?: JobTag[],

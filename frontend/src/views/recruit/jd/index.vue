@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {ref, reactive, onMounted} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
+import {formatDate} from '@/utils/formatTime'
 import {getJobRequirementPage, deleteJobRequirement, getJobTagIds} from '@/api/recruit/job_requirement'
 import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {searchCompany} from '@/api/recruit/company'
@@ -481,6 +482,11 @@ onMounted(() => {
           <el-table-column label="招聘人数" align="center" prop="headcount" min-width="80" />
           <el-table-column label="薪资范围" align="center" prop="salaryRange" min-width="100" />
           <el-table-column label="职位类型" align="center" prop="positionType" min-width="100" />
+          <el-table-column label="发布日期" align="center" min-width="100">
+            <template #default="{row}">
+              {{ row.publishDate ? formatDate(new Date(row.publishDate), 'YYYY-MM-DD') : '-' }}
+            </template>
+          </el-table-column>
           <el-table-column label="状态" align="center" min-width="80">
             <template #default="{row}">
               <el-tag :type="getPublishStatusType(row.publishStatus)">
