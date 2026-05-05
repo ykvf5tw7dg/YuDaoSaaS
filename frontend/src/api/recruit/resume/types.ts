@@ -157,6 +157,8 @@ export interface MatchDetailItem {
 
 export interface PositionMatchResult {
   job_id: number
+  company_id?: number | null
+  company_name?: string
   position_name: string
   score: number
   match_details?: Record<string, {

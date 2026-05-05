@@ -30,7 +30,7 @@
         :title="`为「${resumeName}」找到 ${matchResults.length} 个匹配岗位`"
       />
 
-      <el-table :data="matchResults" border>
+      <el-table ref="tableRef" :data="matchResults" border @expand-change="onExpandChange">
         <el-table-column label="排名" width="80" align="center">
           <template #default="{ $index }">
             <el-tag
@@ -50,7 +50,18 @@
             <el-tag v-else size="small">{{ $index + 1 }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="岗位名称" prop="position_name" min-width="180" :show-overflow-tooltip="true"/>
+        <el-table-column label="岗位名称" prop="position_name" min-width="180" :show-overflow-tooltip="true">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="openJobDetail(row.job_id)">
+              {{ row.position_name }}
+            </el-button>
+          </template>
+        </el-table-column>
+        <el-table-column label="公司名称" min-width="160" :show-overflow-tooltip="true">
+          <template #default="{ row }">
+            {{ row.company_name || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="匹配度" width="180" align="center">
           <template #default="{ row }">
             <el-progress
@@ -119,14 +130,22 @@
         重新匹配
       </el-button>
     </template>
+
+    <JobDetailDialog
+      :visible="jobDetailDialogVisible"
+      :job-id="currentJobDetailId"
+      @close="jobDetailDialogVisible = false; currentJobDetailId = undefined"
+    />
   </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import type { ElTable } from 'element-plus'
 import { matchPositions } from '@/api/recruit/resume'
 import type { PositionMatchResult } from '@/api/recruit/resume/types'
+import JobDetailDialog from '@/views/recruit/components/JobDetailDialog.vue'
 
 interface Props {
   visible: boolean
@@ -142,7 +161,15 @@ const loading = ref(false)
 const fetched = ref(false)
 const matchResults = ref<PositionMatchResult[]>([])
 const resumeName = ref('')
+const tableRef = ref<InstanceType<typeof ElTable>>()
 const expandedRows = ref<Set<number>>(new Set())
+const jobDetailDialogVisible = ref(false)
+const currentJobDetailId = ref<number>()
+
+const openJobDetail = (jobId: number) => {
+  currentJobDetailId.value = jobId
+  jobDetailDialogVisible.value = true
+}
 
 interface MatchDetailRow {
   dimension: string
@@ -177,11 +204,14 @@ const getScoreTextColor = (score: number | undefined) => {
 }
 
 const toggleDetail = (jobId: number) => {
-  if (expandedRows.value.has(jobId)) {
-    expandedRows.value.delete(jobId)
-  } else {
-    expandedRows.value.add(jobId)
-  }
+  const row = matchResults.value.find(r => r.job_id === jobId)
+  if (!row) return
+  tableRef.value?.toggleRowExpansion(row)
+}
+
+const onExpandChange = (_row: PositionMatchResult, rows: PositionMatchResult[]) => {
+  expandedRows.value.clear()
+  rows.forEach(r => expandedRows.value.add(r.job_id))
 }
 
 const fetchMatchResults = async () => {
@@ -192,7 +222,7 @@ const fetchMatchResults = async () => {
 
   loading.value = true
   fetched.value = false
-  expandedRows.value = new Set()
+  expandedRows.value.clear()
 
   try {
     const res = await matchPositions(props.resumeId, 10, true)

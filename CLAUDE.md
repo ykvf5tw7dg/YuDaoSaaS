@@ -117,6 +117,43 @@ src/
 - `SUM()` → `BigDecimal` in MyBatis result types
 - Date fields: `String` in DTOs (LLM may return incomplete dates like "2025-07"), `LocalDate` in DOs
 
+## Python HR Assistant Service
+
+Full API docs: `/Users/liuqingen/joyang-hr-assistant/docs/api-matching-api.md`
+
+Base URL: `http://{host}:{port}/recruit` (dev default `http://localhost:5001/recruit`)
+Java client: `RecruitAssistantClient.java` + `RecruitAssistantWebClientConfig.java` in `jyc-module-recruit-biz`
+Response envelope: `{ "code": int, "data": object, "msg": string }` — Java controller extracts `data` to forward.
+
+### Endpoints
+
+| # | Method | Path | Description |
+|---|--------|------|-------------|
+| 1 | POST | `/recruit/resumes/{resumeId}/standardize` | Resume → LLM structured profile |
+| 2 | POST | `/recruit/positions/{jobId}/standardize` | Position → LLM structured profile |
+| 3 | GET | `/recruit/positions/{jobId}/match-resumes?topK=10&ensureStandardized=true` | Position → matched resumes |
+| 4 | GET | `/recruit/resumes/{resumeId}/match-positions?topK=10&ensureStandardized=true` | Resume → matched positions |
+
+### Key constraints
+- Standardization takes **10-20s** (LLM call) — set read timeout >= 180s
+- Matching is **milliseconds** if both sides are already standardized (vector search)
+- `ensureStandardized=true` auto-triggers standardization when not done yet
+- Java uses Spring WebFlux WebClient with connection pool (max 50), read timeout 180s
+- In Spring MVC controllers, `.block()` is used on Mono — this is intentional
+
+### match_details 6 matching dimensions
+
+| Dimension key | Weight | Description |
+|---|---|---|
+| `技能要求.核心技能` | 0.30 | Core professional skills |
+| `技能要求.技术栈` | 0.20 | Tech tools/frameworks |
+| `经验要求.行业背景` | 0.15 | Industry/functional experience |
+| `教育要求.学历要求` | 0.15 | Education level |
+| `经验要求.工作年限` | 0.10 | Years of experience |
+| `软性要求.软技能` | 0.10 | Soft skills |
+
+Score = Σ(dimension_score × weight), range 0~1.
+
 ## Environment Variables
 
 Backend requires `backend/.env` (gitignored, copy from `.env.example`):

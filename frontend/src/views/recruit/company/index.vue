@@ -76,7 +76,11 @@
         <el-table v-loading="listLoading" :data="list">
           <el-table-column label="ID" prop="id" align="center" min-width="80"/>
           <el-table-column label="公司名称" prop="companyName" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="所在行业" prop="industry" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="所在行业" prop="industryId" min-width="120" :show-overflow-tooltip="true">
+            <template #default="scope">
+              {{ getDictLabel(DICT_TYPE.RECRUIT_COMPANY_INDUSTRY, scope.row.industryId) || scope.row.industry || '-' }}
+            </template>
+          </el-table-column>
           <el-table-column label="公司规模" prop="companySize" align="center" min-width="100"/>
           <el-table-column label="成立时间" prop="establishedDate" align="center" min-width="100"/>
           <el-table-column label="公司地址" prop="fullAddress" min-width="150" :show-overflow-tooltip="true"/>
@@ -311,7 +315,7 @@ import CompanyFormDialog from './components/CompanyFormDialog.vue'
 import JobDialog from '@/views/recruit/jd/components/JobDialog.vue'
 import {getCompanyPage, matchResumes, analyzeCompany, getMatchingLogDetails, rematchCompanyResumes, deleteCompany, getBindingCode, generateBindingCode} from '@/api/recruit/company'
 import type {CompanyVO, ResumeItem, CompanyAnalysisResponse, MatchingLogDetail, BindingCodeResponse} from '@/api/recruit/company'
-import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
+import { DICT_TYPE, getIntDictOptions, getDictLabel } from '@/utils/dict'
 
 const loadingInstance = ref<any>(null)
 
@@ -727,6 +731,7 @@ export default defineComponent({
       router,
       DICT_TYPE,
       getIntDictOptions,
+      getDictLabel,
       getList,
       handleFilter,
       resetQuery,

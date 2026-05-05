@@ -28,6 +28,9 @@ public class JobRequirementPageReqVO {
     @Schema(description = "公司名称（模糊匹配）", example = "某科技公司")
     private String companyName;
 
+    @Schema(description = "公司ID（精确匹配）", example = "4")
+    private Integer companyInfoId;
+
     @Schema(description = "发布开始时间", example = "2024-01-01T00:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private Date publishStartTime;

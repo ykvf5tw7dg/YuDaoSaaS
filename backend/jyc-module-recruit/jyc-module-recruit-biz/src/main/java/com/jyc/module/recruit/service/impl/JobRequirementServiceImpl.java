@@ -65,9 +65,11 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
     @Override
     public PageResult<JobRequirementWithCompanyDTO> getJobRequirementsWithFullCompanyPaginated(JobRequirementPageReqVO reqVO) {
-        // 1. 若有公司名称过滤条件，先查出匹配的 companyIds
+        // 1. 确定公司过滤条件：优先用 companyInfoId（精确），其次用 companyName（模糊）
         List<Integer> filterCompanyIds = null;
-        if (StringUtils.hasText(reqVO.getCompanyName())) {
+        if (reqVO.getCompanyInfoId() != null) {
+            filterCompanyIds = Collections.singletonList(reqVO.getCompanyInfoId());
+        } else if (StringUtils.hasText(reqVO.getCompanyName())) {
             List<CompanyInfoDO> matchedCompanies = companyInfoMapper.selectList(
                     new LambdaQueryWrapper<CompanyInfoDO>()
                             .like(CompanyInfoDO::getCompanyName, reqVO.getCompanyName())
