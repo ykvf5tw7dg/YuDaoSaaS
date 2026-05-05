@@ -12,6 +12,7 @@ import JobDialog from './components/JobDialog.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
 import PublishPreviewDialog from './components/PublishPreviewDialog.vue'
 import PosterGenerateDialog from './components/PosterGenerateDialog.vue'
+import JobDetailDialog from '@/views/recruit/components/JobDetailDialog.vue'
 
 const loading = ref(false)
 const list = ref<JobRequirement[]>([])
@@ -56,7 +57,7 @@ const remoteSearchCompany = async (query: string) => {
   try {
     const res = await searchCompany(query)
     // 假设返回格式为 { data: [...] } 或直接是数组
-    companyOptions.value = Array.isArray(res) ? res : (res.data || [])
+    companyOptions.value = Array.isArray(res) ? res : (res.list || [])
   } catch (error) {
     console.error('搜索公司失败:', error)
   } finally {
@@ -115,6 +116,16 @@ const selectedTagIds = ref<number[]>([])
 const posterGenerateDialogVisible = ref(false)
 const posterGenerateJobId = ref<number>()
 const posterGenerateJobName = ref<string>()
+
+// 岗位详情对话框
+const jobDetailDialogVisible = ref(false)
+const jobDetailJobId = ref<number>()
+
+const handleViewDetail = (row: JobRequirement) => {
+  if (!row.id) return
+  jobDetailJobId.value = row.id
+  jobDetailDialogVisible.value = true
+}
 
 const getList = async () => {
   loading.value = true
@@ -560,6 +571,9 @@ onMounted(() => {
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
+                    <el-dropdown-item @click="handleViewDetail(row)">
+                      <Icon icon="ep:view" class="mr-5px" /> 查看详情
+                    </el-dropdown-item>
                     <el-dropdown-item @click="handleUpdate(row)" v-hasPermi="['recruit:job-requirement:update']">
                       <Icon icon="ep:edit" class="mr-5px" /> 编辑
                     </el-dropdown-item>
@@ -603,6 +617,13 @@ onMounted(() => {
       :company-id="jobDialogCompanyId"
       :parsed-data="jobDialogParsedData"
       @success="handleJobDialogSuccess"
+    />
+
+    <!-- 岗位详情对话框 -->
+    <JobDetailDialog
+      :visible="jobDetailDialogVisible"
+      :job-id="jobDetailJobId"
+      @close="jobDetailDialogVisible = false; jobDetailJobId = undefined"
     />
 
     <!-- 发布预览对话框 -->

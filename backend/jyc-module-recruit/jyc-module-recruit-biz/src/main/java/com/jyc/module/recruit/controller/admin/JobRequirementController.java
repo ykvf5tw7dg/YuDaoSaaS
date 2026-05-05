@@ -56,6 +56,7 @@ public class JobRequirementController {
             @RequestParam(required = false) String positionType,
             @RequestParam(required = false) String priority,
             @RequestParam(required = false) String companyName,
+            @RequestParam(required = false) Integer companyInfoId,
             @RequestParam(required = false) Integer publishStatus,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date publishStartTime,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") Date publishEndTime,
@@ -68,6 +69,7 @@ public class JobRequirementController {
         reqVO.setPositionType(positionType);
         reqVO.setPriority(priority);
         reqVO.setCompanyName(companyName);
+        reqVO.setCompanyInfoId(companyInfoId);
         reqVO.setPublishStatus(publishStatus);
         reqVO.setTagId(tagId);
         // 转换日期

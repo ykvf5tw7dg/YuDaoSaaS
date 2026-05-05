@@ -38,7 +38,7 @@ export function deleteCompany(id: number) {
 }
 
 export const searchCompany = (companyName: string) => {
-  return request.get({url: `/recruit-api/companies/search?company_name=${companyName}`})
+  return request.get({url: `/recruit-api/company/search?companyName=${companyName}`})
 }
 
 export const matchResumes = (id: number) => {
