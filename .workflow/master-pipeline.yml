@@ -61,9 +61,9 @@ stages:
         name: deploy_agent
         displayName: 主机部署
         hostGroupID:
-          ID: joyang-oa-tencent-cloud
+          ID: joyang-oa-tencent
           hostID:
-            - 11153663-b0c6-48b6-ab53-7fdd6c98a0a6
+            - 4b294632-ba67-478c-b693-551a9ae0db71
         deployArtifact:
           - source: artifact
             name: joyang-oa-backend
