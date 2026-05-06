@@ -79,7 +79,7 @@ stages:
         hostGroupID:
           ID: joyang-oa-tencent
           hostID:
-            - 4b294632-ba67-478c-b693-551a9ae0db71
+            - 7cf246d8-acb9-4ef1-95d4-48bc6e9f6824
         deployArtifact:
           - source: artifact
             name: joyang-oa-frontend
