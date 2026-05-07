@@ -5,11 +5,12 @@ import cn.iocoder.yudao.framework.xss.core.clean.JsoupXssCleaner;
 import cn.iocoder.yudao.framework.xss.core.clean.XssCleaner;
 import cn.iocoder.yudao.framework.xss.core.filter.XssFilter;
 import cn.iocoder.yudao.framework.xss.core.json.XssStringJsonDeserializer;
+import com.fasterxml.jackson.databind.Module;
+import com.fasterxml.jackson.databind.module.SimpleModule;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.jackson2.autoconfigure.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -20,13 +21,11 @@ import static cn.iocoder.yudao.framework.web.config.YudaoWebAutoConfiguration.cr
 
 @AutoConfiguration
 @EnableConfigurationProperties(XssProperties.class)
-@ConditionalOnProperty(prefix = "yudao.xss", name = "enable", havingValue = "true", matchIfMissing = true) // 设置为 false 时，禁用
+@ConditionalOnProperty(prefix = "yudao.xss", name = "enable", havingValue = "true", matchIfMissing = true)
 public class YudaoXssAutoConfiguration implements WebMvcConfigurer {
 
     /**
-     * Xss 清理者
-     *
-     * @return XssCleaner
+     * Xss 清理器
      */
     @Bean
     @ConditionalOnMissingBean(XssCleaner.class)
@@ -34,21 +33,16 @@ public class YudaoXssAutoConfiguration implements WebMvcConfigurer {
         return new JsoupXssCleaner();
     }
 
-    // TODO @芋艿：【springboot4.0】这里可能要调整？？？
     /**
-     * 注册 Jackson 的序列化器，用于处理 json 类型参数的 xss 过滤
-     *
-     * @return Jackson2ObjectMapperBuilderCustomizer
+     * 注册 Jackson 的反序列化器，用于处理 json 类型参数的 xss 过滤
      */
     @Bean
-    @ConditionalOnMissingBean(name = "xssJacksonCustomizer")
-    @ConditionalOnProperty(value = "yudao.xss.enable", havingValue = "true")
-    public Jackson2ObjectMapperBuilderCustomizer xssJacksonCustomizer(XssProperties properties,
-                                                                      PathMatcher pathMatcher,
-                                                                      XssCleaner xssCleaner) {
-        // 在反序列化时进行 xss 过滤，可以替换使用 XssStringJsonSerializer，在序列化时进行处理
-        return builder ->
-                builder.deserializerByType(String.class, new XssStringJsonDeserializer(properties, pathMatcher, xssCleaner));
+    @ConditionalOnMissingBean(name = "xssJacksonModule")
+    @ConditionalOnProperty(value = "yudao.xss.enable", havingValue = "true", matchIfMissing = true)
+    public Module xssJacksonModule(XssProperties properties, PathMatcher pathMatcher, XssCleaner xssCleaner) {
+        SimpleModule module = new SimpleModule("XssStringModule");
+        module.addDeserializer(String.class, new XssStringJsonDeserializer(properties, pathMatcher, xssCleaner));
+        return module;
     }
 
     /**

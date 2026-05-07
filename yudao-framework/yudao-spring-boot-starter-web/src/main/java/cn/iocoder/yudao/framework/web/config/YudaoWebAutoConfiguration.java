@@ -152,4 +152,15 @@ public class YudaoWebAutoConfiguration {
         return restTemplateBuilder.build();
     }
 
+    /**
+     * easy-trans still references the Spring Boot 3 RestTemplateBuilder package.
+     * Remove this bean and bridge class after easy-trans no longer references it.
+     */
+    @Bean
+    @ConditionalOnMissingBean(org.springframework.boot.web.client.RestTemplateBuilder.class)
+    public org.springframework.boot.web.client.RestTemplateBuilder legacyRestTemplateBuilder(
+            RestTemplateBuilder restTemplateBuilder) {
+        return new org.springframework.boot.web.client.RestTemplateBuilder(restTemplateBuilder);
+    }
+
 }
