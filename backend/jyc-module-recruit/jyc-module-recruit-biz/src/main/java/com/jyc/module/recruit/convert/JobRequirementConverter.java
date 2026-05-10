@@ -32,6 +32,7 @@ public interface JobRequirementConverter {
     @Mapping(source = "job.jobDescription", target = "jobDescription")
     @Mapping(source = "job.positionType", target = "positionType")
     @Mapping(source = "job.companyInfoId", target = "companyInfoId")
+    @Mapping(source = "job.hideCompanyName", target = "hideCompanyName")
     @Mapping(source = "job.workExperience", target = "workExperience")
     @Mapping(source = "job.educationRequirement", target = "educationRequirement")
     @Mapping(source = "job.majorRequirement", target = "majorRequirement")

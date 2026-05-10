@@ -438,7 +438,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         } else if (min != null) {
             sb.append("K");
         }
-        if (months != null && months != 12) {
+        if (months != null) {
             sb.append("·").append(months).append("薪");
         }
         return sb.toString();

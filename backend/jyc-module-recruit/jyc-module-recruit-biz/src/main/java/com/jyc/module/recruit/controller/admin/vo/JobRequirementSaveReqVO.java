@@ -43,6 +43,9 @@ public class JobRequirementSaveReqVO {
     @Schema(description = "公司信息ID")
     private Integer companyInfoId;
 
+    @Schema(description = "隐藏公司名称：true-隐藏，false-显示")
+    private Boolean hideCompanyName;
+
     @Schema(description = "工作年限要求")
     private String workExperience;
 

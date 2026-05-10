@@ -14,6 +14,7 @@ export interface JobRequirement {
   positionType?: string
   companyInfoId?: number
   companyInfo?: CompanyVO
+  hideCompanyName?: boolean  // 隐藏公司名称
   // 岗位任职信息字段
   workExperience?: string,
   educationRequirement?: string,

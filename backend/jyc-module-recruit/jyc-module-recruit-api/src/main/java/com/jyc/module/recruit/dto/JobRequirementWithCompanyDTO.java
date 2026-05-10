@@ -33,7 +33,9 @@ public class JobRequirementWithCompanyDTO {
     private String positionType;
     
     private Integer companyInfoId;
-    
+
+    private Boolean hideCompanyName;
+
     private String workExperience;
     
     private String educationRequirement;

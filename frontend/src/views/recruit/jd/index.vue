@@ -22,7 +22,7 @@ const total = ref(0)
 const formatSalaryDisplay = (row: JobRequirement) => {
   if (row.salaryMin != null && row.salaryMax != null) {
     let text = `${row.salaryMin}-${row.salaryMax}K`
-    if (row.salaryMonths && row.salaryMonths !== 12) {
+    if (row.salaryMonths) {
       text += `·${row.salaryMonths}薪`
     }
     return text

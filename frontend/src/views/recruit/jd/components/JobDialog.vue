@@ -211,6 +211,15 @@
                   </el-input>
                 </el-form-item>
 
+                <el-form-item label="隐藏公司名称">
+                  <el-switch
+                    v-model="jdData.hideCompanyName"
+                    active-text="隐藏"
+                    inactive-text="显示"
+                  />
+                  <div class="text-gray-400 text-xs mt-1">启用后，发布时将不显示公司名称</div>
+                </el-form-item>
+
                 <el-form-item label="成立时间">
                   <el-input v-model="companyData.establishedDate" placeholder="请输入成立时间"/>
                 </el-form-item>
