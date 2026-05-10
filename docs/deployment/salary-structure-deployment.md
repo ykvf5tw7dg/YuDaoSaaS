@@ -1,25 +1,50 @@
-# 投产文档：职位薪资范围结构化改造
+# 投产文档：职位管理功能增强
 
 ## 一、变更概述
 
+### 变更记录
+
+| 变更编号 | 变更日期 | 变更类型 | 变更内容 |
+|----------|----------|----------|----------|
+| REC-2026-001 | 2026-05-08 | 功能增强 | 薪资范围结构化改造 |
+| REC-2026-002 | 2026-05-10 | 功能增强 | 隐藏公司名称 + 薪期始终显示 |
+
+### 本次变更（REC-2026-002）
+
 | 项目 | 内容 |
 |------|------|
-| 变更编号 | REC-2026-001 |
-| 变更日期 | 2026-05-08 |
-| 变更类型 | 功能增强 |
+| 变更日期 | 2026-05-10 |
 | 影响模块 | 职位管理（JD管理） |
 | 分支 | `dev` → `master` |
-| 风险等级 | 低（向后兼容，不破坏现有功能） |
+| 风险等级 | 低（向后兼容） |
+
+---
 
 ## 二、变更说明
 
+### 2.1 薪资范围结构化改造（REC-2026-001）
+
 将职位编辑表单中的薪资范围从**单行文本输入**改为**BOSS直聘风格的结构化输入**（最低薪资 + 最高薪资 + 薪期），后端同步拆分为独立字段，支持后续的薪资搜索、筛选、统计和排序功能。
+
+### 2.2 隐藏公司名称功能（REC-2026-002）
+
+新增"隐藏公司名称"选项，支持匿名招聘场景：
+- 职位编辑表单添加开关（公司信息标签页）
+- 发布对话框添加可临时修改的选项
+- 发布时如状态有变化会自动保存
+
+### 2.3 薪期显示优化（REC-2026-002）
+
+薪资范围始终显示薪期，即使12薪也显示（如"10-15K·12薪"），而非之前的仅非12薪才显示。
 
 ### 用户体验变化
 - 编辑/创建职位时：薪资范围改为下拉选择最低薪资（1K-100K）、最高薪资、薪期（12-18薪）
 - 新增"面议"快捷按钮
+- 新增"隐藏公司名称"开关
 - 薪资校验：最高薪资不能超过最低薪资的 2 倍
-- 列表页、详情页薪资展示格式统一为 `X-YK·N薪`
+- 列表页、详情页薪资展示格式统一为 `X-YK·N薪`（始终显示薪期）
+
+---
 
 ## 三、变更文件清单
 
@@ -27,81 +52,69 @@
 
 | 文件 | 变更内容 | 说明 |
 |------|----------|------|
-| `backend/yudao-server/src/main/resources/schema.sql` | `recruit_job_requirement` 表新增 3 列 | H2 本地开发数据库定义 |
-| `backend/yudao-server/src/main/resources/data.sql` | 127 条 INSERT 语句增加新字段值 | H2 种子数据 |
-| `backend/sql/mysql/job_requirement_add_salary_fields.sql` | **新增** DDL + 数据回填脚本 | **生产环境 MySQL 执行** |
+| `backend/yudao-server/src/main/resources/schema.sql` | `recruit_job_requirement` 表新增字段 | H2 本地开发数据库定义 |
+| `backend/yudao-server/src/main/resources/data.sql` | INSERT 语句增加新字段值 | H2 种子数据 |
+| `backend/sql/mysql/job_requirement_add_salary_fields.sql` | 薪资字段 DDL + 数据回填脚本 | 生产环境执行 |
+| `backend/sql/mysql/20260510_add_hide_company_name.sql` | **新增** `hide_company_name` 字段 | 生产环境执行 |
 
-### 3.2 后端变更（6 个文件）
-
-| 文件 | 变更说明 |
-|------|----------|
-| `JobRequirementDO.java` | 新增 `salaryMin`/`salaryMax`/`salaryMonths` 字段 |
-| `JobRequirementWithCompanyDTO.java` | 新增 3 个字段 |
-| `JobRequirementSaveReqVO.java` | 新增 3 个字段（含 Swagger 注解） |
-| `JobRequirementPageReqVO.java` | 新增 `salaryMin`/`salaryMax` 查询条件（预留） |
-| `JobRequirementConverter.java` | 新增 3 个 MapStruct 字段映射 |
-| `JobRequirementServiceImpl.java` | 新增 `buildSalaryRangeString()` 方法，创建/更新时自动生成 `salaryRange` 字符串 |
-
-### 3.3 前端变更（4 个文件）
+### 3.2 后端变更
 
 | 文件 | 变更说明 |
 |------|----------|
-| `types.ts` | `JobRequirement` 接口新增 3 个字段 |
-| `JobDialog.vue` | 薪资输入组件替换为结构化选择器 |
-| `jd/index.vue` | 列表页薪资展示列格式化 |
+| `JobRequirementDO.java` | 新增 `salaryMin`/`salaryMax`/`salaryMonths`/`hideCompanyName` 字段 |
+| `JobRequirementWithCompanyDTO.java` | 新增 4 个字段 |
+| `JobRequirementSaveReqVO.java` | 新增 4 个字段（含 Swagger 注解） |
+| `JobRequirementPageReqVO.java` | 新增薪资查询条件（预留） |
+| `JobRequirementConverter.java` | 新增 MapStruct 字段映射 |
+| `JobRequirementServiceImpl.java` | 新增薪资字符串生成方法，薪期始终显示 |
+
+### 3.3 前端变更
+
+| 文件 | 变更说明 |
+|------|----------|
+| `types.ts` | `JobRequirement` 接口新增字段 |
+| `JobDialog.vue` | 薪资结构化输入 + 隐藏公司名称开关 |
+| `PublishPreviewDialog.vue` | 发布对话框添加隐藏公司选项 |
+| `jd/index.vue` | 列表页薪资展示格式化（始终显示薪期） |
 | `JobDetailDialog.vue` | 详情页薪资展示格式化 |
+
+---
 
 ## 四、部署步骤
 
-### 4.1 前置条件
-- 确认当前处于 `dev` 分支
-- 确认 `master` 分支已同步最新代码
-
-### 4.2 数据库变更（MySQL 生产环境）
+### 4.1 数据库变更（MySQL 生产环境）
 
 **执行迁移脚本**（必须在前端/后端部署之前执行）：
 
 ```sql
+-- 薪资结构化字段（REC-2026-001）
 source /path/to/backend/sql/mysql/job_requirement_add_salary_fields.sql;
+
+-- 隐藏公司名称字段（REC-2026-002）
+source /path/to/backend/sql/mysql/20260510_add_hide_company_name.sql;
 ```
 
-或手动执行：
+或手动执行隐藏公司名称字段：
 
 ```sql
--- 1. 新增字段
 ALTER TABLE `recruit_job_requirement`
-  ADD COLUMN `salary_min` INT DEFAULT NULL COMMENT '最低薪资（单位：K/月）' AFTER `salary_range`,
-  ADD COLUMN `salary_max` INT DEFAULT NULL COMMENT '最高薪资（单位：K/月）' AFTER `salary_min`,
-  ADD COLUMN `salary_months` INT DEFAULT 12 COMMENT '年薪月数（默认12薪）' AFTER `salary_max`;
-
--- 2. 数据回填（从已有 salary_range 字符串解析）
-UPDATE `recruit_job_requirement`
-SET
-  `salary_min` = CAST(REGEXP_SUBSTR(`salary_range`, '^([0-9]+)') AS UNSIGNED),
-  `salary_max` = CAST(REGEXP_SUBSTR(`salary_range`, '-([0-9]+)K', 1, 1, '', '$1') AS UNSIGNED)
-WHERE `salary_range` IS NOT NULL
-  AND `salary_range` REGEXP '^[0-9]+-[0-9]+K';
-
-UPDATE `recruit_job_requirement`
-SET
-  `salary_min` = CAST(REGEXP_SUBSTR(`salary_range`, '^([0-9]+)') AS UNSIGNED)
-WHERE `salary_range` IS NOT NULL
-  AND `salary_range` REGEXP '^[0-9]+K$';
-
-UPDATE `recruit_job_requirement`
-SET `salary_months` = CAST(REGEXP_SUBSTR(`salary_range`, '·([0-9]+)薪', 1, 1, '', '$1') AS UNSIGNED)
-WHERE `salary_range` REGEXP '·[0-9]+薪';
+ADD COLUMN `hide_company_name` tinyint(1) DEFAULT 0 COMMENT '隐藏公司名称：0-显示，1-隐藏' AFTER `company_info_id`;
 ```
 
 **验证**：
 ```sql
-SELECT id, position_name, salary_range, salary_min, salary_max, salary_months
+-- 查看新增字段
+SHOW COLUMNS FROM recruit_job_requirement LIKE 'hide_company_name';
+SHOW COLUMNS FROM recruit_job_requirement LIKE 'salary_%';
+
+-- 查看数据
+SELECT id, position_name, salary_range, salary_min, salary_max, salary_months, hide_company_name
 FROM recruit_job_requirement
 WHERE salary_range IS NOT NULL
 LIMIT 10;
 ```
 
-### 4.3 后端部署
+### 4.2 后端部署
 
 ```bash
 cd backend
@@ -110,7 +123,7 @@ mvn clean package -DskipTests -pl yudao-server -am
 # 替换 jar 包并重启服务
 ```
 
-### 4.4 前端部署
+### 4.3 前端部署
 
 ```bash
 cd frontend
@@ -120,46 +133,50 @@ pnpm build:prod  # 生产构建
 # 部署 dist/ 到 Web 服务器
 ```
 
+---
+
 ## 五、回滚方案
 
-### 5.1 前端回滚
-- 回退到上一版本前端代码即可（无数据库依赖）
+### 5.1 前端/后端回滚
+- 回退到上一版本代码即可
+- 新增字段保留不影响旧代码运行
 
-### 5.2 后端回滚
-- 回退到上一版本后端代码即可
-- 新增字段保留不影响旧代码运行（旧代码不访问新字段）
-
-### 5.3 数据库回滚
+### 5.2 数据库回滚
 
 ```sql
+-- REC-2026-002 回滚
+ALTER TABLE `recruit_job_requirement` DROP COLUMN `hide_company_name`;
+
+-- REC-2026-001 回滚
 ALTER TABLE `recruit_job_requirement`
   DROP COLUMN `salary_min`,
   DROP COLUMN `salary_max`,
   DROP COLUMN `salary_months`;
 ```
 
-**注意**：回滚前确认业务系统已回退到旧版本，否则新增的职位数据将丢失结构化薪资信息。
+**注意**：回滚前确认业务系统已回退到旧版本。
+
+---
 
 ## 六、验证清单
 
 | 序号 | 验证项 | 验证方法 | 预期结果 |
 |------|--------|----------|----------|
-| 1 | 数据库字段创建 | 查询表结构 | `salary_min`/`salary_max`/`salary_months` 三列存在 |
-| 2 | 历史数据回填 | 查询有 salary_range 的记录 | 结构化字段已解析填充 |
-| 3 | 创建新职位 | 前端选择薪资范围后保存 | 四个薪资字段均正确写入 |
-| 4 | 编辑旧职位 | 打开只有 salaryRange 字符串的职位 | 下拉选择器正确解析显示 |
-| 5 | "面议"功能 | 点击面议按钮保存 | salaryRange='面议'，结构化字段为 NULL |
-| 6 | 列表页展示 | 查看职位列表 | 薪资格式为 `X-YK·N薪` 或 "面议" |
-| 7 | 详情页展示 | 打开岗位详情对话框 | 薪资格式正确 |
-| 8 | 薪资校验 | 输入最低>最高或最高>2倍最低 | 显示对应错误提示 |
-| 9 | 海报/公众号 | 发布职位海报或微信文章 | salaryRange 字符串正常显示 |
-| 10 | 后端编译 | `mvn clean compile` | 无编译错误 |
-| 11 | 前端类型检查 | `pnpm ts:check` | 无新增 TS 错误 |
+| 1 | 数据库字段 | 查询表结构 | 新增 4 列存在 |
+| 2 | 创建职位 | 前端填写薪资+隐藏公司选项 | 字段正确写入 |
+| 3 | 薪期显示 | 查看职位列表 | 格式为 `X-YK·N薪`（12薪也显示） |
+| 4 | 隐藏公司开关 | 职位编辑表单 | 开关可正常切换 |
+| 5 | 发布对话框 | 打开发布预览 | 隐藏公司选项可修改 |
+| 6 | "面议"功能 | 点击面议按钮保存 | salaryRange='面议'，结构化字段为 NULL |
+| 7 | 薪资校验 | 输入最低>最高或最高>2倍最低 | 显示错误提示 |
+| 8 | 后端编译 | `mvn clean compile` | 无编译错误 |
+
+---
 
 ## 七、注意事项
 
-1. **`salaryRange` 字符串字段保留不删除**，所有依赖该字段的功能（海报生成、微信公众号文章格式化等）继续正常工作
-2. Service 层会自动根据结构化字段生成 `salaryRange` 字符串，确保新旧功能兼容
-3. 编辑旧数据时，前端会自动解析 `salaryRange` 字符串为结构化字段
-4. 无法解析的旧数据（如 "有竞争力的薪酬待遇"、"aaaa" 等）在前端显示为空选择状态，用户可重新选择
-5. `salary_months` 默认值为 12，只有非 12 薪时才会显示 `·N薪` 后缀
+1. **`salaryRange` 字符串字段保留**，依赖该字段的功能继续正常工作
+2. Service 层自动根据结构化字段生成 `salaryRange` 字符串
+3. **薪期始终显示**：12薪也会显示 `·12薪` 后缀
+4. 隐藏公司名称默认为 `false`（显示公司名称）
+5. 无法解析的旧薪资数据在前端显示为空选择状态，用户可重新选择
