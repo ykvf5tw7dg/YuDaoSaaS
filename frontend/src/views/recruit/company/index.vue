@@ -81,7 +81,11 @@
               {{ getDictLabel(DICT_TYPE.RECRUIT_COMPANY_INDUSTRY, scope.row.industryId) || scope.row.industry || '-' }}
             </template>
           </el-table-column>
-          <el-table-column label="公司规模" prop="companySize" align="center" min-width="100"/>
+          <el-table-column label="公司规模" prop="companySizeId" align="center" min-width="100">
+            <template #default="scope">
+              {{ getDictLabel(DICT_TYPE.RECRUIT_COMPANY_SIZE, scope.row.companySizeId) || scope.row.companySize || '-' }}
+            </template>
+          </el-table-column>
           <el-table-column label="成立时间" prop="establishedDate" align="center" min-width="100"/>
           <el-table-column label="公司地址" prop="fullAddress" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="联系方式" prop="contactInfo" min-width="120" :show-overflow-tooltip="true"/>
