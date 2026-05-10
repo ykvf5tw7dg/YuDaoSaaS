@@ -19,7 +19,13 @@ public class JobRequirementWithCompanyDTO {
     private String headcount;
     
     private String salaryRange;
-    
+
+    private Integer salaryMin;
+
+    private Integer salaryMax;
+
+    private Integer salaryMonths;
+
     private String priority;
     
     private String jobDescription;

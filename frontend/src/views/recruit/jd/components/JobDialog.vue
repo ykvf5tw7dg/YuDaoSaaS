@@ -29,8 +29,20 @@
                   <el-input v-model="jdData.headcount" placeholder="请输入招聘人数"/>
                 </el-form-item>
 
-                <el-form-item label="薪资范围" prop="salaryRange">
-                  <el-input v-model="jdData.salaryRange" placeholder="请输入薪资范围"/>
+                <el-form-item label="薪资范围" prop="salaryRange" class="span-two">
+                  <el-checkbox v-model="isNegotiable" label="面议" @change="onNegotiableChange" />
+                  <div v-if="!isNegotiable" class="salary-input-group" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                    <el-select v-model="jdData.salaryMin" placeholder="最低薪资" style="width: 120px" clearable @change="onSalaryMinChange">
+                      <el-option v-for="item in salaryOptions" :key="item" :label="`${item}K`" :value="item"/>
+                    </el-select>
+                    <span>-</span>
+                    <el-select v-model="jdData.salaryMax" placeholder="最高薪资" style="width: 120px" clearable @change="onSalaryMaxChange">
+                      <el-option v-for="item in salaryOptions" :key="item" :label="`${item}K`" :value="item"/>
+                    </el-select>
+                    <el-select v-model="jdData.salaryMonths" placeholder="薪期" style="width: 100px" clearable>
+                      <el-option v-for="m in monthsOptions" :key="m" :label="`${m}薪`" :value="m"/>
+                    </el-select>
+                  </div>
                 </el-form-item>
 
                 <el-form-item label="优先级" prop="priority">
@@ -274,7 +286,7 @@
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onMounted, watch} from 'vue'
+import {ref, computed, onMounted, watch, nextTick} from 'vue'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {Search} from '@element-plus/icons-vue'
 import {
@@ -340,6 +352,15 @@ const loading = ref(false)
 // 公司查询加载状态
 const companySearchLoading = ref(false)
 
+// 薪资档位预设（单位：K/月）
+const salaryOptions = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100]
+
+// 薪期选项
+const monthsOptions = [12, 13, 14, 15, 16, 17, 18]
+
+// 面议 checkbox 状态
+const isNegotiable = ref(false)
+
 // 当前激活的标签页
 const activeTab = ref('position')
 
@@ -365,6 +386,9 @@ const jdData = ref<JobRequirement>({
   positionName: '',
   headcount: '',
   salaryRange: '',
+  salaryMin: null,
+  salaryMax: null,
+  salaryMonths: 12,
   priority: '',
   jobDescription: '',
   positionType: '',
@@ -383,10 +407,80 @@ const jdData = ref<JobRequirement>({
 })
 
 // 表单验证规则
+const validateSalaryRange = (_rule: any, _value: any, callback: any) => {
+  const { salaryMin, salaryMax, salaryRange } = jdData.value
+  if (salaryRange === '面议') return callback()
+  if (!salaryMin || !salaryMax) return callback(new Error('请选择薪资范围'))
+  if (salaryMin > salaryMax) return callback(new Error('最低薪资不能大于最高薪资'))
+  if (salaryMax > salaryMin * 2) return callback(new Error('最高薪资不能超过最低薪资的2倍'))
+  callback()
+}
+
+// 选最低薪资时，自动调整最高薪资为高一档
+const onSalaryMinChange = (val: number | null) => {
+  if (val == null) return
+  if (jdData.value.salaryMax == null || jdData.value.salaryMax < val) {
+    const idx = salaryOptions.indexOf(val)
+    if (idx >= 0 && idx < salaryOptions.length - 1) {
+      jdData.value.salaryMax = salaryOptions[idx + 1]
+    } else if (idx >= 0) {
+      jdData.value.salaryMax = val
+    }
+  }
+  positionFormRef.value?.validateField('salaryRange')
+}
+
+// 选最高薪资时，自动调整最低薪资为低一档
+const onSalaryMaxChange = (val: number | null) => {
+  if (val == null) return
+  if (jdData.value.salaryMin == null || jdData.value.salaryMin > val) {
+    const idx = salaryOptions.indexOf(val)
+    if (idx > 0) {
+      jdData.value.salaryMin = salaryOptions[idx - 1]
+    } else {
+      jdData.value.salaryMin = val
+    }
+  }
+  positionFormRef.value?.validateField('salaryRange')
+}
+
+// 面议 checkbox 变化处理
+const onNegotiableChange = (val: boolean) => {
+  if (val) {
+    // 选中面议：清空结构化字段，设 salaryRange 为"面议"
+    jdData.value.salaryMin = null
+    jdData.value.salaryMax = null
+    jdData.value.salaryMonths = null
+    jdData.value.salaryRange = '面议'
+  } else {
+    // 取消面议：恢复默认
+    jdData.value.salaryMin = null
+    jdData.value.salaryMax = null
+    jdData.value.salaryMonths = 12
+    jdData.value.salaryRange = ''
+  }
+  positionFormRef.value?.validateField('salaryRange')
+}
+
+// 解析 salaryRange 字符串为结构化数据
+const parseSalaryRangeString = (str: string) => {
+  if (!str || str === '面议') return null
+  const match = str.match(/^(\d+)(?:-(\d+))?[Kk]?(?:·(\d+)薪)?$/)
+  if (match) {
+    return {
+      min: parseInt(match[1], 10),
+      max: match[2] ? parseInt(match[2], 10) : null,
+      months: match[3] ? parseInt(match[3], 10) : 12
+    }
+  }
+  return null
+}
+
+// 表单验证规则
 const rules = {
   positionName: [{required: true, message: '请输入职位名称', trigger: 'blur'}],
   headcount: [{required: true, message: '请输入招聘人数', trigger: 'blur'}],
-  salaryRange: [{required: true, message: '请输入薪资范围', trigger: 'blur'}],
+  salaryRange: [{ validator: validateSalaryRange, trigger: 'change' }],
   priority: [{required: true, message: '请输入优先级', trigger: 'blur'}],
   positionType: [{required: true, message: '请输入职位类型', trigger: 'blur'}],
   workExperience: [{required: true, message: '请选择工作年限', trigger: 'change'}],
@@ -624,6 +718,9 @@ const resetFormData = () => {
     positionName: '',
     headcount: '',
     salaryRange: '',
+    salaryMin: null,
+    salaryMax: null,
+    salaryMonths: 12,
     priority: '',
     jobDescription: '',
     positionType: '',
@@ -640,6 +737,9 @@ const resetFormData = () => {
     workTime: '',
     workLocation: ''
   }
+
+  // 重置面议 checkbox
+  isNegotiable.value = false
 }
 
 // 加载职位数据
@@ -650,6 +750,19 @@ const loadJobData = async () => {
   try {
     const jobRes = await getJobRequirement(props.jobId)
     jdData.value = jobRes as JobRequirement
+
+    // 兼容解析：如果旧数据只有 salaryRange 字符串没有结构化字段
+    if (jdData.value.salaryRange && jdData.value.salaryMin == null && jdData.value.salaryMax == null) {
+      const parsed = parseSalaryRangeString(jdData.value.salaryRange)
+      if (parsed) {
+        jdData.value.salaryMin = parsed.min
+        jdData.value.salaryMax = parsed.max
+        jdData.value.salaryMonths = parsed.months
+      }
+    }
+
+    // 初始化面议 checkbox 状态
+    isNegotiable.value = jdData.value.salaryRange === '面议'
 
     // 加载职位的标签
     try {

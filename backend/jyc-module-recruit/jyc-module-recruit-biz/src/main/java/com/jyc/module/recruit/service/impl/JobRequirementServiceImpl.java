@@ -198,6 +198,13 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
         // 使用 MapStruct 转换基础字段
         JobRequirementDO job = JobRequirementConverter.INSTANCE.toJobRequirementDO(reqVO);
 
+        // 面议时保留原值，否则根据结构化字段生成
+        if ("面议".equals(reqVO.getSalaryRange())) {
+            job.setSalaryRange("面议");
+        } else {
+            job.setSalaryRange(buildSalaryRangeString(reqVO.getSalaryMin(), reqVO.getSalaryMax(), reqVO.getSalaryMonths()));
+        }
+
         // 处理工作地点和经纬度（需要调用 GIS 服务，由 Service 层处理）
         if (StringUtils.hasText(reqVO.getWorkLocation())) {
             Map<String, BigDecimal> coordinates = tencentGisService.getCoordinates(reqVO.getWorkLocation());
@@ -231,6 +238,13 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
         // 使用 MapStruct 将 VO 字段更新到已有 DO（忽略 id/audit 等字段）
         JobRequirementConverter.INSTANCE.updateJobRequirementDO(reqVO, job);
+
+        // 面议时保留原值，否则根据结构化字段生成
+        if ("面议".equals(reqVO.getSalaryRange())) {
+            job.setSalaryRange("面议");
+        } else {
+            job.setSalaryRange(buildSalaryRangeString(reqVO.getSalaryMin(), reqVO.getSalaryMax(), reqVO.getSalaryMonths()));
+        }
 
         // 处理工作地点和经纬度（需要调用 GIS 服务，由 Service 层处理）
         if (StringUtils.hasText(reqVO.getWorkLocation())) {
@@ -403,5 +417,30 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
     @Override
     public List<Long> getJobTagIds(Integer jobId) {
         return jobTagRelationMapper.selectTagIdsByJobId(jobId);
+    }
+
+    /**
+     * 根据结构化薪资字段生成展示字符串
+     */
+    private String buildSalaryRangeString(Integer min, Integer max, Integer months) {
+        if (min == null && max == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        if (min != null) {
+            sb.append(min);
+        }
+        if (max != null) {
+            if (min != null) {
+                sb.append("-");
+            }
+            sb.append(max).append("K");
+        } else if (min != null) {
+            sb.append("K");
+        }
+        if (months != null && months != 12) {
+            sb.append("·").append(months).append("薪");
+        }
+        return sb.toString();
     }
 }

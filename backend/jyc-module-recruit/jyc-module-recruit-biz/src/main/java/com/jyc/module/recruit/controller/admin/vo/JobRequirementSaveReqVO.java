@@ -22,6 +22,15 @@ public class JobRequirementSaveReqVO {
     @Schema(description = "薪资范围")
     private String salaryRange;
 
+    @Schema(description = "最低薪资（单位：K/月）")
+    private Integer salaryMin;
+
+    @Schema(description = "最高薪资（单位：K/月）")
+    private Integer salaryMax;
+
+    @Schema(description = "年薪月数（默认12）")
+    private Integer salaryMonths;
+
     @Schema(description = "优先级")
     private String priority;
 
