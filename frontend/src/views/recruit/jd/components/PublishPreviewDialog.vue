@@ -184,7 +184,12 @@
             {{ translatePublishStatus(jobData.publishStatus) }}
           </el-tag>
         </div>
-        
+
+        <div class="publish-options">
+          <el-checkbox v-model="hideCompanyNameLocal" label="隐藏公司名称" />
+          <div class="text-gray-400 text-xs">勾选后，发布时将不显示公司名称</div>
+        </div>
+
         <div class="action-buttons">
           <el-button
             v-if="jobData.publishStatus == '0'"
@@ -234,9 +239,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { publishJobRequirement, unpublishJobRequirement } from '@/api/recruit/job_requirement'
+import { publishJobRequirement, unpublishJobRequirement, updateJobRequirement } from '@/api/recruit/job_requirement'
 import type { JobRequirement } from '@/api/recruit/job_requirement/types'
 
 interface Props {
@@ -283,6 +288,20 @@ const publishingToWebsite = ref(false)
 const publishingToMiniProgram = ref(false)
 const publishingToWechat = ref(false)
 
+// 隐藏公司名称（本地状态，可临时修改）
+const hideCompanyNameLocal = ref(false)
+
+// 初始化隐藏公司名称状态
+const initHideCompanyName = () => {
+  hideCompanyNameLocal.value = props.jobData.hideCompanyName || false
+}
+// 监听对话框打开，初始化状态
+watch(() => props.visible, (visible) => {
+  if (visible) {
+    initHideCompanyName()
+  }
+})
+
 // 翻译 publishStatus
 const translatePublishStatus = (status: string | number) => {
   if (status === 0 || status === '0') {
@@ -307,8 +326,14 @@ const handlePublish = async () => {
     })
 
     publishing.value = true
+    // 如果隐藏公司名称状态有变化，先更新
+    if (hideCompanyNameLocal.value !== props.jobData.hideCompanyName) {
+      await updateJobRequirement(props.jobData.id, {
+        ...props.jobData,
+        hideCompanyName: hideCompanyNameLocal.value
+      })
+    }
     // 普通发布，使用 type "0" 或其他默认值
-    // 根据 API 设计，可能需要传递 type 参数
     await publishJobRequirement(props.jobData.id, "1")
     ElMessage.success('发布成功')
     emit('success')
@@ -362,6 +387,13 @@ const handlePublishToWebsite = async () => {
     })
 
     publishingToWebsite.value = true
+    // 如果隐藏公司名称状态有变化，先更新
+    if (hideCompanyNameLocal.value !== props.jobData.hideCompanyName) {
+      await updateJobRequirement(props.jobData.id, {
+        ...props.jobData,
+        hideCompanyName: hideCompanyNameLocal.value
+      })
+    }
     await publishJobRequirement(props.jobData.id, "2")
     ElMessage.success('发布到官网成功')
     emit('success')
@@ -388,8 +420,13 @@ const handlePublishToMiniProgram = async () => {
     })
 
     publishingToMiniProgram.value = true
-    // 注意：这里需要调用发布到小程序的 API
-    // 目前暂时使用发布 API，实际应该调用发布到小程序的 API
+    // 如果隐藏公司名称状态有变化，先更新
+    if (hideCompanyNameLocal.value !== props.jobData.hideCompanyName) {
+      await updateJobRequirement(props.jobData.id, {
+        ...props.jobData,
+        hideCompanyName: hideCompanyNameLocal.value
+      })
+    }
     await publishJobRequirement(props.jobData.id, "1")
     ElMessage.success('发布到小程序成功')
     emit('success')
@@ -503,6 +540,13 @@ const handleClose = () => {
 .status-label {
   font-weight: 500;
   color: #606266;
+}
+
+.publish-options {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
 }
 
 .action-buttons {

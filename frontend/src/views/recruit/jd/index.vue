@@ -17,6 +17,18 @@ import JobDetailDialog from '@/views/recruit/components/JobDetailDialog.vue'
 const loading = ref(false)
 const list = ref<JobRequirement[]>([])
 const total = ref(0)
+
+// 格式化薪资展示
+const formatSalaryDisplay = (row: JobRequirement) => {
+  if (row.salaryMin != null && row.salaryMax != null) {
+    let text = `${row.salaryMin}-${row.salaryMax}K`
+    if (row.salaryMonths) {
+      text += `·${row.salaryMonths}薪`
+    }
+    return text
+  }
+  return row.salaryRange || '-'
+}
 const queryParams = reactive<JobRequirementPageReqVO>({
   page: 1,
   limit: 20,
@@ -522,7 +534,12 @@ onMounted(() => {
           <el-table-column label="公司名称" align="center" prop="companyName" min-width="150" :show-overflow-tooltip="true" />
           <el-table-column label="职位名称" align="center" prop="positionName" min-width="120" :show-overflow-tooltip="true" />
           <el-table-column label="招聘人数" align="center" prop="headcount" min-width="80" />
-          <el-table-column label="薪资范围" align="center" prop="salaryRange" min-width="100" />
+          <el-table-column label="薪资范围" align="center" prop="salaryRange" min-width="120">
+            <template #default="{ row }">
+              <el-tag v-if="row.salaryRange === '面议'" type="info" size="small">面议</el-tag>
+              <span v-else>{{ formatSalaryDisplay(row) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="职位类型" align="center" prop="positionType" min-width="100" />
           <el-table-column label="发布日期" align="center" min-width="100">
             <template #default="{row}">

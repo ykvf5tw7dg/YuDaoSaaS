@@ -5,12 +5,16 @@ export interface JobRequirement {
   id?: number
   positionName: string
   headcount?: string
-  salaryRange?: string
+  salaryRange?: string       // 保留兼容（展示用）
+  salaryMin?: number | null  // 最低薪资（单位：K/月）
+  salaryMax?: number | null  // 最高薪资（单位：K/月）
+  salaryMonths?: number | null // 年薪月数
   priority?: string
   jobDescription?: string
   positionType?: string
   companyInfoId?: number
   companyInfo?: CompanyVO
+  hideCompanyName?: boolean  // 隐藏公司名称
   // 岗位任职信息字段
   workExperience?: string,
   educationRequirement?: string,
@@ -46,6 +50,8 @@ export interface JobRequirementPageReqVO {
   publishEndTime?: string
   publishStatus?: number
   tagId?: number
+  salaryMin?: number
+  salaryMax?: number
 }
 
 export interface JobRequirementPageRespVO {

@@ -13,7 +13,7 @@
           <el-descriptions-item label="职位名称">{{ jobData.positionName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="职位类型">{{ jobData.positionType || '-' }}</el-descriptions-item>
           <el-descriptions-item label="招聘人数">{{ jobData.headcount || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="薪资范围">{{ jobData.salaryRange || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="薪资范围">{{ formatSalaryDisplay(jobData) }}</el-descriptions-item>
           <el-descriptions-item label="优先级">{{ jobData.priority || '-' }}</el-descriptions-item>
           <el-descriptions-item label="上班时间">{{ jobData.workTime || '-' }}</el-descriptions-item>
           <el-descriptions-item label="工作地点" :span="2">{{ jobData.workLocation || '-' }}</el-descriptions-item>
@@ -91,6 +91,19 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const jobData = ref<JobRequirement | null>(null)
+
+// 格式化薪资展示
+const formatSalaryDisplay = (job: JobRequirement | null) => {
+  if (!job) return '-'
+  if (job.salaryMin != null && job.salaryMax != null) {
+    let text = `${job.salaryMin}-${job.salaryMax}K`
+    if (job.salaryMonths && job.salaryMonths !== 12) {
+      text += `·${job.salaryMonths}薪`
+    }
+    return text
+  }
+  return job.salaryRange || '-'
+}
 
 const fetchJobDetail = async () => {
   if (!props.jobId) return

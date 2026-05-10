@@ -33,10 +33,25 @@ public class JobRequirementDO {
     private String headcount;
     
     /**
-     * 薪资范围
+     * 薪资范围（兼容展示用，格式如 "10-15K·13薪"）
      */
     private String salaryRange;
-    
+
+    /**
+     * 最低薪资（单位：K/月）
+     */
+    private Integer salaryMin;
+
+    /**
+     * 最高薪资（单位：K/月）
+     */
+    private Integer salaryMax;
+
+    /**
+     * 年薪月数（默认12薪）
+     */
+    private Integer salaryMonths;
+
     /**
      * 优先级
      */
@@ -56,7 +71,12 @@ public class JobRequirementDO {
      * 公司信息ID
      */
     private Integer companyInfoId;
-    
+
+    /**
+     * 隐藏公司名称：true-隐藏，false-显示
+     */
+    private Boolean hideCompanyName;
+
     /**
      * 工作年限
      */

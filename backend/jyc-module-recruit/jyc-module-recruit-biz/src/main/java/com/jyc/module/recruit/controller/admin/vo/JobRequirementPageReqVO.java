@@ -44,4 +44,10 @@ public class JobRequirementPageReqVO {
 
     @Schema(description = "标签ID（精确匹配）", example = "1")
     private Long tagId;
+
+    @Schema(description = "最低薪资（筛选≥该值）", example = "10")
+    private Integer salaryMin;
+
+    @Schema(description = "最高薪资（筛选≤该值）", example = "20")
+    private Integer salaryMax;
 }
