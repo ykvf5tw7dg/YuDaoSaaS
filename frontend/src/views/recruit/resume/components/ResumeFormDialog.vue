@@ -58,8 +58,8 @@
                 </el-form-item>
               </el-col>
               <el-col :span="8">
-                <el-form-item label="申请职位" prop="appliedPosition">
-                  <el-input v-model="formData.appliedPosition" placeholder="请输入申请职位" maxlength="100" />
+                <el-form-item label="人才类别" prop="appliedPosition">
+                  <el-input v-model="formData.appliedPosition" placeholder="请输入人才类别" maxlength="100" />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -645,7 +645,7 @@ const rules = {
   gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
   phone: [{ required: true, message: '请输入联系电话', trigger: 'blur' }],
   email: [{ required: true, message: '请输入邮箱', trigger: 'blur' }],
-  appliedPosition: [{ required: true, message: '请输入申请职位', trigger: 'blur' }]
+  appliedPosition: [{ required: true, message: '请输入人才类别', trigger: 'blur' }]
 }
 
 // 子对话框状态

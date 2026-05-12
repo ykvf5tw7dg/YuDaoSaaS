@@ -10,7 +10,7 @@ export interface RecruitResumeDO {
   gender?: string
   /** 出生日期 */
   birthDate?: string
-  /** 申请职位 */
+  /** 人才类别 */
   appliedPosition?: string
   /** 毕业院校 */
   graduateSchool?: string
@@ -62,7 +62,7 @@ export interface RecruitResumeCreateReqVO {
   gender?: string
   /** 出生日期 */
   birthDate?: string
-  /** 申请职位 */
+  /** 人才类别 */
   appliedPosition?: string
   /** 毕业院校 */
   graduateSchool?: string
@@ -104,7 +104,7 @@ export interface RecruitResumeUpdateReqVO {
   gender?: string
   /** 出生日期 */
   birthDate?: string
-  /** 申请职位 */
+  /** 人才类别 */
   appliedPosition?: string
   /** 毕业院校 */
   graduateSchool?: string
