@@ -31,16 +31,25 @@ import com.jyc.module.recruit.util.ResumePdfConverter;
 import com.jyc.module.recruit.validator.ResumeDataValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -489,6 +498,360 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             log.error("下载简历附件失败: {}", e.getMessage());
             throw new ServiceException(500, "下载简历附件失败: " + e.getMessage());
         }
+    }
+
+    @Override
+    public void downloadStandardizedResume(Integer resumeId, HttpServletResponse response) {
+        ResumeDO resume = getResumeById(resumeId);
+        if (resume == null) {
+            throw new ServiceException(RESUME_NOT_FOUND);
+        }
+        if (resume.getResumeAttachment() == null) {
+            throw new ServiceException(400, "简历附件不存在");
+        }
+
+        String objectName = resume.getResumeAttachment();
+        try {
+            // 1. 获取原始文件
+            byte[] fileBytes = resumeFileService.getFile(objectName);
+            String extension = getFileExtension(objectName);
+
+            // 2. 提取文本内容
+            String fileContent;
+            if (parserFactory.isSupported(extension)) {
+                // 使用工厂从原始字节创建临时 MultipartFile 来解析
+                ResumeFileParser parser = parserFactory.getParser(extension);
+                final byte[] parserBytes = fileBytes;
+                final String parserName = objectName;
+                MultipartFile tempFile = new MultipartFile() {
+                    @Override public String getName() { return parserName; }
+                    @Override public String getOriginalFilename() { return parserName; }
+                    @Override public String getContentType() { return "application/octet-stream"; }
+                    @Override public boolean isEmpty() { return parserBytes.length == 0; }
+                    @Override public long getSize() { return parserBytes.length; }
+                    @Override public byte[] getBytes() { return parserBytes; }
+                    @Override public java.io.InputStream getInputStream() { return new java.io.ByteArrayInputStream(parserBytes); }
+                    @Override public void transferTo(File dest) throws IOException, IllegalStateException {
+                        java.nio.file.Files.write(dest.toPath(), parserBytes);
+                    }
+                };
+                fileContent = parser.parse(tempFile);
+            } else {
+                // 不支持的文件格式，尝试用PDFBox直接提取
+                if ("pdf".equalsIgnoreCase(extension)) {
+                    try {
+                        PDDocument document = PDDocument.load(fileBytes);
+                        org.apache.pdfbox.text.PDFTextStripper stripper = new org.apache.pdfbox.text.PDFTextStripper();
+                        fileContent = stripper.getText(document);
+                        document.close();
+                    } catch (Exception e) {
+                        log.error("PDF文本提取失败: {}", e.getMessage(), e);
+                        throw new ServiceException(400, "无法从PDF中提取文本内容");
+                    }
+                } else {
+                    throw new ServiceException(400, "不支持的简历文件格式: " + extension);
+                }
+            }
+
+            if (fileContent == null || fileContent.trim().isEmpty()) {
+                throw new ServiceException(400, "无法从简历文件中提取文本内容");
+            }
+
+            // 文件内容大小校验（避免 OOM / LLM token 超限）
+            if (fileContent.length() > 500_000) {
+                throw new ServiceException(400, "简历文件内容过大（超过50万字符），请尝试拆分后上传");
+            }
+
+            // 3. 调用LLM解析结构化数据
+            Map<String, Object> parsedData = llmService.parseResume(fileContent);
+            if (parsedData == null || parsedData.isEmpty()) {
+                throw new ServiceException(500, "LLM解析简历失败，返回结果为空");
+            }
+            log.info("LLM解析完成 - resumeId: {}, 字段: {}", resumeId, parsedData.keySet());
+
+            // 4. 生成格式化PDF
+            byte[] formattedPdf = generateFormattedPdf(parsedData);
+            log.info("格式化PDF生成成功 - 大小: {} bytes", formattedPdf.length);
+
+            // 5. 返回PDF
+            String safeName = resume.getName() != null ? resume.getName() : "未知";
+            String filename = URLEncoder.encode(
+                    safeName + "_标准化简历.pdf", "UTF-8");
+            response.setContentType("application/pdf");
+            response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
+            response.setContentLength(formattedPdf.length);
+
+            OutputStream out = response.getOutputStream();
+            out.write(formattedPdf);
+            out.flush();
+
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("下载格式化简历失败: {}", e.getMessage(), e);
+            throw new ServiceException(500, "下载格式化简历失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据结构化数据生成格式化的简历PDF
+     */
+    private byte[] generateFormattedPdf(Map<String, Object> data) throws IOException {
+        PDDocument document = new PDDocument();
+        PDPageContentStream cs = null;
+        try {
+            PDPage page = new PDPage(PDRectangle.A4);
+            document.addPage(page);
+
+            // 加载中文字体
+            PDType0Font font = loadChineseFont(document);
+
+            cs = new PDPageContentStream(document, page);
+            float margin = 50;
+            float y = page.getMediaBox().getHeight() - 50;
+            float pageWidth = page.getMediaBox().getWidth() - 2 * margin;
+
+            // === 标题 ===
+            y = writeLine(cs, font, 18, margin, y, "个人简历", true);
+            y -= 15;
+
+            // === 基本信息 ===
+            y = writeSectionTitle(cs, font, margin, y, "基本信息");
+            y = writeField(cs, font, margin, y, "姓名", getStr(data, "name"));
+            y = writeField(cs, font, margin, y, "性别", getStr(data, "gender"));
+            String birthDate = getStr(data, "birthDate");
+            if (!birthDate.isEmpty()) {
+                y = writeField(cs, font, margin, y, "出生日期", birthDate);
+            }
+            y = writeField(cs, font, margin, y, "手机", getStr(data, "phone"));
+            y = writeField(cs, font, margin, y, "邮箱", getStr(data, "email"));
+            y = writeField(cs, font, margin, y, "应聘职位", getStr(data, "appliedPosition"));
+            y -= 8;
+
+            // === 教育背景 ===
+            y = writeSectionTitle(cs, font, margin, y, "教育背景");
+            y = writeField(cs, font, margin, y, "毕业院校", getStr(data, "graduateSchool"));
+            y = writeField(cs, font, margin, y, "学历", getStr(data, "educationLevel"));
+            y = writeField(cs, font, margin, y, "专业", getStr(data, "major"));
+            String graduationDate = getStr(data, "graduationDate");
+            if (!graduationDate.isEmpty()) {
+                y = writeField(cs, font, margin, y, "毕业时间", graduationDate);
+            }
+
+            // 教育经历详情
+            Object eduObj = data.get("education");
+            if (eduObj instanceof List && !((List<?>) eduObj).isEmpty()) {
+                y = writeListSection(cs, font, margin, y, "教育经历", (List<?>) eduObj, page);
+            }
+            y -= 8;
+
+            // === 工作经历 ===
+            Object workObj = data.get("workExperience");
+            if (workObj instanceof List && !((List<?>) workObj).isEmpty()) {
+                y = writeSectionTitle(cs, font, margin, y, "工作经历");
+                y = writeListSection(cs, font, margin, y, null, (List<?>) workObj, page);
+            }
+
+            // === 项目经历 ===
+            Object projObj = data.get("projectExperience");
+            if (projObj instanceof List && !((List<?>) projObj).isEmpty()) {
+                y = writeSectionTitle(cs, font, margin, y, "项目经历");
+                y = writeListSection(cs, font, margin, y, null, (List<?>) projObj, page);
+            }
+
+            // === 技能 ===
+            Object skillsObj = data.get("skills");
+            if (skillsObj != null) {
+                String skillsStr = extractStringList(skillsObj);
+                if (!skillsStr.isEmpty()) {
+                    y = writeSectionTitle(cs, font, margin, y, "专业技能");
+                    y = writeMultilineText(cs, font, 10, margin, y, pageWidth, skillsStr);
+                }
+            }
+
+            // === 证书/荣誉 ===
+            Object certsObj = data.get("certifications");
+            if (certsObj != null) {
+                String certsStr = extractStringList(certsObj);
+                if (!certsStr.isEmpty()) {
+                    y = writeSectionTitle(cs, font, margin, y, "荣誉与奖励");
+                    y = writeMultilineText(cs, font, 10, margin, y, pageWidth, certsStr);
+                }
+            }
+
+            // === 科研成果 ===
+            Object researchObj = data.get("researchAchievements");
+            if (researchObj != null) {
+                String researchStr = extractStringList(researchObj);
+                if (!researchStr.isEmpty()) {
+                    y = writeSectionTitle(cs, font, margin, y, "科研成果");
+                    y = writeMultilineText(cs, font, 10, margin, y, pageWidth, researchStr);
+                }
+            }
+
+            cs.close();
+            cs = null;
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            document.save(baos);
+            return baos.toByteArray();
+        } finally {
+            if (cs != null) {
+                try { cs.close(); } catch (IOException ignored) { }
+            }
+            document.close();
+        }
+    }
+
+    private PDType0Font loadChineseFont(PDDocument document) throws IOException {
+        String[] paths = {
+                "/usr/local/share/fonts/NotoSansCJKsc-Regular.otf",
+                "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+                "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+                "/usr/share/fonts/chinese/simhei.ttf",
+                "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+                "C:/Windows/Fonts/simhei.ttf"
+        };
+        for (String path : paths) {
+            File f = new File(path);
+            if (f.exists() && f.canRead()) {
+                try {
+                    return PDType0Font.load(document, f);
+                } catch (IOException e) {
+                    log.warn("字体加载失败 {}: {}", path, e.getMessage());
+                }
+            }
+        }
+        throw new IOException("未找到可用的中文字体，请安装 fonts-wqy-microhei 或将 NotoSansCJK 字体放入 /usr/local/share/fonts/");
+    }
+
+    private float writeLine(PDPageContentStream cs, PDType0Font font, float fontSize,
+                              float x, float y, String text, boolean bold) throws IOException {
+        cs.beginText();
+        cs.setFont(font, fontSize);
+        cs.newLineAtOffset(x, y);
+        cs.showText(text);
+        cs.endText();
+        return y - fontSize - 6;
+    }
+
+    private float writeSectionTitle(PDPageContentStream cs, PDType0Font font,
+                                     float x, float y, String title) throws IOException {
+        // 画一条线
+        cs.setNonStrokingColor(0.3f, 0.3f, 0.3f);
+        cs.setLineWidth(1);
+        cs.moveTo(x, y + 2);
+        cs.lineTo(x + 500, y + 2);
+        cs.stroke();
+        y -= 6;
+        return writeLine(cs, font, 14, x, y, title, true);
+    }
+
+    private float writeField(PDPageContentStream cs, PDType0Font font,
+                              float x, float y, String label, String value) throws IOException {
+        if (value == null || value.isEmpty()) return y;
+        cs.beginText();
+        cs.setFont(font, 10);
+        cs.setNonStrokingColor(0.4f, 0.4f, 0.4f);
+        cs.newLineAtOffset(x, y);
+        cs.showText(label + "：");
+        cs.setNonStrokingColor(0f, 0f, 0f);
+        cs.newLineAtOffset(70, 0);
+        cs.showText(value);
+        cs.endText();
+        return y - 14;
+    }
+
+    @SuppressWarnings("unchecked")
+    private float writeListSection(PDPageContentStream cs, PDType0Font font,
+                                    float x, float y, String title, List<?> items,
+                                    PDPage page) throws IOException {
+        if (title != null) {
+            y = writeLine(cs, font, 11, x, y, title, true);
+        }
+        for (Object item : items) {
+            if (item instanceof Map) {
+                Map<String, Object> m = (Map<String, Object>) item;
+                String desc = getStr(m, "description");
+                StringBuilder sb = new StringBuilder();
+                if (m.containsKey("company")) sb.append(m.get("company"));
+                if (m.containsKey("position")) sb.append(" / ").append(m.get("position"));
+                if (m.containsKey("name")) sb.append(m.get("name"));
+                if (m.containsKey("role")) sb.append(" / ").append(m.get("role"));
+                if (m.containsKey("school")) sb.append(m.get("school"));
+                if (m.containsKey("degree")) sb.append(" / ").append(m.get("degree"));
+                cs.beginText();
+                cs.setFont(font, 10);
+                cs.newLineAtOffset(x + 10, y);
+                cs.showText(sb.toString());
+                cs.endText();
+                y -= 13;
+                if (desc != null && !desc.isEmpty()) {
+                    y = writeMultilineText(cs, font, 9, x + 15, y, 400, desc);
+                }
+            } else if (item instanceof String) {
+                y = writeLine(cs, font, 10, x + 10, y, "• " + item, false);
+            }
+            y -= 3;
+        }
+        return y;
+    }
+
+    private float writeMultilineText(PDPageContentStream cs, PDType0Font font,
+                                      float fontSize, float x, float y,
+                                      float maxWidth, String text) throws IOException {
+        // 简单按字符数折行（中文约25字/行 @ 9pt, 宽度400）
+        int charsPerLine = (int) (maxWidth / (fontSize * 0.6));
+        String[] words = text.split("\n");
+        for (String line : words) {
+            if (line.length() <= charsPerLine) {
+                cs.beginText();
+                cs.setFont(font, fontSize);
+                cs.newLineAtOffset(x, y);
+                cs.showText(line);
+                cs.endText();
+                y -= fontSize + 4;
+            } else {
+                // 折行
+                int start = 0;
+                while (start < line.length()) {
+                    int end = Math.min(start + charsPerLine, line.length());
+                    cs.beginText();
+                    cs.setFont(font, fontSize);
+                    cs.newLineAtOffset(x, y);
+                    cs.showText(line.substring(start, end));
+                    cs.endText();
+                    y -= fontSize + 4;
+                    start = end;
+                }
+            }
+        }
+        return y;
+    }
+
+    private String getStr(Map<String, Object> data, String key) {
+        Object v = data.get(key);
+        return v != null ? String.valueOf(v).trim() : "";
+    }
+
+    @SuppressWarnings("unchecked")
+    private String extractStringList(Object obj) {
+        if (obj instanceof List) {
+            return String.join("、", ((List<String>) obj));
+        }
+        if (obj instanceof String) {
+            String s = (String) obj;
+            if (s.startsWith("[") && s.endsWith("]")) {
+                try {
+                    List<String> list = com.alibaba.fastjson.JSON.parseArray(s, String.class);
+                    return String.join("、", list);
+                } catch (Exception e) {
+                    return s;
+                }
+            }
+            return s;
+        }
+        return String.valueOf(obj);
     }
 
     @Override

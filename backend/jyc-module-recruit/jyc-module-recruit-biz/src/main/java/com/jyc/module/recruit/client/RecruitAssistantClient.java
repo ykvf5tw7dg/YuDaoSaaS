@@ -74,4 +74,75 @@ public class RecruitAssistantClient {
                                     body != null ? body.length() : 0));
                 });
     }
+
+    // ===================== 匹配配置管理 =====================
+
+    public Mono<String> getMatchingConfigs() {
+        return webClient.get().uri("/recruit/matching-configs")
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> getMatchingConfigs(String entityType) {
+        return webClient.get().uri("/recruit/matching-configs?entity_type=" + entityType)
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> saveMatchingConfig(String body) {
+        return webClient.post().uri("/recruit/matching-configs")
+                .bodyValue(body)
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> updateMatchingConfig(Integer id, String body) {
+        return webClient.put().uri("/recruit/matching-configs/" + id)
+                .bodyValue(body)
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> deleteMatchingConfig(Integer id) {
+        return webClient.delete().uri("/recruit/matching-configs/" + id)
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> initMatchingConfigs() {
+        return webClient.post().uri("/recruit/matching-configs/init")
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> resetMatchingConfigs() {
+        return webClient.post().uri("/recruit/matching-configs/reset")
+                .exchangeToMono(this::handleResponse);
+    }
+
+    // ===================== 匹配校准 =====================
+
+    public Mono<String> saveCalibration(String body) {
+        return webClient.put().uri("/recruit/calibrations")
+                .bodyValue(body)
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> getResumeCalibrations(Integer resumeId) {
+        return webClient.get().uri("/recruit/resumes/" + resumeId + "/calibrations")
+                .exchangeToMono(this::handleResponse);
+    }
+
+    public Mono<String> generateCrossIndustryNote(String body) {
+        return webClient.post().uri("/recruit/cross-industry-note")
+                .bodyValue(body)
+                .exchangeToMono(this::handleResponse);
+    }
+
+    // ===================== 内部辅助 =====================
+
+    private Mono<String> handleResponse(ClientResponse response) {
+        if (response.statusCode().isError()) {
+            return response.bodyToMono(String.class)
+                    .doOnNext(body -> log.warn("Python service error {}: {}",
+                            response.statusCode(), body))
+                    .flatMap(body -> Mono.error(
+                            new RuntimeException("Python service error: " + body)));
+        }
+        return response.bodyToMono(String.class);
+    }
 }

@@ -62,14 +62,51 @@
             {{ row.company_name || '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="匹配度" width="180" align="center">
+        <el-table-column label="匹配度" width="240" align="center">
           <template #default="{ row }">
-            <el-progress
-              :percentage="Math.round(row.score * 100)"
-              :color="getScoreColor(row.score)"
-              :stroke-width="16"
-              :text-inside="true"
-            />
+            <div class="score-cell">
+              <el-progress
+                :percentage="Math.round(getDisplayScore(row) * 100)"
+                :color="getScoreColor(getDisplayScore(row))"
+                :stroke-width="16"
+                :text-inside="true"
+              />
+              <!-- 跨行业提示 -->
+              <el-tooltip
+                v-if="row.is_cross_industry && row.cross_industry_note"
+                :content="row.cross_industry_note"
+                placement="top"
+              >
+                <el-icon class="cross-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+              <!-- 校准按钮 -->
+              <el-button
+                v-if="!calibratingJobId || calibratingJobId !== row.job_id"
+                type="primary"
+                link
+                size="small"
+                class="calibrate-btn"
+                @click="startCalibrate(row)"
+              >
+                {{ row.is_calibrated ? '✏️' : '校准' }}
+              </el-button>
+            </div>
+            <!-- 校准编辑行 -->
+            <div v-if="calibratingJobId === row.job_id" class="calibrate-row">
+              <el-input-number
+                v-model="calibrateValue"
+                :min="0"
+                :max="100"
+                :step="5"
+                size="small"
+                controls-position="right"
+                class="cal-input"
+              />
+              <el-button type="primary" size="small" :loading="calibrating" @click="confirmCalibrate(row)">
+                确认
+              </el-button>
+              <el-button size="small" @click="cancelCalibrate">取消</el-button>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="100" align="center">
@@ -143,7 +180,8 @@
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { ElTable } from 'element-plus'
-import { matchPositions } from '@/api/recruit/resume'
+import { WarningFilled } from '@element-plus/icons-vue'
+import { matchPositions, saveCalibration } from '@/api/recruit/resume'
 import type { PositionMatchResult } from '@/api/recruit/resume/types'
 import JobDetailDialog from '@/views/recruit/components/JobDetailDialog.vue'
 
@@ -240,6 +278,45 @@ const handleRetry = () => {
   fetchMatchResults()
 }
 
+// ======= 校准 & 跨行业 =======
+const calibrating = ref(false)
+const calibratingJobId = ref<number | null>(null)
+const calibrateValue = ref(50)
+
+const getDisplayScore = (row: PositionMatchResult): number => {
+  return row.calibrated_score ?? row.score
+}
+
+const startCalibrate = (row: PositionMatchResult) => {
+  calibratingJobId.value = row.job_id
+  const current = row.calibrated_score ?? row.score
+  calibrateValue.value = Math.round(current * 100)
+}
+
+const cancelCalibrate = () => {
+  calibratingJobId.value = null
+}
+
+const confirmCalibrate = async (row: PositionMatchResult) => {
+  calibrating.value = true
+  try {
+    const newScore = calibrateValue.value / 100
+    await saveCalibration({
+      resume_id: props.resumeId,
+      job_id: row.job_id,
+      calibrated_score: newScore
+    })
+    row.calibrated_score = newScore
+    row.is_calibrated = true
+    ElMessage.success('校准保存成功')
+    calibratingJobId.value = null
+  } catch {
+    ElMessage.error('校准保存失败')
+  } finally {
+    calibrating.value = false
+  }
+}
+
 const handleDialogVisibleChange = (value: boolean) => {
   if (!value) {
     emit('close')
@@ -283,5 +360,30 @@ watch(() => props.visible, async (newVal) => {
   margin: 0 0 12px;
   font-size: 14px;
   color: #303133;
+}
+.score-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cross-icon {
+  color: #e6a23c;
+  font-size: 16px;
+  cursor: help;
+  flex-shrink: 0;
+}
+.calibrate-btn {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.calibrate-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.cal-input {
+  width: 110px;
 }
 </style>

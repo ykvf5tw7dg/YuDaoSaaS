@@ -24,11 +24,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import java.util.List;
 import java.util.Map;
+
+import reactor.core.publisher.Mono;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -211,6 +214,16 @@ public class ResumeController {
     }
 
     /**
+     * 下载格式化简历（LLM提取信息 → 生成标准化PDF）
+     */
+    @GetMapping("/download-standardized/{resumeId}")
+    @Operation(summary = "下载格式化简历")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public void downloadStandardizedResume(@PathVariable Integer resumeId, HttpServletResponse response) {
+        resumeService.downloadStandardizedResume(resumeId, response);
+    }
+
+    /**
      * 根据简历ID推荐匹配的公司
      */
     @GetMapping("/{resumeId}/recommend-companies")
@@ -298,5 +311,126 @@ public class ResumeController {
         result.put("certifications", enResume.getCertifications());
         result.put("researchAchievements", enResume.getResearchAchievements());
         return success(result);
+    }
+
+    // ===================== 匹配配置管理（透传 Python 服务）=====================
+
+    @SuppressWarnings("unchecked")
+    private CommonResult<Map<String, Object>> proxyToPython(Mono<String> mono) {
+        try {
+            String raw = mono.block();
+            if (raw == null || raw.isEmpty()) {
+                return CommonResult.error(503, "AI服务未响应");
+            }
+            Map<String, Object> resp = JSON.parseObject(raw, Map.class);
+            Object data = resp.get("data");
+            if (data instanceof Map) {
+                return success((Map<String, Object>) data);
+            }
+            return success(resp);
+        } catch (RuntimeException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof java.net.ConnectException
+                    || e.getMessage() != null && e.getMessage().contains("Connection refused")) {
+                return CommonResult.error(503, "AI服务暂时不可用");
+            }
+            if (e.getMessage() != null && e.getMessage().startsWith("Python service error:")) {
+                return CommonResult.error(502, "AI服务处理失败");
+            }
+            return CommonResult.error(500, "请求失败: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/matching-configs")
+    @Operation(summary = "获取匹配维度配置")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> getMatchingConfigs(
+            @RequestParam(required = false) String entity_type) {
+        return proxyToPython(entity_type != null
+                ? recruitAssistantClient.getMatchingConfigs(entity_type)
+                : recruitAssistantClient.getMatchingConfigs());
+    }
+
+    @PostMapping("/matching-configs")
+    @Operation(summary = "保存匹配维度配置")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> saveMatchingConfig(HttpServletRequest request) {
+        try {
+            String body = request.getReader().lines()
+                    .collect(java.util.stream.Collectors.joining());
+            return proxyToPython(recruitAssistantClient.saveMatchingConfig(body));
+        } catch (java.io.IOException e) {
+            return CommonResult.error(400, "请求体读取失败");
+        }
+    }
+
+    @PutMapping("/matching-configs/{id}")
+    @Operation(summary = "更新匹配维度配置")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> updateMatchingConfig(
+            @PathVariable Integer id, HttpServletRequest request) {
+        try {
+            String body = request.getReader().lines()
+                    .collect(java.util.stream.Collectors.joining());
+            return proxyToPython(recruitAssistantClient.updateMatchingConfig(id, body));
+        } catch (java.io.IOException e) {
+            return CommonResult.error(400, "请求体读取失败");
+        }
+    }
+
+    @DeleteMapping("/matching-configs/{id}")
+    @Operation(summary = "删除匹配维度配置")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> deleteMatchingConfig(@PathVariable Integer id) {
+        return proxyToPython(recruitAssistantClient.deleteMatchingConfig(id));
+    }
+
+    @PostMapping("/matching-configs/init")
+    @Operation(summary = "初始化默认配置")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> initMatchingConfigs() {
+        return proxyToPython(recruitAssistantClient.initMatchingConfigs());
+    }
+
+    @PostMapping("/matching-configs/reset")
+    @Operation(summary = "重置为默认配置")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> resetMatchingConfigs() {
+        return proxyToPython(recruitAssistantClient.resetMatchingConfigs());
+    }
+
+    // ===================== 匹配校准（透传 Python 服务）=====================
+
+    @PutMapping("/calibrations")
+    @Operation(summary = "保存匹配校准")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
+    public CommonResult<Map<String, Object>> saveCalibration(HttpServletRequest request) {
+        try {
+            String body = request.getReader().lines()
+                    .collect(java.util.stream.Collectors.joining());
+            return proxyToPython(recruitAssistantClient.saveCalibration(body));
+        } catch (java.io.IOException e) {
+            return CommonResult.error(400, "请求体读取失败");
+        }
+    }
+
+    @GetMapping("/resumes/{resumeId}/calibrations")
+    @Operation(summary = "获取简历校准记录")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> getResumeCalibrations(@PathVariable Integer resumeId) {
+        return proxyToPython(recruitAssistantClient.getResumeCalibrations(resumeId));
+    }
+
+    @PostMapping("/cross-industry-note")
+    @Operation(summary = "生成跨行业推荐说明")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
+    public CommonResult<Map<String, Object>> generateCrossIndustryNote(HttpServletRequest request) {
+        try {
+            String body = request.getReader().lines()
+                    .collect(java.util.stream.Collectors.joining());
+            return proxyToPython(recruitAssistantClient.generateCrossIndustryNote(body));
+        } catch (java.io.IOException e) {
+            return CommonResult.error(400, "请求体读取失败");
+        }
     }
 }

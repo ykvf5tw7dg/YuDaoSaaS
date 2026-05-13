@@ -77,6 +77,24 @@ export const downloadResumeAttachment = (id: number, position: string, name: str
   })
 }
 
+// 下载格式化简历（LLM提取信息 → 生成标准化PDF）
+export const downloadStandardizedResume = (id: number, name: string) => {
+  const fileName = `${name}_标准化简历.pdf`
+  return request.download({
+    url: `/recruit-api/resume/download-standardized/${id}`,
+    responseType: 'blob'
+  }).then((blob: Blob) => {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  })
+}
+
 // 下载导入模板
 // AI解读简历信息
 export const analyzeResume = (id: number) => {
@@ -98,4 +116,56 @@ export const matchPositions = (id: number, topK: number = 10, ensureStandardized
     url: `/recruit-api/resume/${id}/match-positions`,
     params: { topK, ensureStandardized }
   })
+}
+
+// ===================== 匹配配置管理 =====================
+
+/** 获取所有匹配维度配置 */
+export const getMatchingConfigs = (entityType?: string) => {
+  return request.get({
+    url: '/recruit-api/matching-configs',
+    params: entityType ? { entity_type: entityType } : {}
+  })
+}
+
+/** 创建或更新匹配维度配置 */
+export const saveMatchingConfig = (data: Record<string, any>) => {
+  return request.post({ url: '/recruit-api/matching-configs', data })
+}
+
+/** 更新匹配维度配置 */
+export const updateMatchingConfig = (id: number, data: Record<string, any>) => {
+  return request.put({ url: `/recruit-api/matching-configs/${id}`, data })
+}
+
+/** 删除匹配维度配置 */
+export const deleteMatchingConfig = (id: number) => {
+  return request.delete({ url: `/recruit-api/matching-configs/${id}` })
+}
+
+/** 初始化默认配置 */
+export const initMatchingConfigs = () => {
+  return request.post({ url: '/recruit-api/matching-configs/init' })
+}
+
+/** 重置为默认配置 */
+export const resetMatchingConfigs = () => {
+  return request.post({ url: '/recruit-api/matching-configs/reset' })
+}
+
+// ===================== 匹配校准 =====================
+
+/** 保存匹配校准 */
+export const saveCalibration = (data: Record<string, any>) => {
+  return request.put({ url: '/recruit-api/calibrations', data })
+}
+
+/** 获取简历的校准记录 */
+export const getResumeCalibrations = (resumeId: number) => {
+  return request.get({ url: `/recruit-api/resumes/${resumeId}/calibrations` })
+}
+
+/** 生成跨行业推荐说明 */
+export const generateCrossIndustryNote = (data: Record<string, any>) => {
+  return request.post({ url: '/recruit-api/cross-industry-note', data })
 }
