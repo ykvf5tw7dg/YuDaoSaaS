@@ -49,4 +49,16 @@ VALUES (2810, '数据统计', 'recruit:statistics:query', 2, 10, 2781, 'statisti
 INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
 VALUES (2811, '统计查询', 'recruit:statistics:query', 3, 1, 2810, '', '', '', NULL, 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
 
+-- 12. 子菜单：匹配配置
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2817, '匹配配置', 'recruit:matching-config:query', 2, 9, 2781, 'matching-config', 'ep:setting', 'recruit/matching-config/index', 'MatchingConfig', 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
+
+-- 13. 权限按钮：匹配配置查询
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2818, '匹配配置查询', 'recruit:matching-config:query', 3, 1, 2817, '', '', '', NULL, 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
+
+-- 14. 权限按钮：匹配配置修改
+INSERT INTO system_menu (id, name, permission, type, sort, parent_id, path, icon, component, component_name, status, visible, keep_alive, always_show, creator, create_time, updater, update_time, deleted)
+VALUES (2819, '匹配配置修改', 'recruit:matching-config:update', 3, 2, 2817, '', '', '', NULL, 0, true, true, true, 'admin', CURRENT_TIMESTAMP, 'admin', CURRENT_TIMESTAMP, false);
+
 COMMIT;

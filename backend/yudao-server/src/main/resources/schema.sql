@@ -50,6 +50,8 @@ CREATE SEQUENCE IF NOT EXISTS recruit_user_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_user_wx_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_job_tag_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS recruit_job_tag_relation_SEQ START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS recruit_match_calibration_SEQ START WITH 1 INCREMENT BY 1;
+CREATE SEQUENCE IF NOT EXISTS recruit_matching_config_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS system_dept_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS system_dict_data_SEQ START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS system_dict_type_SEQ START WITH 1 INCREMENT BY 1;
@@ -1433,6 +1435,52 @@ create index if not exists idx_deleted
 
 create index if not exists idx_resume_id
  on recruit_resume_llm_standardize (resume_id);
+
+-- 匹配维度配置表
+create table if not exists recruit_matching_config
+(
+ id int auto_increment primary key,
+ config_name varchar(128) default '默认配置' not null,
+ entity_type varchar(32) not null,
+ section varchar(64) not null,
+ field_key varchar(64) not null,
+ field_label varchar(64) null,
+ prompt_template text null,
+ enabled_standardize int default 1 null,
+ enabled_match int default 1 null,
+ weight double default 0.1 null,
+ match_mapping_json text null,
+ sort_order int default 0 null,
+ is_default int default 0 null,
+ creator varchar(64) default 'system' null,
+ create_time datetime default CURRENT_TIMESTAMP null,
+ updater varchar(64) null,
+ update_time datetime null,
+ deleted int default 0 null,
+ tenant_id bigint default 1 null
+);
+
+-- 匹配校准表
+create table if not exists recruit_match_calibration
+(
+ id int auto_increment primary key,
+ resume_id bigint not null,
+ job_id bigint not null,
+ direction varchar(16) default 'resume_to_job' null,
+ match_score double null,
+ calibrated_score double null,
+ calibrator varchar(64) null,
+ calibrate_reason text null,
+ is_cross_industry int default 0 null,
+ cross_industry_note text null,
+ creator varchar(64) default 'system' null,
+ create_time datetime default CURRENT_TIMESTAMP null,
+ updater varchar(64) null,
+ update_time datetime null,
+ deleted int default 0 null,
+ tenant_id bigint default 1 null,
+ constraint uk_resume_job_direction unique (resume_id, job_id, direction)
+);
 
 create table if not exists recruit_user
 (

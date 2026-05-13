@@ -123,49 +123,49 @@ export const matchPositions = (id: number, topK: number = 10, ensureStandardized
 /** 获取所有匹配维度配置 */
 export const getMatchingConfigs = (entityType?: string) => {
   return request.get({
-    url: '/recruit-api/matching-configs',
+    url: '/recruit-api/resume/matching-configs',
     params: entityType ? { entity_type: entityType } : {}
   })
 }
 
 /** 创建或更新匹配维度配置 */
 export const saveMatchingConfig = (data: Record<string, any>) => {
-  return request.post({ url: '/recruit-api/matching-configs', data })
+  return request.post({ url: '/recruit-api/resume/matching-configs', data })
 }
 
 /** 更新匹配维度配置 */
 export const updateMatchingConfig = (id: number, data: Record<string, any>) => {
-  return request.put({ url: `/recruit-api/matching-configs/${id}`, data })
+  return request.put({ url: `/recruit-api/resume/matching-configs/${id}`, data })
 }
 
 /** 删除匹配维度配置 */
 export const deleteMatchingConfig = (id: number) => {
-  return request.delete({ url: `/recruit-api/matching-configs/${id}` })
+  return request.delete({ url: `/recruit-api/resume/matching-configs/${id}` })
 }
 
 /** 初始化默认配置 */
 export const initMatchingConfigs = () => {
-  return request.post({ url: '/recruit-api/matching-configs/init' })
+  return request.post({ url: '/recruit-api/resume/matching-configs/init' })
 }
 
 /** 重置为默认配置 */
 export const resetMatchingConfigs = () => {
-  return request.post({ url: '/recruit-api/matching-configs/reset' })
+  return request.post({ url: '/recruit-api/resume/matching-configs/reset' })
 }
 
 // ===================== 匹配校准 =====================
 
 /** 保存匹配校准 */
 export const saveCalibration = (data: Record<string, any>) => {
-  return request.put({ url: '/recruit-api/calibrations', data })
+  return request.put({ url: '/recruit-api/resume/calibrations', data })
 }
 
 /** 获取简历的校准记录 */
 export const getResumeCalibrations = (resumeId: number) => {
-  return request.get({ url: `/recruit-api/resumes/${resumeId}/calibrations` })
+  return request.get({ url: `/recruit-api/resume/resumes/${resumeId}/calibrations` })
 }
 
 /** 生成跨行业推荐说明 */
 export const generateCrossIndustryNote = (data: Record<string, any>) => {
-  return request.post({ url: '/recruit-api/cross-industry-note', data })
+  return request.post({ url: '/recruit-api/resume/cross-industry-note', data })
 }
