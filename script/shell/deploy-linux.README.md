@@ -21,8 +21,8 @@
 ## 使用示例
 ```bash
 chmod +x ./script/shell/deploy-linux.sh
-REPO_DIR=/data/repo/ruoyi-vue-pro-dev2 \
-DEPLOY_ROOT=/data/deploy/ruoyi-release \
+REPO_DIR=/home/phams/code \
+DEPLOY_ROOT=/home/phams/deploy/release \
 BRANCH=dev \
 DEPLOY_TARGET=all \
 FRONTEND_MODE=dev \
