@@ -13,6 +13,7 @@
 - `REPO_DIR`：本地仓库路径
 - `BRANCH`：拉取分支，默认 `dev`
 - `DEPLOY_ROOT`：发布目录
+- `DEPLOY_TARGET`：部署目标，支持 `all|frontend|backend`，默认 `all`
 - `FRONTEND_MODE`：前端构建模式，默认 `test`
 - `BACKEND_PROFILE`：后端启动环境，默认 `test`
 - `HEALTH_URL`：健康检查地址
@@ -23,10 +24,21 @@ chmod +x ./script/shell/deploy-linux.sh
 REPO_DIR=/data/repo/ruoyi-vue-pro-dev2 \
 DEPLOY_ROOT=/data/deploy/ruoyi-release \
 BRANCH=dev \
+DEPLOY_TARGET=all \
 FRONTEND_MODE=dev \
 BACKEND_PROFILE=dev \
 HEALTH_URL=http://127.0.0.1:48080/actuator/health/ \
 ./script/shell/deploy-linux.sh
+```
+
+仅部署前端：
+```bash
+DEPLOY_TARGET=frontend ./script/shell/deploy-linux.sh
+```
+
+仅部署后端：
+```bash
+DEPLOY_TARGET=backend ./script/shell/deploy-linux.sh
 ```
 
 ## 切正式机时怎么改分支

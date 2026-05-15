@@ -11,6 +11,7 @@ SKIP_FRONTEND="${SKIP_FRONTEND:-0}"
 SKIP_BACKEND="${SKIP_BACKEND:-0}"
 RESTART_BACKEND="${RESTART_BACKEND:-1}"
 JAVA_CMD="${JAVA_CMD:-java}"
+DEPLOY_TARGET="${DEPLOY_TARGET:-all}" # all|frontend|backend
 
 timestamp="$(date +%Y%m%d-%H%M%S)"
 release_dir="$DEPLOY_ROOT/releases/$timestamp"
@@ -113,6 +114,25 @@ cleanup_backups() {
 }
 
 main() {
+  case "$DEPLOY_TARGET" in
+    all)
+      SKIP_FRONTEND=0
+      SKIP_BACKEND=0
+      ;;
+    frontend)
+      SKIP_FRONTEND=0
+      SKIP_BACKEND=1
+      ;;
+    backend)
+      SKIP_FRONTEND=1
+      SKIP_BACKEND=0
+      ;;
+    *)
+      echo "invalid DEPLOY_TARGET=$DEPLOY_TARGET, expected: all|frontend|backend"
+      exit 1
+      ;;
+  esac
+
   ensure_dir "$DEPLOY_ROOT"
   ensure_dir "$DEPLOY_ROOT/releases"
   ensure_dir "$current_dir"
