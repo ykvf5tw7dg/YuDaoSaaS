@@ -94,7 +94,7 @@ start_backend() {
 }
 
 health_check() {
-  local url="${HEALTH_URL:-http://127.0.0.1:48080/actuator/health/}"
+  local url="${HEALTH_URL:-http://127.0.0.1:8080/actuator/health/}"
   log "health check url=$url"
   for _ in $(seq 1 120); do
     if curl -fsS --max-time 10 "$url" >/dev/null; then

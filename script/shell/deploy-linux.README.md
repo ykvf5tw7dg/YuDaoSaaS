@@ -27,7 +27,7 @@ BRANCH=dev \
 DEPLOY_TARGET=all \
 FRONTEND_MODE=dev \
 BACKEND_PROFILE=dev \
-HEALTH_URL=http://127.0.0.1:48080/actuator/health/ \
+HEALTH_URL=http://127.0.0.1:8080/actuator/health/ \
 /home/deploy-linux.sh
 ```
 
