@@ -20,7 +20,7 @@
 
 ## 使用示例
 ```bash
-chmod +x ./script/shell/deploy-linux.sh
+chmod +x ./home/deploy-linux.sh
 REPO_DIR=/home/phams/code \
 DEPLOY_ROOT=/home/phams/deploy/release \
 BRANCH=dev \
@@ -28,17 +28,17 @@ DEPLOY_TARGET=all \
 FRONTEND_MODE=dev \
 BACKEND_PROFILE=dev \
 HEALTH_URL=http://127.0.0.1:48080/actuator/health/ \
-./script/shell/deploy-linux.sh
+/home/deploy-linux.sh
 ```
 
 仅部署前端：
 ```bash
-DEPLOY_TARGET=frontend ./script/shell/deploy-linux.sh
+DEPLOY_TARGET=frontend /home/deploy-linux.sh
 ```
 
 仅部署后端：
 ```bash
-DEPLOY_TARGET=backend ./script/shell/deploy-linux.sh
+DEPLOY_TARGET=backend /home/deploy-linux.sh
 ```
 
 ## 切正式机时怎么改分支
