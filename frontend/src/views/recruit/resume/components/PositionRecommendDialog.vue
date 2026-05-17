@@ -153,6 +153,7 @@
                 :color="getScoreColor(row.score || 0)"
                 :stroke-width="16"
                 :text-inside="true"
+                style="width: 100%"
               />
               <!-- 跨行业提示 -->
               <el-tooltip
