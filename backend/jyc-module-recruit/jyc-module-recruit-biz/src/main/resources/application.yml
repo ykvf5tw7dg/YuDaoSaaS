@@ -18,6 +18,6 @@ file:
 
 tencent:
   gis:
-    key: ${TENCENT_GIS_KEY}
-    secret: ${TENCENT_GIS_SECRET}
+    key: ${TENCENT_GIS_KEY:}
+    secret: ${TENCENT_GIS_SECRET:}
     endpoint: https://apis.map.qq.com

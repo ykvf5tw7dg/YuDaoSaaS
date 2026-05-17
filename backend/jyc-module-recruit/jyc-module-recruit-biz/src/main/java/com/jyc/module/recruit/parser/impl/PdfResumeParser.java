@@ -4,6 +4,7 @@ import com.jyc.module.recruit.ocr.client.OcrClient;
 import com.jyc.module.recruit.ocr.client.dto.OcrResultDTO;
 import com.jyc.module.recruit.parser.ResumeFileParser;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,10 +108,11 @@ public class PdfResumeParser implements ResumeFileParser {
 
     /**
      * 使用PDFBox提取文本
+     * 使用MemoryUsageSetting增加容错性，处理非标准PDF格式
      */
     private String extractWithPdfBox(byte[] pdfBytes) {
         try (InputStream inputStream = new java.io.ByteArrayInputStream(pdfBytes);
-             PDDocument document = PDDocument.load(inputStream)) {
+             PDDocument document = PDDocument.load(inputStream, MemoryUsageSetting.setupMainMemoryOnly())) {
 
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setStartPage(1);
@@ -120,7 +122,33 @@ public class PdfResumeParser implements ResumeFileParser {
             return text != null ? text.trim() : "";
 
         } catch (IOException e) {
-            log.error("PDFBox提取文本失败: {}", e.getMessage(), e);
+            log.error("PDFBox提取文本失败: {}，尝试使用备用加载方式", e.getMessage());
+            // 备用方式：使用临时文件加载（对某些非标准PDF更宽容）
+            return extractWithPdfBoxFallback(pdfBytes);
+        }
+    }
+
+    /**
+     * 备用PDF加载方式（使用临时文件）
+     * 对某些非标准格式的PDF文件更宽容
+     */
+    private String extractWithPdfBoxFallback(byte[] pdfBytes) {
+        try {
+            // 写入临时文件
+            File tempFile = File.createTempFile("resume_pdf_", ".pdf");
+            tempFile.deleteOnExit();
+            java.nio.file.Files.write(tempFile.toPath(), pdfBytes);
+
+            try (PDDocument document = PDDocument.load(tempFile, MemoryUsageSetting.setupMainMemoryOnly())) {
+                PDFTextStripper stripper = new PDFTextStripper();
+                stripper.setStartPage(1);
+                stripper.setEndPage(document.getNumberOfPages());
+
+                String text = stripper.getText(document);
+                return text != null ? text.trim() : "";
+            }
+        } catch (IOException e) {
+            log.error("备用PDF加载方式也失败: {}", e.getMessage(), e);
             return "";
         }
     }

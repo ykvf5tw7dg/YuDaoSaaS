@@ -580,11 +580,8 @@ onMounted(() => {
               </div>
             </template>
           </el-table-column>
-          <el-table-column label="操作" align="center" width="160" fixed="right">
+          <el-table-column label="操作" align="center" width="100" fixed="right">
             <template #default="{row}">
-              <el-button type="danger" link @click="handleDelete(row)" v-hasPermi="['recruit:job-requirement:delete']">
-                <Icon icon="ep:delete" /> 删除
-              </el-button>
               <el-dropdown trigger="click">
                 <el-button type="primary" link>
                   更多 <Icon icon="ep:arrow-down" />

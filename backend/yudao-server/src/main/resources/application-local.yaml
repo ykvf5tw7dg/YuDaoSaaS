@@ -1,12 +1,14 @@
 server:
   port: 48080
 
+app:
+  base-url: http://localhost:48080
+
 --- #################### 数据库相关配置 ####################
 
 spring:
   autoconfigure:
     exclude:
-      - com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
       - org.springframework.boot.autoconfigure.quartz.QuartzAutoConfiguration
       - de.codecentric.boot.admin.server.config.AdminServerAutoConfiguration
       - de.codecentric.boot.admin.server.ui.config.AdminServerUiAutoConfiguration
@@ -32,10 +34,10 @@ spring:
             multi-statement-allow: true
     dynamic:
       druid:
-        initial-size: 1
-        min-idle: 1
-        max-active: 10
-        max-wait: 600000
+        initial-size: 5
+        min-idle: 5
+        max-active: 20
+        max-wait: 60000
         time-between-eviction-runs-millis: 60000
         min-evictable-idle-time-millis: 300000
         max-evictable-idle-time-millis: 900000
@@ -46,16 +48,10 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:h2:mem:RUOYI-VUE-PRO;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
-          username: sa
-          password:
-          driver-class-name: org.h2.Driver
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-      settings:
-        web-allow-others: true
+          url: jdbc:mysql://127.0.0.1:3306/RUOYI-VUE-PRO?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
+          username: root
+          password: 1qaz@WSX
+          driver-class-name: com.mysql.cj.jdbc.Driver
   redis:
     host: 127.0.0.1
     port: 6379
@@ -113,8 +109,6 @@ yudao:
     enable: false
   security:
     mock-enable: true
-    permit-all_urls:
-      - /h2-console/**
   xss:
     enable: false
   demo: false
@@ -144,3 +138,34 @@ llm:
 ocr:
   enabled: true
   provider: MOCK
+
+# 图片生成配置（本地使用Mock模式）
+image-generation:
+  provider: mock  # 本地开发使用mock，不调用真实API
+  providers:
+    wan:
+      api-url: https://dashscope.aliyuncs.com/api/v1
+      api-key: ${DASHSCOPE_API_KEY:sk-xxx}
+      model: wan2.1-t2i-plus
+      size: 1024*1024
+      watermark: false
+    hunyuan:
+      api-url: https://hunyuan.tencentcloudapi.com
+      secret-id: ${TENCENT_SECRET_ID:mock-id}
+      secret-key: ${TENCENT_SECRET_KEY:mock-key}
+      region: ap-guangzhou
+      model: hunyuan-image
+      resolution: 1024:1024
+    openai:
+      api-url: https://api.openai.com/v1
+      api-key: ${OPENAI_API_KEY:sk-xxx}
+      model: dall-e-3
+      size: 1024x1024
+      quality: standard
+    mock:
+      api-url: mock
+      api-key: mock
+      model: mock
+  timeout: 60000
+  default-prompt-template: "招聘海报，职位：{positionName}，薪资：{salaryRange}，地点：{location}，公司：{companyName}。专业商务风格，清晰易读。"
+  job-detail-page-template: "pages/job/detail?id={jobId}"

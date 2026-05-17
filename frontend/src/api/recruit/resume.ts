@@ -111,11 +111,12 @@ export const deleteResume = (id: number) => {
 }
 
 // 推荐岗位匹配
-export const matchPositions = (id: number, topK: number = 10, ensureStandardized: boolean = true) => {
-  return request.get({
-    url: `/recruit-api/resume/${id}/match-positions`,
-    params: { topK, ensureStandardized }
-  })
+export const matchPositions = (id: number, topK: number = 10, ensureStandardized: boolean = true, customWeights?: Record<string, number>) => {
+  const data: Record<string, any> = { topK, ensureStandardized }
+  if (customWeights && Object.keys(customWeights).length > 0) {
+    Object.assign(data, customWeights)
+  }
+  return request.post({ url: `/recruit-api/resume/${id}/match-positions`, data })
 }
 
 // ===================== 匹配配置管理 =====================
@@ -163,6 +164,11 @@ export const saveCalibration = (data: Record<string, any>) => {
 /** 获取简历的校准记录 */
 export const getResumeCalibrations = (resumeId: number) => {
   return request.get({ url: `/recruit-api/resume/resumes/${resumeId}/calibrations` })
+}
+
+/** 获取简历在各匹配维度的数据摘要 */
+export const getResumeDimensionSummary = (resumeId: number) => {
+  return request.get({ url: `/recruit-api/resume/${resumeId}/dimension-summary` })
 }
 
 /** 生成跨行业推荐说明 */

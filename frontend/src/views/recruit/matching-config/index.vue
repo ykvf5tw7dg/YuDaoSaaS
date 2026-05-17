@@ -124,10 +124,23 @@ const onWeightChange = (row: ConfigRow) => {
 const fetchConfigs = async () => {
   try {
     const res = await getMatchingConfigs('position')
-    configList.value = (res || []).map((c: any) => ({
+    const raw: any = res
+    const arr = Array.isArray(raw) ? raw : (raw?.data || raw?.items || [])
+    configList.value = arr.map((c: any) => ({
       ...c,
-      _enabled: c.enabledMatch,
-      _weight: Math.round(c.weight * 100),
+      // 同时兼容 snake_case (Python) 和 camelCase
+      id: c.id,
+      configName: c.config_name || c.configName || '',
+      entityType: c.entity_type || c.entityType || 'position',
+      section: c.section || '',
+      fieldKey: c.field_key || c.fieldKey || '',
+      fieldLabel: c.field_label || c.fieldLabel || '',
+      enabledStandardize: c.enabled_standardize ?? c.enabledStandardize ?? true,
+      enabledMatch: c.enabled_match ?? c.enabledMatch ?? true,
+      weight: c.weight ?? 0.3,
+      isDefault: c.is_default ?? c.isDefault ?? false,
+      _enabled: c.enabled_match ?? c.enabledMatch ?? true,
+      _weight: Math.round((c.weight ?? 0.3) * 100),
       _dirty: false
     }))
   } catch {
