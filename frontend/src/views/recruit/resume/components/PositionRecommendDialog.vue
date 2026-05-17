@@ -47,8 +47,7 @@
             >
               <div class="config-item-left">
                 <el-switch
-                  :model-value="customEnabled[item.configName] ?? item.enabledMatch"
-                  @update:model-value="(val: boolean) => setEnabled(item.configName, val)"
+                  v-model="customEnabled[item.configName]"
                   size="small"
                   :disabled="item.isDefault"
                   @change="handleEnabledChange(item)"
@@ -59,8 +58,7 @@
               </div>
               <div class="config-item-right">
                 <el-slider
-                  :model-value="customWeights[item.configName] ?? Math.round(item.weight * 100)"
-                  @update:model-value="(val: number) => setWeight(item.configName, val)"
+                  v-model="customWeights[item.configName]"
                   :min="5"
                   :max="50"
                   :step="5"
@@ -250,7 +248,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import { ElMessage, ElProgress } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import { WarningFilled } from '@element-plus/icons-vue'
@@ -281,8 +279,8 @@ const currentJobDetailId = ref<number>()
 const showConfig = ref(true)
 const showConfigLoading = ref(false)
 const matchingConfigs = ref<MatchingConfigItem[]>([])
-const customWeights = ref<Record<string, number>>({})
-const customEnabled = ref<Record<string, boolean>>({})
+const customWeights = reactive<Record<string, number>>({})
+const customEnabled = reactive<Record<string, boolean>>({})
 const dimensionValues = ref<Record<string, string[]>>({})  // configName → values[]
 const dimensionLoading = ref(false)
 
@@ -290,8 +288,8 @@ const dimensionLoading = ref(false)
 const weightSum = computed(() => {
   let sum = 0
   for (const item of matchingConfigs.value) {
-    if (customEnabled.value[item.configName]) {
-      sum += customWeights.value[item.configName] ?? 0
+    if (customEnabled[item.configName]) {
+      sum += customWeights[item.configName] ?? 0
     }
   }
   return sum
@@ -307,9 +305,9 @@ const buildWeightsPayload = (): Record<string, number> => {
   const weights: Record<string, number> = {}
   for (const item of matchingConfigs.value) {
     const name = item.configName
-    if (customEnabled.value[name]) {
+    if (customEnabled[name]) {
       // 滑块值是百分比（5-50），转换为小数（0.05-0.50）
-      weights[name] = (customWeights.value[name] ?? item.weight) / 100
+      weights[name] = (customWeights[name] ?? item.weight) / 100
     }
   }
   return weights
@@ -423,8 +421,11 @@ const loadConfigs = async () => {
       weights[item.configName] = Math.round(item.weight * 100)
       enabled[item.configName] = item.enabledMatch
     }
-    customWeights.value = weights
-    customEnabled.value = enabled
+    // 初始化自定义权重和启用状态
+    Object.keys(customWeights).forEach(k => delete customWeights[k])
+    Object.keys(customEnabled).forEach(k => delete customEnabled[k])
+    Object.assign(customWeights, weights)
+    Object.assign(customEnabled, enabled)
   } catch (error: any) {
     ElMessage.error(error?.message || '加载匹配配置失败')
   } finally {
@@ -457,21 +458,15 @@ const resetConfig = () => {
     newWeights[item.configName] = Math.round(item.weight * 100)
     newEnabled[item.configName] = item.enabledMatch
   }
-  customWeights.value = newWeights
-  customEnabled.value = newEnabled
+  Object.keys(customWeights).forEach(k => delete customWeights[k])
+  Object.keys(customEnabled).forEach(k => delete customEnabled[k])
+  Object.assign(customWeights, newWeights)
+  Object.assign(customEnabled, newEnabled)
   ElMessage.success('已恢复默认配置')
 }
 
 const handleEnabledChange = (item: MatchingConfigItem) => {
   // 切换启用状态时不做额外处理，slider 通过 :disabled 联动
-}
-
-const setWeight = (key: string, val: number) => {
-  customWeights.value = { ...customWeights.value, [key]: val }
-}
-
-const setEnabled = (key: string, val: boolean) => {
-  customEnabled.value = { ...customEnabled.value, [key]: val }
 }
 
 const handleRetry = () => {

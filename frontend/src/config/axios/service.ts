@@ -131,7 +131,7 @@ service.interceptors.response.use(
         }
       }
     }
-    const code = data.code ?? result_code
+    const code = data.code || result_code
     // 获取错误信息
     const msg = data.msg || errorCode[code] || errorCode['default']
     if (ignoreMsgs.indexOf(msg) !== -1) {
