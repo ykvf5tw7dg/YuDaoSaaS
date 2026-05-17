@@ -121,13 +121,32 @@ public class MatchConfigServiceImpl implements MatchConfigService {
             String mappingJson = config.getMatchMappingJson();
             if (mappingJson != null && !mappingJson.isEmpty()) {
                 try {
-                    JSONObject mapping = JSON.parseObject(mappingJson);
-                    // 尝试按 mapping 中的 key 从 analysisData 提取
-                    for (String mappingKey : mapping.keySet()) {
-                        Object extracted = extractByPath(analysisData, mapping.getString(mappingKey));
-                        if (extracted != null) {
-                            value = extracted;
-                            break;
+                    // mapping_json 可能是数组或单个对象
+                    Object mappingObj = JSON.parse(mappingJson);
+                    if (mappingObj instanceof com.alibaba.fastjson.JSONArray) {
+                        com.alibaba.fastjson.JSONArray mappings = (com.alibaba.fastjson.JSONArray) mappingObj;
+                        for (int i = 0; i < mappings.size() && value == null; i++) {
+                            JSONObject mapping = mappings.getJSONObject(i);
+                            String section = mapping.getString("resume_section");
+                            String field = mapping.getString("resume_field");
+                            if (section != null && field != null) {
+                                String fullPath = section + "." + field;
+                                Object extracted = extractByPath(analysisData, fullPath);
+                                if (extracted != null) {
+                                    value = extracted;
+                                }
+                            }
+                        }
+                    } else if (mappingObj instanceof JSONObject) {
+                        JSONObject mapping = (JSONObject) mappingObj;
+                        String section = mapping.getString("resume_section");
+                        String field = mapping.getString("resume_field");
+                        if (section != null && field != null) {
+                            String fullPath = section + "." + field;
+                            Object extracted = extractByPath(analysisData, fullPath);
+                            if (extracted != null) {
+                                value = extracted;
+                            }
                         }
                     }
                 } catch (Exception e) {
@@ -140,8 +159,11 @@ public class MatchConfigServiceImpl implements MatchConfigService {
                 value = extractByPath(analysisData, fieldKey);
             }
 
-            String label = fieldLabel != null ? fieldLabel : fieldKey;
-            summary.put(label, value != null ? value : "");
+            // 使用 configName 作为 key，前端用它来查找
+            String configName = config.getConfigName();
+            if (configName != null && !configName.isEmpty()) {
+                summary.put(configName, value != null ? value : "");
+            }
         }
 
         return summary;

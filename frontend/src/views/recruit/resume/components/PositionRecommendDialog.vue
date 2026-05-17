@@ -501,12 +501,19 @@ const loadDimensions = async () => {
   dimensionLoading.value = true
   try {
     const res = await getResumeDimensionSummary(props.resumeId) as any
-    // response: { standardized, dimensions: { configName: { values: [...] } } }
+    // 后端返回扁平结构: { "核心技能": [...], "技术栈": [...] }
     const data = res?.data || res
-    if (data?.standardized && data?.dimensions) {
+    if (data && Object.keys(data).length > 0) {
       const vals: Record<string, string[]> = {}
-      for (const [name, info] of Object.entries(data.dimensions) as any) {
-        vals[name] = info.values || []
+      for (const [name, value] of Object.entries(data)) {
+        // 值可能是数组或字符串，统一转为数组
+        if (Array.isArray(value)) {
+          vals[name] = value
+        } else if (value && typeof value === 'string') {
+          vals[name] = [value]
+        } else if (value) {
+          vals[name] = [String(value)]
+        }
       }
       dimensionValues.value = vals
     }
