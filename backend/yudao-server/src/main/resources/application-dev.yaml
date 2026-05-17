@@ -262,3 +262,35 @@ llm:
       model: gpt-4
       temperature: 0.3
   timeout: 180000
+
+--- #################### 图片生成配置 ####################
+
+image-generation:
+  provider: wan  # 当前使用的提供商: wan / hunyuan / openai
+  providers:
+    # 阿里通义万象 - 推荐，文字渲染强
+    wan:
+      api-url: https://dashscope.aliyuncs.com/api/v1
+      api-key: ${DASHSCOPE_API_KEY}
+      model: wan2.1-t2i-plus
+      size: 1024*1024
+      watermark: false
+    # 腾讯混元生图 - 项目已有API Key
+    hunyuan:
+      api-url: https://hunyuan.tencentcloudapi.com
+      secret-id: ${TENCENT_SECRET_ID}
+      secret-key: ${TENCENT_SECRET_KEY}
+      region: ap-guangzhou
+      model: hunyuan-image
+      resolution: 1024:1024
+      style: null  # 可选风格编号，不指定则使用默认
+    # OpenAI DALL-E - 可选
+    openai:
+      api-url: https://api.openai.com/v1
+      api-key: ${OPENAI_API_KEY}
+      model: dall-e-3
+      size: 1024x1024
+      quality: standard
+  timeout: 60000  # 超时时间（毫秒）
+  default-prompt-template: "招聘海报，职位：{positionName}，薪资：{salaryRange}，地点：{location}，公司：{companyName}。专业商务风格，清晰易读，适合社交媒体分享。"
+  job-detail-page-template: "pages/job/detail?id={jobId}"  # 小程序职位详情页路径模板

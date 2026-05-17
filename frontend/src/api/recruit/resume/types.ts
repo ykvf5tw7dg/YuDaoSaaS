@@ -10,7 +10,7 @@ export interface RecruitResumeDO {
   gender?: string
   /** 出生日期 */
   birthDate?: string
-  /** 申请职位 */
+  /** 人才类别 */
   appliedPosition?: string
   /** 毕业院校 */
   graduateSchool?: string
@@ -62,7 +62,7 @@ export interface RecruitResumeCreateReqVO {
   gender?: string
   /** 出生日期 */
   birthDate?: string
-  /** 申请职位 */
+  /** 人才类别 */
   appliedPosition?: string
   /** 毕业院校 */
   graduateSchool?: string
@@ -104,7 +104,7 @@ export interface RecruitResumeUpdateReqVO {
   gender?: string
   /** 出生日期 */
   birthDate?: string
-  /** 申请职位 */
+  /** 人才类别 */
   appliedPosition?: string
   /** 毕业院校 */
   graduateSchool?: string
@@ -161,6 +161,12 @@ export interface PositionMatchResult {
   company_name?: string
   position_name: string
   score: number
+  calibrated_score?: number
+  is_calibrated?: boolean
+  calibrator?: string
+  calibrate_reason?: string
+  is_cross_industry?: boolean
+  cross_industry_note?: string
   match_details?: Record<string, {
     weight?: number
     score?: number
@@ -174,4 +180,57 @@ export interface MatchPositionsResponse {
   resume_name: string
   total: number
   results: PositionMatchResult[]
+}
+
+/** 匹配维度配置 */
+export interface MatchingConfigItem {
+  id?: number
+  configName: string
+  entityType: string
+  section: string
+  fieldKey: string
+  fieldLabel?: string
+  enabledStandardize: boolean
+  enabledMatch: boolean
+  weight: number
+  matchMappingJson?: string
+  sortOrder: number
+  isDefault: boolean
+  creator?: string
+  createTime?: string
+  updater?: string
+  updateTime?: string
+}
+
+/** 匹配校准记录 */
+export interface MatchCalibration {
+  id?: number
+  resumeId: number
+  jobId: number
+  direction?: string
+  matchScore?: number
+  calibratedScore?: number
+  calibrator?: string
+  calibrateReason?: string
+  isCrossIndustry: boolean
+  crossIndustryNote?: string
+}
+
+/** 校准请求 */
+export interface CalibrationReq {
+  resume_id: number
+  job_id: number
+  calibrated_score?: number
+  calibrator?: string
+  calibrate_reason?: string
+}
+
+/** 跨行业说明请求 */
+export interface CrossIndustryNoteReq {
+  resume_id: number
+  job_id: number
+  resume_context?: string
+  position_context?: string
+  resume_industries?: string
+  position_industry?: string
 }

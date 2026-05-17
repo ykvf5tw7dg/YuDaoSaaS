@@ -19,10 +19,10 @@
               class="!w-180px"
             />
           </el-form-item>
-          <el-form-item label="申请职位" prop="appliedPosition">
+          <el-form-item label="人才类别" prop="appliedPosition">
             <el-input
               v-model="listQuery.appliedPosition"
-              placeholder="请输入申请职位"
+              placeholder="请输入人才类别"
               clearable
               @keyup.enter="handleFilter"
               class="!w-180px"
@@ -101,7 +101,7 @@
           <el-table-column label="性别" prop="gender" align="center" min-width="60"/>
           <el-table-column label="联系电话" prop="phone" align="center" min-width="120"/>
           <el-table-column label="邮箱" prop="email" align="center" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="申请职位" prop="appliedPosition" align="center" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="人才类别" prop="appliedPosition" align="center" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="毕业院校" prop="graduateSchool" align="center" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="学历" prop="educationLevel" align="center" min-width="80"/>
           <el-table-column label="专业" prop="major" align="center" min-width="100" :show-overflow-tooltip="true"/>

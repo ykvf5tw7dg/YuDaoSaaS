@@ -90,6 +90,13 @@ public interface ResumeService {
     void downloadAttachment(Integer resumeId, HttpServletResponse response);
 
     /**
+     * 下载格式化简历（LLM提取信息 → 生成标准化PDF）
+     * @param resumeId 简历ID
+     * @param response HTTP响应，用于输出文件流
+     */
+    void downloadStandardizedResume(Integer resumeId, HttpServletResponse response);
+
+    /**
      * 根据简历ID推荐匹配的公司
      * @param resumeId 简历ID
      * @return 推荐公司列表及评分

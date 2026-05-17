@@ -80,7 +80,7 @@
         :total="total"
         v-model:page="listQuery.page"
         v-model:limit="listQuery.limit"
-        @pagination="(data: { page: number; limit: number }) => getJobList(data.page, data.limit)"
+        @pagination="getJobList"
       />
     </div>
   </el-dialog>

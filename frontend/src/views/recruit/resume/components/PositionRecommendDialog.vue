@@ -6,8 +6,91 @@
     @update:model-value="handleDialogVisibleChange"
     @close="handleClose"
   >
+    <!-- 匹配策略配置 -->
+    <div v-if="showConfig" class="config-container">
+      <div v-if="showConfigLoading" class="loading-container">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="正在加载匹配配置..."
+        />
+        <div class="mt-20px text-center">
+          <Icon icon="ep:loading" class="animate-spin" :style="{ fontSize: '48px' }" />
+        </div>
+      </div>
+      <template v-else>
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          class="mb-15px"
+          title="调整匹配策略权重后点击「开始匹配」进行岗位推荐"
+        />
+        <el-card shadow="never" class="config-card">
+          <template #header>
+            <div class="config-header">
+              <span>匹配维度配置</span>
+              <div class="config-header-right">
+                <span :class="weightSumClass" class="weight-sum">
+                  权重合计：{{ weightSum }}%（{{ weightSum === 100 ? '✓' : weightSum > 100 ? '超出上限' : '未满100%' }}）
+                </span>
+                <el-button type="primary" link size="small" @click="resetConfig">恢复默认</el-button>
+              </div>
+            </div>
+          </template>
+          <div class="config-list">
+            <div
+              v-for="item in matchingConfigs"
+              :key="item.configName"
+              class="config-item"
+            >
+              <div class="config-item-left">
+                <el-switch
+                  v-model="customEnabled[item.configName]"
+                  size="small"
+                  :disabled="item.isDefault"
+                  @change="handleEnabledChange(item)"
+                />
+                <span class="config-label" :class="{ 'config-disabled': !customEnabled[item.configName] }">
+                  {{ item.fieldLabel || item.configName }}
+                </span>
+              </div>
+              <div class="config-item-right">
+                <el-slider
+                  v-model="customWeights[item.configName]"
+                  :min="5"
+                  :max="50"
+                  :step="5"
+                  :disabled="!customEnabled[item.configName]"
+                  show-input
+                  show-input-controls
+                  size="small"
+                  class="config-slider"
+                />
+                <span class="config-hint">权重越大匹配越看重该维度</span>
+                <div v-if="dimensionValues[item.configName]?.length" class="dimension-values">
+                  <el-tag
+                    v-for="(v, vi) in dimensionValues[item.configName].slice(0, 6)"
+                    :key="vi"
+                    size="small"
+                    type="info"
+                    class="dim-tag"
+                  >{{ v }}</el-tag>
+                  <span v-if="dimensionValues[item.configName].length > 6" class="dim-more">
+                    +{{ dimensionValues[item.configName].length - 6 }}
+                  </span>
+                </div>
+                <span v-else-if="!dimensionLoading" class="dim-empty">未标准化，无数据</span>
+              </div>
+            </div>
+          </div>
+        </el-card>
+      </template>
+    </div>
+
     <!-- 加载中提示 -->
-    <div v-if="loading" class="loading-container">
+    <div v-if="!showConfig && loading" class="loading-container">
       <el-alert
         type="info"
         :closable="false"
@@ -64,12 +147,23 @@
         </el-table-column>
         <el-table-column label="匹配度" width="180" align="center">
           <template #default="{ row }">
-            <el-progress
-              :percentage="Math.round(row.score * 100)"
-              :color="getScoreColor(row.score)"
-              :stroke-width="16"
-              :text-inside="true"
-            />
+            <div class="score-cell">
+              <el-progress
+                :percentage="Math.round((row.score || 0) * 100)"
+                :color="getScoreColor(row.score || 0)"
+                :stroke-width="16"
+                :text-inside="true"
+                style="width: 100%"
+              />
+              <!-- 跨行业提示 -->
+              <el-tooltip
+                v-if="row.is_cross_industry && row.cross_industry_note"
+                :content="row.cross_industry_note"
+                placement="top"
+              >
+                <el-icon class="cross-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="100" align="center">
@@ -123,12 +217,26 @@
     <template #footer>
       <el-button @click="handleClose">关闭</el-button>
       <el-button
-        v-if="matchResults.length > 0"
+        v-if="showConfig && !showConfigLoading"
         type="primary"
-        @click="handleRetry"
+        @click="startMatching"
       >
-        重新匹配
+        开始匹配
       </el-button>
+      <template v-if="matchResults.length > 0">
+        <el-button
+          type="warning"
+          @click="goBackToConfig"
+        >
+          重新配置
+        </el-button>
+        <el-button
+          type="primary"
+          @click="handleRetry"
+        >
+          重新匹配
+        </el-button>
+      </template>
     </template>
 
     <JobDetailDialog
@@ -140,11 +248,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { reactive, ref, computed, watch } from 'vue'
+import { ElMessage, ElProgress } from 'element-plus'
 import type { ElTable } from 'element-plus'
-import { matchPositions } from '@/api/recruit/resume'
-import type { PositionMatchResult } from '@/api/recruit/resume/types'
+import { WarningFilled } from '@element-plus/icons-vue'
+import { matchPositions, getMatchingConfigs, getResumeDimensionSummary } from '@/api/recruit/resume'
+import type { PositionMatchResult, MatchingConfigItem } from '@/api/recruit/resume/types'
 import JobDetailDialog from '@/views/recruit/components/JobDetailDialog.vue'
 
 interface Props {
@@ -165,6 +274,44 @@ const tableRef = ref<InstanceType<typeof ElTable>>()
 const expandedRows = ref<Set<number>>(new Set())
 const jobDetailDialogVisible = ref(false)
 const currentJobDetailId = ref<number>()
+
+// ======= 匹配策略配置 =======
+const showConfig = ref(true)
+const showConfigLoading = ref(false)
+const matchingConfigs = ref<MatchingConfigItem[]>([])
+const customWeights = reactive<Record<string, number>>({})
+const customEnabled = reactive<Record<string, boolean>>({})
+const dimensionValues = ref<Record<string, string[]>>({})  // configName → values[]
+const dimensionLoading = ref(false)
+
+// 已启用的权重合计（百分比）
+const weightSum = computed(() => {
+  let sum = 0
+  for (const item of matchingConfigs.value) {
+    if (customEnabled[item.configName]) {
+      sum += customWeights[item.configName] ?? 0
+    }
+  }
+  return sum
+})
+
+const weightSumClass = computed(() => ({
+  'weight-sum-ok': weightSum.value === 100,
+  'weight-sum-warn': weightSum.value > 100,
+  'weight-sum-info': weightSum.value < 100
+}))
+
+const buildWeightsPayload = (): Record<string, number> => {
+  const weights: Record<string, number> = {}
+  for (const item of matchingConfigs.value) {
+    const name = item.configName
+    if (customEnabled[name]) {
+      // 滑块值是百分比（5-50），转换为小数（0.05-0.50）
+      weights[name] = (customWeights[name] ?? item.weight) / 100
+    }
+  }
+  return weights
+}
 
 const openJobDetail = (jobId: number) => {
   currentJobDetailId.value = jobId
@@ -225,7 +372,8 @@ const fetchMatchResults = async () => {
   expandedRows.value.clear()
 
   try {
-    const res = await matchPositions(props.resumeId, 10, true)
+    const weights = buildWeightsPayload()
+    const res = await matchPositions(props.resumeId, 10, true, weights)
     matchResults.value = res.results || []
     resumeName.value = res.resume_name || ''
     fetched.value = true
@@ -234,6 +382,91 @@ const fetchMatchResults = async () => {
   } finally {
     loading.value = false
   }
+}
+
+// ======= 匹配策略配置操作 =======
+const loadConfigs = async () => {
+  showConfigLoading.value = true
+  try {
+    const res = await getMatchingConfigs('position')
+    // res 可能是直接数组、{ code: 0, data: { items: [...] } } 或 { items: [...] }
+    const raw: any = res
+    const rawList: any[] = Array.isArray(raw) ? raw
+      : (raw?.data?.items || raw?.data || raw?.items || [])
+    // Python 返回 snake_case，前端类型用 camelCase，做字段映射
+    const configs: MatchingConfigItem[] = rawList.map((item: any) => ({
+      id: item.id,
+      configName: item.config_name || item.configName || '',
+      entityType: item.entity_type || item.entityType || 'position',
+      section: item.section || '',
+      fieldKey: item.field_key || item.fieldKey || '',
+      fieldLabel: item.field_label || item.fieldLabel || '',
+      enabledStandardize: item.enabled_standardize ?? item.enabledStandardize ?? true,
+      enabledMatch: item.enabled_match ?? item.enabledMatch ?? true,
+      weight: item.weight ?? 0.3,
+      matchMappingJson: item.match_mapping_json ?? item.matchMappingJson ?? '',
+      sortOrder: item.sort_order ?? item.sortOrder ?? 0,
+      isDefault: item.is_default ?? item.isDefault ?? false,
+      creator: item.creator || '',
+      createTime: item.create_time || item.createTime || '',
+      updater: item.updater || '',
+      updateTime: item.update_time || item.updateTime || ''
+    }))
+    matchingConfigs.value = configs
+    // 初始化自定义权重和启用状态
+    const weights: Record<string, number> = {}
+    const enabled: Record<string, boolean> = {}
+    for (const item of configs) {
+      // DB 存小数 (0.3)，滑块用百分比 (30)，×100 转换
+      weights[item.configName] = Math.round(item.weight * 100)
+      enabled[item.configName] = item.enabledMatch
+    }
+    // 初始化自定义权重和启用状态
+    Object.keys(customWeights).forEach(k => delete customWeights[k])
+    Object.keys(customEnabled).forEach(k => delete customEnabled[k])
+    Object.assign(customWeights, weights)
+    Object.assign(customEnabled, enabled)
+  } catch (error: any) {
+    ElMessage.error(error?.message || '加载匹配配置失败')
+  } finally {
+    showConfigLoading.value = false
+  }
+}
+
+const startMatching = () => {
+  // 校验权重总和
+  if (weightSum.value > 100) {
+    ElMessage.warning(`权重合计 ${weightSum.value}%，已超过 100% 上限，请调整后再匹配`)
+    return
+  }
+  showConfig.value = false
+  fetchMatchResults()
+}
+
+const goBackToConfig = () => {
+  matchResults.value = []
+  resumeName.value = ''
+  expandedRows.value = new Set()
+  fetched.value = false
+  showConfig.value = true
+}
+
+const resetConfig = () => {
+  const newWeights: Record<string, number> = {}
+  const newEnabled: Record<string, boolean> = {}
+  for (const item of matchingConfigs.value) {
+    newWeights[item.configName] = Math.round(item.weight * 100)
+    newEnabled[item.configName] = item.enabledMatch
+  }
+  Object.keys(customWeights).forEach(k => delete customWeights[k])
+  Object.keys(customEnabled).forEach(k => delete customEnabled[k])
+  Object.assign(customWeights, newWeights)
+  Object.assign(customEnabled, newEnabled)
+  ElMessage.success('已恢复默认配置')
+}
+
+const handleEnabledChange = (item: MatchingConfigItem) => {
+  // 切换启用状态时不做额外处理，slider 通过 :disabled 联动
 }
 
 const handleRetry = () => {
@@ -251,14 +484,45 @@ const handleClose = () => {
   resumeName.value = ''
   expandedRows.value = new Set()
   fetched.value = false
+  showConfig.value = true
   emit('close')
 }
 
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
-    fetchMatchResults()
+    showConfig.value = true
+    loadConfigs()
+    loadDimensions()
   }
 })
+
+const loadDimensions = async () => {
+  if (!props.resumeId) return
+  dimensionLoading.value = true
+  try {
+    const res = await getResumeDimensionSummary(props.resumeId) as any
+    // 后端返回扁平结构: { "核心技能": [...], "技术栈": [...] }
+    const data = res?.data || res
+    if (data && Object.keys(data).length > 0) {
+      const vals: Record<string, string[]> = {}
+      for (const [name, value] of Object.entries(data)) {
+        // 值可能是数组或字符串，统一转为数组
+        if (Array.isArray(value)) {
+          vals[name] = value
+        } else if (value && typeof value === 'string') {
+          vals[name] = [value]
+        } else if (value) {
+          vals[name] = [String(value)]
+        }
+      }
+      dimensionValues.value = vals
+    }
+  } catch {
+    // 静默失败，维度数据仅辅助展示
+  } finally {
+    dimensionLoading.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -283,5 +547,144 @@ watch(() => props.visible, async (newVal) => {
   margin: 0 0 12px;
   font-size: 14px;
   color: #303133;
+}
+.score-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cross-icon {
+  color: #e6a23c;
+  font-size: 16px;
+  cursor: help;
+  flex-shrink: 0;
+}
+.calibrate-btn {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.calibrate-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.cal-input {
+  width: 110px;
+}
+
+/* ======= 匹配策略配置样式 ======= */
+.config-container {
+  padding: 0 0 20px;
+}
+
+.config-card {
+  margin-top: 10px;
+}
+
+.config-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.config-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.weight-sum {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.weight-sum-ok {
+  color: #67c23a;
+  background: #f0f9eb;
+}
+
+.weight-sum-warn {
+  color: #f56c6c;
+  background: #fef0f0;
+}
+
+.weight-sum-info {
+  color: #909399;
+  background: #f4f4f5;
+}
+
+.config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.config-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  background: #fafafa;
+  border-radius: 6px;
+}
+
+.config-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.config-label {
+  font-size: 14px;
+  color: #303133;
+}
+
+.config-disabled {
+  color: #c0c4cc;
+}
+
+.config-item-right {
+  flex: 1;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.config-hint {
+  font-size: 11px;
+  color: #909399;
+}
+
+.config-slider {
+  width: 100%;
+}
+
+.dimension-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.dim-tag {
+  font-size: 11px;
+}
+
+.dim-more {
+  font-size: 11px;
+  color: #909399;
+  line-height: 22px;
+}
+
+.dim-empty {
+  font-size: 11px;
+  color: #c0c4cc;
 }
 </style>

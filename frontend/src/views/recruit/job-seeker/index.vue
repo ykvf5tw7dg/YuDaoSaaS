@@ -80,7 +80,7 @@
           <el-table-column label="用户名" align="center" prop="username" min-width="100" :show-overflow-tooltip="true"/>
           <el-table-column label="手机号" align="center" prop="phone" min-width="120" />
           <el-table-column label="邮箱" align="center" prop="email" min-width="150" :show-overflow-tooltip="true"/>
-          <el-table-column label="申请职位" align="center" prop="appliedPosition" min-width="120" :show-overflow-tooltip="true"/>
+          <el-table-column label="人才类别" align="center" prop="appliedPosition" min-width="120" :show-overflow-tooltip="true"/>
           <el-table-column label="学历" align="center" prop="educationLevel" min-width="80" />
           <el-table-column label="毕业院校" align="center" prop="graduateSchool" min-width="150" :show-overflow-tooltip="true"/>
           <el-table-column label="状态" align="center" prop="status" min-width="80">

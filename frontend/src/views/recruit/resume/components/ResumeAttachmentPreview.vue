@@ -32,6 +32,10 @@
           <Icon icon="ep:download" class="mr-5px" />
           下载简历
         </el-button>
+        <el-button type="success" @click="handleDownloadStandardized" :loading="standardizeLoading">
+          <Icon icon="ep:document-copy" class="mr-5px" />
+          下载格式化简历
+        </el-button>
         <el-button @click="handleClose">关闭</el-button>
       </span>
     </template>
@@ -42,7 +46,7 @@
 import { ref, watch, computed, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Loading, Document } from '@element-plus/icons-vue'
-import { previewResumeAttachment, downloadResumeAttachment } from '@/api/recruit/resume'
+import { previewResumeAttachment, downloadResumeAttachment, downloadStandardizedResume } from '@/api/recruit/resume'
 
 interface Props {
   visible: boolean
@@ -60,6 +64,7 @@ const emit = defineEmits<{
 
 const loading = ref(false)
 const downloadLoading = ref(false)
+const standardizeLoading = ref(false)
 const pdfUrl = ref<string>('')
 
 const dialogTitle = computed(() => {
@@ -118,6 +123,23 @@ const handleDownload = async () => {
     ElMessage.error('下载失败')
   } finally {
     downloadLoading.value = false
+  }
+}
+
+const handleDownloadStandardized = async () => {
+  if (!props.resumeId) {
+    ElMessage.warning('简历ID不存在')
+    return
+  }
+
+  standardizeLoading.value = true
+  try {
+    await downloadStandardizedResume(props.resumeId, props.name || '未知')
+    ElMessage.success('格式化简历下载成功')
+  } catch {
+    ElMessage.error('格式化简历下载失败，请确保简历附件存在且可解析')
+  } finally {
+    standardizeLoading.value = false
   }
 }
 
