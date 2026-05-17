@@ -10,9 +10,11 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeListResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
 import com.jyc.module.recruit.convert.ResumeConverter;
+import com.jyc.module.recruit.dal.dataobject.RecruitMatchConfigDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeEnDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
+import com.jyc.module.recruit.service.MatchConfigService;
 import com.jyc.module.recruit.service.ResumeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,6 +31,7 @@ import javax.servlet.http.HttpServletResponse;
 import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -55,6 +58,9 @@ public class ResumeController {
     @Resource
     private RecruitAssistantClient recruitAssistantClient;
 
+    @Resource
+    private MatchConfigService matchConfigService;
+
     /**
      * 获取所有简历
      */
@@ -80,7 +86,7 @@ public class ResumeController {
         return success(new PageResult<>(responseList, pageResult.getTotal()));
     }
 
-    // ===================== 匹配配置管理（透传 Python 服务）=====================
+    // ===================== 匹配配置管理（本地 MySQL 处理，init/reset 透传 Python）=====================
 
     @SuppressWarnings("unchecked")
     private CommonResult<Map<String, Object>> proxyToPython(Mono<String> mono) {
@@ -119,9 +125,10 @@ public class ResumeController {
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
     public CommonResult<Map<String, Object>> getMatchingConfigs(
             @RequestParam(required = false) String entity_type) {
-        return proxyToPython(entity_type != null
-                ? recruitAssistantClient.getMatchingConfigs(entity_type)
-                : recruitAssistantClient.getMatchingConfigs());
+        List<RecruitMatchConfigDO> configs = matchConfigService.getMatchingConfigs(entity_type);
+        Map<String, Object> wrapper = new HashMap<>();
+        wrapper.put("items", configs);
+        return success(wrapper);
     }
 
     @PostMapping("/matching-configs")
@@ -131,7 +138,12 @@ public class ResumeController {
         try {
             String body = request.getReader().lines()
                     .collect(java.util.stream.Collectors.joining());
-            return proxyToPython(recruitAssistantClient.saveMatchingConfig(body));
+            Map<String, Object> bodyMap = JSON.parseObject(body, Map.class);
+            RecruitMatchConfigDO config = matchConfigService.saveMatchingConfig(bodyMap);
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("id", config.getId());
+            result.put("configName", config.getConfigName());
+            return success(result);
         } catch (java.io.IOException e) {
             return CommonResult.error(400, "请求体读取失败");
         }
@@ -145,7 +157,12 @@ public class ResumeController {
         try {
             String body = request.getReader().lines()
                     .collect(java.util.stream.Collectors.joining());
-            return proxyToPython(recruitAssistantClient.updateMatchingConfig(id, body));
+            Map<String, Object> bodyMap = JSON.parseObject(body, Map.class);
+            RecruitMatchConfigDO config = matchConfigService.updateMatchingConfig(id.longValue(), bodyMap);
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("id", config.getId());
+            result.put("configName", config.getConfigName());
+            return success(result);
         } catch (java.io.IOException e) {
             return CommonResult.error(400, "请求体读取失败");
         }
@@ -155,7 +172,8 @@ public class ResumeController {
     @Operation(summary = "删除匹配维度配置")
     @PreAuthorize("@ss.hasPermission('recruit:resume:update')")
     public CommonResult<Map<String, Object>> deleteMatchingConfig(@PathVariable Integer id) {
-        return proxyToPython(recruitAssistantClient.deleteMatchingConfig(id));
+        matchConfigService.deleteMatchingConfig(id.longValue());
+        return success(new HashMap<>());
     }
 
     @PostMapping("/matching-configs/init")
@@ -179,7 +197,8 @@ public class ResumeController {
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
     public CommonResult<Map<String, Object>> getResumeDimensionSummary(
             @PathVariable @Min(1) Integer resumeId) {
-        return proxyToPython(recruitAssistantClient.getResumeDimensionSummary(resumeId));
+        Map<String, Object> summary = matchConfigService.getResumeDimensionSummary(resumeId);
+        return success(summary);
     }
 
     // ===================== 匹配校准（透传 Python 服务）=====================
