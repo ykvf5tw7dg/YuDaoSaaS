@@ -47,7 +47,8 @@
             >
               <div class="config-item-left">
                 <el-switch
-                  v-model="customEnabled[item.configName]"
+                  :model-value="customEnabled[item.configName] ?? item.enabledMatch"
+                  @update:model-value="(val: boolean) => setEnabled(item.configName, val)"
                   size="small"
                   :disabled="item.isDefault"
                   @change="handleEnabledChange(item)"
@@ -58,7 +59,8 @@
               </div>
               <div class="config-item-right">
                 <el-slider
-                  v-model="customWeights[item.configName]"
+                  :model-value="customWeights[item.configName] ?? Math.round(item.weight * 100)"
+                  @update:model-value="(val: number) => setWeight(item.configName, val)"
                   :min="5"
                   :max="50"
                   :step="5"
@@ -248,7 +250,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, computed, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage, ElProgress } from 'element-plus'
 import type { ElTable } from 'element-plus'
 import { WarningFilled } from '@element-plus/icons-vue'
@@ -279,8 +281,8 @@ const currentJobDetailId = ref<number>()
 const showConfig = ref(true)
 const showConfigLoading = ref(false)
 const matchingConfigs = ref<MatchingConfigItem[]>([])
-const customWeights = reactive<Record<string, number>>({})
-const customEnabled = reactive<Record<string, boolean>>({})
+const customWeights = ref<Record<string, number>>({})
+const customEnabled = ref<Record<string, boolean>>({})
 const dimensionValues = ref<Record<string, string[]>>({})  // configName → values[]
 const dimensionLoading = ref(false)
 
@@ -288,8 +290,8 @@ const dimensionLoading = ref(false)
 const weightSum = computed(() => {
   let sum = 0
   for (const item of matchingConfigs.value) {
-    if (customEnabled[item.configName]) {
-      sum += customWeights[item.configName] ?? 0
+    if (customEnabled.value[item.configName]) {
+      sum += customWeights.value[item.configName] ?? 0
     }
   }
   return sum
@@ -305,9 +307,9 @@ const buildWeightsPayload = (): Record<string, number> => {
   const weights: Record<string, number> = {}
   for (const item of matchingConfigs.value) {
     const name = item.configName
-    if (customEnabled[name]) {
+    if (customEnabled.value[name]) {
       // 滑块值是百分比（5-50），转换为小数（0.05-0.50）
-      weights[name] = (customWeights[name] ?? item.weight) / 100
+      weights[name] = (customWeights.value[name] ?? item.weight) / 100
     }
   }
   return weights
@@ -389,9 +391,10 @@ const loadConfigs = async () => {
   showConfigLoading.value = true
   try {
     const res = await getMatchingConfigs('position')
-    // res 可能是直接数组、{ code: 0, data: [...] } 或 { items: [...] }
+    // res 可能是直接数组、{ code: 0, data: { items: [...] } } 或 { items: [...] }
     const raw: any = res
-    const rawList = Array.isArray(raw) ? raw : (raw?.data || raw?.items || [])
+    const rawList: any[] = Array.isArray(raw) ? raw
+      : (raw?.data?.items || raw?.data || raw?.items || [])
     // Python 返回 snake_case，前端类型用 camelCase，做字段映射
     const configs: MatchingConfigItem[] = rawList.map((item: any) => ({
       id: item.id,
@@ -420,11 +423,8 @@ const loadConfigs = async () => {
       weights[item.configName] = Math.round(item.weight * 100)
       enabled[item.configName] = item.enabledMatch
     }
-    // 清理旧 key 并赋值新数据
-    Object.keys(customWeights).forEach(k => delete customWeights[k])
-    Object.keys(customEnabled).forEach(k => delete customEnabled[k])
-    Object.assign(customWeights, weights)
-    Object.assign(customEnabled, enabled)
+    customWeights.value = weights
+    customEnabled.value = enabled
   } catch (error: any) {
     ElMessage.error(error?.message || '加载匹配配置失败')
   } finally {
@@ -451,15 +451,27 @@ const goBackToConfig = () => {
 }
 
 const resetConfig = () => {
+  const newWeights: Record<string, number> = {}
+  const newEnabled: Record<string, boolean> = {}
   for (const item of matchingConfigs.value) {
-    customWeights[item.configName] = Math.round(item.weight * 100)
-    customEnabled[item.configName] = item.enabledMatch
+    newWeights[item.configName] = Math.round(item.weight * 100)
+    newEnabled[item.configName] = item.enabledMatch
   }
+  customWeights.value = newWeights
+  customEnabled.value = newEnabled
   ElMessage.success('已恢复默认配置')
 }
 
 const handleEnabledChange = (item: MatchingConfigItem) => {
   // 切换启用状态时不做额外处理，slider 通过 :disabled 联动
+}
+
+const setWeight = (key: string, val: number) => {
+  customWeights.value = { ...customWeights.value, [key]: val }
+}
+
+const setEnabled = (key: string, val: boolean) => {
+  customEnabled.value = { ...customEnabled.value, [key]: val }
 }
 
 const handleRetry = () => {
