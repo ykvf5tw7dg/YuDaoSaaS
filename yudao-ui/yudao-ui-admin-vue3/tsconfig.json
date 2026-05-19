@@ -36,8 +36,8 @@
   "include": [
     "src",
     "types/**/*.d.ts",
-    "src/types/auto-imports.d.ts",
-    "src/types/auto-components.d.ts"
+    "types/generated/auto-imports.d.ts",
+    "types/generated/auto-components.d.ts"
   ],
   "exclude": ["dist", "target", "node_modules"]
 }

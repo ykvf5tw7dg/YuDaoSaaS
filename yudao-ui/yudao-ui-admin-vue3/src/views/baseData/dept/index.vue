@@ -3,21 +3,19 @@
     <div class="toolbar-header">
       <div>
         <div class="toolbar-title">组织架构管理</div>
-        <div class="toolbar-subtitle">统一维护组织树、状态启停和 HR 同步记录</div>
+        <div class="toolbar-subtitle">部门/车间/班组 | 多级树形架构（定时同步HR数据）</div>
       </div>
       <div class="toolbar-actions">
-        <el-button type="primary" plain @click="handleSync('increment')">
-          <Icon icon="ep:refresh-right" class="mr-5px" />
-          增量同步 HR
-        </el-button>
-        <el-button type="warning" plain @click="handleSync('full')">
-          <Icon icon="ep:sort" class="mr-5px" />
-          全量覆盖同步
-        </el-button>
-        <el-button plain @click="syncLogVisible = true">
-          <Icon icon="ep:document" class="mr-5px" />
-          同步日志
-        </el-button>
+        <el-dropdown split-button type="primary" @click="handleSync('increment')">
+          同步 HR
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
+              <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
+              <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
       </div>
     </div>
     <el-form
@@ -27,27 +25,27 @@
       :inline="true"
       label-width="82px"
     >
-      <el-form-item label="组织编码" prop="code">
+      <el-form-item label="组织编码" prop="orgCode">
         <el-input
-          v-model="queryParams.code"
+          v-model="queryParams.orgCode"
           class="!w-220px"
           clearable
           placeholder="请输入组织编码"
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="组织名称" prop="name">
+      <el-form-item label="组织名称" prop="orgName">
         <el-input
-          v-model="queryParams.name"
+          v-model="queryParams.orgName"
           class="!w-220px"
           clearable
           placeholder="请输入组织名称"
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="组织层级" prop="levelType">
+      <el-form-item label="组织层级" prop="orgLevel">
         <el-select
-          v-model="queryParams.levelType"
+          v-model="queryParams.orgLevel"
           class="!w-180px"
           clearable
           placeholder="请选择组织层级"
@@ -60,9 +58,9 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="状态" prop="status">
+      <el-form-item label="状态" prop="orgStatus">
         <el-select
-          v-model="queryParams.status"
+          v-model="queryParams.orgStatus"
           class="!w-160px"
           clearable
           placeholder="请选择状态"
@@ -78,12 +76,15 @@
       <el-form-item>
         <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
         <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['system:org:create']">
+          <Icon icon="ep:plus" class="mr-5px" /> 新增组织
+        </el-button>
         <el-button
           type="danger"
           plain
           :disabled="checkedIds.length === 0"
           @click="handleDeleteBatch"
-          v-hasPermi="['system:dept:delete']"
+          v-hasPermi="['system:org:delete']"
         >
           <Icon icon="ep:delete" class="mr-5px" /> 批量删除
         </el-button>
@@ -100,8 +101,8 @@
           <el-tree
             ref="treeRef"
             :data="treeList"
-            :props="defaultProps"
-            node-key="id"
+            :props="treeProps"
+            node-key="orgId"
             highlight-current
             default-expand-all
             :expand-on-click-node="false"
@@ -109,12 +110,12 @@
           >
             <template #default="{ data }">
               <div class="tree-node">
-                <span>{{ data.name }}</span>
+                <span>{{ data.orgName }}</span>
                 <el-tag
                   size="small"
-                  :type="data.status === CommonStatusEnum.ENABLE ? 'success' : 'info'"
+                  :type="data.orgStatus === CommonStatusEnum.ENABLE ? 'success' : 'info'"
                 >
-                  {{ data.status === CommonStatusEnum.ENABLE ? '启用' : '禁用' }}
+                  {{ data.orgStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用' }}
                 </el-tag>
               </div>
             </template>
@@ -124,48 +125,48 @@
       <div class="dept-table-panel">
         <div class="dept-panel-header">
           <div class="dept-panel-title">
-            {{ selectedNodeName ? `${selectedNodeName} 及下级组织` : '全部组织' }}
+            {{ selectedOrgName ? `${selectedOrgName} 及下级组织` : '全部组织' }}
           </div>
-          <el-button v-if="selectedDeptId" link type="primary" @click="clearTreeSelection">
+          <el-button v-if="selectedOrgId" link type="primary" @click="clearTreeSelection">
             清空树筛选
           </el-button>
         </div>
         <el-table
           v-loading="loading"
           :data="tableList"
-          row-key="id"
+          row-key="orgId"
           @selection-change="handleRowCheckboxChange"
         >
           <el-table-column type="selection" width="55" />
-          <el-table-column prop="code" label="组织编码" min-width="130">
+          <el-table-column prop="orgCode" label="组织编码" min-width="140" />
+          <el-table-column prop="orgName" label="组织名称" min-width="180" />
+          <el-table-column prop="orgLevel" label="组织层级" width="130">
             <template #default="scope">
-              {{ getDeptCode(scope.row) }}
+              {{ getLevelLabel(scope.row.orgLevel) }}
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="组织名称" min-width="180" />
-          <el-table-column prop="levelType" label="组织层级" width="120">
+          <el-table-column prop="orgType" label="组织类型" width="140">
             <template #default="scope">
-              {{ getDeptLevelLabel(scope.row) }}
+              {{ getTypeLabel(scope.row.orgType) }}
             </template>
           </el-table-column>
-          <el-table-column prop="leader" label="负责人" min-width="120">
+          <el-table-column prop="orgStatus" label="状态" width="100">
             <template #default="scope">
-              {{ userList.find((user) => user.id === scope.row.leaderUserId)?.nickname || '--' }}
-            </template>
-          </el-table-column>
-          <el-table-column prop="sort" label="排序" width="90" />
-          <el-table-column prop="status" label="状态" width="100">
-            <template #default="scope">
-              <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.status" />
+              <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.orgStatus" />
             </template>
           </el-table-column>
           <el-table-column label="状态说明" min-width="230">
             <template #default="scope">
               {{
-                scope.row.status === CommonStatusEnum.ENABLE
+                scope.row.orgStatus === CommonStatusEnum.ENABLE
                   ? '可新增员工，可作为考勤归属部门'
                   : '历史数据保留，但业务流程中不可用'
               }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="endDate" label="截止日期" width="180">
+            <template #default="scope">
+              {{ scope.row.endDate || '--' }}
             </template>
           </el-table-column>
           <el-table-column
@@ -180,24 +181,24 @@
               <el-button
                 link
                 type="primary"
-                @click="openForm('update', scope.row.id)"
-                v-hasPermi="['system:dept:update']"
+                @click="openForm('update', scope.row.orgId)"
+                v-hasPermi="['system:org:update']"
               >
                 修改
               </el-button>
               <el-button
                 link
-                :type="scope.row.status === CommonStatusEnum.ENABLE ? 'warning' : 'success'"
+                :type="scope.row.orgStatus === CommonStatusEnum.ENABLE ? 'warning' : 'success'"
                 @click="toggleStatus(scope.row)"
-                v-hasPermi="['system:dept:update']"
+                v-hasPermi="['system:org:update']"
               >
-                {{ scope.row.status === CommonStatusEnum.ENABLE ? '禁用' : '启用' }}
+                {{ scope.row.orgStatus === CommonStatusEnum.ENABLE ? '禁用' : '启用' }}
               </el-button>
               <el-button
                 link
                 type="danger"
-                @click="handleDelete(scope.row.id)"
-                v-hasPermi="['system:dept:delete']"
+                @click="handleDelete(scope.row.orgId)"
+                v-hasPermi="['system:org:delete']"
               >
                 删除
               </el-button>
@@ -233,17 +234,15 @@
 
 <script lang="ts" setup>
 import { ElTree } from 'element-plus'
+import * as EmployeeApi from '@/api/system/employee'
 import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
-import { defaultProps, handleTree } from '@/utils/tree'
-import * as DeptApi from '@/api/system/dept'
+import { handleTree } from '@/utils/tree'
+import * as OrgApi from '@/api/system/org'
 import DeptForm from './DeptForm.vue'
-import * as UserApi from '@/api/system/user'
 
-defineOptions({ name: 'SystemDept' })
-
-type LevelType = 'company' | 'branch' | 'custom'
+defineOptions({ name: 'SystemOrg' })
 
 type SyncMode = 'increment' | 'full'
 
@@ -257,122 +256,108 @@ type SyncLogItem = {
   disabled: number
 }
 
-type DeptQueryParams = {
-  pageNo: number
-  pageSize: number
-  code: string
-  name: string
-  levelType?: LevelType
-  status?: number
+type OrgViewRow = OrgApi.OrgVO & {
+  children?: OrgViewRow[]
 }
 
-type DeptViewRow = DeptApi.DeptVO & {
-  level: number
-  levelType: LevelType
-  children?: DeptViewRow[]
+const treeProps = {
+  label: 'orgName',
+  children: 'children'
 }
+
+const levelOptions = [
+  { label: '集团', value: 1 },
+  { label: '工厂/分公司', value: 2 },
+  { label: '车间', value: 3 },
+  { label: '产线/班组', value: 4 }
+]
+
+const typeOptions = [
+  { label: '行政/职能部门', value: 1 },
+  { label: '生产产线', value: 2 },
+  { label: '仓库', value: 3 }
+]
+
+const queryParams = reactive({
+  orgCode: '',
+  orgName: '',
+  orgLevel: undefined as number | undefined,
+  orgStatus: undefined as number | undefined
+})
 
 const message = useMessage()
 const { t } = useI18n()
 
 const loading = ref(true)
-const treeList = ref<DeptViewRow[]>([])
-const tableList = ref<DeptViewRow[]>([])
-const queryParams = reactive<DeptQueryParams>({
-  pageNo: 1,
-  pageSize: 100,
-  code: '',
-  name: '',
-  levelType: undefined,
-  status: undefined
-})
-const levelOptions = [
-  { label: '公司', value: 'company' },
-  { label: '分部门', value: 'branch' },
-  { label: '自定义层级', value: 'custom' }
-]
+const treeList = ref<OrgViewRow[]>([])
+const tableList = ref<OrgViewRow[]>([])
 const queryFormRef = ref()
-const userList = ref<UserApi.UserVO[]>([])
 const treeRef = ref<InstanceType<typeof ElTree>>()
-const selectedDeptId = ref<number>()
-const selectedNodeName = ref('')
+const selectedOrgId = ref<number>()
+const selectedOrgName = ref('')
 const checkedIds = ref<number[]>([])
 const syncLogVisible = ref(false)
 const syncLogs = ref<SyncLogItem[]>([])
 
-const getDeptCode = (row: Partial<DeptApi.DeptVO>) => {
-  const rawCode = (row as Record<string, any>).code || (row as Record<string, any>).deptCode
-  return rawCode || `ORG-${String(row.id || '').padStart(4, '0')}`
+const getLevelLabel = (value?: number) => {
+  return levelOptions.find((item) => item.value === value)?.label || '--'
 }
 
-const getDeptLevelType = (level: number): LevelType => {
-  if (level === 1) return 'company'
-  if (level === 2) return 'branch'
-  return 'custom'
+const getTypeLabel = (value?: number) => {
+  return typeOptions.find((item) => item.value === value)?.label || '--'
 }
 
-const getDeptLevelLabel = (row: { levelType?: LevelType; level?: number }) => {
-  const current = row.levelType || getDeptLevelType(row.level || 1)
-  return levelOptions.find((item) => item.value === current)?.label || '自定义层级'
-}
-
-const buildViewTree = (nodes: DeptApi.DeptVO[], level = 1): DeptViewRow[] => {
-  return nodes.map((node) => ({
-    ...node,
-    level,
-    levelType: getDeptLevelType(level),
-    children: buildViewTree(node.children || [], level + 1)
-  }))
-}
-
-const flattenTree = (nodes: DeptViewRow[]): DeptViewRow[] => {
+const flattenTree = (nodes: OrgViewRow[]): OrgViewRow[] => {
   return nodes.flatMap((node) => [toPlainRow(node), ...flattenTree(node.children || [])])
 }
 
-const toPlainRow = (node: DeptViewRow): DeptViewRow => {
+const toPlainRow = (node: OrgViewRow): OrgViewRow => {
   const { children, ...plainNode } = node
   return plainNode
 }
 
-const findDeptNode = (nodes: DeptViewRow[], deptId: number): DeptViewRow | undefined => {
+const findOrgNode = (nodes: OrgViewRow[], orgId: number): OrgViewRow | undefined => {
   for (const node of nodes) {
-    if (node.id === deptId) {
+    if (node.orgId === orgId) {
       return node
     }
     if (node.children?.length) {
-      const target = findDeptNode(node.children, deptId)
+      const target = findOrgNode(node.children, orgId)
       if (target) return target
     }
   }
   return undefined
 }
 
-const filterRows = (rows: DeptViewRow[]) => {
+const filterRows = (rows: OrgViewRow[]) => {
   return rows.filter((row) => {
-    const matchesCode = !queryParams.code || getDeptCode(row) === queryParams.code.trim()
-    const matchesName = !queryParams.name || row.name?.includes(queryParams.name.trim())
-    const matchesLevel = !queryParams.levelType || row.levelType === queryParams.levelType
-    const matchesStatus = queryParams.status === undefined || row.status === queryParams.status
+    const matchesCode = !queryParams.orgCode || row.orgCode === queryParams.orgCode.trim()
+    const matchesName = !queryParams.orgName || row.orgName?.includes(queryParams.orgName.trim())
+    const matchesLevel = !queryParams.orgLevel || row.orgLevel === queryParams.orgLevel
+    const matchesStatus =
+      queryParams.orgStatus === undefined || row.orgStatus === queryParams.orgStatus
     return matchesCode && matchesName && matchesLevel && matchesStatus
   })
 }
 
 const updateTableList = () => {
-  const currentNode = selectedDeptId.value ? findDeptNode(treeList.value, selectedDeptId.value) : undefined
+  const currentNode = selectedOrgId.value ? findOrgNode(treeList.value, selectedOrgId.value) : undefined
   const sourceRows =
-    selectedDeptId.value && currentNode ? flattenTree([currentNode]) : flattenTree(treeList.value)
+    selectedOrgId.value && currentNode ? flattenTree([currentNode]) : flattenTree(treeList.value)
   tableList.value = filterRows(sourceRows)
 }
 
 const getList = async () => {
   loading.value = true
   try {
-    const data = await DeptApi.getDeptList({
-      pageNo: queryParams.pageNo,
-      pageSize: queryParams.pageSize
-    })
-    treeList.value = buildViewTree(handleTree(data) as DeptApi.DeptVO[])
-    if (selectedDeptId.value && !findDeptNode(treeList.value, selectedDeptId.value)) {
+    const data = await OrgApi.getOrgList({ ...queryParams })
+    treeList.value = handleTree(
+      data as unknown as Tree[],
+      'orgId',
+      'parentId',
+      'children'
+    ) as unknown as OrgViewRow[]
+    if (selectedOrgId.value && !findOrgNode(treeList.value, selectedOrgId.value)) {
       clearTreeSelection(false)
     }
     updateTableList()
@@ -381,13 +366,13 @@ const getList = async () => {
   }
 }
 
-const handleQuery = () => {
-  updateTableList()
+const handleQuery = async () => {
+  await getList()
 }
 
 const clearTreeSelection = (refreshTable = true) => {
-  selectedDeptId.value = undefined
-  selectedNodeName.value = ''
+  selectedOrgId.value = undefined
+  selectedOrgName.value = ''
   treeRef.value?.setCurrentKey(undefined)
   checkedIds.value = []
   if (refreshTable) {
@@ -396,7 +381,6 @@ const clearTreeSelection = (refreshTable = true) => {
 }
 
 const resetQuery = async () => {
-  queryParams.pageNo = 1
   queryFormRef.value?.resetFields()
   clearTreeSelection(false)
   await getList()
@@ -407,49 +391,49 @@ const openForm = (type: string, id?: number) => {
   formRef.value.open(type, id)
 }
 
-const handleDelete = async (id: number) => {
-  try {
-    await message.delConfirm()
-    await DeptApi.deleteDept(id)
-    message.success(t('common.delSuccess'))
-    await getList()
-  } catch {}
+const handleRowCheckboxChange = (rows: OrgViewRow[]) => {
+  checkedIds.value = rows.map((row) => row.orgId!).filter(Boolean) as number[]
 }
 
-const handleRowCheckboxChange = (rows: DeptViewRow[]) => {
-  checkedIds.value = rows.map((row) => row.id)
-}
-
-const handleTreeNodeClick = (row: DeptViewRow) => {
-  if (selectedDeptId.value === row.id) {
+const handleTreeNodeClick = (row: OrgViewRow) => {
+  if (selectedOrgId.value === row.orgId) {
     clearTreeSelection()
     return
   }
-  selectedDeptId.value = row.id
-  selectedNodeName.value = row.name
+  selectedOrgId.value = row.orgId
+  selectedOrgName.value = row.orgName
   checkedIds.value = []
   updateTableList()
 }
 
 const handleDeleteBatch = async () => {
+  const blockedChecks = await Promise.all(checkedIds.value.map((id) => hasActiveEmployees(id)))
+  if (blockedChecks.some(Boolean)) {
+    message.warning('所选组织中仍存在在职员工，需先调整员工所属组织后再删除')
+    return
+  }
   try {
     await message.delConfirm()
-    await DeptApi.deleteDeptList(checkedIds.value)
+    await OrgApi.deleteOrgList(checkedIds.value)
     checkedIds.value = []
     message.success(t('common.delSuccess'))
     await getList()
   } catch {}
 }
 
-const toggleStatus = async (row: DeptViewRow) => {
+const toggleStatus = async (row: OrgViewRow) => {
   const nextStatus =
-    row.status === CommonStatusEnum.ENABLE ? CommonStatusEnum.DISABLE : CommonStatusEnum.ENABLE
+    row.orgStatus === CommonStatusEnum.ENABLE ? CommonStatusEnum.DISABLE : CommonStatusEnum.ENABLE
   const actionText = nextStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用'
+  if (nextStatus === CommonStatusEnum.DISABLE && await hasActiveEmployees(row.orgId!)) {
+    message.warning(`组织“${row.orgName}”下仍存在在职员工，需先调整员工所属组织后再禁用`)
+    return
+  }
   try {
-    await message.confirm(`确认${actionText}组织“${row.name}”吗？`)
-    await DeptApi.updateDept({
+    await message.confirm(`确认${actionText}组织“${row.orgName}”吗？`)
+    await OrgApi.updateOrg({
       ...row,
-      status: nextStatus
+      orgStatus: nextStatus
     })
     message.success(`${actionText}成功`)
     await getList()
@@ -457,25 +441,56 @@ const toggleStatus = async (row: DeptViewRow) => {
 }
 
 const handleSync = (mode: SyncMode) => {
-  const currentNode = selectedDeptId.value ? findDeptNode(treeList.value, selectedDeptId.value) : undefined
+  const currentNode = selectedOrgId.value ? findOrgNode(treeList.value, selectedOrgId.value) : undefined
   const total =
-    selectedDeptId.value && currentNode ? flattenTree([currentNode]).length : flattenTree(treeList.value).length
+    selectedOrgId.value && currentNode ? flattenTree([currentNode]).length : flattenTree(treeList.value).length
+  const hasConflict = mode === 'full'
   syncLogs.value.unshift({
     id: Date.now(),
     mode,
     time: new Date().toLocaleString('zh-CN', { hour12: false }),
-    codeCheck: '组织编码校验通过',
-    created: mode === 'full' ? Math.max(1, Math.floor(total * 0.15)) : Math.max(1, Math.floor(total * 0.08)),
+    codeCheck: hasConflict ? '发现编码差异，待人工确认' : '组织编码校验通过',
+    created:
+      mode === 'full' ? Math.max(1, Math.floor(total * 0.15)) : Math.max(1, Math.floor(total * 0.08)),
     updated: Math.max(1, Math.floor(total * 0.2)),
     disabled: Math.floor(total * 0.05)
   })
   syncLogVisible.value = true
-  message.success(mode === 'full' ? '已完成一次前端演示版全量同步' : '已完成一次前端演示版增量同步')
+  message.success(
+    hasConflict
+      ? '检测到 HR 与本系统组织差异，已生成待确认同步日志'
+      : mode === 'full'
+        ? '已完成一次前端演示版全量同步'
+        : '已完成一次前端演示版增量同步'
+  )
+}
+
+const hasActiveEmployees = async (orgId: number) => {
+  const currentNode = findOrgNode(treeList.value, orgId)
+  const orgIds = currentNode ? flattenTree([currentNode]).map((item) => item.orgId) : [orgId]
+  const employees = await EmployeeApi.getEmployeeList({
+    status: 1,
+    orgIds: orgIds.join(',')
+  })
+  return employees.length > 0
+}
+
+const handleDelete = async (id: number) => {
+  const row = tableList.value.find((item) => item.orgId === id)
+  if (await hasActiveEmployees(id)) {
+    message.warning(`组织“${row?.orgName || ''}”下仍存在在职员工，禁止删除`)
+    return
+  }
+  try {
+    await message.delConfirm()
+    await OrgApi.deleteOrg(id)
+    message.success(t('common.delSuccess'))
+    await getList()
+  } catch {}
 }
 
 onMounted(async () => {
   await getList()
-  userList.value = await UserApi.getSimpleUserList()
 })
 </script>
 
