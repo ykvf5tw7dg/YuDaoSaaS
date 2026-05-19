@@ -1,0 +1,41 @@
+package cn.iocoder.yudao.module.system.dal.mysql.org;
+
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
+import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.Collection;
+import java.util.List;
+
+@Mapper
+public interface OrgMapper extends BaseMapperX<OrgDO> {
+
+    default List<OrgDO> selectList(OrgListReqVO reqVO) {
+        return selectList(new LambdaQueryWrapperX<OrgDO>()
+                .eqIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
+                .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
+                .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
+                .eqIfPresent(OrgDO::getOrgType, reqVO.getOrgType())
+                .eqIfPresent(OrgDO::getOrgStatus, reqVO.getOrgStatus())
+                .orderByAsc(OrgDO::getOrgLevel)
+                .orderByAsc(OrgDO::getOrgId));
+    }
+
+    default OrgDO selectByParentIdAndOrgName(Long parentId, String orgName) {
+        return selectOne(OrgDO::getParentId, parentId, OrgDO::getOrgName, orgName);
+    }
+
+    default OrgDO selectByOrgCode(String orgCode) {
+        return selectOne(OrgDO::getOrgCode, orgCode);
+    }
+
+    default Long selectCountByParentId(Long parentId) {
+        return selectCount(OrgDO::getParentId, parentId);
+    }
+
+    default List<OrgDO> selectListByParentId(Collection<Long> parentIds) {
+        return selectList(OrgDO::getParentId, parentIds);
+    }
+}
