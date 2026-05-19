@@ -34,4 +34,8 @@ public interface RecruitErrorCodeConstants {
     // ========== 海报模板相关 1-001-610 ~ 1-001-700 ==========
     ErrorCode POSTER_TEMPLATE_NOT_EXISTS = new ErrorCode(1_001_611, "海报模板不存在");
     ErrorCode POSTER_TEMPLATE_ID_EXISTS = new ErrorCode(1_001_612, "模板唯一标识已存在");
+
+    // ========== 匹配策略模板相关 1-001-710 ~ 1-001-800 ==========
+    ErrorCode MATCH_TEMPLATE_NOT_EXISTS = new ErrorCode(1_001_711, "匹配策略模板不存在");
+    ErrorCode MATCH_TEMPLATE_NAME_EXISTS = new ErrorCode(1_001_712, "匹配策略模板名称已存在");
 }

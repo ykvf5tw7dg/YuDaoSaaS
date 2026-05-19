@@ -27,6 +27,62 @@
           class="mb-15px"
           title="调整匹配策略权重后点击「开始匹配」进行岗位推荐"
         />
+        
+        <!-- 模板选择区域 -->
+        <el-card shadow="never" class="template-card">
+          <template #header>
+            <div class="template-header">
+              <span>匹配模板</span>
+              <el-button 
+                type="primary" 
+                size="small" 
+                :disabled="!hasValidWeights"
+                @click="openSaveTemplateDialog"
+              >
+                <el-icon><Plus /></el-icon>
+                保存为新模板
+              </el-button>
+            </div>
+          </template>
+          <div class="template-selector">
+            <div class="template-selector-left">
+              <el-select
+                v-model="selectedCategory"
+                placeholder="选择求职者类型"
+                clearable
+                style="width: 200px"
+                @change="handleCategoryChange"
+              >
+                <el-option
+                  v-for="dict in getStrDictOptions(DICT_TYPE.RECRUIT_JOBSEEKER_TYPE)"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="dict.value"
+                />
+              </el-select>
+            </div>
+            <div v-if="templateLoading" class="template-loading">
+              <Icon icon="ep:loading" class="animate-spin" />
+              <span>加载模板中...</span>
+            </div>
+            <div v-else-if="templateList.length > 0" class="template-list">
+              <el-radio-group v-model="selectedTemplateId" @change="handleTemplateChange">
+                <el-radio-button
+                  v-for="tpl in templateList"
+                  :key="tpl.id"
+                  :value="tpl.id"
+                >
+                  {{ tpl.templateName }}
+                  <el-tag v-if="tpl.isDefault" type="success" size="small" style="margin-left: 4px">默认</el-tag>
+                </el-radio-button>
+              </el-radio-group>
+            </div>
+            <div v-else class="template-empty">
+              <el-empty description="暂无匹配模板，请手动调整权重" :image-size="60" />
+            </div>
+          </div>
+        </el-card>
+
         <el-card shadow="never" class="config-card">
           <template #header>
             <div class="config-header">
@@ -35,7 +91,9 @@
                 <span :class="weightSumClass" class="weight-sum">
                   权重合计：{{ weightSum }}%（{{ weightSum === 100 ? '✓' : weightSum > 100 ? '超出上限' : '未满100%' }}）
                 </span>
-                <el-button type="primary" link size="small" @click="resetConfig">恢复默认</el-button>
+                <el-button type="primary" link size="small" @click="resetConfig">
+                  {{ selectedTemplateId ? '恢复模板默认' : '恢复默认' }}
+                </el-button>
               </div>
             </div>
           </template>
@@ -244,17 +302,59 @@
       :job-id="currentJobDetailId"
       @close="jobDetailDialogVisible = false; currentJobDetailId = undefined"
     />
+
+    <!-- 保存为新模板对话框 -->
+    <el-dialog
+      v-model="saveTemplateDialogVisible"
+      title="保存为新模板"
+      width="400px"
+      append-to-body
+    >
+      <el-form label-width="80px">
+        <el-form-item label="模板名称" required>
+          <el-input
+            v-model="newTemplateName"
+            placeholder="请输入模板名称"
+            maxlength="50"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="分类标签">
+          <el-tag type="info">
+            {{ getStrDictOptions(DICT_TYPE.RECRUIT_JOBSEEKER_TYPE).find(d => d.value === selectedCategory)?.label || selectedCategory || '未选择' }}
+          </el-tag>
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input
+            v-model="newTemplateDesc"
+            type="textarea"
+            placeholder="请输入模板描述（可选）"
+            maxlength="200"
+            show-word-limit
+            :rows="3"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="saveTemplateDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveAsTemplate">保存</el-button>
+      </template>
+    </el-dialog>
   </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref, computed, watch } from 'vue'
-import { ElMessage, ElProgress } from 'element-plus'
+import { ElMessage, ElProgress, ElMessageBox } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import type { ElTable } from 'element-plus'
 import { WarningFilled } from '@element-plus/icons-vue'
 import { matchPositions, getMatchingConfigs, getResumeDimensionSummary } from '@/api/recruit/resume'
 import type { PositionMatchResult, MatchingConfigItem } from '@/api/recruit/resume/types'
+import { getMatchTemplateListByCategory, createMatchTemplate } from '@/api/recruit/matchTemplate'
+import type { MatchTemplate } from '@/api/recruit/matchTemplate/types'
 import JobDetailDialog from '@/views/recruit/components/JobDetailDialog.vue'
+import { DICT_TYPE, getStrDictOptions } from '@/utils/dict'
 
 interface Props {
   visible: boolean
@@ -284,6 +384,16 @@ const customEnabled = reactive<Record<string, boolean>>({})
 const dimensionValues = ref<Record<string, string[]>>({})  // configName → values[]
 const dimensionLoading = ref(false)
 
+// ======= 模板选择功能 =======
+const selectedCategory = ref<string>('')
+const templateList = ref<MatchTemplate[]>([])
+const selectedTemplateId = ref<number | undefined>()
+const templateLoading = ref(false)
+const originalTemplateWeights = ref<Record<string, number> | null>(null)  // 模板原始权重（注意：后端暂不支持）
+const saveTemplateDialogVisible = ref(false)
+const newTemplateName = ref('')
+const newTemplateDesc = ref('')
+
 // 已启用的权重合计（百分比）
 const weightSum = computed(() => {
   let sum = 0
@@ -300,6 +410,9 @@ const weightSumClass = computed(() => ({
   'weight-sum-warn': weightSum.value > 100,
   'weight-sum-info': weightSum.value < 100
 }))
+
+// 权重是否有效（总和等于100）
+const hasValidWeights = computed(() => weightSum.value === 100)
 
 const buildWeightsPayload = (): Record<string, number> => {
   const weights: Record<string, number> = {}
@@ -433,6 +546,97 @@ const loadConfigs = async () => {
   }
 }
 
+// ======= 模板选择操作 =======
+const loadTemplates = async (category?: string) => {
+  templateLoading.value = true
+  try {
+    const res = await getMatchTemplateListByCategory(category)
+    const raw: any = res
+    const list: MatchTemplate[] = raw?.data || raw || []
+    templateList.value = list
+    // 如果有默认模板，自动选择
+    const defaultTpl = list.find(t => t.isDefault)
+    if (defaultTpl?.id) {
+      selectedTemplateId.value = defaultTpl.id
+      applyTemplateWeights(defaultTpl)
+    } else if (list.length > 0 && list[0].id) {
+      selectedTemplateId.value = list[0].id
+      applyTemplateWeights(list[0])
+    }
+  } catch (error: any) {
+    // 静默失败，不影响主流程
+    templateList.value = []
+  } finally {
+    templateLoading.value = false
+  }
+}
+
+const handleCategoryChange = async (category: string) => {
+  selectedTemplateId.value = undefined
+  originalTemplateWeights.value = null
+  await loadTemplates(category)
+}
+
+const handleTemplateChange = (templateId: number) => {
+  const tpl = templateList.value.find(t => t.id === templateId)
+  if (tpl) {
+    applyTemplateWeights(tpl)
+  }
+}
+
+const applyTemplateWeights = (template: MatchTemplate) => {
+  // 注意：后端模板暂不支持 weightConfig 字段，此功能需要后端扩展
+  // 当前仅用于展示模板名称
+  ElMessage.success(`已选择模板「${template.templateName}」`)
+}
+
+const openSaveTemplateDialog = () => {
+  if (!hasValidWeights.value) {
+    ElMessage.warning('权重合计必须为100%才能保存为模板')
+    return
+  }
+  saveTemplateDialogVisible.value = true
+  newTemplateName.value = ''
+  newTemplateDesc.value = ''
+}
+
+const saveAsTemplate = async () => {
+  if (!newTemplateName.value.trim()) {
+    ElMessage.warning('请输入模板名称')
+    return
+  }
+  if (!selectedCategory.value) {
+    ElMessage.warning('请先选择求职者类型分类')
+    return
+  }
+  
+  try {
+    // 收集当前权重配置
+    const weightConfig: Record<string, number> = {}
+    for (const item of matchingConfigs.value) {
+      if (customEnabled[item.configName]) {
+        // 滑块值是百分比，转为小数存储
+        weightConfig[item.configName] = (customWeights[item.configName] ?? 0) / 100
+      } else {
+        weightConfig[item.configName] = 0
+      }
+    }
+    
+    await createMatchTemplate({
+      templateName: newTemplateName.value.trim(),
+      categoryTag: selectedCategory.value,
+      description: newTemplateDesc.value.trim()
+    })
+    
+    ElMessage.success('模板保存成功')
+    saveTemplateDialogVisible.value = false
+    // 重新加载模板列表
+    await loadTemplates(selectedCategory.value)
+  } catch (error: any) {
+    ElMessage.error(error?.message || '保存模板失败')
+  }
+}
+
 const startMatching = () => {
   // 校验权重总和
   if (weightSum.value > 100) {
@@ -452,17 +656,39 @@ const goBackToConfig = () => {
 }
 
 const resetConfig = () => {
-  const newWeights: Record<string, number> = {}
-  const newEnabled: Record<string, boolean> = {}
-  for (const item of matchingConfigs.value) {
-    newWeights[item.configName] = Math.round(item.weight * 100)
-    newEnabled[item.configName] = item.enabledMatch
+  // 如果选中了模板，恢复模板的原始权重
+  if (selectedTemplateId.value && originalTemplateWeights.value) {
+    const newWeights: Record<string, number> = {}
+    const newEnabled: Record<string, boolean> = {}
+    for (const item of matchingConfigs.value) {
+      const configWeight = originalTemplateWeights.value[item.configName]
+      if (configWeight != null) {
+        newWeights[item.configName] = Math.round(configWeight * 100)
+        newEnabled[item.configName] = configWeight > 0
+      } else {
+        newWeights[item.configName] = Math.round(item.weight * 100)
+        newEnabled[item.configName] = item.enabledMatch
+      }
+    }
+    Object.keys(customWeights).forEach(k => delete customWeights[k])
+    Object.keys(customEnabled).forEach(k => delete customEnabled[k])
+    Object.assign(customWeights, newWeights)
+    Object.assign(customEnabled, newEnabled)
+    ElMessage.success('已恢复模板默认配置')
+  } else {
+    // 恢复系统默认权重
+    const newWeights: Record<string, number> = {}
+    const newEnabled: Record<string, boolean> = {}
+    for (const item of matchingConfigs.value) {
+      newWeights[item.configName] = Math.round(item.weight * 100)
+      newEnabled[item.configName] = item.enabledMatch
+    }
+    Object.keys(customWeights).forEach(k => delete customWeights[k])
+    Object.keys(customEnabled).forEach(k => delete customEnabled[k])
+    Object.assign(customWeights, newWeights)
+    Object.assign(customEnabled, newEnabled)
+    ElMessage.success('已恢复默认配置')
   }
-  Object.keys(customWeights).forEach(k => delete customWeights[k])
-  Object.keys(customEnabled).forEach(k => delete customEnabled[k])
-  Object.assign(customWeights, newWeights)
-  Object.assign(customEnabled, newEnabled)
-  ElMessage.success('已恢复默认配置')
 }
 
 const handleEnabledChange = (item: MatchingConfigItem) => {
@@ -485,6 +711,11 @@ const handleClose = () => {
   expandedRows.value = new Set()
   fetched.value = false
   showConfig.value = true
+  // 清理模板相关状态
+  selectedCategory.value = ''
+  templateList.value = []
+  selectedTemplateId.value = undefined
+  originalTemplateWeights.value = null
   emit('close')
 }
 
@@ -493,6 +724,8 @@ watch(() => props.visible, async (newVal) => {
     showConfig.value = true
     loadConfigs()
     loadDimensions()
+    // 加载模板列表（不指定分类，加载全部）
+    loadTemplates()
   }
 })
 
@@ -686,5 +919,47 @@ const loadDimensions = async () => {
 .dim-empty {
   font-size: 11px;
   color: #c0c4cc;
+}
+
+/* ======= 模板选择样式 ======= */
+.template-card {
+  margin-bottom: 15px;
+}
+
+.template-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.template-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.template-selector-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.template-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #909399;
+  font-size: 13px;
+}
+
+.template-list {
+  flex: 1;
+  min-width: 300px;
+}
+
+.template-empty {
+  flex: 1;
+  min-width: 200px;
 }
 </style>

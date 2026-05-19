@@ -227,4 +227,5 @@ export enum DICT_TYPE {
   RECRUIT_POSITION_TYPE = 'recruit_position_type', // 职位类型
   RECRUIT_COMPANY_INDUSTRY = 'recruit_company_industry', // 公司所属行业
   RECRUIT_COMPANY_SIZE = 'recruit_company_size', // 公司规模
+  RECRUIT_JOBSEEKER_TYPE = 'recruit_jobseeker_type', // 求职者类型（用于匹配模板分类）
 }
