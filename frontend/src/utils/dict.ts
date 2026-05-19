@@ -206,6 +206,10 @@ export enum DICT_TYPE {
   CRM_PERMISSION_LEVEL = 'crm_permission_level', // CRM 数据权限的级别
   CRM_PRODUCT_UNIT = 'crm_product_unit', // CRM 产品单位
   CRM_FOLLOW_UP_TYPE = 'crm_follow_up_type', // CRM 跟进方式
+  CRM_SERVICE_TYPE = 'crm_service_type', // CRM 服务类型
+  CRM_POSITION_TYPE = 'crm_position_type', // CRM 职位类型
+  CRM_URGENCY_LEVEL = 'crm_urgency_level', // CRM 紧急程度
+  CRM_FUNDING_STATUS = 'crm_funding_status', // CRM 融资情况
 
   // ========== ERP - 企业资源计划模块  ==========
   ERP_AUDIT_STATUS = 'erp_audit_status', // ERP 审批状态

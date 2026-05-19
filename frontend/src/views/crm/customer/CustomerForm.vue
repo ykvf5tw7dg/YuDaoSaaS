@@ -136,6 +136,66 @@
           </el-form-item>
         </el-col>
       </el-row>
+      <!-- 企业详情字段组 -->
+      <el-divider content-position="left">企业详情</el-divider>
+      <el-row>
+        <el-col :span="12">
+          <el-form-item label="企业全称" prop="companyName">
+            <el-input v-model="formData.companyName" placeholder="请输入企业全称" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="成立时间" prop="foundedDate">
+            <el-date-picker
+              v-model="formData.foundedDate"
+              placeholder="选择成立时间"
+              type="date"
+              value-format="YYYY-MM-DD"
+              class="w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="12">
+          <el-form-item label="融资情况" prop="fundingStatus">
+            <el-select v-model="formData.fundingStatus" placeholder="请选择融资情况" class="w-1/1">
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.CRM_FUNDING_STATUS)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item label="联系人姓名" prop="contactName">
+            <el-input v-model="formData.contactName" placeholder="请输入联系人姓名" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="24">
+          <el-form-item label="公司介绍" prop="companyIntro">
+            <el-input type="textarea" v-model="formData.companyIntro" placeholder="请输入公司介绍" :rows="3" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="24">
+          <el-form-item label="创始人背景" prop="founderBackground">
+            <el-input type="textarea" v-model="formData.founderBackground" placeholder="请输入创始人背景" :rows="3" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="24">
+          <el-form-item label="联系人背景" prop="contactBackground">
+            <el-input type="textarea" v-model="formData.contactBackground" placeholder="请输入联系人背景" :rows="3" />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </el-form>
     <template #footer>
       <el-button :disabled="formLoading" type="primary" @click="submitForm">确 定</el-button>
@@ -175,7 +235,15 @@ const formData = ref({
   industryId: undefined,
   level: undefined,
   source: undefined,
-  remark: undefined
+  remark: undefined,
+  // 企业详情字段
+  companyName: undefined,
+  companyIntro: undefined,
+  foundedDate: undefined,
+  fundingStatus: undefined,
+  founderBackground: undefined,
+  contactName: undefined,
+  contactBackground: undefined
 })
 const formRules = reactive({
   name: [{ required: true, message: '客户名称不能为空', trigger: 'blur' }],
@@ -252,7 +320,15 @@ const resetForm = () => {
     industryId: undefined,
     level: undefined,
     source: undefined,
-    remark: undefined
+    remark: undefined,
+    // 企业详情字段
+    companyName: undefined,
+    companyIntro: undefined,
+    foundedDate: undefined,
+    fundingStatus: undefined,
+    founderBackground: undefined,
+    contactName: undefined,
+    contactBackground: undefined
   }
   formRef.value?.resetFields()
 }

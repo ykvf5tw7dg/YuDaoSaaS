@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -107,5 +108,97 @@ public class CrmBusinessDO extends BaseDO {
      * 备注
      */
     private String remark;
+
+    // ========== 多服务类型字段 ==========
+
+    /**
+     * 服务类型
+     *
+     * 枚举值：1-招聘 2-HR驻场 3-协助运营 4-人力外包
+     */
+    private Integer serviceType;
+
+    // ========== 招聘服务字段 ==========
+
+    /**
+     * 岗位名称
+     */
+    private String positionName;
+    /**
+     * 岗位类型
+     *
+     * 字典类型 crm_position_type
+     */
+    private Integer positionType;
+    /**
+     * 薪资范围
+     */
+    private String salaryRange;
+    /**
+     * 岗位要求
+     */
+    private String requirement;
+    /**
+     * 招聘人数
+     */
+    private Integer hiringCount;
+    /**
+     * 紧急程度
+     *
+     * 字典类型 crm_urgency_level
+     */
+    private Integer urgencyLevel;
+
+    // ========== HR驻场服务字段 ==========
+
+    /**
+     * 驻场人数
+     */
+    private Integer onsiteStaffCount;
+    /**
+     * 驻场岗位
+     */
+    private String onsitePosition;
+    /**
+     * 驻场要求
+     */
+    private String onsiteRequirement;
+
+    // ========== 协助运营服务字段 ==========
+
+    /**
+     * 服务开始日期
+     */
+    private LocalDate serviceStartDate;
+    /**
+     * 服务结束日期
+     */
+    private LocalDate serviceEndDate;
+    /**
+     * 服务内容
+     */
+    private String serviceContent;
+    /**
+     * 交付物
+     */
+    private String deliverables;
+
+    // ========== 人力外包服务字段 ==========
+
+    /**
+     * 外包人数
+     */
+    private Integer outsourceCount;
+    /**
+     * 外包岗位类型
+     */
+    private String outsourcePositionType;
+
+    // ========== 公共字段 ==========
+
+    /**
+     * 相关动态
+     */
+    private String news;
 
 }

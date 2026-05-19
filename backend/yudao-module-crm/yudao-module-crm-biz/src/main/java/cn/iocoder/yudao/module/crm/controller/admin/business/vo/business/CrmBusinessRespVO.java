@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -140,5 +141,85 @@ public class CrmBusinessRespVO {
         private BigDecimal totalPrice;
 
     }
+
+    // ========== 多服务类型字段 ==========
+
+    @Schema(description = "服务类型：1-招聘 2-HR驻场 3-协助运营 4-人力外包", example = "1")
+    @ExcelProperty("服务类型")
+    private Integer serviceType;
+
+    // ========== 招聘服务字段 ==========
+
+    @Schema(description = "岗位名称", example = "Java开发工程师")
+    @ExcelProperty("岗位名称")
+    private String positionName;
+
+    @Schema(description = "岗位类型", example = "1")
+    @ExcelProperty("岗位类型")
+    private Integer positionType;
+
+    @Schema(description = "薪资范围", example = "15k-25k")
+    @ExcelProperty("薪资范围")
+    private String salaryRange;
+
+    @Schema(description = "岗位要求", example = "3年以上Java开发经验")
+    @ExcelProperty("岗位要求")
+    private String requirement;
+
+    @Schema(description = "招聘人数", example = "5")
+    @ExcelProperty("招聘人数")
+    private Integer hiringCount;
+
+    @Schema(description = "紧急程度：1-低 2-中 3-高 4-紧急", example = "2")
+    @ExcelProperty("紧急程度")
+    private Integer urgencyLevel;
+
+    // ========== HR驻场服务字段 ==========
+
+    @Schema(description = "驻场人数", example = "3")
+    @ExcelProperty("驻场人数")
+    private Integer onsiteStaffCount;
+
+    @Schema(description = "驻场岗位", example = "人事专员")
+    @ExcelProperty("驻场岗位")
+    private String onsitePosition;
+
+    @Schema(description = "驻场要求", example = "熟悉人力资源管理系统")
+    @ExcelProperty("驻场要求")
+    private String onsiteRequirement;
+
+    // ========== 协助运营服务字段 ==========
+
+    @Schema(description = "服务开始日期", example = "2024-01-01")
+    @ExcelProperty("服务开始日期")
+    private LocalDate serviceStartDate;
+
+    @Schema(description = "服务结束日期", example = "2024-12-31")
+    @ExcelProperty("服务结束日期")
+    private LocalDate serviceEndDate;
+
+    @Schema(description = "服务内容", example = "协助企业进行人力资源管理优化")
+    @ExcelProperty("服务内容")
+    private String serviceContent;
+
+    @Schema(description = "交付物", example = "人力资源管理优化报告")
+    @ExcelProperty("交付物")
+    private String deliverables;
+
+    // ========== 人力外包服务字段 ==========
+
+    @Schema(description = "外包人数", example = "10")
+    @ExcelProperty("外包人数")
+    private Integer outsourceCount;
+
+    @Schema(description = "外包岗位类型", example = "技术外包")
+    @ExcelProperty("外包岗位类型")
+    private String outsourcePositionType;
+
+    // ========== 公共字段 ==========
+
+    @Schema(description = "相关动态", example = "客户表示近期有扩招计划")
+    @ExcelProperty("相关动态")
+    private String news;
 
 }

@@ -18,6 +18,7 @@ import javax.validation.constraints.Email;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Size;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
@@ -95,5 +96,37 @@ public class CrmCustomerSaveReqVO {
     @Schema(description = "备注", example = "随便")
     @DiffLogField(name = "备注")
     private String remark;
+
+    // ========== 企业详情字段 ==========
+
+    @Schema(description = "企业全称", example = "杭州某某科技有限公司")
+    @DiffLogField(name = "企业全称")
+    @Size(max = 100, message = "企业全称长度不能超过 100 个字符")
+    private String companyName;
+
+    @Schema(description = "公司介绍", example = "一家专注于...")
+    @DiffLogField(name = "公司介绍")
+    private String companyIntro;
+
+    @Schema(description = "成立时间", example = "2020-01-01")
+    @DiffLogField(name = "成立时间")
+    private LocalDate foundedDate;
+
+    @Schema(description = "融资情况", example = "1")
+    @DiffLogField(name = "融资情况")
+    private Integer fundingStatus;
+
+    @Schema(description = "创始人背景", example = "创始人曾就职于...")
+    @DiffLogField(name = "创始人背景")
+    private String founderBackground;
+
+    @Schema(description = "联系人姓名", example = "张三")
+    @DiffLogField(name = "联系人姓名")
+    @Size(max = 50, message = "联系人姓名长度不能超过 50 个字符")
+    private String contactName;
+
+    @Schema(description = "联系人背景", example = "联系人背景介绍...")
+    @DiffLogField(name = "联系人背景")
+    private String contactBackground;
 
 }
