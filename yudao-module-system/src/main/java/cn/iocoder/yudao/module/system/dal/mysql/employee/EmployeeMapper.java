@@ -13,16 +13,19 @@ import java.util.List;
 public interface EmployeeMapper extends BaseMapperX<EmployeeDO> {
 
     default List<EmployeeDO> selectList(EmployeeListReqVO reqVO) {
-        return selectList(new LambdaQueryWrapperX<EmployeeDO>()
-                .and(reqVO.getKeyword() != null && !reqVO.getKeyword().isBlank(), wrapper -> wrapper
-                        .like(EmployeeDO::getEmpNo, reqVO.getKeyword())
-                        .or().like(EmployeeDO::getRealName, reqVO.getKeyword())
-                        .or().like(EmployeeDO::getMobile, reqVO.getKeyword())
-                        .or().like(EmployeeDO::getAttendanceNo, reqVO.getKeyword()))
-                .eqIfPresent(EmployeeDO::getStatus, reqVO.getStatus())
+        LambdaQueryWrapperX<EmployeeDO> query = new LambdaQueryWrapperX<EmployeeDO>();
+        if (reqVO.getKeyword() != null && !reqVO.getKeyword().isBlank()) {
+            query.and(wrapper -> wrapper
+                    .like(EmployeeDO::getEmpNo, reqVO.getKeyword())
+                    .or().like(EmployeeDO::getRealName, reqVO.getKeyword())
+                    .or().like(EmployeeDO::getMobile, reqVO.getKeyword())
+                    .or().like(EmployeeDO::getAttendanceNo, reqVO.getKeyword()));
+        }
+        query.eqIfPresent(EmployeeDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(EmployeeDO::getOrgId, reqVO.getOrgId())
                 .inIfPresent(EmployeeDO::getOrgId, reqVO.getOrgIds())
-                .orderByDesc(EmployeeDO::getEmpId));
+                .orderByDesc(EmployeeDO::getEmpId);
+        return selectList(query);
     }
 
     default EmployeeDO selectByEmpNo(String empNo) {
