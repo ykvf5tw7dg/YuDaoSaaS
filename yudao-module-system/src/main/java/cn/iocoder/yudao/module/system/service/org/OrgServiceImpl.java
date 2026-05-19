@@ -7,12 +7,14 @@ import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.dal.mysql.org.OrgMapper;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -42,6 +44,7 @@ public class OrgServiceImpl implements OrgService {
 
         OrgDO org = BeanUtils.toBean(createReqVO, OrgDO.class);
         org.setParentCode(buildParentCode(parentOrg));
+        fillCreateFields(org);
         orgMapper.insert(org);
         return org.getOrgId();
     }
@@ -58,6 +61,7 @@ public class OrgServiceImpl implements OrgService {
 
         OrgDO updateObj = BeanUtils.toBean(updateReqVO, OrgDO.class);
         updateObj.setParentCode(buildParentCode(parentOrg));
+        fillUpdateFields(updateObj);
         orgMapper.updateById(updateObj);
     }
 
@@ -124,6 +128,34 @@ public class OrgServiceImpl implements OrgService {
 
     private String buildParentCode(OrgDO parentOrg) {
         return parentOrg == null || parentOrg.getOrgCode() == null ? "" : parentOrg.getOrgCode();
+    }
+
+    private void fillCreateFields(OrgDO org) {
+        LocalDateTime now = LocalDateTime.now();
+        if (org.getCreateTime() == null) {
+            org.setCreateTime(now);
+        }
+        if (org.getUpdateTime() == null) {
+            org.setUpdateTime(now);
+        }
+        if (org.getDeleted() == null) {
+            org.setDeleted(Boolean.FALSE);
+        }
+        Long userId = SecurityFrameworkUtils.getLoginUserId();
+        if (userId != null && org.getCreator() == null) {
+            org.setCreator(String.valueOf(userId));
+        }
+        if (userId != null && org.getUpdater() == null) {
+            org.setUpdater(String.valueOf(userId));
+        }
+    }
+
+    private void fillUpdateFields(OrgDO org) {
+        org.setUpdateTime(LocalDateTime.now());
+        Long userId = SecurityFrameworkUtils.getLoginUserId();
+        if (userId != null && org.getUpdater() == null) {
+            org.setUpdater(String.valueOf(userId));
+        }
     }
 
     @VisibleForTesting

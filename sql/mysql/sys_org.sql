@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS `sys_org` (
   `org_level` tinyint(2) NOT NULL COMMENT '组织层级 1=集团；2=工厂/分公司；3=车间；4=产线/班组',
   `org_type` tinyint(1) DEFAULT 1 COMMENT '组织类型 1=行政/职能部门；2=生产产线；3=仓库',
   `org_status` tinyint(1) NOT NULL DEFAULT 1 COMMENT '组织启用状态 1=启用；0=禁用',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
   `is_deleted` tinyint(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记 0=正常；1=已删除',
   `end_date` datetime DEFAULT NULL COMMENT '组织有效截止日期',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -20,5 +21,6 @@ CREATE TABLE IF NOT EXISTS `sys_org` (
   KEY `idx_parent_id` (`parent_id`),
   KEY `idx_dept_level` (`org_level`),
   KEY `idx_dept_type` (`org_type`),
+  KEY `idx_tenant_id` (`tenant_id`),
   KEY `is_deleted` (`is_deleted`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='组织架构主表';

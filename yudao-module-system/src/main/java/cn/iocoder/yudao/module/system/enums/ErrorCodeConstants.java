@@ -62,6 +62,12 @@ public interface ErrorCodeConstants {
     ErrorCode ORG_PARENT_ERROR = new ErrorCode(1_002_004_104, "不能设置自己为父组织");
     ErrorCode ORG_CODE_DUPLICATE = new ErrorCode(1_002_004_105, "组织编码已存在");
     ErrorCode ORG_PARENT_IS_CHILD = new ErrorCode(1_002_004_106, "不能设置自己的子组织为父组织");
+    ErrorCode EMPLOYEE_NOT_FOUND = new ErrorCode(1_002_004_200, "当前员工不存在");
+    ErrorCode EMPLOYEE_EMP_NO_DUPLICATE = new ErrorCode(1_002_004_201, "工号已存在");
+    ErrorCode EMPLOYEE_ID_CARD_DUPLICATE = new ErrorCode(1_002_004_202, "身份证号码已存在");
+    ErrorCode EMPLOYEE_ATTENDANCE_NO_DUPLICATE = new ErrorCode(1_002_004_203, "考勤号已存在");
+    ErrorCode EMPLOYEE_WORK_WECHAT_DUPLICATE = new ErrorCode(1_002_004_204, "企业微信用户ID已存在");
+    ErrorCode EMPLOYEE_ORG_DISABLED = new ErrorCode(1_002_004_205, "员工必须绑定启用状态的组织");
 
     // ========== 岗位模块 1-002-005-000 ==========
     ErrorCode POST_NOT_FOUND = new ErrorCode(1_002_005_000, "当前岗位不存在");

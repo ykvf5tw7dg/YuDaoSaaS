@@ -1,9 +1,13 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.org;
 
-import com.baomidou.mybatisplus.annotation.*;
+import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
-import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
@@ -12,7 +16,8 @@ import java.time.LocalDateTime;
 @TableName("sys_org")
 @KeySequence("sys_org_seq")
 @Data
-public class OrgDO implements Serializable {
+@EqualsAndHashCode(callSuper = true)
+public class OrgDO extends TenantBaseDO {
 
     public static final Long PARENT_ID_ROOT = 0L;
 
@@ -36,19 +41,6 @@ public class OrgDO implements Serializable {
 
     private LocalDateTime endDate;
 
-    @TableField(fill = FieldFill.INSERT)
-    private LocalDateTime createTime;
-
-    @TableField(fill = FieldFill.INSERT_UPDATE)
-    private LocalDateTime updateTime;
-
-    @TableField(fill = FieldFill.INSERT)
-    private String creator;
-
-    @TableField(fill = FieldFill.INSERT_UPDATE)
-    private String updater;
-
-    @TableLogic
     @TableField("is_deleted")
     private Boolean deleted;
 }
