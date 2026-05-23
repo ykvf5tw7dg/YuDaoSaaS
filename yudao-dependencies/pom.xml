@@ -488,6 +488,25 @@
                 <version>${hutool-6.version}</version>
             </dependency>
 
+            <!-- 锁定 Bouncy Castle 版本为 1.78.1，避免被传递依赖升级到 1.81+
+                 新版 BC 在 Spring Boot 3.x 嵌套 fat jar (jar:nested:...) + JDK 21 环境下
+                 会抛 SecurityException: JCE cannot authenticate the provider BC -->
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>1.78.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcpkix-jdk18on</artifactId>
+                <version>1.78.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcutil-jdk18on</artifactId>
+                <version>1.78.1</version>
+            </dependency>
+
             <dependency>
                 <groupId>cn.idev.excel</groupId>
                 <artifactId>fastexcel</artifactId>
