@@ -52,15 +52,15 @@ CREATE TABLE IF NOT EXISTS recruit_match_calibration (
 INSERT IGNORE INTO recruit_matching_config
     (config_name, entity_type, section, field_key, field_label, enabled_standardize, enabled_match, weight, sort_order, is_default, match_mapping_json, tenant_id, creator)
 VALUES
-    ('默认配置', 'position', '技能要求', '核心技能', '核心技能', 1, 1, 0.30, 1, 1,
+    ('默认配置1', 'position', '技能要求', '核心技能', '核心技能', 1, 1, 0.30, 1, 1,
      '[{"resume_section":"能力评估","resume_field":"核心技能"},{"resume_section":"能力评估","resume_field":"技术栈"}]', 1, 'system'),
-    ('默认配置', 'position', '技能要求', '技术栈', '技术栈', 1, 1, 0.20, 2, 1,
+    ('默认配置2', 'position', '技能要求', '技术栈', '技术栈', 1, 1, 0.20, 2, 1,
      '[{"resume_section":"能力评估","resume_field":"技术栈"},{"resume_section":"能力评估","resume_field":"核心技能"}]', 1, 'system'),
-    ('默认配置', 'position', '经验要求', '行业背景', '行业背景', 1, 1, 0.15, 3, 1,
+    ('默认配置3', 'position', '经验要求', '行业背景', '行业背景', 1, 1, 0.15, 3, 1,
      '[{"resume_section":"经验分析","resume_field":"行业背景"},{"resume_section":"经验分析","resume_field":"职能经历"}]', 1, 'system'),
-    ('默认配置', 'position', '经验要求', '工作年限', '工作年限', 1, 1, 0.10, 4, 1,
+    ('默认配置4', 'position', '经验要求', '工作年限', '工作年限', 1, 1, 0.10, 4, 1,
      '[{"resume_section":"基本信息摘要","resume_field":"工作年限"}]', 1, 'system'),
-    ('默认配置', 'position', '教育要求', '学历要求', '学历要求', 1, 1, 0.15, 5, 1,
+    ('默认配置5', 'position', '教育要求', '学历要求', '学历要求', 1, 1, 0.15, 5, 1,
      '[{"resume_section":"教育背景","resume_field":"最高学历"},{"resume_section":"基本信息摘要","resume_field":"学历"}]', 1, 'system'),
-    ('默认配置', 'position', '软性要求', '软技能', '软技能', 1, 1, 0.10, 6, 1,
+    ('默认配置6', 'position', '软性要求', '软技能', '软技能', 1, 1, 0.10, 6, 1,
      '[{"resume_section":"能力评估","resume_field":"软技能"}]', 1, 'system');

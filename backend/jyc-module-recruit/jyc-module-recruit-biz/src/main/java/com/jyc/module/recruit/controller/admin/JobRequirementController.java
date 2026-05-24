@@ -2,7 +2,7 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import com.alibaba.JSON;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import com.jyc.module.recruit.client.RecruitAssistantClient;
 import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequest;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
@@ -136,7 +136,7 @@ public class JobRequirementController {
             return CommonResult.error(400, "公司信息不能为空");
         }
         
-        CompanyInfoCreateRequest companyRequest = JSON.parseObject(JSON.toJSONString(companyInfoMap), CompanyInfoCreateRequest.class);
+        CompanyInfoCreateRequest companyRequest = JsonUtils.parseObject(JsonUtils.toJsonString(companyInfoMap), CompanyInfoCreateRequest.class);
         Integer companyInfoId = companyInfoService.create(companyRequest);
         
         // 2. 提取并创建职位要求
@@ -147,7 +147,7 @@ public class JobRequirementController {
         
         List<JobRequirementDO> createdJobs = new ArrayList<>();
         for (Map<String, Object> jobMap : jobRequirementsMap) {
-            JobRequirementSaveReqVO jobReqVO = JSON.parseObject(JSON.toJSONString(jobMap), JobRequirementSaveReqVO.class);
+            JobRequirementSaveReqVO jobReqVO = JsonUtils.parseObject(JsonUtils.toJsonString(jobMap), JobRequirementSaveReqVO.class);
             jobReqVO.setCompanyInfoId(companyInfoId); // 设置公司ID
             JobRequirementDO createdJob = jobRequirementService.createJobRequirement(jobReqVO);
             createdJobs.add(createdJob);
