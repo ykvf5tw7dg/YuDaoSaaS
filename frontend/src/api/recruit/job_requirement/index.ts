@@ -18,7 +18,7 @@ export const createJobRequirement = (data: JobRequirement) => {
 
 // 创建职位（包含公司信息）
 export const createJob = (data: any) => {
-  return request.post({ url: '/recruit-api/job', data })
+  return request.post({ url: '/recruit-api/job-requirements/job', data })
 }
 
 // 修改职位需求
