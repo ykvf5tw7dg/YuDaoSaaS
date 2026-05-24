@@ -564,6 +564,12 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
             // 3. 调用LLM解析结构化数据
             Map<String, Object> parsedData = llmService.parseResume(fileContent);
+
+            // 兼容新格式：提取 chinese 子对象
+            if (parsedData.containsKey("chinese")) {
+                parsedData = (Map<String, Object>) parsedData.get("chinese");
+            }
+
             if (parsedData == null || parsedData.isEmpty()) {
                 throw new ServiceException(500, "LLM解析简历失败，返回结果为空");
             }
