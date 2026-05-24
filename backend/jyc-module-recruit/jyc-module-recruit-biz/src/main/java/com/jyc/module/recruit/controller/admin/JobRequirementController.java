@@ -2,14 +2,16 @@ package com.jyc.module.recruit.controller.admin;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import com.alibaba.fastjson.JSON;
+import com.alibaba.JSON;
 import com.jyc.module.recruit.client.RecruitAssistantClient;
+import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequest;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
+import com.jyc.module.recruit.service.CompanyInfoService;
 import com.jyc.module.recruit.service.JobRequirementService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,9 @@ public class JobRequirementController {
 
     @Resource
     private JobRequirementService jobRequirementService;
+
+    @Resource
+    private CompanyInfoService companyInfoService;
 
     @Resource
     private RecruitAssistantClient recruitAssistantClient;
@@ -114,6 +120,40 @@ public class JobRequirementController {
     public CommonResult<JobRequirementDO> createJobRequirement(@Valid @RequestBody JobRequirementSaveReqVO reqVO) {
         JobRequirementDO job = jobRequirementService.createJobRequirement(reqVO);
         return success(job);
+    }
+
+    /**
+     * 创建职位（包含公司信息）
+     * 先创建公司信息，再创建职位要求
+     */
+    @PostMapping("/job")
+    @Operation(summary = "创建职位（包含公司信息）")
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:create')")
+    public CommonResult<List<JobRequirementDO>> createJob(@RequestBody Map<String, Object> requestBody) {
+        // 1. 提取并创建公司信息
+        Map<String, Object> companyInfoMap = (Map<String, Object>) requestBody.get("companyInfo");
+        if (companyInfoMap == null) {
+            return CommonResult.error(400, "公司信息不能为空");
+        }
+        
+        CompanyInfoCreateRequest companyRequest = JSON.parseObject(JSON.toJSONString(companyInfoMap), CompanyInfoCreateRequest.class);
+        Integer companyInfoId = companyInfoService.create(companyRequest);
+        
+        // 2. 提取并创建职位要求
+        List<Map<String, Object>> jobRequirementsMap = (List<Map<String, Object>>) requestBody.get("jobRequirements");
+        if (jobRequirementsMap == null || jobRequirementsMap.isEmpty()) {
+            return CommonResult.error(400, "职位信息不能为空");
+        }
+        
+        List<JobRequirementDO> createdJobs = new ArrayList<>();
+        for (Map<String, Object> jobMap : jobRequirementsMap) {
+            JobRequirementSaveReqVO jobReqVO = JSON.parseObject(JSON.toJSONString(jobMap), JobRequirementSaveReqVO.class);
+            jobReqVO.setCompanyInfoId(companyInfoId); // 设置公司ID
+            JobRequirementDO createdJob = jobRequirementService.createJobRequirement(jobReqVO);
+            createdJobs.add(createdJob);
+        }
+        
+        return success(createdJobs);
     }
 
     /**
