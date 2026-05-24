@@ -270,7 +270,7 @@ public class JobRequirementController {
     public CommonResult<Map<String, Object>> standardizePosition(@PathVariable Integer jobId) {
         try {
             String response = recruitAssistantClient.standardizePosition(jobId, true).block();
-            Map<String, Object> pythonResp = JSON.parseObject(response, Map.class);
+            Map<String, Object> pythonResp = JsonUtils.parseObject(response, Map.class);
             Integer code = (Integer) pythonResp.get("code");
             if (code != null && code != 0) {
                 return CommonResult.error(code, (String) pythonResp.get("msg"));
