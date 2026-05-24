@@ -523,7 +523,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     }
 
     @Override
-    public void downloadStandardizedResume(Integer resumeId, HttpServletResponse response) {
+    public void downloadStandardizedResume(Integer resumeId, boolean maskContact, HttpServletResponse response) {
         ResumeDO resume = getResumeById(resumeId);
         if (resume == null) {
             throw new ServiceException(RESUME_NOT_FOUND);
@@ -597,7 +597,13 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             }
             log.info("LLM解析完成 - resumeId: {}, 字段: {}", resumeId, parsedData.keySet());
 
-            // 4. 生成格式化PDF
+            // 4. 联系方式打码
+            if (maskContact) {
+                parsedData = maskContactInfo(parsedData);
+                log.info("联系方式已打码 - resumeId: {}", resumeId);
+            }
+
+            // 5. 生成格式化PDF
             byte[] formattedPdf = generateFormattedPdf(parsedData);
             log.info("格式化PDF生成成功 - 大小: {} bytes", formattedPdf.length);
 
@@ -917,6 +923,36 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
             lines.add(currentLine.toString());
         }
         return lines.isEmpty() ? List.of(text) : lines;
+    }
+
+    /**
+     * 对联系方式进行打码处理
+     */
+    private Map<String, Object> maskContactInfo(Map<String, Object> data) {
+        Map<String, Object> masked = new HashMap<>(data);
+
+        // 手机号：保留前3后4
+        String phone = getStr(data, "phone");
+        if (phone.length() >= 11) {
+            masked.put("phone", phone.substring(0, 3) + "****" + phone.substring(7));
+        } else if (phone.length() >= 7) {
+            masked.put("phone", phone.substring(0, 3) + "****");
+        }
+
+        // 邮箱：保留首字符，@前其余替换为***
+        String email = getStr(data, "email");
+        if (email.contains("@")) {
+            int atIndex = email.indexOf("@");
+            String localPart = email.substring(0, atIndex);
+            String domain = email.substring(atIndex);
+            if (localPart.length() <= 1) {
+                masked.put("email", "***" + domain);
+            } else {
+                masked.put("email", localPart.substring(0, 1) + "***" + domain);
+            }
+        }
+
+        return masked;
     }
 
     private String getStr(Map<String, Object> data, String key) {

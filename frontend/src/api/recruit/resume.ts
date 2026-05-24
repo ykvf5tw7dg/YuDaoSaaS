@@ -78,10 +78,11 @@ export const downloadResumeAttachment = (id: number, position: string, name: str
 }
 
 // 下载格式化简历（LLM提取信息 → 生成标准化PDF）
-export const downloadStandardizedResume = (id: number, name: string) => {
+export const downloadStandardizedResume = (id: number, name: string, maskContact: boolean = false) => {
   const fileName = `${name}_标准化简历.pdf`
   return request.download({
     url: `/recruit-api/resume/download-standardized/${id}`,
+    params: { maskContact },
     responseType: 'blob'
   }).then((blob: Blob) => {
     const url = URL.createObjectURL(blob)

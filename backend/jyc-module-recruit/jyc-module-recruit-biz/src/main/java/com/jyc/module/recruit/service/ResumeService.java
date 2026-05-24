@@ -94,7 +94,7 @@ public interface ResumeService {
      * @param resumeId 简历ID
      * @param response HTTP响应，用于输出文件流
      */
-    void downloadStandardizedResume(Integer resumeId, HttpServletResponse response);
+    void downloadStandardizedResume(Integer resumeId, boolean maskContact, HttpServletResponse response);
 
     /**
      * 根据简历ID推荐匹配的公司

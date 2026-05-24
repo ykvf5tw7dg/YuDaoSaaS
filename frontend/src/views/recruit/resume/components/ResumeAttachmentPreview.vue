@@ -32,6 +32,9 @@
           <Icon icon="ep:download" class="mr-5px" />
           下载简历
         </el-button>
+        <el-checkbox v-model="maskContact" style="line-height: 32px;">
+          隐藏联系方式
+        </el-checkbox>
         <el-button type="success" @click="handleDownloadStandardized" :loading="standardizeLoading">
           <Icon icon="ep:document-copy" class="mr-5px" />
           下载格式化简历
@@ -65,6 +68,7 @@ const emit = defineEmits<{
 const loading = ref(false)
 const downloadLoading = ref(false)
 const standardizeLoading = ref(false)
+const maskContact = ref(false)
 const pdfUrl = ref<string>('')
 
 const dialogTitle = computed(() => {
@@ -134,7 +138,7 @@ const handleDownloadStandardized = async () => {
 
   standardizeLoading.value = true
   try {
-    await downloadStandardizedResume(props.resumeId, props.name || '未知')
+    await downloadStandardizedResume(props.resumeId, props.name || '未知', maskContact.value)
     ElMessage.success('格式化简历下载成功')
   } catch {
     ElMessage.error('格式化简历下载失败，请确保简历附件存在且可解析')

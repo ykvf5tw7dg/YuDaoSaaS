@@ -378,8 +378,11 @@ public class ResumeController {
     @GetMapping("/download-standardized/{resumeId}")
     @Operation(summary = "下载格式化简历")
     @PreAuthorize("@ss.hasPermission('recruit:resume:query')")
-    public void downloadStandardizedResume(@PathVariable Integer resumeId, HttpServletResponse response) {
-        resumeService.downloadStandardizedResume(resumeId, response);
+    public void downloadStandardizedResume(
+            @PathVariable Integer resumeId,
+            @RequestParam(defaultValue = "false") boolean maskContact,
+            HttpServletResponse response) {
+        resumeService.downloadStandardizedResume(resumeId, maskContact, response);
     }
 
     /**
