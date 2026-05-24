@@ -288,6 +288,7 @@
         <el-button type="primary" @click="submit" :loading="loading">
           {{ isEdit ? '更新职位' : '创建职位' }}
         </el-button>
+        <el-button @click="handleSaveDraft">暂存</el-button>
         <el-button @click="handleClose">取消</el-button>
       </div>
     </div>
@@ -588,6 +589,8 @@ const submit = async () => {
       // 更新标签
       await updateJobTags(props.jobId, selectedTagIds.value)
 
+      // 提交成功后清除暂存数据
+      localStorage.removeItem(getDraftKey())
       ElMessage.success('更新成功')
       emit('success')
       dialogVisible.value = false
@@ -614,6 +617,8 @@ const submit = async () => {
         await updateJobTags(jobId, selectedTagIds.value)
       }
 
+      // 提交成功后清除暂存数据
+      localStorage.removeItem(getDraftKey())
       emit('success')
       dialogVisible.value = false
     }
@@ -708,6 +713,77 @@ const handleClose = () => {
   emit('close')
 }
 
+// 获取暂存数据的 localStorage key
+const getDraftKey = () => {
+  return isEdit.value && props.jobId ? `job_draft_${props.jobId}` : 'job_draft_new'
+}
+
+// 暂存表单数据
+const handleSaveDraft = () => {
+  const draftKey = getDraftKey()
+  const draftData = {
+    timestamp: Date.now(),
+    jdData: jdData.value,
+    companyData: companyData.value,
+    selectedTagIds: selectedTagIds.value
+  }
+  localStorage.setItem(draftKey, JSON.stringify(draftData))
+  ElMessage.success('已暂存')
+}
+
+// 检查并恢复暂存数据
+const checkAndRestoreDraft = async (serverUpdateTime?: string) => {
+  const draftKey = getDraftKey()
+  const draftStr = localStorage.getItem(draftKey)
+  
+  if (!draftStr) return
+  
+  try {
+    const draftData = JSON.parse(draftStr)
+    
+    // 编辑模式：比较暂存数据的 timestamp 和服务器返回的 updateTime
+    if (isEdit.value && serverUpdateTime) {
+      const serverTime = new Date(serverUpdateTime).getTime()
+      // 只有当本地暂存数据比服务器更新时间更新时才提示
+      if (draftData.timestamp <= serverTime) {
+        // 服务器数据更新，不提示恢复
+        return
+      }
+    }
+    
+    // 询问用户是否加载暂存数据
+    await ElMessageBox.confirm(
+      '发现本地有较新的暂存数据，是否加载？',
+      '提示',
+      {
+        confirmButtonText: '加载',
+        cancelButtonText: '取消',
+        type: 'info'
+      }
+    )
+    
+    // 用户确认后恢复数据
+    if (draftData.jdData) {
+      jdData.value = draftData.jdData
+      // 恢复面议 checkbox 状态
+      isNegotiable.value = jdData.value.salaryRange === '面议'
+    }
+    if (draftData.companyData) {
+      companyData.value = draftData.companyData
+    }
+    if (draftData.selectedTagIds) {
+      selectedTagIds.value = draftData.selectedTagIds
+    }
+    
+    ElMessage.success('已加载暂存数据')
+  } catch (error) {
+    // 用户取消或其他错误，不做处理
+    if (error !== 'cancel') {
+      console.error('恢复暂存数据失败:', error)
+    }
+  }
+}
+
 // 重置表单数据
 const resetFormData = () => {
   companyData.value = {
@@ -752,7 +828,7 @@ const resetFormData = () => {
 }
 
 // 加载职位数据
-const loadJobData = async () => {
+const loadJobData = async (): Promise<{ updateTime?: string } | undefined> => {
   if (!props.jobId) return
 
   loading.value = true
@@ -785,6 +861,9 @@ const loadJobData = async () => {
     if (jobRes.companyInfoId) {
       companyData.value = await getCompany(jobRes.companyInfoId)
     }
+
+    // 返回 jobRes 以便获取 updateTime
+    return jobRes as { updateTime?: string }
   } catch (error) {
     console.error('获取职位需求详情失败:', error)
     ElMessage.error('获取详情失败')
@@ -838,10 +917,17 @@ const initData = async () => {
   // 根据不同的模式加载数据
   if (isEdit.value) {
     // 编辑模式：加载职位数据
-    await loadJobData()
+    const jobRes = await loadJobData()
+    // 检查并恢复暂存数据
+    await checkAndRestoreDraft(jobRes?.updateTime)
   } else if (props.companyId) {
     // 创建模式但有公司ID：加载公司数据
     await loadCompanyData()
+    // 检查并恢复暂存数据（新建模式）
+    await checkAndRestoreDraft()
+  } else {
+    // 新建模式：检查并恢复暂存数据
+    await checkAndRestoreDraft()
   }
 
   // 处理解析的数据
