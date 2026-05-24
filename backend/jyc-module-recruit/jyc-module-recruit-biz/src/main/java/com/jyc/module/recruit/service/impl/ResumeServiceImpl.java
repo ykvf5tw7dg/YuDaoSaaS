@@ -49,6 +49,7 @@ import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -777,16 +778,48 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private float writeField(PDPageContentStream cs, PDType0Font font,
                               float x, float y, String label, String value) throws IOException {
         if (value == null || value.isEmpty()) return y;
+
+        float fontSize = 10;
+        String labelText = label + "：";
+        float labelWidth = font.getStringWidth(labelText) / 1000 * fontSize;
+        float valueX = x + labelWidth + 10;
+        float pageWidth = PDRectangle.A4.getWidth();
+        float maxValueWidth = pageWidth - 50 - valueX;
+        float valueWidth = font.getStringWidth(value) / 1000 * fontSize;
+
+        // 写标签
         cs.beginText();
-        cs.setFont(font, 10);
+        cs.setFont(font, fontSize);
         cs.setNonStrokingColor(0.4f, 0.4f, 0.4f);
         cs.newLineAtOffset(x, y);
-        cs.showText(label + "：");
-        cs.setNonStrokingColor(0f, 0f, 0f);
-        cs.newLineAtOffset(70, 0);
-        cs.showText(value);
+        cs.showText(labelText);
         cs.endText();
-        return y - 14;
+
+        cs.setNonStrokingColor(0f, 0f, 0f);
+
+        if (valueWidth <= maxValueWidth) {
+            // 一行放下：值跟在标签后
+            cs.beginText();
+            cs.setFont(font, fontSize);
+            cs.newLineAtOffset(valueX, y);
+            cs.showText(value);
+            cs.endText();
+            return y - 14;
+        } else {
+            // 超宽：值另起一行，从x开始，可折行
+            float currentY = y - 14;
+            float fullWidth = pageWidth - 100;  // x到右边距（x=50, 右边距=50, 595-100=495）
+            List<String> lines = wrapTextByWidth(font, fontSize, value, fullWidth);
+            for (String line : lines) {
+                cs.beginText();
+                cs.setFont(font, fontSize);
+                cs.newLineAtOffset(x, currentY);
+                cs.showText(line);
+                cs.endText();
+                currentY -= fontSize + 4;
+            }
+            return currentY;
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -807,11 +840,33 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
                 if (m.containsKey("role")) sb.append(" / ").append(m.get("role"));
                 if (m.containsKey("school")) sb.append(m.get("school"));
                 if (m.containsKey("degree")) sb.append(" / ").append(m.get("degree"));
-                cs.beginText();
-                cs.setFont(font, 10);
-                cs.newLineAtOffset(x + 10, y);
-                cs.showText(sb.toString());
-                cs.endText();
+                String titleLine = sb.toString();
+                if (!titleLine.isEmpty()) {
+                    float pageWidth = PDRectangle.A4.getWidth();
+                    float titleX = x + 10;
+                    float availableWidth = pageWidth - titleX - 50;
+                    float titleWidth = font.getStringWidth(titleLine) / 1000 * 10;
+                    if (titleWidth <= availableWidth) {
+                        cs.beginText();
+                        cs.setFont(font, 10);
+                        cs.newLineAtOffset(titleX, y);
+                        cs.showText(titleLine);
+                        cs.endText();
+                    } else {
+                        // 标题行超宽，折行处理
+                        List<String> titleLines = wrapTextByWidth(font, 10, titleLine, availableWidth);
+                        float titleY = y;
+                        for (String tl : titleLines) {
+                            cs.beginText();
+                            cs.setFont(font, 10);
+                            cs.newLineAtOffset(titleX, titleY);
+                            cs.showText(tl);
+                            cs.endText();
+                            titleY -= 10 + 4;
+                        }
+                        y = titleY + 10 + 4;  // 修正最后一行多减的
+                    }
+                }
                 y -= 13;
                 if (desc != null && !desc.isEmpty()) {
                     y = writeMultilineText(cs, font, 9, x + 15, y, 400, desc);
@@ -827,33 +882,41 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private float writeMultilineText(PDPageContentStream cs, PDType0Font font,
                                       float fontSize, float x, float y,
                                       float maxWidth, String text) throws IOException {
-        // 简单按字符数折行（中文约25字/行 @ 9pt, 宽度400）
-        int charsPerLine = (int) (maxWidth / (fontSize * 0.6));
-        String[] words = text.split("\n");
-        for (String line : words) {
-            if (line.length() <= charsPerLine) {
+        String[] paragraphs = text.split("\n");
+        for (String paragraph : paragraphs) {
+            List<String> lines = wrapTextByWidth(font, fontSize, paragraph, maxWidth);
+            for (String line : lines) {
                 cs.beginText();
                 cs.setFont(font, fontSize);
                 cs.newLineAtOffset(x, y);
                 cs.showText(line);
                 cs.endText();
                 y -= fontSize + 4;
-            } else {
-                // 折行
-                int start = 0;
-                while (start < line.length()) {
-                    int end = Math.min(start + charsPerLine, line.length());
-                    cs.beginText();
-                    cs.setFont(font, fontSize);
-                    cs.newLineAtOffset(x, y);
-                    cs.showText(line.substring(start, end));
-                    cs.endText();
-                    y -= fontSize + 4;
-                    start = end;
-                }
             }
         }
         return y;
+    }
+
+    /**
+     * 按精确像素宽度折行，使用 font.getStringWidth() 计算
+     */
+    private List<String> wrapTextByWidth(PDType0Font font, float fontSize,
+                                          String text, float maxWidth) throws IOException {
+        List<String> lines = new ArrayList<>();
+        StringBuilder currentLine = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            String testLine = currentLine.toString() + text.charAt(i);
+            float width = font.getStringWidth(testLine) / 1000 * fontSize;
+            if (width > maxWidth && currentLine.length() > 0) {
+                lines.add(currentLine.toString());
+                currentLine = new StringBuilder();
+            }
+            currentLine.append(text.charAt(i));
+        }
+        if (currentLine.length() > 0) {
+            lines.add(currentLine.toString());
+        }
+        return lines.isEmpty() ? List.of(text) : lines;
     }
 
     private String getStr(Map<String, Object> data, String key) {
