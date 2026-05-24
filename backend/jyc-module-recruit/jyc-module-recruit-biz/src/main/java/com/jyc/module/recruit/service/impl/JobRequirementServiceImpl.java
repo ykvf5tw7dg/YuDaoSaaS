@@ -304,7 +304,7 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
 
         job.setPublishStatus(publishStatus);
         // 如果状态改为已发布，设置发布日期
-        if (publishStatus == 1) {
+        if (publishStatus == 2) {
             job.setPublishDate(LocalDateTime.now());
         }
         job.setUpdater("system");
