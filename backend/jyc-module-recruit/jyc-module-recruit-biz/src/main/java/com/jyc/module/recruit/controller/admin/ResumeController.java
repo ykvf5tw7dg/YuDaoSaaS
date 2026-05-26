@@ -9,6 +9,7 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeListResponse;
 import com.jyc.module.recruit.controller.admin.dto.response.ResumeResponse;
+import com.jyc.module.recruit.controller.admin.dto.response.ParseBatchResult;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.RecruitMatchConfigDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
@@ -330,6 +331,30 @@ public class ResumeController {
         log.info("简历解析完成 - 提取字段: {}", parsedData.keySet());
 
         return success(parsedData);
+    }
+
+    /**
+     * 批量解析简历文件
+     * 支持一次上传多个文件，并发解析（线程池大小=5，总超时120秒）
+     * 单个文件解析失败不影响其他文件
+     */
+    @PostMapping("/parse-batch")
+    @Operation(summary = "批量解析简历文件")
+    @PreAuthorize("@ss.hasPermission('recruit:resume:parse')")
+    public CommonResult<List<ParseBatchResult>> parseResumeFilesBatch(
+            @RequestParam("files") List<MultipartFile> files) {
+
+        log.info("开始批量解析简历文件，共 {} 个", files.size());
+
+        // 调用服务层并发解析
+        List<ParseBatchResult> results = resumeService.parseResumeFiles(files);
+
+        log.info("批量解析完成 - 总数: {}, 成功: {}, 失败: {}",
+                results.size(),
+                results.stream().filter(ParseBatchResult::isSuccess).count(),
+                results.stream().filter(r -> !r.isSuccess()).count());
+
+        return success(results);
     }
 
     /**

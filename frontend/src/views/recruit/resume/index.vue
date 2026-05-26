@@ -163,7 +163,7 @@
       </ContentWrap>
     </el-col>
   </el-row>
-  <ResumeImportForm ref="importFormRef" @success="getList" @parsed="handleResumeParsed"/>
+  <ResumeImportForm ref="importFormRef" @success="getList" @parsed="handleResumeParsed" @parsed-batch="handleResumeBatchParsed"/>
   
   <!-- 简历表单对话框 -->
   <ResumeFormDialog
@@ -360,7 +360,7 @@ const handleImport = () => {
   importFormRef.value.open()
 }
 
-/** 处理简历解析结果 */
+/** 处理简历解析结果（单文件，兼容旧逻辑） */
 const handleResumeParsed = (parsedData: any, file?: File) => {
   // 解压三合一结构，只取中文部分给表单使用
   const dataToUse = parsedData?.chinese ? parsedData.chinese : parsedData
@@ -371,6 +371,58 @@ const handleResumeParsed = (parsedData: any, file?: File) => {
   // 保存解析数据到临时变量，ResumeFormDialog会监听这个变化
   parsedResumeData.value = dataToUse
   parsedResumeFile.value = file || null  // 暂存导入的文件
+  resumeFormDialogVisible.value = true
+}
+
+/**
+ * 处理批量简历解析结果
+ * 成功的文件依次打开表单让用户确认，失败的文件提示错误
+ */
+const handleResumeBatchParsed = (batchResults: any[]) => {
+  if (!batchResults || batchResults.length === 0) return
+
+  const successResults = batchResults.filter((r: any) => r.success)
+  const failedResults = batchResults.filter((r: any) => !r.success)
+
+  // 失败的文件通过 ElMessage 提示（已在 ResumeImportForm 中处理）
+
+  // 成功的文件：打开第一个，其余存储到队列中
+  if (successResults.length > 0) {
+    // 将成功结果转换为可处理的格式
+    batchQueue.value = successResults.map((r: any) => ({
+      fileName: r.fileName,
+      data: r.data?.chinese ? r.data.chinese : r.data,  // 解压三合一结构
+      rawData: r.data,
+      size: r.size
+    }))
+
+    currentBatchIndex.value = 0
+    // 打开第一个成功的结果
+    openNextBatchResult()
+  }
+}
+
+/** 批量处理队列 */
+const batchQueue = ref<any[]>([])
+const currentBatchIndex = ref(0)
+/** 批量保存中标记，防止关闭事件误触发批量跳过逻辑 */
+const isBatchSaving = ref(false)
+
+/** 打开队列中下一个成功的解析结果 */
+const openNextBatchResult = () => {
+  if (currentBatchIndex.value >= batchQueue.value.length) {
+    // 全部处理完毕
+    ElMessage.success(`全部 ${batchQueue.value.length} 份简历已处理完毕`)
+    batchQueue.value = []
+    return
+  }
+
+  const item = batchQueue.value[currentBatchIndex.value]
+  resumeFormDialogTitle.value = `新增简历 - ${item.fileName}（${currentBatchIndex.value + 1}/${batchQueue.value.length}）`
+  currentResumeId.value = undefined
+  isEditMode.value = false
+  parsedResumeData.value = item.data
+  parsedResumeFile.value = null  // 批量模式暂不传递原始文件
   resumeFormDialogVisible.value = true
 }
 
@@ -386,7 +438,26 @@ const handleResumeFormDialogClose = () => {
   // 清理解析数据和文件
   parsedResumeData.value = null
   parsedResumeFile.value = null
-  resumeFormDialogVisible.value = false
+
+  // 如果是批量保存触发的关闭，不处理跳过逻辑
+  if (isBatchSaving.value) {
+    isBatchSaving.value = false
+    resumeFormDialogVisible.value = false
+    return
+  }
+
+  // 如果是在批量队列中且用户手动关闭，跳过当前并继续下一个
+  if (batchQueue.value.length > 0 && currentBatchIndex.value < batchQueue.value.length) {
+    ElMessage.info(`已跳过 "${batchQueue.value[currentBatchIndex.value]?.fileName}"`)
+    currentBatchIndex.value++
+    resumeFormDialogVisible.value = false
+    // 使用 setTimeout 确保对话框完全关闭后再打开下一个
+    setTimeout(() => {
+      openNextBatchResult()
+    }, 300)
+  } else {
+    resumeFormDialogVisible.value = false
+  }
 }
 
 /** 简历表单对话框保存成功 */
@@ -394,6 +465,21 @@ const handleResumeFormSuccess = () => {
   // 清理解析数据和文件
   parsedResumeData.value = null
   parsedResumeFile.value = null
+
+  // 如果是在批量处理队列中，移到下一个
+  if (batchQueue.value.length > 0) {
+    currentBatchIndex.value++
+    // 标记为批量保存中，防止关闭事件误触发跳过逻辑
+    isBatchSaving.value = true
+    // 先关闭对话框，稍后在 openNextBatchResult 中重新打开
+    resumeFormDialogVisible.value = false
+    // 使用 setTimeout 确保对话框完全关闭后再打开下一个
+    setTimeout(() => {
+      isBatchSaving.value = false
+      openNextBatchResult()
+    }, 300)
+  }
+
   getList()
 }
 

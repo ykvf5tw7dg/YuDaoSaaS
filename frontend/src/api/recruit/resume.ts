@@ -47,6 +47,17 @@ export const parseResumeFile = (data: FormData) => {
   })
 }
 
+// 批量解析简历文件
+export const parseResumeFilesBatch = (formData: FormData) => {
+  return request.upload({
+    url: '/recruit-api/resume/parse-batch',
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
 // 预览简历附件
 export const previewResumeAttachment = (id: number) => {
   return request.download({
