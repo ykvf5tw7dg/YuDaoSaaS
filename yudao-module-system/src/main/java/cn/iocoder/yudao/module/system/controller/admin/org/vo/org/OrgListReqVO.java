@@ -13,6 +13,9 @@ public class OrgListReqVO {
     @Schema(description = "组织名称，模糊匹配", example = "华东工厂")
     private String orgName;
 
+    @Schema(description = "上级组织 ID", example = "0")
+    private Long parentId;
+
     @Schema(description = "组织层级", example = "2")
     private Integer orgLevel;
 
