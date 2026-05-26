@@ -1,5 +1,24 @@
 <template>
   <Dialog v-model="dialogVisible" title="导入简历" width="500px">
+    <!-- 岗位选择 -->
+    <div class="mb-4">
+      <label class="block text-sm font-medium text-gray-700 mb-1">关联岗位（可选）</label>
+      <el-select
+        v-model="selectedJobId"
+        placeholder="请选择关联岗位"
+        clearable
+        filterable
+        class="w-full"
+        :loading="jobListLoading"
+      >
+        <el-option
+          v-for="job in jobList"
+          :key="job.id"
+          :label="job.positionName"
+          :value="job.id"
+        />
+      </el-select>
+    </div>
     <el-upload
       ref="uploadRef"
       :auto-upload="false"
@@ -35,7 +54,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElLoading } from 'element-plus'
 import type { UploadFile, UploadUserFile } from 'element-plus/es/components/upload/src/upload'
@@ -45,6 +64,11 @@ const dialogVisible = ref(false)
 const loading = ref(false)
 const parsing = ref(false)
 const fileList = ref<UploadUserFile[]>([])
+
+// 岗位选择
+const selectedJobId = ref<number | undefined>(undefined)
+const jobList = ref<{ id: number; positionName: string }[]>([])
+const jobListLoading = ref(false)
 
 // 批量解析进度
 const parseProgress = reactive({
@@ -87,6 +111,22 @@ const open = () => {
   parseProgress.completed = 0
   parseProgress.percent = 0
   parseProgress.text = ''
+  selectedJobId.value = undefined
+  // 每次打开重新加载岗位列表（确保数据是最新的）
+  fetchJobList()
+}
+
+const fetchJobList = async () => {
+  jobListLoading.value = true
+  try {
+    const response = await ResumeApi.getJobListSimple()
+    jobList.value = response?.data || response || []
+  } catch (error) {
+    console.error('获取岗位列表失败:', error)
+    jobList.value = []
+  } finally {
+    jobListLoading.value = false
+  }
 }
 
 const emit = defineEmits(['success', 'parsed', 'parsed-batch'])
@@ -135,7 +175,7 @@ const submitForm = async () => {
 
   try {
     // 调用批量解析接口
-    const response = await ResumeApi.parseResumeFilesBatch(formData)
+    const response = await ResumeApi.parseResumeFilesBatch(formData, selectedJobId.value)
 
     // 关闭等待对话框
     loadingInstance.close()

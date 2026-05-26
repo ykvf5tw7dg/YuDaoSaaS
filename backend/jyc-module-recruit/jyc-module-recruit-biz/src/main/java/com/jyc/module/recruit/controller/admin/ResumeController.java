@@ -342,12 +342,13 @@ public class ResumeController {
     @Operation(summary = "批量解析简历文件")
     @PreAuthorize("@ss.hasPermission('recruit:resume:parse')")
     public CommonResult<List<ParseBatchResult>> parseResumeFilesBatch(
-            @RequestParam("files") List<MultipartFile> files) {
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam(required = false) Integer jobId) {
 
-        log.info("开始批量解析简历文件，共 {} 个", files.size());
+        log.info("开始批量解析简历文件，共 {} 个，关联岗位ID: {}", files.size(), jobId);
 
         // 调用服务层并发解析
-        List<ParseBatchResult> results = resumeService.parseResumeFiles(files);
+        List<ParseBatchResult> results = resumeService.parseResumeFiles(files, jobId);
 
         log.info("批量解析完成 - 总数: {}, 成功: {}, 失败: {}",
                 results.size(),

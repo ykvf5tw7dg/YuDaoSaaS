@@ -173,6 +173,8 @@
     :is-edit="isEditMode"
     :parsed-data="parsedResumeData"
     :parsed-file="parsedResumeFile"
+    :selected-job-id="selectedJobId"
+    :selected-position-name="selectedPositionName"
     @close="handleResumeFormDialogClose"
     @success="handleResumeFormSuccess"
     @preview-attachment="handleFormDialogPreviewAttachment"
@@ -305,6 +307,10 @@ const currentRecommendResumeId = ref<number | undefined>(undefined)
 const positionRecommendDialogVisible = ref(false)
 const currentPositionRecommendResumeId = ref<number | undefined>(undefined)
 
+// 导入时关联的岗位信息
+const selectedJobId = ref<number | undefined>(undefined)
+const selectedPositionName = ref<string | undefined>(undefined)
+
 const getList = () => {
   listLoading.value = true
   getResumePage(listQuery)
@@ -393,7 +399,9 @@ const handleResumeBatchParsed = (batchResults: any[]) => {
       fileName: r.fileName,
       data: r.data?.chinese ? r.data.chinese : r.data,  // 解压三合一结构
       rawData: r.data,
-      size: r.size
+      size: r.size,
+      jobId: r.jobId,           // 关联岗位ID
+      positionName: r.positionName  // 关联岗位名称
     }))
 
     currentBatchIndex.value = 0
@@ -423,6 +431,8 @@ const openNextBatchResult = () => {
   isEditMode.value = false
   parsedResumeData.value = item.data
   parsedResumeFile.value = null  // 批量模式暂不传递原始文件
+  selectedJobId.value = item.jobId
+  selectedPositionName.value = item.positionName
   resumeFormDialogVisible.value = true
 }
 

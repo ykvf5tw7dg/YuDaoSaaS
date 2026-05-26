@@ -13,6 +13,7 @@ import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
 import com.jyc.module.recruit.controller.admin.dto.response.ParseBatchResult;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
+import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeEnDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeLlmStandardizeDO;
@@ -28,6 +29,7 @@ import com.jyc.module.recruit.parser.ResumeFileParserFactory;
 import com.jyc.module.recruit.service.ResumeService;
 import com.jyc.module.recruit.service.ResumeFileService;
 import com.jyc.module.recruit.service.ResumeWatermarkService;
+import com.jyc.module.recruit.service.JobRequirementService;
 import com.jyc.module.recruit.util.ResumePdfConverter;
 import com.jyc.module.recruit.validator.ResumeDataValidator;
 import lombok.RequiredArgsConstructor;
@@ -83,6 +85,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private final ResumeFileService resumeFileService;  // 文件服务，OSS + 本地降级
     private final ResumeWatermarkService watermarkService;  // 水印服务
     private final ResumePdfConverter pdfConverter;  // PDF转换工具
+    private final JobRequirementService jobRequirementService;  // 岗位服务
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -318,6 +321,29 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
         log.info("批量解析完成 - 成功: {}, 失败: {}",
                 results.stream().filter(ParseBatchResult::isSuccess).count(),
                 results.stream().filter(r -> !r.isSuccess()).count());
+
+        return results;
+    }
+
+    @Override
+    public List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files, Integer jobId) {
+        // 委托给已有方法执行实际解析
+        List<ParseBatchResult> results = parseResumeFiles(files);
+
+        // 如果指定了岗位ID，查找岗位名称并设置到每个结果上
+        if (jobId != null) {
+            JobRequirementDO job = jobRequirementService.getJobRequirementById(jobId);
+            if (job != null) {
+                String positionName = job.getPositionName();
+                for (ParseBatchResult result : results) {
+                    result.setJobId(jobId);
+                    result.setPositionName(positionName);
+                }
+                log.info("批量解析结果已关联岗位 - jobId: {}, positionName: {}", jobId, positionName);
+            } else {
+                log.warn("指定的岗位不存在 - jobId: {}", jobId);
+            }
+        }
 
         return results;
     }

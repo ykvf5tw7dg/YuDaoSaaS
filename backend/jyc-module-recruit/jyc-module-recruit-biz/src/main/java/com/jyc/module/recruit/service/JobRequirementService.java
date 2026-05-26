@@ -21,6 +21,13 @@ public interface JobRequirementService {
     List<JobRequirementDO> getAllJobRequirements();
 
     /**
+     * 根据ID获取职位要求
+     * @param jobId 职位要求ID
+     * @return 职位要求实体
+     */
+    JobRequirementDO getJobRequirementById(Integer jobId);
+
+    /**
      * 分页查询职位要求（包含完整公司信息）
      */
     PageResult<JobRequirementWithCompanyDTO> getJobRequirementsWithFullCompanyPaginated(JobRequirementPageReqVO reqVO);

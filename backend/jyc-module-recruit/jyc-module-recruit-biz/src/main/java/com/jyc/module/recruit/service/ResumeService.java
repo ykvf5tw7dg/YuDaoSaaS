@@ -126,6 +126,15 @@ public interface ResumeService {
     List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files);
 
     /**
+     * 批量解析简历文件（并发处理，单文件失败不影响其他文件）
+     * 支持关联岗位，解析结果会携带岗位信息
+     * @param files 简历文件列表
+     * @param jobId 关联的岗位ID（可选，为null则不做关联）
+     * @return 每个文件的解析结果列表（成功和失败混合）
+     */
+    List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files, Integer jobId);
+
+    /**
      * 保存异步翻译结果（英文翻译 + 检索摘要）
      * 由 LLMService 的异步任务回调
      * @param resumeId 简历ID

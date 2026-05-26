@@ -23,4 +23,10 @@ public class ParseBatchResult {
 
     /** 文件大小（字节） */
     private long size;
+
+    /** 关联的岗位ID（可选，用户选择岗位后传入） */
+    private Integer jobId;
+
+    /** 关联的岗位名称（可选） */
+    private String positionName;
 }

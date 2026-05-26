@@ -25,8 +25,10 @@ import javax.annotation.Resource;
 import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -287,5 +289,22 @@ public class JobRequirementController {
             }
             return CommonResult.error(500, "岗位标准化失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 获取所有岗位简单列表（用于下拉选择）
+     * 只返回 id 和 positionName，不需要权限校验
+     */
+    @GetMapping("/list-all-simple")
+    @Operation(summary = "获取所有岗位简单列表")
+    public CommonResult<List<Map<String, Object>>> listAllSimple() {
+        List<JobRequirementDO> jobs = jobRequirementService.getAllJobRequirements();
+        List<Map<String, Object>> result = jobs.stream().map(j -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", j.getId());
+            m.put("positionName", j.getPositionName());
+            return m;
+        }).collect(Collectors.toList());
+        return success(result);
     }
 }

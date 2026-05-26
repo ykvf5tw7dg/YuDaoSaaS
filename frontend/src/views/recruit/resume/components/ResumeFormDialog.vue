@@ -543,6 +543,9 @@ const props = defineProps<{
   parsedData?: any
   // 解析时上传的文件（用于保存时一并提交）
   parsedFile?: File | null
+  // 导入时关联的岗位信息
+  selectedJobId?: number
+  selectedPositionName?: string
 }>()
 
 const emit = defineEmits<{
@@ -1086,6 +1089,10 @@ const initData = () => {
   // 检查是否有解析数据（用于从文件导入）
   if (props.parsedData) {
     parseResumeResponse(props.parsedData)
+    // 如果有导入时选择的岗位名称，预填充应聘岗位
+    if (props.selectedPositionName && !props.isEdit) {
+      formData.appliedPosition = props.selectedPositionName
+    }
   } else {
     // 加载编辑模式的数据
     loadResumeData()
