@@ -1,8 +1,10 @@
 package cn.iocoder.yudao.module.system.dal.mysql.org;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgPageReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -16,6 +18,19 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
         return selectList(new LambdaQueryWrapperX<OrgDO>()
                 .eqIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
                 .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
+                .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
+                .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
+                .eqIfPresent(OrgDO::getOrgType, reqVO.getOrgType())
+                .eqIfPresent(OrgDO::getOrgStatus, reqVO.getOrgStatus())
+                .orderByAsc(OrgDO::getOrgLevel)
+                .orderByAsc(OrgDO::getOrgId));
+    }
+
+    default PageResult<OrgDO> selectPage(OrgPageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<OrgDO>()
+                .eqIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
+                .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
+                .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
                 .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
                 .eqIfPresent(OrgDO::getOrgType, reqVO.getOrgType())
                 .eqIfPresent(OrgDO::getOrgStatus, reqVO.getOrgStatus())
