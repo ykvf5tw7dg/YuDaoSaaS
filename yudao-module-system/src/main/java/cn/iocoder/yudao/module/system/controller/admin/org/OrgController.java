@@ -2,8 +2,10 @@ package cn.iocoder.yudao.module.system.controller.admin.org;
 
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSaveReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSimpleRespVO;
@@ -70,6 +72,14 @@ public class OrgController {
     @PreAuthorize("@ss.hasPermission('system:org:query')")
     public CommonResult<List<OrgRespVO>> getOrgList(OrgListReqVO reqVO) {
         return success(BeanUtils.toBean(orgService.getOrgList(reqVO), OrgRespVO.class));
+    }
+
+    @GetMapping("page")
+    @Operation(summary = "获取组织分页")
+    @PreAuthorize("@ss.hasPermission('system:org:query')")
+    public CommonResult<PageResult<OrgRespVO>> getOrgPage(@Valid OrgPageReqVO reqVO) {
+        PageResult<OrgDO> pageResult = orgService.getOrgPage(reqVO);
+        return success(new PageResult<>(BeanUtils.toBean(pageResult.getList(), OrgRespVO.class), pageResult.getTotal()));
     }
 
     @GetMapping("children")

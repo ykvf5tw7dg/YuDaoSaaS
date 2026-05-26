@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.system.service.org;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSaveReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncLogRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncRespVO;
@@ -24,6 +26,8 @@ public interface OrgService {
     List<OrgDO> getOrgList(Collection<Long> ids);
 
     List<OrgDO> getOrgList(OrgListReqVO reqVO);
+
+    PageResult<OrgDO> getOrgPage(OrgPageReqVO reqVO);
 
     List<OrgDO> getDirectOrgList(Long parentId);
 
