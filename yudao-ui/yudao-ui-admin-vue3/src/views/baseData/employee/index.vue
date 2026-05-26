@@ -1,87 +1,136 @@
 <template>
-  <ContentWrap>
-    <div class="toolbar-header">
-      <div>
-        <div class="toolbar-title">员工信息管理</div>
-        <div class="toolbar-subtitle">员工档案 | 考勤关联</div>
-      </div>
-      <div class="toolbar-actions">
-        <el-dropdown split-button type="success" @click="handleImport('manual')">
-          导入 HR 系统
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="handleImport('manual')">手动同步</el-dropdown-item>
-              <el-dropdown-item @click="handleImport('schedule')">模拟定时同步</el-dropdown-item>
-              <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </div>
-    <el-form ref="queryFormRef" class="-mb-15px" :model="queryParams" :inline="true" label-width="82px">
-      <el-form-item label="关键字" prop="keyword">
-        <el-input
-          v-model="queryParams.keyword"
-          class="!w-260px"
-          clearable
-          placeholder="请输入姓名 / 考勤号 / 手机号"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="状态" prop="status">
-        <el-select v-model="queryParams.status" class="!w-160px" clearable placeholder="请选择状态">
-          <el-option label="全部" value="" />
-          <el-option label="在职" value="active" />
-          <el-option label="离职" value="inactive" />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-        <el-button type="primary" plain @click="openForm('create')">
-          <Icon icon="ep:plus" class="mr-5px" /> 新增员工
-        </el-button>
-      </el-form-item>
-    </el-form>
-  </ContentWrap>
+  <PageShell
+    title="员工信息管理"
+    :pinned="pageHeadPinned"
+    :sticky-offset="pageHeadStickyOffset"
+    :query-collapsed="queryCollapsed"
+    @update:pinned="pageHeadPinned = $event"
+  >
+    <template #actions>
+      <el-button @click="queryCollapsed = !queryCollapsed">
+        <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
+        {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
+      </el-button>
+      <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+      <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+      <el-button type="primary" plain @click="openForm('create')">
+        <Icon icon="ep:plus" class="mr-5px" /> 新增员工
+      </el-button>
+      <el-dropdown split-button type="success" @click="handleImport('manual')">
+        导入 HR 系统
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="handleImport('manual')">手动同步</el-dropdown-item>
+            <el-dropdown-item @click="handleImport('schedule')">模拟定时同步</el-dropdown-item>
+            <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+    </template>
+    <template #query>
+      <el-form
+        ref="queryFormRef"
+        :model="queryParams"
+        :inline="true"
+        label-width="82px"
+        class="query-form"
+      >
+          <el-form-item label="关键字" prop="keyword">
+            <el-input
+              v-model="queryParams.keyword"
+              class="query-field query-field--lg"
+              clearable
+              placeholder="请输入姓名 / 考勤号 / 手机号"
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item label="状态" prop="status">
+            <el-select
+              v-model="queryParams.status"
+              class="query-field query-field--sm"
+              clearable
+              placeholder="请选择状态"
+            >
+              <el-option label="在职" value="active" />
+              <el-option label="离职" value="inactive" />
+            </el-select>
+          </el-form-item>
+      </el-form>
+    </template>
+  </PageShell>
 
   <ContentWrap>
-    <div class="employee-page">
-      <div class="employee-tree-panel">
-        <div class="panel-title">组织架构树</div>
-        <div class="panel-tip">点击左侧部门节点，右侧自动展示该部门及下属部门员工</div>
-        <el-scrollbar class="tree-scroll">
-          <el-tree
-            ref="treeRef"
-            :data="orgTree"
-            :props="treeProps"
-            node-key="orgId"
-            default-expand-all
-            highlight-current
-            :expand-on-click-node="false"
-            @node-click="handleTreeNodeClick"
-          />
-        </el-scrollbar>
-      </div>
-      <div class="employee-table-panel">
-        <div class="panel-header">
-          <div class="panel-title">
-            {{ selectedOrgName ? `${selectedOrgName} 员工列表` : '全部员工' }}
+    <div class="employee-workspace">
+      <transition name="panel-slide">
+        <aside v-show="!treeCollapsed" class="employee-tree-panel">
+          <div class="panel-head">
+            <div class="panel-head__title-group">
+              <div class="panel-head__title">组织树</div>
+              <el-tooltip
+                content="点击左侧组织节点后，右侧列表会切换为当前组织及下级组织的员工数据"
+                placement="top"
+              >
+                <el-icon class="hint-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+            </div>
+            <el-button text @click="treeCollapsed = true">收起</el-button>
           </div>
-          <el-button v-if="selectedOrgId" link type="primary" @click="clearTreeSelection">
-            清空组织筛选
-          </el-button>
+          <el-scrollbar class="employee-tree-panel__scroll">
+            <el-tree
+              ref="treeRef"
+              :data="orgTree"
+              :props="treeProps"
+              node-key="orgId"
+              default-expand-all
+              highlight-current
+              :expand-on-click-node="false"
+              @node-click="handleTreeNodeClick"
+            />
+          </el-scrollbar>
+        </aside>
+      </transition>
+
+      <div class="employee-table-panel">
+        <div class="table-toolbar">
+          <div class="table-toolbar__left">
+            <el-button v-if="treeCollapsed" plain @click="treeCollapsed = false">
+              <Icon icon="ep:fold" class="mr-5px" /> 展开组织树
+            </el-button>
+            <div class="table-toolbar__title-group">
+              <div class="table-toolbar__title">
+                {{ selectedOrgName ? `${selectedOrgName} 员工列表` : '全部员工' }}
+              </div>
+            </div>
+            <el-tooltip
+              content="再次点击当前树节点可取消树筛选，也可点击右侧“清空组织筛选”恢复全部数据"
+              placement="top"
+            >
+              <el-icon class="hint-icon"><WarningFilled /></el-icon>
+            </el-tooltip>
+          </div>
+          <div class="table-toolbar__right">
+            <el-button v-if="selectedOrgId" link type="primary" @click="clearTreeSelection">
+              清空组织筛选
+            </el-button>
+          </div>
         </div>
-        <el-table v-loading="loading" :data="pageList" row-key="id" highlight-current-row height="100%">
+
+        <el-table
+          v-loading="loading"
+          :data="pageList"
+          row-key="id"
+          class="employee-table"
+          highlight-current-row
+        >
           <el-table-column prop="name" label="姓名" min-width="120" />
           <el-table-column prop="attendanceNo" label="考勤号" min-width="120" />
-          <el-table-column prop="companyName" label="公司" min-width="150" />
-          <el-table-column prop="deptName" label="部门" min-width="150" />
+          <el-table-column prop="companyName" label="公司" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="deptName" label="部门" min-width="150" show-overflow-tooltip />
           <el-table-column prop="mobile" label="手机号" min-width="140" />
           <el-table-column prop="entryDate" label="入职日期" width="120" />
           <el-table-column label="状态" width="100">
             <template #default="scope">
-              <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'">
+              <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'" effect="light">
                 {{ scope.row.status === 'active' ? '在职' : '离职' }}
               </el-tag>
             </template>
@@ -93,33 +142,13 @@
             </template>
           </el-table-column>
         </el-table>
-        <div class="pagination-bar">
-          <div class="pagination-total">共 {{ tableList.length }} 条记录</div>
-          <div class="pagination-controls">
-            <div class="pagination-page-text">第 {{ pageNo }}/{{ totalPages }} 页</div>
-            <div class="pagination-jump">
-              <el-button text @click="goFirstPage" :disabled="pageNo === 1">首页</el-button>
-              <el-button text @click="goPrevPage" :disabled="pageNo === 1">上一页</el-button>
-            </div>
-            <el-pagination
-              small
-              layout="pager"
-              :current-page="pageNo"
-              :page-size="pageSize"
-              :total="tableList.length"
-              @current-change="handlePageChange"
-            />
-            <div class="pagination-jump">
-              <el-button text @click="goNextPage" :disabled="pageNo === totalPages">下一页</el-button>
-              <el-button text @click="goLastPage" :disabled="pageNo === totalPages">末页</el-button>
-            </div>
-            <el-select v-model="pageSize" class="!w-110px" @change="handlePageSizeChange">
-              <el-option :value="20" label="20 条/页" />
-              <el-option :value="50" label="50 条/页" />
-              <el-option :value="100" label="100 条/页" />
-            </el-select>
-          </div>
-        </div>
+
+        <Pagination
+          :total="tableList.length"
+          v-model:page="pageNo"
+          v-model:limit="pageSize"
+          @pagination="handlePagination"
+        />
       </div>
     </div>
   </ContentWrap>
@@ -171,9 +200,11 @@
 </template>
 
 <script setup lang="ts">
+import { WarningFilled } from '@element-plus/icons-vue'
 import * as EmployeeApi from '@/api/system/employee'
 import * as OrgApi from '@/api/system/org'
 import { handleTree } from '@/utils/tree'
+import PageShell from '@/components/PageShell/index.vue'
 import EmployeeForm, { type EmployeeVO } from './EmployeeForm.vue'
 
 type SyncMode = 'manual' | 'schedule'
@@ -211,20 +242,23 @@ const selectedOrgName = ref('')
 const pageNo = ref(1)
 const pageSize = ref(20)
 const employeeList = ref<EmployeeVO[]>([])
-
 const tableList = ref<EmployeeVO[]>([])
-const pageList = computed(() => {
-  const start = (pageNo.value - 1) * pageSize.value
-  return tableList.value.slice(start, start + pageSize.value)
-})
-const totalPages = computed(() => Math.max(1, Math.ceil(tableList.value.length / pageSize.value)))
 const errorReportVisible = ref(false)
 const syncLogVisible = ref(false)
 const syncLogs = ref<EmployeeSyncLog[]>([])
+const queryCollapsed = ref(false)
+const treeCollapsed = ref(false)
+const pageHeadPinned = ref(false)
+const pageHeadStickyOffset = ref(0)
 const errorRows = ref([
   { jobNumber: 'E0078', reason: '手机号格式不正确' },
   { jobNumber: 'E0091', reason: '组织编码不存在，无法匹配部门' }
 ])
+
+const pageList = computed(() => {
+  const start = (pageNo.value - 1) * pageSize.value
+  return tableList.value.slice(start, start + pageSize.value)
+})
 
 const numberToGender = (value?: number) => {
   if (value === 1) return 'male'
@@ -242,6 +276,18 @@ const numberToStatus = (value?: number) => (value === 0 ? 'inactive' : 'active')
 const statusToNumber = (value?: string) => (value === 'inactive' ? 0 : 1)
 const formatYears = (value?: number) => `${Number(value || 0).toFixed(1)} 年`
 const parseYears = (value?: string) => Number.parseFloat((value || '0').replace(' 年', '')) || 0
+
+const getCssVarPx = (name: string) => {
+  if (typeof window === 'undefined') return 0
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const parsed = Number.parseFloat(raw.replace('px', ''))
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+const updatePageHeadStickyOffset = () => {
+  pageHeadStickyOffset.value =
+    getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
+}
 
 const mapApiToView = (item: EmployeeApi.EmployeeVO): EmployeeVO => ({
   id: item.empId,
@@ -294,10 +340,6 @@ const mapViewToApi = (item: EmployeeVO): EmployeeApi.EmployeeVO => ({
   status: statusToNumber(item.status)
 })
 
-const flattenTree = (nodes: OrgTreeNode[]): OrgTreeNode[] => {
-  return nodes.flatMap((node) => [node, ...(node.children ? flattenTree(node.children) : [])])
-}
-
 const findOrgNode = (nodes: OrgTreeNode[], orgId: number): OrgTreeNode | undefined => {
   for (const node of nodes) {
     if (node.orgId === orgId) return node
@@ -314,9 +356,13 @@ const collectOrgIds = (node?: OrgTreeNode): number[] => {
   return [node.orgId!, ...(node.children ? node.children.flatMap((item) => collectOrgIds(item)) : [])]
 }
 
+const resetPage = () => {
+  pageNo.value = 1
+}
+
 const updateTableList = () => {
   tableList.value = employeeList.value
-  pageNo.value = Math.min(pageNo.value, totalPages.value)
+  resetPage()
 }
 
 const loadOrgTree = async () => {
@@ -327,7 +373,6 @@ const loadOrgTree = async () => {
     'parentId',
     'children'
   ) as unknown as OrgTreeNode[]
-  updateTableList()
 }
 
 const getList = async () => {
@@ -348,32 +393,35 @@ const getList = async () => {
 }
 
 const handleQuery = async () => {
-  pageNo.value = 1
+  resetPage()
   await getList()
 }
 
-const resetQuery = () => {
+const resetQuery = async () => {
   queryFormRef.value?.resetFields()
   clearTreeSelection(false)
-  pageNo.value = 1
-  getList()
+  resetPage()
+  await getList()
 }
 
-const clearTreeSelection = (refresh = true) => {
+const clearTreeSelection = async (refresh = true) => {
   selectedOrgId.value = undefined
   selectedOrgName.value = ''
   treeRef.value?.setCurrentKey(undefined)
-  if (refresh) getList()
+  if (refresh) {
+    await getList()
+  }
 }
 
-const handleTreeNodeClick = (row: OrgTreeNode) => {
+const handleTreeNodeClick = async (row: OrgTreeNode) => {
   if (selectedOrgId.value === row.orgId) {
-    clearTreeSelection()
+    await clearTreeSelection()
     return
   }
   selectedOrgId.value = row.orgId
   selectedOrgName.value = row.orgName || ''
-  getList()
+  resetPage()
+  await getList()
 }
 
 const handleImport = (mode: SyncMode) => {
@@ -439,115 +487,173 @@ const handleDelete = (row: EmployeeVO) => {
     .catch(() => {})
 }
 
-const handlePageChange = (page: number) => {
-  pageNo.value = page
-}
-
-const handlePageSizeChange = (size: number) => {
-  pageSize.value = size
-  pageNo.value = 1
-}
-
-const goFirstPage = () => {
-  pageNo.value = 1
-}
-
-const goPrevPage = () => {
-  if (pageNo.value > 1) {
-    pageNo.value -= 1
-  }
-}
-
-const goNextPage = () => {
-  if (pageNo.value < totalPages.value) {
-    pageNo.value += 1
-  }
-}
-
-const goLastPage = () => {
-  pageNo.value = totalPages.value
-}
+const handlePagination = () => {}
 
 onMounted(async () => {
+  updatePageHeadStickyOffset()
+  window.addEventListener('resize', updatePageHeadStickyOffset)
   await loadOrgTree()
   await getList()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updatePageHeadStickyOffset)
 })
 </script>
 
 <style scoped>
-.toolbar-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+.page-head-anchor {
   margin-bottom: 18px;
 }
 
-.toolbar-title {
-  font-size: 18px;
-  font-weight: 600;
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-radius: 4px;
+}
+
+.page-head--pinned {
+  padding: 12px 16px;
+  border: 1px solid #e6edf5;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+  backdrop-filter: blur(8px);
+}
+
+:deep(.page-head-sticky-shell) {
+  margin-bottom: 18px;
+}
+
+.page-head__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
   color: var(--el-text-color-primary);
 }
 
-.toolbar-subtitle {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
-}
-
-.toolbar-actions {
+.page-head__actions {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 12px;
-  align-items: flex-start;
   flex-wrap: wrap;
 }
 
-.employee-page {
+.query-panel {
+  padding: 18px 18px 4px;
+  border: 1px solid #e6edf5;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.query-form {
+  margin-bottom: 0;
+}
+
+.query-field {
+  width: 100%;
+}
+
+.query-field--lg {
+  width: 260px;
+}
+
+.query-field--sm {
+  width: 180px;
+}
+
+.employee-workspace {
   display: flex;
   gap: 16px;
-  min-height: 580px;
+  min-height: 620px;
 }
 
 .employee-tree-panel {
   width: 300px;
   flex-shrink: 0;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 10px;
-  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e6edf5;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.employee-tree-panel__scroll {
+  flex: 1;
+  padding: 12px;
 }
 
 .employee-table-panel {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 10px;
+  border: 1px solid #e6edf5;
+  border-radius: 4px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: #fff;
 }
 
-.panel-header {
+.panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: 16px;
-  border-bottom: 1px solid var(--el-border-color-light);
+  gap: 12px;
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid #eff3f8;
 }
 
-.panel-title {
-  padding: 14px 16px;
+.panel-head__title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-head__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.table-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.table-toolbar__title-group {
+  min-width: 0;
+}
+
+.table-toolbar__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+}
+
+.hint-icon {
   font-size: 14px;
-  font-weight: 600;
+  color: #9aa9bc;
+  cursor: pointer;
 }
 
-.panel-tip {
-  padding: 0 16px 12px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-
-.tree-scroll {
-  height: calc(100% - 72px);
-  padding: 0 12px 12px;
+.employee-table :deep(.el-table__header-wrapper th) {
+  background: #f8fbfe;
 }
 
 .drawer-actions {
@@ -565,32 +671,39 @@ onMounted(async () => {
   color: var(--el-text-color-regular);
 }
 
-.pagination-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--el-border-color-light);
+.query-slide-enter-active,
+.query-slide-leave-active,
+.panel-slide-enter-active,
+.panel-slide-leave-active {
+  transition: all 0.24s ease;
 }
 
-.pagination-total,
-.pagination-page-text {
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
+.query-slide-enter-from,
+.query-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  flex-wrap: wrap;
+.panel-slide-enter-from,
+.panel-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
 }
 
-.pagination-jump {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+@media (max-width: 992px) {
+  .page-head,
+  .employee-workspace {
+    flex-direction: column;
+  }
+
+  .page-head__actions,
+  .employee-tree-panel,
+  .employee-table-panel {
+    width: 100%;
+  }
+
+  .employee-workspace {
+    min-height: auto;
+  }
 }
 </style>

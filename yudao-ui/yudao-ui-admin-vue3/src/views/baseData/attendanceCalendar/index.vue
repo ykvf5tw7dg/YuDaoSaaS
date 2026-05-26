@@ -1,205 +1,115 @@
 <template>
-  <ContentWrap>
-    <div class="toolbar-header">
-      <div>
-        <div class="toolbar-title">出勤日历</div>
-        <div class="toolbar-subtitle">年度规则 | 工作日 | 法定假日 | 计薪规则</div>
-      </div>
-      <div class="toolbar-actions">
-        <el-select v-model="queryParams.year" class="!w-160px">
-          <el-option v-for="year in yearOptions" :key="year" :label="`${year} 年`" :value="year" />
-        </el-select>
-        <el-select v-model="queryParams.orgId" class="!w-220px">
-          <el-option :value="0" label="全公司" />
-          <el-option v-for="item in orgOptions" :key="item.orgId" :value="item.orgId" :label="item.orgName" />
-        </el-select>
-        <el-button type="primary" @click="handleGenerate">生成全年</el-button>
-        <el-button type="warning" @click="handleSyncHoliday">同步法定假日</el-button>
-        <el-button type="success" :loading="saveLoading" @click="handleSave">保存修改</el-button>
-      </div>
-    </div>
-  </ContentWrap>
+  <PageShell
+    title="出勤日历"
+    :pinned="pageHeadPinned"
+    :sticky-offset="pageHeadStickyOffset"
+    :query-collapsed="queryCollapsed"
+    @update:pinned="pageHeadPinned = $event"
+  >
+    <template #actions>
+      <el-button @click="queryCollapsed = !queryCollapsed">
+        <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
+        {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
+      </el-button>
+      <el-button type="primary" @click="handleGenerate">生成全年</el-button>
+      <el-button type="warning" @click="handleSyncHoliday">同步法定假日</el-button>
+      <el-button type="success" :loading="saveLoading" @click="handleSave">保存修改</el-button>
+    </template>
+    <template #query>
+      <el-form :model="queryParams" :inline="true" label-width="82px" class="query-form">
+          <el-form-item label="年份">
+            <el-select v-model="queryParams.year" class="query-field query-field--sm">
+              <el-option v-for="year in yearOptions" :key="year" :label="`${year} 年`" :value="year" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="组织">
+            <el-select v-model="queryParams.orgId" class="query-field query-field--md">
+              <el-option :value="0" label="全公司" />
+              <el-option v-for="item in orgOptions" :key="item.orgId" :value="item.orgId" :label="item.orgName" />
+            </el-select>
+          </el-form-item>
+      </el-form>
+    </template>
+  </PageShell>
 
   <ContentWrap>
-    <el-alert
-      title="工作日默认计薪，休息日默认不计薪，法定假日默认计薪。修改后点击保存统一提交。"
-      type="info"
-      :closable="false"
-      class="mb-16px"
-    />
-    <el-table v-loading="loading" :data="calendarList" height="680" row-key="workDate">
-      <el-table-column prop="workDate" label="日期" min-width="180">
-        <template #default="{ row }">
-          {{ formatDateLabel(row.workDate) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="类型" width="160">
-        <template #default="{ row }">
-          <el-select v-model="row.dayType" @change="markDirty(row)">
-            <el-option v-for="item in dayTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
-        </template>
-      </el-table-column>
-      <el-table-column label="节日" min-width="180">
-        <template #default="{ row }">
-          <el-input v-model="row.holidayName" placeholder="请输入节日名称" @input="markDirty(row)" />
-        </template>
-      </el-table-column>
-      <el-table-column label="计薪" width="110" align="center">
-        <template #default="{ row }">
-          <el-checkbox v-model="row.isPaid" @change="markDirty(row)" />
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="130">
-        <template #default="{ row }">
-          <el-tag :type="getDayTypeTag(row.dayType)">{{ getDayTypeLabel(row.dayType) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="未保存" width="100" align="center">
-        <template #default="{ row }">
-          <el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag>
-          <span v-else>--</span>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-panel">
+      <div class="table-toolbar">
+        <div class="table-toolbar__left">
+          <div class="table-toolbar__title">日历规则列表</div>
+          <el-tooltip content="工作日默认计薪，休息日默认不计薪，修改后点击保存统一提交" placement="top">
+            <el-icon class="hint-icon"><WarningFilled /></el-icon>
+          </el-tooltip>
+        </div>
+      </div>
+      <el-table v-loading="loading" :data="calendarList" height="680" row-key="workDate" class="content-table">
+        <el-table-column prop="workDate" label="日期" min-width="180">
+          <template #default="{ row }">{{ formatDateLabel(row.workDate) }}</template>
+        </el-table-column>
+        <el-table-column label="类型" width="160">
+          <template #default="{ row }">
+            <el-select v-model="row.dayType" @change="markDirty(row)">
+              <el-option v-for="item in dayTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="节日" min-width="180">
+          <template #default="{ row }">
+            <el-input v-model="row.holidayName" placeholder="请输入节日名称" @input="markDirty(row)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="计薪" width="110" align="center">
+          <template #default="{ row }"><el-checkbox v-model="row.isPaid" @change="markDirty(row)" /></template>
+        </el-table-column>
+        <el-table-column label="状态" width="130">
+          <template #default="{ row }"><el-tag :type="getDayTypeTag(row.dayType)">{{ getDayTypeLabel(row.dayType) }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="未保存" width="100" align="center">
+          <template #default="{ row }"><el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag><span v-else>--</span></template>
+        </el-table-column>
+      </el-table>
+    </div>
   </ContentWrap>
 </template>
 
 <script setup lang="ts">
+import { WarningFilled } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import * as AttendanceCalendarApi from '@/api/system/attendanceCalendar'
 import * as OrgApi from '@/api/system/org'
+import PageShell from '@/components/PageShell/index.vue'
 
 defineOptions({ name: 'BaseAttendanceCalendar' })
-
 type CalendarViewRow = AttendanceCalendarApi.AttendanceCalendarVO & { _snapshot?: string }
-
 const message = useMessage()
 const loading = ref(false)
 const saveLoading = ref(false)
 const orgOptions = ref<OrgApi.OrgVO[]>([])
 const calendarList = ref<CalendarViewRow[]>([])
 const dirtyMap = reactive<Record<string, boolean>>({})
-
-const queryParams = reactive({
-  year: dayjs().year(),
-  orgId: 0
-})
-
+const queryCollapsed = ref(false)
+const pageHeadPinned = ref(false)
+const pageHeadStickyOffset = ref(0)
+const queryParams = reactive({ year: dayjs().year(), orgId: 0 })
 const yearOptions = Array.from({ length: 11 }, (_, index) => dayjs().year() + index)
-const dayTypeOptions = [
-  { label: '工作日', value: 1 },
-  { label: '休息日', value: 2 },
-  { label: '法定假日', value: 3 },
-  { label: '公司假日', value: 4 },
-  { label: '调休日', value: 5 },
-  { label: '停产日', value: 6 }
-]
-
-const getDayTypeLabel = (value: number) =>
-  dayTypeOptions.find((item) => item.value === value)?.label || '--'
-
-const getDayTypeTag = (value: number) => {
-  if (value === 1 || value === 5) return 'primary'
-  if (value === 3 || value === 4) return 'danger'
-  if (value === 6) return 'warning'
-  return 'info'
-}
-
+const dayTypeOptions = [{ label: '工作日', value: 1 }, { label: '休息日', value: 2 }, { label: '法定假日', value: 3 }, { label: '公司假日', value: 4 }, { label: '调休日', value: 5 }, { label: '停产日', value: 6 }]
+const getCssVarPx = (name: string) => { if (typeof window === 'undefined') return 0; const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const parsed = Number.parseFloat(raw.replace('px', '')); return Number.isNaN(parsed) ? 0 : parsed }
+const updatePageHeadStickyOffset = () => { pageHeadStickyOffset.value = getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4 }
+const getDayTypeLabel = (value: number) => dayTypeOptions.find((item) => item.value === value)?.label || '--'
+const getDayTypeTag = (value: number) => value === 1 || value === 5 ? 'primary' : value === 3 || value === 4 ? 'danger' : value === 6 ? 'warning' : 'info'
 const formatDateLabel = (value: string) => `${value} ${dayjs(value).format('dddd')}`
-
-const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) =>
-  JSON.stringify({
-    dayType: row.dayType,
-    holidayName: row.holidayName || '',
-    isPaid: row.isPaid,
-    shiftId: row.shiftId || null
-  })
-
-const markDirty = (row: CalendarViewRow) => {
-  dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row)
-}
-
-const loadOrgOptions = async () => {
-  orgOptions.value = await OrgApi.getSimpleOrgList()
-}
-
-const getList = async () => {
-  loading.value = true
-  try {
-    const data = await AttendanceCalendarApi.getAttendanceCalendarList({ ...queryParams })
-    calendarList.value = data.map((item) => ({
-      ...item,
-      _snapshot: buildSnapshot(item)
-    }))
-    Object.keys(dirtyMap).forEach((key) => delete dirtyMap[key])
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleGenerate = async () => {
-  await AttendanceCalendarApi.generateYearCalendar(queryParams.year, queryParams.orgId)
-  message.success('全年日历生成成功')
-  await getList()
-}
-
-const handleSyncHoliday = async () => {
-  await AttendanceCalendarApi.syncLegalHoliday(queryParams.year, queryParams.orgId)
-  message.success('法定假日同步成功')
-  await getList()
-}
-
-const handleSave = async () => {
-  const changedRows = calendarList.value.filter((item) => dirtyMap[item.workDate])
-  if (!changedRows.length) {
-    message.warning('当前没有待保存的修改')
-    return
-  }
-  saveLoading.value = true
-  try {
-    await AttendanceCalendarApi.saveAttendanceCalendarBatch(
-      changedRows.map(({ _snapshot, ...item }) => item)
-    )
-    message.success('保存成功，日历规则已更新')
-    await getList()
-  } finally {
-    saveLoading.value = false
-  }
-}
-
-watch(() => [queryParams.year, queryParams.orgId], () => {
-  getList()
-})
-
-onMounted(async () => {
-  await loadOrgOptions()
-  await getList()
-})
+const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) => JSON.stringify({ dayType: row.dayType, holidayName: row.holidayName || '', isPaid: row.isPaid, shiftId: row.shiftId || null })
+const markDirty = (row: CalendarViewRow) => { dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row) }
+const loadOrgOptions = async () => { orgOptions.value = await OrgApi.getSimpleOrgList() }
+const getList = async () => { loading.value = true; try { const data = await AttendanceCalendarApi.getAttendanceCalendarList({ ...queryParams }); calendarList.value = data.map((item) => ({ ...item, _snapshot: buildSnapshot(item) })); Object.keys(dirtyMap).forEach((key) => delete dirtyMap[key]) } finally { loading.value = false } }
+const handleGenerate = async () => { await AttendanceCalendarApi.generateYearCalendar(queryParams.year, queryParams.orgId); message.success('全年日历生成成功'); await getList() }
+const handleSyncHoliday = async () => { await AttendanceCalendarApi.syncLegalHoliday(queryParams.year, queryParams.orgId); message.success('法定假日同步成功'); await getList() }
+const handleSave = async () => { const changedRows = calendarList.value.filter((item) => dirtyMap[item.workDate]); if (!changedRows.length) { message.warning('当前没有待保存的修改'); return } saveLoading.value = true; try { await AttendanceCalendarApi.saveAttendanceCalendarBatch(changedRows.map(({ _snapshot, ...item }) => item)); message.success('保存成功，日历规则已更新'); await getList() } finally { saveLoading.value = false } }
+watch(() => [queryParams.year, queryParams.orgId], () => { getList() })
+onMounted(async () => { updatePageHeadStickyOffset(); window.addEventListener('resize', updatePageHeadStickyOffset); await loadOrgOptions(); await getList() })
+onBeforeUnmount(() => { window.removeEventListener('resize', updatePageHeadStickyOffset) })
 </script>
 
 <style scoped>
-.toolbar-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.toolbar-title {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.toolbar-subtitle {
-  margin-top: 6px;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-}
-
-.toolbar-actions {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+.page-head-anchor,.page-head-sticky-shell{margin-bottom:18px}.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:4px}.page-head--pinned{padding:12px 16px;border:1px solid #e6edf5;background:rgb(255 255 255 / 96%);box-shadow:0 8px 24px rgb(15 23 42 / 8%);backdrop-filter:blur(8px)}.page-head__title{font-size:22px;font-weight:700;line-height:1.2;color:var(--el-text-color-primary)}.page-head__actions,.query-form,.table-toolbar,.table-toolbar__left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.page-head__actions{justify-content:flex-end}.query-panel,.table-panel{border:1px solid #e6edf5;border-radius:4px;background:#fff}.query-panel{padding:18px 18px 4px}.query-field--sm{width:160px}.query-field--md{width:220px}.table-toolbar{justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #eff3f8}.table-toolbar__title{font-size:16px;font-weight:700}.hint-icon{font-size:14px;color:#9aa9bc;cursor:pointer}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.query-slide-enter-active,.query-slide-leave-active{transition:all .24s ease}.query-slide-enter-from,.query-slide-leave-to{opacity:0;transform:translateY(-8px)}@media (max-width:992px){.page-head{flex-direction:column}.page-head__actions{width:100%}}
 </style>

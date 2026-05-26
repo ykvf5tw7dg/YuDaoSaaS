@@ -1,148 +1,190 @@
 <template>
-  <ContentWrap>
-    <div class="toolbar-header">
-      <div>
-        <div class="toolbar-title">组织架构管理</div>
-        <div class="toolbar-subtitle">部门/车间/班组 | 多级树形架构（定时同步HR数据）</div>
-      </div>
-      <div class="toolbar-actions">
-        <el-dropdown split-button type="primary" @click="handleSync('increment')">
-          同步 HR
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
-              <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
-              <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </div>
-    </div>
-    <el-form
-      ref="queryFormRef"
-      class="-mb-15px"
-      :model="queryParams"
-      :inline="true"
-      label-width="82px"
-    >
-      <el-form-item label="组织编码" prop="orgCode">
-        <el-input
-          v-model="queryParams.orgCode"
-          class="!w-220px"
-          clearable
-          placeholder="请输入组织编码"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="组织名称" prop="orgName">
-        <el-input
-          v-model="queryParams.orgName"
-          class="!w-220px"
-          clearable
-          placeholder="请输入组织名称"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="组织层级" prop="orgLevel">
-        <el-select
-          v-model="queryParams.orgLevel"
-          class="!w-180px"
-          clearable
-          placeholder="请选择组织层级"
-        >
-          <el-option
-            v-for="item in levelOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="状态" prop="orgStatus">
-        <el-select
-          v-model="queryParams.orgStatus"
-          class="!w-160px"
-          clearable
-          placeholder="请选择状态"
-        >
-          <el-option
-            v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
-            :key="dict.value"
-            :label="dict.label"
-            :value="dict.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
-        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-        <el-button type="primary" plain @click="openForm('create')" v-hasPermi="['system:org:create']">
-          <Icon icon="ep:plus" class="mr-5px" /> 新增组织
-        </el-button>
-        <el-button
-          type="danger"
-          plain
-          :disabled="checkedIds.length === 0"
-          @click="handleDeleteBatch"
-          v-hasPermi="['system:org:delete']"
-        >
-          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
-        </el-button>
-      </el-form-item>
-    </el-form>
-  </ContentWrap>
+  <PageShell
+    title="组织架构管理"
+    :pinned="pageHeadPinned"
+    :sticky-offset="pageHeadStickyOffset"
+    :query-collapsed="queryCollapsed"
+    @update:pinned="pageHeadPinned = $event"
+  >
+    <template #actions>
+      <el-button @click="queryCollapsed = !queryCollapsed">
+        <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
+        {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
+      </el-button>
+      <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+      <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+      <el-button
+        type="primary"
+        plain
+        @click="openForm('create')"
+        v-hasPermi="['system:org:create']"
+      >
+        <Icon icon="ep:plus" class="mr-5px" /> 新增组织
+      </el-button>
+      <el-button
+        type="danger"
+        plain
+        :disabled="checkedIds.length === 0"
+        @click="handleDeleteBatch"
+        v-hasPermi="['system:org:delete']"
+      >
+        <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+      </el-button>
+      <el-dropdown split-button type="primary" @click="handleSync('increment')">
+        同步 HR
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
+            <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
+            <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
+    </template>
+    <template #query>
+      <el-form
+        ref="queryFormRef"
+        :model="queryParams"
+        :inline="true"
+        label-width="82px"
+        class="query-form"
+      >
+          <el-form-item label="组织编码" prop="orgCode">
+            <el-input
+              v-model="queryParams.orgCode"
+              class="query-field query-field--md"
+              clearable
+              placeholder="请输入组织编码"
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item label="组织名称" prop="orgName">
+            <el-input
+              v-model="queryParams.orgName"
+              class="query-field query-field--md"
+              clearable
+              placeholder="请输入组织名称"
+              @keyup.enter="handleQuery"
+            />
+          </el-form-item>
+          <el-form-item label="组织层级" prop="orgLevel">
+            <el-select
+              v-model="queryParams.orgLevel"
+              class="query-field query-field--sm"
+              clearable
+              placeholder="请选择组织层级"
+            >
+              <el-option
+                v-for="item in levelOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="状态" prop="orgStatus">
+            <el-select
+              v-model="queryParams.orgStatus"
+              class="query-field query-field--sm"
+              clearable
+              placeholder="请选择状态"
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+      </el-form>
+    </template>
+  </PageShell>
 
   <ContentWrap>
-    <div class="dept-page">
-      <div class="dept-tree-panel" v-loading="loading">
-        <div class="dept-panel-title">组织架构树</div>
-        <div class="dept-tree-tip">点击左侧节点，右侧自动联动显示当前组织及其子组织</div>
-        <el-scrollbar class="dept-tree-scroll">
-          <el-tree
-            ref="treeRef"
-            :data="treeList"
-            :props="treeProps"
-            node-key="orgId"
-            highlight-current
-            default-expand-all
-            :expand-on-click-node="false"
-            @node-click="handleTreeNodeClick"
-          >
-            <template #default="{ data }">
-              <div class="tree-node">
-                <span>{{ data.orgName }}</span>
-                <el-tag
-                  size="small"
-                  :type="data.orgStatus === CommonStatusEnum.ENABLE ? 'success' : 'info'"
-                >
-                  {{ data.orgStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用' }}
-                </el-tag>
-              </div>
-            </template>
-          </el-tree>
-        </el-scrollbar>
-      </div>
-      <div class="dept-table-panel">
-        <div class="dept-panel-header">
-          <div class="dept-panel-title">
-            {{ selectedOrgName ? `${selectedOrgName} 及下级组织` : '全部组织' }}
+    <div class="org-workspace">
+      <transition name="panel-slide">
+        <aside v-show="!treeCollapsed" class="org-tree-panel" v-loading="loading">
+          <div class="panel-head">
+            <div class="panel-head__title-group">
+              <div class="panel-head__title">组织树</div>
+              <el-tooltip
+                content="点击左侧节点后，右侧列表会自动切换为当前组织及其下级数据"
+                placement="top"
+              >
+                <el-icon class="hint-icon"><WarningFilled /></el-icon>
+              </el-tooltip>
+            </div>
+            <el-button text @click="treeCollapsed = true">收起</el-button>
           </div>
-          <el-button v-if="selectedOrgId" link type="primary" @click="clearTreeSelection">
-            清空树筛选
-          </el-button>
+          <el-scrollbar class="org-tree-panel__scroll">
+            <el-tree
+              ref="treeRef"
+              :data="treeList"
+              :props="treeProps"
+              node-key="orgId"
+              highlight-current
+              default-expand-all
+              :expand-on-click-node="false"
+              @node-click="handleTreeNodeClick"
+            >
+              <template #default="{ data }">
+                <div class="tree-node">
+                  <span class="tree-node__name">{{ data.orgName }}</span>
+                  <el-tag
+                    size="small"
+                    effect="light"
+                    :type="data.orgStatus === CommonStatusEnum.ENABLE ? 'success' : 'info'"
+                  >
+                    {{ data.orgStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用' }}
+                  </el-tag>
+                </div>
+              </template>
+            </el-tree>
+          </el-scrollbar>
+        </aside>
+      </transition>
+
+      <div class="org-table-panel">
+        <div class="table-toolbar">
+          <div class="table-toolbar__left">
+            <el-button v-if="treeCollapsed" plain @click="treeCollapsed = false">
+              <Icon icon="ep:fold" class="mr-5px" /> 展开组织树
+            </el-button>
+            <div class="table-toolbar__title-group">
+              <div class="table-toolbar__title">
+                {{ selectedOrgName ? `${selectedOrgName} 及下级组织` : '全部组织' }}
+              </div>
+            </div>
+            <el-tooltip
+              content="双击同一树节点可取消当前树筛选，也可点击右侧“清空树筛选”恢复全部数据"
+              placement="top"
+            >
+              <el-icon class="hint-icon"><WarningFilled /></el-icon>
+            </el-tooltip>
+          </div>
+          <div class="table-toolbar__right">
+            <el-button v-if="selectedOrgId" link type="primary" @click="clearTreeSelection">
+              清空树筛选
+            </el-button>
+          </div>
         </div>
+
         <el-table
           v-loading="loading"
-          :data="tableList"
+          :data="pagedTableList"
           row-key="orgId"
+          class="org-table"
           @selection-change="handleRowCheckboxChange"
         >
           <el-table-column type="selection" width="55" />
           <el-table-column prop="orgCode" label="组织编码" min-width="140" />
-          <el-table-column prop="orgName" label="组织名称" min-width="180" />
-          <el-table-column prop="orgLevel" label="组织层级" width="130">
+          <el-table-column prop="orgName" label="组织名称" min-width="200" />
+          <el-table-column prop="orgLevel" label="组织层级" width="120">
             <template #default="scope">
-              {{ getLevelLabel(scope.row.orgLevel) }}
+              <el-tag size="small" effect="light" type="primary">
+                {{ getLevelLabel(scope.row.orgLevel) }}
+              </el-tag>
             </template>
           </el-table-column>
           <el-table-column prop="orgType" label="组织类型" width="140">
@@ -155,7 +197,7 @@
               <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.orgStatus" />
             </template>
           </el-table-column>
-          <el-table-column label="状态说明" min-width="230">
+          <el-table-column label="状态说明" min-width="220" show-overflow-tooltip>
             <template #default="scope">
               {{
                 scope.row.orgStatus === CommonStatusEnum.ENABLE
@@ -164,7 +206,7 @@
               }}
             </template>
           </el-table-column>
-          <el-table-column prop="endDate" label="截止日期" width="180">
+          <el-table-column prop="endDate" label="截止日期" width="160">
             <template #default="scope">
               {{ scope.row.endDate || '--' }}
             </template>
@@ -205,6 +247,13 @@
             </template>
           </el-table-column>
         </el-table>
+
+        <Pagination
+          :total="tableTotal"
+          v-model:page="pageNo"
+          v-model:limit="pageSize"
+          @pagination="handlePagination"
+        />
       </div>
     </div>
   </ContentWrap>
@@ -233,6 +282,7 @@
 </template>
 
 <script lang="ts" setup>
+import { WarningFilled } from '@element-plus/icons-vue'
 import { ElTree } from 'element-plus'
 import * as EmployeeApi from '@/api/system/employee'
 import { CommonStatusEnum } from '@/utils/constants'
@@ -240,6 +290,7 @@ import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import { handleTree } from '@/utils/tree'
 import * as OrgApi from '@/api/system/org'
+import PageShell from '@/components/PageShell/index.vue'
 import DeptForm from './DeptForm.vue'
 
 defineOptions({ name: 'SystemOrg' })
@@ -298,6 +349,12 @@ const selectedOrgName = ref('')
 const checkedIds = ref<number[]>([])
 const syncLogVisible = ref(false)
 const syncLogs = ref<SyncLogItem[]>([])
+const queryCollapsed = ref(false)
+const treeCollapsed = ref(false)
+const pageHeadPinned = ref(false)
+const pageHeadStickyOffset = ref(0)
+const pageNo = ref(1)
+const pageSize = ref(10)
 
 const getLevelLabel = (value?: number) => {
   return levelOptions.find((item) => item.value === value)?.label || '--'
@@ -305,6 +362,18 @@ const getLevelLabel = (value?: number) => {
 
 const getTypeLabel = (value?: number) => {
   return typeOptions.find((item) => item.value === value)?.label || '--'
+}
+
+const getCssVarPx = (name: string) => {
+  if (typeof window === 'undefined') return 0
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const parsed = Number.parseFloat(raw.replace('px', ''))
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+const updatePageHeadStickyOffset = () => {
+  pageHeadStickyOffset.value =
+    getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
 }
 
 const flattenTree = (nodes: OrgViewRow[]): OrgViewRow[] => {
@@ -340,12 +409,24 @@ const filterRows = (rows: OrgViewRow[]) => {
   })
 }
 
+const resetPage = () => {
+  pageNo.value = 1
+}
+
 const updateTableList = () => {
   const currentNode = selectedOrgId.value ? findOrgNode(treeList.value, selectedOrgId.value) : undefined
   const sourceRows =
     selectedOrgId.value && currentNode ? flattenTree([currentNode]) : flattenTree(treeList.value)
   tableList.value = filterRows(sourceRows)
+  resetPage()
 }
+
+const tableTotal = computed(() => tableList.value.length)
+
+const pagedTableList = computed(() => {
+  const start = (pageNo.value - 1) * pageSize.value
+  return tableList.value.slice(start, start + pageSize.value)
+})
 
 const getList = async () => {
   loading.value = true
@@ -367,6 +448,7 @@ const getList = async () => {
 }
 
 const handleQuery = async () => {
+  resetPage()
   await getList()
 }
 
@@ -383,7 +465,13 @@ const clearTreeSelection = (refreshTable = true) => {
 const resetQuery = async () => {
   queryFormRef.value?.resetFields()
   clearTreeSelection(false)
+  checkedIds.value = []
+  resetPage()
   await getList()
+}
+
+const handlePagination = () => {
+  checkedIds.value = []
 }
 
 const formRef = ref()
@@ -425,7 +513,7 @@ const toggleStatus = async (row: OrgViewRow) => {
   const nextStatus =
     row.orgStatus === CommonStatusEnum.ENABLE ? CommonStatusEnum.DISABLE : CommonStatusEnum.ENABLE
   const actionText = nextStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用'
-  if (nextStatus === CommonStatusEnum.DISABLE && await hasActiveEmployees(row.orgId!)) {
+  if (nextStatus === CommonStatusEnum.DISABLE && (await hasActiveEmployees(row.orgId!))) {
     message.warning(`组织“${row.orgName}”下仍存在在职员工，需先调整员工所属组织后再禁用`)
     return
   }
@@ -443,7 +531,9 @@ const toggleStatus = async (row: OrgViewRow) => {
 const handleSync = (mode: SyncMode) => {
   const currentNode = selectedOrgId.value ? findOrgNode(treeList.value, selectedOrgId.value) : undefined
   const total =
-    selectedOrgId.value && currentNode ? flattenTree([currentNode]).length : flattenTree(treeList.value).length
+    selectedOrgId.value && currentNode
+      ? flattenTree([currentNode]).length
+      : flattenTree(treeList.value).length
   const hasConflict = mode === 'full'
   syncLogs.value.unshift({
     id: Date.now(),
@@ -490,91 +580,182 @@ const handleDelete = async (id: number) => {
 }
 
 onMounted(async () => {
+  updatePageHeadStickyOffset()
+  window.addEventListener('resize', updatePageHeadStickyOffset)
   await getList()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updatePageHeadStickyOffset)
 })
 </script>
 
 <style scoped>
-.toolbar-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+.page-head-anchor {
   margin-bottom: 18px;
 }
 
-.toolbar-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.toolbar-subtitle {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
-}
-
-.toolbar-actions {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-
-.dept-page {
-  display: flex;
-  gap: 16px;
-  min-height: 560px;
-}
-
-.dept-tree-panel {
-  width: 300px;
-  flex-shrink: 0;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 10px;
-  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
-}
-
-.dept-table-panel {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.dept-panel-header {
+.page-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-right: 16px;
-  border-bottom: 1px solid var(--el-border-color-light);
+  gap: 16px;
+  flex-wrap: wrap;
+  border-radius: 4px;
 }
 
-.dept-panel-title {
-  padding: 14px 16px;
+.page-head--pinned {
+  padding: 12px 16px;
+  border: 1px solid #e6edf5;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+  backdrop-filter: blur(8px);
+}
+
+:deep(.page-head-sticky-shell) {
+  margin-bottom: 18px;
+}
+
+.page-head__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--el-text-color-primary);
+}
+
+.page-head__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.query-panel {
+  padding: 18px 18px 4px;
+  border: 1px solid #e6edf5;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.query-form {
+  margin-bottom: 0;
+}
+
+.query-field {
+  width: 100%;
+}
+
+.query-field--md {
+  width: 220px;
+}
+
+.query-field--sm {
+  width: 180px;
+}
+
+.org-workspace {
+  display: flex;
+  gap: 16px;
+  min-height: 620px;
+}
+
+.org-tree-panel {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e6edf5;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.panel-head__title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-head__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+}
+
+.hint-icon {
   font-size: 14px;
-  font-weight: 600;
+  color: #9aa9bc;
+  cursor: pointer;
 }
 
-.dept-tree-tip {
-  padding: 0 16px 12px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+.org-tree-panel__scroll {
+  flex: 1;
+  padding: 12px;
 }
 
-.dept-tree-scroll {
-  height: calc(100% - 72px);
-  padding: 0 12px 12px;
+.org-table-panel {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e6edf5;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.table-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.table-toolbar__title-group {
+  min-width: 0;
+}
+
+.table-toolbar__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--el-text-color-primary);
+}
+
+.org-table :deep(.el-table__header-wrapper th) {
+  background: #f8fbfe;
 }
 
 .tree-node {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   width: 100%;
-  gap: 12px;
-  padding-right: 8px;
+  padding: 2px 8px 2px 0;
+}
+
+.tree-node__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sync-log-title {
@@ -586,5 +767,41 @@ onMounted(async () => {
 .sync-log-desc {
   margin-top: 4px;
   color: var(--el-text-color-regular);
+}
+
+.query-slide-enter-active,
+.query-slide-leave-active,
+.panel-slide-enter-active,
+.panel-slide-leave-active {
+  transition: all 0.24s ease;
+}
+
+.query-slide-enter-from,
+.query-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.panel-slide-enter-from,
+.panel-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+@media (max-width: 992px) {
+  .page-head,
+  .org-workspace {
+    flex-direction: column;
+  }
+
+  .page-head__actions,
+  .org-tree-panel,
+  .org-table-panel {
+    width: 100%;
+  }
+
+  .org-workspace {
+    min-height: auto;
+  }
 }
 </style>
