@@ -8,6 +8,7 @@ import com.jyc.module.recruit.controller.admin.dto.request.CompanyInfoCreateRequ
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
+import com.jyc.module.recruit.controller.admin.dto.response.ImportJobResult;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
@@ -20,13 +21,16 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
@@ -287,5 +291,35 @@ public class JobRequirementController {
             }
             return CommonResult.error(500, "岗位标准化失败: " + e.getMessage());
         }
+    }
+    /**
+     * 获取所有岗位简单列表（用于下拉选择）
+     * 只返回 id 和 positionName，不需要权限校验
+     */
+    @GetMapping("/list-all-simple")
+    @Operation(summary = "获取所有岗位简单列表")
+    public CommonResult<List<Map<String, Object>>> listAllSimple() {
+        List<JobRequirementDO> jobs = jobRequirementService.getAllJobRequirements();
+        List<Map<String, Object>> result = jobs.stream().map(j -> {
+            Map<String, Object> m = new HashMap<>();
+            m.put("id", j.getId());
+            m.put("positionName", j.getPositionName());
+            return m;
+        }).collect(Collectors.toList());
+        return success(result);
+    }
+
+    /**
+     * 从Excel批量导入岗位
+     * 支持多个Excel文件并发导入，每个文件逐行解析，单行失败不阻塞其他行
+     */
+    @PostMapping("/import-excel")
+    @Operation(summary = "从Excel批量导入岗位")
+    @PreAuthorize("@ss.hasPermission('recruit:job-requirement:create')")
+    public CommonResult<List<ImportJobResult>> importJobsFromExcel(
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam("companyId") Integer companyId) {
+        List<ImportJobResult> results = jobRequirementService.importJobsFromExcel(files, companyId);
+        return success(results);
     }
 }

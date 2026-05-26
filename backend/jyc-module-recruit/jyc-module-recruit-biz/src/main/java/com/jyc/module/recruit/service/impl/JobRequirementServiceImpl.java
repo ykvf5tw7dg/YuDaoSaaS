@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
+import com.jyc.module.recruit.controller.admin.dto.response.ImportJobResult;
 import com.jyc.module.recruit.convert.JobRequirementConverter;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
@@ -28,16 +29,28 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.*;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -47,6 +60,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper, JobRequirementDO> implements JobRequirementService {
 
     private final CompanyInfoMapper companyInfoMapper;
@@ -417,6 +431,364 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
     @Override
     public List<Long> getJobTagIds(Integer jobId) {
         return jobTagRelationMapper.selectTagIdsByJobId(jobId);
+    }
+
+    @Override
+    public List<ImportJobResult> importJobsFromExcel(List<MultipartFile> files, Integer companyInfoId) {
+        if (files == null || files.isEmpty()) {
+            log.warn("批量导入岗位Excel：文件列表为空");
+            return new ArrayList<>();
+        }
+
+        int totalFiles = files.size();
+        log.info("开始批量导入岗位Excel，共{}个文件，公司ID: {}", totalFiles, companyInfoId);
+
+        // 创建固定大小为5的线程池，用于并发处理
+        ExecutorService executor = new ThreadPoolExecutor(
+                5, 5, 60L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, "job-import-batch");
+                    t.setDaemon(true);
+                    return t;
+                });
+
+        // 线程安全的结果列表
+        List<ImportJobResult> results = Collections.synchronizedList(new ArrayList<>());
+        List<CompletableFuture<Void>> futures = new ArrayList<>(totalFiles);
+
+        try {
+            for (MultipartFile file : files) {
+                CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
+                    processExcelFile(file, companyInfoId, results);
+                }, executor);
+                futures.add(future);
+            }
+
+            // 等待所有任务完成，总超时120秒
+            CompletableFuture<Void> allFutures = CompletableFuture.allOf(
+                    futures.toArray(new CompletableFuture[0]));
+
+            try {
+                allFutures.get(120, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                log.warn("批量导入岗位：部分任务超时，已完成{}条", results.size());
+            }
+
+        } catch (Exception e) {
+            log.error("批量导入岗位：处理过程异常", e);
+        } finally {
+            // 关闭线程池
+            executor.shutdown();
+            try {
+                if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                    executor.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                executor.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        long successCount = results.stream().filter(ImportJobResult::isSuccess).count();
+        long failCount = results.stream().filter(r -> !r.isSuccess()).count();
+        log.info("批量导入岗位完成 - 成功: {}, 失败: {}", successCount, failCount);
+
+        return results;
+    }
+
+    /**
+     * 处理单个Excel文件，逐行解析并创建岗位
+     */
+    private void processExcelFile(MultipartFile file, Integer companyInfoId, List<ImportJobResult> results) {
+        String fileName = file.getOriginalFilename();
+        long fileSize = file.getSize();
+
+        log.info("[岗位导入] 开始处理文件: {}", fileName);
+
+        try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
+            Sheet sheet = workbook.getSheetAt(0);
+            if (sheet == null) {
+                ImportJobResult result = buildErrorResult(fileName, fileSize, "Excel文件中没有找到工作表");
+                results.add(result);
+                return;
+            }
+
+            // 解析表头行，建立列名→列索引映射
+            Row headerRow = sheet.getRow(0);
+            if (headerRow == null) {
+                ImportJobResult result = buildErrorResult(fileName, fileSize, "Excel文件中没有表头行");
+                results.add(result);
+                return;
+            }
+
+            Map<String, Integer> columnMap = buildColumnMap(headerRow);
+            int totalRows = sheet.getLastRowNum();
+
+            // 逐行处理数据（从第1行开始，跳过表头）
+            for (int rowIndex = 1; rowIndex <= totalRows; rowIndex++) {
+                Row row = sheet.getRow(rowIndex);
+                if (row == null || isRowEmpty(row)) {
+                    continue; // 跳过空行
+                }
+
+                ImportJobResult result = new ImportJobResult();
+                result.setFileName(fileName);
+                result.setSize(fileSize);
+
+                try {
+                    JobRequirementSaveReqVO reqVO = parseRowToReqVO(row, columnMap, companyInfoId);
+                    if (reqVO == null) {
+                        result.setSuccess(false);
+                        result.setError("岗位名称为空，跳过");
+                        results.add(result);
+                        continue;
+                    }
+
+                    JobRequirementDO job = this.createJobRequirement(reqVO);
+                    result.setSuccess(true);
+                    result.setPositionName(job.getPositionName());
+                    result.setJobId(job.getId());
+
+                    log.info("[岗位导入] 文件: {}, 行{}: 岗位「{}」创建成功, ID={}",
+                            fileName, rowIndex + 1, job.getPositionName(), job.getId());
+                } catch (Exception e) {
+                    result.setSuccess(false);
+                    result.setError(e.getMessage() != null ? e.getMessage() : "未知错误");
+                    log.error("[岗位导入] 文件: {}, 行{}: 创建失败 - {}",
+                            fileName, rowIndex + 1, e.getMessage());
+                }
+
+                results.add(result);
+            }
+
+            log.info("[岗位导入] 文件处理完成: {}", fileName);
+        } catch (Exception e) {
+            log.error("[岗位导入] 文件读取失败: {} - {}", fileName, e.getMessage());
+            ImportJobResult result = buildErrorResult(fileName, fileSize,
+                    "文件读取失败: " + (e.getMessage() != null ? e.getMessage() : "未知错误"));
+            results.add(result);
+        }
+    }
+
+    /**
+     * 构建表头列名到列索引的映射
+     */
+    private Map<String, Integer> buildColumnMap(Row headerRow) {
+        Map<String, Integer> columnMap = new LinkedHashMap<>();
+        for (int i = 0; i < headerRow.getLastCellNum(); i++) {
+            Cell cell = headerRow.getCell(i);
+            if (cell != null) {
+                String header = getCellValueAsString(cell).trim();
+                if (!header.isEmpty()) {
+                    columnMap.put(header, i);
+                }
+            }
+        }
+        log.debug("[岗位导入] 表头映射: {}", columnMap);
+        return columnMap;
+    }
+
+    /**
+     * 将Excel行数据解析为JobRequirementSaveReqVO
+     */
+    private JobRequirementSaveReqVO parseRowToReqVO(Row row, Map<String, Integer> columnMap, Integer companyInfoId) {
+        JobRequirementSaveReqVO reqVO = new JobRequirementSaveReqVO();
+
+        // 岗位名称（必填）
+        String positionName = getCellValue(columnMap, row, "岗位名称");
+        if (positionName == null || positionName.trim().isEmpty()) {
+            return null;
+        }
+        reqVO.setPositionName(positionName.trim());
+
+        // 工作地点
+        String workLocation = getCellValue(columnMap, row, "工作地点");
+        if (workLocation != null) {
+            reqVO.setWorkLocation(workLocation.trim());
+        }
+
+        // 薪酬范围（解析格式如 "15-25K" → salaryMin/salaryMax）
+        String salaryRange = getCellValue(columnMap, row, "薪酬范围");
+        if (salaryRange != null && !salaryRange.trim().isEmpty()) {
+            reqVO.setSalaryRange(salaryRange.trim());
+            parseSalaryRange(salaryRange.trim(), reqVO);
+        }
+
+        // 人数
+        String headcount = getCellValue(columnMap, row, "人数");
+        if (headcount != null) {
+            reqVO.setHeadcount(headcount.trim());
+        }
+
+        // 优先级
+        String priority = getCellValue(columnMap, row, "优先级");
+        if (priority != null) {
+            reqVO.setPriority(priority.trim());
+        }
+
+        // 工作描述 JD
+        String jobDescription = getCellValue(columnMap, row, "工作描述 JD");
+
+        // 构建备注信息：部门、Q1-Q4招聘计划
+        StringBuilder remarks = new StringBuilder();
+        String department = getCellValue(columnMap, row, "部门");
+        String q1 = getCellValue(columnMap, row, "Q1招聘计划");
+        String q2 = getCellValue(columnMap, row, "Q2招聘计划");
+        String q3 = getCellValue(columnMap, row, "Q3招聘计划");
+        String q4 = getCellValue(columnMap, row, "Q4招聘计划");
+
+        boolean hasRemarks = (department != null && !department.trim().isEmpty())
+                || (q1 != null && !q1.trim().isEmpty())
+                || (q2 != null && !q2.trim().isEmpty())
+                || (q3 != null && !q3.trim().isEmpty())
+                || (q4 != null && !q4.trim().isEmpty());
+
+        if (hasRemarks) {
+            remarks.append("\n---\n【Excel备注信息】");
+            if (department != null && !department.trim().isEmpty()) {
+                remarks.append("\n部门: ").append(department.trim());
+            }
+            if (q1 != null && !q1.trim().isEmpty()) {
+                remarks.append("\nQ1: ").append(q1.trim());
+            }
+            if (q2 != null && !q2.trim().isEmpty()) {
+                remarks.append("\nQ2: ").append(q2.trim());
+            }
+            if (q3 != null && !q3.trim().isEmpty()) {
+                remarks.append("\nQ3: ").append(q3.trim());
+            }
+            if (q4 != null && !q4.trim().isEmpty()) {
+                remarks.append("\nQ4: ").append(q4.trim());
+            }
+        }
+
+        // 合并JD原文 + 备注信息
+        String finalDescription = (jobDescription != null ? jobDescription.trim() : "");
+        if (hasRemarks) {
+            finalDescription = finalDescription + remarks.toString();
+        }
+        reqVO.setJobDescription(finalDescription);
+
+        // 设置公司ID
+        reqVO.setCompanyInfoId(companyInfoId);
+
+        return reqVO;
+    }
+
+    /**
+     * 解析薪酬范围字符串，提取salaryMin和salaryMax
+     * 支持格式: "15-25K", "15K", "面议"
+     */
+    private void parseSalaryRange(String salaryStr, JobRequirementSaveReqVO reqVO) {
+        if (salaryStr == null || salaryStr.trim().isEmpty() || "面议".equals(salaryStr.trim())) {
+            return;
+        }
+
+        String cleaned = salaryStr.trim()
+                .replace("K", "").replace("k", "")
+                .replace("千", "").replace("万", "")
+                .replace(" ", "");
+
+        try {
+            if (cleaned.contains("-")) {
+                String[] parts = cleaned.split("-");
+                if (parts.length >= 2) {
+                    reqVO.setSalaryMin(parseIntSafe(parts[0]));
+                    reqVO.setSalaryMax(parseIntSafe(parts[1]));
+                }
+            } else {
+                // 单一数值，当作最低薪资
+                reqVO.setSalaryMin(parseIntSafe(cleaned));
+            }
+        } catch (Exception e) {
+            log.debug("[岗位导入] 薪酬格式解析失败: {}", salaryStr);
+        }
+    }
+
+    /**
+     * 安全地将字符串转为Integer，解析失败返回null
+     */
+    private Integer parseIntSafe(String str) {
+        if (str == null || str.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(str.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 根据列名从Excel行中获取单元格值
+     */
+    private String getCellValue(Map<String, Integer> columnMap, Row row, String columnName) {
+        Integer colIndex = columnMap.get(columnName);
+        if (colIndex == null) {
+            return null;
+        }
+        Cell cell = row.getCell(colIndex);
+        return getCellValueAsString(cell);
+    }
+
+    /**
+     * 将单元格值转为字符串
+     */
+    private String getCellValueAsString(Cell cell) {
+        if (cell == null) {
+            return null;
+        }
+        switch (cell.getCellType()) {
+            case STRING:
+                return cell.getStringCellValue();
+            case NUMERIC:
+                // 处理数字，避免科学计数法
+                double numVal = cell.getNumericCellValue();
+                if (numVal == Math.floor(numVal) && !Double.isInfinite(numVal)) {
+                    return String.valueOf((long) numVal);
+                }
+                return String.valueOf(numVal);
+            case BOOLEAN:
+                return String.valueOf(cell.getBooleanCellValue());
+            case FORMULA:
+                try {
+                    return cell.getStringCellValue();
+                } catch (Exception e) {
+                    return String.valueOf(cell.getNumericCellValue());
+                }
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * 判断行是否为空（所有单元格都没有值）
+     */
+    private boolean isRowEmpty(Row row) {
+        if (row == null) {
+            return true;
+        }
+        for (int i = row.getFirstCellNum(); i < row.getLastCellNum(); i++) {
+            Cell cell = row.getCell(i);
+            if (cell != null && cell.getCellType() != CellType.BLANK
+                    && getCellValueAsString(cell) != null && !getCellValueAsString(cell).trim().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 构建文件级别的错误结果
+     */
+    private ImportJobResult buildErrorResult(String fileName, long fileSize, String error) {
+        ImportJobResult result = new ImportJobResult();
+        result.setFileName(fileName);
+        result.setSize(fileSize);
+        result.setSuccess(false);
+        result.setError(error);
+        return result;
     }
 
     /**
