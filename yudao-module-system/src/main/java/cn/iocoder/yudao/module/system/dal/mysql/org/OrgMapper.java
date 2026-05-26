@@ -16,6 +16,7 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
         return selectList(new LambdaQueryWrapperX<OrgDO>()
                 .eqIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
                 .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
+                .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
                 .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
                 .eqIfPresent(OrgDO::getOrgType, reqVO.getOrgType())
                 .eqIfPresent(OrgDO::getOrgStatus, reqVO.getOrgStatus())

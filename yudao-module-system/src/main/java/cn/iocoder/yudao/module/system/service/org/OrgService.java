@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.system.service.org;
 
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSaveReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncLogRespVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncRespVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 
 import java.util.Collection;
@@ -23,9 +25,17 @@ public interface OrgService {
 
     List<OrgDO> getOrgList(OrgListReqVO reqVO);
 
+    List<OrgDO> getDirectOrgList(Long parentId);
+
     default List<OrgDO> getChildOrgList(Long id) {
         return getChildOrgList(List.of(id));
     }
 
     List<OrgDO> getChildOrgList(Collection<Long> ids);
+
+    OrgSyncRespVO syncHrIncrement();
+
+    OrgSyncRespVO syncHrFull();
+
+    List<OrgSyncLogRespVO> getOrgSyncLogs();
 }

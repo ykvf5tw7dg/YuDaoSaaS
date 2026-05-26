@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSaveReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSimpleRespVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncLogRespVO;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncRespVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.service.org.OrgService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -70,6 +72,26 @@ public class OrgController {
         return success(BeanUtils.toBean(orgService.getOrgList(reqVO), OrgRespVO.class));
     }
 
+    @GetMapping("children")
+    @Operation(summary = "获取直属子组织列表")
+    @PreAuthorize("@ss.hasPermission('system:org:query')")
+    public CommonResult<List<OrgRespVO>> getDirectOrgList(@RequestParam(value = "parentId", required = false) Long parentId) {
+        return success(BeanUtils.toBean(orgService.getDirectOrgList(parentId), OrgRespVO.class));
+    }
+
+    @GetMapping("sub-tree")
+    @Operation(summary = "获取组织及其全部下级组织")
+    @Parameter(name = "id", required = true, example = "1")
+    @PreAuthorize("@ss.hasPermission('system:org:query')")
+    public CommonResult<List<OrgRespVO>> getSubTreeOrgList(@RequestParam("id") Long id) {
+        List<OrgDO> orgs = orgService.getChildOrgList(id);
+        OrgDO org = orgService.getOrg(id);
+        if (org != null) {
+            orgs.add(0, org);
+        }
+        return success(BeanUtils.toBean(orgs, OrgRespVO.class));
+    }
+
     @GetMapping(value = {"list-all-simple", "simple-list"})
     @Operation(summary = "获取组织精简信息列表")
     public CommonResult<List<OrgSimpleRespVO>> getSimpleOrgList() {
@@ -85,5 +107,26 @@ public class OrgController {
     public CommonResult<OrgRespVO> getOrg(@RequestParam("id") Long id) {
         OrgDO org = orgService.getOrg(id);
         return success(BeanUtils.toBean(org, OrgRespVO.class));
+    }
+
+    @PostMapping("sync/hr/increment")
+    @Operation(summary = "增量同步 HR 组织")
+    @PreAuthorize("@ss.hasPermission('system:org:update')")
+    public CommonResult<OrgSyncRespVO> syncHrIncrement() {
+        return success(orgService.syncHrIncrement());
+    }
+
+    @PostMapping("sync/hr/full")
+    @Operation(summary = "全量同步 HR 组织")
+    @PreAuthorize("@ss.hasPermission('system:org:update')")
+    public CommonResult<OrgSyncRespVO> syncHrFull() {
+        return success(orgService.syncHrFull());
+    }
+
+    @GetMapping("sync/hr/logs")
+    @Operation(summary = "获取 HR 同步日志")
+    @PreAuthorize("@ss.hasPermission('system:org:query')")
+    public CommonResult<List<OrgSyncLogRespVO>> getHrSyncLogs() {
+        return success(orgService.getOrgSyncLogs());
     }
 }
