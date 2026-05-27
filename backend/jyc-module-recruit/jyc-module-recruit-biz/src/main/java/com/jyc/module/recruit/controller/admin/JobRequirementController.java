@@ -296,14 +296,14 @@ public class JobRequirementController {
      * 只返回 id 和 positionName，不需要权限校验
      */
     @GetMapping("/list-all-simple")
-    @Operation(summary = "获取所有岗位简单列表")
-    public CommonResult<List<Map<String, Object>>> listAllSimple() {
-        List<JobRequirementDO> jobs = jobRequirementService.getAllJobRequirements();
-        List<Map<String, Object>> result = jobs.stream().map(j -> {
-            Map<String, Object> m = new HashMap<>();
-            m.put("id", j.getId());
-            m.put("positionName", j.getPositionName());
-            return m;
+    @Operation(summary = "获取岗位精简信息列表", description = "只包含 id 和 positionName，主要用于前端的下拉选项")
+    public CommonResult<List<Map<String, Object>>> getSimpleJobList() {
+        List<JobRequirementDO> list = jobRequirementService.getAllJobRequirements();
+        List<Map<String, Object>> result = list.stream().map(job -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", job.getId());
+            map.put("positionName", job.getPositionName());
+            return map;
         }).collect(Collectors.toList());
         return success(result);
     }
