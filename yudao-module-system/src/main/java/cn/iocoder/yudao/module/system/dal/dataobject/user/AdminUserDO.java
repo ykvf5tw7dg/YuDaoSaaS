@@ -56,6 +56,10 @@ public class AdminUserDO extends TenantBaseDO {
      */
     private Long deptId;
     /**
+     * 组织 ID
+     */
+    private Long orgId;
+    /**
      * 岗位编号数组
      */
     @TableField(typeHandler = JacksonTypeHandler.class)

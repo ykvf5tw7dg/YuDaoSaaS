@@ -52,9 +52,10 @@ public interface RoleService {
      *
      * @param id 角色编号
      * @param dataScope 数据范围
-     * @param dataScopeDeptIds 部门编号数组
+     * @param dataScopeDeptIds 部门编号数组（兼容字段）
+     * @param dataScopeOrgIds 组织编号数组
      */
-    void updateRoleDataScope(Long id, Integer dataScope, Set<Long> dataScopeDeptIds);
+    void updateRoleDataScope(Long id, Integer dataScope, Set<Long> dataScopeDeptIds, Set<Long> dataScopeOrgIds);
 
     /**
      * 获得角色

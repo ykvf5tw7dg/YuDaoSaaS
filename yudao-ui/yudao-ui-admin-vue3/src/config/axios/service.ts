@@ -204,9 +204,9 @@ service.interceptors.response.use(
           t('sys.api.errMsg901') +
           '</div>' +
           '<div> &nbsp; </div>' +
-          '<div>参考 https://doc.iocoder.cn/ 教程</div>' +
+          '<div>请检查本地后端、Redis 与数据库连接配置</div>' +
           '<div> &nbsp; </div>' +
-          '<div>5 分钟搭建本地环境</div>'
+          '<div>确认后重新刷新页面</div>'
       })
       return Promise.reject(new Error(msg))
     } else if (code !== 0 && code !== 200) {

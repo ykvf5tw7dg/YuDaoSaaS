@@ -25,4 +25,7 @@ public class PermissionAssignRoleDataScopeReqVO {
     @Schema(description = "部门编号列表，只有范围类型为 DEPT_CUSTOM 时，该字段才需要", example = "1,3,5")
     private Set<Long> dataScopeDeptIds = Collections.emptySet(); // 兜底
 
+    @Schema(description = "组织编号列表，只有范围类型为 DEPT_CUSTOM 时，该字段才需要", example = "10,30,50")
+    private Set<Long> dataScopeOrgIds = Collections.emptySet(); // 兜底
+
 }

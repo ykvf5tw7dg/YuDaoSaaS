@@ -59,7 +59,8 @@ public class PermissionController {
     @Operation(summary = "赋予角色数据权限")
     @PreAuthorize("@ss.hasPermission('system:permission:assign-role-data-scope')")
     public CommonResult<Boolean> assignRoleDataScope(@Valid @RequestBody PermissionAssignRoleDataScopeReqVO reqVO) {
-        permissionService.assignRoleDataScope(reqVO.getRoleId(), reqVO.getDataScope(), reqVO.getDataScopeDeptIds());
+        permissionService.assignRoleDataScope(reqVO.getRoleId(), reqVO.getDataScope(),
+                reqVO.getDataScopeDeptIds(), reqVO.getDataScopeOrgIds());
         return success(true);
     }
 

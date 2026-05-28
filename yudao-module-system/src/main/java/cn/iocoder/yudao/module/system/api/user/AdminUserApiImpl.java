@@ -6,9 +6,9 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.datapermission.core.annotation.DataPermission;
 import cn.iocoder.yudao.framework.datapermission.core.util.DataPermissionUtils;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
-import cn.iocoder.yudao.module.system.dal.dataobject.dept.DeptDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
-import cn.iocoder.yudao.module.system.service.dept.DeptService;
+import cn.iocoder.yudao.module.system.service.org.OrgService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ public class AdminUserApiImpl implements AdminUserApi {
     @Resource
     private AdminUserService userService;
     @Resource
-    private DeptService deptService;
+    private OrgService orgService;
 
     @Override
     @DataPermission(enable = false) // 忽略数据权限，避免因为过滤，导致无法查询用户。类似：https://github.com/YunaiV/ruoyi-vue-pro/issues/1051
@@ -42,20 +42,17 @@ public class AdminUserApiImpl implements AdminUserApi {
 
     @Override
     public List<AdminUserRespDTO> getUserListBySubordinate(Long id) {
-        // 1.1 获取用户负责的部门
-        List<DeptDO> depts = deptService.getDeptListByLeaderUserId(id);
-        if (CollUtil.isEmpty(depts)) {
+        AdminUserDO loginUser = userService.getUser(id);
+        if (loginUser == null) {
             return Collections.emptyList();
         }
-        // 1.2 获取所有子部门
-        Set<Long> deptIds = convertSet(depts, DeptDO::getId);
-        List<DeptDO> childDeptList = deptService.getChildDeptList(deptIds);
-        if (CollUtil.isNotEmpty(childDeptList)) {
-            deptIds.addAll(convertSet(childDeptList, DeptDO::getId));
+        Long orgId = loginUser.getOrgId() != null ? loginUser.getOrgId() : loginUser.getDeptId();
+        if (orgId == null) {
+            return Collections.emptyList();
         }
-
-        // 2. 获取部门对应的用户信息
-        List<AdminUserDO> users = userService.getUserListByDeptIds(deptIds);
+        Set<Long> orgIds = convertSet(orgService.getChildOrgList(orgId), OrgDO::getOrgId);
+        orgIds.add(orgId);
+        List<AdminUserDO> users = userService.getUserListByDeptIds(orgIds);
         users.removeIf(item -> ObjUtil.equal(item.getId(), id)); // 排除自己
         return BeanUtils.toBean(users, AdminUserRespDTO.class);
     }

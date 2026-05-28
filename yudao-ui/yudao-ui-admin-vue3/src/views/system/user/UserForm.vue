@@ -14,14 +14,14 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="归属部门" prop="deptId">
+          <el-form-item label="归属组织" prop="orgId">
             <el-tree-select
-              v-model="formData.deptId"
-              :data="deptList"
-              :props="defaultProps"
+              v-model="formData.orgId"
+              :data="orgList"
+              :props="orgTreeProps"
               check-strictly
-              node-key="id"
-              placeholder="请选择归属部门"
+              node-key="orgId"
+              placeholder="请选择归属组织"
             />
           </el-form-item>
         </el-col>
@@ -98,9 +98,9 @@
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
-import { defaultProps, handleTree } from '@/utils/tree'
+import { handleTree } from '@/utils/tree'
 import * as PostApi from '@/api/system/post'
-import * as DeptApi from '@/api/system/dept'
+import * as OrgApi from '@/api/system/org'
 import * as UserApi from '@/api/system/user'
 import { FormRules } from 'element-plus'
 
@@ -116,6 +116,7 @@ const formType = ref('') // 表单的类型：create - 新增；update - 修改
 const formData = ref({
   nickname: '',
   deptId: '',
+  orgId: '',
   mobile: '',
   email: '',
   id: undefined,
@@ -147,7 +148,12 @@ const formRules = reactive<FormRules>({
   ]
 })
 const formRef = ref() // 表单 Ref
-const deptList = ref<Tree[]>([]) // 树形结构
+const orgList = ref<OrgApi.OrgVO[]>([]) // 树形结构
+const orgTreeProps = {
+  children: 'children',
+  label: 'orgName',
+  value: 'orgId'
+}
 const postList = ref([] as PostApi.PostVO[]) // 岗位列表
 
 /** 打开弹窗 */
@@ -165,8 +171,13 @@ const open = async (type: string, id?: number) => {
       formLoading.value = false
     }
   }
-  // 加载部门树
-  deptList.value = handleTree(await DeptApi.getSimpleDeptList())
+  // 加载组织树
+  orgList.value = handleTree(
+    (await OrgApi.getSimpleOrgList()) as unknown as Tree[],
+    'orgId',
+    'parentId',
+    'children'
+  ) as OrgApi.OrgVO[]
   // 加载岗位列表
   postList.value = await PostApi.getSimplePostList()
 }
@@ -203,6 +214,7 @@ const resetForm = () => {
   formData.value = {
     nickname: '',
     deptId: '',
+    orgId: '',
     mobile: '',
     email: '',
     id: undefined,

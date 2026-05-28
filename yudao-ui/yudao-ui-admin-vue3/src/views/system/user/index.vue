@@ -4,10 +4,10 @@
   <doc-alert title="Excel 导入导出" url="https://doc.iocoder.cn/excel-import-and-export/" />
 
   <el-row :gutter="20">
-    <!-- 左侧部门树 -->
+    <!-- 左侧组织树 -->
     <el-col :span="4" :xs="24">
       <ContentWrap class="h-1/1">
-        <DeptTreeSelect @node-click="handleDeptNodeClick" />
+        <OrgTreeSelect @node-click="handleOrgNodeClick" />
       </ContentWrap>
     </el-col>
     <el-col :span="20" :xs="24">
@@ -120,10 +120,10 @@
             :show-overflow-tooltip="true"
           />
           <el-table-column
-            label="部门"
+            label="组织"
             align="center"
-            key="deptName"
-            prop="deptName"
+            key="orgName"
+            prop="orgName"
             :show-overflow-tooltip="true"
           />
           <el-table-column label="手机号码" align="center" prop="mobile" width="120" />
@@ -219,7 +219,7 @@ import * as UserApi from '@/api/system/user'
 import UserForm from './UserForm.vue'
 import UserImportForm from './UserImportForm.vue'
 import UserAssignRoleForm from './UserAssignRoleForm.vue'
-import DeptTreeSelect from '@/views/system/dept/components/DeptTreeSelect.vue'
+import OrgTreeSelect from '@/views/system/org/components/OrgTreeSelect.vue'
 
 defineOptions({ name: 'SystemUser' })
 
@@ -235,7 +235,7 @@ const queryParams = reactive({
   username: undefined,
   mobile: undefined,
   status: undefined,
-  deptId: undefined,
+  orgId: undefined,
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单
@@ -264,9 +264,9 @@ const resetQuery = () => {
   handleQuery()
 }
 
-/** 处理部门被点击 */
-const handleDeptNodeClick = async (deptId: number | undefined) => {
-  queryParams.deptId = deptId
+/** 处理组织被点击 */
+const handleOrgNodeClick = async (orgId: number | undefined) => {
+  queryParams.orgId = orgId
   await getList()
 }
 

@@ -5,6 +5,8 @@ export interface UserVO {
   username: string
   nickname: string
   deptId: number
+  orgId?: number
+  orgName?: string
   postIds: string[]
   email: string
   mobile: string

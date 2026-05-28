@@ -1,4 +1,4 @@
-<!-- 系统用户选择器：纯下拉，前端过滤（支持 nickname），展示部门 -->
+<!-- 系统用户选择器：纯下拉，前端过滤（支持 nickname），展示组织 -->
 <template>
   <el-select
     v-model="selectValue"
@@ -18,8 +18,8 @@
     >
       <div class="flex items-center gap-8px">
         <span>{{ item.nickname }}</span>
-        <el-tag v-if="item.deptName" size="small" type="info" class="ml-4px">
-          {{ item.deptName }}
+        <el-tag v-if="item.orgName || item.deptName" size="small" type="info" class="ml-4px">
+          {{ item.orgName || item.deptName }}
         </el-tag>
       </div>
     </el-option>
@@ -58,7 +58,7 @@ const selectValue = computed({
   set: (val) => emit('update:modelValue', val)
 })
 
-/** 前端过滤（nickname + deptName） */
+/** 前端过滤（nickname + orgName） */
 const handleFilter = (query: string) => {
   if (!query) {
     filteredList.value = allList.value
@@ -68,6 +68,7 @@ const handleFilter = (query: string) => {
   filteredList.value = allList.value.filter(
     (item) =>
       item.nickname?.toLowerCase().includes(keyword) ||
+      (item as any).orgName?.toLowerCase().includes(keyword) ||
       (item as any).deptName?.toLowerCase().includes(keyword)
   )
 }

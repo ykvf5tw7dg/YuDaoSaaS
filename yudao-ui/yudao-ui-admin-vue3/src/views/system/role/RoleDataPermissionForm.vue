@@ -20,7 +20,7 @@
     </el-form>
     <el-form-item
       v-if="formData.dataScope === SystemDataScopeEnum.DEPT_CUSTOM"
-      label="部门范围"
+      label="组织范围"
       label-width="80px"
     >
       <el-card class="w-full h-400px !overflow-y-scroll" shadow="never">
@@ -35,7 +35,7 @@
           />
           全部展开/折叠:
           <el-switch
-            v-model="deptExpand"
+            v-model="orgExpand"
             active-text="展开"
             inactive-text="折叠"
             inline-prompt
@@ -47,11 +47,11 @@
         <el-tree
           ref="treeRef"
           :check-strictly="!checkStrictly"
-          :data="deptOptions"
-          :props="defaultProps"
+          :data="orgOptions"
+          :props="orgTreeProps"
           default-expand-all
           empty-text="加载中，请稍后"
-          node-key="id"
+          node-key="orgId"
           show-checkbox
         />
       </el-card>
@@ -64,10 +64,10 @@
 </template>
 <script lang="ts" setup>
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
-import { defaultProps, handleTree } from '@/utils/tree'
+import { handleTree } from '@/utils/tree'
 import { SystemDataScopeEnum } from '@/utils/constants'
 import * as RoleApi from '@/api/system/role'
-import * as DeptApi from '@/api/system/dept'
+import * as OrgApi from '@/api/system/org'
 import * as PermissionApi from '@/api/system/permission'
 
 defineOptions({ name: 'SystemRoleDataPermissionForm' })
@@ -82,21 +82,31 @@ const formData = reactive({
   name: '',
   code: '',
   dataScope: undefined,
-  dataScopeDeptIds: []
+  dataScopeDeptIds: [],
+  dataScopeOrgIds: []
 })
 const formRef = ref() // 表单 Ref
-const deptOptions = ref<any[]>([]) // 部门树形结构
-const deptExpand = ref(true) // 展开/折叠
+const orgOptions = ref<any[]>([]) // 组织树形结构
+const orgExpand = ref(true) // 展开/折叠
 const treeRef = ref() // 菜单树组件 Ref
 const treeNodeAll = ref(false) // 全选/全不选
 const checkStrictly = ref(true) // 是否严格模式，即父子不关联
+const orgTreeProps = {
+  children: 'children',
+  label: 'orgName'
+}
 
 /** 打开弹窗 */
 const open = async (row: RoleApi.RoleVO) => {
   dialogVisible.value = true
   resetForm()
-  // 加载 Dept 列表。注意，必须放在前面，不然下面 setChecked 没数据节点
-  deptOptions.value = handleTree(await DeptApi.getSimpleDeptList())
+  // 加载组织树。注意，必须放在前面，不然下面 setChecked 没数据节点
+  orgOptions.value = handleTree(
+    (await OrgApi.getSimpleOrgList()) as any[],
+    'orgId',
+    'parentId',
+    'children'
+  )
   // 设置数据
   formData.id = row.id
   formData.name = row.name
@@ -104,8 +114,9 @@ const open = async (row: RoleApi.RoleVO) => {
   formData.dataScope = row.dataScope
   await nextTick()
   // 需要在 DOM 渲染完成后，再设置选中状态
-  row.dataScopeDeptIds?.forEach((deptId: number): void => {
-    treeRef.value.setChecked(deptId, true, false)
+  const checkedOrgIds = row.dataScopeOrgIds || row.dataScopeDeptIds || []
+  checkedOrgIds.forEach((orgId: number): void => {
+    treeRef.value.setChecked(orgId, true, false)
   })
 }
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗
@@ -119,6 +130,10 @@ const submitForm = async () => {
       roleId: formData.id,
       dataScope: formData.dataScope,
       dataScopeDeptIds:
+        formData.dataScope !== SystemDataScopeEnum.DEPT_CUSTOM
+          ? []
+          : treeRef.value.getCheckedKeys(false),
+      dataScopeOrgIds:
         formData.dataScope !== SystemDataScopeEnum.DEPT_CUSTOM
           ? []
           : treeRef.value.getCheckedKeys(false)
@@ -137,33 +152,32 @@ const submitForm = async () => {
 const resetForm = () => {
   // 重置选项
   treeNodeAll.value = false
-  deptExpand.value = true
+  orgExpand.value = true
   checkStrictly.value = true
   // 重置表单
-  formData.value = {
-    id: undefined,
-    name: '',
-    code: '',
-    dataScope: undefined,
-    dataScopeDeptIds: []
-  }
+  formData.id = undefined
+  formData.name = ''
+  formData.code = ''
+  formData.dataScope = undefined
+  formData.dataScopeDeptIds = []
+  formData.dataScopeOrgIds = []
   treeRef.value?.setCheckedNodes([])
   formRef.value?.resetFields()
 }
 
 /** 全选/全不选 */
 const handleCheckedTreeNodeAll = () => {
-  treeRef.value.setCheckedNodes(treeNodeAll.value ? deptOptions.value : [])
+  treeRef.value.setCheckedNodes(treeNodeAll.value ? orgOptions.value : [])
 }
 
 /** 展开/折叠全部 */
 const handleCheckedTreeExpand = () => {
   const nodes = treeRef.value?.store.nodesMap
   for (let node in nodes) {
-    if (nodes[node].expanded === deptExpand.value) {
+    if (nodes[node].expanded === orgExpand.value) {
       continue
     }
-    nodes[node].expanded = deptExpand.value
+    nodes[node].expanded = orgExpand.value
   }
 }
 </script>

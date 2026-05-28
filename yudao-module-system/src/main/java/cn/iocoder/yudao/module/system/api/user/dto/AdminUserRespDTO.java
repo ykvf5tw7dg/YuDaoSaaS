@@ -33,6 +33,10 @@ public class AdminUserRespDTO {
      */
     private Long deptId;
     /**
+     * 组织ID
+     */
+    private Long orgId;
+    /**
      * 岗位编号数组
      */
     private Set<Long> postIds;
