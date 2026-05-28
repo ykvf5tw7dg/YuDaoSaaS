@@ -4,9 +4,12 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementPageReqVO;
 import com.jyc.module.recruit.controller.admin.vo.JobRequirementSaveReqVO;
 import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
+import com.jyc.module.recruit.controller.admin.dto.response.ImportJobResult;
 import com.jyc.module.recruit.dto.JobPublishResultDTO;
 import com.jyc.module.recruit.dto.JobRequirementWithCompanyDTO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
+
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -95,4 +98,13 @@ public interface JobRequirementService {
      * @return 标签ID列表
      */
     List<Long> getJobTagIds(Integer jobId);
+
+    /**
+     * 从Excel文件批量导入岗位
+     * 每个Excel多行，每个文件并发处理，单行失败不阻塞其他行
+     * @param files Excel文件列表
+     * @param companyInfoId 公司信息ID
+     * @return 导入结果列表，每条对应Excel中的一行
+     */
+    List<ImportJobResult> importJobsFromExcel(List<MultipartFile> files, Integer companyInfoId);
 }

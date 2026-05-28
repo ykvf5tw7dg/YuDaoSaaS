@@ -54,3 +54,13 @@ export const updateJobTags = (jobId: number, tagIds: number[]) => {
 export const standardizePosition = (id: number) => {
   return request.post({ url: `/recruit-api/job-requirements/${id}/standardize` })
 }
+
+// 批量导入岗位Excel
+export async function importJobsFromExcel(formData: FormData) {
+  return await request({
+    url: '/recruit-api/job-requirements/import-excel',
+    method: 'post',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' }
+  })
+}

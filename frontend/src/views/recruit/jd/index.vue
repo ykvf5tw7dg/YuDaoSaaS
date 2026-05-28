@@ -9,6 +9,7 @@ import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_re
 import type {JobTag} from '@/api/recruit/job-tag/types'
 import {getIntDictOptions, getStrDictOptions, DICT_TYPE} from '@/utils/dict'
 import JobDialog from './components/JobDialog.vue'
+import JobImportForm from './components/JobImportForm.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
 import PublishPreviewDialog from './components/PublishPreviewDialog.vue'
 import PosterGenerateDialog from './components/PosterGenerateDialog.vue'
@@ -118,6 +119,7 @@ const currentPublishJobId = ref<number>()
 
 // 子组件引用
 const jobWechatPreviewRef = ref()
+const jobImportFormRef = ref()
 
 // 标签选择对话框
 const tagSelectDialogVisible = ref(false)
@@ -265,13 +267,9 @@ const handlePublishToWechat = (rowOrJobId: JobRequirement | number) => {
   wechatPublishDialogVisible.value = true
 }
 
-// 导入职位相关方法
-const handleImportJob = () => {
-  jobDialogMode.value = 'import'
-  jobDialogId.value = undefined
-  jobDialogCompanyId.value = undefined
-  jobDialogParsedData.value = undefined
-  jobDialogVisible.value = true
+// 导入职位（Excel批量导入）
+const handleImportExcel = () => {
+  jobImportFormRef.value?.open()
 }
 
 // 对话框成功回调
@@ -520,7 +518,7 @@ onMounted(() => {
             <el-button
               type="primary"
               plain
-              @click="handleImportJob"
+              @click="handleImportExcel"
               v-hasPermi="['recruit:job-requirement:create']"
             >
               <Icon icon="ep:upload" /> 导入
@@ -712,4 +710,7 @@ onMounted(() => {
       :job-id="posterGenerateJobId!"
       :job-name="posterGenerateJobName || ''"
     />
+
+    <!-- Excel批量导入对话框 -->
+    <JobImportForm ref="jobImportFormRef" @success="handleJobDialogSuccess" />
 </template>
