@@ -81,8 +81,9 @@
               :data="orgTree"
               :props="treeProps"
               node-key="orgId"
-              default-expand-all
               highlight-current
+              lazy
+              :load="loadTreeNode"
               :expand-on-click-node="false"
               @node-click="handleTreeNodeClick"
             />
@@ -201,14 +202,14 @@
 
 <script setup lang="ts">
 import { WarningFilled } from '@element-plus/icons-vue'
+import { type Node } from 'element-plus'
 import * as EmployeeApi from '@/api/system/employee'
 import * as OrgApi from '@/api/system/org'
-import { handleTree } from '@/utils/tree'
 import PageShell from '@/components/PageShell/index.vue'
 import EmployeeForm, { type EmployeeVO } from './EmployeeForm.vue'
 
 type SyncMode = 'manual' | 'schedule'
-type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[] }
+type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[]; leaf?: boolean }
 type EmployeeSyncLog = {
   id: number
   mode: SyncMode
@@ -225,7 +226,8 @@ const saveLoading = ref(false)
 
 const treeProps = {
   label: 'orgName',
-  children: 'children'
+  children: 'children',
+  isLeaf: 'leaf'
 }
 
 const queryParams = reactive({
@@ -340,22 +342,6 @@ const mapViewToApi = (item: EmployeeVO): EmployeeApi.EmployeeVO => ({
   status: statusToNumber(item.status)
 })
 
-const findOrgNode = (nodes: OrgTreeNode[], orgId: number): OrgTreeNode | undefined => {
-  for (const node of nodes) {
-    if (node.orgId === orgId) return node
-    if (node.children?.length) {
-      const target = findOrgNode(node.children, orgId)
-      if (target) return target
-    }
-  }
-  return undefined
-}
-
-const collectOrgIds = (node?: OrgTreeNode): number[] => {
-  if (!node) return []
-  return [node.orgId!, ...(node.children ? node.children.flatMap((item) => collectOrgIds(item)) : [])]
-}
-
 const resetPage = () => {
   pageNo.value = 1
 }
@@ -365,25 +351,45 @@ const updateTableList = () => {
   resetPage()
 }
 
+const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => {
+  return rows.map((item) => ({
+    ...item,
+    children: undefined,
+    leaf: false
+  }))
+}
+
 const loadOrgTree = async () => {
-  const data = await OrgApi.getSimpleOrgList()
-  orgTree.value = handleTree(
-    data as unknown as Tree[],
-    'orgId',
-    'parentId',
-    'children'
-  ) as unknown as OrgTreeNode[]
+  orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+}
+
+const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => {
+  try {
+    const parentId = node.level === 0 ? undefined : Number(node.data.orgId)
+    const rows = normalizeTreeRows(await OrgApi.getOrgChildren(parentId))
+    if (node.level > 0 && node.data) {
+      node.data.children = rows
+      node.data.leaf = rows.length === 0
+    }
+    resolve(rows)
+  } catch {
+    resolve([])
+  }
 }
 
 const getList = async () => {
   loading.value = true
   try {
-    const currentNode = selectedOrgId.value ? findOrgNode(orgTree.value, selectedOrgId.value) : undefined
-    const orgIds = currentNode ? collectOrgIds(currentNode) : []
+    let orgIds: string | undefined
+    if (selectedOrgId.value) {
+      const subTree = await OrgApi.getOrgSubTree(selectedOrgId.value)
+      const ids = [selectedOrgId.value, ...subTree.map((item) => item.orgId)].filter(Boolean)
+      orgIds = ids.join(',')
+    }
     const data = await EmployeeApi.getEmployeeList({
       keyword: queryParams.keyword.trim() || undefined,
       status: queryParams.status ? statusToNumber(queryParams.status) : undefined,
-      orgIds: orgIds.length ? orgIds.join(',') : undefined
+      orgIds
     })
     employeeList.value = data.map(mapApiToView)
     updateTableList()

@@ -36,7 +36,7 @@
           <el-dropdown-menu>
             <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
             <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
-            <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
+            <el-dropdown-item @click="openSyncLogs">同步日志</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -49,54 +49,54 @@
         label-width="82px"
         class="query-form"
       >
-          <el-form-item label="组织编码" prop="orgCode">
-            <el-input
-              v-model="queryParams.orgCode"
-              class="query-field query-field--md"
-              clearable
-              placeholder="请输入组织编码"
-              @keyup.enter="handleQuery"
+        <el-form-item label="组织编码" prop="orgCode">
+          <el-input
+            v-model="queryParams.orgCode"
+            class="query-field query-field--md"
+            clearable
+            placeholder="请输入组织编码"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="组织名称" prop="orgName">
+          <el-input
+            v-model="queryParams.orgName"
+            class="query-field query-field--md"
+            clearable
+            placeholder="请输入组织名称"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="组织层级" prop="orgLevel">
+          <el-select
+            v-model="queryParams.orgLevel"
+            class="query-field query-field--sm"
+            clearable
+            placeholder="请选择组织层级"
+          >
+            <el-option
+              v-for="item in levelOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
             />
-          </el-form-item>
-          <el-form-item label="组织名称" prop="orgName">
-            <el-input
-              v-model="queryParams.orgName"
-              class="query-field query-field--md"
-              clearable
-              placeholder="请输入组织名称"
-              @keyup.enter="handleQuery"
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态" prop="orgStatus">
+          <el-select
+            v-model="queryParams.orgStatus"
+            class="query-field query-field--sm"
+            clearable
+            placeholder="请选择状态"
+          >
+            <el-option
+              v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+              :key="dict.value"
+              :label="dict.label"
+              :value="dict.value"
             />
-          </el-form-item>
-          <el-form-item label="组织层级" prop="orgLevel">
-            <el-select
-              v-model="queryParams.orgLevel"
-              class="query-field query-field--sm"
-              clearable
-              placeholder="请选择组织层级"
-            >
-              <el-option
-                v-for="item in levelOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="状态" prop="orgStatus">
-            <el-select
-              v-model="queryParams.orgStatus"
-              class="query-field query-field--sm"
-              clearable
-              placeholder="请选择状态"
-            >
-              <el-option
-                v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
-                :key="dict.value"
-                :label="dict.label"
-                :value="dict.value"
-              />
-            </el-select>
-          </el-form-item>
+          </el-select>
+        </el-form-item>
       </el-form>
     </template>
   </PageShell>
@@ -124,7 +124,8 @@
               :props="treeProps"
               node-key="orgId"
               highlight-current
-              default-expand-all
+              lazy
+              :load="loadTreeNode"
               :expand-on-click-node="false"
               @node-click="handleTreeNodeClick"
             >
@@ -153,11 +154,11 @@
             </el-button>
             <div class="table-toolbar__title-group">
               <div class="table-toolbar__title">
-                {{ selectedOrgName ? `${selectedOrgName} 及下级组织` : '全部组织' }}
+                {{ selectedOrgName ? `${selectedOrgName} 直属组织` : '全部组织' }}
               </div>
             </div>
             <el-tooltip
-              content="双击同一树节点可取消当前树筛选，也可点击右侧“清空树筛选”恢复全部数据"
+              content="再次点击当前树节点可取消树筛选，右侧列表默认展示当前节点的直属组织"
               placement="top"
             >
               <el-icon class="hint-icon"><WarningFilled /></el-icon>
@@ -178,8 +179,19 @@
           @selection-change="handleRowCheckboxChange"
         >
           <el-table-column type="selection" width="55" />
+          <el-table-column prop="orgId" label="ID" width="90" />
           <el-table-column prop="orgCode" label="组织编码" min-width="140" />
           <el-table-column prop="orgName" label="组织名称" min-width="200" />
+          <el-table-column prop="parentId" label="上级 ID" width="100">
+            <template #default="scope">
+              {{ scope.row.parentId ?? '--' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="parentCode" label="上级编码" min-width="140">
+            <template #default="scope">
+              {{ scope.row.parentCode || '--' }}
+            </template>
+          </el-table-column>
           <el-table-column prop="orgLevel" label="组织层级" width="120">
             <template #default="scope">
               <el-tag size="small" effect="light" type="primary">
@@ -283,12 +295,11 @@
 
 <script lang="ts" setup>
 import { WarningFilled } from '@element-plus/icons-vue'
-import { ElTree } from 'element-plus'
+import { ElTree, type Node } from 'element-plus'
 import * as EmployeeApi from '@/api/system/employee'
 import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
-import { handleTree } from '@/utils/tree'
 import * as OrgApi from '@/api/system/org'
 import PageShell from '@/components/PageShell/index.vue'
 import DeptForm from './DeptForm.vue'
@@ -309,11 +320,13 @@ type SyncLogItem = {
 
 type OrgViewRow = OrgApi.OrgVO & {
   children?: OrgViewRow[]
+  leaf?: boolean
 }
 
 const treeProps = {
   label: 'orgName',
-  children: 'children'
+  children: 'children',
+  isLeaf: 'leaf'
 }
 
 const levelOptions = [
@@ -342,6 +355,7 @@ const { t } = useI18n()
 const loading = ref(true)
 const treeList = ref<OrgViewRow[]>([])
 const tableList = ref<OrgViewRow[]>([])
+const tableTotal = ref(0)
 const queryFormRef = ref()
 const treeRef = ref<InstanceType<typeof ElTree>>()
 const selectedOrgId = ref<number>()
@@ -354,7 +368,7 @@ const treeCollapsed = ref(false)
 const pageHeadPinned = ref(false)
 const pageHeadStickyOffset = ref(0)
 const pageNo = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(20)
 
 const getLevelLabel = (value?: number) => {
   return levelOptions.find((item) => item.value === value)?.label || '--'
@@ -376,72 +390,67 @@ const updatePageHeadStickyOffset = () => {
     getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
 }
 
-const flattenTree = (nodes: OrgViewRow[]): OrgViewRow[] => {
-  return nodes.flatMap((node) => [toPlainRow(node), ...flattenTree(node.children || [])])
-}
-
-const toPlainRow = (node: OrgViewRow): OrgViewRow => {
-  const { children, ...plainNode } = node
-  return plainNode
-}
-
-const findOrgNode = (nodes: OrgViewRow[], orgId: number): OrgViewRow | undefined => {
-  for (const node of nodes) {
-    if (node.orgId === orgId) {
-      return node
-    }
-    if (node.children?.length) {
-      const target = findOrgNode(node.children, orgId)
-      if (target) return target
-    }
-  }
-  return undefined
-}
-
-const filterRows = (rows: OrgViewRow[]) => {
-  return rows.filter((row) => {
-    const matchesCode = !queryParams.orgCode || row.orgCode === queryParams.orgCode.trim()
-    const matchesName = !queryParams.orgName || row.orgName?.includes(queryParams.orgName.trim())
-    const matchesLevel = !queryParams.orgLevel || row.orgLevel === queryParams.orgLevel
-    const matchesStatus =
-      queryParams.orgStatus === undefined || row.orgStatus === queryParams.orgStatus
-    return matchesCode && matchesName && matchesLevel && matchesStatus
-  })
+const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgViewRow[] => {
+  return rows.map((row) => ({
+    ...row,
+    children: undefined,
+    leaf: false
+  }))
 }
 
 const resetPage = () => {
   pageNo.value = 1
 }
 
-const updateTableList = () => {
-  const currentNode = selectedOrgId.value ? findOrgNode(treeList.value, selectedOrgId.value) : undefined
-  const sourceRows =
-    selectedOrgId.value && currentNode ? flattenTree([currentNode]) : flattenTree(treeList.value)
-  tableList.value = filterRows(sourceRows)
-  resetPage()
+const pagedTableList = computed(() => tableList.value)
+
+const updateTableList = async () => {
+  const data = await OrgApi.getOrgPage({
+    pageNo: pageNo.value,
+    pageSize: pageSize.value,
+    orgCode: queryParams.orgCode || undefined,
+    orgName: queryParams.orgName || undefined,
+    orgLevel: queryParams.orgLevel,
+    orgStatus: queryParams.orgStatus,
+    parentId: selectedOrgId.value
+  })
+  tableList.value = data.list
+  tableTotal.value = data.total
 }
 
-const tableTotal = computed(() => tableList.value.length)
+const loadTreeNode = async (node: Node, resolve: (data: OrgViewRow[]) => void) => {
+  try {
+    const parentId = node.level === 0 ? undefined : Number(node.data.orgId)
+    const data = await OrgApi.getOrgChildren(parentId)
+    const rows = normalizeTreeRows(data)
+    if (node.level > 0 && node.data) {
+      node.data.children = rows
+      node.data.leaf = rows.length === 0
+    }
+    resolve(rows)
+  } catch {
+    resolve([])
+  }
+}
 
-const pagedTableList = computed(() => {
-  const start = (pageNo.value - 1) * pageSize.value
-  return tableList.value.slice(start, start + pageSize.value)
-})
+const loadSyncLogs = async () => {
+  const data = await OrgApi.getOrgSyncLogs()
+  syncLogs.value = data.map((item) => ({
+    id: item.id,
+    mode: item.mode,
+    time: item.createTime,
+    codeCheck: item.codeCheck,
+    created: item.created,
+    updated: item.updated,
+    disabled: item.disabled
+  }))
+}
 
 const getList = async () => {
   loading.value = true
   try {
-    const data = await OrgApi.getOrgList({ ...queryParams })
-    treeList.value = handleTree(
-      data as unknown as Tree[],
-      'orgId',
-      'parentId',
-      'children'
-    ) as unknown as OrgViewRow[]
-    if (selectedOrgId.value && !findOrgNode(treeList.value, selectedOrgId.value)) {
-      clearTreeSelection(false)
-    }
-    updateTableList()
+    treeList.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+    await updateTableList()
   } finally {
     loading.value = false
   }
@@ -458,6 +467,7 @@ const clearTreeSelection = (refreshTable = true) => {
   treeRef.value?.setCurrentKey(undefined)
   checkedIds.value = []
   if (refreshTable) {
+    resetPage()
     updateTableList()
   }
 }
@@ -470,8 +480,9 @@ const resetQuery = async () => {
   await getList()
 }
 
-const handlePagination = () => {
+const handlePagination = async () => {
   checkedIds.value = []
+  await updateTableList()
 }
 
 const formRef = ref()
@@ -483,7 +494,7 @@ const handleRowCheckboxChange = (rows: OrgViewRow[]) => {
   checkedIds.value = rows.map((row) => row.orgId!).filter(Boolean) as number[]
 }
 
-const handleTreeNodeClick = (row: OrgViewRow) => {
+const handleTreeNodeClick = async (row: OrgViewRow) => {
   if (selectedOrgId.value === row.orgId) {
     clearTreeSelection()
     return
@@ -491,7 +502,8 @@ const handleTreeNodeClick = (row: OrgViewRow) => {
   selectedOrgId.value = row.orgId
   selectedOrgName.value = row.orgName
   checkedIds.value = []
-  updateTableList()
+  resetPage()
+  await updateTableList()
 }
 
 const handleDeleteBatch = async () => {
@@ -528,36 +540,27 @@ const toggleStatus = async (row: OrgViewRow) => {
   } catch {}
 }
 
-const handleSync = (mode: SyncMode) => {
-  const currentNode = selectedOrgId.value ? findOrgNode(treeList.value, selectedOrgId.value) : undefined
-  const total =
-    selectedOrgId.value && currentNode
-      ? flattenTree([currentNode]).length
-      : flattenTree(treeList.value).length
-  const hasConflict = mode === 'full'
-  syncLogs.value.unshift({
-    id: Date.now(),
-    mode,
-    time: new Date().toLocaleString('zh-CN', { hour12: false }),
-    codeCheck: hasConflict ? '发现编码差异，待人工确认' : '组织编码校验通过',
-    created:
-      mode === 'full' ? Math.max(1, Math.floor(total * 0.15)) : Math.max(1, Math.floor(total * 0.08)),
-    updated: Math.max(1, Math.floor(total * 0.2)),
-    disabled: Math.floor(total * 0.05)
-  })
+const handleSync = async (mode: SyncMode) => {
+  try {
+    loading.value = true
+    const resp = mode === 'full' ? await OrgApi.syncHrFull() : await OrgApi.syncHrIncrement()
+    await loadSyncLogs()
+    syncLogVisible.value = true
+    message.success(resp.message)
+    await getList()
+  } finally {
+    loading.value = false
+  }
+}
+
+const openSyncLogs = async () => {
+  await loadSyncLogs()
   syncLogVisible.value = true
-  message.success(
-    hasConflict
-      ? '检测到 HR 与本系统组织差异，已生成待确认同步日志'
-      : mode === 'full'
-        ? '已完成一次前端演示版全量同步'
-        : '已完成一次前端演示版增量同步'
-  )
 }
 
 const hasActiveEmployees = async (orgId: number) => {
-  const currentNode = findOrgNode(treeList.value, orgId)
-  const orgIds = currentNode ? flattenTree([currentNode]).map((item) => item.orgId) : [orgId]
+  const subTree = await OrgApi.getOrgSubTree(orgId)
+  const orgIds = [orgId, ...subTree.map((item) => item.orgId)].filter(Boolean)
   const employees = await EmployeeApi.getEmployeeList({
     status: 1,
     orgIds: orgIds.join(',')
@@ -583,6 +586,7 @@ onMounted(async () => {
   updatePageHeadStickyOffset()
   window.addEventListener('resize', updatePageHeadStickyOffset)
   await getList()
+  await loadSyncLogs()
 })
 
 onBeforeUnmount(() => {
@@ -658,6 +662,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 16px;
   min-height: 620px;
+  align-items: flex-start;
 }
 
 .org-tree-panel {
@@ -665,6 +670,9 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  height: calc(100vh - 260px);
+  max-height: calc(100vh - 260px);
   border: 1px solid #e6edf5;
   border-radius: 4px;
   background: #fff;
@@ -699,12 +707,14 @@ onBeforeUnmount(() => {
 
 .org-tree-panel__scroll {
   flex: 1;
+  min-height: 0;
   padding: 12px;
 }
 
 .org-table-panel {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   border: 1px solid #e6edf5;
   border-radius: 4px;
   overflow: hidden;
@@ -802,6 +812,11 @@ onBeforeUnmount(() => {
 
   .org-workspace {
     min-height: auto;
+  }
+
+  .org-tree-panel {
+    height: auto;
+    max-height: none;
   }
 }
 </style>

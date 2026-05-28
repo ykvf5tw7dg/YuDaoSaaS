@@ -16,7 +16,7 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
 
     default List<OrgDO> selectList(OrgListReqVO reqVO) {
         return selectList(new LambdaQueryWrapperX<OrgDO>()
-                .eqIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
+                .likeIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
                 .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
                 .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
                 .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
@@ -28,7 +28,7 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
 
     default PageResult<OrgDO> selectPage(OrgPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<OrgDO>()
-                .eqIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
+                .likeIfPresent(OrgDO::getOrgCode, reqVO.getOrgCode())
                 .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
                 .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
                 .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
