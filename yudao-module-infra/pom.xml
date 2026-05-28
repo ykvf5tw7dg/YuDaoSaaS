@@ -114,7 +114,12 @@
             <groupId>org.apache.tika</groupId>
             <artifactId>tika-core</artifactId> <!-- 文件客户端：文件类型的识别 -->
         </dependency>
-
+		<dependency>
+    		<groupId>org.projectlombok</groupId>
+    		<artifactId>lombok</artifactId>
+    		<version>1.18.24</version> <!-- 使用最新的版本 -->
+    	 
+		</dependency>
     </dependencies>
 
 </project>
