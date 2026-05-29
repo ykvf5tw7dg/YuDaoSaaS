@@ -13,11 +13,20 @@
       </el-button>
       <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
       <el-button @click="handleReset"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-      <el-button type="primary" plain @click="openForm('create')">
+      <el-button
+        v-hasPermi="['phams:clock-device:create']"
+        type="primary"
+        plain
+        @click="openForm('create')"
+      >
         <Icon icon="ep:plus" class="mr-5px" /> 新增设备
       </el-button>
-      <el-button @click="message.success('已同步全部设备状态（mock）')">同步设备状态</el-button>
-      <el-button @click="message.success('设备参数已下发（mock）')">下发参数</el-button>
+      <el-button v-hasPermi="['phams:clock-device:sync']" @click="message.success('已同步全部设备状态（mock）')">
+        同步设备状态
+      </el-button>
+      <el-button v-hasPermi="['phams:clock-device:sync']" @click="message.success('设备参数已下发（mock）')">
+        下发参数
+      </el-button>
     </template>
     <template #query>
       <el-form :inline="true" label-width="82px" class="query-form">
@@ -93,11 +102,18 @@
         <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip />
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openForm('update', row)">编辑</el-button>
-            <el-button link @click="message.success(`已拉取 ${row.deviceName} 最新记录（mock）`)">
+            <el-button v-hasPermi="['phams:clock-device:update']" link type="primary" @click="openForm('update', row)">
+              编辑
+            </el-button>
+            <el-button v-hasPermi="['phams:clock-device:sync']" link @click="message.success(`已拉取 ${row.deviceName} 最新记录（mock）`)">
               拉取记录
             </el-button>
-            <el-button link :type="row.status === 'disabled' ? 'success' : 'warning'" @click="toggleStatus(row)">
+            <el-button
+              v-hasPermi="['phams:clock-device:disable']"
+              link
+              :type="row.status === 'disabled' ? 'success' : 'warning'"
+              @click="toggleStatus(row)"
+            >
               {{ row.status === 'disabled' ? '启用' : '停用' }}
             </el-button>
           </template>

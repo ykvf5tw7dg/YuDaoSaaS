@@ -11,9 +11,9 @@
       <el-button @click="rebuildMonthRows"><Icon icon="ep:search" class="mr-5px" /> 查询</el-button>
       <el-button @click="changeMonth(-1)">上月</el-button>
       <el-button @click="changeMonth(1)">下月</el-button>
-      <el-button type="primary" @click="generatePlan">生成计划</el-button>
-      <el-button type="success" @click="message.success('导入计划成功（mock）')">导入计划</el-button>
-      <el-button type="warning" @click="savePlan">保存修改</el-button>
+      <el-button v-hasPermi="['system:work-plan:generate']" type="primary" @click="generatePlan">生成计划</el-button>
+      <el-button v-hasPermi="['system:work-plan:import']" type="success" @click="message.success('导入计划成功（mock）')">导入计划</el-button>
+      <el-button v-hasPermi="['system:work-plan:update']" type="warning" @click="savePlan">保存修改</el-button>
     </template>
     <template #query>
       <el-form :inline="true" label-width="82px" class="query-form">

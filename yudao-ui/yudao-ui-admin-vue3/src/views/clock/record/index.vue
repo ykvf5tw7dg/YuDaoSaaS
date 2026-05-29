@@ -4,7 +4,7 @@
       <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
       <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
       <el-button @click="handleReset"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-      <el-button type="success" @click="message.success(`CSV 导出成功，共 ${tableList.length} 条（mock）`)">导出 CSV</el-button>
+      <el-button v-hasPermi="['phams:clock-record:export']" type="success" @click="message.success(`CSV 导出成功，共 ${tableList.length} 条（mock）`)">导出 CSV</el-button>
     </template>
     <template #query>
       <el-form :inline="true" label-width="84px" class="query-form">

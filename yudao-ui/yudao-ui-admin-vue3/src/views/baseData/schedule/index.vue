@@ -8,12 +8,12 @@
   >
     <template #actions>
       <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
-      <el-button type="primary" @click="message.success(`加载成功，共 ${tableList.length} 名员工（mock）`)">加载排班</el-button>
+      <el-button v-hasPermi="['system:schedule:load']" type="primary" @click="message.success(`加载成功，共 ${tableList.length} 名员工（mock）`)">加载排班</el-button>
       <el-button @click="toggleCheckAll(true)">全选</el-button>
       <el-button @click="toggleCheckAll(false)">反选</el-button>
-      <el-button type="danger" @click="clearSelectedSchedules">删除排班</el-button>
-      <el-button type="warning" @click="message.success('导入排班成功（mock）')">导入排班</el-button>
-      <el-button type="success" @click="message.success('所有排班修改已保存（mock）')">保存所有修改</el-button>
+      <el-button v-hasPermi="['system:schedule:delete']" type="danger" @click="clearSelectedSchedules">删除排班</el-button>
+      <el-button v-hasPermi="['system:schedule:import']" type="warning" @click="message.success('导入排班成功（mock）')">导入排班</el-button>
+      <el-button v-hasPermi="['system:schedule:update']" type="success" @click="message.success('所有排班修改已保存（mock）')">保存所有修改</el-button>
     </template>
     <template #query>
       <el-form :inline="true" label-width="82px" class="query-form"><el-form-item label="月份"><el-date-picker v-model="month" type="month" value-format="YYYY-MM" class="query-field query-field--md" /></el-form-item></el-form>
