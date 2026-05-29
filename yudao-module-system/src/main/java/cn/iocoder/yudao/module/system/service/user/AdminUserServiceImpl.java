@@ -20,12 +20,12 @@ import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportEx
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserSaveReqVO;
-import cn.iocoder.yudao.module.system.dal.dataobject.dept.DeptDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.dept.UserPostDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.mysql.dept.UserPostMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.user.AdminUserMapper;
-import cn.iocoder.yudao.module.system.service.dept.DeptService;
+import cn.iocoder.yudao.module.system.service.org.OrgService;
 import cn.iocoder.yudao.module.system.service.dept.PostService;
 import cn.iocoder.yudao.module.system.service.oauth2.OAuth2TokenService;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
@@ -68,7 +68,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private AdminUserMapper userMapper;
 
     @Resource
-    private DeptService deptService;
+    private OrgService orgService;
     @Resource
     private PostService postService;
     @Resource
@@ -102,9 +102,10 @@ public class AdminUserServiceImpl implements AdminUserService {
         });
         // 1.2 校验正确性
         validateUserForCreateOrUpdate(null, createReqVO.getUsername(),
-                createReqVO.getMobile(), createReqVO.getEmail(), createReqVO.getDeptId(), createReqVO.getPostIds());
+                createReqVO.getMobile(), createReqVO.getEmail(), getEffectiveOrgId(createReqVO), createReqVO.getPostIds());
         // 2.1 插入用户
         AdminUserDO user = BeanUtils.toBean(createReqVO, AdminUserDO.class);
+        syncUserOrgFields(user, getEffectiveOrgId(createReqVO));
         user.setStatus(CommonStatusEnum.ENABLE.getStatus()); // 默认开启
         user.setPassword(encodePassword(createReqVO.getPassword())); // 加密密码
         userMapper.insert(user);
@@ -151,10 +152,11 @@ public class AdminUserServiceImpl implements AdminUserService {
         updateReqVO.setPassword(null); // 特殊：此处不更新密码
         // 1. 校验正确性
         AdminUserDO oldUser = validateUserForCreateOrUpdate(updateReqVO.getId(), updateReqVO.getUsername(),
-                updateReqVO.getMobile(), updateReqVO.getEmail(), updateReqVO.getDeptId(), updateReqVO.getPostIds());
+                updateReqVO.getMobile(), updateReqVO.getEmail(), getEffectiveOrgId(updateReqVO), updateReqVO.getPostIds());
 
         // 2.1 更新用户
         AdminUserDO updateObj = BeanUtils.toBean(updateReqVO, AdminUserDO.class);
+        syncUserOrgFields(updateObj, getEffectiveOrgId(updateReqVO));
         userMapper.updateById(updateObj);
         // 2.2 更新岗位
         updateUserPost(updateReqVO, updateObj);
@@ -294,7 +296,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
 
         // 分页查询
-        return userMapper.selectPage(reqVO, getDeptCondition(reqVO.getDeptId()), userIds);
+        return userMapper.selectPage(reqVO, getOrgCondition(getEffectiveOrgId(reqVO)), userIds);
     }
 
     @Override
@@ -356,22 +358,22 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     /**
-     * 获得部门条件：查询指定部门的子部门编号们，包括自身
+     * 获得组织条件：查询指定组织的子组织编号们，包括自身
      *
-     * @param deptId 部门编号
-     * @return 部门编号集合
+     * @param orgId 组织编号
+     * @return 组织编号集合
      */
-    private Set<Long> getDeptCondition(Long deptId) {
-        if (deptId == null) {
+    private Set<Long> getOrgCondition(Long orgId) {
+        if (orgId == null) {
             return Collections.emptySet();
         }
-        Set<Long> deptIds = convertSet(deptService.getChildDeptList(deptId), DeptDO::getId);
-        deptIds.add(deptId); // 包括自身
-        return deptIds;
+        Set<Long> orgIds = convertSet(orgService.getChildOrgList(orgId), OrgDO::getOrgId);
+        orgIds.add(orgId); // 包括自身
+        return orgIds;
     }
 
     private AdminUserDO validateUserForCreateOrUpdate(Long id, String username, String mobile, String email,
-                                               Long deptId, Set<Long> postIds) {
+                                               Long orgId, Set<Long> postIds) {
         // 关闭数据权限，避免因为没有数据权限，查询不到数据，进而导致唯一校验不正确
         return DataPermissionUtils.executeIgnore(() -> {
             // 校验用户存在
@@ -382,12 +384,45 @@ public class AdminUserServiceImpl implements AdminUserService {
             validateMobileUnique(id, mobile);
             // 校验邮箱唯一
             validateEmailUnique(id, email);
-            // 校验部门处于开启状态
-            deptService.validateDeptList(CollectionUtils.singleton(deptId));
+            // 校验组织处于开启状态
+            validateOrgList(CollectionUtils.singleton(orgId));
             // 校验岗位处于开启状态
             postService.validatePostList(postIds);
             return user;
         });
+    }
+
+    private void validateOrgList(Collection<Long> orgIds) {
+        if (CollUtil.isEmpty(orgIds)) {
+            return;
+        }
+        List<OrgDO> orgs = orgService.getOrgList(orgIds);
+        Map<Long, OrgDO> orgMap = CollectionUtils.convertMap(orgs, OrgDO::getOrgId);
+        orgIds.forEach(orgId -> {
+            if (orgId == null) {
+                return;
+            }
+            OrgDO org = orgMap.get(orgId);
+            if (org == null) {
+                throw exception(DEPT_NOT_FOUND);
+            }
+            if (CommonStatusEnum.isDisable(org.getOrgStatus())) {
+                throw exception(DEPT_NOT_ENABLE);
+            }
+        });
+    }
+
+    private Long getEffectiveOrgId(UserSaveReqVO reqVO) {
+        return reqVO.getOrgId() != null ? reqVO.getOrgId() : reqVO.getDeptId();
+    }
+
+    private Long getEffectiveOrgId(UserPageReqVO reqVO) {
+        return reqVO.getOrgId() != null ? reqVO.getOrgId() : reqVO.getDeptId();
+    }
+
+    private void syncUserOrgFields(AdminUserDO user, Long orgId) {
+        user.setOrgId(orgId);
+        user.setDeptId(orgId);
     }
 
     @VisibleForTesting
@@ -502,7 +537,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             // 2.1.2 校验，判断是否有不符合的原因
             try {
                 validateUserForCreateOrUpdate(null, null, importUser.getMobile(), importUser.getEmail(),
-                        importUser.getDeptId(), null);
+                        importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId(), null);
             } catch (ServiceException ex) {
                 respVO.getFailureUsernames().put(importUser.getUsername(), ex.getMessage());
                 return;
@@ -511,8 +546,10 @@ public class AdminUserServiceImpl implements AdminUserService {
             // 2.2.1 判断如果不存在，在进行插入
             AdminUserDO existUser = userMapper.selectByUsername(importUser.getUsername());
             if (existUser == null) {
-                userMapper.insert(BeanUtils.toBean(importUser, AdminUserDO.class)
-                        .setPassword(encodePassword(initPassword)).setPostIds(new HashSet<>())); // 设置默认密码及空岗位编号数组
+                AdminUserDO user = BeanUtils.toBean(importUser, AdminUserDO.class)
+                        .setPassword(encodePassword(initPassword)).setPostIds(new HashSet<>());
+                syncUserOrgFields(user, importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId());
+                userMapper.insert(user); // 设置默认密码及空岗位编号数组
                 respVO.getCreateUsernames().add(importUser.getUsername());
                 return;
             }
@@ -523,6 +560,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             }
             AdminUserDO updateUser = BeanUtils.toBean(importUser, AdminUserDO.class);
             updateUser.setId(existUser.getId());
+            syncUserOrgFields(updateUser, importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId());
             userMapper.updateById(updateUser);
             respVO.getUpdateUsernames().add(importUser.getUsername());
         });

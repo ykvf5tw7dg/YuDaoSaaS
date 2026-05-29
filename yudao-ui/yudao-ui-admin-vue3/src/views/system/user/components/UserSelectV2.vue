@@ -12,7 +12,7 @@
     disabledIds — 禁用的用户 ID
     clearable   — 是否允许清空（鼠标悬停时显示清除图标）
     placeholder — 占位文字
-    deptId      — 部门 ID
+    orgId       — 组织 ID
   Events:
     update:modelValue — v-model 更新
     change(item | items)      — 选中用户变化时触发，传递完整 UserVO（清空时为 undefined | []）
@@ -32,7 +32,7 @@
           <div v-for="selectedItem in selectedItems" :key="selectedItem.id" class="leading-6">
             <div>用户名称：{{ selectedItem.username }}</div>
             <div>用户昵称：{{ selectedItem.nickname }}</div>
-            <div>部门：{{ (selectedItem as any).deptName || '-' }}</div>
+            <div>组织：{{ (selectedItem as any).orgName || (selectedItem as any).deptName || '-' }}</div>
             <div>手机号码：{{ selectedItem.mobile || '-' }}</div>
           </div>
         </div>
@@ -52,7 +52,7 @@
   <UserSelectDialogV2
     ref="dialogRef"
     :multiple="multiple"
-    :deptId="deptId"
+    :orgId="orgId"
     @selected="handleSelected"
   />
 </template>
@@ -78,7 +78,7 @@ const props = withDefaults(
     disabledIds?: number[] // 禁用的用户 ID
     clearable?: boolean // 是否允许清空
     placeholder?: string // 占位文字
-    deptId?: number // 部门 ID
+    orgId?: number // 组织 ID
   }>(),
   {
     defaultCurrentUser: false,

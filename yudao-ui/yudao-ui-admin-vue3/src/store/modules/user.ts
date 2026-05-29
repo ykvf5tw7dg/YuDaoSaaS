@@ -11,6 +11,7 @@ interface UserVO {
   avatar: string
   nickname: string
   deptId: number
+  orgId?: number
 }
 
 interface UserInfoVO {
@@ -30,7 +31,8 @@ export const useUserStore = defineStore('admin-user', {
       id: 0,
       avatar: '',
       nickname: '',
-      deptId: 0
+      deptId: 0,
+      orgId: 0
     }
   }),
   getters: {
@@ -97,7 +99,8 @@ export const useUserStore = defineStore('admin-user', {
         id: 0,
         avatar: '',
         nickname: '',
-        deptId: 0
+        deptId: 0,
+        orgId: 0
       }
     }
   }

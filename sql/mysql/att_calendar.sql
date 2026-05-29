@@ -1,0 +1,21 @@
+CREATE TABLE IF NOT EXISTS `att_calendar` (
+  `calendar_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `work_date` date NOT NULL COMMENT '具体日期',
+  `day_type` int(1) NOT NULL COMMENT '日期类型 1=工作日 2=休息日 3=法定假日 4=公司假日 5=调休日 6=停产日',
+  `holiday_name` varchar(50) DEFAULT NULL COMMENT '节日名称',
+  `is_paid` tinyint(1) DEFAULT 1 COMMENT '是否计薪 1=计薪 0=不计薪',
+  `shift_id` bigint(20) DEFAULT NULL COMMENT '默认班次ID',
+  `org_id` bigint(20) DEFAULT 0 COMMENT '适用组织ID',
+  `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT '租户编号',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除标记',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `creator` varchar(64) DEFAULT '' COMMENT '创建者',
+  `updater` varchar(64) DEFAULT '' COMMENT '更新者',
+  PRIMARY KEY (`calendar_id`),
+  UNIQUE KEY `uk_work_date_org` (`work_date`, `org_id`),
+  KEY `idx_work_date` (`work_date`),
+  KEY `idx_org_id` (`org_id`),
+  KEY `idx_tenant_id` (`tenant_id`),
+  KEY `idx_deleted` (`is_deleted`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='出勤日历表';

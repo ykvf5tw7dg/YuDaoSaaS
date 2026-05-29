@@ -131,9 +131,10 @@ public interface PermissionService {
      *
      * @param roleId           角色编号
      * @param dataScope        数据范围
-     * @param dataScopeDeptIds 部门编号数组
+     * @param dataScopeDeptIds 部门编号数组（兼容字段）
+     * @param dataScopeOrgIds 组织编号数组
      */
-    void assignRoleDataScope(Long roleId, Integer dataScope, Set<Long> dataScopeDeptIds);
+    void assignRoleDataScope(Long roleId, Integer dataScope, Set<Long> dataScopeDeptIds, Set<Long> dataScopeOrgIds);
 
     /**
      * 获得登陆用户的部门数据权限

@@ -37,6 +37,12 @@ public class UserRespVO{
     @ExcelProperty("部门名称")
     private String deptName;
 
+    @Schema(description = "组织ID", example = "1")
+    private Long orgId;
+    @Schema(description = "组织名称", example = "总部")
+    @ExcelProperty("组织名称")
+    private String orgName;
+
     @Schema(description = "岗位编号数组", example = "1")
     private Set<Long> postIds;
 

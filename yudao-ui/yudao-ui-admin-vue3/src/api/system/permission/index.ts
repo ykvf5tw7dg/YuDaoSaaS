@@ -14,6 +14,7 @@ export interface PermissionAssignRoleDataScopeReqVO {
   roleId: number
   dataScope: number
   dataScopeDeptIds: number[]
+  dataScopeOrgIds?: number[]
 }
 
 // 查询角色拥有的菜单权限

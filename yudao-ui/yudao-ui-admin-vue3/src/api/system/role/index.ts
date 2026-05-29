@@ -9,6 +9,7 @@ export interface RoleVO {
   type: number
   dataScope: number
   dataScopeDeptIds: number[]
+  dataScopeOrgIds?: number[]
   createTime: Date
 }
 

@@ -5,12 +5,12 @@
         <ContentWrap class="h-1/1">
           <el-tree
             ref="treeRef"
-            :data="deptTree"
+            :data="orgTree"
             :expand-on-click-node="false"
-            :props="defaultProps"
+            :props="treeProps"
             default-expand-all
             highlight-current
-            node-key="id"
+            node-key="orgId"
             @node-click="handleNodeClick"
           />
         </ContentWrap>
@@ -39,8 +39,8 @@
   </Dialog>
 </template>
 <script lang="ts" setup>
-import { defaultProps, handleTree } from '@/utils/tree'
-import * as DeptApi from '@/api/system/dept'
+import { handleTree } from '@/utils/tree'
+import * as OrgApi from '@/api/system/org'
 import * as UserApi from '@/api/system/user'
 
 defineOptions({ name: 'UserSelectForm' })
@@ -49,14 +49,19 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n() // 国际
 const message = useMessage() // 消息弹窗
-const deptTree = ref<Tree[]>([]) // 部门树形结构化
-const deptList = ref<any[]>([]) // 保存扁平化的部门列表数据
+const orgTree = ref<Tree[]>([]) // 组织树形结构化
+const orgList = ref<any[]>([]) // 保存扁平化的组织列表数据
 const userList = ref<UserApi.UserVO[]>([]) // 所有用户列表
-const filteredUserList = ref<UserApi.UserVO[]>([]) // 当前部门过滤后的用户列表
+const filteredUserList = ref<UserApi.UserVO[]>([]) // 当前组织过滤后的用户列表
 const selectedUserIdList: any = ref([]) // 选中的用户列表
 const dialogVisible = ref(false) // 弹窗的是否展示
 const formLoading = ref(false) // 表单的加载中
 const activityId = ref()
+
+const treeProps = {
+  children: 'children',
+  label: 'orgName'
+}
 
 /** 计算属性：合并已选择的用户和当前部门过滤后的用户 */
 const transferUserList = computed(() => {
@@ -79,10 +84,10 @@ const open = async (id: number, selectedList?: any[]) => {
   activityId.value = id
   resetForm()
 
-  // 加载部门、用户列表
-  const deptData = await DeptApi.getSimpleDeptList()
-  deptList.value = deptData // 保存扁平结构的部门数据
-  deptTree.value = handleTree(deptData) // 转换成树形结构
+  // 加载组织、用户列表
+  const orgData = await OrgApi.getSimpleOrgList()
+  orgList.value = orgData
+  orgTree.value = handleTree(orgData as unknown as Tree[], 'orgId', 'parentId', 'children')
   userList.value = await UserApi.getSimpleUserList()
 
   // 初始状态下，过滤列表等于所有用户列表
@@ -91,31 +96,33 @@ const open = async (id: number, selectedList?: any[]) => {
   dialogVisible.value = true
 }
 
-/** 获取指定部门及其所有子部门的ID列表 */
-const getChildDeptIds = (deptId: number, deptList: any[]): number[] => {
-  const ids = [deptId]
-  const children = deptList.filter((dept) => dept.parentId === deptId)
+/** 获取指定组织及其所有子组织的ID列表 */
+const getChildOrgIds = (orgId: number, orgList: any[]): number[] => {
+  const ids = [orgId]
+  const children = orgList.filter((org) => org.parentId === orgId)
   children.forEach((child) => {
-    ids.push(...getChildDeptIds(child.id, deptList))
+    ids.push(...getChildOrgIds(child.orgId, orgList))
   })
   return ids
 }
 
-/** 获取部门过滤后的用户列表 */
-const filterUserList = async (deptId?: number) => {
+/** 获取组织过滤后的用户列表 */
+const filterUserList = async (orgId?: number) => {
   formLoading.value = true
   try {
-    if (!deptId) {
-      // 如果没有选择部门，显示所有用户
+    if (!orgId) {
+      // 如果没有选择组织，显示所有用户
       filteredUserList.value = [...userList.value]
       return
     }
 
-    // 直接使用已保存的部门列表数据进行过滤
-    const deptIds = getChildDeptIds(deptId, deptList.value)
+    // 直接使用已保存的组织列表数据进行过滤
+    const orgIds = getChildOrgIds(orgId, orgList.value)
 
-    // 过滤出这些部门下的用户
-    filteredUserList.value = userList.value.filter((user) => deptIds.includes(user.deptId))
+    // 过滤出这些组织下的用户
+    filteredUserList.value = userList.value.filter((user) =>
+      orgIds.includes(user.orgId || user.deptId)
+    )
   } finally {
     formLoading.value = false
   }
@@ -138,16 +145,16 @@ const submitForm = async () => {
 
 /** 重置表单 */
 const resetForm = () => {
-  deptTree.value = []
-  deptList.value = []
+  orgTree.value = []
+  orgList.value = []
   userList.value = []
   filteredUserList.value = []
   selectedUserIdList.value = []
 }
 
-/** 处理部门被点击 */
+/** 处理组织被点击 */
 const handleNodeClick = (row: { [key: string]: any }) => {
-  filterUserList(row.id)
+  filterUserList(row.orgId)
 }
 
 defineExpose({ open }) // 提供 open 方法，用于打开弹窗

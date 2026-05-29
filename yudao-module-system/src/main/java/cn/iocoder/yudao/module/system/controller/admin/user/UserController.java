@@ -9,10 +9,10 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.*;
 import cn.iocoder.yudao.module.system.convert.user.UserConvert;
-import cn.iocoder.yudao.module.system.dal.dataobject.dept.DeptDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.enums.common.SexEnum;
-import cn.iocoder.yudao.module.system.service.dept.DeptService;
+import cn.iocoder.yudao.module.system.service.org.OrgService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -46,7 +46,7 @@ public class UserController {
     @Resource
     private AdminUserService userService;
     @Resource
-    private DeptService deptService;
+    private OrgService orgService;
 
     @PostMapping("/create")
     @Operation(summary = "新增用户")
@@ -108,9 +108,9 @@ public class UserController {
             return success(new PageResult<>(pageResult.getTotal()));
         }
         // 拼接数据
-        Map<Long, DeptDO> deptMap = deptService.getDeptMap(
-                convertList(pageResult.getList(), AdminUserDO::getDeptId));
-        return success(new PageResult<>(UserConvert.INSTANCE.convertList(pageResult.getList(), deptMap),
+        Map<Long, OrgDO> orgMap = cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap(
+                orgService.getOrgList(convertList(pageResult.getList(), AdminUserDO::getOrgId)), OrgDO::getOrgId);
+        return success(new PageResult<>(UserConvert.INSTANCE.convertList(pageResult.getList(), orgMap),
                 pageResult.getTotal()));
     }
 
@@ -124,8 +124,9 @@ public class UserController {
             return success(Collections.emptyList());
         }
         // 拼接数据
-        Map<Long, DeptDO> deptMap = deptService.getDeptMap(convertSet(list, AdminUserDO::getDeptId));
-        return success(UserConvert.INSTANCE.convertList(list, deptMap));
+        Map<Long, OrgDO> orgMap = cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap(
+                orgService.getOrgList(convertSet(list, AdminUserDO::getOrgId)), OrgDO::getOrgId);
+        return success(UserConvert.INSTANCE.convertList(list, orgMap));
     }
 
     @GetMapping({"/list-all-simple", "/simple-list"})
@@ -133,9 +134,9 @@ public class UserController {
     public CommonResult<List<UserSimpleRespVO>> getSimpleUserList() {
         List<AdminUserDO> list = userService.getUserListByStatus(CommonStatusEnum.ENABLE.getStatus());
         // 拼接数据
-        Map<Long, DeptDO> deptMap = deptService.getDeptMap(
-                convertList(list, AdminUserDO::getDeptId));
-        return success(UserConvert.INSTANCE.convertSimpleList(list, deptMap));
+        Map<Long, OrgDO> orgMap = cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap(
+                orgService.getOrgList(convertList(list, AdminUserDO::getOrgId)), OrgDO::getOrgId);
+        return success(UserConvert.INSTANCE.convertSimpleList(list, orgMap));
     }
 
     @GetMapping("/get")
@@ -148,8 +149,8 @@ public class UserController {
             return success(null);
         }
         // 拼接数据
-        DeptDO dept = deptService.getDept(user.getDeptId());
-        return success(UserConvert.INSTANCE.convert(user, dept));
+        OrgDO org = user.getOrgId() != null ? orgService.getOrg(user.getOrgId()) : null;
+        return success(UserConvert.INSTANCE.convert(user, org));
     }
 
     @GetMapping("/export-excel")
@@ -161,8 +162,8 @@ public class UserController {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<AdminUserDO> list = userService.getUserPage(exportReqVO).getList();
         // 输出 Excel
-        Map<Long, DeptDO> deptMap = deptService.getDeptMap(
-                convertList(list, AdminUserDO::getDeptId));
+        Map<Long, OrgDO> deptMap = cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap(
+                orgService.getOrgList(convertList(list, AdminUserDO::getOrgId)), OrgDO::getOrgId);
         ExcelUtils.write(response, "用户数据.xls", "数据", UserRespVO.class,
                 UserConvert.INSTANCE.convertList(list, deptMap));
     }
@@ -172,9 +173,9 @@ public class UserController {
     public void importTemplate(HttpServletResponse response) throws IOException {
         // 手动创建导出 demo
         List<UserImportExcelVO> list = Arrays.asList(
-                UserImportExcelVO.builder().username("yunai").deptId(1L).email("yunai@iocoder.cn").mobile("15601691300")
+                UserImportExcelVO.builder().username("yunai").deptId(1L).orgId(1L).email("yunai@iocoder.cn").mobile("15601691300")
                         .nickname("芋道").status(CommonStatusEnum.ENABLE.getStatus()).sex(SexEnum.MALE.getSex()).build(),
-                UserImportExcelVO.builder().username("yuanma").deptId(2L).email("yuanma@iocoder.cn").mobile("15601701300")
+                UserImportExcelVO.builder().username("yuanma").deptId(2L).orgId(2L).email("yuanma@iocoder.cn").mobile("15601701300")
                         .nickname("源码").status(CommonStatusEnum.DISABLE.getStatus()).sex(SexEnum.FEMALE.getSex()).build()
         );
         // 输出

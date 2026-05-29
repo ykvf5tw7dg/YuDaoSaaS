@@ -22,4 +22,9 @@ public class UserSimpleRespVO {
     @Schema(description = "部门名称", example = "IT 部")
     private String deptName;
 
+    @Schema(description = "组织ID", example = "1")
+    private Long orgId;
+    @Schema(description = "组织名称", example = "总部")
+    private String orgName;
+
 }

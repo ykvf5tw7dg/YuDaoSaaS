@@ -15,6 +15,17 @@ export interface OrgVO {
   children?: OrgVO[]
 }
 
+export interface OrgListReqVO {
+  orgCode?: string
+  orgName?: string
+  parentId?: number
+  orgLevel?: number
+  orgType?: number
+  orgStatus?: number
+}
+
+export interface OrgPageReqVO extends PageParam, OrgListReqVO {}
+
 export interface OrgSyncRespVO {
   mode: 'increment' | 'full'
   codeCheck: string
@@ -38,8 +49,12 @@ export const getSimpleOrgList = (): Promise<OrgVO[]> => {
   return request.get({ url: '/system/org/simple-list' })
 }
 
-export const getOrgList = (params: any): Promise<OrgVO[]> => {
+export const getOrgList = (params: OrgListReqVO): Promise<OrgVO[]> => {
   return request.get({ url: '/system/org/list', params })
+}
+
+export const getOrgPage = (params: OrgPageReqVO) => {
+  return request.get({ url: '/system/org/page', params })
 }
 
 export const getOrgChildren = (parentId?: number): Promise<OrgVO[]> => {

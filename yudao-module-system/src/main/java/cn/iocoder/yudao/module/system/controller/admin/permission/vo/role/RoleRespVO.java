@@ -53,6 +53,9 @@ public class RoleRespVO {
     @Schema(description = "数据范围(指定部门数组)", example = "1")
     private Set<Long> dataScopeDeptIds;
 
+    @Schema(description = "数据范围(指定组织数组)", example = "10")
+    private Set<Long> dataScopeOrgIds;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED, example = "时间戳格式")
     private LocalDateTime createTime;
 

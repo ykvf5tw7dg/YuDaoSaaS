@@ -92,15 +92,17 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @CacheEvict(value = RedisKeyConstants.ROLE, key = "#id")
-    public void updateRoleDataScope(Long id, Integer dataScope, Set<Long> dataScopeDeptIds) {
+    public void updateRoleDataScope(Long id, Integer dataScope, Set<Long> dataScopeDeptIds, Set<Long> dataScopeOrgIds) {
         // 校验是否可以更新
         validateRoleForUpdate(id);
 
         // 更新数据范围
+        Set<Long> effectiveOrgIds = CollectionUtil.isNotEmpty(dataScopeOrgIds) ? dataScopeOrgIds : dataScopeDeptIds;
         RoleDO updateObject = new RoleDO();
         updateObject.setId(id);
         updateObject.setDataScope(dataScope);
-        updateObject.setDataScopeDeptIds(dataScopeDeptIds);
+        updateObject.setDataScopeDeptIds(effectiveOrgIds);
+        updateObject.setDataScopeOrgIds(effectiveOrgIds);
         roleMapper.updateById(updateObject);
     }
 

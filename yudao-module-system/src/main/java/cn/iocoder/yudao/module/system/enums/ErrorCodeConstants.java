@@ -68,6 +68,7 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_ATTENDANCE_NO_DUPLICATE = new ErrorCode(1_002_004_203, "考勤号已存在");
     ErrorCode EMPLOYEE_WORK_WECHAT_DUPLICATE = new ErrorCode(1_002_004_204, "企业微信用户ID已存在");
     ErrorCode EMPLOYEE_ORG_DISABLED = new ErrorCode(1_002_004_205, "员工必须绑定启用状态的组织");
+    ErrorCode ATTENDANCE_CALENDAR_DATA_INVALID = new ErrorCode(1_002_004_300, "出勤日历数据不合法");
 
     // ========== 岗位模块 1-002-005-000 ==========
     ErrorCode POST_NOT_FOUND = new ErrorCode(1_002_005_000, "当前岗位不存在");

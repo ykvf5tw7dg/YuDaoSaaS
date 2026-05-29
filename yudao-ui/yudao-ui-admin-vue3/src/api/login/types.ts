@@ -22,6 +22,7 @@ export type UserVO = {
   username: string
   nickname: string
   deptId: number
+  orgId?: number
   email: string
   mobile: string
   sex: number

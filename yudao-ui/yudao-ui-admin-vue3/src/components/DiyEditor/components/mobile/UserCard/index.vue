@@ -5,7 +5,7 @@
         <el-avatar :size="60">
           <Icon icon="ep:avatar" :size="60" />
         </el-avatar>
-        <span class="text-18px font-bold">芋道源码</span>
+        <span class="text-18px font-bold">{{ appStore.getTitle }}</span>
       </div>
       <Icon icon="tdesign:qrcode" :size="20" />
     </div>
@@ -18,6 +18,9 @@
   </div>
 </template>
 <script setup lang="ts">
+import { useAppStore } from '@/store/modules/app'
+
+const appStore = useAppStore()
 import { UserCardProperty } from './config'
 
 /** 用户卡片 */

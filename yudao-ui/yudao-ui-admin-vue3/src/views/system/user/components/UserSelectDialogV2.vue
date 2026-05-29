@@ -1,12 +1,12 @@
 <!--
   系统用户弹窗选择器（V2，支持单选/多选）
 
-  对齐 MdVendorSelectDialog 架构模式 + userSelect 左侧部门树
-  搜索字段 & 展示字段：用户名称、用户昵称、部门、手机号码
+  对齐 MdVendorSelectDialog 架构模式 + userSelect 左侧组织树
+  搜索字段 & 展示字段：用户名称、用户昵称、组织、手机号码
 
   Props:
     multiple — true 多选（checkbox），false 单选（radio）；默认 true
-    deptId   — 部门 ID
+    orgId    — 组织 ID
   Events:
     selected(rows: UserVO[]) — 确认选择后触发，单选时数组长度为 1
   Expose:
@@ -15,10 +15,10 @@
 <template>
   <Dialog :title="title" v-model="dialogVisible" width="80%" align-center append-to-body>
     <el-row class="h-[calc(100vh-196px)]" :gutter="15">
-      <!-- 左侧部门树 -->
+      <!-- 左侧组织树 -->
       <el-col class="h-full" :span="5" :xs="24">
         <ContentWrap class="h-full" :body-style="{ height: '100%', '--el-card-padding': '0px' }">
-          <DeptTreeSelect ref="deptTreeRef" @node-click="handleDeptNodeClick" />
+          <OrgTreeSelect ref="orgTreeRef" @node-click="handleOrgNodeClick" />
         </ContentWrap>
       </el-col>
       <!-- 右侧：搜索表单 + 用户表格 -->
@@ -119,7 +119,7 @@
             <el-table-column label="用户编号" align="center" prop="id" width="150" />
             <el-table-column label="用户名称" align="center" prop="username" width="150" />
             <el-table-column label="用户昵称" align="left" prop="nickname" min-width="150" />
-            <el-table-column label="部门" align="center" prop="deptName" width="150" />
+            <el-table-column label="组织" align="center" prop="orgName" width="150" />
             <el-table-column label="手机号码" align="center" prop="mobile" width="130" />
             <el-table-column label="状态" align="center" prop="status" width="80">
               <template #default="scope">
@@ -154,7 +154,7 @@
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { CommonStatusEnum } from '@/utils/constants'
 import * as UserApi from '@/api/system/user'
-import DeptTreeSelect from '@/views/system/dept/components/DeptTreeSelect.vue'
+import OrgTreeSelect from '@/views/system/org/components/OrgTreeSelect.vue'
 import { dateFormatter } from '@/utils/formatTime'
 
 defineOptions({ name: 'UserSelectDialogV2' })
@@ -163,7 +163,7 @@ const props = withDefaults(
   defineProps<{
     title?: string
     multiple?: boolean // true 多选（checkbox），false 单选（radio）
-    deptId?: number // 部门 ID
+    orgId?: number // 组织 ID
   }>(),
   {
     title: '人员选择',
@@ -182,12 +182,12 @@ const list = ref<UserApi.UserVO[]>([]) // 用户列表
 const total = ref(0) // 总条数
 const activityId = ref()
 
-// ==================== 部门树 ====================
-const deptTreeRef = ref() // 部门树 Ref
+// ==================== 组织树 ====================
+const orgTreeRef = ref() // 组织树 Ref
 
-/** 部门节点点击 */
-const handleDeptNodeClick = (deptId: number | undefined) => {
-  queryParams.deptId = deptId
+/** 组织节点点击 */
+const handleOrgNodeClick = (orgId: number | undefined) => {
+  queryParams.orgId = orgId
   handleQuery()
 }
 
@@ -250,7 +250,7 @@ const queryParams = reactive({
   nickname: undefined as string | undefined, // 用户昵称
   mobile: undefined as string | undefined, // 手机号码
   status: CommonStatusEnum.ENABLE as number | undefined, // 状态：默认只查启用
-  deptId: undefined as number | undefined // 部门 ID（从左侧树选择）
+  orgId: undefined as number | undefined // 组织 ID（从左侧树选择）
 })
 
 /** 查询用户列表 */
@@ -305,9 +305,9 @@ const resetQuery = () => {
   queryParams.username = undefined
   queryParams.mobile = undefined
   queryParams.status = CommonStatusEnum.ENABLE
-  queryParams.deptId = undefined
-  // 清空部门树选中
-  deptTreeRef.value?.reset()
+  queryParams.orgId = undefined
+  // 清空组织树选中
+  orgTreeRef.value?.reset()
   handleQuery()
 }
 
@@ -340,20 +340,20 @@ const open = async (selectedIds?: number[], disabledIds?: number[], _activityId?
   queryParams.username = undefined
   queryParams.mobile = undefined
   queryParams.status = CommonStatusEnum.ENABLE
-  queryParams.deptId = props.deptId
+  queryParams.orgId = props.orgId
   queryParams.pageNo = 1
   // 清空上一次的选中状态
   selectedRows.value = []
   selectedRadioId.value = undefined
   currentRadioRow.value = undefined
   preSelectedIds.value = (selectedIds ?? []).filter((id) => !preDisabledIds.value.includes(id))
-  // 清空部门树选中 + 多选模式清空跨页缓存的勾选
+  // 清空组织树选中 + 多选模式清空跨页缓存的勾选
   await nextTick()
-  deptTreeRef.value?.reset()
+  orgTreeRef.value?.reset()
   tableRef.value?.clearSelection()
   await getList()
-  if (queryParams.deptId) {
-    deptTreeRef.value?.setCurrent(queryParams.deptId)
+  if (queryParams.orgId) {
+    orgTreeRef.value?.setCurrent(queryParams.orgId)
   }
 }
 defineExpose({ open })

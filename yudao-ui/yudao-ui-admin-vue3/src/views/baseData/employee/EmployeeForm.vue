@@ -95,7 +95,13 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="部门 ID" prop="deptId">
-            <el-input :model-value="formData.deptId ? String(formData.deptId) : ''" readonly />
+            <el-select v-model="formData.deptId" placeholder="请选择部门 ID" disabled>
+              <el-option
+                v-if="formData.deptId"
+                :label="String(formData.deptId)"
+                :value="formData.deptId"
+              />
+            </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">

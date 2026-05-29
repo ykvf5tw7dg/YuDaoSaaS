@@ -35,6 +35,9 @@ public class UserPageReqVO extends PageParam {
     @Schema(description = "部门编号，同时筛选子部门", example = "1024")
     private Long deptId;
 
+    @Schema(description = "组织编号，同时筛选子组织", example = "2048")
+    private Long orgId;
+
     @Schema(description = "角色编号", example = "1024")
     private Long roleId;
 
