@@ -2,7 +2,7 @@
   <ContentWrap>
     <Sticky
       v-if="pinned"
-      :offset="stickyOffset"
+      :offset="effectiveStickyOffset"
       :z-index="30"
       class-name="page-head-sticky-shell"
     >
@@ -44,7 +44,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'PageShell' })
 
-defineProps({
+const props = defineProps({
   title: {
     type: String,
     required: true
@@ -55,7 +55,7 @@ defineProps({
   },
   stickyOffset: {
     type: Number,
-    default: 0
+    default: undefined
   },
   queryCollapsed: {
     type: Boolean,
@@ -66,6 +66,36 @@ defineProps({
 const emit = defineEmits<{
   'update:pinned': [value: boolean]
 }>()
+
+const autoStickyOffset = ref(0)
+
+const getCssVarPx = (name: string) => {
+  if (typeof window === 'undefined') return 0
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const parsed = Number.parseFloat(raw.replace('px', ''))
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+const updateAutoStickyOffset = () => {
+  autoStickyOffset.value =
+    getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
+}
+
+const effectiveStickyOffset = computed(() => {
+  if (props.stickyOffset === undefined || props.stickyOffset <= 0) {
+    return autoStickyOffset.value
+  }
+  return props.stickyOffset
+})
+
+onMounted(() => {
+  updateAutoStickyOffset()
+  window.addEventListener('resize', updateAutoStickyOffset)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateAutoStickyOffset)
+})
 </script>
 
 <style scoped>
