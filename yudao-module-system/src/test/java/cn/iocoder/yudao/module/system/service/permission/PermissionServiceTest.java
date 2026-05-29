@@ -380,11 +380,13 @@ public class PermissionServiceTest extends BaseDbUnitTest {
         Long roleId = 1L;
         Integer dataScope = 2;
         Set<Long> dataScopeDeptIds = asSet(10L, 20L);
+        Set<Long> dataScopeOrgIds = asSet(10L, 20L);
 
         // 调用
-        permissionService.assignRoleDataScope(roleId, dataScope, dataScopeDeptIds);
+        permissionService.assignRoleDataScope(roleId, dataScope, dataScopeDeptIds, dataScopeOrgIds);
         // 断言
-        verify(roleService).updateRoleDataScope(eq(roleId), eq(dataScope), eq(dataScopeDeptIds));
+        verify(roleService).updateRoleDataScope(eq(roleId), eq(dataScope),
+                eq(dataScopeDeptIds), eq(dataScopeOrgIds));
     }
 
     @Test
