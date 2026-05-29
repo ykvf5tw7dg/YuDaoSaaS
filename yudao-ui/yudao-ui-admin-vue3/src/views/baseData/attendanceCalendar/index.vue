@@ -11,6 +11,7 @@
         <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
         {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
       </el-button>
+      <el-button @click="getList"><Icon icon="ep:search" class="mr-5px" /> 查询</el-button>
       <el-button type="primary" @click="handleGenerate">生成全年</el-button>
       <el-button type="warning" @click="handleSyncHoliday">同步法定假日</el-button>
       <el-button type="success" :loading="saveLoading" @click="handleSave">保存修改</el-button>
@@ -22,12 +23,15 @@
               <el-option v-for="year in yearOptions" :key="year" :label="`${year} 年`" :value="year" />
             </el-select>
           </el-form-item>
-          <el-form-item label="组织">
-            <el-select v-model="queryParams.orgId" class="query-field query-field--md">
-              <el-option :value="0" label="全公司" />
-              <el-option v-for="item in orgOptions" :key="item.orgId" :value="item.orgId" :label="item.orgName" />
-            </el-select>
-          </el-form-item>
+        <el-form-item label="组织">
+          <el-select v-model="queryParams.orgId" class="query-field query-field--md">
+            <el-option :value="0" label="全公司" />
+            <el-option v-for="item in orgOptions" :key="item.orgId" :value="item.orgId" :label="item.orgName" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button @click="queryParams.orgId = 0; queryParams.year = dayjs().year(); getList()">重置</el-button>
+        </el-form-item>
       </el-form>
     </template>
   </PageShell>
@@ -42,7 +46,7 @@
           </el-tooltip>
         </div>
       </div>
-      <el-table v-loading="loading" :data="calendarList" height="680" row-key="workDate" class="content-table">
+      <el-table v-loading="loading" :data="pagedCalendarList" height="680" row-key="workDate" class="content-table">
         <el-table-column prop="workDate" label="日期" min-width="180">
           <template #default="{ row }">{{ formatDateLabel(row.workDate) }}</template>
         </el-table-column>
@@ -58,6 +62,13 @@
             <el-input v-model="row.holidayName" placeholder="请输入节日名称" @input="markDirty(row)" />
           </template>
         </el-table-column>
+        <el-table-column label="默认班次" min-width="160">
+          <template #default="{ row }">
+            <el-select v-model="row.shiftId" clearable placeholder="请选择默认班次" @change="markDirty(row)">
+              <el-option v-for="item in shiftOptions" :key="item.id" :label="item.label" :value="item.id" />
+            </el-select>
+          </template>
+        </el-table-column>
         <el-table-column label="计薪" width="110" align="center">
           <template #default="{ row }"><el-checkbox v-model="row.isPaid" @change="markDirty(row)" /></template>
         </el-table-column>
@@ -68,6 +79,13 @@
           <template #default="{ row }"><el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag><span v-else>--</span></template>
         </el-table-column>
       </el-table>
+      <div class="pagination-wrap">
+        <Pagination
+          :total="calendarList.length"
+          v-model:page="pageNo"
+          v-model:limit="pageSize"
+        />
+      </div>
     </div>
   </ContentWrap>
 </template>
@@ -86,13 +104,21 @@ const loading = ref(false)
 const saveLoading = ref(false)
 const orgOptions = ref<OrgApi.OrgVO[]>([])
 const calendarList = ref<CalendarViewRow[]>([])
+const shiftOptions = [
+  { id: 1, label: '白班 A' },
+  { id: 2, label: '跨天夜班' },
+  { id: 3, label: '弹性班 FLEX' }
+]
 const dirtyMap = reactive<Record<string, boolean>>({})
 const queryCollapsed = ref(false)
 const pageHeadPinned = ref(false)
 const pageHeadStickyOffset = ref(0)
+const pageNo = ref(1)
+const pageSize = ref(20)
 const queryParams = reactive({ year: dayjs().year(), orgId: 0 })
 const yearOptions = Array.from({ length: 11 }, (_, index) => dayjs().year() + index)
 const dayTypeOptions = [{ label: '工作日', value: 1 }, { label: '休息日', value: 2 }, { label: '法定假日', value: 3 }, { label: '公司假日', value: 4 }, { label: '调休日', value: 5 }, { label: '停产日', value: 6 }]
+const pagedCalendarList = computed(() => calendarList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value))
 const getCssVarPx = (name: string) => { if (typeof window === 'undefined') return 0; const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const parsed = Number.parseFloat(raw.replace('px', '')); return Number.isNaN(parsed) ? 0 : parsed }
 const updatePageHeadStickyOffset = () => { pageHeadStickyOffset.value = getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4 }
 const getDayTypeLabel = (value: number) => dayTypeOptions.find((item) => item.value === value)?.label || '--'
@@ -101,7 +127,7 @@ const formatDateLabel = (value: string) => `${value} ${dayjs(value).format('dddd
 const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) => JSON.stringify({ dayType: row.dayType, holidayName: row.holidayName || '', isPaid: row.isPaid, shiftId: row.shiftId || null })
 const markDirty = (row: CalendarViewRow) => { dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row) }
 const loadOrgOptions = async () => { orgOptions.value = await OrgApi.getSimpleOrgList() }
-const getList = async () => { loading.value = true; try { const data = await AttendanceCalendarApi.getAttendanceCalendarList({ ...queryParams }); calendarList.value = data.map((item) => ({ ...item, _snapshot: buildSnapshot(item) })); Object.keys(dirtyMap).forEach((key) => delete dirtyMap[key]) } finally { loading.value = false } }
+const getList = async () => { loading.value = true; try { const data = await AttendanceCalendarApi.getAttendanceCalendarList({ ...queryParams }); calendarList.value = data.map((item) => ({ ...item, _snapshot: buildSnapshot(item) })); pageNo.value = 1; Object.keys(dirtyMap).forEach((key) => delete dirtyMap[key]) } finally { loading.value = false } }
 const handleGenerate = async () => { await AttendanceCalendarApi.generateYearCalendar(queryParams.year, queryParams.orgId); message.success('全年日历生成成功'); await getList() }
 const handleSyncHoliday = async () => { await AttendanceCalendarApi.syncLegalHoliday(queryParams.year, queryParams.orgId); message.success('法定假日同步成功'); await getList() }
 const handleSave = async () => { const changedRows = calendarList.value.filter((item) => dirtyMap[item.workDate]); if (!changedRows.length) { message.warning('当前没有待保存的修改'); return } saveLoading.value = true; try { await AttendanceCalendarApi.saveAttendanceCalendarBatch(changedRows.map(({ _snapshot, ...item }) => item)); message.success('保存成功，日历规则已更新'); await getList() } finally { saveLoading.value = false } }
@@ -111,5 +137,5 @@ onBeforeUnmount(() => { window.removeEventListener('resize', updatePageHeadStick
 </script>
 
 <style scoped>
-.page-head-anchor,.page-head-sticky-shell{margin-bottom:18px}.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:4px}.page-head--pinned{padding:12px 16px;border:1px solid #e6edf5;background:rgb(255 255 255 / 96%);box-shadow:0 8px 24px rgb(15 23 42 / 8%);backdrop-filter:blur(8px)}.page-head__title{font-size:22px;font-weight:700;line-height:1.2;color:var(--el-text-color-primary)}.page-head__actions,.query-form,.table-toolbar,.table-toolbar__left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.page-head__actions{justify-content:flex-end}.query-panel,.table-panel{border:1px solid #e6edf5;border-radius:4px;background:#fff}.query-panel{padding:18px 18px 4px}.query-field--sm{width:160px}.query-field--md{width:220px}.table-toolbar{justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #eff3f8}.table-toolbar__title{font-size:16px;font-weight:700}.hint-icon{font-size:14px;color:#9aa9bc;cursor:pointer}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.query-slide-enter-active,.query-slide-leave-active{transition:all .24s ease}.query-slide-enter-from,.query-slide-leave-to{opacity:0;transform:translateY(-8px)}@media (max-width:992px){.page-head{flex-direction:column}.page-head__actions{width:100%}}
+.page-head-anchor,.page-head-sticky-shell{margin-bottom:18px}.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:4px}.page-head--pinned{padding:12px 16px;border:1px solid #e6edf5;background:rgb(255 255 255 / 96%);box-shadow:0 8px 24px rgb(15 23 42 / 8%);backdrop-filter:blur(8px)}.page-head__title{font-size:22px;font-weight:700;line-height:1.2;color:var(--el-text-color-primary)}.page-head__actions,.query-form,.table-toolbar,.table-toolbar__left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.page-head__actions{justify-content:flex-end}.query-panel,.table-panel{border:1px solid #e6edf5;border-radius:4px;background:#fff}.query-panel{padding:18px 18px 4px}.query-field--sm{width:160px}.query-field--md{width:220px}.table-toolbar{justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #eff3f8}.table-toolbar__title{font-size:16px;font-weight:700}.hint-icon{font-size:14px;color:#9aa9bc;cursor:pointer}.pagination-wrap{display:flex;justify-content:flex-end;padding-right:16px}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.query-slide-enter-active,.query-slide-leave-active{transition:all .24s ease}.query-slide-enter-from,.query-slide-leave-to{opacity:0;transform:translateY(-8px)}@media (max-width:992px){.page-head{flex-direction:column}.page-head__actions{width:100%}}
 </style>
