@@ -88,14 +88,16 @@ public class RoleServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long id = roleDO.getId();
         Integer dataScope = randomEle(DataScopeEnum.values()).getScope();
-        Set<Long> dataScopeRoleIds = randomSet(Long.class);
+        Set<Long> dataScopeDeptIds = randomSet(Long.class);
+        Set<Long> dataScopeOrgIds = Set.copyOf(dataScopeDeptIds);
 
         // 调用
-        roleService.updateRoleDataScope(id, dataScope, dataScopeRoleIds);
+        roleService.updateRoleDataScope(id, dataScope, dataScopeDeptIds, dataScopeOrgIds);
         // 断言
         RoleDO dbRoleDO = roleMapper.selectById(id);
         assertEquals(dataScope, dbRoleDO.getDataScope());
-        assertEquals(dataScopeRoleIds, dbRoleDO.getDataScopeDeptIds());
+        assertEquals(dataScopeDeptIds, dbRoleDO.getDataScopeDeptIds());
+        assertEquals(dataScopeOrgIds, dbRoleDO.getDataScopeOrgIds());
     }
 
     @Test
