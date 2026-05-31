@@ -163,7 +163,7 @@
       </ContentWrap>
     </el-col>
   </el-row>
-  <ResumeImportForm ref="importFormRef" @success="getList" @parsed="handleResumeParsed"/>
+  <ResumeImportForm ref="importFormRef" @success="getList" @parsed="handleResumeParsed" @parsed-batch="handleResumeBatchParsed"/>
   
   <!-- 简历表单对话框 -->
   <ResumeFormDialog
@@ -173,9 +173,19 @@
     :is-edit="isEditMode"
     :parsed-data="parsedResumeData"
     :parsed-file="parsedResumeFile"
+    :selected-job-id="selectedJobId"
+    :selected-position-name="selectedPositionName"
     @close="handleResumeFormDialogClose"
     @success="handleResumeFormSuccess"
     @preview-attachment="handleFormDialogPreviewAttachment"
+  />
+  
+  <!-- 批量导入预览对话框 -->
+  <ResumeBatchPreview
+    :visible="batchPreviewVisible"
+    :batch-results="batchPreviewResults"
+    @close="handleBatchPreviewClose"
+    @saved="handleBatchPreviewSaved"
   />
   
   <!-- AI解读对话框 -->
@@ -232,9 +242,10 @@ import ResumeAnalysisDialog from './components/ResumeAnalysisDialog.vue'
 import ResumeAttachmentPreview from './components/ResumeAttachmentPreview.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import ResumeFormDialog from './components/ResumeFormDialog.vue'
+import ResumeBatchPreview from './components/ResumeBatchPreview.vue'
 import CompanyRecommendDialog from './components/CompanyRecommendDialog.vue'
 import PositionRecommendDialog from './components/PositionRecommendDialog.vue'
-import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
+import {getResumePage, analyzeResume, getResume, deleteResume, createResumeWithFile} from '@/api/recruit/resume'
 import {getEnglishResume, standardizeResume} from '@/api/recruit/resume_en'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
@@ -305,6 +316,14 @@ const currentRecommendResumeId = ref<number | undefined>(undefined)
 const positionRecommendDialogVisible = ref(false)
 const currentPositionRecommendResumeId = ref<number | undefined>(undefined)
 
+// 导入时关联的岗位信息
+const selectedJobId = ref<number | undefined>(undefined)
+const selectedPositionName = ref<string | undefined>(undefined)
+
+// 批量导入预览状态
+const batchPreviewVisible = ref(false)
+const batchPreviewResults = ref<any[]>([])
+
 const getList = () => {
   listLoading.value = true
   getResumePage(listQuery)
@@ -360,7 +379,7 @@ const handleImport = () => {
   importFormRef.value.open()
 }
 
-/** 处理简历解析结果 */
+/** 处理简历解析结果（单文件，兼容旧逻辑） */
 const handleResumeParsed = (parsedData: any, file?: File) => {
   // 解压三合一结构，只取中文部分给表单使用
   const dataToUse = parsedData?.chinese ? parsedData.chinese : parsedData
@@ -372,6 +391,28 @@ const handleResumeParsed = (parsedData: any, file?: File) => {
   parsedResumeData.value = dataToUse
   parsedResumeFile.value = file || null  // 暂存导入的文件
   resumeFormDialogVisible.value = true
+}
+
+/**
+ * 处理批量简历解析结果
+ * 打开预览对话框让用户确认数据
+ */
+const handleResumeBatchParsed = (batchResults: any[]) => {
+  if (!batchResults || batchResults.length === 0) return
+
+  const successResults = batchResults.filter((r: any) => r.success)
+
+  if (successResults.length > 0) {
+    batchPreviewResults.value = successResults.map((r: any) => ({
+      fileName: r.fileName,
+      data: r.data?.chinese ? r.data.chinese : r.data,
+      rawData: r.data,
+      size: r.size,
+      jobId: r.jobId,
+      positionName: r.positionName
+    }))
+    batchPreviewVisible.value = true
+  }
 }
 
 const handleUpdate = (row: any) => {
@@ -395,6 +436,63 @@ const handleResumeFormSuccess = () => {
   parsedResumeData.value = null
   parsedResumeFile.value = null
   getList()
+}
+
+/** 批量预览对话框关闭 */
+const handleBatchPreviewClose = () => {
+  batchPreviewVisible.value = false
+  batchPreviewResults.value = []
+}
+
+/** 批量预览对话框一键保存 */
+const handleBatchPreviewSaved = async (items: any[]) => {
+  if (!items || items.length === 0) {
+    ElMessage.warning('没有可保存的简历')
+    return
+  }
+
+  let successCount = 0
+  let failCount = 0
+
+  for (const item of items) {
+    try {
+      const formData = new FormData()
+      formData.append('data', JSON.stringify({
+        name: item.name,
+        gender: item.gender,
+        birthDate: item.birthDate,
+        appliedPosition: item.appliedPosition,
+        graduateSchool: item.graduateSchool,
+        graduationDate: item.graduationDate,
+        educationLevel: item.educationLevel,
+        major: item.major,
+        phone: item.phone,
+        email: item.email,
+        workExperience: item.workExperience,
+        education: item.education,
+        projectExperience: item.projectExperience,
+        certifications: item.certifications,
+        skills: item.skills,
+        researchAchievements: item.researchAchievements
+      }))
+      await createResumeWithFile(formData)
+      successCount++
+    } catch (error: any) {
+      failCount++
+      console.error(`保存简历失败: ${item._fileName || item.name}`, error)
+    }
+  }
+
+  if (successCount > 0) {
+    ElMessage.success(`成功保存 ${successCount} 份简历${failCount > 0 ? `，${failCount} 份失败` : ''}`)
+  } else {
+    ElMessage.error('所有简历保存失败')
+  }
+
+  // 刷新列表并关闭预览
+  getList()
+  batchPreviewVisible.value = false
+  batchPreviewResults.value = []
 }
 
 /** 推荐公司 */

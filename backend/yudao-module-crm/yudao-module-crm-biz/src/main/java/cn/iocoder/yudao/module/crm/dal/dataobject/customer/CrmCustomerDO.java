@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -123,5 +124,38 @@ public class CrmCustomerDO extends BaseDO {
      * 备注
      */
     private String remark;
+
+    // ========== 企业详情字段 ==========
+
+    /**
+     * 企业全称
+     */
+    private String companyName;
+    /**
+     * 公司介绍
+     */
+    private String companyIntro;
+    /**
+     * 成立时间
+     */
+    private LocalDate foundedDate;
+    /**
+     * 融资情况
+     *
+     * 对应字典 crm_funding_status
+     */
+    private Integer fundingStatus;
+    /**
+     * 创始人背景
+     */
+    private String founderBackground;
+    /**
+     * 联系人姓名
+     */
+    private String contactName;
+    /**
+     * 联系人背景
+     */
+    private String contactBackground;
 
 }

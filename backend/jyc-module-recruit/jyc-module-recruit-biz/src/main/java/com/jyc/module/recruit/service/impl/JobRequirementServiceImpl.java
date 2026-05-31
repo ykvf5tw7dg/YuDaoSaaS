@@ -64,6 +64,14 @@ public class JobRequirementServiceImpl extends ServiceImpl<JobRequirementMapper,
     }
 
     @Override
+    public JobRequirementDO getJobRequirementById(Integer jobId) {
+        return this.lambdaQuery()
+                .eq(JobRequirementDO::getId, jobId)
+                .eq(JobRequirementDO::getDeleted, 0)
+                .one();
+    }
+
+    @Override
     public PageResult<JobRequirementWithCompanyDTO> getJobRequirementsWithFullCompanyPaginated(JobRequirementPageReqVO reqVO) {
         // 1. 确定公司过滤条件：优先用 companyInfoId（精确），其次用 companyName（模糊）
         List<Integer> filterCompanyIds = null;

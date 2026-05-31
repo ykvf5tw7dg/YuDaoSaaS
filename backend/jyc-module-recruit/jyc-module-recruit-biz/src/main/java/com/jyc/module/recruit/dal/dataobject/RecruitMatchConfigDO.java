@@ -73,6 +73,11 @@ public class RecruitMatchConfigDO {
      */
     private Boolean isDefault;
 
+    /**
+     * 所属模板ID（null 表示全局默认配置）
+     */
+    private Long templateId;
+
     @TableField(fill = FieldFill.INSERT)
     private String creator;
 

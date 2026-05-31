@@ -78,11 +78,231 @@
           </el-form-item>
         </el-col>
         <el-col :span="8">
+          <el-form-item label="服务类型" prop="serviceType">
+            <el-select
+              v-model="formData.serviceType"
+              placeholder="请选择服务类型"
+              class="w-1/1"
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.CRM_SERVICE_TYPE)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row>
+        <el-col :span="8">
           <el-form-item label="备注" prop="remark">
             <el-input type="textarea" v-model="formData.remark" placeholder="请输入备注" />
           </el-form-item>
         </el-col>
       </el-row>
+
+      <!-- 服务类型=1 招聘服务 -->
+      <el-row v-if="formData.serviceType === 1">
+        <el-col :span="8">
+          <el-form-item label="职位名称" prop="positionName">
+            <el-input v-model="formData.positionName" placeholder="请输入职位名称" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="职位类型" prop="positionType">
+            <el-select
+              v-model="formData.positionType"
+              placeholder="请选择职位类型"
+              class="w-1/1"
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.CRM_POSITION_TYPE)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="薪资范围" prop="salaryRange">
+            <el-input v-model="formData.salaryRange" placeholder="请输入薪资范围" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row v-if="formData.serviceType === 1">
+        <el-col :span="8">
+          <el-form-item label="招聘人数" prop="hiringCount">
+            <el-input-number
+              v-model="formData.hiringCount"
+              placeholder="请输入招聘人数"
+              :min="1"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="紧急程度" prop="urgencyLevel">
+            <el-select
+              v-model="formData.urgencyLevel"
+              placeholder="请选择紧急程度"
+              class="w-1/1"
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.CRM_URGENCY_LEVEL)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="招聘要求" prop="requirement">
+            <el-input type="textarea" v-model="formData.requirement" placeholder="请输入招聘要求" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <!-- 服务类型=2 HR驻场 -->
+      <el-row v-if="formData.serviceType === 2">
+        <el-col :span="8">
+          <el-form-item label="驻场人员数量" prop="onsiteStaffCount">
+            <el-input-number
+              v-model="formData.onsiteStaffCount"
+              placeholder="请输入驻场人员数量"
+              :min="1"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="驻场职位" prop="onsitePosition">
+            <el-input v-model="formData.onsitePosition" placeholder="请输入驻场职位" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="驻场要求" prop="onsiteRequirement">
+            <el-input type="textarea" v-model="formData.onsiteRequirement" placeholder="请输入驻场要求" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row v-if="formData.serviceType === 2">
+        <el-col :span="8">
+          <el-form-item label="服务开始日期" prop="serviceStartDate">
+            <el-date-picker
+              v-model="formData.serviceStartDate"
+              type="date"
+              value-format="x"
+              placeholder="选择服务开始日期"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="服务结束日期" prop="serviceEndDate">
+            <el-date-picker
+              v-model="formData.serviceEndDate"
+              type="date"
+              value-format="x"
+              placeholder="选择服务结束日期"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <!-- 服务类型=3 协助运营 -->
+      <el-row v-if="formData.serviceType === 3">
+        <el-col :span="8">
+          <el-form-item label="服务内容" prop="serviceContent">
+            <el-input type="textarea" v-model="formData.serviceContent" placeholder="请输入服务内容" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="交付物" prop="deliverables">
+            <el-input type="textarea" v-model="formData.deliverables" placeholder="请输入交付物" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row v-if="formData.serviceType === 3">
+        <el-col :span="8">
+          <el-form-item label="服务开始日期" prop="serviceStartDate">
+            <el-date-picker
+              v-model="formData.serviceStartDate"
+              type="date"
+              value-format="x"
+              placeholder="选择服务开始日期"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="服务结束日期" prop="serviceEndDate">
+            <el-date-picker
+              v-model="formData.serviceEndDate"
+              type="date"
+              value-format="x"
+              placeholder="选择服务结束日期"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <!-- 服务类型=4 人力外包 -->
+      <el-row v-if="formData.serviceType === 4">
+        <el-col :span="8">
+          <el-form-item label="外包人数" prop="outsourceCount">
+            <el-input-number
+              v-model="formData.outsourceCount"
+              placeholder="请输入外包人数"
+              :min="1"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="外包职位类型" prop="outsourcePositionType">
+            <el-input v-model="formData.outsourcePositionType" placeholder="请输入外包职位类型" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row v-if="formData.serviceType === 4">
+        <el-col :span="8">
+          <el-form-item label="服务开始日期" prop="serviceStartDate">
+            <el-date-picker
+              v-model="formData.serviceStartDate"
+              type="date"
+              value-format="x"
+              placeholder="选择服务开始日期"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="服务结束日期" prop="serviceEndDate">
+            <el-date-picker
+              v-model="formData.serviceEndDate"
+              type="date"
+              value-format="x"
+              placeholder="选择服务结束日期"
+              class="!w-1/1"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <!-- 通用字段 -->
+      <el-row>
+        <el-col :span="24">
+          <el-form-item label="新闻/动态" prop="news">
+            <el-input type="textarea" v-model="formData.news" placeholder="请输入新闻/动态" :rows="3" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
       <!-- 子表的表单 -->
       <ContentWrap>
         <el-tabs v-model="subTabsName" class="-mt-15px -mb-10px">
@@ -136,6 +356,7 @@
   </Dialog>
 </template>
 <script setup lang="ts">
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import * as BusinessApi from '@/api/crm/business'
 import * as BusinessStatusApi from '@/api/crm/business/status'
 import * as CustomerApi from '@/api/crm/customer'
@@ -164,7 +385,30 @@ const formData = ref({
   remark: undefined,
   products: [],
   contactId: undefined,
-  customerDefault: false
+  customerDefault: false,
+  // 服务类型
+  serviceType: undefined,
+  // 招聘服务字段 (serviceType=1)
+  positionName: undefined,
+  positionType: undefined,
+  salaryRange: undefined,
+  hiringCount: undefined,
+  urgencyLevel: undefined,
+  requirement: undefined,
+  // HR驻场字段 (serviceType=2)
+  onsiteStaffCount: undefined,
+  onsitePosition: undefined,
+  onsiteRequirement: undefined,
+  serviceStartDate: undefined,
+  serviceEndDate: undefined,
+  // 协助运营字段 (serviceType=3)
+  serviceContent: undefined,
+  deliverables: undefined,
+  // 人力外包字段 (serviceType=4)
+  outsourceCount: undefined,
+  outsourcePositionType: undefined,
+  // 通用字段
+  news: undefined
 })
 const formRules = reactive({
   name: [{ required: true, message: '商机名称不能为空', trigger: 'blur' }],
@@ -280,7 +524,30 @@ const resetForm = () => {
     remark: undefined,
     products: [],
     contactId: undefined,
-    customerDefault: false
+    customerDefault: false,
+    // 服务类型
+    serviceType: undefined,
+    // 招聘服务字段 (serviceType=1)
+    positionName: undefined,
+    positionType: undefined,
+    salaryRange: undefined,
+    hiringCount: undefined,
+    urgencyLevel: undefined,
+    requirement: undefined,
+    // HR驻场字段 (serviceType=2)
+    onsiteStaffCount: undefined,
+    onsitePosition: undefined,
+    onsiteRequirement: undefined,
+    serviceStartDate: undefined,
+    serviceEndDate: undefined,
+    // 协助运营字段 (serviceType=3)
+    serviceContent: undefined,
+    deliverables: undefined,
+    // 人力外包字段 (serviceType=4)
+    outsourceCount: undefined,
+    outsourcePositionType: undefined,
+    // 通用字段
+    news: undefined
   }
   formRef.value?.resetFields()
 }

@@ -47,6 +47,21 @@ export const parseResumeFile = (data: FormData) => {
   })
 }
 
+// 批量解析简历文件
+export const parseResumeFilesBatch = (formData: FormData, jobId?: number) => {
+  let url = '/recruit-api/resume/parse-batch'
+  if (jobId) {
+    url += `?jobId=${jobId}`
+  }
+  return request.upload({
+    url,
+    data: formData,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
+
 // 预览简历附件
 export const previewResumeAttachment = (id: number) => {
   return request.download({
@@ -175,4 +190,11 @@ export const getResumeDimensionSummary = (resumeId: number) => {
 /** 生成跨行业推荐说明 */
 export const generateCrossIndustryNote = (data: Record<string, any>) => {
   return request.post({ url: '/recruit-api/resume/cross-industry-note', data })
+}
+
+// ===================== 岗位简单列表（用于下拉选择） =====================
+
+/** 获取岗位简单列表（id + positionName） */
+export const getJobListSimple = () => {
+  return request.get({ url: '/recruit-api/job-requirements/list-all-simple' })
 }

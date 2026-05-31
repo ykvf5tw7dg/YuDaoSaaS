@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.ParseBatchResult;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeEnDO;
 import com.jyc.module.recruit.dto.OperationResultDTO;
@@ -116,6 +117,22 @@ public interface ResumeService {
      * @return 英文简历实体
      */
     ResumeEnDO getEnglishResume(Integer resumeId);
+
+    /**
+     * 批量解析简历文件（并发处理，单文件失败不影响其他文件）
+     * @param files 简历文件列表
+     * @return 每个文件的解析结果列表（成功和失败混合）
+     */
+    List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files);
+
+    /**
+     * 批量解析简历文件（并发处理，单文件失败不影响其他文件）
+     * 支持关联岗位，解析结果会携带岗位信息
+     * @param files 简历文件列表
+     * @param jobId 关联的岗位ID（可选，为null则不做关联）
+     * @return 每个文件的解析结果列表（成功和失败混合）
+     */
+    List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files, Integer jobId);
 
     /**
      * 保存异步翻译结果（英文翻译 + 检索摘要）

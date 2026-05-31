@@ -40,6 +40,30 @@ export interface BusinessVO {
       totalPrice: number
     }
   ]
+  // 服务类型相关字段
+  serviceType?: number // 服务类型：1=招聘，2=HR驻场，3=协助运营，4=人力外包
+  // 招聘服务字段
+  positionName?: string // 职位名称
+  positionType?: number // 职位类型
+  salaryRange?: string // 薪资范围
+  requirement?: string // 招聘要求
+  hiringCount?: number // 招聘人数
+  urgencyLevel?: number // 紧急程度
+  // HR驻场服务字段
+  onsiteStaffCount?: number // 驻场人员数量
+  onsitePosition?: string // 驻场职位
+  onsiteRequirement?: string // 驻场要求
+  // 协助运营服务字段
+  serviceContent?: string // 服务内容
+  deliverables?: string // 交付物
+  // 人力外包服务字段
+  outsourceCount?: number // 外包人数
+  outsourcePositionType?: number // 外包职位类型
+  // 通用服务日期字段
+  serviceStartDate?: Date // 服务开始日期
+  serviceEndDate?: Date // 服务结束日期
+  // 其他字段
+  news?: string // 新闻/备注
 }
 
 // 查询 CRM 商机列表

@@ -532,6 +532,7 @@ import { ref, reactive, watch, nextTick, computed } from 'vue'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { createResume, updateResume, getResume, parseResumeFile, createResumeWithFile, updateResumeWithFile } from '@/api/recruit/resume'
+import { RESUME_REQUIRED_FIELDS } from '@/views/recruit/resume/utils/validation'
 
 const props = defineProps<{
   // 对话框模式属性
@@ -539,15 +540,21 @@ const props = defineProps<{
   title?: string
   resumeId?: number
   isEdit?: boolean
+  // 本地编辑模式：不调用API，仅通过emit返回表单数据（用于批量预览等场景）
+  localMode?: boolean
   // 解析的简历数据（用于从文件导入）
   parsedData?: any
   // 解析时上传的文件（用于保存时一并提交）
   parsedFile?: File | null
+  // 导入时关联的岗位信息
+  selectedJobId?: number
+  selectedPositionName?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'success'): void
+  (e: 'local-saved', formData: Record<string, any>): void
   (e: 'preview-attachment', resumeId: number, fileName: string): void
 }>()
 
@@ -640,13 +647,16 @@ const researchAchievementsText = computed({
 })
 
 // 表单验证规则
-const rules = {
-  name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
-  gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
-  phone: [{ required: true, message: '请输入联系电话', trigger: 'blur' }],
-  email: [{ required: true, message: '请输入邮箱', trigger: 'blur' }],
-  appliedPosition: [{ required: true, message: '请输入人才类别', trigger: 'blur' }]
-}
+const rules = Object.fromEntries(
+  RESUME_REQUIRED_FIELDS.map(field => [
+    field.key,
+    [{
+      required: true,
+      message: `请${field.key === 'gender' ? '选择' : '输入'}${field.label}`,
+      trigger: field.key === 'gender' ? 'change' : 'blur'
+    }]
+  ])
+)
 
 // 子对话框状态
 const workExperienceDialog = reactive({
@@ -1086,6 +1096,10 @@ const initData = () => {
   // 检查是否有解析数据（用于从文件导入）
   if (props.parsedData) {
     parseResumeResponse(props.parsedData)
+    // 如果有导入时选择的岗位名称，预填充应聘岗位
+    if (props.selectedPositionName && !props.isEdit) {
+      formData.appliedPosition = props.selectedPositionName
+    }
   } else {
     // 加载编辑模式的数据
     loadResumeData()
@@ -1102,12 +1116,12 @@ const initData = () => {
   })
 }
 
-// 监听visible变化
+// 监听visible变化（immediate: true 确保 v-if 创建时可见状态也能触发初始化）
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
     initData()
   }
-})
+}, { immediate: true })
 
 // 监听表单变化
 watch(formData, () => {
@@ -1443,7 +1457,17 @@ const handleSubmit = () => {
         skills: skillsJson,
         researchAchievements: researchAchievementsJson
       }
-      
+
+      // 本地模式：仅通过emit返回表单数据，不调用API
+      if (props.localMode) {
+        ElMessage.success('编辑已保存')
+        hasUnsavedChanges.value = false
+        emit('local-saved', submitData)
+        emit('close')
+        submitting.value = false
+        return
+      }
+
       // 检查是否有暂存的文件需要上传
       const isEditMode = formData.id !== undefined
 

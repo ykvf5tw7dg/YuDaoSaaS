@@ -8,6 +8,7 @@ import com.alibaba.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - CRM 客户 Response VO")
@@ -126,5 +127,36 @@ public class CrmCustomerRespVO {
 
     @Schema(description = "距离加入公海时间", example = "1")
     private Long poolDay;
+
+    // ========== 企业详情字段 ==========
+
+    @Schema(description = "企业全称", example = "杭州某某科技有限公司")
+    @ExcelProperty("企业全称")
+    private String companyName;
+
+    @Schema(description = "公司介绍", example = "一家专注于...")
+    @ExcelProperty("公司介绍")
+    private String companyIntro;
+
+    @Schema(description = "成立时间", example = "2020-01-01")
+    @ExcelProperty("成立时间")
+    private LocalDate foundedDate;
+
+    @Schema(description = "融资情况", example = "1")
+    @ExcelProperty(value = "融资情况", converter = DictConvert.class)
+    @DictFormat("crm_funding_status")
+    private Integer fundingStatus;
+
+    @Schema(description = "创始人背景", example = "创始人曾就职于...")
+    @ExcelProperty("创始人背景")
+    private String founderBackground;
+
+    @Schema(description = "联系人姓名", example = "张三")
+    @ExcelProperty("联系人姓名")
+    private String contactName;
+
+    @Schema(description = "联系人背景", example = "联系人背景介绍...")
+    @ExcelProperty("联系人背景")
+    private String contactBackground;
 
 }

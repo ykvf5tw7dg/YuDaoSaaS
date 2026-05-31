@@ -10,8 +10,10 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeCreateRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumePageRequest;
 import com.jyc.module.recruit.controller.admin.dto.request.ResumeUpdateRequest;
+import com.jyc.module.recruit.controller.admin.dto.response.ParseBatchResult;
 import com.jyc.module.recruit.convert.ResumeConverter;
 import com.jyc.module.recruit.dal.dataobject.CompanyInfoDO;
+import com.jyc.module.recruit.dal.dataobject.JobRequirementDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeEnDO;
 import com.jyc.module.recruit.dal.dataobject.ResumeLlmStandardizeDO;
@@ -27,6 +29,7 @@ import com.jyc.module.recruit.parser.ResumeFileParserFactory;
 import com.jyc.module.recruit.service.ResumeService;
 import com.jyc.module.recruit.service.ResumeFileService;
 import com.jyc.module.recruit.service.ResumeWatermarkService;
+import com.jyc.module.recruit.service.JobRequirementService;
 import com.jyc.module.recruit.util.ResumePdfConverter;
 import com.jyc.module.recruit.validator.ResumeDataValidator;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +57,12 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 import static com.jyc.module.recruit.enums.RecruitErrorCodeConstants.RESUME_NOT_FOUND;
@@ -76,6 +85,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
     private final ResumeFileService resumeFileService;  // 文件服务，OSS + 本地降级
     private final ResumeWatermarkService watermarkService;  // 水印服务
     private final ResumePdfConverter pdfConverter;  // PDF转换工具
+    private final JobRequirementService jobRequirementService;  // 岗位服务
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -227,6 +237,115 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, ResumeDO> imple
 
         log.info("简历文件解析完成 - 提取字段: {}", parsedData.keySet());
         return parsedData;
+    }
+
+    @Override
+    public List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        int totalFiles = files.size();
+        log.info("开始批量解析简历文件，共 {} 个文件", totalFiles);
+
+        // 创建固定大小为5的线程池，用于并发解析
+        ExecutorService executor = new ThreadPoolExecutor(
+                5, 5, 60L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, "resume-parse-batch");
+                    t.setDaemon(true);
+                    return t;
+                });
+
+        // 用于按顺序收集结果
+        List<ParseBatchResult> results = new ArrayList<>(totalFiles);
+        List<CompletableFuture<Void>> futures = new ArrayList<>(totalFiles);
+
+        try {
+            for (MultipartFile file : files) {
+                String fileName = file.getOriginalFilename();
+                long fileSize = file.getSize();
+
+                CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
+                    ParseBatchResult result = new ParseBatchResult();
+                    result.setFileName(fileName);
+                    result.setSize(fileSize);
+
+                    try {
+                        log.info("[批量解析] 开始处理文件: {}", fileName);
+                        // 复用现有的单文件解析逻辑：提取文本 → LLM解析 → 验证修复
+                        Map<String, Object> parsedData = parseResumeFile(file);
+                        result.setSuccess(true);
+                        result.setData(parsedData);
+                        log.info("[批量解析] 文件解析成功: {}", fileName);
+                    } catch (Exception e) {
+                        result.setSuccess(false);
+                        result.setError(e.getMessage() != null ? e.getMessage() : "未知错误");
+                        log.error("[批量解析] 文件解析失败: {} - {}", fileName, e.getMessage());
+                    }
+
+                    synchronized (results) {
+                        results.add(result);
+                    }
+                }, executor);
+
+                futures.add(future);
+            }
+
+            // 等待所有任务完成，总超时120秒
+            CompletableFuture<Void> allFutures = CompletableFuture.allOf(
+                    futures.toArray(new CompletableFuture[0]));
+
+            try {
+                allFutures.get(120, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                log.warn("[批量解析] 部分任务超时，已完成 {} 个", results.size());
+            }
+
+        } catch (Exception e) {
+            log.error("[批量解析] 批量解析过程异常", e);
+        } finally {
+            // 关闭线程池
+            executor.shutdown();
+            try {
+                if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                    executor.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                executor.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        log.info("批量解析完成 - 成功: {}, 失败: {}",
+                results.stream().filter(ParseBatchResult::isSuccess).count(),
+                results.stream().filter(r -> !r.isSuccess()).count());
+
+        return results;
+    }
+
+    @Override
+    public List<ParseBatchResult> parseResumeFiles(List<MultipartFile> files, Integer jobId) {
+        // 委托给已有方法执行实际解析
+        List<ParseBatchResult> results = parseResumeFiles(files);
+
+        // 如果指定了岗位ID，查找岗位名称并设置到每个结果上
+        if (jobId != null) {
+            JobRequirementDO job = jobRequirementService.getJobRequirementById(jobId);
+            if (job != null) {
+                String positionName = job.getPositionName();
+                for (ParseBatchResult result : results) {
+                    result.setJobId(jobId);
+                    result.setPositionName(positionName);
+                }
+                log.info("批量解析结果已关联岗位 - jobId: {}, positionName: {}", jobId, positionName);
+            } else {
+                log.warn("指定的岗位不存在 - jobId: {}", jobId);
+            }
+        }
+
+        return results;
     }
 
     @Override
