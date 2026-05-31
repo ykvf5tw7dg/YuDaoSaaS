@@ -1116,12 +1116,12 @@ const initData = () => {
   })
 }
 
-// 监听visible变化
+// 监听visible变化（immediate: true 确保 v-if 创建时可见状态也能触发初始化）
 watch(() => props.visible, async (newVal) => {
   if (newVal) {
     initData()
   }
-})
+}, { immediate: true })
 
 // 监听表单变化
 watch(formData, () => {
