@@ -180,6 +180,14 @@
     @preview-attachment="handleFormDialogPreviewAttachment"
   />
   
+  <!-- 批量导入预览对话框 -->
+  <ResumeBatchPreview
+    :visible="batchPreviewVisible"
+    :batch-results="batchPreviewResults"
+    @close="handleBatchPreviewClose"
+    @saved="handleBatchPreviewSaved"
+  />
+  
   <!-- AI解读对话框 -->
   <ResumeAnalysisDialog
     :visible="analysisDialogVisible"
@@ -234,9 +242,10 @@ import ResumeAnalysisDialog from './components/ResumeAnalysisDialog.vue'
 import ResumeAttachmentPreview from './components/ResumeAttachmentPreview.vue'
 import ResumePreview from './components/ResumePreview.vue'
 import ResumeFormDialog from './components/ResumeFormDialog.vue'
+import ResumeBatchPreview from './components/ResumeBatchPreview.vue'
 import CompanyRecommendDialog from './components/CompanyRecommendDialog.vue'
 import PositionRecommendDialog from './components/PositionRecommendDialog.vue'
-import {getResumePage, analyzeResume, getResume, deleteResume} from '@/api/recruit/resume'
+import {getResumePage, analyzeResume, getResume, deleteResume, createResume} from '@/api/recruit/resume'
 import {getEnglishResume, standardizeResume} from '@/api/recruit/resume_en'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
@@ -311,6 +320,10 @@ const currentPositionRecommendResumeId = ref<number | undefined>(undefined)
 const selectedJobId = ref<number | undefined>(undefined)
 const selectedPositionName = ref<string | undefined>(undefined)
 
+// 批量导入预览状态
+const batchPreviewVisible = ref(false)
+const batchPreviewResults = ref<any[]>([])
+
 const getList = () => {
   listLoading.value = true
   getResumePage(listQuery)
@@ -382,58 +395,24 @@ const handleResumeParsed = (parsedData: any, file?: File) => {
 
 /**
  * 处理批量简历解析结果
- * 成功的文件依次打开表单让用户确认，失败的文件提示错误
+ * 打开预览对话框让用户确认数据
  */
 const handleResumeBatchParsed = (batchResults: any[]) => {
   if (!batchResults || batchResults.length === 0) return
 
   const successResults = batchResults.filter((r: any) => r.success)
-  const failedResults = batchResults.filter((r: any) => !r.success)
 
-  // 失败的文件通过 ElMessage 提示（已在 ResumeImportForm 中处理）
-
-  // 成功的文件：打开第一个，其余存储到队列中
   if (successResults.length > 0) {
-    // 将成功结果转换为可处理的格式
-    batchQueue.value = successResults.map((r: any) => ({
+    batchPreviewResults.value = successResults.map((r: any) => ({
       fileName: r.fileName,
-      data: r.data?.chinese ? r.data.chinese : r.data,  // 解压三合一结构
+      data: r.data?.chinese ? r.data.chinese : r.data,
       rawData: r.data,
       size: r.size,
-      jobId: r.jobId,           // 关联岗位ID
-      positionName: r.positionName  // 关联岗位名称
+      jobId: r.jobId,
+      positionName: r.positionName
     }))
-
-    currentBatchIndex.value = 0
-    // 打开第一个成功的结果
-    openNextBatchResult()
+    batchPreviewVisible.value = true
   }
-}
-
-/** 批量处理队列 */
-const batchQueue = ref<any[]>([])
-const currentBatchIndex = ref(0)
-/** 批量保存中标记，防止关闭事件误触发批量跳过逻辑 */
-const isBatchSaving = ref(false)
-
-/** 打开队列中下一个成功的解析结果 */
-const openNextBatchResult = () => {
-  if (currentBatchIndex.value >= batchQueue.value.length) {
-    // 全部处理完毕
-    ElMessage.success(`全部 ${batchQueue.value.length} 份简历已处理完毕`)
-    batchQueue.value = []
-    return
-  }
-
-  const item = batchQueue.value[currentBatchIndex.value]
-  resumeFormDialogTitle.value = `新增简历 - ${item.fileName}（${currentBatchIndex.value + 1}/${batchQueue.value.length}）`
-  currentResumeId.value = undefined
-  isEditMode.value = false
-  parsedResumeData.value = item.data
-  parsedResumeFile.value = null  // 批量模式暂不传递原始文件
-  selectedJobId.value = item.jobId
-  selectedPositionName.value = item.positionName
-  resumeFormDialogVisible.value = true
 }
 
 const handleUpdate = (row: any) => {
@@ -448,25 +427,7 @@ const handleResumeFormDialogClose = () => {
   // 清理解析数据和文件
   parsedResumeData.value = null
   parsedResumeFile.value = null
-
-  // 如果是批量保存触发的关闭，不处理跳过逻辑
-  if (isBatchSaving.value) {
-    resumeFormDialogVisible.value = false
-    return
-  }
-
-  // 如果是在批量队列中且用户手动关闭，跳过当前并继续下一个
-  if (batchQueue.value.length > 0 && currentBatchIndex.value < batchQueue.value.length) {
-    ElMessage.info(`已跳过 "${batchQueue.value[currentBatchIndex.value]?.fileName}"`)
-    currentBatchIndex.value++
-    resumeFormDialogVisible.value = false
-    // 使用 setTimeout 确保对话框完全关闭后再打开下一个
-    setTimeout(() => {
-      openNextBatchResult()
-    }, 300)
-  } else {
-    resumeFormDialogVisible.value = false
-  }
+  resumeFormDialogVisible.value = false
 }
 
 /** 简历表单对话框保存成功 */
@@ -474,22 +435,62 @@ const handleResumeFormSuccess = () => {
   // 清理解析数据和文件
   parsedResumeData.value = null
   parsedResumeFile.value = null
+  getList()
+}
 
-  // 如果是在批量处理队列中，移到下一个
-  if (batchQueue.value.length > 0) {
-    currentBatchIndex.value++
-    // 标记为批量保存中，防止关闭事件误触发跳过逻辑
-    isBatchSaving.value = true
-    // 先关闭对话框，稍后在 openNextBatchResult 中重新打开
-    resumeFormDialogVisible.value = false
-    // 使用 setTimeout 确保对话框完全关闭后再打开下一个
-    setTimeout(() => {
-      isBatchSaving.value = false
-      openNextBatchResult()
-    }, 300)
+/** 批量预览对话框关闭 */
+const handleBatchPreviewClose = () => {
+  batchPreviewVisible.value = false
+  batchPreviewResults.value = []
+}
+
+/** 批量预览对话框一键保存 */
+const handleBatchPreviewSaved = async (items: any[]) => {
+  if (!items || items.length === 0) {
+    ElMessage.warning('没有可保存的简历')
+    return
   }
 
+  let successCount = 0
+  let failCount = 0
+
+  for (const item of items) {
+    try {
+      await createResume({
+        name: item.name,
+        gender: item.gender,
+        birthDate: item.birthDate,
+        appliedPosition: item.appliedPosition,
+        graduateSchool: item.graduateSchool,
+        graduationDate: item.graduationDate,
+        educationLevel: item.educationLevel,
+        major: item.major,
+        phone: item.phone,
+        email: item.email,
+        workExperience: item.workExperience,
+        education: item.education,
+        projectExperience: item.projectExperience,
+        certifications: item.certifications,
+        skills: item.skills,
+        researchAchievements: item.researchAchievements
+      })
+      successCount++
+    } catch (error: any) {
+      failCount++
+      console.error(`保存简历失败: ${item._fileName || item.name}`, error)
+    }
+  }
+
+  if (successCount > 0) {
+    ElMessage.success(`成功保存 ${successCount} 份简历${failCount > 0 ? `，${failCount} 份失败` : ''}`)
+  } else {
+    ElMessage.error('所有简历保存失败')
+  }
+
+  // 刷新列表并关闭预览
   getList()
+  batchPreviewVisible.value = false
+  batchPreviewResults.value = []
 }
 
 /** 推荐公司 */
