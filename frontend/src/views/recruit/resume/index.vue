@@ -451,7 +451,6 @@ const handleResumeFormDialogClose = () => {
 
   // 如果是批量保存触发的关闭，不处理跳过逻辑
   if (isBatchSaving.value) {
-    isBatchSaving.value = false
     resumeFormDialogVisible.value = false
     return
   }
