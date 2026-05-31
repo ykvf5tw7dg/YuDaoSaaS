@@ -245,7 +245,7 @@ import ResumeFormDialog from './components/ResumeFormDialog.vue'
 import ResumeBatchPreview from './components/ResumeBatchPreview.vue'
 import CompanyRecommendDialog from './components/CompanyRecommendDialog.vue'
 import PositionRecommendDialog from './components/PositionRecommendDialog.vue'
-import {getResumePage, analyzeResume, getResume, deleteResume, createResume} from '@/api/recruit/resume'
+import {getResumePage, analyzeResume, getResume, deleteResume, createResumeWithFile} from '@/api/recruit/resume'
 import {getEnglishResume, standardizeResume} from '@/api/recruit/resume_en'
 import type { ResumeAnalysisResponse } from '@/api/recruit/company/types'
 
@@ -456,7 +456,8 @@ const handleBatchPreviewSaved = async (items: any[]) => {
 
   for (const item of items) {
     try {
-      await createResume({
+      const formData = new FormData()
+      formData.append('data', JSON.stringify({
         name: item.name,
         gender: item.gender,
         birthDate: item.birthDate,
@@ -473,7 +474,8 @@ const handleBatchPreviewSaved = async (items: any[]) => {
         certifications: item.certifications,
         skills: item.skills,
         researchAchievements: item.researchAchievements
-      })
+      }))
+      await createResumeWithFile(formData)
       successCount++
     } catch (error: any) {
       failCount++
