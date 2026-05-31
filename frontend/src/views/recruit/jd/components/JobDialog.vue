@@ -182,8 +182,8 @@
           </el-form>
         </el-tab-pane>
 
-        <!-- 公司信息标签页 -->
-        <el-tab-pane label="公司信息" name="company">
+        <!-- 公司信息标签页（localMode下隐藏） -->
+        <el-tab-pane v-if="!props.localMode" label="公司信息" name="company">
           <el-form ref="companyFormRef" :model="companyData" :rules="companyRules" label-width="120px">
             <el-card shadow="never" class="section-card">
               <template #header>
@@ -286,9 +286,9 @@
       <!-- 操作按钮 -->
       <div class="action-buttons">
         <el-button type="primary" @click="submit" :loading="loading">
-          {{ isEdit ? '更新职位' : '创建职位' }}
+          {{ props.localMode ? '保存' : (isEdit ? '更新职位' : '创建职位') }}
         </el-button>
-        <el-button @click="handleSaveDraft">暂存</el-button>
+        <el-button v-if="!props.localMode" @click="handleSaveDraft">暂存</el-button>
         <el-button @click="handleClose">取消</el-button>
       </div>
     </div>
@@ -319,17 +319,21 @@ interface Props {
   jobId?: number
   companyId?: number
   parsedData?: any
+  localMode?: boolean
+  localFormData?: any
 }
 
 const props = withDefaults(defineProps<Props>(), {
   mode: 'create',
-  visible: false
+  visible: false,
+  localMode: false
 })
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void
   (e: 'success'): void
   (e: 'close'): void
+  (e: 'local-saved', data: any): void
 }>()
 
 // 对话框可见性
@@ -344,6 +348,9 @@ const dialogVisible = computed({
 
 // 对话框标题
 const dialogTitle = computed(() => {
+  if (props.localMode) {
+    return `编辑岗位 - ${jdData.value.positionName || '未命名'}`
+  }
   switch (props.mode) {
     case 'edit':
       return '编辑职位需求'
@@ -542,6 +549,19 @@ const loadTagList = async () => {
 
 // 提交表单
 const submit = async () => {
+  // localMode: only emit form data, no API calls
+  if (props.localMode) {
+    // Validate position form
+    const positionFormValid = await positionFormRef.value?.validate().catch(() => false)
+    const requirementsFormValid = await requirementsFormRef.value?.validate().catch(() => false)
+    if (!positionFormValid || !requirementsFormValid) {
+      ElMessage.error('请完善职位需求信息')
+      return
+    }
+    emit('local-saved', jdData.value)
+    dialogVisible.value = false
+    return
+  }
   // 验证公司信息表单
   const companyFormValid = await companyFormRef.value?.validate().catch(() => false)
   if (isEdit.value && !companyFormValid) {
@@ -937,8 +957,18 @@ const initData = async () => {
 // 监听对话框可见性变化
 watch(() => props.visible, async (newVisible) => {
   if (newVisible) {
-    // 对话框打开时初始化数据
-    await initData()
+    if (props.localMode) {
+      // localMode: reset then populate from localFormData
+      resetFormData()
+      if (props.localFormData) {
+        jdData.value = { ...jdData.value, ...props.localFormData }
+        // Initialize negotiable state
+        isNegotiable.value = jdData.value.salaryRange === '面议'
+      }
+    } else {
+      // 对话框打开时初始化数据
+      await initData()
+    }
   } else {
     // 对话框关闭时重置表单
     resetFormData()

@@ -38,6 +38,7 @@
       <template #tip>
         <div class="el-upload__tip">
           支持 .xlsx .xls 格式，可一次选择多个文件批量导入。
+          <br/>Excel 表头：岗位名称、工作地点、薪酬范围、人数、优先级、工作描述 JD、部门、Q1招聘计划、Q2招聘计划、Q3招聘计划、Q4招聘计划
         </div>
       </template>
     </el-upload>
@@ -58,7 +59,7 @@
         :loading="loading"
         :disabled="fileList.length === 0 || !selectedCompanyId"
       >
-        确定（{{ fileList.length }} 个文件）
+        下一步：预览（{{ fileList.length }} 个文件）
       </el-button>
     </div>
   </Dialog>
@@ -71,12 +72,13 @@ import { ElMessage, ElProgress } from 'element-plus'
 import type { UploadFile, UploadUserFile } from 'element-plus/es/components/upload/src/upload'
 import { Dialog } from '@/components/Dialog'
 import { searchCompany } from '@/api/recruit/company'
-import { importJobsFromExcel } from '@/api/recruit/job_requirement'
+import * as XLSX from 'xlsx'
 
 const dialogVisible = ref(false)
 const loading = ref(false)
 const parsing = ref(false)
 const fileList = ref<UploadUserFile[]>([])
+const rawFiles = ref<File[]>([])
 
 // 公司选择
 const selectedCompanyId = ref<number | undefined>(undefined)
@@ -111,9 +113,70 @@ const remoteSearchCompany = async (query: string) => {
 // 处理文件变更
 const handleFileChange = (_uploadFile: UploadFile, uploadFiles: UploadUserFile[]) => {
   fileList.value = uploadFiles
+  // Pitfall 1: store raw files in separate ref, don't rely on fileList.raw
+  rawFiles.value = uploadFiles
+    .filter(f => f.raw instanceof Blob)
+    .map(f => f.raw as File)
 }
 
-const emit = defineEmits(['success'])
+const emit = defineEmits(['parsed-batch'])
+
+// 解析单个 Excel 文件
+const parseSingleFile = (file: File): Promise<any[]> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      try {
+        const data = new Uint8Array(event.target?.result as ArrayBuffer)
+        const workbook = XLSX.read(data, { type: 'array' })
+        const firstSheetName = workbook.SheetNames[0]
+        const worksheet = workbook.Sheets[firstSheetName]
+        const jsonData: any[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1 })
+
+        if (jsonData.length < 2) {
+          reject(new Error(`文件 "${file.name}" 没有数据行`))
+          return
+        }
+
+        // First row = headers
+        const headers = jsonData[0] as string[]
+        const rows: any[] = []
+
+        for (let i = 1; i < jsonData.length; i++) {
+          const row = jsonData[i]
+          if (!row || row.length === 0) continue
+          // Skip completely empty rows
+          const hasData = row.some((cell: any) => cell !== undefined && cell !== null && String(cell).trim() !== '')
+          if (!hasData) continue
+
+          rows.push({
+            fileName: file.name,
+            fileName_only: file.name.replace(/\.(xlsx|xls)$/i, ''),
+            rowIndex: i + 1, // Excel row number (1-indexed, skip header)
+            positionName: String(row[0] ?? '').trim(),
+            workLocation: String(row[1] ?? '').trim(),
+            salaryRange: String(row[2] ?? '').trim(),
+            headcount: String(row[3] ?? '').trim(),
+            priority: String(row[4] ?? '').trim(),
+            jobDescription: String(row[5] ?? '').trim(),
+            department: String(row[6] ?? '').trim(),
+            q1: String(row[7] ?? '').trim(),
+            q2: String(row[8] ?? '').trim(),
+            q3: String(row[9] ?? '').trim(),
+            q4: String(row[10] ?? '').trim(),
+            companyId: selectedCompanyId.value
+          })
+        }
+
+        resolve(rows)
+      } catch (error) {
+        reject(error)
+      }
+    }
+    reader.onerror = () => reject(new Error(`读取文件 "${file.name}" 失败`))
+    reader.readAsArrayBuffer(file)
+  })
+}
 
 // 提交表单
 const submitForm = async () => {
@@ -121,47 +184,45 @@ const submitForm = async () => {
     ElMessage.warning('请选择雇主')
     return
   }
-  if (fileList.value.length === 0) {
+  if (rawFiles.value.length === 0) {
     ElMessage.warning('请先选择文件')
     return
   }
 
-  const formData = new FormData()
-  formData.append('companyId', String(selectedCompanyId.value))
-  for (const file of fileList.value) {
-    if (file.raw instanceof Blob) {
-      formData.append('files', file.raw, file.name)
-    }
-  }
-
   loading.value = true
   parsing.value = true
-  parseProgress.total = fileList.value.length
-  parseProgress.text = `正在导入...`
+  parseProgress.total = rawFiles.value.length
+  parseProgress.text = `正在解析 Excel 文件...`
+
+  const allRows: any[] = []
 
   try {
-    const response = await importJobsFromExcel(formData)
-    const results = response?.data || response || []
-    const successCount = results.filter((r: any) => r.success).length
-    const failCount = results.filter((r: any) => !r.success).length
+    for (let i = 0; i < rawFiles.value.length; i++) {
+      const file = rawFiles.value[i]
+      parseProgress.percent = Math.round(((i + 1) / rawFiles.value.length) * 100)
+      parseProgress.text = `正在解析: ${file.name} (${i + 1}/${rawFiles.value.length})`
+
+      try {
+        const rows = await parseSingleFile(file)
+        allRows.push(...rows)
+      } catch (err: any) {
+        ElMessage.warning(`文件 "${file.name}" 解析失败: ${err.message}`)
+      }
+    }
 
     parseProgress.percent = 100
-    parseProgress.text = `完成 - 成功: ${successCount}, 失败: ${failCount}`
+    parseProgress.text = `解析完成，共 ${allRows.length} 条记录`
 
-    if (successCount > 0) {
-      ElMessage.success(`成功导入 ${successCount} 个岗位`)
-      dialogVisible.value = false
-      emit('success')
+    if (allRows.length === 0) {
+      ElMessage.warning('未解析到有效数据，请检查 Excel 文件格式')
+      return
     }
-    if (failCount > 0) {
-      const failedNames = results
-        .filter((r: any) => !r.success)
-        .map((r: any) => r.fileName)
-        .join(', ')
-      ElMessage.warning(`部分失败: ${failedNames}`)
-    }
+
+    ElMessage.success(`成功解析 ${allRows.length} 条岗位记录`)
+    dialogVisible.value = false
+    emit('parsed-batch', allRows)
   } catch (error: any) {
-    ElMessage.error('导入失败: ' + (error.message || '未知错误'))
+    ElMessage.error('解析失败: ' + (error.message || '未知错误'))
   } finally {
     loading.value = false
     parsing.value = false
@@ -171,6 +232,7 @@ const submitForm = async () => {
 const open = () => {
   dialogVisible.value = true
   fileList.value = []
+  rawFiles.value = []
   selectedCompanyId.value = undefined
   companyOptions.value = []
   parseProgress.total = 0
