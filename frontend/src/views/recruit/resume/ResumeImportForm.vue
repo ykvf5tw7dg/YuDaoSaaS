@@ -64,6 +64,8 @@ const dialogVisible = ref(false)
 const loading = ref(false)
 const parsing = ref(false)
 const fileList = ref<UploadUserFile[]>([])
+/** 独立保存原始 File 对象，避免 el-upload :file-list 双向绑定洗掉 raw */
+const rawFiles = ref<File[]>([])
 
 // 岗位选择
 const selectedJobId = ref<number | undefined>(undefined)
@@ -85,6 +87,8 @@ const parseProgress = reactive({
 const handleFileChange = (uploadFile: UploadFile, uploadFiles: UploadUserFile[]) => {
   // 直接使用 el-upload 管理的完整文件列表
   fileList.value = uploadFiles
+  // 提取原始 File 对象，避免 :file-list 双向绑定后 raw 丢失
+  rawFiles.value = (uploadFiles as any[]).filter((f: any) => f.raw instanceof File).map((f: any) => f.raw)
 }
 
 const beforeUpload = (file: File) => {
@@ -107,6 +111,7 @@ const beforeUpload = (file: File) => {
 const open = () => {
   dialogVisible.value = true
   fileList.value = []
+  rawFiles.value = []
   parseProgress.total = 0
   parseProgress.completed = 0
   parseProgress.percent = 0
@@ -140,19 +145,15 @@ const submitForm = async () => {
     return
   }
 
-  const totalFiles = fileList.value.length
+  const totalFiles = rawFiles.value.length
 
   // 构建 FormData，将所有文件添加到 "files" 字段
   const formData = new FormData()
-  let validFileCount = 0
-  for (const file of fileList.value) {
-    if (file.raw instanceof Blob) {
-      formData.append('files', file.raw, file.name)
-      validFileCount++
-    }
+  for (const rawFile of rawFiles.value) {
+    formData.append('files', rawFile, rawFile.name)
   }
 
-  if (validFileCount === 0) {
+  if (rawFiles.value.length === 0) {
     ElMessage.error('没有有效的文件')
     return
   }
