@@ -57,10 +57,8 @@ export const standardizePosition = (id: number) => {
 
 // 批量导入岗位Excel
 export async function importJobsFromExcel(formData: FormData) {
-  return await request({
+  return await request.upload({
     url: '/recruit-api/job-requirements/import-excel',
-    method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
+    data: formData
   })
 }
