@@ -973,7 +973,7 @@ watch(() => props.visible, async (newVisible) => {
     // 对话框关闭时重置表单
     resetFormData()
   }
-})
+}, { immediate: true })
 
 // 监听职位ID变化（用于编辑不同的职位）
 watch(() => props.jobId, async (newJobId, oldJobId) => {
