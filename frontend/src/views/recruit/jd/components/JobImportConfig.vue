@@ -456,6 +456,14 @@ const parseWithCurrentMapping = (): any[] => {
   const headerRow = props.excelRows[headerRowIndex]
   if (!headerRow) return []
 
+  // Check if next row is a sub-header (Q1-Q4 patterns) and skip it
+  const qPatterns = ['Q1', 'Q2', 'Q3', 'Q4', '3月', '一季度', '二季度', '三季度', '四季度']
+  const nextRow = props.excelRows[headerRowIndex + 1]
+  const hasSubHeader = nextRow && nextRow.some((cell: any) => {
+    const s = String(cell ?? '')
+    return qPatterns.some(p => s.includes(p))
+  })
+
   // Build colIndex from mapping (exact header text match)
   const colIndex: Record<string, number> = {}
   headerRow.forEach((cell: any, idx: number) => {
@@ -467,8 +475,23 @@ const parseWithCurrentMapping = (): any[] => {
     }
   })
 
-  // Parse data rows (skip header row + everything before it)
-  const dataStartIndex = headerRowIndex + 1
+  // Also include sub-header row columns for Q fields
+  if (hasSubHeader && nextRow) {
+    nextRow.forEach((cell: any, idx: number) => {
+      const s = String(cell ?? '').trim()
+      if (qPatterns.some(p => s.includes(p))) {
+        // Map Q patterns to field names
+        const qField = s.includes('3月') || s.includes('Q1') ? 'q1' :
+                       s.includes('Q2') ? 'q2' :
+                       s.includes('Q3') ? 'q3' :
+                       s.includes('Q4') ? 'q4' : null
+        if (qField) colIndex[qField] = idx
+      }
+    })
+  }
+
+  // Parse data rows (skip header row + optional sub-header)
+  const dataStartIndex = headerRowIndex + 1 + (hasSubHeader ? 1 : 0)
   const rows: any[] = []
   for (let i = dataStartIndex; i < props.excelRows.length; i++) {
     const row = props.excelRows[i]

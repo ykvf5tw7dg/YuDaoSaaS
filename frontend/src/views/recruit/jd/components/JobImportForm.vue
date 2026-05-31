@@ -259,15 +259,34 @@ const parseSingleFileWithTemplate = (file: File, template: ImportTemplate): Prom
           return
         }
 
+        // Check if next row is a sub-header (Q1-Q4 patterns) and skip it
+        const qPatterns = ['Q1', 'Q2', 'Q3', 'Q4', '3月', '一季度', '二季度', '三季度', '四季度']
+        const nextRow = jsonData[headerRowIndex + 1]
+        const hasSubHeader = nextRow && nextRow.some((cell: any) => {
+          const s = String(cell ?? '')
+          return qPatterns.some(p => s.includes(p))
+        })
+        const dataStartIndex = headerRowIndex + 1 + (hasSubHeader ? 1 : 0)
+
         // Build colIndex: header text → column index (exact match)
         const colIndex: Record<string, number> = {}
         headerRow.forEach((cell: any, idx: number) => {
           colIndex[String(cell ?? '').trim()] = idx
         })
 
-        // Parse data rows matching by exact header text
+        // Also include sub-header row columns for Q fields
+        if (hasSubHeader) {
+          nextRow.forEach((cell: any, idx: number) => {
+            const s = String(cell ?? '').trim()
+            if (qPatterns.some(p => s.includes(p))) {
+              colIndex[s] = idx
+            }
+          })
+        }
+
+        // Parse data rows
         const rows: any[] = []
-        for (let i = headerRowIndex + 1; i < jsonData.length; i++) {
+        for (let i = dataStartIndex; i < jsonData.length; i++) {
           const row = jsonData[i]
           if (!row || row.length === 0) continue
           const hasData = row.some(
