@@ -191,20 +191,35 @@
   </Dialog>
 </template>
 
-<script lang="ts" setup>
-import { ref, reactive, computed, watch } from 'vue'
-import { ElMessage, ElIcon } from 'element-plus'
-import { InfoFilled, Check, WarningFilled } from '@element-plus/icons-vue'
-import { Dialog } from '@/components/Dialog'
-
-// ============ Interfaces ============
-interface ImportTemplate {
+<script lang="ts">
+// Regular script block for module-level exports (not allowed in <script setup>)
+export interface ImportTemplate {
   id: string
   name: string
   headerRow: number
   mapping: Record<string, string>
   lastUsed: number
 }
+
+export const loadTemplates = (): ImportTemplate[] => {
+  try {
+    return JSON.parse(localStorage.getItem('job_import_templates') || '[]')
+  } catch {
+    return []
+  }
+}
+
+export const saveTemplates = (templates: ImportTemplate[]) => {
+  localStorage.setItem('job_import_templates', JSON.stringify(templates))
+}
+</script>
+
+<script lang="ts" setup>
+import { ref, reactive, computed, watch } from 'vue'
+import { ElMessage, ElIcon } from 'element-plus'
+import { InfoFilled, Check, WarningFilled } from '@element-plus/icons-vue'
+import { Dialog } from '@/components/Dialog'
+import type { ImportTemplate } from './JobImportConfig.vue'
 
 interface FieldDef {
   field: string
@@ -527,19 +542,7 @@ const resetState = () => {
   }, 0)
 }
 
-// ============ localStorage helpers ============
-export const loadTemplates = (): ImportTemplate[] => {
-  try {
-    return JSON.parse(localStorage.getItem('job_import_templates') || '[]')
-  } catch {
-    return []
-  }
-}
-
-export const saveTemplates = (templates: ImportTemplate[]) => {
-  localStorage.setItem('job_import_templates', JSON.stringify(templates))
-}
-
+// Keep saveTemplate helper (uses loadTemplates/saveTemplates from regular script above)
 const saveTemplate = (tpl: ImportTemplate) => {
   const templates = loadTemplates()
   templates.push(tpl)
