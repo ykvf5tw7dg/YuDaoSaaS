@@ -10,7 +10,7 @@
       >
         <span class="step-number">{{ currentStep > idx ? '✓' : idx + 1 }}</span>
         <span class="step-label">{{ step }}</span>
-        <span v-if="idx < steps.length - 1" class="step-line" />
+        <span v-if="idx < steps.length - 1" class="step-line"></span>
       </div>
     </div>
 
