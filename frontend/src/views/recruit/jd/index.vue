@@ -2,13 +2,15 @@
 import {ref, reactive, onMounted} from 'vue'
 import {ElMessage, ElMessageBox, ElLoading} from 'element-plus'
 import {formatDate} from '@/utils/formatTime'
-import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags, standardizePosition} from '@/api/recruit/job_requirement'
+import {getJobRequirementPage, deleteJobRequirement, getJobTagIds, updateJobTags, standardizePosition, createJobRequirement} from '@/api/recruit/job_requirement'
 import {getJobTagSimpleList} from '@/api/recruit/job-tag'
 import {searchCompany} from '@/api/recruit/company'
 import type {JobRequirement, JobRequirementPageReqVO} from '@/api/recruit/job_requirement/types'
 import type {JobTag} from '@/api/recruit/job-tag/types'
 import {getIntDictOptions, getStrDictOptions, DICT_TYPE} from '@/utils/dict'
 import JobDialog from './components/JobDialog.vue'
+import JobImportForm from './components/JobImportForm.vue'
+import JobBatchPreview from './components/JobBatchPreview.vue'
 import JobWechatPreview from './components/JobWechatPreview.vue'
 import PublishPreviewDialog from './components/PublishPreviewDialog.vue'
 import PosterGenerateDialog from './components/PosterGenerateDialog.vue'
@@ -118,6 +120,7 @@ const currentPublishJobId = ref<number>()
 
 // 子组件引用
 const jobWechatPreviewRef = ref()
+const jobImportFormRef = ref()
 
 // 标签选择对话框
 const tagSelectDialogVisible = ref(false)
@@ -132,6 +135,10 @@ const posterGenerateJobName = ref<string>()
 // 岗位详情对话框
 const jobDetailDialogVisible = ref(false)
 const jobDetailJobId = ref<number>()
+
+// 批量导入预览状态
+const batchPreviewVisible = ref(false)
+const batchPreviewResults = ref<any[]>([])
 
 const handleViewDetail = (row: JobRequirement) => {
   if (!row.id) return
@@ -265,13 +272,75 @@ const handlePublishToWechat = (rowOrJobId: JobRequirement | number) => {
   wechatPublishDialogVisible.value = true
 }
 
-// 导入职位相关方法
-const handleImportJob = () => {
-  jobDialogMode.value = 'import'
-  jobDialogId.value = undefined
-  jobDialogCompanyId.value = undefined
-  jobDialogParsedData.value = undefined
-  jobDialogVisible.value = true
+// 导入职位（Excel批量导入）
+const handleImportExcel = () => {
+  jobImportFormRef.value?.open()
+}
+
+// 处理Excel解析完成
+const handleJobBatchParsed = (rows: any[]) => {
+  batchPreviewResults.value = rows
+  batchPreviewVisible.value = true
+}
+
+// 批量预览关闭
+const handleBatchPreviewClose = () => {
+  batchPreviewVisible.value = false
+  batchPreviewResults.value = []
+}
+
+// 批量保存
+const handleBatchPreviewSaved = async (items: any[]) => {
+  if (!items || items.length === 0) return
+
+  let successCount = 0
+  let failCount = 0
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    try {
+      // 拼接备注信息（department + Q1-Q4），与后端 parseRowToReqVO 行为一致
+      const remarks: string[] = []
+      if (item.department) remarks.push(`部门: ${item.department}`)
+      if (item.q1) remarks.push(`Q1: ${item.q1}`)
+      if (item.q2) remarks.push(`Q2: ${item.q2}`)
+      if (item.q3) remarks.push(`Q3: ${item.q3}`)
+      if (item.q4) remarks.push(`Q4: ${item.q4}`)
+      const remarksSection = remarks.length > 0 ? '\n---\n【Excel备注信息】\n' + remarks.join('\n') : ''
+      const finalDesc = (item.jobDescription || '') + remarksSection
+
+      const jobData: any = {
+        positionName: item.positionName,
+        workLocation: item.workLocation,
+        salaryRange: item.salaryRange,
+        headcount: item.headcount,
+        priority: item.priority,
+        jobDescription: finalDesc,
+        companyInfoId: item.companyId
+      }
+      await createJobRequirement(jobData)
+      successCount++
+    } catch (error: any) {
+      failCount++
+      console.error(`保存岗位 "${item.positionName}" 失败:`, error)
+      ElMessage.error(`"${item.positionName}" 保存失败: ${error.message || '未知错误'}`)
+    }
+  }
+
+  if (successCount > 0) {
+    ElMessage.success(`成功导入 ${successCount} 个岗位`)
+  }
+  if (failCount > 0) {
+    ElMessage.warning(`${failCount} 个岗位导入失败`)
+  }
+
+  batchPreviewVisible.value = false
+  batchPreviewResults.value = []
+
+  // 刷新列表
+  if (successCount > 0) {
+    getList()
+  }
 }
 
 // 对话框成功回调
@@ -520,7 +589,7 @@ onMounted(() => {
             <el-button
               type="primary"
               plain
-              @click="handleImportJob"
+              @click="handleImportExcel"
               v-hasPermi="['recruit:job-requirement:create']"
             >
               <Icon icon="ep:upload" /> 导入
@@ -711,5 +780,16 @@ onMounted(() => {
       v-model="posterGenerateDialogVisible"
       :job-id="posterGenerateJobId!"
       :job-name="posterGenerateJobName || ''"
+    />
+
+    <!-- Excel批量导入对话框 -->
+    <JobImportForm ref="jobImportFormRef" @parsed-batch="handleJobBatchParsed" />
+
+    <!-- 批量导入预览对话框 -->
+    <JobBatchPreview
+      :visible="batchPreviewVisible"
+      :batch-results="batchPreviewResults"
+      @close="handleBatchPreviewClose"
+      @saved="handleBatchPreviewSaved"
     />
 </template>
