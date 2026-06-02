@@ -121,7 +121,7 @@ public class S3FileClient extends AbstractFileClient<S3FileClientConfig> {
         // 2.1 情况一：公开访问：无需签名
         // 考虑到老版本的兼容，所以必须是 config.getEnablePublicAccess() 为 false 时，才进行签名
         if (!BooleanUtil.isFalse(config.getEnablePublicAccess())) {
-            return config.getDomain() + "/" + path;
+            return config.getDomain() + "/" + HttpUtils.encodeUrlPath(path);
         }
 
         // 2.2 情况二：私有访问：生成 GET 预签名 URL

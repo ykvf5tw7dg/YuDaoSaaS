@@ -38,7 +38,7 @@ public class FileDO extends BaseDO {
      */
     private String name;
     /**
-     * 路径，即文件名
+     * 存储路径（UUID 生成，用于访问 URL 与存储 key）
      */
     private String path;
     /**

@@ -85,9 +85,9 @@ public class FileTypeUtils {
         // 设置内容显示、下载文件名：https://www.cnblogs.com/wq-9/articles/12165056.html
         if (isImage(mineType)) {
             // 参见 https://github.com/YunaiV/ruoyi-vue-pro/issues/692 讨论
-            response.setHeader("Content-Disposition", "inline;filename=" + HttpUtils.encodeUtf8(filename));
+            response.setHeader("Content-Disposition", buildContentDisposition("inline", filename));
         } else {
-            response.setHeader("Content-Disposition", "attachment;filename=" + HttpUtils.encodeUtf8(filename));
+            response.setHeader("Content-Disposition", buildContentDisposition("attachment", filename));
         }
         // 针对 video 的特殊处理，解决视频地址在移动端播放的兼容性问题
         if (StrUtil.containsIgnoreCase(mineType, "video")) {
@@ -96,6 +96,11 @@ public class FileTypeUtils {
         }
         // 输出附件
         IoUtil.write(response.getOutputStream(), false, content);
+    }
+
+    private static String buildContentDisposition(String dispositionType, String filename) {
+        String encoded = HttpUtils.encodeUtf8(filename);
+        return dispositionType + ";filename=\"" + encoded + "\";filename*=UTF-8''" + encoded;
     }
 
     /**

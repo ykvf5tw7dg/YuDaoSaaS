@@ -23,4 +23,8 @@ public interface FileMapper extends BaseMapperX<FileDO> {
                 .orderByDesc(FileDO::getId));
     }
 
+    default FileDO selectByConfigIdAndPath(Long configId, String path) {
+        return selectOne(FileDO::getConfigId, configId, FileDO::getPath, path);
+    }
+
 }

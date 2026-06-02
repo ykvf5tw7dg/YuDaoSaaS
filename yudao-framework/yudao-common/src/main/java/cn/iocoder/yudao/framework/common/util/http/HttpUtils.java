@@ -11,6 +11,7 @@ import lombok.SneakyThrows;
 import org.springframework.util.StringUtils;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 import javax.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -64,6 +65,28 @@ public class HttpUtils {
         // 先将 + 替换为 %2B，避免被 URLDecoder 解码为空格
         String encoded = path.replace("+", "%2B");
         return URLDecoder.decode(encoded, StandardCharsets.UTF_8.name());
+    }
+
+    /**
+     * 编码 URL 路径，按分段编码，避免 %、中文等字符导致 URL 非法
+     *
+     * @param path URL 路径，例如 20250602/xxx.pdf
+     * @return 编码后的路径
+     */
+    public static String encodeUrlPath(String path) {
+        if (StrUtil.isEmpty(path)) {
+            return path;
+        }
+        StringBuilder result = new StringBuilder();
+        for (String segment : StrUtil.split(path, '/')) {
+            if (result.length() > 0) {
+                result.append('/');
+            }
+            if (StrUtil.isNotEmpty(segment)) {
+                result.append(UriUtils.encodePathSegment(segment, StandardCharsets.UTF_8));
+            }
+        }
+        return result.toString();
     }
 
     @SuppressWarnings("unchecked")
