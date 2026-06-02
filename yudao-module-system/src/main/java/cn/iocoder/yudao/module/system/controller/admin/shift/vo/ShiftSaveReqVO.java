@@ -11,6 +11,7 @@ import jakarta.validation.constraints.*;
 import lombok.Data;
 import org.hibernate.validator.constraints.Length;
 
+import java.sql.Time;
 import java.util.Date;
 import java.util.Set;
 
@@ -31,15 +32,15 @@ public class ShiftSaveReqVO {
 
 	@Schema(description = "上班最早时间", example = "2026-05-28 08:00:00")
 	@DiffLogField(name = "上班最早时间")
-	private Date startTime;
+	private Time startTime;
 
 	@Schema(description = "上班最晚时间", example = "2026-05-28 08:00:00")
 	@DiffLogField(name = "上班最晚时间")
-	private Date flexibleStart;
+	private Time flexibleStart;
 
 	@Schema(description = "下班最早时间", example = "2026-05-28 08:00:00")
 	@DiffLogField(name = "下班最早时间")
-	private Date endTime;
+	private Time endTime;
 
 	@Schema(description = "标准工作时长（分钟）", example = "100")
 	@DiffLogField(name = "标准工作时长（分钟）")
@@ -64,11 +65,11 @@ public class ShiftSaveReqVO {
 
 	@Schema(description = "用餐规则", example = "120")
 	@DiffLogField(name = "用餐规则")
-	private int mealRulesJson;
+	private String mealRulesJson;
 
 	@Schema(description = "加班起算时间点", example = "120")
 	@DiffLogField(name = "加班起算时间点")
-	private int otStartTime;
+	private Time otStartTime;
 
 	@Schema(description = "福利赠送时长（分钟）", example = "120")
 	@DiffLogField(name = "福利赠送时长（分钟）")
@@ -91,11 +92,11 @@ public class ShiftSaveReqVO {
 
 	@Schema(description = "半天考勤分界开始时间", example = "2026-05-28 08:00:00")
 	@DiffLogField(name = "半天考勤分界开始时间")
-	private Date halfDaySplitStart;
+	private Time halfDaySplitStart;
 
 	@Schema(description = "半天考勤分界结束时间", example = "2026-05-28 18:00:00")
 	@DiffLogField(name = "半天考勤分界结束时间")
-	private Date halfDaySplitEnd;
+	private Time halfDaySplitEnd;
 
 	@Schema(description = "考勤取整分钟数", example = "15")
 	@NotBlank(message = "考勤取整分钟数不能为空")

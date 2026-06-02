@@ -2,24 +2,26 @@ package cn.iocoder.yudao.module.system.api.shift;
 
 import java.util.List;
 
-import cn.iocoder.yudao.module.system.shift.dto.ShiftRespDTO;
+import cn.iocoder.yudao.module.system.api.shift.dto.ShiftRespDTO;
+import cn.iocoder.yudao.module.system.controller.admin.shift.vo.ShiftSaveReqVO;
+
 
 public interface ShiftManaApi {
 	 /**
      * 保存班次信息
      *
      */
-	int saveShift(ShiftRespDTO shiftDto);
+	Long createShift(ShiftSaveReqVO shiftDto);
 	 /**
      * 更新班次信息
      *
      */
-	int editShift(ShiftRespDTO shiftDto);
+	void updateShift(ShiftSaveReqVO shiftDto);
 	 /**
      * 删除班次信息
      *
      */
-	int deleteShift(Long id);
+	void deleteShift(Long id);
 	 /**
      * 获取班次信息
      *
@@ -31,6 +33,4 @@ public interface ShiftManaApi {
      */
 	List<ShiftRespDTO> getShiftList(ShiftRespDTO shiftDto);
 }
-public interface ShiftManaApi {
 
-}

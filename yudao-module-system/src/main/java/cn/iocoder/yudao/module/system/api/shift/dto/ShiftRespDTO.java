@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.system.api.shift.dto;
 
+import java.sql.Time;
 import java.util.Date;
 
 public class ShiftRespDTO {
@@ -20,18 +21,19 @@ public class ShiftRespDTO {
 	 * 班次类型(1=固定 2=时段浮动 3=完全浮动)
 	 */
 	private int shiftType;
+	private Time startTime;
 	/**
 	 * 上班最晚时间
 	 */
-	private Date flexiblStart;
+	private Time flexiblStart;
 	/**
 	 * 下班最早时间
 	 */
-	private Date endTime;
+	private Time endTime;
 	/**
 	 * 上班最晚时间
 	 */
-	private Date flexibleEnd;
+	private Time flexibleEnd;
 	/**
 	 * 标准工作时长（分钟）
 	 */
@@ -60,7 +62,7 @@ public class ShiftRespDTO {
 	 * 加班起算时间点
 	 */
 
-	private Date otStartTime;
+	private Time otStartTime;
 	/**
 	 * 福利赠送时长（分钟）
 	 */
@@ -84,11 +86,11 @@ public class ShiftRespDTO {
 	/**
 	 * 半天考勤分界开始时间
 	 */
-	private Date half_day_split_start;
+	private Time halfDaySplitStart;
 	/**
 	 * 半天考勤分界结束时间
 	 */
-	private Date halfDaySplitEnd;
+	private Time halfDaySplitEnd;
 	/**
 	 * 考勤取整分钟数（如5/10/15/30分钟）
 	 */
