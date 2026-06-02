@@ -87,13 +87,15 @@ public class FileServiceImpl implements FileService {
 
     @VisibleForTesting
     String generateUploadPath(String name, String directory) {
-        // 存储路径使用 UUID，避免原始文件名中的 %、中文等字符导致 URL 非法
+        // 1. 生成安全文件名（UUID + 扩展名），避免原始文件名中的 %、中文等字符导致 URL 非法
         String ext = FileUtil.extName(name);
         String path = StrUtil.isEmpty(ext) ? IdUtil.fastSimpleUUID()
                 : IdUtil.fastSimpleUUID() + StrUtil.DOT + ext;
+        // 2.1 再拼接 prefix 前缀
         if (PATH_PREFIX_DATE_ENABLE) {
             path = LocalDateTimeUtil.format(LocalDateTimeUtil.now(), PURE_DATE_PATTERN) + StrUtil.SLASH + path;
         }
+        // 2.2 最后拼接 directory 目录
         if (StrUtil.isNotEmpty(directory)) {
             path = directory + StrUtil.SLASH + path;
         }
