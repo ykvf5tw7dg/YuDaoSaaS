@@ -51,8 +51,6 @@ import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 public class OrgServiceImpl implements OrgService {
 
     private static final String HR_SYNC_URL = "http://10.236.3.22:8898/hrjk/selectDept";
-    private static final int DEFAULT_PAGE_SIZE_WITHOUT_FILTER = 20;
-
     @Resource
     private OrgMapper orgMapper;
 
@@ -229,9 +227,6 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PageResult<OrgDO> getOrgPage(OrgPageReqVO reqVO) {
-        if (shouldUseDefaultPageSize(reqVO)) {
-            reqVO.setPageSize(DEFAULT_PAGE_SIZE_WITHOUT_FILTER);
-        }
         return orgMapper.selectPage(reqVO);
     }
 
@@ -482,17 +477,6 @@ public class OrgServiceImpl implements OrgService {
     private String buildCodeCheck(List<HrDeptItem> hrItems) {
         long blankCodeCount = hrItems.stream().filter(item -> StrUtil.isBlank(item.getCodeitemid())).count();
         return blankCodeCount > 0 ? "发现 " + blankCodeCount + " 条空组织编码数据，已跳过" : "组织编码校验通过";
-    }
-
-    private boolean shouldUseDefaultPageSize(OrgPageReqVO reqVO) {
-        return reqVO.getPageSize() != null
-                && reqVO.getPageSize() == 10
-                && StrUtil.isBlank(reqVO.getOrgCode())
-                && StrUtil.isBlank(reqVO.getOrgName())
-                && reqVO.getParentId() == null
-                && reqVO.getOrgLevel() == null
-                && reqVO.getOrgType() == null
-                && reqVO.getOrgStatus() == null;
     }
 
     private static final class SyncCounter {

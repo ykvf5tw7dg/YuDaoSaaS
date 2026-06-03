@@ -37,7 +37,7 @@
   </PageShell>
 
   <ContentWrap>
-    <div class="table-panel">
+    <div class="page-card-panel">
       <div class="table-toolbar">
         <div class="table-toolbar__left">
           <div class="table-toolbar__title">日历规则列表</div>
@@ -46,39 +46,41 @@
           </el-tooltip>
         </div>
       </div>
-      <el-table v-loading="loading" :data="pagedCalendarList" height="680" row-key="workDate" class="content-table">
-        <el-table-column prop="workDate" label="日期" min-width="180">
-          <template #default="{ row }">{{ formatDateLabel(row.workDate) }}</template>
-        </el-table-column>
-        <el-table-column label="类型" width="160">
-          <template #default="{ row }">
-            <el-select v-model="row.dayType" @change="markDirty(row)">
-              <el-option v-for="item in dayTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="节日" min-width="180">
-          <template #default="{ row }">
-            <el-input v-model="row.holidayName" placeholder="请输入节日名称" @input="markDirty(row)" />
-          </template>
-        </el-table-column>
-        <el-table-column label="默认班次" min-width="160">
-          <template #default="{ row }">
-            <el-select v-model="row.shiftId" clearable placeholder="请选择默认班次" @change="markDirty(row)">
-              <el-option v-for="item in shiftOptions" :key="item.id" :label="item.label" :value="item.id" />
-            </el-select>
-          </template>
-        </el-table-column>
-        <el-table-column label="计薪" width="110" align="center">
-          <template #default="{ row }"><el-checkbox v-model="row.isPaid" @change="markDirty(row)" /></template>
-        </el-table-column>
-        <el-table-column label="状态" width="130">
-          <template #default="{ row }"><el-tag :type="getDayTypeTag(row.dayType)">{{ getDayTypeLabel(row.dayType) }}</el-tag></template>
-        </el-table-column>
-        <el-table-column label="未保存" width="100" align="center">
-          <template #default="{ row }"><el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag><span v-else>--</span></template>
-        </el-table-column>
-      </el-table>
+      <div class="page-table-body calendar-table-body">
+        <el-table v-loading="loading" :data="pagedCalendarList" height="100%" row-key="workDate" class="content-table page-table">
+          <el-table-column prop="workDate" label="日期" min-width="180">
+            <template #default="{ row }">{{ formatDateLabel(row.workDate) }}</template>
+          </el-table-column>
+          <el-table-column label="类型" width="160">
+            <template #default="{ row }">
+              <el-select v-model="row.dayType" @change="markDirty(row)">
+                <el-option v-for="item in dayTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="节日" min-width="180">
+            <template #default="{ row }">
+              <el-input v-model="row.holidayName" placeholder="请输入节日名称" @input="markDirty(row)" />
+            </template>
+          </el-table-column>
+          <el-table-column label="默认班次" min-width="160">
+            <template #default="{ row }">
+              <el-select v-model="row.shiftId" clearable placeholder="请选择默认班次" @change="markDirty(row)">
+                <el-option v-for="item in shiftOptions" :key="item.id" :label="item.label" :value="item.id" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="计薪" width="110" align="center">
+            <template #default="{ row }"><el-checkbox v-model="row.isPaid" @change="markDirty(row)" /></template>
+          </el-table-column>
+          <el-table-column label="状态" width="130">
+            <template #default="{ row }"><el-tag :type="getDayTypeTag(row.dayType)">{{ getDayTypeLabel(row.dayType) }}</el-tag></template>
+          </el-table-column>
+          <el-table-column label="未保存" width="100" align="center">
+            <template #default="{ row }"><el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag><span v-else>--</span></template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pagination-wrap">
         <Pagination
           :total="calendarList.length"
@@ -96,6 +98,7 @@ import dayjs from 'dayjs'
 import * as AttendanceCalendarApi from '@/api/system/attendanceCalendar'
 import * as OrgApi from '@/api/system/org'
 import PageShell from '@/components/PageShell/index.vue'
+import '@/views/phams/phams-page.css'
 
 defineOptions({ name: 'BaseAttendanceCalendar' })
 type CalendarViewRow = AttendanceCalendarApi.AttendanceCalendarVO & { _snapshot?: string }
@@ -137,5 +140,68 @@ onBeforeUnmount(() => { window.removeEventListener('resize', updatePageHeadStick
 </script>
 
 <style scoped>
-.page-head-anchor,.page-head-sticky-shell{margin-bottom:18px}.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-radius:4px}.page-head--pinned{padding:12px 16px;border:1px solid #e6edf5;background:rgb(255 255 255 / 96%);box-shadow:0 8px 24px rgb(15 23 42 / 8%);backdrop-filter:blur(8px)}.page-head__title{font-size:22px;font-weight:700;line-height:1.2;color:var(--el-text-color-primary)}.page-head__actions,.query-form,.table-toolbar,.table-toolbar__left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.page-head__actions{justify-content:flex-end}.query-panel,.table-panel{border:1px solid #e6edf5;border-radius:4px;background:#fff}.query-panel{padding:18px 18px 4px}.query-field--sm{width:160px}.query-field--md{width:220px}.table-toolbar{justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #eff3f8}.table-toolbar__title{font-size:16px;font-weight:700}.hint-icon{font-size:14px;color:#9aa9bc;cursor:pointer}.pagination-wrap{display:flex;justify-content:flex-end;padding-right:16px}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.query-slide-enter-active,.query-slide-leave-active{transition:all .24s ease}.query-slide-enter-from,.query-slide-leave-to{opacity:0;transform:translateY(-8px)}@media (max-width:992px){.page-head{flex-direction:column}.page-head__actions{width:100%}}
+.query-form,
+.table-toolbar,
+.table-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.query-field--sm {
+  width: 160px;
+}
+
+.query-field--md {
+  width: 220px;
+}
+
+.table-toolbar {
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.table-toolbar__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hint-icon {
+  font-size: 14px;
+  color: #9aa9bc;
+  cursor: pointer;
+}
+
+.calendar-table-body {
+  min-height: 320px;
+  max-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 340px);
+}
+
+.query-slide-enter-active,
+.query-slide-leave-active {
+  transition: all 0.24s ease;
+}
+
+.query-slide-enter-from,
+.query-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+@media (max-width: 992px) {
+  .page-head {
+    flex-direction: column;
+  }
+
+  .page-head__actions {
+    width: 100%;
+  }
+
+  .calendar-table-body {
+    max-height: none;
+    min-height: 420px;
+  }
+}
 </style>

@@ -17,9 +17,10 @@
     </template>
   </PageShell>
   <ContentWrap>
-    <div class="phams-table-panel">
+    <div class="page-card-panel">
       <div class="table-toolbar"><div class="table-toolbar__left"><div class="table-toolbar__title">原始打卡列表</div><el-tooltip content="支持按设备、卡号和匹配状态筛选 mock 记录" placement="top"><el-icon class="hint-icon"><WarningFilled /></el-icon></el-tooltip></div></div>
-      <el-table :data="pagedTableList" class="phams-table">
+      <div class="page-table-body">
+      <el-table :data="pagedTableList" class="phams-table page-table" height="100%">
         <el-table-column prop="id" label="ID" width="90" />
         <el-table-column prop="employeeName" label="员工姓名" width="120" />
         <el-table-column prop="attendanceNo" label="工号" width="120" />
@@ -30,7 +31,10 @@
         <el-table-column prop="errorMessage" label="错误信息" min-width="220" show-overflow-tooltip />
         <el-table-column prop="createTime" label="创建时间" width="180" />
       </el-table>
-      <Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" @pagination="handlePagination" />
+      </div>
+      <div class="pagination-wrap">
+        <Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" @pagination="handlePagination" />
+      </div>
     </div>
   </ContentWrap>
 </template>

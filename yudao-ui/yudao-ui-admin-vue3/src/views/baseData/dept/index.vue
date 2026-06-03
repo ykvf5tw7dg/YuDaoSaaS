@@ -171,14 +171,21 @@
           </div>
         </div>
 
-        <el-table
-          v-loading="loading"
-          :data="pagedTableList"
-          row-key="orgId"
-          class="org-table"
+        <div class="org-table-body">
+          <el-table
+            v-loading="loading"
+            :data="pagedTableList"
+            row-key="orgId"
+            class="org-table"
+            height="100%"
           @selection-change="handleRowCheckboxChange"
-        >
-          <el-table-column type="selection" width="55" />
+          >
+          <el-table-column label="序号" width="70" align="center" fixed="left">
+            <template #default="scope">
+              {{ (pageNo - 1) * pageSize + scope.$index + 1 }}
+            </template>
+          </el-table-column>
+          <el-table-column type="selection" width="55" fixed="left" />
           <el-table-column prop="orgId" label="ID" width="90" />
           <el-table-column prop="orgCode" label="组织编码" min-width="140" />
           <el-table-column prop="orgName" label="组织名称" min-width="200" />
@@ -258,14 +265,17 @@
               </el-button>
             </template>
           </el-table-column>
-        </el-table>
+          </el-table>
+        </div>
 
-        <Pagination
-          :total="tableTotal"
-          v-model:page="pageNo"
-          v-model:limit="pageSize"
-          @pagination="handlePagination"
-        />
+        <div class="pagination-wrap">
+          <Pagination
+            :total="tableTotal"
+            v-model:page="pageNo"
+            v-model:limit="pageSize"
+            @pagination="handlePagination"
+          />
+        </div>
       </div>
     </div>
   </ContentWrap>
@@ -661,7 +671,7 @@ onBeforeUnmount(() => {
 .org-workspace {
   display: flex;
   gap: 16px;
-  min-height: 620px;
+  min-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
   align-items: flex-start;
 }
 
@@ -715,10 +725,14 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   min-height: 0;
+  height: calc(100vh - 260px);
+  max-height: calc(100vh - 260px);
   border: 1px solid #e6edf5;
   border-radius: 4px;
   overflow: hidden;
   background: #fff;
+  display: flex;
+  flex-direction: column;
 }
 
 .table-toolbar {
@@ -749,8 +763,25 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-primary);
 }
 
+.org-table-body {
+  flex: 1;
+  min-height: 0;
+}
+
 .org-table :deep(.el-table__header-wrapper th) {
   background: #f8fbfe;
+}
+
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  padding: 8px 16px 0;
+}
+
+.pagination-wrap :deep(.el-pagination) {
+  float: none;
+  margin: 0;
 }
 
 .tree-node {
@@ -816,6 +847,16 @@ onBeforeUnmount(() => {
 
   .org-tree-panel {
     height: auto;
+    max-height: none;
+  }
+
+  .org-table-panel {
+    height: auto;
+    max-height: none;
+  }
+
+  .org-table-body {
+    height: 420px;
     max-height: none;
   }
 }

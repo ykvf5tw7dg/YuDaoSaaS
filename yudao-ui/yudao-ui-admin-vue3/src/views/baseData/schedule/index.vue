@@ -20,9 +20,9 @@
     </template>
   </PageShell>
   <ContentWrap>
-    <div class="workspace">
+    <div class="page-workspace">
       <transition name="panel-slide">
-        <aside v-show="!treeCollapsed" class="side-panel">
+        <aside v-show="!treeCollapsed" class="page-tree-panel">
           <div class="panel-head">
             <div class="panel-head__title-group">
               <div class="panel-head__title">组织树</div>
@@ -32,7 +32,7 @@
             </div>
             <el-button text @click="treeCollapsed = true">收起</el-button>
           </div>
-          <el-scrollbar class="side-panel__scroll">
+          <el-scrollbar class="page-tree-panel__scroll">
             <el-tree
               :data="orgTree"
               node-key="orgId"
@@ -43,7 +43,7 @@
           </el-scrollbar>
         </aside>
       </transition>
-      <div class="table-panel">
+      <div class="page-card-panel schedule-table-panel">
         <div class="table-toolbar">
           <div class="table-toolbar__left">
             <el-button v-if="treeCollapsed" plain @click="treeCollapsed = false">
@@ -55,8 +55,8 @@
             <el-tag effect="light" type="primary">{{ month }} 共 {{ filteredTableList.length }} 人</el-tag>
           </div>
         </div>
-        <div class="table-body">
-          <el-table :data="pagedTableList" height="100%" class="content-table">
+        <div class="page-table-body schedule-table-body">
+          <el-table :data="pagedTableList" height="100%" class="content-table page-table">
             <el-table-column width="60">
               <template #default="{ row }"><el-checkbox v-model="row.checked" /></template>
             </el-table-column>
@@ -109,6 +109,7 @@ import dayjs from 'dayjs'
 import * as OrgApi from '@/api/system/org'
 import { handleTree } from '@/utils/tree'
 import PageShell from '@/components/PageShell/index.vue'
+import '@/views/phams/phams-page.css'
 defineOptions({ name: 'BaseSchedule' })
 const message = useMessage()
 const month = ref(dayjs().format('YYYY-MM')); const orgTree = ref<OrgApi.OrgVO[]>([]); const selectedOrgId = ref<number>(); const shiftOptions = ['D1', 'N1', 'FLEX', 'REST', 'OT']; const queryCollapsed = ref(false); const treeCollapsed = ref(false); const pageHeadPinned = ref(false); const pageHeadStickyOffset = ref(0); const pageNo = ref(1); const pageSize = ref(20)
@@ -128,5 +129,81 @@ onMounted(async () => { updatePageHeadStickyOffset(); window.addEventListener('r
 onBeforeUnmount(() => window.removeEventListener('resize', updatePageHeadStickyOffset))
 </script>
 <style scoped>
-.query-form,.table-toolbar,.table-toolbar__left,.table-toolbar__right,.panel-head,.panel-head__title-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.query-field--md{width:220px}.workspace{display:flex;gap:16px;min-height:720px}.side-panel{width:300px;display:flex;flex-direction:column;border:1px solid #e6edf5;border-radius:4px;background:#fff}.side-panel__scroll{flex:1;padding:12px}.panel-head,.table-toolbar{justify-content:space-between;padding:16px 18px 10px;border-bottom:1px solid #eff3f8}.table-panel{flex:1;min-width:0;overflow:hidden;border:1px solid #e6edf5;border-radius:4px;background:#fff;display:flex;flex-direction:column}.table-body{height:calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 340px);min-height:320px;max-height:560px}.table-toolbar__title,.panel-head__title{font-weight:700}.hint-icon{font-size:14px;color:#9aa9bc;cursor:pointer}.pagination-wrap{display:flex;justify-content:flex-end;padding-right:16px}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.day-header{display:flex;flex-direction:column;line-height:1.2}.day-header__tag{font-size:11px;color:#98a2b3}.schedule-cell{display:flex;flex-direction:column;gap:6px}.adjust-select :deep(.el-input__wrapper){background:#fafbfc}.panel-slide-enter-active,.panel-slide-leave-active{transition:all .24s ease}.panel-slide-enter-from,.panel-slide-leave-to{opacity:0;transform:translateX(-12px)}@media (max-width:992px){.workspace{flex-direction:column}.side-panel,.table-panel{width:100%}.table-body{height:420px;max-height:none}}
+.query-form,
+.table-toolbar,
+.table-toolbar__left,
+.table-toolbar__right,
+.panel-head,
+.panel-head__title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.query-field--md {
+  width: 220px;
+}
+
+.panel-head,
+.table-toolbar {
+  justify-content: space-between;
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.table-toolbar__title,
+.panel-head__title {
+  font-weight: 700;
+}
+
+.hint-icon {
+  font-size: 14px;
+  color: #9aa9bc;
+  cursor: pointer;
+}
+
+.schedule-table-body {
+  min-height: 320px;
+  max-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 340px);
+}
+
+.day-header {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.day-header__tag {
+  font-size: 11px;
+  color: #98a2b3;
+}
+
+.schedule-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adjust-select :deep(.el-input__wrapper) {
+  background: #fafbfc;
+}
+
+.panel-slide-enter-active,
+.panel-slide-leave-active {
+  transition: all 0.24s ease;
+}
+
+.panel-slide-enter-from,
+.panel-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+@media (max-width: 992px) {
+  .schedule-table-body {
+    max-height: none;
+    min-height: 420px;
+  }
+}
 </style>

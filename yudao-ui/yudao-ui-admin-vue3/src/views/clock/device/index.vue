@@ -70,7 +70,7 @@
   </PageShell>
 
   <ContentWrap>
-    <div class="phams-table-panel">
+    <div class="page-card-panel">
       <div class="table-toolbar">
         <div class="table-toolbar__left">
           <div class="table-toolbar__title">设备列表</div>
@@ -83,7 +83,8 @@
         </div>
       </div>
 
-      <el-table :data="pagedTableList" class="phams-table">
+      <div class="page-table-body">
+      <el-table :data="pagedTableList" class="phams-table page-table" height="100%">
         <el-table-column prop="deviceCode" label="设备编码" min-width="140" />
         <el-table-column prop="deviceName" label="设备名称" min-width="180" />
         <el-table-column prop="location" label="考勤归属地" width="140" />
@@ -119,13 +120,16 @@
           </template>
         </el-table-column>
       </el-table>
+      </div>
 
-      <Pagination
-        :total="tableList.length"
-        v-model:page="pageNo"
-        v-model:limit="pageSize"
-        @pagination="handlePagination"
-      />
+      <div class="pagination-wrap">
+        <Pagination
+          :total="tableList.length"
+          v-model:page="pageNo"
+          v-model:limit="pageSize"
+          @pagination="handlePagination"
+        />
+      </div>
     </div>
   </ContentWrap>
 
