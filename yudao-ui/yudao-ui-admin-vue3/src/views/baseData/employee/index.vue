@@ -367,6 +367,7 @@ const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => {
 
 const loadOrgTree = async () => {
   orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+  treeRef.value?.setCurrentKey(undefined)
 }
 
 const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => {

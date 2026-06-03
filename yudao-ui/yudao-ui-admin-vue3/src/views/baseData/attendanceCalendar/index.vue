@@ -37,7 +37,8 @@
   </PageShell>
 
   <ContentWrap>
-    <div class="page-card-panel">
+    <div class="calendar-workspace">
+      <div class="page-card-panel calendar-card-panel">
       <div class="table-toolbar">
         <div class="table-toolbar__left">
           <div class="table-toolbar__title">日历规则列表</div>
@@ -89,12 +90,14 @@
         />
       </div>
     </div>
+    </div>
   </ContentWrap>
 </template>
 
 <script setup lang="ts">
 import { WarningFilled } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
 import * as AttendanceCalendarApi from '@/api/system/attendanceCalendar'
 import * as OrgApi from '@/api/system/org'
 import PageShell from '@/components/PageShell/index.vue'
@@ -126,7 +129,7 @@ const getCssVarPx = (name: string) => { if (typeof window === 'undefined') retur
 const updatePageHeadStickyOffset = () => { pageHeadStickyOffset.value = getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4 }
 const getDayTypeLabel = (value: number) => dayTypeOptions.find((item) => item.value === value)?.label || '--'
 const getDayTypeTag = (value: number) => value === 1 || value === 5 ? 'primary' : value === 3 || value === 4 ? 'danger' : value === 6 ? 'warning' : 'info'
-const formatDateLabel = (value: string) => `${value} ${dayjs(value).format('dddd')}`
+const formatDateLabel = (value: string) => dayjs(value).locale('zh-cn').format('YYYY年MM月DD日 dddd')
 const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) => JSON.stringify({ dayType: row.dayType, holidayName: row.holidayName || '', isPaid: row.isPaid, shiftId: row.shiftId || null })
 const markDirty = (row: CalendarViewRow) => { dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row) }
 const loadOrgOptions = async () => { orgOptions.value = await OrgApi.getSimpleOrgList() }
@@ -168,6 +171,16 @@ onBeforeUnmount(() => { window.removeEventListener('resize', updatePageHeadStick
   font-weight: 700;
 }
 
+.calendar-workspace {
+  display: flex;
+  min-height: 0;
+  max-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
+}
+
+.calendar-card-panel {
+  width: 100%;
+}
+
 .hint-icon {
   font-size: 14px;
   color: #9aa9bc;
@@ -175,8 +188,8 @@ onBeforeUnmount(() => { window.removeEventListener('resize', updatePageHeadStick
 }
 
 .calendar-table-body {
-  min-height: 320px;
-  max-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 340px);
+  min-height: 0;
+  overflow: hidden;
 }
 
 .query-slide-enter-active,
@@ -197,6 +210,10 @@ onBeforeUnmount(() => { window.removeEventListener('resize', updatePageHeadStick
 
   .page-head__actions {
     width: 100%;
+  }
+
+  .calendar-workspace {
+    max-height: none;
   }
 
   .calendar-table-body {

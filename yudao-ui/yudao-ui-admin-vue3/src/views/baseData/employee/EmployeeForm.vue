@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="920px">
+  <Dialog v-model="dialogVisible" :title="dialogTitle" width="920px" scroll max-height="72vh">
     <el-form
       ref="formRef"
       :model="formData"
@@ -78,19 +78,19 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="部门名称" prop="orgId">
-            <el-select
+            <el-tree-select
               v-model="formData.orgId"
+              :data="deptTreeOptions"
+              :props="treeProps"
+              check-strictly
+              clearable
               filterable
               placeholder="请选择部门"
+              popper-class="org-tree-select-popper"
+              render-after-expand="false"
+              value-key="orgId"
               @change="handleDeptChange"
-            >
-              <el-option
-                v-for="item in deptOptions"
-                :key="item.orgId"
-                :label="item.orgName"
-                :value="item.orgId"
-              />
-            </el-select>
+            />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -192,6 +192,7 @@ export type EmployeeStatus = 'active' | 'inactive'
 export type EmployeeGender = 'male' | 'female' | 'unknown'
 
 type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[] }
+const treeProps = { value: 'orgId', label: 'orgName', children: 'children' }
 
 export interface EmployeeVO {
   id?: number
@@ -267,12 +268,19 @@ const companyKeywordMap: Record<string, string[]> = {
 
 const orgTree = ref<OrgTreeNode[]>([])
 const flatOrgList = ref<OrgTreeNode[]>([])
-const deptOptions = computed(() => {
-  if (!formData.companyName) return flatOrgList.value
-  const matched = flatOrgList.value.filter((item) =>
-    matchCompanyName(item.orgName || '', formData.companyName)
-  )
-  return matched.length ? matched : flatOrgList.value
+const filterTreeByCompany = (nodes: OrgTreeNode[], companyName: string): OrgTreeNode[] => {
+  if (!companyName) return nodes
+  return nodes.flatMap((node) => {
+    const children = node.children ? filterTreeByCompany(node.children, companyName) : []
+    if (matchCompanyName(node.orgName || '', companyName) || children.length) {
+      return [{ ...node, children }]
+    }
+    return []
+  })
+}
+const deptTreeOptions = computed(() => {
+  const matchedTree = filterTreeByCompany(orgTree.value, formData.companyName)
+  return matchedTree.length ? matchedTree : orgTree.value
 })
 
 const createDefaultFormData = (): EmployeeVO => ({
@@ -460,7 +468,7 @@ const calculateYears = (startDate?: string, endDate?: string) => {
 
 const handleCompanyChange = () => {
   formData.attendanceLocation = companyAttendanceLocationMap[formData.companyName] || ''
-  const currentDept = deptOptions.value.find((item) => item.orgId === formData.orgId)
+  const currentDept = flatOrgList.value.find((item) => item.orgId === formData.orgId)
   if (!currentDept) {
     formData.orgId = undefined
     formData.deptId = undefined
@@ -585,5 +593,9 @@ onMounted(() => {
   font-size: 15px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+}
+
+:deep(.org-tree-select-popper .el-scrollbar) {
+  max-height: 320px;
 }
 </style>

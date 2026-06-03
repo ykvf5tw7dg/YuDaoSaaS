@@ -37,10 +37,14 @@
           </div>
           <el-scrollbar class="page-tree-panel__scroll">
             <el-tree
+              ref="treeRef"
               :data="orgTree"
               node-key="orgId"
-              :props="{ label: 'orgName', children: 'children' }"
-              default-expand-all
+              :props="treeProps"
+              highlight-current
+              lazy
+              :load="loadTreeNode"
+              :expand-on-click-node="false"
               @node-click="handleOrgClick"
             />
           </el-scrollbar>
@@ -116,9 +120,9 @@
 </template>
 <script setup lang="ts">
 import { WarningFilled } from '@element-plus/icons-vue'
+import { type Node } from 'element-plus'
 import dayjs from 'dayjs'
 import * as OrgApi from '@/api/system/org'
-import { handleTree } from '@/utils/tree'
 import PageShell from '@/components/PageShell/index.vue'
 import '@/views/phams/phams-page.css'
 
@@ -132,8 +136,10 @@ type WorkPlanDay = {
   isWork: number
   currentMonth: boolean
 }
+type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[]; leaf?: boolean }
 
 const message = useMessage()
+const treeProps = { label: 'orgName', children: 'children', isLeaf: 'leaf' }
 
 const current = dayjs()
 const month = ref(current.format('YYYY-MM'))
@@ -144,7 +150,8 @@ const monthOptions = Array.from({ length: 12 }, (_, index) => index + 1)
 
 const selectedOrgName = ref('')
 const selectedOrgId = ref<number>(0)
-const orgTree = ref<OrgApi.OrgVO[]>([])
+const orgTree = ref<OrgTreeNode[]>([])
+const treeRef = ref()
 const monthRows = ref<WorkPlanDay[]>([])
 
 const queryCollapsed = ref(false)
@@ -166,6 +173,24 @@ const getCssVarPx = (name: string) => {
 const updatePageHeadStickyOffset = () => {
   pageHeadStickyOffset.value =
     getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
+}
+const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] =>
+  rows.map((item) => ({ ...item, children: undefined, leaf: false }))
+const loadOrgTree = async () => {
+  orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+}
+const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => {
+  try {
+    const parentId = node.level === 0 ? undefined : Number(node.data.orgId)
+    const rows = normalizeTreeRows(await OrgApi.getOrgChildren(parentId))
+    if (node.level > 0 && node.data) {
+      node.data.children = rows
+      node.data.leaf = rows.length === 0
+    }
+    resolve(rows)
+  } catch {
+    resolve([])
+  }
 }
 
 const syncMonthText = () => {
@@ -212,7 +237,13 @@ const savePlan = () => {
   message.success(`已保存 ${selectedOrgName.value || '全公司'} ${month.value} 月度出勤计划（mock）`)
 }
 
-const handleOrgClick = (row: OrgApi.OrgVO) => {
+const handleOrgClick = (row: OrgTreeNode) => {
+  if (selectedOrgId.value === row.orgId) {
+    selectedOrgId.value = 0
+    selectedOrgName.value = ''
+    treeRef.value?.setCurrentKey(undefined)
+    return
+  }
   selectedOrgId.value = row.orgId || 0
   selectedOrgName.value = row.orgName
 }
@@ -235,12 +266,7 @@ onMounted(async () => {
   syncMonthText()
   updatePageHeadStickyOffset()
   window.addEventListener('resize', updatePageHeadStickyOffset)
-  orgTree.value = handleTree(
-    (await OrgApi.getSimpleOrgList()) as unknown as Tree[],
-    'orgId',
-    'parentId',
-    'children'
-  ) as unknown as OrgApi.OrgVO[]
+  await loadOrgTree()
   rebuildMonthRows()
 })
 
@@ -268,7 +294,13 @@ onBeforeUnmount(() => {
   width: 220px;
 }
 
+:deep(.page-workspace) {
+  height: auto;
+  max-height: none;
+}
+
 .calendar-panel {
+  min-height: 0;
   padding: 0 0 16px;
 }
 
@@ -291,6 +323,9 @@ onBeforeUnmount(() => {
 }
 
 .month-calendar {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   padding: 16px;
 }
 

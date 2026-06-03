@@ -30,7 +30,9 @@
 .page-workspace {
   display: flex;
   gap: 16px;
-  min-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
+  min-height: 0;
+  height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
+  max-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
   align-items: stretch;
 }
 
@@ -67,6 +69,7 @@
 .page-table-body {
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 .page-table {
@@ -168,6 +171,8 @@
 
   .page-workspace {
     min-height: auto;
+    height: auto;
+    max-height: none;
     flex-direction: column;
   }
 

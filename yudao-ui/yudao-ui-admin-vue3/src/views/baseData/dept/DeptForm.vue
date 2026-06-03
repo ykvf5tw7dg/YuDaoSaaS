@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="620px">
+  <Dialog v-model="dialogVisible" :title="dialogTitle" width="620px" scroll max-height="70vh">
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -13,8 +13,10 @@
           :data="orgTree"
           :props="treeProps"
           check-strictly
-          default-expand-all
+          clearable
           placeholder="请选择上级组织"
+          popper-class="org-tree-select-popper"
+          render-after-expand="false"
           value-key="orgId"
         />
       </el-form-item>
@@ -203,3 +205,9 @@ const submitForm = async () => {
   }
 }
 </script>
+
+<style scoped>
+:deep(.org-tree-select-popper .el-scrollbar) {
+  max-height: 320px;
+}
+</style>
