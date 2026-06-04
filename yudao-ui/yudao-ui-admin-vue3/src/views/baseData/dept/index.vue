@@ -1,108 +1,111 @@
 <template>
-  <PageShell
-    title="组织架构管理"
-    :pinned="pageHeadPinned"
-    :sticky-offset="pageHeadStickyOffset"
-    :query-collapsed="queryCollapsed"
-    @update:pinned="pageHeadPinned = $event"
-  >
-    <template #actions>
-      <el-button @click="queryCollapsed = !queryCollapsed">
-        <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
-        {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
-      </el-button>
-      <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
-      <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-      <el-button
-        type="primary"
-        plain
-        @click="openForm('create')"
-        v-hasPermi="['system:org:create']"
-      >
-        <Icon icon="ep:plus" class="mr-5px" /> 新增组织
-      </el-button>
-      <el-button
-        type="danger"
-        plain
-        :disabled="checkedIds.length === 0"
-        @click="handleDeleteBatch"
-        v-hasPermi="['system:org:delete']"
-      >
-        <Icon icon="ep:delete" class="mr-5px" /> 批量删除
-      </el-button>
-      <el-dropdown split-button type="primary" @click="handleSync('increment')">
-        同步 HR
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
-            <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
-            <el-dropdown-item @click="openSyncLogs">同步日志</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
-    </template>
-    <template #query>
-      <el-form
-        ref="queryFormRef"
-        :model="queryParams"
-        :inline="true"
-        label-width="82px"
-        class="query-form"
-      >
-        <el-form-item label="组织编码" prop="orgCode">
-          <el-input
-            v-model="queryParams.orgCode"
-            class="query-field query-field--md"
-            clearable
-            placeholder="请输入组织编码"
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="组织名称" prop="orgName">
-          <el-input
-            v-model="queryParams.orgName"
-            class="query-field query-field--md"
-            clearable
-            placeholder="请输入组织名称"
-            @keyup.enter="handleQuery"
-          />
-        </el-form-item>
-        <el-form-item label="组织层级" prop="orgLevel">
-          <el-select
-            v-model="queryParams.orgLevel"
-            class="query-field query-field--sm"
-            clearable
-            placeholder="请选择组织层级"
-          >
-            <el-option
-              v-for="item in levelOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
+  <div ref="pageShellRef">
+    <PageShell
+      title="组织架构管理"
+      :pinned="pageHeadPinned"
+      :pin-enabled="false"
+      :sticky-offset="pageHeadStickyOffset"
+      :query-collapsed="queryCollapsed"
+      @update:pinned="pageHeadPinned = $event"
+    >
+      <template #actions>
+        <el-button @click="queryCollapsed = !queryCollapsed">
+          <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
+          {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
+        </el-button>
+        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <el-button
+          type="primary"
+          plain
+          @click="openForm('create')"
+          v-hasPermi="['system:org:create']"
+        >
+          <Icon icon="ep:plus" class="mr-5px" /> 新增组织
+        </el-button>
+        <el-button
+          type="danger"
+          plain
+          :disabled="checkedIds.length === 0"
+          @click="handleDeleteBatch"
+          v-hasPermi="['system:org:delete']"
+        >
+          <Icon icon="ep:delete" class="mr-5px" /> 批量删除
+        </el-button>
+        <el-dropdown split-button type="primary" @click="handleSync('increment')">
+          同步 HR
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
+              <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
+              <el-dropdown-item @click="openSyncLogs">同步日志</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </template>
+      <template #query>
+        <el-form
+          ref="queryFormRef"
+          :model="queryParams"
+          :inline="true"
+          label-width="82px"
+          class="query-form"
+        >
+          <el-form-item label="组织编码" prop="orgCode">
+            <el-input
+              v-model="queryParams.orgCode"
+              class="query-field query-field--md"
+              clearable
+              placeholder="请输入组织编码"
+              @keyup.enter="handleQuery"
             />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="状态" prop="orgStatus">
-          <el-select
-            v-model="queryParams.orgStatus"
-            class="query-field query-field--sm"
-            clearable
-            placeholder="请选择状态"
-          >
-            <el-option
-              v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
-              :key="dict.value"
-              :label="dict.label"
-              :value="dict.value"
+          </el-form-item>
+          <el-form-item label="组织名称" prop="orgName">
+            <el-input
+              v-model="queryParams.orgName"
+              class="query-field query-field--md"
+              clearable
+              placeholder="请输入组织名称"
+              @keyup.enter="handleQuery"
             />
-          </el-select>
-        </el-form-item>
-      </el-form>
-    </template>
-  </PageShell>
+          </el-form-item>
+          <el-form-item label="组织层级" prop="orgLevel">
+            <el-select
+              v-model="queryParams.orgLevel"
+              class="query-field query-field--sm"
+              clearable
+              placeholder="请选择组织层级"
+            >
+              <el-option
+                v-for="item in levelOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="状态" prop="orgStatus">
+            <el-select
+              v-model="queryParams.orgStatus"
+              class="query-field query-field--sm"
+              clearable
+              placeholder="请选择状态"
+            >
+              <el-option
+                v-for="dict in getIntDictOptions(DICT_TYPE.COMMON_STATUS)"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-form>
+      </template>
+    </PageShell>
+  </div>
 
   <ContentWrap>
-    <div class="org-workspace">
+    <div ref="workspaceRef" class="org-workspace" :style="workspaceStyle">
       <transition name="panel-slide">
         <aside v-show="!treeCollapsed" class="org-tree-panel" v-loading="loading">
           <div class="panel-head">
@@ -405,6 +408,15 @@ const pageHeadPinned = ref(false)
 const pageHeadStickyOffset = ref(0)
 const pageNo = ref(1)
 const pageSize = ref(20)
+const pageShellRef = ref<HTMLElement>()
+const workspaceRef = ref<HTMLElement>()
+const workspaceHeight = ref('')
+let workspaceResizeObserver: ResizeObserver | undefined
+const layoutBaseline = reactive({
+  shellHeight: 0,
+  viewportHeight: 0,
+  workspaceHeight: 0
+})
 
 const getLevelLabel = (value?: number) => {
   return levelOptions.find((item) => item.value === value)?.label || '--'
@@ -435,9 +447,48 @@ const getCssVarPx = (name: string) => {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
+const workspaceStyle = computed(() => {
+  if (!workspaceHeight.value) {
+    return {}
+  }
+  return {
+    '--org-workspace-height': workspaceHeight.value
+  }
+})
+
 const updatePageHeadStickyOffset = () => {
   pageHeadStickyOffset.value =
     getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
+}
+
+const updateWorkspaceHeight = () => {
+  if (typeof window === 'undefined') return
+  const pageShellEl = pageShellRef.value
+  const workspaceEl = workspaceRef.value
+  if (!workspaceEl || !pageShellEl) return
+  const shellHeight = pageShellEl.getBoundingClientRect().height
+  const rect = workspaceEl.getBoundingClientRect()
+  const bottomGap = 20
+  if (!layoutBaseline.workspaceHeight || !layoutBaseline.shellHeight) {
+    layoutBaseline.shellHeight = shellHeight
+    layoutBaseline.viewportHeight = window.innerHeight
+    layoutBaseline.workspaceHeight = Math.max(window.innerHeight - rect.top - bottomGap, 360)
+  }
+  const shellHeightDelta = shellHeight - layoutBaseline.shellHeight
+  const viewportHeightDelta = window.innerHeight - layoutBaseline.viewportHeight
+  const nextHeight = Math.max(
+    layoutBaseline.workspaceHeight + viewportHeightDelta - shellHeightDelta,
+    360
+  )
+  workspaceHeight.value = `${nextHeight}px`
+}
+
+const resetWorkspaceBaseline = async () => {
+  layoutBaseline.shellHeight = 0
+  layoutBaseline.viewportHeight = 0
+  layoutBaseline.workspaceHeight = 0
+  await nextTick()
+  updateWorkspaceHeight()
 }
 
 const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgViewRow[] => {
@@ -635,13 +686,36 @@ const handleDelete = async (id: number) => {
 
 onMounted(async () => {
   updatePageHeadStickyOffset()
+  await nextTick()
+  updateWorkspaceHeight()
+  if (typeof ResizeObserver !== 'undefined') {
+    workspaceResizeObserver = new ResizeObserver(() => {
+      updateWorkspaceHeight()
+    })
+    if (pageShellRef.value) {
+      workspaceResizeObserver.observe(pageShellRef.value)
+    }
+    const parentElement = workspaceRef.value?.parentElement
+    if (parentElement) {
+      workspaceResizeObserver.observe(parentElement)
+    }
+  }
   window.addEventListener('resize', updatePageHeadStickyOffset)
+  window.addEventListener('resize', updateWorkspaceHeight)
   await getList()
   await loadSyncLogs()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updatePageHeadStickyOffset)
+  window.removeEventListener('resize', updateWorkspaceHeight)
+  workspaceResizeObserver?.disconnect()
+  workspaceResizeObserver = undefined
+})
+
+watch([queryCollapsed, pageHeadPinned], async () => {
+  await resetWorkspaceBaseline()
+  requestAnimationFrame(updateWorkspaceHeight)
 })
 </script>
 
@@ -712,8 +786,10 @@ onBeforeUnmount(() => {
 .org-workspace {
   display: flex;
   gap: 16px;
-  min-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
-  align-items: flex-start;
+  min-height: 360px;
+  height: var(--org-workspace-height, calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px));
+  max-height: var(--org-workspace-height, calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px));
+  align-items: stretch;
 }
 
 .org-tree-panel {
@@ -722,8 +798,8 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: calc(100vh - 260px);
-  max-height: calc(100vh - 260px);
+  height: 100%;
+  max-height: 100%;
   border: 1px solid #e6edf5;
   border-radius: 4px;
   background: #fff;
@@ -766,8 +842,8 @@ onBeforeUnmount(() => {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  height: calc(100vh - 260px);
-  max-height: calc(100vh - 260px);
+  height: 100%;
+  max-height: 100%;
   border: 1px solid #e6edf5;
   border-radius: 4px;
   overflow: hidden;

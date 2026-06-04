@@ -1,7 +1,7 @@
 <template>
   <ContentWrap>
     <Sticky
-      v-if="pinned"
+      v-if="pinEnabled && pinned"
       :offset="effectiveStickyOffset"
       :z-index="30"
       class-name="page-head-sticky-shell"
@@ -9,7 +9,7 @@
       <div class="page-head page-head--pinned">
         <div class="page-head__title">{{ title }}</div>
         <div class="page-head__actions">
-          <el-tooltip :content="pinned ? '取消固定' : '固定工具栏'" placement="top">
+          <el-tooltip v-if="pinEnabled" :content="pinned ? '取消固定' : '固定工具栏'" placement="top">
             <el-button circle @click="emit('update:pinned', !pinned)">
               <Icon icon="ep:paperclip" />
             </el-button>
@@ -23,7 +23,7 @@
       <div class="page-head">
         <div class="page-head__title">{{ title }}</div>
         <div class="page-head__actions">
-          <el-tooltip :content="pinned ? '取消固定' : '固定工具栏'" placement="top">
+          <el-tooltip v-if="pinEnabled" :content="pinned ? '取消固定' : '固定工具栏'" placement="top">
             <el-button circle @click="emit('update:pinned', !pinned)">
               <Icon icon="ep:paperclip" />
             </el-button>
@@ -52,6 +52,10 @@ const props = defineProps({
   pinned: {
     type: Boolean,
     default: false
+  },
+  pinEnabled: {
+    type: Boolean,
+    default: true
   },
   stickyOffset: {
     type: Number,
