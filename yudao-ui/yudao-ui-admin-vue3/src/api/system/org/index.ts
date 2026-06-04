@@ -7,7 +7,6 @@ export interface OrgVO {
   parentId: number
   parentCode?: string
   orgLevel: number
-  orgType: number
   orgStatus: number
   endDate?: Date | string | null
   createTime?: Date
@@ -20,7 +19,6 @@ export interface OrgListReqVO {
   orgName?: string
   parentId?: number
   orgLevel?: number
-  orgType?: number
   orgStatus?: number
 }
 
@@ -43,6 +41,18 @@ export interface OrgSyncLogVO {
   updated: number
   disabled: number
   createTime: string
+  details: OrgSyncLogDetailVO[]
+}
+
+export interface OrgSyncLogDetailVO {
+  logId: number
+  actionType: 'created' | 'updated' | 'disabled'
+  orgCode: string
+  orgName: string
+  parentCode?: string
+  orgLevel?: number
+  orgStatus?: number
+  changeSummary: string
 }
 
 export const getSimpleOrgList = (): Promise<OrgVO[]> => {

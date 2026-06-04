@@ -206,11 +206,6 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="orgType" label="组织类型" width="140">
-            <template #default="scope">
-              {{ getTypeLabel(scope.row.orgType) }}
-            </template>
-          </el-table-column>
           <el-table-column prop="orgStatus" label="状态" width="100">
             <template #default="scope">
               <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.orgStatus" />
@@ -280,24 +275,60 @@
     </div>
   </ContentWrap>
 
-  <el-drawer v-model="syncLogVisible" title="HR 同步日志" size="520px">
-    <el-timeline>
-      <el-timeline-item
-        v-for="item in syncLogs"
-        :key="item.id"
-        :timestamp="item.time"
-        :type="item.mode === 'full' ? 'warning' : 'primary'"
-      >
-        <div class="sync-log-title">
-          {{ item.mode === 'full' ? '全量覆盖同步' : '增量同步' }}
-        </div>
-        <div class="sync-log-desc">编码校验：{{ item.codeCheck }}</div>
-        <div class="sync-log-desc">
-          新增 {{ item.created }} / 修改 {{ item.updated }} / 失效 {{ item.disabled }}
-        </div>
-      </el-timeline-item>
-    </el-timeline>
-    <el-empty v-if="!syncLogs.length" description="暂无同步日志" />
+  <el-drawer v-model="syncLogVisible" title="HR 同步日志" size="860px">
+    <div v-if="syncLogs.length" class="sync-log-drawer">
+      <el-collapse>
+        <el-collapse-item v-for="item in syncLogs" :key="item.id" :name="item.id">
+          <template #title>
+            <div class="sync-log-head">
+              <div class="sync-log-head__title">
+                {{ item.mode === 'full' ? '全量覆盖同步' : '增量同步' }}
+              </div>
+              <div class="sync-log-head__meta">
+                <el-tag size="small" :type="item.mode === 'full' ? 'warning' : 'primary'">
+                  {{ item.time }}
+                </el-tag>
+                <el-tag size="small" type="success">新增 {{ item.created }}</el-tag>
+                <el-tag size="small" type="primary">修改 {{ item.updated }}</el-tag>
+                <el-tag size="small" type="info">失效 {{ item.disabled }}</el-tag>
+              </div>
+            </div>
+          </template>
+          <div class="sync-log-card">
+            <div class="sync-log-desc">编码校验：{{ item.codeCheck }}</div>
+            <el-table :data="item.details" border class="sync-log-table" max-height="420">
+              <el-table-column label="动作" width="90">
+                <template #default="scope">
+                  <el-tag size="small" :type="getSyncActionTag(scope.row.actionType)">
+                    {{ getSyncActionLabel(scope.row.actionType) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="orgCode" label="组织编码" min-width="140" />
+              <el-table-column prop="orgName" label="组织名称" min-width="180" />
+              <el-table-column prop="parentCode" label="上级编码" min-width="120">
+                <template #default="scope">
+                  {{ scope.row.parentCode || '--' }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="orgLevel" label="层级" width="110">
+                <template #default="scope">
+                  {{ getLevelLabel(scope.row.orgLevel) }}
+                </template>
+              </el-table-column>
+              <el-table-column prop="orgStatus" label="状态" width="90">
+                <template #default="scope">
+                  <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.orgStatus" />
+                </template>
+              </el-table-column>
+              <el-table-column prop="changeSummary" label="变更说明" min-width="300" show-overflow-tooltip />
+            </el-table>
+            <el-empty v-if="!item.details.length" description="本次同步没有节点变更明细" />
+          </div>
+        </el-collapse-item>
+      </el-collapse>
+    </div>
+    <el-empty v-else description="暂无同步日志" />
   </el-drawer>
 
   <DeptForm ref="formRef" @success="getList" />
@@ -326,6 +357,7 @@ type SyncLogItem = {
   created: number
   updated: number
   disabled: number
+  details: OrgApi.OrgSyncLogDetailVO[]
 }
 
 type OrgViewRow = OrgApi.OrgVO & {
@@ -344,12 +376,6 @@ const levelOptions = [
   { label: '工厂/分公司', value: 2 },
   { label: '车间', value: 3 },
   { label: '产线/班组', value: 4 }
-]
-
-const typeOptions = [
-  { label: '行政/职能部门', value: 1 },
-  { label: '生产产线', value: 2 },
-  { label: '仓库', value: 3 }
 ]
 
 const queryParams = reactive({
@@ -384,8 +410,22 @@ const getLevelLabel = (value?: number) => {
   return levelOptions.find((item) => item.value === value)?.label || '--'
 }
 
-const getTypeLabel = (value?: number) => {
-  return typeOptions.find((item) => item.value === value)?.label || '--'
+const getSyncActionLabel = (value: OrgApi.OrgSyncLogDetailVO['actionType']) => {
+  const actionMap = {
+    created: '新增',
+    updated: '修改',
+    disabled: '失效'
+  }
+  return actionMap[value] || value
+}
+
+const getSyncActionTag = (value: OrgApi.OrgSyncLogDetailVO['actionType']) => {
+  const tagMap = {
+    created: 'success',
+    updated: 'primary',
+    disabled: 'info'
+  } as const
+  return tagMap[value] || 'info'
 }
 
 const getCssVarPx = (name: string) => {
@@ -452,7 +492,8 @@ const loadSyncLogs = async () => {
     codeCheck: item.codeCheck,
     created: item.created,
     updated: item.updated,
-    disabled: item.disabled
+    disabled: item.disabled,
+    details: item.details || []
   }))
 }
 
@@ -805,6 +846,41 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-primary);
 }
 
+.sync-log-drawer {
+  padding-right: 4px;
+}
+
+.sync-log-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-right: 12px;
+}
+
+.sync-log-head__title {
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.sync-log-head__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sync-log-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sync-log-table {
+  width: 100%;
+}
+
 .sync-log-desc {
   margin-top: 4px;
   color: var(--el-text-color-regular);
@@ -858,6 +934,11 @@ onBeforeUnmount(() => {
   .org-table-body {
     height: 420px;
     max-height: none;
+  }
+
+  .sync-log-head {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 </style>

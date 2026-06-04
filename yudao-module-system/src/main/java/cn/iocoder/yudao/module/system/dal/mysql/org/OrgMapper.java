@@ -20,7 +20,6 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
                 .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
                 .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
                 .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
-                .eqIfPresent(OrgDO::getOrgType, reqVO.getOrgType())
                 .eqIfPresent(OrgDO::getOrgStatus, reqVO.getOrgStatus())
                 .orderByAsc(OrgDO::getOrgLevel)
                 .orderByAsc(OrgDO::getOrgId));
@@ -32,7 +31,6 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
                 .likeIfPresent(OrgDO::getOrgName, reqVO.getOrgName())
                 .eqIfPresent(OrgDO::getParentId, reqVO.getParentId())
                 .eqIfPresent(OrgDO::getOrgLevel, reqVO.getOrgLevel())
-                .eqIfPresent(OrgDO::getOrgType, reqVO.getOrgType())
                 .eqIfPresent(OrgDO::getOrgStatus, reqVO.getOrgStatus())
                 .orderByAsc(OrgDO::getOrgLevel)
                 .orderByAsc(OrgDO::getOrgId));

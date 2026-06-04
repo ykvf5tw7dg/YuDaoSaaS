@@ -101,6 +101,7 @@ import 'dayjs/locale/zh-cn'
 import * as AttendanceCalendarApi from '@/api/system/attendanceCalendar'
 import * as OrgApi from '@/api/system/org'
 import PageShell from '@/components/PageShell/index.vue'
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import '@/views/phams/phams-page.css'
 
 defineOptions({ name: 'BaseAttendanceCalendar' })
@@ -123,12 +124,12 @@ const pageNo = ref(1)
 const pageSize = ref(20)
 const queryParams = reactive({ year: dayjs().year(), orgId: 0 })
 const yearOptions = Array.from({ length: 11 }, (_, index) => dayjs().year() + index)
-const dayTypeOptions = [{ label: '工作日', value: 1 }, { label: '休息日', value: 2 }, { label: '法定假日', value: 3 }, { label: '公司假日', value: 4 }, { label: '调休日', value: 5 }, { label: '停产日', value: 6 }]
+const dayTypeOptions = computed(() => getIntDictOptions(DICT_TYPE.ATTENDANCE_CALENDAR_DAY_TYPE))
 const pagedCalendarList = computed(() => calendarList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value))
 const getCssVarPx = (name: string) => { if (typeof window === 'undefined') return 0; const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const parsed = Number.parseFloat(raw.replace('px', '')); return Number.isNaN(parsed) ? 0 : parsed }
 const updatePageHeadStickyOffset = () => { pageHeadStickyOffset.value = getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4 }
-const getDayTypeLabel = (value: number) => dayTypeOptions.find((item) => item.value === value)?.label || '--'
-const getDayTypeTag = (value: number) => value === 1 || value === 5 ? 'primary' : value === 3 || value === 4 ? 'danger' : value === 6 ? 'warning' : 'info'
+const getDayTypeLabel = (value: number) => dayTypeOptions.value.find((item) => item.value === value)?.label || '--'
+const getDayTypeTag = (value: number) => dayTypeOptions.value.find((item) => item.value === value)?.colorType || 'info'
 const formatDateLabel = (value: string) => dayjs(value).locale('zh-cn').format('YYYY年MM月DD日 dddd')
 const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) => JSON.stringify({ dayType: row.dayType, holidayName: row.holidayName || '', isPaid: row.isPaid, shiftId: row.shiftId || null })
 const markDirty = (row: CalendarViewRow) => { dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row) }

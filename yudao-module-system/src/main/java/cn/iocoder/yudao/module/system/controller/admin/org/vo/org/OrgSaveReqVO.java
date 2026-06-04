@@ -35,10 +35,6 @@ public class OrgSaveReqVO {
     @NotNull(message = "组织层级不能为空")
     private Integer orgLevel;
 
-    @Schema(description = "组织类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
-    @NotNull(message = "组织类型不能为空")
-    private Integer orgType;
-
     @Schema(description = "组织状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "组织状态不能为空")
     private Integer orgStatus;
