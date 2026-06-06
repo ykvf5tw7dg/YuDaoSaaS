@@ -1,5 +1,5 @@
 <template>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="620px">
+  <Dialog v-model="dialogVisible" :title="dialogTitle" width="620px" scroll max-height="70vh">
     <el-form
       ref="formRef"
       v-loading="formLoading"
@@ -13,8 +13,10 @@
           :data="orgTree"
           :props="treeProps"
           check-strictly
-          default-expand-all
+          clearable
           placeholder="请选择上级组织"
+          popper-class="org-tree-select-popper"
+          render-after-expand="false"
           value-key="orgId"
         />
       </el-form-item>
@@ -28,16 +30,6 @@
         <el-select v-model="formData.orgLevel" placeholder="请选择组织层级" class="!w-220px">
           <el-option
             v-for="item in levelOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="组织类型" prop="orgType">
-        <el-select v-model="formData.orgType" placeholder="请选择组织类型" class="!w-220px">
-          <el-option
-            v-for="item in typeOptions"
             :key="item.value"
             :label="item.label"
             :value="item.value"
@@ -95,12 +87,6 @@ const levelOptions = [
   { label: '产线/班组', value: 4 }
 ]
 
-const typeOptions = [
-  { label: '行政/职能部门', value: 1 },
-  { label: '生产产线', value: 2 },
-  { label: '仓库', value: 3 }
-]
-
 const { t } = useI18n()
 const message = useMessage()
 
@@ -117,7 +103,6 @@ const formData = ref<OrgApi.OrgVO>({
   parentId: 0,
   parentCode: '',
   orgLevel: 1,
-  orgType: 1,
   orgStatus: CommonStatusEnum.ENABLE,
   endDate: null
 })
@@ -126,7 +111,6 @@ const formRules = reactive<FormRules>({
   parentId: [{ required: true, message: '上级组织不能为空', trigger: 'blur' }],
   orgName: [{ required: true, message: '组织名称不能为空', trigger: 'blur' }],
   orgLevel: [{ required: true, message: '组织层级不能为空', trigger: 'change' }],
-  orgType: [{ required: true, message: '组织类型不能为空', trigger: 'change' }],
   orgStatus: [{ required: true, message: '组织状态不能为空', trigger: 'change' }]
 })
 
@@ -138,7 +122,6 @@ const resetForm = () => {
     parentId: 0,
     parentCode: '',
     orgLevel: 1,
-    orgType: 1,
     orgStatus: CommonStatusEnum.ENABLE,
     endDate: null
   }
@@ -153,7 +136,6 @@ const getTree = async () => {
     orgName: '顶级组织',
     parentId: -1,
     orgLevel: 0,
-    orgType: 1,
     orgStatus: CommonStatusEnum.ENABLE,
     children: handleTree(data as unknown as Tree[], 'orgId', 'parentId', 'children') as TreeNode[]
   }
@@ -203,3 +185,9 @@ const submitForm = async () => {
   }
 }
 </script>
+
+<style scoped>
+:deep(.org-tree-select-popper .el-scrollbar) {
+  max-height: 320px;
+}
+</style>

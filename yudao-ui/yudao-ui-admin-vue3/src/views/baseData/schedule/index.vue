@@ -8,21 +8,21 @@
   >
     <template #actions>
       <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
-      <el-button type="primary" @click="message.success(`加载成功，共 ${tableList.length} 名员工（mock）`)">加载排班</el-button>
+      <el-button v-hasPermi="['system:schedule:load']" type="primary" @click="message.success(`加载成功，共 ${tableList.length} 名员工（mock）`)">加载排班</el-button>
       <el-button @click="toggleCheckAll(true)">全选</el-button>
       <el-button @click="toggleCheckAll(false)">反选</el-button>
-      <el-button type="danger" @click="clearSelectedSchedules">删除排班</el-button>
-      <el-button type="warning" @click="message.success('导入排班成功（mock）')">导入排班</el-button>
-      <el-button type="success" @click="message.success('所有排班修改已保存（mock）')">保存所有修改</el-button>
+      <el-button v-hasPermi="['system:schedule:delete']" type="danger" @click="clearSelectedSchedules">删除排班</el-button>
+      <el-button v-hasPermi="['system:schedule:import']" type="warning" @click="message.success('导入排班成功（mock）')">导入排班</el-button>
+      <el-button v-hasPermi="['system:schedule:update']" type="success" @click="message.success('所有排班修改已保存（mock）')">保存所有修改</el-button>
     </template>
     <template #query>
       <el-form :inline="true" label-width="82px" class="query-form"><el-form-item label="月份"><el-date-picker v-model="month" type="month" value-format="YYYY-MM" class="query-field query-field--md" /></el-form-item></el-form>
     </template>
   </PageShell>
   <ContentWrap>
-    <div class="workspace">
+    <div class="page-workspace">
       <transition name="panel-slide">
-        <aside v-show="!treeCollapsed" class="side-panel">
+        <aside v-show="!treeCollapsed" class="page-tree-panel">
           <div class="panel-head">
             <div class="panel-head__title-group">
               <div class="panel-head__title">组织树</div>
@@ -32,18 +32,22 @@
             </div>
             <el-button text @click="treeCollapsed = true">收起</el-button>
           </div>
-          <el-scrollbar class="side-panel__scroll">
+          <el-scrollbar class="page-tree-panel__scroll">
             <el-tree
+              ref="treeRef"
               :data="orgTree"
               node-key="orgId"
-              :props="{ label: 'orgName', children: 'children' }"
-              default-expand-all
+              :props="treeProps"
+              highlight-current
+              lazy
+              :load="loadTreeNode"
+              :expand-on-click-node="false"
               @node-click="handleOrgClick"
             />
           </el-scrollbar>
         </aside>
       </transition>
-      <div class="table-panel">
+      <div class="page-card-panel schedule-table-panel">
         <div class="table-toolbar">
           <div class="table-toolbar__left">
             <el-button v-if="treeCollapsed" plain @click="treeCollapsed = false">
@@ -55,8 +59,8 @@
             <el-tag effect="light" type="primary">{{ month }} 共 {{ filteredTableList.length }} 人</el-tag>
           </div>
         </div>
-        <div class="table-body">
-          <el-table :data="pagedTableList" height="100%" class="content-table">
+        <div class="page-table-body schedule-table-body">
+          <el-table :data="pagedTableList" height="100%" class="content-table page-table">
             <el-table-column width="60">
               <template #default="{ row }"><el-checkbox v-model="row.checked" /></template>
             </el-table-column>
@@ -105,13 +109,16 @@
 </template>
 <script setup lang="ts">
 import { WarningFilled } from '@element-plus/icons-vue'
+import { type Node } from 'element-plus'
 import dayjs from 'dayjs'
 import * as OrgApi from '@/api/system/org'
-import { handleTree } from '@/utils/tree'
 import PageShell from '@/components/PageShell/index.vue'
+import '@/views/phams/phams-page.css'
 defineOptions({ name: 'BaseSchedule' })
 const message = useMessage()
-const month = ref(dayjs().format('YYYY-MM')); const orgTree = ref<OrgApi.OrgVO[]>([]); const selectedOrgId = ref<number>(); const shiftOptions = ['D1', 'N1', 'FLEX', 'REST', 'OT']; const queryCollapsed = ref(false); const treeCollapsed = ref(false); const pageHeadPinned = ref(false); const pageHeadStickyOffset = ref(0); const pageNo = ref(1); const pageSize = ref(20)
+type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[]; leaf?: boolean }
+const treeProps = { label: 'orgName', children: 'children', isLeaf: 'leaf' }
+const month = ref(dayjs().format('YYYY-MM')); const orgTree = ref<OrgTreeNode[]>([]); const treeRef = ref(); const selectedOrgId = ref<number>(); const shiftOptions = ['D1', 'N1', 'FLEX', 'REST', 'OT']; const queryCollapsed = ref(false); const treeCollapsed = ref(false); const pageHeadPinned = ref(false); const pageHeadStickyOffset = ref(0); const pageNo = ref(1); const pageSize = ref(20)
 type ScheduleRow = { id: number; orgId: number; checked: boolean; attendanceNo: string; name: string; scheduleMap: Record<string, string>; workMap: Record<string, number> }
 const sourceList = ref<ScheduleRow[]>([{ id: 1, orgId: 101, checked: false, attendanceNo: '1001', name: '张敏', scheduleMap: {}, workMap: {} }, { id: 2, orgId: 102, checked: false, attendanceNo: '1002', name: '李浩', scheduleMap: {}, workMap: {} }])
 const dayColumns = computed(() => { const start = dayjs(`${month.value}-01`); return Array.from({ length: start.daysInMonth() }, (_, index) => { const date = start.add(index, 'day'); const weekend = date.day() === 0 || date.day() === 6; return { value: date.format('YYYY-MM-DD'), label: date.format('D'), tag: weekend ? '休息日' : '工作日' } }) })
@@ -119,14 +126,93 @@ const filteredTableList = computed(() => !selectedOrgId.value ? sourceList.value
 const pagedTableList = computed(() => filteredTableList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value))
 const getCssVarPx = (name: string) => { if (typeof window === 'undefined') return 0; const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const parsed = Number.parseFloat(raw.replace('px', '')); return Number.isNaN(parsed) ? 0 : parsed }
 const updatePageHeadStickyOffset = () => { pageHeadStickyOffset.value = getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4 }
+const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => rows.map((item) => ({ ...item, children: undefined, leaf: false }))
+const loadOrgTree = async () => { orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren()) }
+const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => { try { const parentId = node.level === 0 ? undefined : Number(node.data.orgId); const rows = normalizeTreeRows(await OrgApi.getOrgChildren(parentId)); if (node.level > 0 && node.data) { node.data.children = rows; node.data.leaf = rows.length === 0 } resolve(rows) } catch { resolve([]) } }
 const initSchedules = () => { for (const employee of sourceList.value) { for (const day of dayColumns.value) { if (!employee.scheduleMap[day.value]) employee.scheduleMap[day.value] = 'D1'; if (employee.workMap[day.value] === undefined) employee.workMap[day.value] = 9 } } }
-const handleOrgClick = (row: OrgApi.OrgVO) => { selectedOrgId.value = row.orgId; pageNo.value = 1 }
+const handleOrgClick = (row: OrgTreeNode) => { if (selectedOrgId.value === row.orgId) { selectedOrgId.value = undefined; treeRef.value?.setCurrentKey(undefined) } else { selectedOrgId.value = row.orgId } pageNo.value = 1 }
 const toggleCheckAll = (checked: boolean) => { filteredTableList.value.forEach((item) => { item.checked = checked ? true : !item.checked }) }
 const clearSelectedSchedules = () => { filteredTableList.value.filter((item) => item.checked).forEach((item) => { for (const day of Object.keys(item.scheduleMap)) item.scheduleMap[day] = '' }); message.success('已清空所选员工当月排班（mock）') }
 watch(month, initSchedules)
-onMounted(async () => { updatePageHeadStickyOffset(); window.addEventListener('resize', updatePageHeadStickyOffset); orgTree.value = handleTree(await OrgApi.getSimpleOrgList() as unknown as Tree[], 'orgId', 'parentId', 'children') as unknown as OrgApi.OrgVO[]; initSchedules() })
+onMounted(async () => { updatePageHeadStickyOffset(); window.addEventListener('resize', updatePageHeadStickyOffset); await loadOrgTree(); initSchedules() })
 onBeforeUnmount(() => window.removeEventListener('resize', updatePageHeadStickyOffset))
 </script>
 <style scoped>
-.query-form,.table-toolbar,.table-toolbar__left,.table-toolbar__right,.panel-head,.panel-head__title-group{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.query-field--md{width:220px}.workspace{display:flex;gap:16px;min-height:720px}.side-panel{width:300px;display:flex;flex-direction:column;border:1px solid #e6edf5;border-radius:4px;background:#fff}.side-panel__scroll{flex:1;padding:12px}.panel-head,.table-toolbar{justify-content:space-between;padding:16px 18px 10px;border-bottom:1px solid #eff3f8}.table-panel{flex:1;min-width:0;overflow:hidden;border:1px solid #e6edf5;border-radius:4px;background:#fff;display:flex;flex-direction:column}.table-body{height:calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 340px);min-height:320px;max-height:560px}.table-toolbar__title,.panel-head__title{font-weight:700}.hint-icon{font-size:14px;color:#9aa9bc;cursor:pointer}.pagination-wrap{display:flex;justify-content:flex-end;padding-right:16px}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.day-header{display:flex;flex-direction:column;line-height:1.2}.day-header__tag{font-size:11px;color:#98a2b3}.schedule-cell{display:flex;flex-direction:column;gap:6px}.adjust-select :deep(.el-input__wrapper){background:#fafbfc}.panel-slide-enter-active,.panel-slide-leave-active{transition:all .24s ease}.panel-slide-enter-from,.panel-slide-leave-to{opacity:0;transform:translateX(-12px)}@media (max-width:992px){.workspace{flex-direction:column}.side-panel,.table-panel{width:100%}.table-body{height:420px;max-height:none}}
+.query-form,
+.table-toolbar,
+.table-toolbar__left,
+.table-toolbar__right,
+.panel-head,
+.panel-head__title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.query-field--md {
+  width: 220px;
+}
+
+.panel-head,
+.table-toolbar {
+  justify-content: space-between;
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.table-toolbar__title,
+.panel-head__title {
+  font-weight: 700;
+}
+
+.hint-icon {
+  font-size: 14px;
+  color: #9aa9bc;
+  cursor: pointer;
+}
+
+.schedule-table-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.day-header {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.day-header__tag {
+  font-size: 11px;
+  color: #98a2b3;
+}
+
+.schedule-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adjust-select :deep(.el-input__wrapper) {
+  background: #fafbfc;
+}
+
+.panel-slide-enter-active,
+.panel-slide-leave-active {
+  transition: all 0.24s ease;
+}
+
+.panel-slide-enter-from,
+.panel-slide-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+@media (max-width: 992px) {
+  .schedule-table-body {
+    max-height: none;
+    min-height: 420px;
+  }
+}
 </style>

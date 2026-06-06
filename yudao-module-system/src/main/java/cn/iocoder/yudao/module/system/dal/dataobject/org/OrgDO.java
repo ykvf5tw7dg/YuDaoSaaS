@@ -35,8 +35,6 @@ public class OrgDO extends TenantBaseDO {
 
     private Integer orgLevel;
 
-    private Integer orgType;
-
     private Integer orgStatus;
 
     private LocalDateTime endDate;

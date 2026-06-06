@@ -10,7 +10,7 @@
       <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
       <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 查询</el-button>
       <el-button @click="handleReset"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-      <el-button type="primary" @click="openForm('create')"><Icon icon="ep:plus" class="mr-5px" /> 新增</el-button>
+      <el-button v-hasPermi="['system:shift:create']" type="primary" @click="openForm('create')"><Icon icon="ep:plus" class="mr-5px" /> 新增</el-button>
     </template>
     <template #query>
       <el-form :model="queryParams" inline label-width="82px" class="query-form">
@@ -21,12 +21,39 @@
       </el-form>
     </template>
   </PageShell>
-  <ContentWrap><div class="table-panel"><div class="table-toolbar"><div class="table-toolbar__left"><div class="table-toolbar__title">班次列表</div></div></div><div class="table-body"><el-table :data="pagedList" height="100%" class="content-table"><el-table-column prop="schcode" label="班次编码" min-width="130" /><el-table-column prop="shiftName" label="班次名称" min-width="160" /><el-table-column label="班次类型" width="120"><template #default="{ row }">{{ getShiftTypeLabel(row.shiftType) }}</template></el-table-column><el-table-column prop="timeRange" label="时段" min-width="180" /><el-table-column prop="attendanceLocation" label="归属地" min-width="120" /><el-table-column prop="lateGraceMins" label="迟到宽限" width="100" /><el-table-column prop="earlyGraceMins" label="早退宽限" width="100" /><el-table-column prop="nightAllowance" label="夜班补贴" width="100" /><el-table-column prop="roundMinutes" label="取整分钟" width="100" /><el-table-column prop="standardWorkMins" label="标准工时" width="110" /><el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag></template></el-table-column><el-table-column prop="updateTime" label="更新时间" width="180" /><el-table-column label="操作" width="180" fixed="right"><template #default="{ row }"><el-button link type="primary" @click="openForm('update', row)">编辑</el-button><el-button link :type="row.status === 1 ? 'warning' : 'success'" @click="toggleStatus(row)">{{ row.status === 1 ? '禁用' : '启用' }}</el-button><el-button link type="danger" @click="handleDelete(row)">删除</el-button></template></el-table-column></el-table></div><div class="pagination-wrap"><Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" /></div></div></ContentWrap>
-  <Dialog v-model="dialogVisible" :title="dialogTitle" width="960px"><el-form :model="formData" label-width="120px"><el-row :gutter="16"><el-col :span="12"><el-form-item label="班次编码"><el-input v-model="formData.schcode" /></el-form-item></el-col><el-col :span="12"><el-form-item label="班次名称"><el-input v-model="formData.shiftName" /></el-form-item></el-col><el-col :span="12"><el-form-item label="班次类型"><el-select v-model="formData.shiftType"><el-option label="固定班次" :value="1" /><el-option label="时段浮动" :value="2" /><el-option label="完全浮动" :value="3" /></el-select></el-form-item></el-col><el-col :span="12"><el-form-item label="状态"><el-switch v-model="formData.status" :active-value="1" :inactive-value="0" /></el-form-item></el-col><el-col :span="12"><el-form-item label="上班最早"><el-time-picker v-model="formData.startTime" value-format="HH:mm:ss" /></el-form-item></el-col><el-col :span="12"><el-form-item label="下班最晚"><el-time-picker v-model="formData.endTime" value-format="HH:mm:ss" /></el-form-item></el-col><el-col :span="12"><el-form-item label="考勤归属地"><el-input v-model="formData.attendanceLocation" /></el-form-item></el-col><el-col :span="12"><el-form-item label="标准工时"><el-input-number v-model="formData.standardWorkMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="迟到宽限(分)"><el-input-number v-model="formData.lateGraceMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="早退宽限(分)"><el-input-number v-model="formData.earlyGraceMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="强制加班"><el-input-number v-model="formData.forcedOtMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="夜班补贴"><el-input-number v-model="formData.nightAllowance" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="取整分钟"><el-input-number v-model="formData.roundMinutes" :min="0" class="!w-full" /></el-form-item></el-col></el-row><div class="meal-title">用餐规则</div><el-table :data="formData.mealRules" border><el-table-column label="开始时间"><template #default="{ row }"><el-time-picker v-model="row.start" value-format="HH:mm:ss" /></template></el-table-column><el-table-column label="结束时间"><template #default="{ row }"><el-time-picker v-model="row.end" value-format="HH:mm:ss" /></template></el-table-column><el-table-column label="扣除分钟"><template #default="{ row }"><el-input-number v-model="row.minutes" :min="0" class="!w-full" /></template></el-table-column><el-table-column label="操作" width="100"><template #default="{ $index }"><el-button link type="danger" @click="formData.mealRules.splice($index, 1)">删除</el-button></template></el-table-column></el-table><div class="mt-12px"><el-button type="primary" plain @click="formData.mealRules.push({ start: '', end: '', minutes: 30 })">新增用餐规则</el-button></div></el-form><template #footer><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" @click="handleSubmit">保存</el-button></template></Dialog>
+  <ContentWrap>
+    <div class="shift-workspace">
+      <div class="page-card-panel shift-card-panel">
+        <div class="table-toolbar">
+          <div class="table-toolbar__left"><div class="table-toolbar__title">班次列表</div></div>
+        </div>
+        <div class="page-table-body shift-table-body">
+          <el-table :data="pagedList" height="100%" class="content-table page-table">
+            <el-table-column prop="schcode" label="班次编码" min-width="130" />
+            <el-table-column prop="shiftName" label="班次名称" min-width="160" />
+            <el-table-column label="班次类型" width="120"><template #default="{ row }">{{ getShiftTypeLabel(row.shiftType) }}</template></el-table-column>
+            <el-table-column prop="timeRange" label="时段" min-width="180" />
+            <el-table-column prop="attendanceLocation" label="归属地" min-width="120" />
+            <el-table-column prop="lateGraceMins" label="迟到宽限" width="100" />
+            <el-table-column prop="earlyGraceMins" label="早退宽限" width="100" />
+            <el-table-column prop="nightAllowance" label="夜班补贴" width="100" />
+            <el-table-column prop="roundMinutes" label="取整分钟" width="100" />
+            <el-table-column prop="standardWorkMins" label="标准工时" width="110" />
+            <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '禁用' }}</el-tag></template></el-table-column>
+            <el-table-column prop="updateTime" label="更新时间" width="180" />
+            <el-table-column label="操作" width="180" fixed="right"><template #default="{ row }"><el-button v-hasPermi="['system:shift:update']" link type="primary" @click="openForm('update', row)">编辑</el-button><el-button v-hasPermi="['system:shift:update-status']" link :type="row.status === 1 ? 'warning' : 'success'" @click="toggleStatus(row)">{{ row.status === 1 ? '禁用' : '启用' }}</el-button><el-button v-hasPermi="['system:shift:delete']" link type="danger" @click="handleDelete(row)">删除</el-button></template></el-table-column>
+          </el-table>
+        </div>
+        <div class="pagination-wrap"><Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" /></div>
+      </div>
+    </div>
+  </ContentWrap>
+  <Dialog v-model="dialogVisible" :title="dialogTitle" width="960px" scroll max-height="72vh"><el-form :model="formData" label-width="120px"><el-row :gutter="16"><el-col :span="12"><el-form-item label="班次编码"><el-input v-model="formData.schcode" /></el-form-item></el-col><el-col :span="12"><el-form-item label="班次名称"><el-input v-model="formData.shiftName" /></el-form-item></el-col><el-col :span="12"><el-form-item label="班次类型"><el-select v-model="formData.shiftType"><el-option label="固定班次" :value="1" /><el-option label="时段浮动" :value="2" /><el-option label="完全浮动" :value="3" /></el-select></el-form-item></el-col><el-col :span="12"><el-form-item label="状态"><el-switch v-model="formData.status" :active-value="1" :inactive-value="0" /></el-form-item></el-col><el-col :span="12"><el-form-item label="上班最早"><el-time-picker v-model="formData.startTime" value-format="HH:mm:ss" /></el-form-item></el-col><el-col :span="12"><el-form-item label="下班最晚"><el-time-picker v-model="formData.endTime" value-format="HH:mm:ss" /></el-form-item></el-col><el-col :span="12"><el-form-item label="考勤归属地"><el-input v-model="formData.attendanceLocation" /></el-form-item></el-col><el-col :span="12"><el-form-item label="标准工时"><el-input-number v-model="formData.standardWorkMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="迟到宽限(分)"><el-input-number v-model="formData.lateGraceMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="早退宽限(分)"><el-input-number v-model="formData.earlyGraceMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="强制加班"><el-input-number v-model="formData.forcedOtMins" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="夜班补贴"><el-input-number v-model="formData.nightAllowance" :min="0" class="!w-full" /></el-form-item></el-col><el-col :span="12"><el-form-item label="取整分钟"><el-input-number v-model="formData.roundMinutes" :min="0" class="!w-full" /></el-form-item></el-col></el-row><div class="meal-title">用餐规则</div><el-table :data="formData.mealRules" border><el-table-column label="开始时间"><template #default="{ row }"><el-time-picker v-model="row.start" value-format="HH:mm:ss" /></template></el-table-column><el-table-column label="结束时间"><template #default="{ row }"><el-time-picker v-model="row.end" value-format="HH:mm:ss" /></template></el-table-column><el-table-column label="扣除分钟"><template #default="{ row }"><el-input-number v-model="row.minutes" :min="0" class="!w-full" /></template></el-table-column><el-table-column label="操作" width="100"><template #default="{ $index }"><el-button link type="danger" @click="formData.mealRules.splice($index, 1)">删除</el-button></template></el-table-column></el-table><div class="mt-12px"><el-button type="primary" plain @click="formData.mealRules.push({ start: '', end: '', minutes: 30 })">新增用餐规则</el-button></div></el-form><template #footer><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" @click="handleSubmit">保存</el-button></template></Dialog>
 </template>
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import PageShell from '@/components/PageShell/index.vue'
+import '@/views/phams/phams-page.css'
 defineOptions({ name: 'BaseShift' })
 const message = useMessage(); const queryCollapsed = ref(false); const pageHeadPinned = ref(false); const pageHeadStickyOffset = ref(0); const pageNo = ref(1); const pageSize = ref(10)
 type ShiftRow = { id: number; schcode: string; shiftName: string; shiftType: number; status: number; startTime: string; endTime: string; attendanceLocation: string; standardWorkMins: number; forcedOtMins: number; roundMinutes: number; lateGraceMins: number; earlyGraceMins: number; nightAllowance: number; mealRules: { start: string; end: string; minutes: number }[]; updateTime: string; timeRange?: string }
@@ -38,5 +65,62 @@ const getShiftTypeLabel = (value: number) => ({ 1: '固定班次', 2: '时段浮
 onMounted(() => { updatePageHeadStickyOffset(); window.addEventListener('resize', updatePageHeadStickyOffset); refreshTable() }); onBeforeUnmount(() => window.removeEventListener('resize', updatePageHeadStickyOffset))
 </script>
 <style scoped>
-.query-form,.table-toolbar,.table-toolbar__left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.query-field--sm{width:180px}.query-field--md{width:220px}.table-panel{border:1px solid #e6edf5;border-radius:4px;background:#fff;overflow:hidden;display:flex;flex-direction:column}.table-toolbar{justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid #eff3f8}.table-toolbar__title{font-size:16px;font-weight:700}.table-body{height:calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 340px);min-height:320px;max-height:560px}.pagination-wrap{display:flex;justify-content:flex-end;padding-right:16px}.content-table :deep(.el-table__header-wrapper th){background:#f8fbfe}.meal-title{margin:16px 0 10px;font-weight:600}
+.query-form,
+.table-toolbar,
+.table-toolbar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.query-field--sm {
+  width: 180px;
+}
+
+.query-field--md {
+  width: 220px;
+}
+
+.table-toolbar {
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #eff3f8;
+}
+
+.table-toolbar__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.shift-workspace {
+  display: flex;
+  min-height: 0;
+  max-height: calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px);
+}
+
+.shift-card-panel {
+  width: 100%;
+}
+
+.shift-table-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.meal-title {
+  margin: 16px 0 10px;
+  font-weight: 600;
+}
+
+@media (max-width: 992px) {
+  .shift-workspace {
+    max-height: none;
+  }
+
+  .shift-table-body {
+    max-height: none;
+    min-height: 420px;
+  }
+}
 </style>

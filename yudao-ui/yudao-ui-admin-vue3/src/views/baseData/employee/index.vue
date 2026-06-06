@@ -60,9 +60,9 @@
   </PageShell>
 
   <ContentWrap>
-    <div class="employee-workspace">
+    <div class="page-workspace">
       <transition name="panel-slide">
-        <aside v-show="!treeCollapsed" class="employee-tree-panel">
+        <aside v-show="!treeCollapsed" class="page-tree-panel">
           <div class="panel-head">
             <div class="panel-head__title-group">
               <div class="panel-head__title">组织树</div>
@@ -75,7 +75,7 @@
             </div>
             <el-button text @click="treeCollapsed = true">收起</el-button>
           </div>
-          <el-scrollbar class="employee-tree-panel__scroll">
+          <el-scrollbar class="page-tree-panel__scroll">
             <el-tree
               ref="treeRef"
               :data="orgTree"
@@ -91,7 +91,7 @@
         </aside>
       </transition>
 
-      <div class="employee-table-panel">
+      <div class="page-card-panel">
         <div class="table-toolbar">
           <div class="table-toolbar__left">
             <el-button v-if="treeCollapsed" plain @click="treeCollapsed = false">
@@ -116,40 +116,45 @@
           </div>
         </div>
 
-        <el-table
-          v-loading="loading"
-          :data="pageList"
-          row-key="id"
-          class="employee-table"
-          highlight-current-row
-        >
-          <el-table-column prop="name" label="姓名" min-width="120" />
-          <el-table-column prop="attendanceNo" label="考勤号" min-width="120" />
-          <el-table-column prop="companyName" label="公司" min-width="150" show-overflow-tooltip />
-          <el-table-column prop="deptName" label="部门" min-width="150" show-overflow-tooltip />
-          <el-table-column prop="mobile" label="手机号" min-width="140" />
-          <el-table-column prop="entryDate" label="入职日期" width="120" />
-          <el-table-column label="状态" width="100">
-            <template #default="scope">
-              <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'" effect="light">
-                {{ scope.row.status === 'active' ? '在职' : '离职' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" min-width="160" fixed="right">
-            <template #default="scope">
-              <el-button link type="primary" @click="openForm('update', scope.row)">编辑</el-button>
-              <el-button link type="danger" @click="handleDelete(scope.row)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div class="page-table-body">
+          <el-table
+            v-loading="loading"
+            :data="pageList"
+            row-key="id"
+            class="employee-table page-table"
+            height="100%"
+            highlight-current-row
+          >
+            <el-table-column prop="name" label="姓名" min-width="120" />
+            <el-table-column prop="attendanceNo" label="考勤号" min-width="120" />
+            <el-table-column prop="companyName" label="公司" min-width="150" show-overflow-tooltip />
+            <el-table-column prop="deptName" label="部门" min-width="150" show-overflow-tooltip />
+            <el-table-column prop="mobile" label="手机号" min-width="140" />
+            <el-table-column prop="entryDate" label="入职日期" width="120" />
+            <el-table-column label="状态" width="100">
+              <template #default="scope">
+                <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'" effect="light">
+                  {{ scope.row.status === 'active' ? '在职' : '离职' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" min-width="160" fixed="right">
+              <template #default="scope">
+                <el-button link type="primary" @click="openForm('update', scope.row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDelete(scope.row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
 
-        <Pagination
-          :total="tableList.length"
-          v-model:page="pageNo"
-          v-model:limit="pageSize"
-          @pagination="handlePagination"
-        />
+        <div class="pagination-wrap">
+          <Pagination
+            :total="tableList.length"
+            v-model:page="pageNo"
+            v-model:limit="pageSize"
+            @pagination="handlePagination"
+          />
+        </div>
       </div>
     </div>
   </ContentWrap>
@@ -206,6 +211,7 @@ import { type Node } from 'element-plus'
 import * as EmployeeApi from '@/api/system/employee'
 import * as OrgApi from '@/api/system/org'
 import PageShell from '@/components/PageShell/index.vue'
+import '@/views/phams/phams-page.css'
 import EmployeeForm, { type EmployeeVO } from './EmployeeForm.vue'
 
 type SyncMode = 'manual' | 'schedule'
@@ -361,6 +367,7 @@ const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => {
 
 const loadOrgTree = async () => {
   orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+  treeRef.value?.setCurrentKey(undefined)
 }
 
 const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => {
@@ -571,38 +578,6 @@ onBeforeUnmount(() => {
   width: 180px;
 }
 
-.employee-workspace {
-  display: flex;
-  gap: 16px;
-  min-height: 620px;
-}
-
-.employee-tree-panel {
-  width: 300px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #e6edf5;
-  border-radius: 4px;
-  background: #fff;
-}
-
-.employee-tree-panel__scroll {
-  flex: 1;
-  padding: 12px;
-}
-
-.employee-table-panel {
-  flex: 1;
-  min-width: 0;
-  border: 1px solid #e6edf5;
-  border-radius: 4px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-}
-
 .panel-head {
   display: flex;
   align-items: center;
@@ -658,10 +633,6 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-.employee-table :deep(.el-table__header-wrapper th) {
-  background: #f8fbfe;
-}
-
 .drawer-actions {
   margin-top: 16px;
 }
@@ -698,18 +669,14 @@ onBeforeUnmount(() => {
 
 @media (max-width: 992px) {
   .page-head,
-  .employee-workspace {
+  .page-workspace {
     flex-direction: column;
   }
 
   .page-head__actions,
-  .employee-tree-panel,
-  .employee-table-panel {
+  .page-tree-panel,
+  .page-card-panel {
     width: 100%;
-  }
-
-  .employee-workspace {
-    min-height: auto;
   }
 }
 </style>

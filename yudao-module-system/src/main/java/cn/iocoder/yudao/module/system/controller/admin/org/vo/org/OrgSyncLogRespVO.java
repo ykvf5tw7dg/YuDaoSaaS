@@ -1,9 +1,11 @@
 package cn.iocoder.yudao.module.system.controller.admin.org.vo.org;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Schema(description = "管理后台 - 组织 HR 同步日志 Response VO")
 @Data
@@ -27,6 +29,10 @@ public class OrgSyncLogRespVO {
     @Schema(description = "失效数量", example = "2")
     private Integer disabled;
 
+    @Schema(description = "同步明细")
+    private List<OrgSyncLogDetailRespVO> details;
+
     @Schema(description = "同步时间")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 }

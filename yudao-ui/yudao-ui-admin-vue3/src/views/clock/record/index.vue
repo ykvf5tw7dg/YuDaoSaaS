@@ -4,7 +4,7 @@
       <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
       <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
       <el-button @click="handleReset"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-      <el-button type="success" @click="message.success(`CSV 导出成功，共 ${tableList.length} 条（mock）`)">导出 CSV</el-button>
+      <el-button v-hasPermi="['phams:clock-record:export']" type="success" @click="message.success(`CSV 导出成功，共 ${tableList.length} 条（mock）`)">导出 CSV</el-button>
     </template>
     <template #query>
       <el-form :inline="true" label-width="84px" class="query-form">
@@ -17,9 +17,10 @@
     </template>
   </PageShell>
   <ContentWrap>
-    <div class="phams-table-panel">
+    <div class="page-card-panel">
       <div class="table-toolbar"><div class="table-toolbar__left"><div class="table-toolbar__title">原始打卡列表</div><el-tooltip content="支持按设备、卡号和匹配状态筛选 mock 记录" placement="top"><el-icon class="hint-icon"><WarningFilled /></el-icon></el-tooltip></div></div>
-      <el-table :data="pagedTableList" class="phams-table">
+      <div class="page-table-body">
+      <el-table :data="pagedTableList" class="phams-table page-table" height="100%">
         <el-table-column prop="id" label="ID" width="90" />
         <el-table-column prop="employeeName" label="员工姓名" width="120" />
         <el-table-column prop="attendanceNo" label="工号" width="120" />
@@ -30,7 +31,10 @@
         <el-table-column prop="errorMessage" label="错误信息" min-width="220" show-overflow-tooltip />
         <el-table-column prop="createTime" label="创建时间" width="180" />
       </el-table>
-      <Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" @pagination="handlePagination" />
+      </div>
+      <div class="pagination-wrap">
+        <Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" @pagination="handlePagination" />
+      </div>
     </div>
   </ContentWrap>
 </template>

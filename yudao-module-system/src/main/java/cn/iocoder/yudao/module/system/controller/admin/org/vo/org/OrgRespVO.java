@@ -27,9 +27,6 @@ public class OrgRespVO {
     @Schema(description = "组织层级", example = "1")
     private Integer orgLevel;
 
-    @Schema(description = "组织类型", example = "1")
-    private Integer orgType;
-
     @Schema(description = "组织状态", example = "1")
     private Integer orgStatus;
 

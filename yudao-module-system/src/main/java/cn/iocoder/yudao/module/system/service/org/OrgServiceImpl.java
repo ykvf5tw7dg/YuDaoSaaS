@@ -8,14 +8,17 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.http.HttpUtils;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncLogDetailRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncLogRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSyncRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgListReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgSyncLogDetailDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgSyncLogDO;
 import cn.iocoder.yudao.module.system.dal.mysql.org.OrgMapper;
+import cn.iocoder.yudao.module.system.dal.mysql.org.OrgSyncLogDetailMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.org.OrgSyncLogMapper;
 import cn.iocoder.yudao.module.system.service.org.bo.HrDeptItem;
 import cn.iocoder.yudao.module.system.service.org.bo.HrDeptResponse;
@@ -51,13 +54,14 @@ import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 public class OrgServiceImpl implements OrgService {
 
     private static final String HR_SYNC_URL = "http://10.236.3.22:8898/hrjk/selectDept";
-    private static final int DEFAULT_PAGE_SIZE_WITHOUT_FILTER = 20;
-
     @Resource
     private OrgMapper orgMapper;
 
     @Resource
     private OrgSyncLogMapper orgSyncLogMapper;
+
+    @Resource
+    private OrgSyncLogDetailMapper orgSyncLogDetailMapper;
 
     @Override
     public Long createOrg(OrgSaveReqVO createReqVO) {
@@ -229,9 +233,6 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public PageResult<OrgDO> getOrgPage(OrgPageReqVO reqVO) {
-        if (shouldUseDefaultPageSize(reqVO)) {
-            reqVO.setPageSize(DEFAULT_PAGE_SIZE_WITHOUT_FILTER);
-        }
         return orgMapper.selectPage(reqVO);
     }
 
@@ -271,7 +272,14 @@ public class OrgServiceImpl implements OrgService {
 
     @Override
     public List<OrgSyncLogRespVO> getOrgSyncLogs() {
-        return BeanUtils.toBean(orgSyncLogMapper.selectRecentList(), OrgSyncLogRespVO.class);
+        List<OrgSyncLogDO> logs = orgSyncLogMapper.selectRecentList();
+        List<OrgSyncLogRespVO> respList = BeanUtils.toBean(logs, OrgSyncLogRespVO.class);
+        Map<Long, List<OrgSyncLogDetailRespVO>> detailMap = BeanUtils.toBean(
+                orgSyncLogDetailMapper.selectListByLogIds(convertSet(logs, OrgSyncLogDO::getId)),
+                OrgSyncLogDetailRespVO.class
+        ).stream().collect(Collectors.groupingBy(OrgSyncLogDetailRespVO::getLogId));
+        respList.forEach(item -> item.setDetails(detailMap.getOrDefault(item.getId(), Collections.emptyList())));
+        return respList;
     }
 
     private OrgSyncRespVO doSyncHr(boolean fullSync) {
@@ -298,7 +306,7 @@ public class OrgServiceImpl implements OrgService {
         if (fullSync) {
             disableMissingOrgs(localOrgMap, syncedCodes, counter);
         }
-        String codeCheck = buildCodeCheck(hrItems);
+        String codeCheck = buildCodeCheck(hrItems, localOrgMap.values(), counter);
         OrgSyncLogDO logDO = new OrgSyncLogDO();
         logDO.setMode(fullSync ? "full" : "increment");
         logDO.setCodeCheck(codeCheck);
@@ -306,6 +314,10 @@ public class OrgServiceImpl implements OrgService {
         logDO.setUpdated(counter.updated);
         logDO.setDisabled(counter.disabled);
         orgSyncLogMapper.insert(logDO);
+        if (CollUtil.isNotEmpty(counter.details)) {
+            counter.details.forEach(detail -> detail.setLogId(logDO.getId()));
+            orgSyncLogDetailMapper.insertBatch(counter.details);
+        }
 
         OrgSyncRespVO respVO = new OrgSyncRespVO();
         respVO.setMode(logDO.getMode());
@@ -320,9 +332,8 @@ public class OrgServiceImpl implements OrgService {
     private void syncSingleHrDept(HrDeptItem item, Map<String, OrgDO> localOrgMap, SyncCounter counter) {
         OrgDO existing = localOrgMap.get(item.getCodeitemid());
         Long parentId = resolveParentId(item.getParentId(), localOrgMap);
-        String parentCode = resolveParentCode(item.getParentId(), localOrgMap);
+        String parentCode = StrUtil.blankToDefault(item.getParentId(), "");
         Integer orgLevel = mapOrgLevel(item);
-        LocalDateTime endDate = parseEndDate(item.getEndDate());
         String orgName = defaultName(item);
         if (existing == null) {
             existing = orgMapper.selectByParentIdAndOrgName(parentId, orgName);
@@ -339,14 +350,13 @@ public class OrgServiceImpl implements OrgService {
             org.setParentId(parentId);
             org.setParentCode(parentCode);
             org.setOrgLevel(orgLevel);
-            org.setOrgType(1);
             org.setOrgStatus(CommonStatusEnum.ENABLE.getStatus());
-            org.setEndDate(endDate);
             fillCreateFields(org);
             try {
                 orgMapper.insert(org);
                 localOrgMap.put(org.getOrgCode(), org);
                 counter.created++;
+                counter.details.add(buildDetail("created", org, "新增组织节点"));
                 return;
             } catch (DuplicateKeyException ex) {
                 existing = orgMapper.selectByParentIdAndOrgName(parentId, orgName);
@@ -359,31 +369,34 @@ public class OrgServiceImpl implements OrgService {
             }
         }
         boolean changed = false;
+        List<String> changeParts = new LinkedList<>();
         if (!StrUtil.equals(existing.getOrgName(), orgName)) {
+            changeParts.add("名称: " + defaultString(existing.getOrgName()) + " -> " + defaultString(orgName));
             existing.setOrgName(orgName);
             changed = true;
         }
         if (!StrUtil.equals(existing.getOrgCode(), item.getCodeitemid())) {
+            changeParts.add("编码: " + defaultString(existing.getOrgCode()) + " -> " + defaultString(item.getCodeitemid()));
             existing.setOrgCode(item.getCodeitemid());
             changed = true;
         }
         if (!Objects.equals(existing.getParentId(), parentId)) {
+            changeParts.add("上级ID: " + defaultNumber(existing.getParentId()) + " -> " + defaultNumber(parentId));
             existing.setParentId(parentId);
             changed = true;
         }
         if (!StrUtil.equals(existing.getParentCode(), parentCode)) {
+            changeParts.add("上级编码: " + defaultString(existing.getParentCode()) + " -> " + defaultString(parentCode));
             existing.setParentCode(parentCode);
             changed = true;
         }
         if (!Objects.equals(existing.getOrgLevel(), orgLevel)) {
+            changeParts.add("层级: " + defaultNumber(existing.getOrgLevel()) + " -> " + defaultNumber(orgLevel));
             existing.setOrgLevel(orgLevel);
             changed = true;
         }
-        if (!Objects.equals(existing.getEndDate(), endDate)) {
-            existing.setEndDate(endDate);
-            changed = true;
-        }
         if (!Objects.equals(existing.getOrgStatus(), CommonStatusEnum.ENABLE.getStatus())) {
+            changeParts.add("状态: " + statusLabel(existing.getOrgStatus()) + " -> " + statusLabel(CommonStatusEnum.ENABLE.getStatus()));
             existing.setOrgStatus(CommonStatusEnum.ENABLE.getStatus());
             changed = true;
         }
@@ -391,6 +404,7 @@ public class OrgServiceImpl implements OrgService {
             fillUpdateFields(existing);
             orgMapper.updateById(existing);
             counter.updated++;
+            counter.details.add(buildDetail("updated", existing, String.join("；", changeParts)));
         }
     }
 
@@ -406,6 +420,7 @@ public class OrgServiceImpl implements OrgService {
             fillUpdateFields(org);
             orgMapper.updateById(org);
             counter.disabled++;
+            counter.details.add(buildDetail("disabled", org, "HR 未返回该组织编码，已自动置为禁用"));
         }
     }
 
@@ -446,13 +461,6 @@ public class OrgServiceImpl implements OrgService {
         return parent == null ? OrgDO.PARENT_ID_ROOT : parent.getOrgId();
     }
 
-    private String resolveParentCode(String parentCode, Map<String, OrgDO> localOrgMap) {
-        if (StrUtil.isBlank(parentCode)) {
-            return "";
-        }
-        return localOrgMap.containsKey(parentCode) ? parentCode : "";
-    }
-
     private Integer mapOrgLevel(HrDeptItem item) {
         Integer grade = item.getGrade();
         if (grade == null) {
@@ -465,39 +473,75 @@ public class OrgServiceImpl implements OrgService {
         return grade == null ? Integer.MAX_VALUE : grade;
     }
 
-    private LocalDateTime parseEndDate(Long endDate) {
-        if (endDate == null || endDate <= 0) {
-            return null;
-        }
-        if (endDate >= 253402185600000L) {
-            return null;
-        }
-        return LocalDateTime.ofEpochSecond(endDate / 1000, 0, java.time.ZoneOffset.ofHours(8));
-    }
-
     private String defaultName(HrDeptItem item) {
         return StrUtil.blankToDefault(item.getCodeitemdesc(), item.getCodeitemid());
     }
 
-    private String buildCodeCheck(List<HrDeptItem> hrItems) {
+    private String buildCodeCheck(List<HrDeptItem> hrItems, Collection<OrgDO> localOrgs, SyncCounter counter) {
         long blankCodeCount = hrItems.stream().filter(item -> StrUtil.isBlank(item.getCodeitemid())).count();
-        return blankCodeCount > 0 ? "发现 " + blankCodeCount + " 条空组织编码数据，已跳过" : "组织编码校验通过";
+        Set<String> duplicateHrCodes = findDuplicateCodes(hrItems.stream()
+                .map(HrDeptItem::getCodeitemid)
+                .filter(StrUtil::isNotBlank)
+                .collect(Collectors.toList()));
+        Set<String> duplicateLocalCodes = findDuplicateCodes(localOrgs.stream()
+                .map(OrgDO::getOrgCode)
+                .filter(StrUtil::isNotBlank)
+                .collect(Collectors.toList()));
+        List<String> issues = new LinkedList<>();
+        if (blankCodeCount > 0) {
+            issues.add("HR 空编码 " + blankCodeCount + " 条已跳过");
+        }
+        if (CollUtil.isNotEmpty(duplicateHrCodes)) {
+            issues.add("HR 重复编码: " + String.join("、", duplicateHrCodes));
+        }
+        if (CollUtil.isNotEmpty(duplicateLocalCodes)) {
+            issues.add("本地重复编码: " + String.join("、", duplicateLocalCodes));
+        }
+        if (counter.created == 0 && counter.updated == 0 && counter.disabled == 0) {
+            issues.add("本次同步无结构变更");
+        }
+        return CollUtil.isEmpty(issues) ? "组织编码校验通过" : String.join("；", issues);
     }
 
-    private boolean shouldUseDefaultPageSize(OrgPageReqVO reqVO) {
-        return reqVO.getPageSize() != null
-                && reqVO.getPageSize() == 10
-                && StrUtil.isBlank(reqVO.getOrgCode())
-                && StrUtil.isBlank(reqVO.getOrgName())
-                && reqVO.getParentId() == null
-                && reqVO.getOrgLevel() == null
-                && reqVO.getOrgType() == null
-                && reqVO.getOrgStatus() == null;
+    private Set<String> findDuplicateCodes(List<String> codes) {
+        Set<String> seen = new HashSet<>();
+        Set<String> duplicates = new HashSet<>();
+        for (String code : codes) {
+            if (!seen.add(code)) {
+                duplicates.add(code);
+            }
+        }
+        return duplicates;
+    }
+
+    private OrgSyncLogDetailDO buildDetail(String actionType, OrgDO org, String changeSummary) {
+        OrgSyncLogDetailDO detail = new OrgSyncLogDetailDO();
+        detail.setActionType(actionType);
+        detail.setOrgCode(org.getOrgCode());
+        detail.setOrgName(org.getOrgName());
+        detail.setParentCode(StrUtil.blankToDefault(org.getParentCode(), ""));
+        detail.setOrgLevel(org.getOrgLevel());
+        detail.setOrgStatus(org.getOrgStatus());
+        detail.setChangeSummary(changeSummary);
+        return detail;
+    }
+
+    private String defaultString(String value) {
+        return StrUtil.blankToDefault(value, "--");
+    }
+
+    private String defaultNumber(Object value) {
+        return value == null ? "--" : String.valueOf(value);
+    }
+
+    private String statusLabel(Integer status) {
+        return Objects.equals(status, CommonStatusEnum.ENABLE.getStatus()) ? "启用" : "禁用";
     }
 
     private static final class SyncCounter {
         private int created;
         private int updated;
         private int disabled;
+        private final List<OrgSyncLogDetailDO> details = new LinkedList<>();
     }
 }
