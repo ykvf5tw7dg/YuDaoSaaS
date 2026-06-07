@@ -17,6 +17,23 @@
                     <target>11</target>
                 </configuration>
             </plugin>
+            <!-- Checkstyle 阿里巴巴规范检查，validate 阶段自动运行 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>validate</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <failOnViolation>false</failOnViolation>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
     <modelVersion>4.0.0</modelVersion>
