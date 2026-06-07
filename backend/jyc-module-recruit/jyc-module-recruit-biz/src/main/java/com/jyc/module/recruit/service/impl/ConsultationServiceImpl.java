@@ -42,7 +42,7 @@ public class ConsultationServiceImpl implements ConsultationService {
 
         LambdaUpdateWrapper<ConsultationDO> wrapper = new LambdaUpdateWrapper<>();
         wrapper.eq(ConsultationDO::getId, id)
-                .set(ConsultationDO::getStatus, "已联系")
+                .set(ConsultationDO::getStatus, "contacted")
                 .set(ConsultationDO::getContactTime, contactTime)
                 .set(ConsultationDO::getContactNote, contactNote);
 

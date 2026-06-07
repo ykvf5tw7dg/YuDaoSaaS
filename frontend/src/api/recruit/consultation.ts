@@ -9,7 +9,7 @@ export interface ConsultationVO {
   scoreLevel?: string
   dimensions?: string // JSON string of dimension score array
   summary?: string
-  status?: string // 'PENDING' | 'CONTACTED'
+  status?: string // 'pending' | 'contacted'
   contactTime?: string
   contactNote?: string
   createdAt?: string

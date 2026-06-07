@@ -18,8 +18,8 @@
               class="!w-240px"
             >
               <el-option label="全部" value="" />
-              <el-option label="未联系" value="未联系" />
-              <el-option label="已联系" value="已联系" />
+              <el-option label="未联系" value="pending" />
+              <el-option label="已联系" value="contacted" />
             </el-select>
           </el-form-item>
           <el-form-item>
@@ -81,7 +81,7 @@
                     <Icon icon="ep:view" class="mr-5px" /> 查看评估详情
                   </el-dropdown-item>
                   <el-dropdown-item
-                    v-if="scope.row.status === '未联系'"
+                    v-if="scope.row.status === 'pending'"
                     @click="handleMarkContacted(scope.row)"
                   >
                     <Icon icon="ep:check" class="mr-5px text-success" /> 标记已联系
@@ -233,9 +233,9 @@ const resetQuery = () => {
 /** 获取状态类型 */
 const getStatusType = (status: string) => {
   switch (status) {
-    case '未联系':
+    case 'pending':
       return 'warning'
-    case '已联系':
+    case 'contacted':
       return 'success'
     default:
       return ''
