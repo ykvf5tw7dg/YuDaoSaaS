@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jyc.module.recruit.dal.mysql.ConsultationMapper">
+
+    <select id="selectPageWithJoin" resultType="com.jyc.module.recruit.controller.admin.vo.ConsultationVO">
+        SELECT
+            c.id,
+            c.user_id          AS userId,
+            c.application_id   AS applicationId,
+            c.status,
+            c.contact_time     AS contactTime,
+            c.contact_note     AS contactNote,
+            c.created_at       AS createdAt,
+            a.name,
+            a.phone,
+            a.resume_url       AS resumeUrl,
+            r.match_score      AS matchScore,
+            r.score_level      AS scoreLevel,
+            r.dimensions,
+            r.summary
+        FROM experience_consultation c
+        LEFT JOIN experience_application a ON c.application_id = a.id
+        LEFT JOIN experience_report r ON c.application_id = r.application_id
+        WHERE c.deleted = 0
+        <if test="status != null and status != ''">
+            AND c.status = #{status}
+        </if>
+        ORDER BY c.created_at DESC
+    </select>
+
+</mapper>
