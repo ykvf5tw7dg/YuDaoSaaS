@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.org;
 
-import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -15,9 +16,10 @@ import java.time.LocalDateTime;
  */
 @TableName("sys_org")
 @KeySequence("sys_org_seq")
+@TenantIgnore
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class OrgDO extends TenantBaseDO {
+public class OrgDO extends BaseDO {
 
     public static final Long PARENT_ID_ROOT = 0L;
 

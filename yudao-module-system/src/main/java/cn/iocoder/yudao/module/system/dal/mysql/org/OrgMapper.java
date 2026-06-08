@@ -51,4 +51,12 @@ public interface OrgMapper extends BaseMapperX<OrgDO> {
     default List<OrgDO> selectListByParentId(Collection<Long> parentIds) {
         return selectList(OrgDO::getParentId, parentIds);
     }
+
+    default List<OrgDO> selectListByOrgCodePrefix(String orgCodePrefix) {
+        return selectList(new LambdaQueryWrapperX<OrgDO>()
+                .likeRight(OrgDO::getOrgCode, orgCodePrefix)
+                .eq(OrgDO::getOrgStatus, 1)
+                .orderByAsc(OrgDO::getOrgLevel)
+                .orderByAsc(OrgDO::getOrgId));
+    }
 }

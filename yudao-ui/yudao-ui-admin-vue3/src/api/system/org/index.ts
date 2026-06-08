@@ -59,6 +59,10 @@ export const getSimpleOrgList = (): Promise<OrgVO[]> => {
   return request.get({ url: '/system/org/simple-list' })
 }
 
+export const getCompanyList = (): Promise<OrgVO[]> => {
+  return request.get({ url: '/system/org/company-list' })
+}
+
 export const getOrgList = (params: OrgListReqVO): Promise<OrgVO[]> => {
   return request.get({ url: '/system/org/list', params })
 }
@@ -69,6 +73,10 @@ export const getOrgPage = (params: OrgPageReqVO) => {
 
 export const getOrgChildren = (parentId?: number): Promise<OrgVO[]> => {
   return request.get({ url: '/system/org/children', params: { parentId } })
+}
+
+export const getCompanyChildren = (companyCode: string): Promise<OrgVO[]> => {
+  return request.get({ url: '/system/org/company-children', params: { companyCode } })
 }
 
 export const getOrgSubTree = (id: number): Promise<OrgVO[]> => {

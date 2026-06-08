@@ -1,66 +1,72 @@
 <template>
-  <PageShell
-    title="员工信息管理"
-    :pinned="pageHeadPinned"
-    :sticky-offset="pageHeadStickyOffset"
-    :query-collapsed="queryCollapsed"
-    @update:pinned="pageHeadPinned = $event"
-  >
-    <template #actions>
-      <el-button @click="queryCollapsed = !queryCollapsed">
-        <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
-        {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
-      </el-button>
-      <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
-      <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
-      <el-button type="primary" plain @click="openForm('create')">
-        <Icon icon="ep:plus" class="mr-5px" /> 新增员工
-      </el-button>
-      <el-dropdown split-button type="success" @click="handleImport('manual')">
-        导入 HR 系统
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item @click="handleImport('manual')">手动同步</el-dropdown-item>
-            <el-dropdown-item @click="handleImport('schedule')">模拟定时同步</el-dropdown-item>
-            <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
-    </template>
-    <template #query>
-      <el-form
-        ref="queryFormRef"
-        :model="queryParams"
-        :inline="true"
-        label-width="82px"
-        class="query-form"
-      >
-          <el-form-item label="关键字" prop="keyword">
-            <el-input
-              v-model="queryParams.keyword"
-              class="query-field query-field--lg"
-              clearable
-              placeholder="请输入姓名 / 考勤号 / 手机号"
-              @keyup.enter="handleQuery"
-            />
-          </el-form-item>
-          <el-form-item label="状态" prop="status">
-            <el-select
-              v-model="queryParams.status"
-              class="query-field query-field--sm"
-              clearable
-              placeholder="请选择状态"
-            >
-              <el-option label="在职" value="active" />
-              <el-option label="离职" value="inactive" />
-            </el-select>
-          </el-form-item>
-      </el-form>
-    </template>
-  </PageShell>
+  <div ref="pageShellRef">
+    <PageShell
+      title="员工信息管理"
+      :pinned="pageHeadPinned"
+      :pin-enabled="false"
+      :sticky-offset="pageHeadStickyOffset"
+      :query-collapsed="queryCollapsed"
+      @update:pinned="pageHeadPinned = $event"
+    >
+      <template #actions>
+        <el-button @click="queryCollapsed = !queryCollapsed">
+          <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
+          {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
+        </el-button>
+        <el-button @click="handleQuery"><Icon icon="ep:search" class="mr-5px" /> 搜索</el-button>
+        <el-button @click="resetQuery"><Icon icon="ep:refresh" class="mr-5px" /> 重置</el-button>
+        <el-button type="primary" plain @click="openForm('create')">
+          <Icon icon="ep:plus" class="mr-5px" /> 新增员工
+        </el-button>
+        <el-dropdown trigger="click">
+          <el-button type="primary">
+            员工信息导入 / 同步
+            <Icon icon="ep:arrow-down" class="ml-5px" />
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="handleImport('manual')">手动同步</el-dropdown-item>
+              <el-dropdown-item @click="openImportDialog">导入数据</el-dropdown-item>
+              <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </template>
+      <template #query>
+        <el-form
+          ref="queryFormRef"
+          :model="queryParams"
+          :inline="true"
+          label-width="82px"
+          class="query-form"
+        >
+            <el-form-item label="关键字" prop="keyword">
+              <el-input
+                v-model="queryParams.keyword"
+                class="query-field query-field--lg"
+                clearable
+                placeholder="请输入姓名 / 考勤号 / 手机号"
+                @keyup.enter="handleQuery"
+              />
+            </el-form-item>
+            <el-form-item label="状态" prop="status">
+              <el-select
+                v-model="queryParams.status"
+                class="query-field query-field--sm"
+                clearable
+                placeholder="请选择状态"
+              >
+                <el-option label="在职" value="active" />
+                <el-option label="离职" value="inactive" />
+              </el-select>
+            </el-form-item>
+        </el-form>
+      </template>
+    </PageShell>
+  </div>
 
   <ContentWrap>
-    <div class="page-workspace">
+    <div ref="workspaceRef" class="page-workspace employee-workspace" :style="workspaceStyle">
       <transition name="panel-slide">
         <aside v-show="!treeCollapsed" class="page-tree-panel">
           <div class="panel-head">
@@ -197,6 +203,78 @@
     <el-empty v-if="!syncLogs.length" description="暂无同步日志" />
   </el-drawer>
 
+  <Dialog v-model="importDialogVisible" title="员工信息导入" width="1240px">
+    <div class="employee-import">
+      <div class="employee-import__toolbar">
+        <div class="employee-import__toolbar-left">
+          <span class="employee-import__label">组织架构</span>
+          <el-select
+            v-model="importForm.orgId"
+            class="employee-import__org-select"
+            clearable
+            placeholder="请选择组织架构"
+          >
+            <el-option
+              v-for="item in importOrgOptions"
+              :key="item.orgId"
+              :label="item.orgName"
+              :value="item.orgId"
+            />
+          </el-select>
+        </div>
+
+        <div class="employee-import__toolbar-right">
+          <input
+            ref="fileInputRef"
+            type="file"
+            class="employee-import__file-input"
+            accept=".xls,.xlsx,.csv"
+            @change="handleFileChange"
+          />
+          <div class="employee-import__file-name">
+            {{ selectedImportFileName || '请选择文件...' }}
+          </div>
+          <el-button plain @click="handleDownloadTemplate">下载模版</el-button>
+          <el-button type="primary" plain @click="triggerFileSelect">选择文件</el-button>
+          <el-button type="primary" :disabled="!selectedImportFileName" @click="handleImportData">
+            导入
+          </el-button>
+          <el-button @click="importDialogVisible = false">取消</el-button>
+        </div>
+      </div>
+
+      <div class="employee-import__tables">
+        <div class="employee-import__section">
+          <div class="employee-import__section-title">导入内容</div>
+          <el-table :data="importPreviewRows" border height="100%">
+            <el-table-column prop="jobNumber" label="工号" min-width="120" />
+            <el-table-column prop="name" label="姓名" min-width="120" />
+            <el-table-column prop="mobile" label="手机号" min-width="140" />
+            <el-table-column prop="orgCode" label="组织编码" min-width="140" />
+            <el-table-column prop="orgName" label="组织名称" min-width="180" show-overflow-tooltip />
+            <el-table-column prop="statusText" label="状态" width="100" />
+            <el-table-column prop="checkResult" label="校验结果" min-width="260" show-overflow-tooltip />
+          </el-table>
+        </div>
+
+        <div class="employee-import__section employee-import__section--result">
+          <div class="employee-import__section-title">导入结果</div>
+          <el-table :data="importResultRows" border height="100%">
+            <el-table-column label="结果" width="100">
+              <template #default="scope">
+                <el-tag :type="scope.row.level === 'success' ? 'success' : 'danger'" effect="light">
+                  {{ scope.row.level === 'success' ? '成功' : '失败' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="code" label="消息编号" min-width="180" />
+            <el-table-column prop="message" label="消息内容" min-width="520" show-overflow-tooltip />
+          </el-table>
+        </div>
+      </div>
+    </div>
+  </Dialog>
+
   <EmployeeForm
     ref="formRef"
     :employee-list="employeeList"
@@ -214,7 +292,7 @@ import PageShell from '@/components/PageShell/index.vue'
 import '@/views/phams/phams-page.css'
 import EmployeeForm, { type EmployeeVO } from './EmployeeForm.vue'
 
-type SyncMode = 'manual' | 'schedule'
+type SyncMode = 'manual'
 type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[]; leaf?: boolean }
 type EmployeeSyncLog = {
   id: number
@@ -224,6 +302,20 @@ type EmployeeSyncLog = {
   updated: number
   disabled: number
   hasConflict: boolean
+}
+type ImportPreviewRow = {
+  jobNumber: string
+  name: string
+  mobile: string
+  orgCode: string
+  orgName: string
+  statusText: string
+  checkResult: string
+}
+type ImportResultRow = {
+  code: string
+  message: string
+  level: 'success' | 'error'
 }
 
 const message = useMessage()
@@ -254,18 +346,51 @@ const tableList = ref<EmployeeVO[]>([])
 const errorReportVisible = ref(false)
 const syncLogVisible = ref(false)
 const syncLogs = ref<EmployeeSyncLog[]>([])
+const importDialogVisible = ref(false)
 const queryCollapsed = ref(false)
 const treeCollapsed = ref(false)
 const pageHeadPinned = ref(false)
 const pageHeadStickyOffset = ref(0)
+const pageShellRef = ref<HTMLElement>()
+const workspaceRef = ref<HTMLElement>()
+const workspaceHeight = ref('')
+let workspaceResizeObserver: ResizeObserver | undefined
+const layoutBaseline = reactive({
+  shellHeight: 0,
+  viewportHeight: 0,
+  workspaceHeight: 0
+})
 const errorRows = ref([
   { jobNumber: 'E0078', reason: '手机号格式不正确' },
   { jobNumber: 'E0091', reason: '组织编码不存在，无法匹配部门' }
 ])
+const fileInputRef = ref<HTMLInputElement>()
+const selectedImportFileName = ref('')
+const importForm = reactive({
+  orgId: undefined as number | undefined
+})
+const importPreviewRows = ref<ImportPreviewRow[]>([])
+const importResultRows = ref<ImportResultRow[]>([])
 
 const pageList = computed(() => {
   const start = (pageNo.value - 1) * pageSize.value
   return tableList.value.slice(start, start + pageSize.value)
+})
+
+const importOrgOptions = computed(() => {
+  const rows: Array<{ orgId: number; orgName: string }> = []
+  const walk = (nodes: OrgTreeNode[]) => {
+    nodes.forEach((node) => {
+      if (node.orgId && node.orgName) {
+        rows.push({ orgId: node.orgId, orgName: node.orgName })
+      }
+      if (node.children?.length) {
+        walk(node.children)
+      }
+    })
+  }
+  walk(orgTree.value)
+  return rows
 })
 
 const numberToGender = (value?: number) => {
@@ -292,9 +417,48 @@ const getCssVarPx = (name: string) => {
   return Number.isNaN(parsed) ? 0 : parsed
 }
 
+const workspaceStyle = computed(() => {
+  if (!workspaceHeight.value) {
+    return {}
+  }
+  return {
+    '--employee-workspace-height': workspaceHeight.value
+  }
+})
+
 const updatePageHeadStickyOffset = () => {
   pageHeadStickyOffset.value =
     getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
+}
+
+const updateWorkspaceHeight = () => {
+  if (typeof window === 'undefined') return
+  const pageShellEl = pageShellRef.value
+  const workspaceEl = workspaceRef.value
+  if (!workspaceEl || !pageShellEl) return
+  const shellHeight = pageShellEl.getBoundingClientRect().height
+  const rect = workspaceEl.getBoundingClientRect()
+  const bottomGap = 20
+  if (!layoutBaseline.workspaceHeight || !layoutBaseline.shellHeight) {
+    layoutBaseline.shellHeight = shellHeight
+    layoutBaseline.viewportHeight = window.innerHeight
+    layoutBaseline.workspaceHeight = Math.max(window.innerHeight - rect.top - bottomGap, 360)
+  }
+  const shellHeightDelta = shellHeight - layoutBaseline.shellHeight
+  const viewportHeightDelta = window.innerHeight - layoutBaseline.viewportHeight
+  const nextHeight = Math.max(
+    layoutBaseline.workspaceHeight + viewportHeightDelta - shellHeightDelta,
+    360
+  )
+  workspaceHeight.value = `${nextHeight}px`
+}
+
+const resetWorkspaceBaseline = async () => {
+  layoutBaseline.shellHeight = 0
+  layoutBaseline.viewportHeight = 0
+  layoutBaseline.workspaceHeight = 0
+  await nextTick()
+  updateWorkspaceHeight()
 }
 
 const mapApiToView = (item: EmployeeApi.EmployeeVO): EmployeeVO => ({
@@ -460,9 +624,101 @@ const handleImport = (mode: SyncMode) => {
       errorReportVisible.value = true
       syncLogVisible.value = true
       updateTableList()
-      message.success(mode === 'schedule' ? '已模拟一次定时 HR 同步' : '已触发 HR 系统手动同步')
+      message.success('已触发 HR 系统手动同步')
     })
     .catch(() => {})
+}
+
+const openImportDialog = () => {
+  importDialogVisible.value = true
+  importResultRows.value = []
+  if (!importPreviewRows.value.length) {
+    importPreviewRows.value = [
+      {
+        jobNumber: 'E1001',
+        name: '张敏',
+        mobile: '13800138000',
+        orgCode: 'PH0205',
+        orgName: '品质保障部',
+        statusText: '在职',
+        checkResult: '待导入'
+      },
+      {
+        jobNumber: 'E1002',
+        name: '李浩',
+        mobile: '13800138001',
+        orgCode: 'PH0208',
+        orgName: '仪器事业部',
+        statusText: '在职',
+        checkResult: '待导入'
+      }
+    ]
+  }
+}
+
+const triggerFileSelect = () => {
+  fileInputRef.value?.click()
+}
+
+const handleFileChange = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  selectedImportFileName.value = file?.name || ''
+  if (!file) return
+  importPreviewRows.value = [
+    {
+      jobNumber: 'E2001',
+      name: '王悦',
+      mobile: '13800138009',
+      orgCode: 'PH021F',
+      orgName: '零部件事业部',
+      statusText: '在职',
+      checkResult: '校验通过，可新增/更新'
+    },
+    {
+      jobNumber: 'E2002',
+      name: '赵宁',
+      mobile: '13800138ABC',
+      orgCode: 'PH9999',
+      orgName: '未知组织',
+      statusText: '在职',
+      checkResult: '手机号格式错误；组织编码无效'
+    }
+  ]
+  importResultRows.value = []
+}
+
+const handleDownloadTemplate = () => {
+  message.success('已生成员工导入模板下载任务')
+}
+
+const handleImportData = () => {
+  const invalidRows = importPreviewRows.value.filter(
+    (item) => item.checkResult.includes('错误') || item.checkResult.includes('无效')
+  )
+  const successCount = importPreviewRows.value.length - invalidRows.length
+  importResultRows.value = [
+    {
+      code: 'EMP-IMPORT-001',
+      message: `本次共处理 ${importPreviewRows.value.length} 条，成功 ${successCount} 条，失败 ${invalidRows.length} 条`,
+      level: invalidRows.length > 0 ? 'error' : 'success'
+    },
+    ...invalidRows.map((item, index) => ({
+      code: `EMP-IMPORT-ERR-${index + 1}`,
+      message: `工号 ${item.jobNumber}：${item.checkResult}`,
+      level: 'error' as const
+    })),
+    ...(successCount > 0
+      ? [
+          {
+            code: 'EMP-IMPORT-SUCCESS',
+            message: '已按工号、组织编码完成员工信息新增/更新同步',
+            level: 'success' as const
+          }
+        ]
+      : [])
+  ]
+  message.success('员工导入校验完成')
 }
 
 const openForm = (type: string, row?: EmployeeVO) => {
@@ -504,17 +760,47 @@ const handlePagination = () => {}
 
 onMounted(async () => {
   updatePageHeadStickyOffset()
+  await nextTick()
+  updateWorkspaceHeight()
+  if (typeof ResizeObserver !== 'undefined') {
+    workspaceResizeObserver = new ResizeObserver(() => {
+      updateWorkspaceHeight()
+    })
+    if (pageShellRef.value) {
+      workspaceResizeObserver.observe(pageShellRef.value)
+    }
+    const parentElement = workspaceRef.value?.parentElement
+    if (parentElement) {
+      workspaceResizeObserver.observe(parentElement)
+    }
+  }
   window.addEventListener('resize', updatePageHeadStickyOffset)
+  window.addEventListener('resize', updateWorkspaceHeight)
   await loadOrgTree()
   await getList()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updatePageHeadStickyOffset)
+  window.removeEventListener('resize', updateWorkspaceHeight)
+  workspaceResizeObserver?.disconnect()
+  workspaceResizeObserver = undefined
+})
+
+watch([queryCollapsed, pageHeadPinned], async () => {
+  await resetWorkspaceBaseline()
+  requestAnimationFrame(updateWorkspaceHeight)
 })
 </script>
 
 <style scoped>
+.employee-workspace {
+  min-height: 360px;
+  height: var(--employee-workspace-height, calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px));
+  max-height: var(--employee-workspace-height, calc(100vh - var(--top-tool-height) - var(--tags-view-height) - 220px));
+  align-items: stretch;
+}
+
 .page-head-anchor {
   margin-bottom: 18px;
 }
@@ -648,6 +934,84 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-regular);
 }
 
+.employee-import {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 68vh;
+}
+
+.employee-import__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.employee-import__toolbar-left,
+.employee-import__toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.employee-import__label {
+  color: #344054;
+  font-weight: 600;
+}
+
+.employee-import__org-select {
+  width: 240px;
+}
+
+.employee-import__file-input {
+  display: none;
+}
+
+.employee-import__file-name {
+  min-width: 180px;
+  max-width: 220px;
+  padding: 0 12px;
+  line-height: 32px;
+  color: #667085;
+  border: 1px solid #d0d5dd;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.employee-import__tables {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.employee-import__section {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e4e7ec;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.employee-import__section-title {
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #101828;
+  background: #f8fafc;
+  border-bottom: 1px solid #e4e7ec;
+}
+
+.employee-import__section :deep(.el-table) {
+  flex: 1;
+}
+
 .query-slide-enter-active,
 .query-slide-leave-active,
 .panel-slide-enter-active,
@@ -677,6 +1041,10 @@ onBeforeUnmount(() => {
   .page-tree-panel,
   .page-card-panel {
     width: 100%;
+  }
+
+  .employee-import__tables {
+    grid-template-rows: repeat(2, minmax(260px, 1fr));
   }
 }
 </style>

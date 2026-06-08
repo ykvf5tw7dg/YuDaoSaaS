@@ -31,6 +31,8 @@ public interface OrgService {
 
     List<OrgDO> getDirectOrgList(Long parentId);
 
+    List<OrgDO> getCompanyDeptList(String companyCode);
+
     default List<OrgDO> getChildOrgList(Long id) {
         return getChildOrgList(List.of(id));
     }

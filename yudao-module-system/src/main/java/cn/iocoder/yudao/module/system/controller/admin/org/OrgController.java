@@ -89,6 +89,13 @@ public class OrgController {
         return success(BeanUtils.toBean(orgService.getDirectOrgList(parentId), OrgRespVO.class));
     }
 
+    @GetMapping("company-children")
+    @Operation(summary = "根据公司编码获取公司及其下级组织列表")
+    @PreAuthorize("@ss.hasPermission('system:org:query')")
+    public CommonResult<List<OrgRespVO>> getCompanyDeptList(@RequestParam("companyCode") String companyCode) {
+        return success(BeanUtils.toBean(orgService.getCompanyDeptList(companyCode), OrgRespVO.class));
+    }
+
     @GetMapping("sub-tree")
     @Operation(summary = "获取组织及其全部下级组织")
     @Parameter(name = "id", required = true, example = "1")
@@ -106,6 +113,16 @@ public class OrgController {
     @Operation(summary = "获取组织精简信息列表")
     public CommonResult<List<OrgSimpleRespVO>> getSimpleOrgList() {
         OrgListReqVO reqVO = new OrgListReqVO();
+        reqVO.setOrgStatus(CommonStatusEnum.ENABLE.getStatus());
+        return success(BeanUtils.toBean(orgService.getOrgList(reqVO), OrgSimpleRespVO.class));
+    }
+
+    @GetMapping("company-list")
+    @Operation(summary = "获取公司列表（工厂/分公司层级）")
+    @PreAuthorize("@ss.hasPermission('system:org:query')")
+    public CommonResult<List<OrgSimpleRespVO>> getCompanyList() {
+        OrgListReqVO reqVO = new OrgListReqVO();
+        reqVO.setOrgLevel(2);
         reqVO.setOrgStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(BeanUtils.toBean(orgService.getOrgList(reqVO), OrgSimpleRespVO.class));
     }
