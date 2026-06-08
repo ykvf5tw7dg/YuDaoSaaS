@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.calendar;
 
-import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -12,9 +13,10 @@ import java.time.LocalDate;
 
 @TableName("att_calendar")
 @KeySequence("att_calendar_seq")
+@TenantIgnore
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class AttendanceCalendarDO extends TenantBaseDO {
+public class AttendanceCalendarDO extends BaseDO {
 
     @TableId(value = "calendar_id")
     private Long calendarId;

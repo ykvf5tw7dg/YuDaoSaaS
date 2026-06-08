@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.employee;
 
-import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -16,9 +17,10 @@ import java.time.LocalDate;
  */
 @TableName("att_employee")
 @KeySequence("att_employee_seq")
+@TenantIgnore
 @Data
 @EqualsAndHashCode(callSuper = true)
-public class EmployeeDO extends TenantBaseDO {
+public class EmployeeDO extends BaseDO {
 
     @TableId(value = "emp_id")
     private Long empId;

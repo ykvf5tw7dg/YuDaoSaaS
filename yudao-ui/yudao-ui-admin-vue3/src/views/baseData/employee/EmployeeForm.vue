@@ -69,9 +69,9 @@
             <el-select v-model="formData.companyName" placeholder="请选择公司" @change="handleCompanyChange">
               <el-option
                 v-for="item in companyOptions"
-                :key="item"
-                :label="item"
-                :value="item"
+                :key="item.orgCode"
+                :label="item.orgName"
+                :value="item.orgName"
               />
             </el-select>
           </el-form-item>
@@ -79,6 +79,7 @@
         <el-col :span="12">
           <el-form-item label="部门名称" prop="orgId">
             <el-tree-select
+              :key="formData.companyName || 'all-company'"
               v-model="formData.orgId"
               :data="deptTreeOptions"
               :props="treeProps"
@@ -192,6 +193,10 @@ export type EmployeeStatus = 'active' | 'inactive'
 export type EmployeeGender = 'male' | 'female' | 'unknown'
 
 type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[] }
+type CompanyOption = {
+  orgCode: string
+  orgName: string
+}
 const treeProps = { value: 'orgId', label: 'orgName', children: 'children' }
 
 export interface EmployeeVO {
@@ -238,15 +243,6 @@ const formLoading = ref(false)
 const formType = ref<'create' | 'update'>('create')
 const formRef = ref<FormInstance>()
 
-const companyOptions = [
-  '凤凰光学股份有限公司',
-  '股份本部',
-  '江西凤凰光学科技有限公司',
-  '江西凤凰光学科技有限公司杭州分公司',
-  '凤凰智能电子(杭州)有限公司',
-  '协益电子(苏州)有限公司'
-]
-
 const shiftOptions = ['白班', '夜班', '常白班', '两班倒']
 const attendanceLocationOptions = ['股份上饶', '科技上饶', '股份杭分', '杭州智电', '苏州协益']
 const companyAttendanceLocationMap: Record<string, string> = {
@@ -257,31 +253,18 @@ const companyAttendanceLocationMap: Record<string, string> = {
   '凤凰智能电子(杭州)有限公司': '杭州智电',
   '协益电子(苏州)有限公司': '苏州协益'
 }
-const companyKeywordMap: Record<string, string[]> = {
-  凤凰光学股份有限公司: ['凤凰光学股份有限公司', '股份', '上饶'],
-  股份本部: ['股份本部', '股份'],
-  江西凤凰光学科技有限公司: ['江西凤凰光学科技有限公司', '科技', '上饶'],
-  江西凤凰光学科技有限公司杭州分公司: ['杭州分公司', '杭分', '杭州'],
-  '凤凰智能电子(杭州)有限公司': ['凤凰智能电子', '杭州智电', '杭州'],
-  '协益电子(苏州)有限公司': ['协益电子', '苏州', '协益']
-}
 
 const orgTree = ref<OrgTreeNode[]>([])
 const flatOrgList = ref<OrgTreeNode[]>([])
-const filterTreeByCompany = (nodes: OrgTreeNode[], companyName: string): OrgTreeNode[] => {
-  if (!companyName) return nodes
-  return nodes.flatMap((node) => {
-    const children = node.children ? filterTreeByCompany(node.children, companyName) : []
-    if (matchCompanyName(node.orgName || '', companyName) || children.length) {
-      return [{ ...node, children }]
-    }
-    return []
-  })
+const companyOptions = ref<CompanyOption[]>([])
+const deptTreeOptions = computed(() => orgTree.value)
+
+const isDeptInSelectedCompany = (orgCode?: string, companyName?: string) => {
+  if (!orgCode || !companyName) return false
+  const selectedCompany = companyOptions.value.find((item) => item.orgName === companyName)
+  if (!selectedCompany?.orgCode) return false
+  return orgCode.startsWith(selectedCompany.orgCode)
 }
-const deptTreeOptions = computed(() => {
-  const matchedTree = filterTreeByCompany(orgTree.value, formData.companyName)
-  return matchedTree.length ? matchedTree : orgTree.value
-})
 
 const createDefaultFormData = (): EmployeeVO => ({
   jobNumber: '',
@@ -440,12 +423,6 @@ const flattenTree = (nodes: OrgTreeNode[]): OrgTreeNode[] => {
   return nodes.flatMap((node) => [node, ...(node.children ? flattenTree(node.children) : [])])
 }
 
-const matchCompanyName = (orgName: string, companyName: string) => {
-  if (!orgName || !companyName) return false
-  const keywords = companyKeywordMap[companyName] || [companyName]
-  return keywords.some((keyword) => orgName.includes(keyword) || keyword.includes(orgName))
-}
-
 const syncDerivedFields = () => {
   formData.socialSeniority = calculateYears(formData.workStartDate)
   formData.companySeniority = calculateYears(
@@ -466,10 +443,25 @@ const calculateYears = (startDate?: string, endDate?: string) => {
   return `${(end.diff(start, 'day') / 365).toFixed(1)} 年`
 }
 
-const handleCompanyChange = () => {
+const loadDeptTreeByCompany = async (companyName?: string) => {
+  const selectedCompany = companyOptions.value.find((item) => item.orgName === companyName)
+  const data = selectedCompany?.orgCode
+    ? await OrgApi.getCompanyChildren(selectedCompany.orgCode)
+    : await OrgApi.getOrgList({ orgStatus: 1 })
+  orgTree.value = handleTree(
+    data as unknown as Tree[],
+    'orgId',
+    'parentId',
+    'children'
+  ) as unknown as OrgTreeNode[]
+  flatOrgList.value = flattenTree(orgTree.value).filter((item) => !!item.orgId)
+}
+
+const handleCompanyChange = async () => {
   formData.attendanceLocation = companyAttendanceLocationMap[formData.companyName] || ''
+  await loadDeptTreeByCompany(formData.companyName)
   const currentDept = flatOrgList.value.find((item) => item.orgId === formData.orgId)
-  if (!currentDept) {
+  if (!currentDept || !isDeptInSelectedCompany(currentDept.orgCode, formData.companyName)) {
     formData.orgId = undefined
     formData.deptId = undefined
     formData.deptName = ''
@@ -484,9 +476,11 @@ const handleDeptChange = (orgId?: number) => {
   formData.deptName = dept?.orgName || ''
   formData.orgCode = dept?.orgCode || ''
   formData.orgName = dept?.orgName || ''
-  if (!formData.companyName && dept?.orgName) {
-    const matchedCompany = companyOptions.find((item) => matchCompanyName(dept.orgName || '', item))
-    formData.companyName = matchedCompany || ''
+  if (!formData.companyName && dept?.orgCode) {
+    const matchedCompany = companyOptions.value.find((item) =>
+      (dept.orgCode || '').startsWith(item.orgCode)
+    )
+    formData.companyName = matchedCompany?.orgName || ''
   }
   if (formData.companyName) {
     formData.attendanceLocation = companyAttendanceLocationMap[formData.companyName] || ''
@@ -499,14 +493,16 @@ const resetForm = () => {
 }
 
 const loadOrgTree = async () => {
-  const data = await OrgApi.getSimpleOrgList()
-  orgTree.value = handleTree(
-    data as unknown as Tree[],
-    'orgId',
-    'parentId',
-    'children'
-  ) as unknown as OrgTreeNode[]
-  flatOrgList.value = flattenTree(orgTree.value).filter((item) => !!item.orgId)
+  const [companyData] = await Promise.all([
+    OrgApi.getCompanyList(),
+  ])
+  companyOptions.value = companyData
+    .filter((item) => item.orgCode && item.orgName)
+    .map((item) => ({
+      orgCode: item.orgCode!,
+      orgName: item.orgName
+    }))
+  await loadDeptTreeByCompany(formData.companyName)
 }
 
 const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
@@ -529,6 +525,7 @@ const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
         wecomId: row.wecomId || ''
       })
     }
+    await loadDeptTreeByCompany(formData.companyName)
     syncDerivedFields()
     await nextTick()
     formRef.value?.clearValidate()

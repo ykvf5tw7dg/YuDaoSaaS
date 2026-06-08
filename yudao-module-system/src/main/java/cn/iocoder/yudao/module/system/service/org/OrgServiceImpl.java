@@ -244,6 +244,14 @@ public class OrgServiceImpl implements OrgService {
     }
 
     @Override
+    public List<OrgDO> getCompanyDeptList(String companyCode) {
+        if (StrUtil.isBlank(companyCode)) {
+            return Collections.emptyList();
+        }
+        return orgMapper.selectListByOrgCodePrefix(companyCode);
+    }
+
+    @Override
     public List<OrgDO> getChildOrgList(Collection<Long> ids) {
         List<OrgDO> children = new LinkedList<>();
         Collection<Long> parentIds = ids;
