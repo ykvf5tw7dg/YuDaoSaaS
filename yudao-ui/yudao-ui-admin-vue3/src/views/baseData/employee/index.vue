@@ -18,15 +18,12 @@
         <el-button type="primary" plain @click="openForm('create')">
           <Icon icon="ep:plus" class="mr-5px" /> 新增员工
         </el-button>
-        <el-dropdown trigger="click">
-          <el-button type="primary">
-            员工信息导入 / 同步
-            <Icon icon="ep:arrow-down" class="ml-5px" />
-          </el-button>
+        <el-dropdown split-button type="primary" trigger="click">
+          员工信息导入 / 同步
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item @click="handleImport('manual')">手动同步</el-dropdown-item>
-              <el-dropdown-item @click="openImportDialog">导入数据</el-dropdown-item>
+              <el-dropdown-item disabled @click="handleImport('manual')">手动同步</el-dropdown-item>
+              <el-dropdown-item disabled @click="openImportDialog">导入数据</el-dropdown-item>
               <el-dropdown-item @click="syncLogVisible = true">同步日志</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -56,8 +53,12 @@
                 clearable
                 placeholder="请选择状态"
               >
-                <el-option label="在职" value="active" />
-                <el-option label="离职" value="inactive" />
+                <el-option
+                  v-for="dict in statusOptions"
+                  :key="dict.value"
+                  :label="dict.label"
+                  :value="getStatusValue(dict.label)"
+                />
               </el-select>
             </el-form-item>
         </el-form>
@@ -88,8 +89,6 @@
               :props="treeProps"
               node-key="orgId"
               highlight-current
-              lazy
-              :load="loadTreeNode"
               :expand-on-click-node="false"
               @node-click="handleTreeNodeClick"
             />
@@ -125,7 +124,7 @@
         <div class="page-table-body">
           <el-table
             v-loading="loading"
-            :data="pageList"
+            :data="employeeList"
             row-key="id"
             class="employee-table page-table"
             height="100%"
@@ -136,11 +135,15 @@
             <el-table-column prop="companyName" label="公司" min-width="150" show-overflow-tooltip />
             <el-table-column prop="deptName" label="部门" min-width="150" show-overflow-tooltip />
             <el-table-column prop="mobile" label="手机号" min-width="140" />
-            <el-table-column prop="entryDate" label="入职日期" width="120" />
+            <el-table-column prop="entryDate" label="入职日期" width="120">
+              <template #default="scope">
+                {{ formatLocalDate(scope.row.entryDate) }}
+              </template>
+            </el-table-column>
             <el-table-column label="状态" width="100">
               <template #default="scope">
-                <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'" effect="light">
-                  {{ scope.row.status === 'active' ? '在职' : '离职' }}
+                <el-tag :type="getStatusTagType(scope.row.status)" effect="light">
+                  {{ getStatusLabel(scope.row.status) }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -155,7 +158,7 @@
 
         <div class="pagination-wrap">
           <Pagination
-            :total="tableList.length"
+            :total="total"
             v-model:page="pageNo"
             v-model:limit="pageSize"
             @pagination="handlePagination"
@@ -278,6 +281,9 @@
   <EmployeeForm
     ref="formRef"
     :employee-list="employeeList"
+    :org-list="orgTree"
+    :all-org-list="allOrgList"
+    :company-options="companyOptions"
     :loading="saveLoading"
     @success="handleSaveEmployee"
   />
@@ -285,15 +291,20 @@
 
 <script setup lang="ts">
 import { WarningFilled } from '@element-plus/icons-vue'
-import { type Node } from 'element-plus'
 import * as EmployeeApi from '@/api/system/employee'
 import * as OrgApi from '@/api/system/org'
 import PageShell from '@/components/PageShell/index.vue'
+import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
+import { handleTree } from '@/utils/tree'
 import '@/views/phams/phams-page.css'
 import EmployeeForm, { type EmployeeVO } from './EmployeeForm.vue'
 
 type SyncMode = 'manual'
 type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[]; leaf?: boolean }
+type CompanyOption = {
+  orgCode: string
+  orgName: string
+}
 type EmployeeSyncLog = {
   id: number
   mode: SyncMode
@@ -334,6 +345,7 @@ const queryParams = reactive({
 })
 
 const orgTree = ref<OrgTreeNode[]>([])
+const allOrgList = ref<OrgApi.OrgVO[]>([])
 const treeRef = ref()
 const queryFormRef = ref()
 const formRef = ref()
@@ -341,8 +353,8 @@ const selectedOrgId = ref<number>()
 const selectedOrgName = ref('')
 const pageNo = ref(1)
 const pageSize = ref(20)
+const total = ref(0)
 const employeeList = ref<EmployeeVO[]>([])
-const tableList = ref<EmployeeVO[]>([])
 const errorReportVisible = ref(false)
 const syncLogVisible = ref(false)
 const syncLogs = ref<EmployeeSyncLog[]>([])
@@ -371,11 +383,20 @@ const importForm = reactive({
 })
 const importPreviewRows = ref<ImportPreviewRow[]>([])
 const importResultRows = ref<ImportResultRow[]>([])
-
-const pageList = computed(() => {
-  const start = (pageNo.value - 1) * pageSize.value
-  return tableList.value.slice(start, start + pageSize.value)
-})
+const statusOptions = computed(() => getIntDictOptions(DICT_TYPE.EMP_STATUS))
+const genderOptions = computed(() => getIntDictOptions(DICT_TYPE.GENDER))
+const companyOptions = computed<CompanyOption[]>(() =>
+  allOrgList.value
+    .filter((item) => item.orgLevel === 2 && item.orgCode && item.orgName)
+    .map((item) => ({
+      orgCode: item.orgCode!,
+      orgName: item.orgName
+    }))
+    .sort((left, right) => right.orgCode.length - left.orgCode.length)
+)
+const companyOrgList = computed(() =>
+  companyOptions.value
+)
 
 const importOrgOptions = computed(() => {
   const rows: Array<{ orgId: number; orgName: string }> = []
@@ -393,20 +414,78 @@ const importOrgOptions = computed(() => {
   return rows
 })
 
+const formatLocalDate = (value?: string | number[] | null) => {
+  if (!value) return ''
+  if (Array.isArray(value)) {
+    const [year, month, day] = value
+    if ([year, month, day].some((item) => typeof item !== 'number')) return ''
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  }
+  return value
+}
+
+const findOrgById = (orgId?: number) => {
+  if (!orgId) return undefined
+  return allOrgList.value.find((item) => item.orgId === orgId)
+}
+
+const findCompanyByOrgCode = (orgCode?: string) => {
+  if (!orgCode) return undefined
+  return companyOrgList.value.find((item) => orgCode.startsWith(item.orgCode || ''))
+}
+
+const resolveEmployeeOrgInfo = (item: EmployeeApi.EmployeeVO) => {
+  const org = findOrgById(item.orgId)
+  const orgCode = org?.orgCode || ''
+  const deptName = org?.orgName || item.orgDept || ''
+  const company = findCompanyByOrgCode(orgCode)
+  return {
+    orgId: item.orgId,
+    orgCode,
+    orgName: deptName,
+    deptName,
+    companyName: company?.orgName || item.orgCompany || ''
+  }
+}
+
 const numberToGender = (value?: number) => {
-  if (value === 1) return 'male'
-  if (value === 2) return 'female'
+  const label = genderOptions.value.find((item) => item.value === value)?.label
+  if (label?.includes('男')) return 'male'
+  if (label?.includes('女')) return 'female'
   return 'unknown'
 }
 
 const genderToNumber = (value?: string) => {
-  if (value === 'male') return 1
-  if (value === 'female') return 2
-  return 0
+  if (value === 'male') {
+    return genderOptions.value.find((item) => item.label.includes('男'))?.value ?? 1
+  }
+  if (value === 'female') {
+    return genderOptions.value.find((item) => item.label.includes('女'))?.value ?? 2
+  }
+  return genderOptions.value.find((item) => item.label.includes('未知'))?.value ?? 0
 }
 
-const numberToStatus = (value?: number) => (value === 0 ? 'inactive' : 'active')
-const statusToNumber = (value?: string) => (value === 'inactive' ? 0 : 1)
+const numberToStatus = (value?: number) => {
+  const label = statusOptions.value.find((item) => item.value === value)?.label
+  if (label?.includes('离')) return 'inactive'
+  return 'active'
+}
+const getStatusValue = (label?: string) => {
+  if (label?.includes('离')) return 'inactive'
+  return 'active'
+}
+const statusToNumber = (value?: string) => {
+  if (value === 'inactive') {
+    return statusOptions.value.find((item) => item.label.includes('离'))?.value ?? 0
+  }
+  return statusOptions.value.find((item) => item.label.includes('在'))?.value ?? 1
+}
+const getStatusDict = (value?: string) => {
+  const statusValue = statusToNumber(value)
+  return statusOptions.value.find((item) => item.value === statusValue)
+}
+const getStatusLabel = (value?: string) => getStatusDict(value)?.label || '--'
+const getStatusTagType = (value?: string) => getStatusDict(value)?.colorType || 'info'
 const formatYears = (value?: number) => `${Number(value || 0).toFixed(1)} 年`
 const parseYears = (value?: string) => Number.parseFloat((value || '0').replace(' 年', '')) || 0
 
@@ -462,6 +541,7 @@ const resetWorkspaceBaseline = async () => {
 }
 
 const mapApiToView = (item: EmployeeApi.EmployeeVO): EmployeeVO => ({
+  ...resolveEmployeeOrgInfo(item),
   id: item.empId,
   jobNumber: item.empNo,
   name: item.realName,
@@ -471,20 +551,15 @@ const mapApiToView = (item: EmployeeApi.EmployeeVO): EmployeeVO => ({
   wecomId: item.workWechatId || '',
   attendanceNo: item.attendanceNo,
   status: numberToStatus(item.status),
-  companyName: item.orgCompany || '',
-  deptName: item.orgDept || '',
   deptId: item.orgId,
-  orgId: item.orgId,
-  orgCode: '',
-  orgName: item.orgDept || '',
   defaultShift: item.defaultSchcode || '',
   attendanceLocation: item.attendanceLocation || '',
-  entryDate: item.hireDate || '',
-  workStartDate: item.socialWorkDate || '',
+  entryDate: formatLocalDate(item.hireDate),
+  workStartDate: formatLocalDate(item.socialWorkDate),
   socialSeniority: formatYears(item.socialWorkYears),
-  leaveDate: item.leaveDate || '',
+  leaveDate: formatLocalDate(item.leaveDate),
   companySeniority: formatYears(item.companyWorkYears),
-  attendanceStatus: item.status === 0 ? 'inactive' : 'active',
+  attendanceStatus: numberToStatus(item.status),
   autoSyncWecom: true
 })
 
@@ -516,11 +591,6 @@ const resetPage = () => {
   pageNo.value = 1
 }
 
-const updateTableList = () => {
-  tableList.value = employeeList.value
-  resetPage()
-}
-
 const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => {
   return rows.map((item) => ({
     ...item,
@@ -530,40 +600,31 @@ const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => {
 }
 
 const loadOrgTree = async () => {
-  orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+  allOrgList.value = await OrgApi.getOrgList({ orgStatus: 1 })
+  orgTree.value = handleTree(
+    normalizeTreeRows(allOrgList.value) as unknown as Tree[],
+    'orgId',
+    'parentId',
+    'children'
+  ) as unknown as OrgTreeNode[]
   treeRef.value?.setCurrentKey(undefined)
-}
-
-const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => {
-  try {
-    const parentId = node.level === 0 ? undefined : Number(node.data.orgId)
-    const rows = normalizeTreeRows(await OrgApi.getOrgChildren(parentId))
-    if (node.level > 0 && node.data) {
-      node.data.children = rows
-      node.data.leaf = rows.length === 0
-    }
-    resolve(rows)
-  } catch {
-    resolve([])
-  }
 }
 
 const getList = async () => {
   loading.value = true
   try {
-    let orgIds: string | undefined
-    if (selectedOrgId.value) {
-      const subTree = await OrgApi.getOrgSubTree(selectedOrgId.value)
-      const ids = [selectedOrgId.value, ...subTree.map((item) => item.orgId)].filter(Boolean)
-      orgIds = ids.join(',')
+    if (!allOrgList.value.length) {
+      allOrgList.value = await OrgApi.getOrgList({ orgStatus: 1 })
     }
-    const data = await EmployeeApi.getEmployeeList({
+    const data = await EmployeeApi.getEmployeePage({
+      pageNo: pageNo.value,
+      pageSize: pageSize.value,
       keyword: queryParams.keyword.trim() || undefined,
       status: queryParams.status ? statusToNumber(queryParams.status) : undefined,
-      orgIds
+      orgId: selectedOrgId.value || undefined
     })
-    employeeList.value = data.map(mapApiToView)
-    updateTableList()
+    employeeList.value = data.list.map(mapApiToView)
+    total.value = data.total
   } finally {
     loading.value = false
   }
@@ -623,7 +684,6 @@ const handleImport = (mode: SyncMode) => {
       })
       errorReportVisible.value = true
       syncLogVisible.value = true
-      updateTableList()
       message.success('已触发 HR 系统手动同步')
     })
     .catch(() => {})
@@ -756,7 +816,9 @@ const handleDelete = (row: EmployeeVO) => {
     .catch(() => {})
 }
 
-const handlePagination = () => {}
+const handlePagination = async () => {
+  await getList()
+}
 
 onMounted(async () => {
   updatePageHeadStickyOffset()

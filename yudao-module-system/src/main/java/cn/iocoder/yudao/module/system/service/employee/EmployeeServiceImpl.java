@@ -2,9 +2,11 @@ package cn.iocoder.yudao.module.system.service.employee;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeeListReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeePageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeeSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.employee.EmployeeDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
@@ -23,6 +25,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
@@ -92,7 +95,25 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public List<EmployeeDO> getEmployeeList(EmployeeListReqVO reqVO) {
+        fillQueryOrgScope(reqVO.getOrgId(), reqVO.getOrgIds(), reqVO::setOrgIds);
         return employeeMapper.selectList(reqVO);
+    }
+
+    @Override
+    public PageResult<EmployeeDO> getEmployeePage(EmployeePageReqVO reqVO) {
+        fillQueryOrgScope(reqVO.getOrgId(), reqVO.getOrgIds(), reqVO::setOrgIds);
+        return employeeMapper.selectPage(reqVO);
+    }
+
+    private void fillQueryOrgScope(Long orgId, Collection<Long> orgIds, java.util.function.Consumer<Collection<Long>> setter) {
+        if (orgId == null || CollUtil.isNotEmpty(orgIds)) {
+            return;
+        }
+        List<Long> scopedOrgIds = orgService.getChildOrgList(orgId).stream()
+                .map(OrgDO::getOrgId)
+                .collect(Collectors.toList());
+        scopedOrgIds.add(0, orgId);
+        setter.accept(scopedOrgIds);
     }
 
     @VisibleForTesting
