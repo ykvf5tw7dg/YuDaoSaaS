@@ -1,5 +1,7 @@
 import request from '@/config/axios'
 
+type LocalDateArray = [number, number, number]
+
 export interface EmployeeVO {
   empId?: number
   empNo: string
@@ -9,8 +11,8 @@ export interface EmployeeVO {
   orgId: number
   orgCompany?: string
   orgDept?: string
-  hireDate?: string
-  leaveDate?: string
+  hireDate?: string | LocalDateArray
+  leaveDate?: string | LocalDateArray
   attendanceNo: string
   defaultSchcode?: string
   mobile?: string
@@ -18,9 +20,9 @@ export interface EmployeeVO {
   attendanceLocation?: string
   shiftGroupId?: number
   socialWorkYears?: number
-  socialWorkDate?: string
+  socialWorkDate?: string | LocalDateArray
   companyWorkYears?: number
-  companyWorkDate?: string
+  companyWorkDate?: string | LocalDateArray
   status: number
   createTime?: string
   updateTime?: string
@@ -28,6 +30,10 @@ export interface EmployeeVO {
 
 export const getEmployeeList = (params: any): Promise<EmployeeVO[]> => {
   return request.get({ url: '/system/employee/list', params })
+}
+
+export const getEmployeePage = (params: PageParam & Recordable<any>): Promise<PageResult<EmployeeVO[]>> => {
+  return request.get({ url: '/system/employee/page', params })
 }
 
 export const getEmployee = (id: number): Promise<EmployeeVO> => {

@@ -22,9 +22,12 @@
         <el-col :span="12">
           <el-form-item label="性别" prop="gender">
             <el-select v-model="formData.gender" placeholder="请选择性别">
-              <el-option label="男" value="male" />
-              <el-option label="女" value="female" />
-              <el-option label="未知" value="unknown" />
+              <el-option
+                v-for="dict in genderOptions"
+                :key="dict.value"
+                :label="dict.label"
+                :value="getGenderValue(dict.label)"
+              />
             </el-select>
           </el-form-item>
         </el-col>
@@ -55,8 +58,12 @@
         <el-col :span="12">
           <el-form-item label="状态" prop="status">
             <el-select v-model="formData.status" placeholder="请选择状态">
-              <el-option label="在职" value="active" />
-              <el-option label="离职" value="inactive" />
+              <el-option
+                v-for="dict in statusOptions"
+                :key="dict.value"
+                :label="dict.label"
+                :value="getStatusValue(dict.label)"
+              />
             </el-select>
           </el-form-item>
         </el-col>
@@ -116,10 +123,10 @@
           <el-form-item label="考勤归属地" prop="attendanceLocation">
             <el-select v-model="formData.attendanceLocation" placeholder="请选择考勤归属地">
               <el-option
-                v-for="item in attendanceLocationOptions"
-                :key="item"
-                :label="item"
-                :value="item"
+                v-for="dict in attendanceLocationOptions"
+                :key="dict.value"
+                :label="dict.label"
+                :value="dict.value"
               />
             </el-select>
           </el-form-item>
@@ -186,7 +193,8 @@
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import type { FormInstance, FormRules } from 'element-plus'
-import * as OrgApi from '@/api/system/org'
+import type * as OrgApi from '@/api/system/org'
+import { DICT_TYPE, getIntDictOptions, getStrDictOptions } from '@/utils/dict'
 import { handleTree } from '@/utils/tree'
 
 export type EmployeeStatus = 'active' | 'inactive'
@@ -228,14 +236,15 @@ export interface EmployeeVO {
 
 const props = defineProps<{
   employeeList: EmployeeVO[]
+  orgList: OrgTreeNode[]
+  allOrgList: OrgTreeNode[]
+  companyOptions: CompanyOption[]
   loading?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'success', value: EmployeeVO, type: 'create' | 'update'): void
 }>()
-
-const message = useMessage()
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('')
@@ -244,8 +253,7 @@ const formType = ref<'create' | 'update'>('create')
 const formRef = ref<FormInstance>()
 
 const shiftOptions = ['白班', '夜班', '常白班', '两班倒']
-const attendanceLocationOptions = ['股份上饶', '科技上饶', '股份杭分', '杭州智电', '苏州协益']
-const companyAttendanceLocationMap: Record<string, string> = {
+const companyAttendanceLocationLabelMap: Record<string, string> = {
   凤凰光学股份有限公司: '股份上饶',
   股份本部: '股份上饶',
   江西凤凰光学科技有限公司: '科技上饶',
@@ -254,16 +262,37 @@ const companyAttendanceLocationMap: Record<string, string> = {
   '协益电子(苏州)有限公司': '苏州协益'
 }
 
-const orgTree = ref<OrgTreeNode[]>([])
-const flatOrgList = ref<OrgTreeNode[]>([])
-const companyOptions = ref<CompanyOption[]>([])
-const deptTreeOptions = computed(() => orgTree.value)
+const deptTree = ref<OrgTreeNode[]>([])
+const deptTreeOptions = computed(() => deptTree.value)
+const flatOrgList = computed(() => flattenTree(deptTree.value).filter((item) => !!item.orgId))
+const companyOptions = computed(() => props.companyOptions)
+const genderOptions = computed(() => getIntDictOptions(DICT_TYPE.GENDER))
+const statusOptions = computed(() => getIntDictOptions(DICT_TYPE.EMP_STATUS))
+const attendanceLocationOptions = computed(() => getStrDictOptions(DICT_TYPE.ATTENDANCE_LOCATION))
+
 
 const isDeptInSelectedCompany = (orgCode?: string, companyName?: string) => {
   if (!orgCode || !companyName) return false
-  const selectedCompany = companyOptions.value.find((item) => item.orgName === companyName)
+  const selectedCompany = props.companyOptions.find((item) => item.orgName === companyName)
   if (!selectedCompany?.orgCode) return false
   return orgCode.startsWith(selectedCompany.orgCode)
+}
+
+const getGenderValue = (label?: string): EmployeeGender => {
+  if (label?.includes('男')) return 'male'
+  if (label?.includes('女')) return 'female'
+  return 'unknown'
+}
+
+const getStatusValue = (label?: string): EmployeeStatus => {
+  if (label?.includes('离')) return 'inactive'
+  return 'active'
+}
+
+const getAttendanceLocationValue = (companyName?: string) => {
+  const label = companyAttendanceLocationLabelMap[companyName || '']
+  if (!label) return ''
+  return attendanceLocationOptions.value.find((item) => item.label === label)?.value || ''
 }
 
 const createDefaultFormData = (): EmployeeVO => ({
@@ -443,23 +472,9 @@ const calculateYears = (startDate?: string, endDate?: string) => {
   return `${(end.diff(start, 'day') / 365).toFixed(1)} 年`
 }
 
-const loadDeptTreeByCompany = async (companyName?: string) => {
-  const selectedCompany = companyOptions.value.find((item) => item.orgName === companyName)
-  const data = selectedCompany?.orgCode
-    ? await OrgApi.getCompanyChildren(selectedCompany.orgCode)
-    : await OrgApi.getOrgList({ orgStatus: 1 })
-  orgTree.value = handleTree(
-    data as unknown as Tree[],
-    'orgId',
-    'parentId',
-    'children'
-  ) as unknown as OrgTreeNode[]
-  flatOrgList.value = flattenTree(orgTree.value).filter((item) => !!item.orgId)
-}
-
 const handleCompanyChange = async () => {
-  formData.attendanceLocation = companyAttendanceLocationMap[formData.companyName] || ''
-  await loadDeptTreeByCompany(formData.companyName)
+  formData.attendanceLocation = getAttendanceLocationValue(formData.companyName)
+  loadDeptTreeByCompany(formData.companyName)
   const currentDept = flatOrgList.value.find((item) => item.orgId === formData.orgId)
   if (!currentDept || !isDeptInSelectedCompany(currentDept.orgCode, formData.companyName)) {
     formData.orgId = undefined
@@ -477,13 +492,13 @@ const handleDeptChange = (orgId?: number) => {
   formData.orgCode = dept?.orgCode || ''
   formData.orgName = dept?.orgName || ''
   if (!formData.companyName && dept?.orgCode) {
-    const matchedCompany = companyOptions.value.find((item) =>
+    const matchedCompany = props.companyOptions.find((item) =>
       (dept.orgCode || '').startsWith(item.orgCode)
     )
     formData.companyName = matchedCompany?.orgName || ''
   }
   if (formData.companyName) {
-    formData.attendanceLocation = companyAttendanceLocationMap[formData.companyName] || ''
+    formData.attendanceLocation = getAttendanceLocationValue(formData.companyName)
   }
 }
 
@@ -492,17 +507,16 @@ const resetForm = () => {
   formRef.value?.resetFields()
 }
 
-const loadOrgTree = async () => {
-  const [companyData] = await Promise.all([
-    OrgApi.getCompanyList(),
-  ])
-  companyOptions.value = companyData
-    .filter((item) => item.orgCode && item.orgName)
-    .map((item) => ({
-      orgCode: item.orgCode!,
-      orgName: item.orgName
-    }))
-  await loadDeptTreeByCompany(formData.companyName)
+const loadDeptTreeByCompany = (companyName?: string) => {
+  const selectedCompany = props.companyOptions.find((item) => item.orgName === companyName)
+  if (!selectedCompany?.orgCode) {
+    deptTree.value = props.orgList
+    return
+  }
+  const source = props.allOrgList.filter((item) =>
+    (item.orgCode || '').startsWith(selectedCompany.orgCode)
+  )
+  deptTree.value = handleTree(source as unknown as Tree[], 'orgId', 'parentId', 'children') as unknown as OrgTreeNode[]
 }
 
 const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
@@ -512,9 +526,6 @@ const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
   resetForm()
   formLoading.value = true
   try {
-    if (!flatOrgList.value.length) {
-      await loadOrgTree()
-    }
     if (row) {
       Object.assign(formData, {
         ...createDefaultFormData(),
@@ -525,7 +536,7 @@ const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
         wecomId: row.wecomId || ''
       })
     }
-    await loadDeptTreeByCompany(formData.companyName)
+    loadDeptTreeByCompany(formData.companyName)
     syncDerivedFields()
     await nextTick()
     formRef.value?.clearValidate()
@@ -576,12 +587,6 @@ watch(
 )
 
 defineExpose({ open })
-
-onMounted(() => {
-  loadOrgTree().catch(() => {
-    message.error('组织架构加载失败，请稍后重试')
-  })
-})
 </script>
 
 <style scoped>

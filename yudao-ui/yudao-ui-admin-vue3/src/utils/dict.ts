@@ -110,6 +110,9 @@ export const getDictLabel = (dictType: string, value: any): string => {
 export enum DICT_TYPE {
   USER_TYPE = 'user_type',
   COMMON_STATUS = 'common_status',
+  EMP_STATUS = 'emp_status',
+  GENDER = 'gender',
+  ATTENDANCE_LOCATION = 'attendance_location',
   TERMINAL = 'terminal', // 终端
   DATE_INTERVAL = 'date_interval', // 数据间隔
 

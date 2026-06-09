@@ -1,8 +1,10 @@
 package cn.iocoder.yudao.module.system.controller.admin.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeeListReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeePageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeeRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.employee.vo.employee.EmployeeSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.employee.EmployeeDO;
@@ -75,5 +77,13 @@ public class EmployeeController {
     @PreAuthorize("@ss.hasPermission('system:employee:query')")
     public CommonResult<List<EmployeeRespVO>> getEmployeeList(EmployeeListReqVO reqVO) {
         return success(BeanUtils.toBean(employeeService.getEmployeeList(reqVO), EmployeeRespVO.class));
+    }
+
+    @GetMapping("page")
+    @Operation(summary = "获取员工分页")
+    @PreAuthorize("@ss.hasPermission('system:employee:query')")
+    public CommonResult<PageResult<EmployeeRespVO>> getEmployeePage(@Valid EmployeePageReqVO reqVO) {
+        PageResult<EmployeeDO> pageResult = employeeService.getEmployeePage(reqVO);
+        return success(new PageResult<>(BeanUtils.toBean(pageResult.getList(), EmployeeRespVO.class), pageResult.getTotal()));
     }
 }

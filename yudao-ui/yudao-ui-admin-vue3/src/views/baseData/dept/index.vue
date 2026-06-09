@@ -32,12 +32,12 @@
         >
           <Icon icon="ep:delete" class="mr-5px" /> 批量删除
         </el-button>
-        <el-dropdown split-button type="primary" @click="handleSync('increment')">
+        <el-dropdown split-button type="primary"  trigger="click">
           同步 HR
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
-              <el-dropdown-item @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
+              <el-dropdown-item disabled @click="handleSync('increment')">增量同步 HR</el-dropdown-item>
+              <el-dropdown-item disabled @click="handleSync('full')">全量覆盖同步</el-dropdown-item>
               <el-dropdown-item @click="openSyncLogs">同步日志</el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -138,9 +138,9 @@
                   <el-tag
                     size="small"
                     effect="light"
-                    :type="data.orgStatus === CommonStatusEnum.ENABLE ? 'success' : 'info'"
+                    :type="getStatusTagType(data.orgStatus)"
                   >
-                    {{ data.orgStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用' }}
+                    {{ getStatusLabel(data.orgStatus) }}
                   </el-tag>
                 </div>
               </template>
@@ -214,20 +214,22 @@
               <dict-tag :type="DICT_TYPE.COMMON_STATUS" :value="scope.row.orgStatus" />
             </template>
           </el-table-column>
-          <el-table-column label="状态说明" min-width="220" show-overflow-tooltip>
+          <!-- <el-table-column label="状态说明" min-width="220" show-overflow-tooltip>
             <template #default="scope">
               {{
-                scope.row.orgStatus === CommonStatusEnum.ENABLE
+                isEnableStatus(scope.row.orgStatus)
                   ? '可新增员工，可作为考勤归属部门'
                   : '历史数据保留，但业务流程中不可用'
               }}
             </template>
-          </el-table-column>
-          <el-table-column prop="endDate" label="截止日期" width="160">
-            <template #default="scope">
-              {{ scope.row.endDate || '--' }}
-            </template>
-          </el-table-column>
+          </el-table-column> -->
+          <el-table-column
+            label="截止日期"
+            align="center"
+            prop="endDate"
+            width="180"
+            :formatter="dateFormatter"
+          />
           <el-table-column
             label="创建时间"
             align="center"
@@ -247,11 +249,11 @@
               </el-button>
               <el-button
                 link
-                :type="scope.row.orgStatus === CommonStatusEnum.ENABLE ? 'warning' : 'success'"
+                :type="isEnableStatus(scope.row.orgStatus) ? 'warning' : 'success'"
                 @click="toggleStatus(scope.row)"
                 v-hasPermi="['system:org:update']"
               >
-                {{ scope.row.orgStatus === CommonStatusEnum.ENABLE ? '禁用' : '启用' }}
+                {{ isEnableStatus(scope.row.orgStatus) ? getDisableActionText() : getEnableActionText() }}
               </el-button>
               <el-button
                 link
@@ -341,7 +343,6 @@
 import { WarningFilled } from '@element-plus/icons-vue'
 import { ElTree, type Node } from 'element-plus'
 import * as EmployeeApi from '@/api/system/employee'
-import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import * as OrgApi from '@/api/system/org'
@@ -417,6 +418,37 @@ const layoutBaseline = reactive({
   viewportHeight: 0,
   workspaceHeight: 0
 })
+const commonStatusOptions = computed(() => getIntDictOptions(DICT_TYPE.COMMON_STATUS))
+const enableStatusOption = computed(() => {
+  return commonStatusOptions.value[0]
+})
+const disableStatusOption = computed(() => {
+  return commonStatusOptions.value.find((item) => item.value !== enableStatusOption.value?.value)
+})
+
+const getStatusOption = (value?: number) => {
+  return commonStatusOptions.value.find((item) => item.value === value)
+}
+
+const isEnableStatus = (value?: number) => {
+  return value !== undefined && value === enableStatusOption.value?.value
+}
+
+const getStatusLabel = (value?: number) => {
+  return getStatusOption(value)?.label || '--'
+}
+
+const getStatusTagType = (value?: number) => {
+  return getStatusOption(value)?.colorType || ''
+}
+
+const getEnableActionText = () => {
+  return enableStatusOption.value?.label || '切换状态'
+}
+
+const getDisableActionText = () => {
+  return disableStatusOption.value?.label || '切换状态'
+}
 
 const getLevelLabel = (value?: number) => {
   return levelOptions.find((item) => item.value === value)?.label || '--'
@@ -521,10 +553,15 @@ const updateTableList = async () => {
 
 const loadTreeNode = async (node: Node, resolve: (data: OrgViewRow[]) => void) => {
   try {
-    const parentId = node.level === 0 ? undefined : Number(node.data.orgId)
+    // 根节点已经由 treeList 直接提供，避免 lazy 在首屏再次加载一遍导致重复
+    if (node.level === 0) {
+      resolve([])
+      return
+    }
+    const parentId = Number(node.data.orgId)
     const data = await OrgApi.getOrgChildren(parentId)
     const rows = normalizeTreeRows(data)
-    if (node.level > 0 && node.data) {
+    if (node.data) {
       node.data.children = rows
       node.data.leaf = rows.length === 0
     }
@@ -624,10 +661,16 @@ const handleDeleteBatch = async () => {
 }
 
 const toggleStatus = async (row: OrgViewRow) => {
-  const nextStatus =
-    row.orgStatus === CommonStatusEnum.ENABLE ? CommonStatusEnum.DISABLE : CommonStatusEnum.ENABLE
-  const actionText = nextStatus === CommonStatusEnum.ENABLE ? '启用' : '禁用'
-  if (nextStatus === CommonStatusEnum.DISABLE && (await hasActiveEmployees(row.orgId!))) {
+  const nextStatusOption = isEnableStatus(row.orgStatus)
+    ? disableStatusOption.value
+    : enableStatusOption.value
+  if (!nextStatusOption) {
+    message.warning('未获取到组织状态字典，请检查 common_status 字典配置')
+    return
+  }
+  const nextStatus = nextStatusOption.value
+  const actionText = nextStatusOption.label
+  if (!isEnableStatus(nextStatus) && (await hasActiveEmployees(row.orgId!))) {
     message.warning(`组织“${row.orgName}”下仍存在在职员工，需先调整员工所属组织后再禁用`)
     return
   }
