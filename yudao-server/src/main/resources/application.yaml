@@ -316,6 +316,11 @@ yudao:
       - /admin-api/system/user/profile/**
       - /admin-api/system/auth/**
     ignore-tables:
+      - sys_org
+      - sys_org_sync_log
+      - sys_org_sync_log_detail
+      - att_employee
+      - att_calendar
     ignore-caches:
       - user_role_ids
       - permission_menu_ids
