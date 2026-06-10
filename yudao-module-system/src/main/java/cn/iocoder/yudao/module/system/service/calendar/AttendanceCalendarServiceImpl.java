@@ -1,27 +1,35 @@
 package cn.iocoder.yudao.module.system.service.calendar;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.util.http.HttpUtils;
+import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import cn.iocoder.yudao.module.system.controller.admin.calendar.vo.calendar.AttendanceCalendarListReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.calendar.vo.calendar.AttendanceCalendarSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.calendar.AttendanceCalendarDO;
 import cn.iocoder.yudao.module.system.dal.mysql.calendar.AttendanceCalendarMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
 import jakarta.annotation.Resource;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.MonthDay;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 @Validated
+@Slf4j
 public class AttendanceCalendarServiceImpl implements AttendanceCalendarService {
+
+    private static final String HOLIDAY_CN_RAW_URL = "https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/%d.json";
+    private static final String HOLIDAY_CN_CDN_URL = "https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/%d.json";
 
     @Resource
     private AttendanceCalendarMapper attendanceCalendarMapper;
@@ -43,11 +51,9 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
             AttendanceCalendarDO existed = attendanceCalendarMapper.selectByOrgIdAndWorkDate(reqVO.getOrgId(), reqVO.getWorkDate());
             AttendanceCalendarDO data = BeanUtils.toBean(reqVO, AttendanceCalendarDO.class);
             if (existed == null) {
-                fillCreateFields(data);
                 attendanceCalendarMapper.insert(data);
             } else {
                 data.setCalendarId(existed.getCalendarId());
-                fillUpdateFields(data);
                 attendanceCalendarMapper.updateById(data);
             }
         }
@@ -67,11 +73,9 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
             data.setIsPaid(!isWeekend(cursor));
             data.setShiftId(null);
             if (existed == null) {
-                fillCreateFields(data);
                 attendanceCalendarMapper.insert(data);
             } else {
                 data.setCalendarId(existed.getCalendarId());
-                fillUpdateFields(data);
                 attendanceCalendarMapper.updateById(data);
             }
             cursor = cursor.plusDays(1);
@@ -81,16 +85,20 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
     @Override
     public void syncLegalHoliday(Integer year, Long orgId) {
         generateYearCalendar(year, orgId);
-        Map<MonthDay, String> holidayMap = buildHolidayMap();
+        Map<LocalDate, HolidayCnDay> holidayMap = fetchHolidayMap(year);
         LocalDate cursor = LocalDate.of(year, 1, 1);
         LocalDate end = LocalDate.of(year, 12, 31);
         while (!cursor.isAfter(end)) {
             AttendanceCalendarDO existed = attendanceCalendarMapper.selectByOrgIdAndWorkDate(orgId, cursor);
             if (existed != null) {
-                MonthDay monthDay = MonthDay.from(cursor);
-                if (holidayMap.containsKey(monthDay)) {
+                HolidayCnDay holiday = holidayMap.get(cursor);
+                if (holiday != null && Boolean.TRUE.equals(holiday.getIsOffDay())) {
                     existed.setDayType(3);
-                    existed.setHolidayName(holidayMap.get(monthDay));
+                    existed.setHolidayName(holiday.getName());
+                    existed.setIsPaid(Boolean.TRUE);
+                } else if (holiday != null) {
+                    existed.setDayType(1);
+                    existed.setHolidayName(null);
                     existed.setIsPaid(Boolean.TRUE);
                 } else if (isWeekend(cursor)) {
                     existed.setDayType(2);
@@ -101,44 +109,64 @@ public class AttendanceCalendarServiceImpl implements AttendanceCalendarService 
                     existed.setHolidayName(null);
                     existed.setIsPaid(Boolean.TRUE);
                 }
-                fillUpdateFields(existed);
                 attendanceCalendarMapper.updateById(existed);
             }
             cursor = cursor.plusDays(1);
         }
     }
 
-    private Map<MonthDay, String> buildHolidayMap() {
-        Map<MonthDay, String> map = new HashMap<>();
-        map.put(MonthDay.of(1, 1), "元旦");
-        map.put(MonthDay.of(5, 1), "劳动节");
-        map.put(MonthDay.of(10, 1), "国庆节");
-        map.put(MonthDay.of(10, 2), "国庆节");
-        map.put(MonthDay.of(10, 3), "国庆节");
-        return map;
+    private Map<LocalDate, HolidayCnDay> fetchHolidayMap(Integer year) {
+        HolidayCnResponse response = fetchHolidayCnResponse(year, HOLIDAY_CN_RAW_URL);
+        if (response == null) {
+            response = fetchHolidayCnResponse(year, HOLIDAY_CN_CDN_URL);
+        }
+        if (response == null || CollUtil.isEmpty(response.getDays())) {
+            log.warn("[fetchHolidayMap][year({}) 未获取到 holiday-cn 节假日数据，保留本地周末规则]", year);
+            return Collections.emptyMap();
+        }
+        Map<LocalDate, HolidayCnDay> result = new LinkedHashMap<>();
+        for (HolidayCnDay day : response.getDays()) {
+            if (StrUtil.isBlank(day.getDate())) {
+                continue;
+            }
+            result.put(LocalDate.parse(day.getDate()), day);
+        }
+        return result;
+    }
+
+    private HolidayCnResponse fetchHolidayCnResponse(Integer year, String urlTemplate) {
+        String url = String.format(urlTemplate, year);
+        try {
+            String body = HttpUtils.get(url, Collections.emptyMap());
+            if (StrUtil.isBlank(body)) {
+                return null;
+            }
+            return JsonUtils.parseObject(body, new TypeReference<HolidayCnResponse>() {});
+        } catch (Exception ex) {
+            log.warn("[fetchHolidayCnResponse][year({}) url({}) 获取节假日数据失败]", year, url, ex);
+            return null;
+        }
     }
 
     private boolean isWeekend(LocalDate date) {
         return date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY;
     }
 
-    private void fillCreateFields(AttendanceCalendarDO data) {
-        LocalDateTime now = LocalDateTime.now();
-        data.setCreateTime(now);
-        data.setUpdateTime(now);
-        data.setDeleted(Boolean.FALSE);
-        Long userId = SecurityFrameworkUtils.getLoginUserId();
-        if (userId != null) {
-            data.setCreator(String.valueOf(userId));
-            data.setUpdater(String.valueOf(userId));
-        }
+    @Data
+    public static class HolidayCnResponse {
+
+        private Integer year;
+
+        private List<HolidayCnDay> days;
     }
 
-    private void fillUpdateFields(AttendanceCalendarDO data) {
-        data.setUpdateTime(LocalDateTime.now());
-        Long userId = SecurityFrameworkUtils.getLoginUserId();
-        if (userId != null) {
-            data.setUpdater(String.valueOf(userId));
-        }
+    @Data
+    public static class HolidayCnDay {
+
+        private String name;
+
+        private String date;
+
+        private Boolean isOffDay;
     }
 }

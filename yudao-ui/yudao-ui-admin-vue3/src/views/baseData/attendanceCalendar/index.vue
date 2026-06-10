@@ -12,9 +12,9 @@
         {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
       </el-button>
       <el-button @click="getList"><Icon icon="ep:search" class="mr-5px" /> 查询</el-button>
-      <el-button type="primary" @click="handleGenerate">生成全年</el-button>
-      <el-button type="warning" @click="handleSyncHoliday">同步法定假日</el-button>
-      <el-button type="success" :loading="saveLoading" @click="handleSave">保存修改</el-button>
+      <el-button type="primary" :loading="generateLoading" :disabled="syncHolidayLoading || saveLoading" @click="handleGenerate">生成全年</el-button>
+      <el-button type="warning" :loading="syncHolidayLoading" :disabled="generateLoading || saveLoading" @click="handleSyncHoliday">同步法定假日</el-button>
+      <el-button type="success" :loading="saveLoading" :disabled="generateLoading || syncHolidayLoading" @click="handleSave">保存修改</el-button>
     </template>
     <template #query>
       <el-form :model="queryParams" :inline="true" label-width="82px" class="query-form">
@@ -23,12 +23,6 @@
               <el-option v-for="year in yearOptions" :key="year" :label="`${year} 年`" :value="year" />
             </el-select>
           </el-form-item>
-        <el-form-item label="组织">
-          <el-select v-model="queryParams.orgId" class="query-field query-field--md">
-            <el-option :value="0" label="全公司" />
-            <el-option v-for="item in orgOptions" :key="item.orgId" :value="item.orgId" :label="item.orgName" />
-          </el-select>
-        </el-form-item>
         <el-form-item>
           <el-button @click="queryParams.orgId = 0; queryParams.year = dayjs().year(); getList()">重置</el-button>
         </el-form-item>
@@ -108,6 +102,8 @@ defineOptions({ name: 'BaseAttendanceCalendar' })
 type CalendarViewRow = AttendanceCalendarApi.AttendanceCalendarVO & { _snapshot?: string }
 const message = useMessage()
 const loading = ref(false)
+const generateLoading = ref(false)
+const syncHolidayLoading = ref(false)
 const saveLoading = ref(false)
 const orgOptions = ref<OrgApi.OrgVO[]>([])
 const calendarList = ref<CalendarViewRow[]>([])
@@ -135,8 +131,8 @@ const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) => JSON.
 const markDirty = (row: CalendarViewRow) => { dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row) }
 const loadOrgOptions = async () => { orgOptions.value = await OrgApi.getSimpleOrgList() }
 const getList = async () => { loading.value = true; try { const data = await AttendanceCalendarApi.getAttendanceCalendarList({ ...queryParams }); calendarList.value = data.map((item) => ({ ...item, _snapshot: buildSnapshot(item) })); pageNo.value = 1; Object.keys(dirtyMap).forEach((key) => delete dirtyMap[key]) } finally { loading.value = false } }
-const handleGenerate = async () => { await AttendanceCalendarApi.generateYearCalendar(queryParams.year, queryParams.orgId); message.success('全年日历生成成功'); await getList() }
-const handleSyncHoliday = async () => { await AttendanceCalendarApi.syncLegalHoliday(queryParams.year, queryParams.orgId); message.success('法定假日同步成功'); await getList() }
+const handleGenerate = async () => { generateLoading.value = true; try { await AttendanceCalendarApi.generateYearCalendar(queryParams.year, queryParams.orgId); message.success('全年日历生成成功'); await getList() } finally { generateLoading.value = false } }
+const handleSyncHoliday = async () => { syncHolidayLoading.value = true; try { await AttendanceCalendarApi.syncLegalHoliday(queryParams.year, queryParams.orgId); message.success('法定假日同步成功'); await getList() } finally { syncHolidayLoading.value = false } }
 const handleSave = async () => { const changedRows = calendarList.value.filter((item) => dirtyMap[item.workDate]); if (!changedRows.length) { message.warning('当前没有待保存的修改'); return } saveLoading.value = true; try { await AttendanceCalendarApi.saveAttendanceCalendarBatch(changedRows.map(({ _snapshot, ...item }) => item)); message.success('保存成功，日历规则已更新'); await getList() } finally { saveLoading.value = false } }
 watch(() => [queryParams.year, queryParams.orgId], () => { getList() })
 onMounted(async () => { updatePageHeadStickyOffset(); window.addEventListener('resize', updatePageHeadStickyOffset); await loadOrgOptions(); await getList() })
