@@ -112,6 +112,7 @@ export enum DICT_TYPE {
   COMMON_STATUS = 'common_status',
   EMP_STATUS = 'emp_status',
   GENDER = 'gender',
+  SHIFT_TYPE = 'shift_type',
   ATTENDANCE_LOCATION = 'attendance_location',
   ATTENDANCE_CALENDAR_DAY_TYPE = 'day_type', // 出勤日历类型
   TERMINAL = 'terminal', // 终端
