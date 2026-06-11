@@ -111,6 +111,19 @@ public class CrmClueRespVO {
     @ExcelProperty("备注")
     private String remark;
 
+    @Schema(description = "公司/项目介绍", example = "主营企业级SaaS软件")
+    private String companyIntro;
+
+    @Schema(description = "融资情况", example = "2")
+    @DictFormat(cn.iocoder.yudao.module.crm.enums.DictTypeConstants.CRM_FUNDING_STATUS)
+    private Integer fundingStatus;
+
+    @Schema(description = "创始人背景", example = "前阿里P9")
+    private String founderBackground;
+
+    @Schema(description = "招聘进展", example = "HRD急招中")
+    private String recruitmentProgress;
+
     @Schema(description = "创建人", example = "1024")
     @ExcelProperty("创建人")
     private String creator;

@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.crm.dal.dataobject.clue;
 
+import cn.iocoder.yudao.framework.excel.core.annotations.DictFormat;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.module.crm.dal.dataobject.customer.CrmCustomerDO;
 import cn.iocoder.yudao.module.crm.enums.DictTypeConstants;
@@ -124,5 +125,24 @@ public class CrmClueDO extends BaseDO {
      * 备注
      */
     private String remark;
+    /**
+     * 公司/项目介绍
+     */
+    private String companyIntro;
+    /**
+     * 融资情况
+     *
+     * 对应字典 {@link DictTypeConstants#CRM_FUNDING_STATUS}
+     */
+    @DictFormat(DictTypeConstants.CRM_FUNDING_STATUS)
+    private Integer fundingStatus;
+    /**
+     * 创始人背景
+     */
+    private String founderBackground;
+    /**
+     * 招聘进展
+     */
+    private String recruitmentProgress;
 
 }

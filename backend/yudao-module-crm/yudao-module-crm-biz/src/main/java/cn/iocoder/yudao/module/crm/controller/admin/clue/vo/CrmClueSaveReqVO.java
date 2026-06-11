@@ -106,4 +106,16 @@ public class CrmClueSaveReqVO {
     @DiffLogField(name = "备注")
     private String remark;
 
+    @Schema(description = "公司/项目介绍", example = "主营企业级SaaS软件")
+    private String companyIntro;
+
+    @Schema(description = "融资情况（字典 crm_funding_status）", example = "2")
+    private Integer fundingStatus;
+
+    @Schema(description = "创始人背景", example = "前阿里P9")
+    private String founderBackground;
+
+    @Schema(description = "招聘进展", example = "HRD急招中")
+    private String recruitmentProgress;
+
 }
