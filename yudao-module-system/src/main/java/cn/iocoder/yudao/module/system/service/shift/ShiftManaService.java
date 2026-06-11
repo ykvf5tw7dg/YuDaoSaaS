@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.module.system.controller.admin.shift.vo.ShiftPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.shift.vo.ShiftSaveReqVO;
  import cn.iocoder.yudao.module.system.dal.dataobject.shift.ShiftDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.sms.SmsChannelDO;
 import jakarta.validation.Valid;
 
 import java.util.Collection;
@@ -46,5 +47,5 @@ public interface ShiftManaService {
      *
      */
 	PageResult<ShiftDO> getShiftPage(ShiftPageReqVO reqVO);
-	
+	List<ShiftDO> getShiftlList();
 }

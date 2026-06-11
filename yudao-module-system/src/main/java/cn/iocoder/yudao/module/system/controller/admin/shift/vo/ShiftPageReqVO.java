@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.system.controller.admin.shift.vo;
 import java.sql.Time;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
-import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgPageReqVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

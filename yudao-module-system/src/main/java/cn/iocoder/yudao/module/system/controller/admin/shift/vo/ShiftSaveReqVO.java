@@ -25,6 +25,14 @@ public class ShiftSaveReqVO {
 	@NotBlank(message = "班次编码不能为空")
 	private String schcode;
 
+	@Schema(description = "班次名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "白班")
+	@NotBlank(message = "班次名称不能为空")
+	private String shiftName;
+
+	@Schema(description = "出勤时长核算单位", example = "H")
+	@NotBlank(message = "出勤时长核算单位不能为空")
+	private char workCalcUnit;
+
 	@Schema(description = "班次类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
 	@NotBlank(message = "班次类型不能为空")
 	@DiffLogField(name = "班次类型")
@@ -42,6 +50,10 @@ public class ShiftSaveReqVO {
 	@DiffLogField(name = "下班最早时间")
 	private Time endTime;
 
+	@Schema(description = "下班最早时间", example = "2026-05-28 08:00:00")
+	@DiffLogField(name = "下班最早时间")
+	private Time flexibleEnd;
+
 	@Schema(description = "标准工作时长（分钟）", example = "100")
 	@DiffLogField(name = "标准工作时长（分钟）")
 	private int standardWorkMins;
@@ -50,10 +62,7 @@ public class ShiftSaveReqVO {
 	@DiffLogField(name = "强制加班时长（分钟）")
 	private int forcedOtMins;
 
-	@Schema(description = "出勤时长核算单位", example = "H")
-	@NotBlank(message = "出勤时长核算单位不能为空")
-	@DiffLogField(name = "出勤时长核算单位")
-	private int workCalcUnit;
+
 
 	@Schema(description = "是否跨天班次", example = "0")
 	@DiffLogField(name = "是否跨天班次")
@@ -62,6 +71,11 @@ public class ShiftSaveReqVO {
 	@Schema(description = "允许提前打卡分钟数", example = "20")
 	@DiffLogField(name = "允许提前打卡分钟数")
 	private int allowEarlyMinutes;
+
+	@Schema(description = "允许提前打卡分钟数", example = "20")
+	@DiffLogField(name = "允许提前打卡分钟数")
+	private int allowLateMinutes;
+
 
 	@Schema(description = "用餐规则", example = "120")
 	@DiffLogField(name = "用餐规则")
@@ -84,7 +98,7 @@ public class ShiftSaveReqVO {
 	private double nightSubsidy;
 
 	@Schema(description = "餐补次数",  example = "2")
-    private double mealSubsidyCount;
+	private double mealSubsidyCount;
 
 	@Schema(description = "忽略中途打卡", example = "1")
 	@DiffLogField(name = "忽略中途打卡")
@@ -114,5 +128,17 @@ public class ShiftSaveReqVO {
 	@Schema(description = "备注", example = "第一个班次信息")
 	@DiffLogField(name = "备注")
 	private String remark;
+
+	@Schema(description = "创建时间", example = "2026-05-28 18:00:00")
+ 	private Time createTime;
+
+	@Schema(description = "更改时间", example = "2026-05-28 18:00:00")
+	private Time updateTime;
+
+	@Schema(description = "创建人", example = "admin")
+	private String creator;
+
+	@Schema(description = "创建人", example = "admin")
+	private String updater;
 
 }

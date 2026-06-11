@@ -40,7 +40,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
 
-@Service("adminUserService")
+@Service("shiftManaService")
 @Slf4j
 public class ShiftManaServiceImpl implements ShiftManaService {
 
@@ -57,7 +57,7 @@ public class ShiftManaServiceImpl implements ShiftManaService {
 			throw exception(SHIFT_SCHODE_‌DUPLICATE‌);
 		}
 		ShiftDO shiftDO = BeanUtils.toBean(createReqVO, ShiftDO.class);
-		shiftMapper.insert();
+		shiftMapper.insert(shiftDO);
 		return shiftDO.getShiftId();
 	}
 
@@ -93,6 +93,11 @@ public class ShiftManaServiceImpl implements ShiftManaService {
 
 		// 分页查询
 		return shiftMapper.selectPage(reqVO);
+	}
+
+	@Override
+	public List<ShiftDO> getShiftlList() {
+		return shiftMapper.selectList();
 	}
 
 	@VisibleForTesting
