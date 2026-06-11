@@ -34,11 +34,21 @@
 
 <ContentWrap>
   <div class="page-workspace">
-    <aside v-show="!treeCollapsed" class="side-panel">...</aside>
-    <div class="table-panel">...</div>
+    <aside v-show="!treeCollapsed" class="page-tree-panel">...</aside>
+    <div class="page-card-panel">
+      <div class="table-toolbar">...</div>
+      <div class="page-table-body">...</div>
+      <div class="pagination-wrap">...</div>
+    </div>
   </div>
 </ContentWrap>
 ```
+
+共享样式基线：
+
+- 通用样式文件：`src/views/phams/phams-page.css`
+- 树表双栏页优先复用：`page-workspace / page-tree-panel / page-tree-panel__scroll / page-card-panel / page-table-body / pagination-wrap`
+- 只有页面特有的日历、统计卡片、特殊列样式写在各自页面内
 
 ## 2. 页面头部
 
@@ -122,10 +132,13 @@
 
 - 页面头部：`page-head`
 - 搜索区：`query-panel`
-- 工作区：`org-workspace` / `employee-workspace`
-- 左侧面板：`org-tree-panel` / `employee-tree-panel`
-- 表格区：`org-table-panel` / `employee-table-panel`
+- 工作区：优先 `page-workspace`
+- 左侧面板：优先 `page-tree-panel`
+- 面板滚动区：`page-tree-panel__scroll`
+- 右侧主卡片：优先 `page-card-panel`
+- 表格滚动区：优先 `page-table-body`
 - 工具栏：`table-toolbar`
+- 分页容器：`pagination-wrap`
 - 提示图标：`hint-icon`
 
 ## 10. 落地检查项
