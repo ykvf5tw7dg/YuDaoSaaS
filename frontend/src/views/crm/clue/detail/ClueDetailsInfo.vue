@@ -32,6 +32,25 @@
           <el-descriptions-item label="备注">{{ clue.remark }}</el-descriptions-item>
         </el-descriptions>
       </el-collapse-item>
+      <el-collapse-item name="companyInfo">
+        <template #title>
+          <span class="text-base font-bold">公司信息</span>
+        </template>
+        <el-descriptions :column="4">
+          <el-descriptions-item label="公司/项目介绍" :span="4">
+            {{ clue.companyIntro }}
+          </el-descriptions-item>
+          <el-descriptions-item label="融资情况">
+            <dict-tag :type="DICT_TYPE.CRM_FUNDING_STATUS" :value="clue.fundingStatus" />
+          </el-descriptions-item>
+          <el-descriptions-item label="创始人背景" :span="3">
+            {{ clue.founderBackground }}
+          </el-descriptions-item>
+          <el-descriptions-item label="招聘进展" :span="4">
+            {{ clue.recruitmentProgress }}
+          </el-descriptions-item>
+        </el-descriptions>
+      </el-collapse-item>
       <el-collapse-item name="systemInfo">
         <template #title>
           <span class="text-base font-bold">系统信息</span>
@@ -67,6 +86,6 @@ const { clue } = defineProps<{
   clue: ClueApi.ClueVO // 线索明细
 }>()
 
-const activeNames = ref(['basicInfo', 'systemInfo']) // 展示的折叠面板
+const activeNames = ref(['basicInfo', 'companyInfo', 'systemInfo']) // 展示的折叠面板
 </script>
 <style lang="scss" scoped></style>

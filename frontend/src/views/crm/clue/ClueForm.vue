@@ -46,11 +46,6 @@
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="12">
-              <el-form-item label="手机" prop="mobile">
-                <el-input v-model="formData.mobile" placeholder="请输入手机" />
-              </el-form-item>
-            </el-col>
           </el-row>
         </el-tab-pane>
 
@@ -70,6 +65,13 @@
           </el-row>
           <el-row>
             <el-col :span="12">
+              <el-form-item label="手机" prop="mobile">
+                <el-input v-model="formData.mobile" placeholder="请输入手机" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="12">
               <el-form-item label="微信" prop="wechat">
                 <el-input v-model="formData.wechat" placeholder="请输入微信" />
               </el-form-item>
@@ -82,51 +84,38 @@
           </el-row>
         </el-tab-pane>
 
-        <!-- Tab 3: 客户属性 -->
-        <el-tab-pane label="客户属性" name="attribute">
+        <!-- Tab 3: 公司信息 -->
+        <el-tab-pane label="公司信息" name="company">
           <el-row>
-            <el-col :span="12">
-              <el-form-item label="客户行业" prop="industryId">
-                <el-select v-model="formData.industryId" placeholder="请选择客户行业" class="w-1/1">
-                  <el-option
-                    v-for="dict in getIntDictOptions(DICT_TYPE.CRM_CUSTOMER_INDUSTRY)"
-                    :key="dict.value"
-                    :label="dict.label"
-                    :value="dict.value"
-                  />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="客户级别" prop="level">
-                <el-select v-model="formData.level" placeholder="请选择客户级别" class="w-1/1">
-                  <el-option
-                    v-for="dict in getIntDictOptions(DICT_TYPE.CRM_CUSTOMER_LEVEL)"
-                    :key="dict.value"
-                    :label="dict.label"
-                    :value="dict.value"
-                  />
-                </el-select>
+            <el-col :span="24">
+              <el-form-item label="公司/项目介绍" prop="companyIntro">
+                <el-input v-model="formData.companyIntro" type="textarea" :rows="4" placeholder="请输入公司/项目介绍" />
               </el-form-item>
             </el-col>
           </el-row>
           <el-row>
             <el-col :span="12">
-              <el-form-item label="地址" prop="areaId">
-                <el-cascader
-                  v-model="formData.areaId"
-                  :options="areaList"
-                  :props="defaultProps"
-                  class="w-1/1"
-                  clearable
-                  filterable
-                  placeholder="请选择城市"
-                />
+              <el-form-item label="融资情况" prop="fundingStatus">
+                <el-select v-model="formData.fundingStatus" placeholder="请选择融资情况" class="w-1/1">
+                  <el-option
+                    v-for="dict in getIntDictOptions(DICT_TYPE.CRM_FUNDING_STATUS)"
+                    :key="dict.value"
+                    :label="dict.label"
+                    :value="dict.value"
+                  />
+                </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="详细地址" prop="detailAddress">
-                <el-input v-model="formData.detailAddress" placeholder="请输入详细地址" />
+              <el-form-item label="创始人背景" prop="founderBackground">
+                <el-input v-model="formData.founderBackground" placeholder="请输入创始人背景" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row>
+            <el-col :span="24">
+              <el-form-item label="招聘进展" prop="recruitmentProgress">
+                <el-input v-model="formData.recruitmentProgress" type="textarea" :rows="4" placeholder="请输入招聘进展" />
               </el-form-item>
             </el-col>
           </el-row>
@@ -194,7 +183,11 @@ const formData = ref({
   industryId: undefined,
   level: undefined,
   source: undefined,
-  remark: undefined
+  remark: undefined,
+  companyIntro: undefined,
+  fundingStatus: undefined,
+  founderBackground: undefined,
+  recruitmentProgress: undefined
 })
 const formRules = reactive({
   name: [{ required: true, message: '线索名称不能为空', trigger: 'blur' }],
@@ -272,7 +265,11 @@ const resetForm = () => {
     industryId: undefined,
     level: undefined,
     source: undefined,
-    remark: undefined
+    remark: undefined,
+    companyIntro: undefined,
+    fundingStatus: undefined,
+    founderBackground: undefined,
+    recruitmentProgress: undefined
   }
   formRef.value?.resetFields()
 }
