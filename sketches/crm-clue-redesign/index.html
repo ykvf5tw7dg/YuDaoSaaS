@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线索管理 - 改造原型</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #f5f7fa; color: #303133; line-height: 1.5; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px; display: none; }
+  .page.active { display: block; }
+  .card { background: #fff; border-radius: 8px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { background: #fafafa; padding: 12px 8px; text-align: center; font-weight: 600; color: #909399; border-bottom: 1px solid #ebeef5; white-space: nowrap; }
+  td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #ebeef5; }
+  tr:hover { background: #f5f7fa; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+  .tag-blue { background: #ecf5ff; color: #409eff; border: 1px solid #d9ecff; }
+  .tag-green { background: #f0f9eb; color: #67c23a; border: 1px solid #e1f3d8; }
+  .tag-orange { background: #fdf6ec; color: #e6a23c; border: 1px solid #faecd8; }
+  .tag-gray { background: #f4f4f5; color: #909399; border: 1px solid #e9e9eb; }
+  .btn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-size: 14px; border: 1px solid #dcdfe6; background: #fff; color: #606266; transition: all .2s; }
+  .btn:hover { border-color: #409eff; color: #409eff; }
+  .btn-primary { background: #409eff; color: #fff; border-color: #409eff; }
+  .btn-primary:hover { background: #66b1ff; }
+  .btn-danger { color: #f56c6c; }
+  .btn-danger:hover { background: #fef0f0; border-color: #f56c6c; }
+  .link { color: #409eff; cursor: pointer; }
+  .link:hover { text-decoration: underline; }
+  .form-row { display: flex; gap: 16px; margin-bottom: 18px; }
+  .form-item { flex: 1; display: flex; flex-direction: column; }
+  .form-label { font-size: 14px; color: #606266; margin-bottom: 6px; font-weight: 500; }
+  .form-label .required { color: #f56c6c; margin-right: 2px; }
+  input, select, textarea { padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 14px; color: #303133; outline: none; transition: border .2s; font-family: inherit; width: 100%; }
+  input:focus, select:focus, textarea:focus { border-color: #409eff; }
+  textarea { resize: vertical; min-height: 80px; }
+  .tab-bar { display: flex; border-bottom: 2px solid #e4e7ed; margin-bottom: 24px; }
+  .tab-item { padding: 12px 20px; cursor: pointer; font-size: 14px; color: #909399; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+  .tab-item.active { color: #409eff; border-bottom-color: #409eff; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .desc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }
+  .desc-grid .desc-item { padding: 6px 4px; }
+  .desc-grid .span-2 { grid-column: span 2; }
+  .desc-grid .span-4 { grid-column: span 4; }
+  .desc-label { font-size: 13px; color: #909399; margin-bottom: 2px; }
+  .desc-value { font-size: 14px; color: #303133; }
+  .panel-header { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 16px; font-weight: 600; color: #303133; padding: 12px 0; }
+  .panel-header::before { content: '▸'; font-size: 12px; transition: transform .2s; }
+  .panel-header.open::before { transform: rotate(90deg); }
+  .panel-body { padding-bottom: 16px; }
+  .nav-tabs { display: flex; gap: 0; margin-bottom: 24px; background: #fff; border-radius: 8px; padding: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .nav-tab { padding: 10px 24px; cursor: pointer; font-size: 14px; border-radius: 6px; color: #606266; transition: all .2s; font-weight: 500; }
+  .nav-tab.active { background: #409eff; color: #fff; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; }
+  .badge { display: inline-block; background: #f56c6c; color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 8px; margin-left: 4px; vertical-align: top; }
+  select { appearance: auto; }
+</style>
+</head>
+<body>
+
+<div style="background:#fff; border-bottom:1px solid #e4e7ed; padding:12px 20px; display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:10;">
+  <span style="font-weight:700; font-size:16px; color:#303133;">乔杨信息管理系统</span>
+  <span style="color:#909399;">/ CRM / 线索管理</span>
+  <span class="badge">原型</span>
+</div>
+
+<div style="display:flex; justify-content:center; gap:12px; padding:16px 20px 0;">
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchView('list')">📋 线索列表</div>
+    <div class="nav-tab" onclick="switchView('form')">➕ 新建线索</div>
+    <div class="nav-tab" onclick="switchView('detail')">📄 线索详情</div>
+  </div>
+</div>
+
+<!-- ==================== 列表页 ==================== -->
+<div id="view-list" class="page active">
+  <div class="card">
+    <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; align-items:flex-end;">
+      <div><label style="font-size:13px;color:#909399;display:block;margin-bottom:4px;">线索名称</label><input placeholder="请输入" style="width:200px;"></div>
+      <div><label style="font-size:13px;color:#909399;display:block;margin-bottom:4px;">转化状态</label><select style="width:160px;"><option>未转化</option><option>已转化</option></select></div>
+      <div><label style="font-size:13px;color:#909399;display:block;margin-bottom:4px;">线索来源</label><select style="width:160px;"><option>全部</option><option>线上推广</option><option>客户转介绍</option><option>展会活动</option></select></div>
+      <div>
+        <button class="btn btn-primary" style="height:35px;">🔍 搜索</button>
+        <button class="btn" style="height:35px;">↻ 重置</button>
+        <button class="btn btn-primary" style="height:35px; background:#67c23a; border-color:#67c23a;">＋ 新增</button>
+        <button class="btn" style="height:35px;">📥 导出</button>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <div class="tab-item active">我负责的</div>
+      <div class="tab-item">我参与的</div>
+      <div class="tab-item">下属负责的</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="min-width:160px;">线索名称</th>
+          <th style="min-width:100px;">线索来源</th>
+          <th style="min-width:100px;">客户行业</th>
+          <th style="min-width:100px;">客户级别</th>
+          <th style="min-width:130px;">下次联系时间</th>
+          <th style="min-width:100px;">负责人</th>
+          <th style="min-width:100px;">转化状态</th>
+          <th style="min-width:140px;">创建时间</th>
+          <th style="min-width:110px;">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="link">某科技公司 HRD 岗位需求</span></td>
+          <td><span class="tag tag-blue">线上推广</span></td>
+          <td><span class="tag tag-green">互联网/IT</span></td>
+          <td><span class="tag tag-orange">重要</span></td>
+          <td>2026-06-15 14:00</td>
+          <td>张三</td>
+          <td><span class="tag tag-gray">未转化</span></td>
+          <td>2026-06-10 09:30</td>
+          <td>
+            <span class="link" onclick="switchView('detail')">详情</span>
+            <span class="link" style="margin-left:8px;" onclick="switchView('form')">编辑</span>
+            <span class="link" style="margin-left:8px; color:#f56c6c;">删除</span>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="link">某智能制造企业 CEO</span></td>
+          <td><span class="tag tag-green">客户转介绍</span></td>
+          <td><span class="tag tag-blue">制造业</span></td>
+          <td><span class="tag tag-orange">重要</span></td>
+          <td>2026-06-18 10:00</td>
+          <td>李四</td>
+          <td><span class="tag tag-green">已转化</span></td>
+          <td>2026-06-08 14:20</td>
+          <td>
+            <span class="link" onclick="switchView('detail')">详情</span>
+            <span class="link" style="margin-left:8px;" onclick="switchView('form')">编辑</span>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="link">某金融企业 HR 总监</span></td>
+          <td><span class="tag tag-orange">展会活动</span></td>
+          <td><span class="tag tag-green">金融</span></td>
+          <td><span class="tag tag-gray">普通</span></td>
+          <td>2026-06-20 15:30</td>
+          <td>王五</td>
+          <td><span class="tag tag-gray">未转化</span></td>
+          <td>2026-06-05 11:00</td>
+          <td>
+            <span class="link" onclick="switchView('detail')">详情</span>
+            <span class="link" style="margin-left:8px;" onclick="switchView('form')">编辑</span>
+            <span class="link" style="margin-left:8px; color:#f56c6c;">删除</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:16px; text-align:right; color:#909399; font-size:13px;">共 3 条 / 第 1 页</div>
+  </div>
+  <div class="card" style="background:#fdf6ec; border:1px solid #faecd8; color:#e6a23c; font-size:13px;">
+    ⚡ <b>改动点</b>：去掉了手机、电话、邮箱、地址列；保留线索名称、线索来源、客户行业
+  </div>
+</div>
+
+<!-- ==================== 表单页 ==================== -->
+<div id="view-form" class="page">
+  <div class="card" style="max-width:800px; margin:0 auto;">
+    <div style="font-size:18px; font-weight:600; margin-bottom:24px; color:#303133; padding-left:100px;">新建线索</div>
+
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="switchFormTab('basic')">基本信息</div>
+      <div class="tab-item" onclick="switchFormTab('contact')">联系方式</div>
+      <div class="tab-item" onclick="switchFormTab('company')">公司信息 <span class="badge">新</span></div>
+      <div class="tab-item" onclick="switchFormTab('follow')">跟进计划</div>
+    </div>
+
+    <!-- Tab: 基本信息 -->
+    <div id="ftab-basic" class="tab-content active">
+      <div class="form-row">
+        <div class="form-item"><span class="form-label"><span class="required">*</span>线索名称</span><input placeholder="请输入线索名称" value="某科技公司 HRD 岗位需求"></div>
+        <div class="form-item"><span class="form-label">客户来源</span><select><option>线上推广</option><option>客户转介绍</option><option>展会活动</option><option>主动开发</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><span class="form-label"><span class="required">*</span>负责人</span><select><option>张三</option><option>李四</option><option>王五</option></select></div>
+        <div class="form-item"><span class="form-label">客户行业</span><select><option>互联网/IT</option><option>制造业</option><option>金融</option><option>医疗健康</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">客户级别</span><select><option>重要</option><option>普通</option><option>潜在</option></select></div>
+        <div class="form-item"><span class="form-label">备注</span><input placeholder="请输入备注"></div>
+      </div>
+    </div>
+
+    <!-- Tab: 联系方式 -->
+    <div id="ftab-contact" class="tab-content">
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">手机</span><input placeholder="请输入手机号"></div>
+        <div class="form-item"><span class="form-label">电话</span><input placeholder="请输入电话"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">邮箱</span><input placeholder="请输入邮箱"></div>
+        <div class="form-item"><span class="form-label">微信</span><input placeholder="请输入微信"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">QQ</span><input placeholder="请输入QQ"></div>
+        <div class="form-item"></div>
+      </div>
+    </div>
+
+    <!-- Tab: 公司信息 (NEW) -->
+    <div id="ftab-company" class="tab-content">
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">公司/项目介绍 <span class="badge">新</span></span><textarea placeholder="描述公司主营业务、规模、发展阶段等" style="height:100px"></textarea></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">融资情况 <span class="badge">新</span> <span style="font-size:11px;color:#409eff;font-weight:400;">字典</span></span><select><option value="">请选择</option><option>未融资</option><option>天使轮</option><option>A轮</option><option>B轮</option><option>C轮</option><option>D轮及以上</option><option>已上市</option><option>不需要融资</option></select></div>
+        <div class="form-item"><span class="form-label">创始人背景 <span class="badge">新</span></span><input placeholder="创始人教育背景、工作经历等"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">招聘进展 <span class="badge">新</span></span><textarea placeholder="当前招聘状态、已有团队规模、急招岗位等" style="height:100px"></textarea></div>
+      </div>
+      <div style="background:#ecf5ff; border:1px solid #d9ecff; border-radius:4px; padding:8px 12px; margin-top:12px; font-size:12px; color:#409eff;">
+        💡 融资情况使用字典 <code>crm_clue_funding_status</code>，下拉选项由字典表驱动，后续可后台管理新增/修改
+      </div>
+    </div>
+
+    <!-- Tab: 跟进计划 -->
+    <div id="ftab-follow" class="tab-content">
+      <div class="form-row">
+        <div class="form-item"><span class="form-label">下次联系时间</span><input type="datetime-local" value="2026-06-15T14:00"></div>
+        <div class="form-item"><span class="form-label">最后跟进内容</span><input placeholder="简要记录跟进内容"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-item" style="flex:2"><span class="form-label">备注</span><textarea placeholder="其它补充信息"></textarea></div>
+      </div>
+    </div>
+
+    <div style="margin-top:32px; display:flex; gap:12px; justify-content:flex-end;">
+      <button class="btn">取消</button>
+      <button class="btn btn-primary">确 定</button>
+    </div>
+  </div>
+  <div class="card" style="max-width:800px; margin:0 auto; background:#f0f9eb; border:1px solid #e1f3d8; color:#67c23a; font-size:13px;">
+    ✅ <b>改动点</b>：新增「公司信息」Tab，含 公司/项目介绍、融资情况、创始人背景、招聘进展 四个字段
+  </div>
+</div>
+
+<!-- ==================== 详情页 ==================== -->
+<div id="view-detail" class="page">
+  <div style="max-width:1100px; margin:0 auto;">
+
+    <!-- 头部 -->
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:20px; font-weight:700;">某科技公司 HRD 岗位需求</div>
+        <div style="font-size:13px; color:#909399; margin-top:4px;">
+          <span class="tag tag-gray" style="margin-right:8px;">未转化</span>
+          负责人：张三 ｜ 创建于 2026-06-10 09:30
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn">编辑</button>
+        <button class="btn btn-primary">转为客户</button>
+      </div>
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="card">
+      <div class="panel-header open" onclick="togglePanel(this)">基本信息</div>
+      <div class="panel-body">
+        <div class="desc-grid">
+          <div class="desc-item"><div class="desc-label">线索名称</div><div class="desc-value">某科技公司 HRD 岗位需求</div></div>
+          <div class="desc-item"><div class="desc-label">客户来源</div><div class="desc-value"><span class="tag tag-blue">线上推广</span></div></div>
+          <div class="desc-item"><div class="desc-label">客户行业</div><div class="desc-value"><span class="tag tag-green">互联网/IT</span></div></div>
+          <div class="desc-item"><div class="desc-label">客户级别</div><div class="desc-value"><span class="tag tag-orange">重要</span></div></div>
+          <div class="desc-item"><div class="desc-label">下次联系时间</div><div class="desc-value">2026-06-15 14:00</div></div>
+          <div class="desc-item"><div class="desc-label">最后跟进记录</div><div class="desc-value">已初步沟通需求，对方近期有招聘计划</div></div>
+          <div class="desc-item span-2"><div class="desc-label">备注</div><div class="desc-value">客户表示目前公司处于 B 轮融资阶段，团队 120 人，急需招聘 HRD</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 公司信息 (NEW) -->
+    <div class="card">
+      <div class="panel-header open" onclick="togglePanel(this)">
+        公司信息 <span class="badge">新</span>
+      </div>
+      <div class="panel-body">
+        <div class="desc-grid">
+          <div class="desc-item span-4"><div class="desc-label">公司/项目介绍</div><div class="desc-value">某科技公司成立于 2018 年，主营企业级 SaaS 软件，服务于金融和制造业客户。目前团队 120 人，技术和产品团队为主，总部位于深圳南山。</div></div>
+          <div class="desc-item"><div class="desc-label">融资情况 <span style="font-size:11px;color:#409eff;">字典</span></div><div class="desc-value"><span class="tag tag-blue">B轮</span></div></div>
+          <div class="desc-item span-3"><div class="desc-label">创始人背景</div><div class="desc-value">前阿里 P9 技术总监，清华计算机硕士，连续创业者</div></div>
+          <div class="desc-item span-4"><div class="desc-label">招聘进展</div><div class="desc-value">HRD 岗急招中，已通过猎头接触 3 位候选人；同时招聘 3 名 Java 开发、2 名产品经理</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 联系方式 -->
+    <div class="card">
+      <div class="panel-header open" onclick="togglePanel(this)">联系方式</div>
+      <div class="panel-body">
+        <div class="desc-grid">
+          <div class="desc-item"><div class="desc-label">手机</div><div class="desc-value">138****6789</div></div>
+          <div class="desc-item"><div class="desc-label">电话</div><div class="desc-value">0755-8888****</div></div>
+          <div class="desc-item"><div class="desc-label">邮箱</div><div class="desc-value">hr@example.com</div></div>
+          <div class="desc-item"><div class="desc-label">微信</div><div class="desc-value">zhangsan_wx</div></div>
+          <div class="desc-item"><div class="desc-label">QQ</div><div class="desc-value">123456789</div></div>
+          <div class="desc-item"><div class="desc-label">地址</div><div class="desc-value">深圳市南山区科技园</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 系统信息 -->
+    <div class="card">
+      <div class="panel-header open" onclick="togglePanel(this)">系统信息</div>
+      <div class="panel-body">
+        <div class="desc-grid">
+          <div class="desc-item"><div class="desc-label">负责人</div><div class="desc-value">张三</div></div>
+          <div class="desc-item"><div class="desc-label">最后跟进时间</div><div class="desc-value">2026-06-10 14:30</div></div>
+          <div class="desc-item"><div class="desc-label">创建人</div><div class="desc-value">张三</div></div>
+          <div class="desc-item"><div class="desc-label">创建时间</div><div class="desc-value">2026-06-10 09:30</div></div>
+          <div class="desc-item"><div class="desc-label">更新时间</div><div class="desc-value">2026-06-10 16:00</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="max-width:1100px; margin:0 auto; background:#f0f9eb; border:1px solid #e1f3d8; color:#67c23a; font-size:13px;">
+    ✅ <b>改动点</b>：新增「公司信息」面板，显示公司/项目介绍、融资情况、创始人背景、招聘进展；联系方式独立为单独面板
+  </div>
+</div>
+
+<script>
+function switchView(view) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['list','form','detail'][i] === view);
+  });
+  history.replaceState(null, '', '#' + view);
+}
+// Load view from hash on startup
+window.addEventListener('DOMContentLoaded', () => {
+  const v = location.hash.slice(1);
+  if (v && ['list','form','detail'].includes(v)) switchView(v);
+});
+</script>
+function switchFormTab(tab) {
+  document.querySelectorAll('#view-form .tab-item').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#view-form .tab-content').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('ftab-' + tab).classList.add('active');
+}
+
+function togglePanel(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.style.display = el.classList.contains('open') ? 'block' : 'none';
+}
+</script>
+</body>
+</html>
