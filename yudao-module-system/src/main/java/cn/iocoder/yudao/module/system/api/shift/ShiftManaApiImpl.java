@@ -34,7 +34,7 @@ public class ShiftManaApiImpl implements ShiftManaApi {
 	public ShiftRespDTO getShift(Long id) {
 		// TODO Auto-generated method stub
 		  ShiftDO shift = shiftManaService.getShift(id);
-		  return BeanUtils.toBean(shift, ShiftRespDTO.class)
+		  return BeanUtils.toBean(shift, ShiftRespDTO.class);
 	}
 
 	@Override
