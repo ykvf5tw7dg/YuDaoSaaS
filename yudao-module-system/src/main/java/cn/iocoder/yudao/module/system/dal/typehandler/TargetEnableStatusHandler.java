@@ -16,7 +16,7 @@ public class TargetEnableStatusHandler extends BaseTypeHandler<Integer> {
     @Override
     public void setNonNullParameter(PreparedStatement ps, int i, Integer parameter, JdbcType jdbcType)
             throws SQLException {
-        ps.setInt(i, parameter == 0 ? 1 : 0);
+        ps.setInt(i, parameter == 0 ? 0 : 1);
     }
 
     @Override
@@ -39,17 +39,17 @@ public class TargetEnableStatusHandler extends BaseTypeHandler<Integer> {
             return null;
         }
         if (value instanceof Boolean boolValue) {
-            return boolValue ? 0 : 1;
+            return boolValue ? 1 : 0;
         }
         String statusValue = String.valueOf(value);
         if ("true".equalsIgnoreCase(statusValue)) {
-            return 0;
-        }
-        if ("false".equalsIgnoreCase(statusValue)) {
             return 1;
         }
+        if ("false".equalsIgnoreCase(statusValue)) {
+            return 0;
+        }
         int status = Integer.parseInt(statusValue);
-        return status == 1 ? 0 : 1;
+        return status == 1 ? 1 : 0;
     }
 
 }
