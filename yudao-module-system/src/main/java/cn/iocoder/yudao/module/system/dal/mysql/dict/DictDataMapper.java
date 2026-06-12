@@ -31,10 +31,7 @@ public interface DictDataMapper extends BaseMapperX<DictDataDO> {
             """;
 
     static Integer toDbStatus(Integer status) {
-        if (status == null) {
-            return null;
-        }
-        return status == 0 ? 1 : 0;
+        return status;
     }
 
     default PageResult<DictDataDO> selectPage(DictDataPageReqVO reqVO) {
