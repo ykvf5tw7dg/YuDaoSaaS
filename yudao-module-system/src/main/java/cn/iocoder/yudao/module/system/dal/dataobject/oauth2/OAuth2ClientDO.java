@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.system.dal.dataobject.oauth2;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.module.system.dal.typehandler.TargetEnableStatusHandler;
 import cn.iocoder.yudao.module.system.enums.oauth2.OAuth2GrantTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -58,6 +59,8 @@ public class OAuth2ClientDO extends BaseDO {
      *
      * 枚举 {@link CommonStatusEnum}
      */
+    
+    @TableField(value = "status", typeHandler = TargetEnableStatusHandler.class)
     private Integer status;
     /**
      * 访问令牌的有效期
