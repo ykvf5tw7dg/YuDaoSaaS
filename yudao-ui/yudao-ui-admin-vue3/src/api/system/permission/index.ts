@@ -17,8 +17,21 @@ export interface PermissionAssignRoleDataScopeReqVO {
   dataScopeOrgIds?: number[]
 }
 
+export interface PermissionRoleMenuNodeVO {
+  id: number
+  name: string
+  parentId: number
+  type: number
+  children?: PermissionRoleMenuNodeVO[]
+}
+
+export interface PermissionRoleMenuRespVO {
+  menus: PermissionRoleMenuNodeVO[]
+  checkedMenuIds: number[]
+}
+
 // 查询角色拥有的菜单权限
-export const getRoleMenuList = async (roleId: number) => {
+export const getRoleMenuList = async (roleId: number): Promise<PermissionRoleMenuRespVO> => {
   return await request.get({ url: '/system/permission/list-role-menus?roleId=' + roleId })
 }
 

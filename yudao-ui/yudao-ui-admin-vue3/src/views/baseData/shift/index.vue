@@ -5,6 +5,7 @@
     :sticky-offset="pageHeadStickyOffset"
     :query-collapsed="queryCollapsed"
     @update:pinned="pageHeadPinned = $event"
+    :pin-enabled="false"
   >
     <template #actions>
       <el-button @click="queryCollapsed = !queryCollapsed">
@@ -280,6 +281,7 @@
 import dayjs from 'dayjs'
 import PageShell from '@/components/PageShell/index.vue'
 import { DICT_TYPE, getIntDictOptions, getStrDictOptions } from '@/utils/dict'
+import * as ShiftApi from '@/api/system/shift'
 import '@/views/phams/phams-page.css'
 
 defineOptions({ name: 'BaseShift' })
@@ -452,7 +454,7 @@ const openForm = (type: 'create' | 'update', row?: ShiftRow) => {
   dialogVisible.value = true
 }
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
   const payload = JSON.parse(JSON.stringify(formData)) as ShiftRow
   payload.updateTime = dayjs().format('YYYY-MM-DD HH:mm:ss')
 
@@ -465,7 +467,35 @@ const handleSubmit = () => {
       sourceList.value[index] = payload
     }
   }
-
+  await ShiftApi.createShift({
+    "schcode": "222222",
+    "shiftName": "白班",
+    "workCalcUnit": "H",
+    "shiftType": "1",
+    "startTime": "2026-06-10 08:00:00",
+    "flexibleStart": "2026-06-10 18:00:00",
+    "endTime": "2026-06-10 09:00:00",
+    "flexibleEnd": "2026-06-10 18:30:00",
+    "standardWorkMins": 480,
+    "forcedOtMins": 120,
+    "isCrossDay": 0,
+    "allowEarlyMinutes": 30,
+    "mealRulesJson":[{ "MealName": "中餐", "StartTime": "12:00", "EndTime": "13:00","DurationMinutes": 60}, 
+{"MealName": "晚餐", "StartTime": "17:00", "EndTime": "17:30", "DurationMinutes": 30}],
+    "otStartTime": "18:30:00",
+    "welGiftMins": 0,
+    "isDeepNight": 0,
+    "nightSubsidy": 10.5,
+    "mealSubsidyCount": 1.5,
+    "ignoreMidPunch": 1,
+    "halfDaySplitStart": "12:00:00",
+    "halfDaySplitEnd": "18:00:00",
+    "roundMinutes": 10,
+    "attOrgCode": "hz",
+    "sortOrder": 1,
+    "remark": "dddddd",
+    "createUser":"flb"
+});
   dialogVisible.value = false
   refreshTable()
   message.success('班次配置已更新（mock）')

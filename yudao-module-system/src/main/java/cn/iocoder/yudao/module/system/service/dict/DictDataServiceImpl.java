@@ -1,6 +1,9 @@
 package cn.iocoder.yudao.module.system.service.dict;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
@@ -48,18 +51,21 @@ public class DictDataServiceImpl implements DictDataService {
     @Override
     public List<DictDataDO> getDictDataList(Integer status, String dictType) {
         List<DictDataDO> list = dictDataMapper.selectListByStatusAndDictType(status, dictType);
+        list.forEach(this::normalizeStatus);
         list.sort(COMPARATOR_TYPE_AND_SORT);
         return list;
     }
 
     @Override
     public PageResult<DictDataDO> getDictDataPage(DictDataPageReqVO pageReqVO) {
-        return dictDataMapper.selectPage(pageReqVO);
+        PageResult<DictDataDO> pageResult = dictDataMapper.selectPage(pageReqVO);
+        pageResult.getList().forEach(this::normalizeStatus);
+        return pageResult;
     }
 
     @Override
     public DictDataDO getDictData(Long id) {
-        return dictDataMapper.selectById(id);
+        return normalizeStatus(dictDataMapper.selectById(id));
     }
 
     @Override
@@ -71,6 +77,8 @@ public class DictDataServiceImpl implements DictDataService {
 
         // 插入字典类型
         DictDataDO dictData = BeanUtils.toBean(createReqVO, DictDataDO.class);
+        convertStatusForSave(dictData);
+        buildExtJsonForSave(dictData);
         dictDataMapper.insert(dictData);
         return dictData.getId();
     }
@@ -86,6 +94,8 @@ public class DictDataServiceImpl implements DictDataService {
 
         // 更新字典类型
         DictDataDO updateObj = BeanUtils.toBean(updateReqVO, DictDataDO.class);
+        convertStatusForSave(updateObj);
+        buildExtJsonForSave(updateObj);
         dictDataMapper.updateById(updateObj);
     }
 
@@ -110,7 +120,7 @@ public class DictDataServiceImpl implements DictDataService {
 
     @VisibleForTesting
     public void validateDictDataValueUnique(Long id, String dictType, String value) {
-        DictDataDO dictData = dictDataMapper.selectByDictTypeAndValue(dictType, value);
+        DictDataDO dictData = normalizeStatus(dictDataMapper.selectByDictTypeAndValue(dictType, value));
         if (dictData == null) {
             return;
         }
@@ -152,6 +162,7 @@ public class DictDataServiceImpl implements DictDataService {
         }
         Map<String, DictDataDO> dictDataMap = CollectionUtils.convertMap(
                 dictDataMapper.selectByDictTypeAndValues(dictType, values), DictDataDO::getValue);
+        dictDataMap.values().forEach(this::normalizeStatus);
         // 校验
         values.forEach(value -> {
             DictDataDO dictData = dictDataMap.get(value);
@@ -166,19 +177,67 @@ public class DictDataServiceImpl implements DictDataService {
 
     @Override
     public DictDataDO getDictData(String dictType, String value) {
-        return dictDataMapper.selectByDictTypeAndValue(dictType, value);
+        return normalizeStatus(dictDataMapper.selectByDictTypeAndValue(dictType, value));
     }
 
     @Override
     public DictDataDO parseDictData(String dictType, String label) {
-        return dictDataMapper.selectByDictTypeAndLabel(dictType, label);
+        return normalizeStatus(dictDataMapper.selectByDictTypeAndLabel(dictType, label));
     }
 
     @Override
     public List<DictDataDO> getDictDataListByDictType(String dictType) {
-        List<DictDataDO> list = dictDataMapper.selectList(DictDataDO::getDictType, dictType);
+        List<DictDataDO> list = dictDataMapper.selectListByStatusAndDictType(null, dictType);
+        list.forEach(this::normalizeStatus);
         list.sort(Comparator.comparing(DictDataDO::getSort));
         return list;
+    }
+
+    private DictDataDO normalizeStatus(DictDataDO dictData) {
+        if (dictData == null || dictData.getStatus() == null) {
+            return dictData;
+        }
+        dictData.setStatus(dictData.getStatus() == 1
+                ? CommonStatusEnum.ENABLE.getStatus()
+                : CommonStatusEnum.DISABLE.getStatus());
+        parseExtJson(dictData);
+        return dictData;
+    }
+
+    private void convertStatusForSave(DictDataDO dictData) {
+        if (dictData == null || dictData.getStatus() == null) {
+            return;
+        }
+        dictData.setStatus(CommonStatusEnum.ENABLE.getStatus().equals(dictData.getStatus()) ? 1 : 0);
+    }
+
+    private void parseExtJson(DictDataDO dictData) {
+        if (dictData == null || !JSONUtil.isTypeJSON(dictData.getExtJson())) {
+            return;
+        }
+        JSONObject jsonObject = JSONUtil.parseObj(dictData.getExtJson());
+        dictData.setColorType(jsonObject.getStr("colorType"));
+        dictData.setCssClass(jsonObject.getStr("cssClass"));
+    }
+
+    private void buildExtJsonForSave(DictDataDO dictData) {
+        if (dictData == null) {
+            return;
+        }
+        JSONObject jsonObject = JSONUtil.isTypeJSON(dictData.getExtJson())
+                ? JSONUtil.parseObj(dictData.getExtJson())
+                : new JSONObject();
+        if (StrUtil.isNotBlank(dictData.getColorType())) {
+            jsonObject.set("colorType", dictData.getColorType());
+        } else {
+            jsonObject.remove("colorType");
+        }
+        if (StrUtil.isNotBlank(dictData.getCssClass())) {
+            jsonObject.set("cssClass", dictData.getCssClass());
+        } else {
+            jsonObject.remove("cssClass");
+        }
+        dictData.setExtJson(jsonObject.isEmpty() ? null : jsonObject.toString());
     }
 
 }

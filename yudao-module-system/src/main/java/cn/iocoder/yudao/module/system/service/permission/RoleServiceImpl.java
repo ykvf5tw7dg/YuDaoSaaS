@@ -12,7 +12,9 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RolePageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RoleSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleOrgDO;
 import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleMapper;
+import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleOrgMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.system.enums.permission.DataScopeEnum;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
@@ -50,6 +52,8 @@ public class RoleServiceImpl implements RoleService {
 
     @Resource
     private RoleMapper roleMapper;
+    @Resource
+    private RoleOrgMapper roleOrgMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -101,9 +105,16 @@ public class RoleServiceImpl implements RoleService {
         RoleDO updateObject = new RoleDO();
         updateObject.setId(id);
         updateObject.setDataScope(dataScope);
-        updateObject.setDataScopeDeptIds(effectiveOrgIds);
-        updateObject.setDataScopeOrgIds(effectiveOrgIds);
         roleMapper.updateById(updateObject);
+        roleOrgMapper.deleteListByRoleId(id);
+        if (DataScopeEnum.DEPT_CUSTOM.getScope().equals(dataScope) && CollUtil.isNotEmpty(effectiveOrgIds)) {
+            roleOrgMapper.insertBatch(CollectionUtils.convertList(effectiveOrgIds, orgId -> {
+                RoleOrgDO roleOrg = new RoleOrgDO();
+                roleOrg.setRoleId(id);
+                roleOrg.setOrgId(orgId);
+                return roleOrg;
+            }));
+        }
     }
 
     @Override
@@ -188,25 +199,25 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public RoleDO getRole(Long id) {
-        return roleMapper.selectById(id);
+        return fillRoleOrgIds(roleMapper.selectById(id));
     }
 
     @Override
     @Cacheable(value = RedisKeyConstants.ROLE, key = "#id",
             unless = "#result == null")
     public RoleDO getRoleFromCache(Long id) {
-        return roleMapper.selectById(id);
+        return fillRoleOrgIds(roleMapper.selectById(id));
     }
 
 
     @Override
     public List<RoleDO> getRoleListByStatus(Collection<Integer> statuses) {
-        return roleMapper.selectListByStatus(statuses);
+        return fillRoleOrgIds(roleMapper.selectListByStatus(statuses));
     }
 
     @Override
     public List<RoleDO> getRoleList() {
-        return roleMapper.selectList();
+        return fillRoleOrgIds(roleMapper.selectList());
     }
 
     @Override
@@ -214,7 +225,7 @@ public class RoleServiceImpl implements RoleService {
         if (CollectionUtil.isEmpty(ids)) {
             return Collections.emptyList();
         }
-        return roleMapper.selectByIds(ids);
+        return fillRoleOrgIds(roleMapper.selectByIds(ids));
     }
 
     @Override
@@ -229,7 +240,9 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public PageResult<RoleDO> getRolePage(RolePageReqVO reqVO) {
-        return roleMapper.selectPage(reqVO);
+        PageResult<RoleDO> pageResult = roleMapper.selectPage(reqVO);
+        fillRoleOrgIds(pageResult.getList());
+        return pageResult;
     }
 
     @Override
@@ -251,6 +264,7 @@ public class RoleServiceImpl implements RoleService {
         }
         // 获得角色信息
         List<RoleDO> roles = roleMapper.selectByIds(ids);
+        fillRoleOrgIds(roles);
         Map<Long, RoleDO> roleMap = convertMap(roles, RoleDO::getId);
         // 校验
         ids.forEach(id -> {
@@ -271,6 +285,33 @@ public class RoleServiceImpl implements RoleService {
      */
     private RoleServiceImpl getSelf() {
         return SpringUtil.getBean(getClass());
+    }
+
+    private RoleDO fillRoleOrgIds(RoleDO role) {
+        if (role == null) {
+            return null;
+        }
+        Set<Long> orgIds = CollectionUtils.convertSet(
+                roleOrgMapper.selectListByRoleId(role.getId()), RoleOrgDO::getOrgId);
+        role.setDataScopeOrgIds(orgIds);
+        role.setDataScopeDeptIds(orgIds);
+        return role;
+    }
+
+    private List<RoleDO> fillRoleOrgIds(List<RoleDO> roles) {
+        if (CollUtil.isEmpty(roles)) {
+            return roles;
+        }
+        Set<Long> roleIds = CollectionUtils.convertSet(roles, RoleDO::getId);
+        Map<Long, Set<Long>> roleOrgIdMap = new HashMap<>();
+        roleOrgMapper.selectListByRoleIds(roleIds).forEach(roleOrg ->
+                roleOrgIdMap.computeIfAbsent(roleOrg.getRoleId(), key -> new HashSet<>()).add(roleOrg.getOrgId()));
+        roles.forEach(role -> {
+            Set<Long> orgIds = roleOrgIdMap.getOrDefault(role.getId(), Collections.emptySet());
+            role.setDataScopeOrgIds(orgIds);
+            role.setDataScopeDeptIds(orgIds);
+        });
+        return roles;
     }
 
 }

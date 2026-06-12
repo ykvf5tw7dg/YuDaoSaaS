@@ -10,12 +10,13 @@
     size="large"
   >
     <el-row class="mx-[-10px]">
-      <!-- 租户名 -->
       <el-col :span="24" class="px-10px">
         <el-form-item>
           <LoginFormTitle class="w-full" />
         </el-form-item>
       </el-col>
+      <!-- 租户模块已下线，隐藏租户名称输入 -->
+      <!--
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="resetPasswordData.tenantEnable === 'true'" prop="tenantName">
           <el-input
@@ -27,6 +28,7 @@
           />
         </el-form-item>
       </el-col>
+      -->
       <!-- 手机号 -->
       <el-col :span="24" class="px-10px">
         <el-form-item prop="mobile">
@@ -128,8 +130,9 @@ import { sendSmsCode, smsResetPassword } from '@/api/login'
 import LoginFormTitle from './LoginFormTitle.vue'
 import { LoginStateEnum, useFormValid, useLoginState } from './useLogin'
 import { ElLoading } from 'element-plus'
-import * as authUtil from '@/utils/auth'
-import * as LoginApi from '@/api/login'
+// 租户模块已下线，不再获取 tenantId
+// import * as authUtil from '@/utils/auth'
+// import * as LoginApi from '@/api/login'
 defineOptions({ name: 'ForgetPasswordForm' })
 const verify = ref()
 
@@ -175,7 +178,7 @@ const rules = {
 
 const resetPasswordData = reactive({
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
-  tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
+  tenantEnable: 'false',
   tenantName: '',
   username: '',
   password: '',
@@ -206,9 +209,10 @@ const getCode = async () => {
 }
 
 const getSmsCode = async (params) => {
-  if (resetPasswordData.tenantEnable === 'true') {
-    await getTenantId()
-  }
+  // 租户模块已下线，发送验证码不再获取 tenantId
+  // if (resetPasswordData.tenantEnable === 'true') {
+  //   await getTenantId()
+  // }
   smsVO.captchaVerification = params.captchaVerification
   smsVO.mobile = resetPasswordData.mobile
   await sendSmsCode(smsVO).then(async () => {
@@ -234,21 +238,23 @@ watch(
 )
 
 const getTenantId = async () => {
-  if (resetPasswordData.tenantEnable === 'true') {
-    const res = await LoginApi.getTenantIdByName(resetPasswordData.tenantName)
-    if (res == null) {
-      message.error(t('login.invalidTenantName'))
-      throw t('login.invalidTenantName')
-    }
-    authUtil.setTenantId(res)
-  }
+  // 租户模块已下线，不再根据租户名称获取 tenantId
+  // if (resetPasswordData.tenantEnable === 'true') {
+  //   const res = await LoginApi.getTenantIdByName(resetPasswordData.tenantName)
+  //   if (res == null) {
+  //     message.error(t('login.invalidTenantName'))
+  //     throw t('login.invalidTenantName')
+  //   }
+  //   authUtil.setTenantId(res)
+  // }
 }
 
 // 重置密码
 const resetPassword = async () => {
   const data = await validForm()
   if (!data) return
-  await getTenantId()
+  // 租户模块已下线，重置密码不再获取 tenantId
+  // await getTenantId()
   loginLoading.value = true
   await smsResetPassword(resetPasswordData)
     .then(async () => {

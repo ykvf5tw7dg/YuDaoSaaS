@@ -66,6 +66,8 @@
                   </el-form-item>
                 </el-col>
                 <el-col :span="24" style="padding-right: 10px; padding-left: 10px">
+                  <!-- 租户模块已下线，隐藏租户名称输入 -->
+                  <!--
                   <el-form-item v-if="loginData.tenantEnable" prop="tenantName">
                     <el-input
                       v-model="loginData.loginForm.tenantName"
@@ -75,6 +77,7 @@
                       type="primary"
                     />
                   </el-form-item>
+                  -->
                 </el-col>
                 <el-col :span="24" style="padding-right: 10px; padding-left: 10px">
                   <el-form-item prop="username">
@@ -197,7 +200,7 @@ const LoginRules = {
 const loginData = reactive({
   isShowPassword: false,
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE !== 'false',
-  tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE !== 'false',
+  tenantEnable: false,
   loginForm: {
     tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
     username: import.meta.env.VITE_APP_DEFAULT_LOGIN_USERNAME || '',
@@ -220,10 +223,11 @@ const getCode = async () => {
 }
 //获取租户ID
 const getTenantId = async () => {
-  if (loginData.tenantEnable) {
-    const res = await LoginApi.getTenantIdByName(loginData.loginForm.tenantName)
-    authUtil.setTenantId(res)
-  }
+  // 租户模块已下线，不再根据租户名称获取 tenantId
+  // if (loginData.tenantEnable) {
+  //   const res = await LoginApi.getTenantIdByName(loginData.loginForm.tenantName)
+  //   authUtil.setTenantId(res)
+  // }
 }
 // 记住我
 const getCookie = () => {
@@ -265,7 +269,8 @@ const tryLogin = async () => {
 const handleLogin = async (params) => {
   loginLoading.value = true
   try {
-    await getTenantId()
+    // 租户模块已下线，社交绑定登录不再获取 tenantId
+    // await getTenantId()
     const data = await validForm()
     if (!data) {
       return

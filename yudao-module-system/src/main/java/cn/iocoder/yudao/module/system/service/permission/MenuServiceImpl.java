@@ -124,7 +124,7 @@ public class MenuServiceImpl implements MenuService {
 
     @Override
     public List<MenuDO> getMenuList() {
-        return menuMapper.selectList();
+        return menuMapper.selectYudaoList();
     }
 
     @Override
@@ -205,7 +205,9 @@ public class MenuServiceImpl implements MenuService {
         if (CollUtil.isEmpty(ids)) {
             return Lists.newArrayList();
         }
-        return menuMapper.selectByIds(ids);
+        return menuMapper.selectByIds(ids).stream()
+                .filter(menu -> menu.getId() >= MenuMapper.YUDAO_MENU_ID_START)
+                .toList();
     }
 
     /**

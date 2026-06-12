@@ -1,22 +1,20 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.permission;
 
-import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
-import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
+
+import java.time.LocalDateTime;
 
 /**
  * 角色和菜单关联
  *
  * @author ruoyi
  */
-@TableName("system_role_menu")
-@KeySequence("system_role_menu_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
+@TableName("sys_role_menu")
 @Data
-@EqualsAndHashCode(callSuper = true)
-public class RoleMenuDO extends TenantBaseDO {
+public class RoleMenuDO {
 
     /**
      * 自增主键
@@ -26,10 +24,17 @@ public class RoleMenuDO extends TenantBaseDO {
     /**
      * 角色ID
      */
+    @TableField("role_id")
     private Long roleId;
     /**
      * 菜单ID
      */
+    @TableField("menu_id")
     private Long menuId;
+    /**
+     * 创建时间
+     */
+    @TableField("create_time")
+    private LocalDateTime createTime;
 
 }

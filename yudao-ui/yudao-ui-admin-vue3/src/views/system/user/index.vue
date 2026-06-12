@@ -4,13 +4,7 @@
   <doc-alert title="Excel 导入导出" url="https://doc.iocoder.cn/excel-import-and-export/" />
 
   <el-row :gutter="20">
-    <!-- 左侧组织树 -->
-    <el-col :span="4" :xs="24">
-      <ContentWrap class="h-1/1">
-        <OrgTreeSelect @node-click="handleOrgNodeClick" />
-      </ContentWrap>
-    </el-col>
-    <el-col :span="20" :xs="24">
+    <el-col :span="24">
       <!-- 搜索 -->
       <ContentWrap>
         <el-form
@@ -52,6 +46,18 @@
                 :value="dict.value"
               />
             </el-select>
+          </el-form-item>
+          <el-form-item label="归属组织" prop="orgId">
+            <el-tree-select
+              v-model="queryParams.orgId"
+              :data="orgList"
+              :props="orgTreeProps"
+              check-strictly
+              clearable
+              node-key="orgId"
+              placeholder="请选择归属组织"
+              class="!w-240px"
+            />
           </el-form-item>
           <el-form-item label="创建时间" prop="createTime">
             <el-date-picker
@@ -216,10 +222,11 @@ import { dateFormatter } from '@/utils/formatTime'
 import download from '@/utils/download'
 import { CommonStatusEnum } from '@/utils/constants'
 import * as UserApi from '@/api/system/user'
+import * as OrgApi from '@/api/system/org'
 import UserForm from './UserForm.vue'
 import UserImportForm from './UserImportForm.vue'
 import UserAssignRoleForm from './UserAssignRoleForm.vue'
-import OrgTreeSelect from '@/views/system/org/components/OrgTreeSelect.vue'
+import { handleTree } from '@/utils/tree'
 
 defineOptions({ name: 'SystemUser' })
 
@@ -239,6 +246,12 @@ const queryParams = reactive({
   createTime: []
 })
 const queryFormRef = ref() // 搜索的表单
+const orgList = ref<OrgApi.OrgVO[]>([])
+const orgTreeProps = {
+  children: 'children',
+  label: 'orgName',
+  value: 'orgId'
+}
 
 /** 查询列表 */
 const getList = async () => {
@@ -262,12 +275,6 @@ const handleQuery = () => {
 const resetQuery = () => {
   queryFormRef.value?.resetFields()
   handleQuery()
-}
-
-/** 处理组织被点击 */
-const handleOrgNodeClick = async (orgId: number | undefined) => {
-  queryParams.orgId = orgId
-  await getList()
 }
 
 /** 添加/修改操作 */
@@ -386,7 +393,13 @@ const handleRole = (row: UserApi.UserVO) => {
 }
 
 /** 初始化 */
-onMounted(() => {
-  getList()
+onMounted(async () => {
+  orgList.value = handleTree(
+    (await OrgApi.getOrgList({ orgStatus: 1 })) as unknown as Tree[],
+    'orgId',
+    'parentId',
+    'children'
+  ) as OrgApi.OrgVO[]
+  await getList()
 })
 </script>

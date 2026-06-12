@@ -214,4 +214,13 @@ public interface AdminUserService {
      */
     boolean isPasswordMatch(String rawPassword, String encodedPassword);
 
+    /**
+     * 判断密码是否匹配目标库用户密码。
+     *
+     * @param rawPassword 未加密的密码
+     * @param user 用户
+     * @return 是否匹配
+     */
+    boolean isPasswordMatch(String rawPassword, AdminUserDO user);
+
 }

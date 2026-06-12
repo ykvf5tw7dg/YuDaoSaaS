@@ -12,6 +12,7 @@ import lombok.Getter;
 public enum RoleCodeEnum {
 
     SUPER_ADMIN("super_admin", "超级管理员"),
+    TARGET_SYS_ADMIN("sys_admin", "目标库系统管理员"),
     TENANT_ADMIN("tenant_admin", "租户管理员"),
     CRM_ADMIN("crm_admin", "CRM 管理员"); // CRM 系统专用
     ;
@@ -26,7 +27,7 @@ public enum RoleCodeEnum {
     private final String name;
 
     public static boolean isSuperAdmin(String code) {
-        return ObjectUtils.equalsAny(code, SUPER_ADMIN.getCode());
+        return ObjectUtils.equalsAny(code, SUPER_ADMIN.getCode(), TARGET_SYS_ADMIN.getCode());
     }
 
 }

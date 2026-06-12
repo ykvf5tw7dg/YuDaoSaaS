@@ -48,11 +48,7 @@
         </el-form-item>
         <el-form-item>
           <el-button
-            @click="
-              queryParams.orgId = 0
-              queryParams.year = dayjs().year()
-              getList()
-            "
+            @click="queryParams.orgId = 0;queryParams.year = dayjs().year();getList()"
             >重置</el-button
           >
         </el-form-item>
