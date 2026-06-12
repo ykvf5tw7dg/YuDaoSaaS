@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-import java.util.Set;
 
 @Schema(description = "管理后台 - 用户信息 Response VO")
 @Data
@@ -42,9 +41,6 @@ public class UserRespVO{
     @Schema(description = "组织名称", example = "总部")
     @ExcelProperty("组织名称")
     private String orgName;
-
-    @Schema(description = "岗位编号数组", example = "1")
-    private Set<Long> postIds;
 
     @Schema(description = "用户邮箱", example = "yudao@iocoder.cn")
     @ExcelProperty("用户邮箱")

@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.system.service.user;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
@@ -20,13 +19,10 @@ import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportEx
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserImportRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserSaveReqVO;
-import cn.iocoder.yudao.module.system.dal.dataobject.dept.UserPostDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
-import cn.iocoder.yudao.module.system.dal.mysql.dept.UserPostMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.user.AdminUserMapper;
 import cn.iocoder.yudao.module.system.service.org.OrgService;
-import cn.iocoder.yudao.module.system.service.dept.PostService;
 import cn.iocoder.yudao.module.system.service.oauth2.OAuth2TokenService;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
 import cn.iocoder.yudao.module.system.service.tenant.TenantService;
@@ -38,10 +34,13 @@ import jakarta.annotation.Resource;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -70,20 +69,13 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Resource
     private OrgService orgService;
     @Resource
-    private PostService postService;
-    @Resource
     private PermissionService permissionService;
-    @Resource
-    private PasswordEncoder passwordEncoder;
     @Resource
     @Lazy // 延迟，避免循环依赖报错
     private TenantService tenantService;
     @Resource
     @Lazy // 懒加载，避免循环依赖
     private OAuth2TokenService oauth2TokenService;
-
-    @Resource
-    private UserPostMapper userPostMapper;
 
     @Resource
     private ConfigApi configApi;
@@ -102,19 +94,14 @@ public class AdminUserServiceImpl implements AdminUserService {
         });
         // 1.2 校验正确性
         validateUserForCreateOrUpdate(null, createReqVO.getUsername(),
-                createReqVO.getMobile(), createReqVO.getEmail(), getEffectiveOrgId(createReqVO), createReqVO.getPostIds());
+                createReqVO.getMobile(), createReqVO.getEmail(), getEffectiveOrgId(createReqVO));
         // 2.1 插入用户
         AdminUserDO user = BeanUtils.toBean(createReqVO, AdminUserDO.class);
         syncUserOrgFields(user, getEffectiveOrgId(createReqVO));
         user.setStatus(CommonStatusEnum.ENABLE.getStatus()); // 默认开启
-        user.setPassword(encodePassword(createReqVO.getPassword())); // 加密密码
+        prepareUserForSave(user);
+        applyPassword(user, createReqVO.getPassword()); // 加密密码
         userMapper.insert(user);
-        // 2.2 插入关联岗位
-        if (CollectionUtil.isNotEmpty(user.getPostIds())) {
-            userPostMapper.insertBatch(convertList(user.getPostIds(),
-                    postId -> new UserPostDO().setUserId(user.getId()).setPostId(postId)));
-        }
-
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("user", user);
         return user.getId();
@@ -134,12 +121,13 @@ public class AdminUserServiceImpl implements AdminUserService {
             }
         });
         // 1.3 校验正确性
-        validateUserForCreateOrUpdate(null, registerReqVO.getUsername(), null, null, null, null);
+        validateUserForCreateOrUpdate(null, registerReqVO.getUsername(), null, null, null);
 
         // 2. 插入用户
         AdminUserDO user = BeanUtils.toBean(registerReqVO, AdminUserDO.class);
         user.setStatus(CommonStatusEnum.ENABLE.getStatus()); // 默认开启
-        user.setPassword(encodePassword(registerReqVO.getPassword())); // 加密密码
+        prepareUserForSave(user);
+        applyPassword(user, registerReqVO.getPassword()); // 加密密码
         userMapper.insert(user);
         return user.getId();
     }
@@ -152,35 +140,17 @@ public class AdminUserServiceImpl implements AdminUserService {
         updateReqVO.setPassword(null); // 特殊：此处不更新密码
         // 1. 校验正确性
         AdminUserDO oldUser = validateUserForCreateOrUpdate(updateReqVO.getId(), updateReqVO.getUsername(),
-                updateReqVO.getMobile(), updateReqVO.getEmail(), getEffectiveOrgId(updateReqVO), updateReqVO.getPostIds());
+                updateReqVO.getMobile(), updateReqVO.getEmail(), getEffectiveOrgId(updateReqVO));
 
         // 2.1 更新用户
         AdminUserDO updateObj = BeanUtils.toBean(updateReqVO, AdminUserDO.class);
         syncUserOrgFields(updateObj, getEffectiveOrgId(updateReqVO));
+        prepareUserForSave(updateObj);
         userMapper.updateById(updateObj);
-        // 2.2 更新岗位
-        updateUserPost(updateReqVO, updateObj);
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(oldUser, UserSaveReqVO.class));
         LogRecordContext.putVariable("user", oldUser);
-    }
-
-    private void updateUserPost(UserSaveReqVO reqVO, AdminUserDO updateObj) {
-        Long userId = reqVO.getId();
-        Set<Long> dbPostIds = convertSet(userPostMapper.selectListByUserId(userId), UserPostDO::getPostId);
-        // 计算新增和删除的岗位编号
-        Set<Long> postIds = CollUtil.emptyIfNull(updateObj.getPostIds());
-        Collection<Long> createPostIds = CollUtil.subtract(postIds, dbPostIds);
-        Collection<Long> deletePostIds = CollUtil.subtract(dbPostIds, postIds);
-        // 执行新增和删除。对于已经授权的岗位，不用做任何处理
-        if (!CollectionUtil.isEmpty(createPostIds)) {
-            userPostMapper.insertBatch(convertList(createPostIds,
-                    postId -> new UserPostDO().setUserId(userId).setPostId(postId)));
-        }
-        if (!CollectionUtil.isEmpty(deletePostIds)) {
-            userPostMapper.deleteByUserIdAndPostId(userId, deletePostIds);
-        }
     }
 
     @Override
@@ -204,7 +174,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         validateOldPassword(id, reqVO.getOldPassword());
         // 执行更新
         AdminUserDO updateObj = new AdminUserDO().setId(id);
-        updateObj.setPassword(encodePassword(reqVO.getNewPassword())); // 加密密码
+        applyPassword(updateObj, reqVO.getNewPassword()); // 加密密码
         userMapper.updateById(updateObj);
     }
 
@@ -218,7 +188,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         // 2. 更新密码
         AdminUserDO updateObj = new AdminUserDO();
         updateObj.setId(id);
-        updateObj.setPassword(encodePassword(password)); // 加密密码
+        applyPassword(updateObj, password); // 加密密码
         userMapper.updateById(updateObj);
 
         // 3. 记录操作日志上下文
@@ -254,8 +224,6 @@ public class AdminUserServiceImpl implements AdminUserService {
         userMapper.deleteById(id);
         // 2.2 删除用户关联数据
         permissionService.processUserDeleted(id);
-        // 2.2 删除用户岗位
-        userPostMapper.deleteByUserId(id);
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("user", user);
@@ -270,7 +238,6 @@ public class AdminUserServiceImpl implements AdminUserService {
         // 2. 批量删除用户关联数据
         ids.forEach(id -> {
             permissionService.processUserDeleted(id);
-            userPostMapper.deleteByUserId(id);
         });
     }
 
@@ -314,14 +281,7 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public List<AdminUserDO> getUserListByPostIds(Collection<Long> postIds) {
-        if (CollUtil.isEmpty(postIds)) {
-            return Collections.emptyList();
-        }
-        Set<Long> userIds = convertSet(userPostMapper.selectListByPostIds(postIds), UserPostDO::getUserId);
-        if (CollUtil.isEmpty(userIds)) {
-            return Collections.emptyList();
-        }
-        return userMapper.selectByIds(userIds);
+        return Collections.emptyList();
     }
 
     @Override
@@ -337,7 +297,6 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (CollUtil.isEmpty(ids)) {
             return;
         }
-        // 获得岗位信息
         List<AdminUserDO> users = userMapper.selectByIds(ids);
         Map<Long, AdminUserDO> userMap = CollectionUtils.convertMap(users, AdminUserDO::getId);
         // 校验
@@ -373,7 +332,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     private AdminUserDO validateUserForCreateOrUpdate(Long id, String username, String mobile, String email,
-                                               Long orgId, Set<Long> postIds) {
+                                               Long orgId) {
         // 关闭数据权限，避免因为没有数据权限，查询不到数据，进而导致唯一校验不正确
         return DataPermissionUtils.executeIgnore(() -> {
             // 校验用户存在
@@ -386,8 +345,6 @@ public class AdminUserServiceImpl implements AdminUserService {
             validateEmailUnique(id, email);
             // 校验组织处于开启状态
             validateOrgList(CollectionUtils.singleton(orgId));
-            // 校验岗位处于开启状态
-            postService.validatePostList(postIds);
             return user;
         });
     }
@@ -502,7 +459,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (user == null) {
             throw exception(USER_NOT_EXISTS);
         }
-        if (!isPasswordMatch(oldPassword, user.getPassword())) {
+        if (!isPasswordMatch(oldPassword, user)) {
             throw exception(USER_PASSWORD_FAILED);
         }
     }
@@ -537,7 +494,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             // 2.1.2 校验，判断是否有不符合的原因
             try {
                 validateUserForCreateOrUpdate(null, null, importUser.getMobile(), importUser.getEmail(),
-                        importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId(), null);
+                        importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId());
             } catch (ServiceException ex) {
                 respVO.getFailureUsernames().put(importUser.getUsername(), ex.getMessage());
                 return;
@@ -546,10 +503,11 @@ public class AdminUserServiceImpl implements AdminUserService {
             // 2.2.1 判断如果不存在，在进行插入
             AdminUserDO existUser = userMapper.selectByUsername(importUser.getUsername());
             if (existUser == null) {
-                AdminUserDO user = BeanUtils.toBean(importUser, AdminUserDO.class)
-                        .setPassword(encodePassword(initPassword)).setPostIds(new HashSet<>());
+                AdminUserDO user = BeanUtils.toBean(importUser, AdminUserDO.class);
                 syncUserOrgFields(user, importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId());
-                userMapper.insert(user); // 设置默认密码及空岗位编号数组
+                prepareUserForSave(user);
+                applyPassword(user, initPassword);
+                userMapper.insert(user); // 设置默认密码
                 respVO.getCreateUsernames().add(importUser.getUsername());
                 return;
             }
@@ -561,6 +519,7 @@ public class AdminUserServiceImpl implements AdminUserService {
             AdminUserDO updateUser = BeanUtils.toBean(importUser, AdminUserDO.class);
             updateUser.setId(existUser.getId());
             syncUserOrgFields(updateUser, importUser.getOrgId() != null ? importUser.getOrgId() : importUser.getDeptId());
+            prepareUserForSave(updateUser);
             userMapper.updateById(updateUser);
             respVO.getUpdateUsernames().add(importUser.getUsername());
         });
@@ -574,17 +533,53 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public boolean isPasswordMatch(String rawPassword, String encodedPassword) {
-        return passwordEncoder.matches(rawPassword, encodedPassword);
+        return false;
+    }
+
+    @Override
+    public boolean isPasswordMatch(String rawPassword, AdminUserDO user) {
+        if (user == null || StrUtil.isBlank(user.getPassword()) || StrUtil.isBlank(user.getPasswordSalt())) {
+            return false;
+        }
+        return StrUtil.equals(encodePassword(rawPassword, user.getPasswordSalt()), user.getPassword());
     }
 
     /**
-     * 对密码进行加密
+     * 对密码进行加盐 SHA256 后 Base64 输出。
      *
      * @param password 密码
+     * @param salt 盐
      * @return 加密后的密码
      */
-    private String encodePassword(String password) {
-        return passwordEncoder.encode(password);
+    private String encodePassword(String password, String salt) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest((password + salt).getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("当前 JDK 不支持 SHA-256", ex);
+        }
+    }
+
+    private void applyPassword(AdminUserDO user, String password) {
+        String salt = generatePasswordSalt();
+        user.setPasswordSalt(salt);
+        user.setPassword(encodePassword(password, salt));
+    }
+
+    private String generatePasswordSalt() {
+        byte[] saltBytes = new byte[16];
+        new SecureRandom().nextBytes(saltBytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(saltBytes);
+    }
+
+    private void prepareUserForSave(AdminUserDO user) {
+        if (StrUtil.isBlank(user.getNickname())) {
+            user.setNickname(user.getUsername());
+        }
+        if (StrUtil.isBlank(user.getEmpNo())) {
+            user.setEmpNo(user.getUsername());
+        }
     }
 
 }

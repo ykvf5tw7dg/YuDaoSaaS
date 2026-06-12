@@ -1,10 +1,15 @@
 package cn.iocoder.yudao.module.system.controller.admin.permission;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.module.system.controller.admin.permission.vo.menu.MenuListReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.permission.PermissionAssignRoleDataScopeReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.permission.PermissionAssignRoleMenuReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.permission.PermissionAssignUserRoleReqVO;
+import cn.iocoder.yudao.module.system.controller.admin.permission.vo.permission.PermissionRoleMenuRespVO;
+import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
+import cn.iocoder.yudao.module.system.service.permission.MenuService;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
 import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,6 +21,11 @@ import org.springframework.web.bind.annotation.*;
 
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -33,14 +43,25 @@ public class PermissionController {
     @Resource
     private PermissionService permissionService;
     @Resource
+    private MenuService menuService;
+    @Resource
     private TenantService tenantService;
 
-    @Operation(summary = "获得角色拥有的菜单编号")
+    @Operation(summary = "获得角色拥有的菜单权限")
     @Parameter(name = "roleId", description = "角色编号", required = true)
     @GetMapping("/list-role-menus")
     @PreAuthorize("@ss.hasPermission('system:permission:assign-role-menu')")
-    public CommonResult<Set<Long>> getRoleMenuList(Long roleId) {
-        return success(permissionService.getRoleMenuListByRoleId(roleId));
+    public CommonResult<PermissionRoleMenuRespVO> getRoleMenuList(Long roleId) {
+        Set<Long> checkedMenuIds = permissionService.getRoleMenuListByRoleId(roleId);
+        List<MenuDO> menus = menuService.getMenuListByTenant(
+                new MenuListReqVO().setStatus(CommonStatusEnum.ENABLE.getStatus()));
+        menus = menuService.filterDisableMenus(menus);
+        menus.sort(Comparator.comparing(MenuDO::getSort));
+
+        PermissionRoleMenuRespVO respVO = new PermissionRoleMenuRespVO();
+        respVO.setMenus(buildMenuTree(menus));
+        respVO.setCheckedMenuIds(checkedMenuIds);
+        return success(respVO);
     }
 
     @PostMapping("/assign-role-menu")
@@ -78,6 +99,29 @@ public class PermissionController {
     public CommonResult<Boolean> assignUserRole(@Validated @RequestBody PermissionAssignUserRoleReqVO reqVO) {
         permissionService.assignUserRole(reqVO.getUserId(), reqVO.getRoleIds());
         return success(true);
+    }
+
+    private List<PermissionRoleMenuRespVO.MenuNodeVO> buildMenuTree(List<MenuDO> menus) {
+        Map<Long, PermissionRoleMenuRespVO.MenuNodeVO> menuMap = new LinkedHashMap<>();
+        for (MenuDO menu : menus) {
+            PermissionRoleMenuRespVO.MenuNodeVO node = new PermissionRoleMenuRespVO.MenuNodeVO();
+            node.setId(menu.getId());
+            node.setName(menu.getName());
+            node.setParentId(menu.getParentId());
+            node.setType(menu.getType());
+            menuMap.put(node.getId(), node);
+        }
+
+        List<PermissionRoleMenuRespVO.MenuNodeVO> roots = new ArrayList<>();
+        for (PermissionRoleMenuRespVO.MenuNodeVO node : menuMap.values()) {
+            PermissionRoleMenuRespVO.MenuNodeVO parent = menuMap.get(node.getParentId());
+            if (parent == null) {
+                roots.add(node);
+                continue;
+            }
+            parent.getChildren().add(node);
+        }
+        return roots;
     }
 
 }

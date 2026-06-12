@@ -11,26 +11,49 @@ import java.util.List;
 @Mapper
 public interface MenuMapper extends BaseMapperX<MenuDO> {
 
+    Long YUDAO_MENU_ID_START = 10000L;
+
     default MenuDO selectByParentIdAndName(Long parentId, String name) {
-        return selectOne(MenuDO::getParentId, parentId, MenuDO::getName, name);
+        LambdaQueryWrapperX<MenuDO> query = new LambdaQueryWrapperX<MenuDO>();
+        query.ge(MenuDO::getId, YUDAO_MENU_ID_START)
+                .eq(MenuDO::getParentId, parentId)
+                .eq(MenuDO::getName, name);
+        return selectOne(query);
     }
 
     default Long selectCountByParentId(Long parentId) {
-        return selectCount(MenuDO::getParentId, parentId);
+        LambdaQueryWrapperX<MenuDO> query = new LambdaQueryWrapperX<MenuDO>();
+        query.ge(MenuDO::getId, YUDAO_MENU_ID_START)
+                .eq(MenuDO::getParentId, parentId);
+        return selectCount(query);
+    }
+
+    default List<MenuDO> selectYudaoList() {
+        LambdaQueryWrapperX<MenuDO> query = new LambdaQueryWrapperX<MenuDO>();
+        query.ge(MenuDO::getId, YUDAO_MENU_ID_START);
+        return selectList(query);
     }
 
     default List<MenuDO> selectList(MenuListReqVO reqVO) {
-        return selectList(new LambdaQueryWrapperX<MenuDO>()
-                .likeIfPresent(MenuDO::getName, reqVO.getName())
-                .eqIfPresent(MenuDO::getStatus, reqVO.getStatus()));
+        LambdaQueryWrapperX<MenuDO> query = new LambdaQueryWrapperX<MenuDO>();
+        query.ge(MenuDO::getId, YUDAO_MENU_ID_START);
+        query.likeIfPresent(MenuDO::getName, reqVO.getName())
+                .eqIfPresent(MenuDO::getStatus, reqVO.getStatus());
+        return selectList(query);
     }
 
     default List<MenuDO> selectListByPermission(String permission) {
-        return selectList(MenuDO::getPermission, permission);
+        LambdaQueryWrapperX<MenuDO> query = new LambdaQueryWrapperX<MenuDO>();
+        query.ge(MenuDO::getId, YUDAO_MENU_ID_START)
+                .eq(MenuDO::getPermission, permission);
+        return selectList(query);
     }
 
     default MenuDO selectByComponentName(String componentName) {
-        return selectOne(MenuDO::getComponentName, componentName);
+        LambdaQueryWrapperX<MenuDO> query = new LambdaQueryWrapperX<MenuDO>();
+        query.ge(MenuDO::getId, YUDAO_MENU_ID_START)
+                .eq(MenuDO::getComponentName, componentName);
+        return selectOne(query);
     }
 
 }

@@ -129,6 +129,18 @@ public class SchedulerManager {
         scheduler.triggerJob(new JobKey(jobHandlerName), data);
     }
 
+    /**
+     * 判断 Quartz 中是否存在指定 Job
+     *
+     * @param jobHandlerName 任务处理器的名字
+     * @return 是否存在
+     * @throws SchedulerException 查询异常
+     */
+    public boolean existsJob(String jobHandlerName) throws SchedulerException {
+        validateScheduler();
+        return scheduler.checkExists(new JobKey(jobHandlerName));
+    }
+
     private Trigger buildTrigger(String jobHandlerName, String jobHandlerParam, String cronExpression,
                                  Integer retryCount, Integer retryInterval) {
         return TriggerBuilder.newTrigger()

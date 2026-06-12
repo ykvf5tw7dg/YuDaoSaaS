@@ -15,6 +15,8 @@
           <LoginFormTitle class="w-full" />
         </el-form-item>
       </el-col>
+      <!-- 租户模块已下线，隐藏租户名称输入 -->
+      <!--
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="registerData.tenantEnable === 'true'" prop="tenantName">
           <el-input
@@ -27,6 +29,7 @@
           />
         </el-form-item>
       </el-col>
+      -->
       <el-col :span="24" class="px-10px">
         <el-form-item prop="username">
           <el-input
@@ -159,7 +162,7 @@ const registerRules = {
 const registerData = reactive({
   isShowPassword: false,
   captchaEnable: import.meta.env.VITE_APP_CAPTCHA_ENABLE,
-  tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
+  tenantEnable: 'false',
   registerForm: {
     tenantName: import.meta.env.VITE_APP_DEFAULT_LOGIN_TENANT || '',
     nickname: '',
@@ -176,10 +179,11 @@ const loading = ref() // ElLoading.service 返回的实例
 const handleRegister = async (params: any) => {
   loading.value = true
   try {
-    if (registerData.tenantEnable) {
-      await getTenantId()
-      registerData.registerForm.tenantId = authUtil.getTenantId()
-    }
+    // 租户模块已下线，注册不再获取/提交 tenantId
+    // if (registerData.tenantEnable) {
+    //   await getTenantId()
+    //   registerData.registerForm.tenantId = authUtil.getTenantId()
+    // }
 
     if (registerData.captchaEnable) {
       registerData.registerForm.captchaVerification = params.captchaVerification
@@ -232,22 +236,24 @@ const getCode = async () => {
 
 // 获取租户 ID
 const getTenantId = async () => {
-  if (registerData.tenantEnable === 'true') {
-    const res = await LoginApi.getTenantIdByName(registerData.registerForm.tenantName)
-    authUtil.setTenantId(res)
-  }
+  // 租户模块已下线，不再根据租户名称获取 tenantId
+  // if (registerData.tenantEnable === 'true') {
+  //   const res = await LoginApi.getTenantIdByName(registerData.registerForm.tenantName)
+  //   authUtil.setTenantId(res)
+  // }
 }
 
 // 根据域名，获得租户信息
 const getTenantByWebsite = async () => {
-  if (registerData.tenantEnable === 'true') {
-    const website = location.host
-    const res = await LoginApi.getTenantByWebsite(website)
-    if (res) {
-      registerData.registerForm.tenantName = res.name
-      authUtil.setTenantId(res.id)
-    }
-  }
+  // 租户模块已下线，不再根据域名获取租户信息
+  // if (registerData.tenantEnable === 'true') {
+  //   const website = location.host
+  //   const res = await LoginApi.getTenantByWebsite(website)
+  //   if (res) {
+  //     registerData.registerForm.tenantName = res.name
+  //     authUtil.setTenantId(res.id)
+  //   }
+  // }
 }
 
 watch(
@@ -261,7 +267,8 @@ watch(
 )
 onMounted(() => {
   // getCookie()
-  getTenantByWebsite()
+  // 租户模块已下线，不再根据域名获取租户信息
+  // getTenantByWebsite()
 })
 </script>
 

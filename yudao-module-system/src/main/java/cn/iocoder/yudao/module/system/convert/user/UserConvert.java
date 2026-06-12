@@ -5,12 +5,10 @@ import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.controller.admin.dept.vo.dept.DeptSimpleRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.org.vo.org.OrgSimpleRespVO;
-import cn.iocoder.yudao.module.system.controller.admin.dept.vo.post.PostSimpleRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RoleSimpleRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.profile.UserProfileRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.user.vo.user.UserSimpleRespVO;
-import cn.iocoder.yudao.module.system.dal.dataobject.dept.PostDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.org.OrgDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
@@ -19,6 +17,7 @@ import org.mapstruct.factory.Mappers;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 
 @Mapper
 public interface UserConvert {
@@ -51,15 +50,14 @@ public interface UserConvert {
         });
     }
 
-    default UserProfileRespVO convert(AdminUserDO user, List<RoleDO> userRoles,
-                                      OrgDO org, List<PostDO> posts) {
+    default UserProfileRespVO convert(AdminUserDO user, List<RoleDO> userRoles, OrgDO org) {
         UserProfileRespVO userVO = BeanUtils.toBean(user, UserProfileRespVO.class);
         userVO.setRoles(BeanUtils.toBean(userRoles, RoleSimpleRespVO.class));
         if (org != null) {
             userVO.setDept(new DeptSimpleRespVO(org.getOrgId(), org.getOrgName(), org.getParentId()));
             userVO.setOrg(new OrgSimpleRespVO(org.getOrgId(), org.getOrgCode(), org.getOrgName(), org.getParentId()));
         }
-        userVO.setPosts(BeanUtils.toBean(posts, PostSimpleRespVO.class));
+        userVO.setPosts(Collections.emptyList());
         return userVO;
     }
 

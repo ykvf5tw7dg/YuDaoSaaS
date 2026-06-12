@@ -10,12 +10,13 @@
     size="large"
   >
     <el-row class="mx-[-10px]">
-      <!-- 租户名 -->
       <el-col :span="24" class="px-10px">
         <el-form-item>
           <LoginFormTitle class="w-full" />
         </el-form-item>
       </el-col>
+      <!-- 租户模块已下线，隐藏租户名称输入 -->
+      <!--
       <el-col :span="24" class="px-10px">
         <el-form-item v-if="loginData.tenantEnable === 'true'" prop="tenantName">
           <el-input
@@ -27,6 +28,7 @@
           />
         </el-form-item>
       </el-col>
+      -->
       <!-- 手机号 -->
       <el-col :span="24" class="px-10px">
         <el-form-item prop="mobileNumber">
@@ -97,9 +99,9 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { useIcon } from '@/hooks/web/useIcon'
 
-import { setTenantId, setToken } from '@/utils/auth'
+import { setToken } from '@/utils/auth'
 import { usePermissionStore } from '@/store/modules/permission'
-import { getTenantIdByName, sendSmsCode, smsLogin } from '@/api/login'
+import { sendSmsCode, smsLogin } from '@/api/login'
 import LoginFormTitle from './LoginFormTitle.vue'
 import { LoginStateEnum, useFormValid, useLoginState } from './useLogin'
 import { ElLoading } from 'element-plus'
@@ -126,7 +128,7 @@ const rules = {
 }
 const loginData = reactive({
   codeImg: '',
-  tenantEnable: import.meta.env.VITE_APP_TENANT_ENABLE,
+  tenantEnable: 'false',
   token: '',
   loading: {
     signIn: false
@@ -176,10 +178,11 @@ watch(
 )
 // 获取租户 ID
 const getTenantId = async () => {
-  if (loginData.tenantEnable === 'true') {
-    const res = await getTenantIdByName(loginData.loginForm.tenantName)
-    setTenantId(res)
-  }
+  // 租户模块已下线，不再根据租户名称获取 tenantId
+  // if (loginData.tenantEnable === 'true') {
+  //   const res = await getTenantIdByName(loginData.loginForm.tenantName)
+  //   setTenantId(res)
+  // }
 }
 // 登录
 const signIn = async () => {

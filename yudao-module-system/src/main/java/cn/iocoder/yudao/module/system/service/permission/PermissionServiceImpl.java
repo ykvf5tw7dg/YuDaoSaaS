@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleMenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.UserRoleDO;
 import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleMenuMapper;
+import cn.iocoder.yudao.module.system.dal.mysql.permission.RoleOrgMapper;
 import cn.iocoder.yudao.module.system.dal.mysql.permission.UserRoleMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.system.enums.permission.DataScopeEnum;
@@ -48,6 +49,8 @@ public class PermissionServiceImpl implements PermissionService {
 
     @Resource
     private RoleMenuMapper roleMenuMapper;
+    @Resource
+    private RoleOrgMapper roleOrgMapper;
     @Resource
     private UserRoleMapper userRoleMapper;
 
@@ -173,6 +176,8 @@ public class PermissionServiceImpl implements PermissionService {
         userRoleMapper.deleteListByRoleId(roleId);
         // 标记删除 RoleMenu
         roleMenuMapper.deleteListByRoleId(roleId);
+        // 删除角色组织数据权限
+        roleOrgMapper.deleteListByRoleId(roleId);
     }
 
     @Override

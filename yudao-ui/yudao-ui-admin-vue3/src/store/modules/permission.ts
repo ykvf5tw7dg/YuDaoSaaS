@@ -6,6 +6,26 @@ import { flatMultiLevelRoutes, generateRoute } from '@/utils/routerHelper'
 import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 
 const { wsCache } = useCache()
+const YUDAO_MENU_ID_START = 10000
+type PermissionMenu = AppCustomRouteRecordRaw & { id?: number; children?: PermissionMenu[] }
+
+const normalizePermissionMenus = (menus: PermissionMenu[] = []): AppCustomRouteRecordRaw[] => {
+  return menus.flatMap((menu) => {
+    const children = normalizePermissionMenus(menu.children || [])
+    if (menu.id === YUDAO_MENU_ID_START) {
+      return children
+    }
+    if (menu.id < YUDAO_MENU_ID_START) {
+      return []
+    }
+    return [
+      {
+        ...menu,
+        children
+      }
+    ]
+  })
+}
 
 export interface PermissionState {
   routers: AppRouteRecordRaw[]
@@ -37,7 +57,7 @@ export const usePermissionStore = defineStore('permission', {
         let res: AppCustomRouteRecordRaw[] = []
         const roleRouters = wsCache.get(CACHE_KEY.ROLE_ROUTERS)
         if (roleRouters) {
-          res = roleRouters as AppCustomRouteRecordRaw[]
+          res = normalizePermissionMenus(roleRouters as AppCustomRouteRecordRaw[])
         }
         const routerMap: AppRouteRecordRaw[] = generateRoute(res)
         // 动态路由，404一定要放到最后面

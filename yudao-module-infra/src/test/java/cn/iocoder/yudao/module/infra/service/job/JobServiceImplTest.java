@@ -25,8 +25,7 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomString
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 @Import(JobServiceImpl.class)
 public class JobServiceImplTest extends BaseDbUnitTest {
@@ -191,10 +190,30 @@ public class JobServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         JobDO job = randomPojo(JobDO.class);
         jobMapper.insert(job);
+        when(schedulerManager.existsJob(eq(job.getHandlerName()))).thenReturn(true);
 
         // 调用
         jobService.triggerJob(job.getId());
         // 校验调用
+        verify(schedulerManager).triggerJob(eq(job.getId()),
+                eq(job.getHandlerName()), eq(job.getHandlerParam()));
+        verify(schedulerManager, never()).addJob(anyLong(), anyString(), anyString(), anyString(), anyInt(), anyInt());
+    }
+
+    @Test
+    public void testTriggerJob_quartzJobMissing() throws SchedulerException {
+        // mock 数据
+        JobDO job = randomPojo(JobDO.class, o -> o.setStatus(JobStatusEnum.STOP.getStatus()));
+        jobMapper.insert(job);
+        when(schedulerManager.existsJob(eq(job.getHandlerName()))).thenReturn(false);
+
+        // 调用
+        jobService.triggerJob(job.getId());
+
+        // 校验调用：缺失时先注册，再按原状态暂停，最后触发一次
+        verify(schedulerManager).addJob(eq(job.getId()), eq(job.getHandlerName()), eq(job.getHandlerParam()),
+                eq(job.getCronExpression()), eq(job.getRetryCount()), eq(job.getRetryInterval()));
+        verify(schedulerManager).pauseJob(eq(job.getHandlerName()));
         verify(schedulerManager).triggerJob(eq(job.getId()),
                 eq(job.getHandlerName()), eq(job.getHandlerParam()));
     }

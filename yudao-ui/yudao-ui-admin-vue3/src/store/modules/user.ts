@@ -5,6 +5,25 @@ import { CACHE_KEY, useCache, deleteUserCache } from '@/hooks/web/useCache'
 import { getInfo, loginOut } from '@/api/login'
 
 const { wsCache } = useCache()
+const YUDAO_MENU_ID_START = 10000
+
+const normalizePermissionMenus = (menus: any[] = []): any[] => {
+  return menus.flatMap((menu) => {
+    const children = normalizePermissionMenus(menu.children || [])
+    if (menu.id === YUDAO_MENU_ID_START) {
+      return children
+    }
+    if (menu.id < YUDAO_MENU_ID_START) {
+      return []
+    }
+    return [
+      {
+        ...menu,
+        children
+      }
+    ]
+  })
+}
 
 interface UserVO {
   id: number
@@ -64,6 +83,7 @@ export const useUserStore = defineStore('admin-user', {
           userInfo = await getInfo()
         } catch (error) {}
       }
+      userInfo.menus = normalizePermissionMenus(userInfo.menus)
       this.permissions = new Set(userInfo.permissions || []) // 兜底为 [] https://t.zsxq.com/xCJew
       this.roles = userInfo.roles
       this.user = userInfo.user

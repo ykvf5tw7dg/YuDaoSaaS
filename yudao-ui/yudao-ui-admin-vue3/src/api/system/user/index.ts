@@ -7,7 +7,6 @@ export interface UserVO {
   deptId: number
   orgId?: number
   orgName?: string
-  postIds: string[]
   email: string
   mobile: string
   sex: number

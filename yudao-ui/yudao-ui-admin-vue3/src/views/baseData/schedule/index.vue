@@ -7,16 +7,48 @@
     @update:pinned="pageHeadPinned = $event"
   >
     <template #actions>
-      <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
-      <el-button v-hasPermi="['system:schedule:load']" type="primary" @click="message.success(`加载成功，共 ${tableList.length} 名员工（mock）`)">加载排班</el-button>
+      <el-button @click="queryCollapsed = !queryCollapsed"
+        ><Icon
+          :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'"
+          class="mr-5px"
+        />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button
+      >
+      <el-button
+        v-hasPermi="['system:schedule:load']"
+        type="primary"
+        @click="message.success(`加载成功，共 ${tableList.length} 名员工（mock）`)"
+        >加载排班</el-button
+      >
       <el-button @click="toggleCheckAll(true)">全选</el-button>
       <el-button @click="toggleCheckAll(false)">反选</el-button>
-      <el-button v-hasPermi="['system:schedule:delete']" type="danger" @click="clearSelectedSchedules">删除排班</el-button>
-      <el-button v-hasPermi="['system:schedule:import']" type="warning" @click="message.success('导入排班成功（mock）')">导入排班</el-button>
-      <el-button v-hasPermi="['system:schedule:update']" type="success" @click="message.success('所有排班修改已保存（mock）')">保存所有修改</el-button>
+      <el-button
+        v-hasPermi="['system:schedule:delete']"
+        type="danger"
+        @click="clearSelectedSchedules"
+        >删除排班</el-button
+      >
+      <el-button
+        v-hasPermi="['system:schedule:import']"
+        type="warning"
+        @click="message.success('导入排班成功（mock）')"
+        >导入排班</el-button
+      >
+      <el-button
+        v-hasPermi="['system:schedule:update']"
+        type="success"
+        @click="message.success('所有排班修改已保存（mock）')"
+        >保存所有修改</el-button
+      >
     </template>
     <template #query>
-      <el-form :inline="true" label-width="82px" class="query-form"><el-form-item label="月份"><el-date-picker v-model="month" type="month" value-format="YYYY-MM" class="query-field query-field--md" /></el-form-item></el-form>
+      <el-form :inline="true" label-width="82px" class="query-form"
+        ><el-form-item label="月份"
+          ><el-date-picker
+            v-model="month"
+            type="month"
+            value-format="YYYY-MM"
+            class="query-field query-field--md" /></el-form-item
+      ></el-form>
     </template>
   </PageShell>
   <ContentWrap>
@@ -53,10 +85,14 @@
             <el-button v-if="treeCollapsed" plain @click="treeCollapsed = false">
               <Icon icon="ep:fold" class="mr-5px" /> 展开组织树
             </el-button>
-            <div class="table-toolbar__title">{{ selectedOrgId ? '当前组织排班' : '全部员工排班' }}</div>
+            <div class="table-toolbar__title">{{
+              selectedOrgId ? '当前组织排班' : '全部员工排班'
+            }}</div>
           </div>
           <div class="table-toolbar__right">
-            <el-tag effect="light" type="primary">{{ month }} 共 {{ filteredTableList.length }} 人</el-tag>
+            <el-tag effect="light" type="primary"
+              >{{ month }} 共 {{ filteredTableList.length }} 人</el-tag
+            >
           </div>
         </div>
         <div class="page-table-body schedule-table-body">
@@ -84,7 +120,12 @@
               <template #default="{ row }">
                 <div class="schedule-cell">
                   <el-select v-model="row.scheduleMap[day.value]" size="small">
-                    <el-option v-for="item in shiftOptions" :key="item" :label="item" :value="item" />
+                    <el-option
+                      v-for="item in shiftOptions"
+                      :key="item"
+                      :label="item"
+                      :value="item"
+                    />
                   </el-select>
                   <el-select v-model="row.workMap[day.value]" size="small" class="adjust-select">
                     <el-option label="默认" :value="9" />
@@ -118,23 +159,131 @@ defineOptions({ name: 'BaseSchedule' })
 const message = useMessage()
 type OrgTreeNode = OrgApi.OrgVO & { children?: OrgTreeNode[]; leaf?: boolean }
 const treeProps = { label: 'orgName', children: 'children', isLeaf: 'leaf' }
-const month = ref(dayjs().format('YYYY-MM')); const orgTree = ref<OrgTreeNode[]>([]); const treeRef = ref(); const selectedOrgId = ref<number>(); const shiftOptions = ['D1', 'N1', 'FLEX', 'REST', 'OT']; const queryCollapsed = ref(false); const treeCollapsed = ref(false); const pageHeadPinned = ref(false); const pageHeadStickyOffset = ref(0); const pageNo = ref(1); const pageSize = ref(20)
-type ScheduleRow = { id: number; orgId: number; checked: boolean; attendanceNo: string; name: string; scheduleMap: Record<string, string>; workMap: Record<string, number> }
-const sourceList = ref<ScheduleRow[]>([{ id: 1, orgId: 101, checked: false, attendanceNo: '1001', name: '张敏', scheduleMap: {}, workMap: {} }, { id: 2, orgId: 102, checked: false, attendanceNo: '1002', name: '李浩', scheduleMap: {}, workMap: {} }])
-const dayColumns = computed(() => { const start = dayjs(`${month.value}-01`); return Array.from({ length: start.daysInMonth() }, (_, index) => { const date = start.add(index, 'day'); const weekend = date.day() === 0 || date.day() === 6; return { value: date.format('YYYY-MM-DD'), label: date.format('D'), tag: weekend ? '休息日' : '工作日' } }) })
-const filteredTableList = computed(() => !selectedOrgId.value ? sourceList.value : sourceList.value.filter((item) => item.orgId === selectedOrgId.value))
-const pagedTableList = computed(() => filteredTableList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value))
-const getCssVarPx = (name: string) => { if (typeof window === 'undefined') return 0; const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const parsed = Number.parseFloat(raw.replace('px', '')); return Number.isNaN(parsed) ? 0 : parsed }
-const updatePageHeadStickyOffset = () => { pageHeadStickyOffset.value = getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4 }
-const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] => rows.map((item) => ({ ...item, children: undefined, leaf: false }))
-const loadOrgTree = async () => { orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren()) }
-const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => { try { const parentId = node.level === 0 ? undefined : Number(node.data.orgId); const rows = normalizeTreeRows(await OrgApi.getOrgChildren(parentId)); if (node.level > 0 && node.data) { node.data.children = rows; node.data.leaf = rows.length === 0 } resolve(rows) } catch { resolve([]) } }
-const initSchedules = () => { for (const employee of sourceList.value) { for (const day of dayColumns.value) { if (!employee.scheduleMap[day.value]) employee.scheduleMap[day.value] = 'D1'; if (employee.workMap[day.value] === undefined) employee.workMap[day.value] = 9 } } }
-const handleOrgClick = (row: OrgTreeNode) => { if (selectedOrgId.value === row.orgId) { selectedOrgId.value = undefined; treeRef.value?.setCurrentKey(undefined) } else { selectedOrgId.value = row.orgId } pageNo.value = 1 }
-const toggleCheckAll = (checked: boolean) => { filteredTableList.value.forEach((item) => { item.checked = checked ? true : !item.checked }) }
-const clearSelectedSchedules = () => { filteredTableList.value.filter((item) => item.checked).forEach((item) => { for (const day of Object.keys(item.scheduleMap)) item.scheduleMap[day] = '' }); message.success('已清空所选员工当月排班（mock）') }
+const month = ref(dayjs().format('YYYY-MM'))
+const orgTree = ref<OrgTreeNode[]>([])
+const treeRef = ref()
+const selectedOrgId = ref<number>()
+const shiftOptions = ['D1', 'N1', 'FLEX', 'REST', 'OT']
+const queryCollapsed = ref(false)
+const treeCollapsed = ref(false)
+const pageHeadPinned = ref(false)
+const pageHeadStickyOffset = ref(0)
+const pageNo = ref(1)
+const pageSize = ref(20)
+type ScheduleRow = {
+  id: number
+  orgId: number
+  checked: boolean
+  attendanceNo: string
+  name: string
+  scheduleMap: Record<string, string>
+  workMap: Record<string, number>
+}
+const sourceList = ref<ScheduleRow[]>([
+  {
+    id: 1,
+    orgId: 101,
+    checked: false,
+    attendanceNo: '1001',
+    name: '张敏',
+    scheduleMap: {},
+    workMap: {}
+  },
+  {
+    id: 2,
+    orgId: 102,
+    checked: false,
+    attendanceNo: '1002',
+    name: '李浩',
+    scheduleMap: {},
+    workMap: {}
+  }
+])
+const dayColumns = computed(() => {
+  const start = dayjs(`${month.value}-01`)
+  return Array.from({ length: start.daysInMonth() }, (_, index) => {
+    const date = start.add(index, 'day')
+    const weekend = date.day() === 0 || date.day() === 6
+    return {
+      value: date.format('YYYY-MM-DD'),
+      label: date.format('D'),
+      tag: weekend ? '休息日' : '工作日'
+    }
+  })
+})
+const filteredTableList = computed(() =>
+  !selectedOrgId.value
+    ? sourceList.value
+    : sourceList.value.filter((item) => item.orgId === selectedOrgId.value)
+)
+const pagedTableList = computed(() =>
+  filteredTableList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value)
+)
+const getCssVarPx = (name: string) => {
+  if (typeof window === 'undefined') return 0
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const parsed = Number.parseFloat(raw.replace('px', ''))
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+const updatePageHeadStickyOffset = () => {
+  pageHeadStickyOffset.value =
+    getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
+}
+const normalizeTreeRows = (rows: OrgApi.OrgVO[]): OrgTreeNode[] =>
+  rows.map((item) => ({ ...item, children: undefined, leaf: false }))
+const loadOrgTree = async () => {
+  orgTree.value = normalizeTreeRows(await OrgApi.getOrgChildren())
+}
+const loadTreeNode = async (node: Node, resolve: (data: OrgTreeNode[]) => void) => {
+  try {
+    const parentId = node.level === 0 ? undefined : Number(node.data.orgId)
+    const rows = normalizeTreeRows(await OrgApi.getOrgChildren(parentId))
+    if (node.level > 0 && node.data) {
+      node.data.children = rows
+      node.data.leaf = rows.length === 0
+    }
+    resolve(rows)
+  } catch {
+    resolve([])
+  }
+}
+const initSchedules = () => {
+  for (const employee of sourceList.value) {
+    for (const day of dayColumns.value) {
+      if (!employee.scheduleMap[day.value]) employee.scheduleMap[day.value] = 'D1'
+      if (employee.workMap[day.value] === undefined) employee.workMap[day.value] = 9
+    }
+  }
+}
+const handleOrgClick = (row: OrgTreeNode) => {
+  if (selectedOrgId.value === row.orgId) {
+    selectedOrgId.value = undefined
+    treeRef.value?.setCurrentKey(undefined)
+  } else {
+    selectedOrgId.value = row.orgId
+  }
+  pageNo.value = 1
+}
+const toggleCheckAll = (checked: boolean) => {
+  filteredTableList.value.forEach((item) => {
+    item.checked = checked ? true : !item.checked
+  })
+}
+const clearSelectedSchedules = () => {
+  filteredTableList.value
+    .filter((item) => item.checked)
+    .forEach((item) => {
+      for (const day of Object.keys(item.scheduleMap)) item.scheduleMap[day] = ''
+    })
+  message.success('已清空所选员工当月排班（mock）')
+}
 watch(month, initSchedules)
-onMounted(async () => { updatePageHeadStickyOffset(); window.addEventListener('resize', updatePageHeadStickyOffset); await loadOrgTree(); initSchedules() })
+onMounted(async () => {
+  updatePageHeadStickyOffset()
+  window.addEventListener('resize', updatePageHeadStickyOffset)
+  await loadOrgTree()
+  initSchedules()
+})
 onBeforeUnmount(() => window.removeEventListener('resize', updatePageHeadStickyOffset))
 </script>
 <style scoped>

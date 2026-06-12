@@ -132,9 +132,23 @@ public class JobServiceImpl implements JobService {
     public void triggerJob(Long id) throws SchedulerException {
         // 校验存在
         JobDO job = validateJobExists(id);
+        ensureQuartzJobExists(job);
 
         // 触发 Quartz 中的 Job
         schedulerManager.triggerJob(job.getId(), job.getHandlerName(), job.getHandlerParam());
+    }
+
+    private void ensureQuartzJobExists(JobDO job) throws SchedulerException {
+        if (schedulerManager.existsJob(job.getHandlerName())) {
+            return;
+        }
+        schedulerManager.addJob(job.getId(), job.getHandlerName(), job.getHandlerParam(), job.getCronExpression(),
+                job.getRetryCount(), job.getRetryInterval());
+        if (Objects.equals(job.getStatus(), JobStatusEnum.STOP.getStatus())) {
+            schedulerManager.pauseJob(job.getHandlerName());
+        }
+        log.info("[ensureQuartzJobExists][id({}) handlerName({}) Quartz Job 缺失，已重新注册]",
+                job.getId(), job.getHandlerName());
     }
 
     @Override

@@ -7,18 +7,46 @@
     @update:pinned="pageHeadPinned = $event"
   >
     <template #actions>
-      <el-button @click="queryCollapsed = !queryCollapsed"><Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button>
+      <el-button @click="queryCollapsed = !queryCollapsed"
+        ><Icon
+          :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'"
+          class="mr-5px"
+        />{{ queryCollapsed ? '展开筛选' : '收起筛选' }}</el-button
+      >
       <el-button @click="rebuildMonthRows"><Icon icon="ep:search" class="mr-5px" /> 查询</el-button>
       <el-button @click="changeMonth(-1)">上月</el-button>
       <el-button @click="changeMonth(1)">下月</el-button>
-      <el-button v-hasPermi="['system:work-plan:generate']" type="primary" @click="generatePlan">生成计划</el-button>
-      <el-button v-hasPermi="['system:work-plan:import']" type="success" @click="message.success('导入计划成功（mock）')">导入计划</el-button>
-      <el-button v-hasPermi="['system:work-plan:update']" type="warning" @click="savePlan">保存修改</el-button>
+      <el-button v-hasPermi="['system:work-plan:generate']" type="primary" @click="generatePlan"
+        >生成计划</el-button
+      >
+      <el-button
+        v-hasPermi="['system:work-plan:import']"
+        type="success"
+        @click="message.success('导入计划成功（mock）')"
+        >导入计划</el-button
+      >
+      <el-button v-hasPermi="['system:work-plan:update']" type="warning" @click="savePlan"
+        >保存修改</el-button
+      >
     </template>
     <template #query>
       <el-form :inline="true" label-width="82px" class="query-form">
-        <el-form-item label="年份"><el-select v-model="year" class="query-field query-field--sm"><el-option v-for="item in yearOptions" :key="item" :label="`${item} 年`" :value="item" /></el-select></el-form-item>
-        <el-form-item label="月份"><el-select v-model="monthNum" class="query-field query-field--sm"><el-option v-for="item in monthOptions" :key="item" :label="`${item} 月`" :value="item" /></el-select></el-form-item>
+        <el-form-item label="年份"
+          ><el-select v-model="year" class="query-field query-field--sm"
+            ><el-option
+              v-for="item in yearOptions"
+              :key="item"
+              :label="`${item} 年`"
+              :value="item" /></el-select
+        ></el-form-item>
+        <el-form-item label="月份"
+          ><el-select v-model="monthNum" class="query-field query-field--sm"
+            ><el-option
+              v-for="item in monthOptions"
+              :key="item"
+              :label="`${item} 月`"
+              :value="item" /></el-select
+        ></el-form-item>
       </el-form>
     </template>
   </PageShell>
@@ -29,7 +57,10 @@
           <div class="panel-head">
             <div class="panel-head__title-group">
               <div class="panel-head__title">组织树</div>
-              <el-tooltip content="点击组织后，右侧计划卡片会切换为当前组织的月度计划" placement="top">
+              <el-tooltip
+                content="点击组织后，右侧计划卡片会切换为当前组织的月度计划"
+                placement="top"
+              >
                 <el-icon class="hint-icon"><WarningFilled /></el-icon>
               </el-tooltip>
             </div>
