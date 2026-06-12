@@ -59,8 +59,6 @@ public class OAuth2ClientDO extends BaseDO {
      *
      * 枚举 {@link CommonStatusEnum}
      */
-    
-    @TableField(value = "status", typeHandler = TargetEnableStatusHandler.class)
     private Integer status;
     /**
      * 访问令牌的有效期
