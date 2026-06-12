@@ -124,9 +124,14 @@ public class OAuth2ClientServiceImpl implements OAuth2ClientService {
         // 校验客户端存在、且开启
         OAuth2ClientDO client = getSelf().getOAuth2ClientFromCache(clientId);
         if (client == null) {
+            log.warn("[validOAuthClientFromCache] client not found, clientId={}", clientId);
             throw exception(OAUTH2_CLIENT_NOT_EXISTS);
         }
+        log.info("[validOAuthClientFromCache] clientId={}, dbId={}, status={}, authorizedGrantType={}, redirectUri={}, scopes={}",
+                client.getClientId(), client.getId(), client.getStatus(), authorizedGrantType, redirectUri, scopes);
         if (CommonStatusEnum.isDisable(client.getStatus())) {
+            log.warn("[validOAuthClientFromCache] client disabled, clientId={}, dbId={}, status={}",
+                    client.getClientId(), client.getId(), client.getStatus());
             throw exception(OAUTH2_CLIENT_DISABLE);
         }
 
