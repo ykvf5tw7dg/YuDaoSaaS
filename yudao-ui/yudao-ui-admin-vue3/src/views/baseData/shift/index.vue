@@ -84,7 +84,12 @@
         </div>
 
         <div class="page-table-body shift-table-body">
-          <el-table :data="pagedList" height="100%" class="content-table page-table">
+          <el-table
+            v-loading="loading"
+            :data="pagedList"
+            height="100%"
+            class="content-table page-table"
+          >
             <el-table-column prop="schcode" label="班次编码" min-width="130" />
             <el-table-column prop="shiftName" label="班次名称" min-width="160" />
             <el-table-column label="班次类型" width="120">
@@ -122,7 +127,7 @@
                   编辑
                 </el-button>
                 <el-button
-                  v-hasPermi="['system:shift:update-status']"
+                  v-hasPermi="['system:shift:update']"
                   link
                   :type="row.status === 1 ? 'warning' : 'success'"
                   @click="toggleStatus(row)"
@@ -143,7 +148,7 @@
         </div>
 
         <div class="pagination-wrap">
-          <Pagination :total="tableList.length" v-model:page="pageNo" v-model:limit="pageSize" />
+          <Pagination :total="total" v-model:page="pageNo" v-model:limit="pageSize" />
         </div>
       </div>
     </div>
@@ -154,7 +159,7 @@
       <el-row :gutter="16">
         <el-col :span="12">
           <el-form-item label="班次编码">
-            <el-input disabled v-model="formData.schcode" />
+            <el-input v-model="formData.schcode" :disabled="formType === 'update'" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -180,13 +185,13 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="上班最早">
-            <el-time-picker v-model="formData.startTime" value-format="HH:mm:ss" />
+          <el-form-item label="上班最早时间">
+            <el-time-picker v-model="formData.startTime" format="HH:mm" value-format="HH:mm" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="下班最晚">
-            <el-time-picker v-model="formData.endTime" value-format="HH:mm:ss" />
+          <el-form-item label="下班最早时间">
+            <el-time-picker v-model="formData.endTime" format="HH:mm" value-format="HH:mm" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -237,12 +242,22 @@
       <el-table :data="formData.mealRules" border>
         <el-table-column label="开始时间">
           <template #default="{ row }">
-            <el-time-picker v-model="row.start" value-format="HH:mm:ss" />
+            <el-time-picker
+              v-model="row.start"
+              format="HH:mm"
+              value-format="HH:mm"
+              @change="handleMealRuleStartChange(row)"
+            />
           </template>
         </el-table-column>
         <el-table-column label="结束时间">
           <template #default="{ row }">
-            <el-time-picker v-model="row.end" value-format="HH:mm:ss" />
+            <el-time-picker
+              v-model="row.end"
+              format="HH:mm"
+              value-format="HH:mm"
+              @change="handleMealRuleEndChange(row)"
+            />
           </template>
         </el-table-column>
         <el-table-column label="扣除分钟">
@@ -272,7 +287,7 @@
 
     <template #footer>
       <el-button @click="dialogVisible = false">取消</el-button>
-      <el-button type="primary" @click="handleSubmit">保存</el-button>
+      <el-button type="primary" :loading="submitLoading" @click="handleSubmit">保存</el-button>
     </template>
   </Dialog>
 </template>
@@ -313,11 +328,14 @@ type ShiftRow = {
 }
 
 const message = useMessage()
+const loading = ref(false)
+const submitLoading = ref(false)
 const queryCollapsed = ref(false)
 const pageHeadPinned = ref(false)
 const pageHeadStickyOffset = ref(0)
 const pageNo = ref(1)
 const pageSize = ref(10)
+const total = ref(0)
 
 const queryParams = reactive({
   schcode: '',
@@ -325,45 +343,6 @@ const queryParams = reactive({
   shiftType: undefined as number | undefined,
   status: undefined as number | undefined
 })
-
-const sourceList = ref<ShiftRow[]>([
-  {
-    id: 1,
-    schcode: 'D1',
-    shiftName: '白班 A',
-    shiftType: 1,
-    status: 1,
-    startTime: '08:00:00',
-    endTime: '17:30:00',
-    attendanceLocation: '股份上饶',
-    standardWorkMins: 480,
-    forcedOtMins: 60,
-    roundMinutes: 10,
-    lateGraceMins: 5,
-    earlyGraceMins: 5,
-    nightAllowance: 0,
-    mealRules: [{ start: '12:00:00', end: '13:00:00', minutes: 60 }],
-    updateTime: dayjs().format('YYYY-MM-DD HH:mm:ss')
-  },
-  {
-    id: 2,
-    schcode: 'N1',
-    shiftName: '跨天夜班',
-    shiftType: 2,
-    status: 1,
-    startTime: '20:00:00',
-    endTime: '06:00:00',
-    attendanceLocation: '苏州协益',
-    standardWorkMins: 480,
-    forcedOtMins: 120,
-    roundMinutes: 15,
-    lateGraceMins: 10,
-    earlyGraceMins: 10,
-    nightAllowance: 50,
-    mealRules: [{ start: '00:00:00', end: '00:30:00', minutes: 30 }],
-    updateTime: dayjs().format('YYYY-MM-DD HH:mm:ss')
-  }
-])
 
 const tableList = ref<ShiftRow[]>([])
 const dialogVisible = ref(false)
@@ -378,8 +357,8 @@ const defaultFormData = (): ShiftRow => ({
   shiftName: '',
   shiftType: 1,
   status: 1,
-  startTime: '08:00:00',
-  endTime: '17:30:00',
+  startTime: '08:00',
+  endTime: '17:30',
   attendanceLocation: '',
   standardWorkMins: 480,
   forcedOtMins: 0,
@@ -393,10 +372,7 @@ const defaultFormData = (): ShiftRow => ({
 })
 
 const formData = reactive<ShiftRow>(defaultFormData())
-
-const pagedList = computed(() =>
-  tableList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value)
-)
+const pagedList = computed(() => tableList.value)
 
 const getCssVarPx = (name: string) => {
   if (typeof window === 'undefined') {
@@ -412,24 +388,197 @@ const updatePageHeadStickyOffset = () => {
     getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
 }
 
-const refreshTable = () => {
-  tableList.value = sourceList.value
-    .map((item) => ({
-      ...item,
-      timeRange: `${item.startTime} - ${item.endTime}`
+const normalizeTimeZero = (value?: string | null) => {
+  if (!value) {
+    return ''
+  }
+  if (/^\d{2}:\d{2}$/.test(value)) {
+    return value
+  }
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('HH:mm:ss') : ''
+}
+
+const normalizeTime = (value?: string | null) => {
+  if (!value) {
+    return ''
+  }
+  if (/^\d{2}:\d{2}:\d{2}$/.test(value)) {
+    return value
+  }
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('HH:mm:ss') : ''
+}
+
+const combineDateTime = (time?: string) => {
+  return time ? `2026-01-01 ${time}` : undefined
+}
+
+const parseMealRules = (value?: string) => {
+  if (!value) {
+    return []
+  }
+  try {
+    const parsed = JSON.parse(value)
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+    return parsed.map((item) => ({
+      start: normalizeTimeZero(item.StartTime || item.startTime || item.start),
+      end: normalizeTimeZero(item.EndTime || item.endTime || item.end),
+      minutes: Number(item.DurationMinutes || item.minutes || 0)
     }))
-    .filter(
-      (item) =>
-        (!queryParams.schcode || item.schcode.includes(queryParams.schcode)) &&
-        (!queryParams.shiftName || item.shiftName.includes(queryParams.shiftName)) &&
-        (!queryParams.shiftType || item.shiftType === queryParams.shiftType) &&
-        (queryParams.status === undefined || item.status === queryParams.status)
-    )
-  pageNo.value = 1
+  } catch {
+    return []
+  }
+}
+
+const toMinuteValue = (time?: string) => {
+  if (!time) {
+    return Number.NaN
+  }
+  const segments = time.split(':').map((item) => Number(item))
+  if (segments.length < 2 || segments.some((item) => Number.isNaN(item))) {
+    return Number.NaN
+  }
+  return segments[0] * 60 + segments[1]
+}
+
+const isMealRuleRangeValid = (rule: MealRule) => {
+  const startMinutes = toMinuteValue(rule.start)
+  const endMinutes = toMinuteValue(rule.end)
+  if (Number.isNaN(startMinutes) || Number.isNaN(endMinutes)) {
+    return true
+  }
+  return startMinutes < endMinutes
+}
+
+const handleMealRuleStartChange = (rule: MealRule) => {
+  if (!rule.start || !rule.end) {
+    return
+  }
+  if (!isMealRuleRangeValid(rule)) {
+    rule.end = ''
+    message.warning('用餐规则开始时间必须早于结束时间，请重新选择结束时间')
+  }
+}
+
+const handleMealRuleEndChange = (rule: MealRule) => {
+  if (!rule.start || !rule.end) {
+    return
+  }
+  if (!isMealRuleRangeValid(rule)) {
+    rule.end = ''
+    message.warning('用餐规则结束时间不能早于或等于开始时间')
+  }
+}
+
+const validateMealRules = () => {
+  const invalidRule = formData.mealRules.find((rule) => {
+    if (!rule.start && !rule.end) {
+      return false
+    }
+    if (!rule.start || !rule.end) {
+      return true
+    }
+    return !isMealRuleRangeValid(rule)
+  })
+  if (!invalidRule) {
+    return true
+  }
+  message.warning('请检查用餐规则：开始时间必须小于结束时间，且时间区间不能为空')
+  return false
+}
+
+const mapShiftToRow = (item: ShiftApi.ShiftSaveReqVO): ShiftRow => {
+  const startTime = normalizeTime(item.startTime)
+  const endTime = normalizeTime(item.endTime)
+  return {
+    id: item.shiftId || 0,
+    schcode: item.schcode || '',
+    shiftName: item.shiftName || '',
+    shiftType: Number(item.shiftType || 1),
+    status: item.status ?? 1,
+    startTime,
+    endTime,
+    attendanceLocation: item.attOrgCode || '',
+    standardWorkMins: item.standardWorkMins || 0,
+    forcedOtMins: item.forcedOtMins || 0,
+    roundMinutes: item.roundMinutes || 0,
+    lateGraceMins: item.allowLateMinutes || 0,
+    earlyGraceMins: item.allowEarlyMinutes || 0,
+    nightAllowance: Number(item.nightSubsidy || 0),
+    mealRules: parseMealRules(item.mealRulesJson),
+    updateTime: item.updateTime ? dayjs(item.updateTime).format('YYYY-MM-DD HH:mm:ss') : '',
+    timeRange: startTime && endTime ? `${startTime} - ${endTime}` : ''
+  }
+}
+
+const buildMealRulesJson = (rules: MealRule[]) => {
+  return JSON.stringify(
+    rules
+      .filter((item) => item.start && item.end)
+      .map((item, index) => ({
+        MealName: `用餐规则${index + 1}`,
+        StartTime: item.start,
+        EndTime: item.end,
+        DurationMinutes: item.minutes || 0
+      }))
+  )
+}
+
+const buildShiftPayload = (row: ShiftRow): ShiftApi.ShiftSaveReqVO => {
+  const isCrossDay = row.startTime && row.endTime && row.endTime <= row.startTime ? 1 : 0
+  return {
+    shiftId: row.id || undefined,
+    schcode: row.schcode,
+    shiftName: row.shiftName,
+    workCalcUnit: 'H',
+    shiftType: String(row.shiftType),
+    startTime: combineDateTime(row.startTime),
+    flexibleStart: combineDateTime(row.startTime),
+    endTime: combineDateTime(row.endTime),
+    flexibleEnd: combineDateTime(row.endTime),
+    standardWorkMins: row.standardWorkMins,
+    forcedOtMins: row.forcedOtMins,
+    isCrossDay,
+    allowEarlyMinutes: row.earlyGraceMins,
+    allowLateMinutes: row.lateGraceMins,
+    mealRulesJson: buildMealRulesJson(row.mealRules),
+    otStartTime: combineDateTime(row.endTime),
+    welGiftMins: 0,
+    isDeepNight: row.nightAllowance > 0 ? 1 : 0,
+    nightSubsidy: row.nightAllowance,
+    mealSubsidyCount: row.mealRules.length,
+    ignoreMidPunch: 0,
+    halfDaySplitStart: combineDateTime(row.startTime),
+    halfDaySplitEnd: combineDateTime(row.endTime),
+    roundMinutes: row.roundMinutes,
+    attOrgCode: row.attendanceLocation || undefined,
+    sortOrder: 0,
+    remark: '',
+    status: row.status
+  }
+}
+
+const getList = async () => {
+  loading.value = true
+  try {
+    const data = await ShiftApi.getShiftPage({
+      ...queryParams,
+      pageNo: pageNo.value,
+      pageSize: pageSize.value
+    })
+    tableList.value = (data.list || []).map(mapShiftToRow)
+    total.value = data.total || 0
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleQuery = () => {
-  refreshTable()
+  pageNo.value = 1
+  getList()
 }
 
 const handleReset = () => {
@@ -437,92 +586,74 @@ const handleReset = () => {
   queryParams.shiftName = ''
   queryParams.shiftType = undefined
   queryParams.status = undefined
-  refreshTable()
+  pageNo.value = 1
+  getList()
 }
 
 const resetForm = () => {
   Object.assign(formData, defaultFormData())
 }
 
-const openForm = (type: 'create' | 'update', row?: ShiftRow) => {
+const openForm = async (type: 'create' | 'update', row?: ShiftRow) => {
   formType.value = type
   dialogTitle.value = type === 'create' ? '新增班次' : '编辑班次'
   resetForm()
-  if (row) {
-    Object.assign(formData, JSON.parse(JSON.stringify(row)))
+  if (type === 'update' && row?.id) {
+    const detail = await ShiftApi.getShift(row.id)
+    Object.assign(formData, mapShiftToRow(detail))
   }
   dialogVisible.value = true
 }
 
 const handleSubmit = async () => {
-  const payload = JSON.parse(JSON.stringify(formData)) as ShiftRow
-  payload.updateTime = dayjs().format('YYYY-MM-DD HH:mm:ss')
-
-  if (formType.value === 'create') {
-    payload.id = Date.now()
-    sourceList.value.unshift(payload)
-  } else {
-    const index = sourceList.value.findIndex((item) => item.id === payload.id)
-    if (index > -1) {
-      sourceList.value[index] = payload
-    }
+  if (!validateMealRules()) {
+    return
   }
-  await ShiftApi.createShift({
-    "schcode": "222222",
-    "shiftName": "白班",
-    "workCalcUnit": "H",
-    "shiftType": "1",
-    "startTime": "2026-06-10 08:00:00",
-    "flexibleStart": "2026-06-10 18:00:00",
-    "endTime": "2026-06-10 09:00:00",
-    "flexibleEnd": "2026-06-10 18:30:00",
-    "standardWorkMins": 480,
-    "forcedOtMins": 120,
-    "isCrossDay": 0,
-    "allowEarlyMinutes": 30,
-    "mealRulesJson":[{ "MealName": "中餐", "StartTime": "12:00", "EndTime": "13:00","DurationMinutes": 60}, 
-{"MealName": "晚餐", "StartTime": "17:00", "EndTime": "17:30", "DurationMinutes": 30}],
-    "otStartTime": "18:30:00",
-    "welGiftMins": 0,
-    "isDeepNight": 0,
-    "nightSubsidy": 10.5,
-    "mealSubsidyCount": 1.5,
-    "ignoreMidPunch": 1,
-    "halfDaySplitStart": "12:00:00",
-    "halfDaySplitEnd": "18:00:00",
-    "roundMinutes": 10,
-    "attOrgCode": "hz",
-    "sortOrder": 1,
-    "remark": "dddddd",
-    "createUser":"flb"
-});
-  dialogVisible.value = false
-  refreshTable()
-  message.success('班次配置已更新（mock）')
+  submitLoading.value = true
+  try {
+    const payload = buildShiftPayload(formData)
+    if (formType.value === 'create') {
+      await ShiftApi.createShift(payload)
+    } else {
+      await ShiftApi.updateShift(payload)
+    }
+    dialogVisible.value = false
+    await getList()
+    message.success(formType.value === 'create' ? '班次新增成功' : '班次更新成功')
+  } finally {
+    submitLoading.value = false
+  }
 }
 
 const handleDelete = (row: ShiftRow) => {
   message
     .confirm(`确认删除班次“${row.shiftName}”吗？`)
-    .then(() => {
-      sourceList.value = sourceList.value.filter((item) => item.id !== row.id)
-      refreshTable()
-      message.success('删除成功（mock）')
+    .then(async () => {
+      await ShiftApi.deleteShift(row.id)
+      await getList()
+      message.success('删除成功')
     })
     .catch(() => {})
 }
 
-const toggleStatus = (row: ShiftRow) => {
-  row.status = row.status === 1 ? 0 : 1
-  row.updateTime = dayjs().format('YYYY-MM-DD HH:mm:ss')
-  refreshTable()
-  message.success('状态已切换（mock）')
+const toggleStatus = async (row: ShiftRow) => {
+  const detail = await ShiftApi.getShift(row.id)
+  await ShiftApi.updateShift({
+    ...detail,
+    status: row.status === 1 ? 0 : 1
+  })
+  await getList()
+  message.success('状态已更新')
 }
+
+watch([pageNo, pageSize], () => {
+  getList()
+})
 
 onMounted(() => {
   updatePageHeadStickyOffset()
   window.addEventListener('resize', updatePageHeadStickyOffset)
-  refreshTable()
+  getList()
 })
 
 onBeforeUnmount(() => {

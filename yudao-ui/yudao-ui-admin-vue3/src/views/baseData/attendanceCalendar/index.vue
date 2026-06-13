@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <PageShell
     title="出勤日历"
     :pinned="pageHeadPinned"
@@ -11,29 +11,33 @@
         <Icon :icon="queryCollapsed ? 'ep:arrow-down-bold' : 'ep:arrow-up-bold'" class="mr-5px" />
         {{ queryCollapsed ? '展开筛选' : '收起筛选' }}
       </el-button>
-      <el-button @click="getList"><Icon icon="ep:search" class="mr-5px" /> 查询</el-button>
+      <el-button @click="getList"> <Icon icon="ep:search" class="mr-5px" /> 查询 </el-button>
       <el-button
         type="primary"
         :loading="generateLoading"
         :disabled="syncHolidayLoading || saveLoading"
         @click="handleGenerate"
-        >生成全年</el-button
       >
+        生成全年
+      </el-button>
       <el-button
         type="warning"
         :loading="syncHolidayLoading"
         :disabled="generateLoading || saveLoading"
         @click="handleSyncHoliday"
-        >同步法定假日</el-button
       >
+        同步法定假日
+      </el-button>
       <el-button
         type="success"
         :loading="saveLoading"
         :disabled="generateLoading || syncHolidayLoading"
         @click="handleSave"
-        >保存修改</el-button
       >
+        保存修改
+      </el-button>
     </template>
+
     <template #query>
       <el-form :model="queryParams" :inline="true" label-width="82px" class="query-form">
         <el-form-item label="年份">
@@ -47,10 +51,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button
-            @click="queryParams.orgId = 0;queryParams.year = dayjs().year();getList()"
-            >重置</el-button
-          >
+          <el-button @click="handleResetQuery">重置</el-button>
         </el-form-item>
       </el-form>
     </template>
@@ -70,6 +71,7 @@
             </el-tooltip>
           </div>
         </div>
+
         <div class="page-table-body calendar-table-body">
           <el-table
             v-loading="loading"
@@ -112,33 +114,34 @@
                 >
                   <el-option
                     v-for="item in shiftOptions"
-                    :key="item.id"
-                    :label="item.label"
-                    :value="item.id"
+                    :key="item.shiftId || item.schcode"
+                    :label="`${item.schcode}${item.shiftName ? ` - ${item.shiftName}` : ''}`"
+                    :value="item.shiftId"
                   />
                 </el-select>
               </template>
             </el-table-column>
             <el-table-column label="计薪" width="110" align="center">
-              <template #default="{ row }"
-                ><el-checkbox v-model="row.isPaid" @change="markDirty(row)"
-              /></template>
+              <template #default="{ row }">
+                <el-checkbox v-model="row.isPaid" @change="markDirty(row)" />
+              </template>
             </el-table-column>
             <el-table-column label="状态" width="130">
-              <template #default="{ row }"
-                ><el-tag :type="getDayTypeTag(row.dayType)">{{
+              <template #default="{ row }">
+                <el-tag :type="getDayTypeTag(row.dayType)">{{
                   getDayTypeLabel(row.dayType)
-                }}</el-tag></template
-              >
+                }}</el-tag>
+              </template>
             </el-table-column>
             <el-table-column label="未保存" width="100" align="center">
-              <template #default="{ row }"
-                ><el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag
-                ><span v-else>--</span></template
-              >
+              <template #default="{ row }">
+                <el-tag v-if="dirtyMap[row.workDate]" type="warning">已修改</el-tag>
+                <span v-else>--</span>
+              </template>
             </el-table-column>
           </el-table>
         </div>
+
         <div class="pagination-wrap">
           <Pagination :total="calendarList.length" v-model:page="pageNo" v-model:limit="pageSize" />
         </div>
@@ -153,24 +156,23 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import * as AttendanceCalendarApi from '@/api/system/attendanceCalendar'
 import * as OrgApi from '@/api/system/org'
+import * as ShiftApi from '@/api/system/shift'
 import PageShell from '@/components/PageShell/index.vue'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import '@/views/phams/phams-page.css'
 
 defineOptions({ name: 'BaseAttendanceCalendar' })
+
 type CalendarViewRow = AttendanceCalendarApi.AttendanceCalendarVO & { _snapshot?: string }
+
 const message = useMessage()
 const loading = ref(false)
 const generateLoading = ref(false)
 const syncHolidayLoading = ref(false)
 const saveLoading = ref(false)
 const orgOptions = ref<OrgApi.OrgVO[]>([])
+const shiftOptions = ref<ShiftApi.ShiftRespVO[]>([])
 const calendarList = ref<CalendarViewRow[]>([])
-const shiftOptions = [
-  { id: 1, label: '白班 A' },
-  { id: 2, label: '跨天夜班' },
-  { id: 3, label: '弹性班 FLEX' }
-]
 const dirtyMap = reactive<Record<string, boolean>>({})
 const queryCollapsed = ref(false)
 const pageHeadPinned = ref(false)
@@ -183,22 +185,27 @@ const dayTypeOptions = computed(() => getIntDictOptions(DICT_TYPE.ATTENDANCE_CAL
 const pagedCalendarList = computed(() =>
   calendarList.value.slice((pageNo.value - 1) * pageSize.value, pageNo.value * pageSize.value)
 )
+
 const getCssVarPx = (name: string) => {
   if (typeof window === 'undefined') return 0
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   const parsed = Number.parseFloat(raw.replace('px', ''))
   return Number.isNaN(parsed) ? 0 : parsed
 }
+
 const updatePageHeadStickyOffset = () => {
   pageHeadStickyOffset.value =
     getCssVarPx('--top-tool-height') + getCssVarPx('--tags-view-height') + 4
 }
+
 const getDayTypeLabel = (value: number) =>
   dayTypeOptions.value.find((item) => item.value === value)?.label || '--'
+
 const getDayTypeTag = (value: number) =>
   dayTypeOptions.value.find((item) => item.value === value)?.colorType || 'info'
-const formatDateLabel = (value: string) =>
-  dayjs(value).locale('zh-cn').format('YYYY年MM月DD日 dddd')
+
+const formatDateLabel = (value: string) => dayjs(value).locale('zh-cn').format('YYYY年M月D日 dddd')
+
 const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) =>
   JSON.stringify({
     dayType: row.dayType,
@@ -206,12 +213,25 @@ const buildSnapshot = (row: AttendanceCalendarApi.AttendanceCalendarVO) =>
     isPaid: row.isPaid,
     shiftId: row.shiftId || null
   })
+
 const markDirty = (row: CalendarViewRow) => {
   dirtyMap[row.workDate] = row._snapshot !== buildSnapshot(row)
 }
+
 const loadOrgOptions = async () => {
   orgOptions.value = await OrgApi.getSimpleOrgList()
 }
+
+const loadShiftOptions = async () => {
+  shiftOptions.value = await ShiftApi.getShiftList()
+}
+
+const handleResetQuery = () => {
+  queryParams.orgId = 0
+  queryParams.year = dayjs().year()
+  getList()
+}
+
 const getList = async () => {
   loading.value = true
   try {
@@ -223,6 +243,7 @@ const getList = async () => {
     loading.value = false
   }
 }
+
 const handleGenerate = async () => {
   generateLoading.value = true
   try {
@@ -233,6 +254,7 @@ const handleGenerate = async () => {
     generateLoading.value = false
   }
 }
+
 const handleSyncHoliday = async () => {
   syncHolidayLoading.value = true
   try {
@@ -243,6 +265,7 @@ const handleSyncHoliday = async () => {
     syncHolidayLoading.value = false
   }
 }
+
 const handleSave = async () => {
   const changedRows = calendarList.value.filter((item) => dirtyMap[item.workDate])
   if (!changedRows.length) {
@@ -260,18 +283,22 @@ const handleSave = async () => {
     saveLoading.value = false
   }
 }
+
 watch(
   () => [queryParams.year, queryParams.orgId],
   () => {
     getList()
   }
 )
+
 onMounted(async () => {
   updatePageHeadStickyOffset()
   window.addEventListener('resize', updatePageHeadStickyOffset)
   await loadOrgOptions()
+  await loadShiftOptions()
   await getList()
 })
+
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updatePageHeadStickyOffset)
 })

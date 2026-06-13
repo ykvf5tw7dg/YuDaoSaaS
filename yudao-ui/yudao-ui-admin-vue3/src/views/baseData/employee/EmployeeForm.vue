@@ -48,11 +48,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="考勤号" prop="attendanceNo">
-            <el-input
-              v-model="formData.attendanceNo"
-              maxlength="20"
-              placeholder="请输入考勤号"
-            />
+            <el-input v-model="formData.attendanceNo" maxlength="20" placeholder="请输入考勤号" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -73,7 +69,11 @@
       <el-row :gutter="16">
         <el-col :span="12">
           <el-form-item label="公司" prop="companyName">
-            <el-select v-model="formData.companyName" placeholder="请选择公司" @change="handleCompanyChange">
+            <el-select
+              v-model="formData.companyName"
+              placeholder="请选择公司"
+              @change="handleCompanyChange"
+            >
               <el-option
                 v-for="item in companyOptions"
                 :key="item.orgCode"
@@ -114,8 +114,13 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="默认班次" prop="defaultShift">
-            <el-select v-model="formData.defaultShift" placeholder="请选择默认班次">
-              <el-option v-for="item in shiftOptions" :key="item" :label="item" :value="item" />
+            <el-select v-model="formData.defaultShift" filterable placeholder="请选择默认班次">
+              <el-option
+                v-for="item in shiftOptionList"
+                :key="item.shiftId || item.schcode"
+                :label="`${item.schcode}${item.shiftName ? ` - ${item.shiftName}` : ''}`"
+                :value="item.schcode"
+              />
             </el-select>
           </el-form-item>
         </el-col>
@@ -194,6 +199,7 @@
 import dayjs from 'dayjs'
 import type { FormInstance, FormRules } from 'element-plus'
 import type * as OrgApi from '@/api/system/org'
+import * as ShiftApi from '@/api/system/shift'
 import { DICT_TYPE, getIntDictOptions, getStrDictOptions } from '@/utils/dict'
 import { handleTree } from '@/utils/tree'
 
@@ -251,8 +257,8 @@ const dialogTitle = ref('')
 const formLoading = ref(false)
 const formType = ref<'create' | 'update'>('create')
 const formRef = ref<FormInstance>()
+const shiftOptionList = ref<ShiftApi.ShiftRespVO[]>([])
 
-const shiftOptions = ['白班', '夜班', '常白班', '两班倒']
 const companyAttendanceLocationLabelMap: Record<string, string> = {
   凤凰光学股份有限公司: '股份上饶',
   股份本部: '股份上饶',
@@ -269,7 +275,6 @@ const companyOptions = computed(() => props.companyOptions)
 const genderOptions = computed(() => getIntDictOptions(DICT_TYPE.GENDER))
 const statusOptions = computed(() => getIntDictOptions(DICT_TYPE.EMP_STATUS))
 const attendanceLocationOptions = computed(() => getStrDictOptions(DICT_TYPE.ATTENDANCE_LOCATION))
-
 
 const isDeptInSelectedCompany = (orgCode?: string, companyName?: string) => {
   if (!orgCode || !companyName) return false
@@ -369,7 +374,9 @@ const validateIdCardNo = (_rule: unknown, value: string, callback: (error?: Erro
 const validateMobile = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
   if (!value) return callback(new Error('请输入手机号'))
   if (!/^1[3-9]\d{9}$/.test(value)) return callback(new Error('请输入正确的 11 位大陆手机号'))
-  const duplicated = props.employeeList.some((item) => item.mobile === value && item.id !== formData.id)
+  const duplicated = props.employeeList.some(
+    (item) => item.mobile === value && item.id !== formData.id
+  )
   if (duplicated) return callback(new Error('手机号已存在'))
   callback()
 }
@@ -410,7 +417,11 @@ const validateEntryDate = (_rule: unknown, value: string, callback: (error?: Err
   callback()
 }
 
-const validateWorkStartDate = (_rule: unknown, value: string, callback: (error?: Error) => void) => {
+const validateWorkStartDate = (
+  _rule: unknown,
+  value: string,
+  callback: (error?: Error) => void
+) => {
   const result = validateDateNotAfterToday('参加工作时间', value)
   if (result !== true) return callback(new Error(result))
   callback()
@@ -516,7 +527,16 @@ const loadDeptTreeByCompany = (companyName?: string) => {
   const source = props.allOrgList.filter((item) =>
     (item.orgCode || '').startsWith(selectedCompany.orgCode)
   )
-  deptTree.value = handleTree(source as unknown as Tree[], 'orgId', 'parentId', 'children') as unknown as OrgTreeNode[]
+  deptTree.value = handleTree(
+    source as unknown as Tree[],
+    'orgId',
+    'parentId',
+    'children'
+  ) as unknown as OrgTreeNode[]
+}
+
+const loadShiftOptions = async () => {
+  shiftOptionList.value = await ShiftApi.getShiftList()
 }
 
 const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
@@ -526,6 +546,7 @@ const open = async (type: 'create' | 'update', row?: EmployeeVO) => {
   resetForm()
   formLoading.value = true
   try {
+    await loadShiftOptions()
     if (row) {
       Object.assign(formData, {
         ...createDefaultFormData(),
@@ -553,10 +574,14 @@ const submitForm = async () => {
     if (formData.autoSyncWecom && /^1[3-9]\d{9}$/.test(formData.mobile || '')) {
       formData.wecomId = formData.mobile
     }
-    emit('success', {
-      ...formData,
-      idCardNo: formData.idCardNo.toUpperCase()
-    }, formType.value)
+    emit(
+      'success',
+      {
+        ...formData,
+        idCardNo: formData.idCardNo.toUpperCase()
+      },
+      formType.value
+    )
     dialogVisible.value = false
   } finally {
     formLoading.value = false
