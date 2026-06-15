@@ -13,24 +13,19 @@ import cn.iocoder.yudao.module.mes.service.wm.miscreceipt.MesWmMiscReceiptServic
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Resource;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import java.io.IOException;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
-/**
- * MES 杂项入库单 Controller
- *
- * @author 芋道源码
- */
 @Tag(name = "管理后台 - MES 杂项入库单")
 @RestController
 @RequestMapping("/mes/wm/misc-receipt")

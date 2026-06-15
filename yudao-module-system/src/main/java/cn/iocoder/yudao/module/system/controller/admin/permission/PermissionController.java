@@ -14,17 +14,12 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.annotation.Resource;
-import jakarta.validation.Valid;
+import javax.annotation.Resource;
+import javax.validation.Valid;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
-/**
- * 权限 Controller，提供赋予用户、角色的权限的 API 接口
- *
- * @author 芋道源码
- */
 @Tag(name = "管理后台 - 权限")
 @RestController
 @RequestMapping("/system/permission")
