@@ -42,8 +42,8 @@ public class ShiftController {
 	private ShiftManaService shiftService;
 
 	@PostMapping("/create")
-    @PermitAll
-       @TenantIgnore
+  //  @PermitAll
+ //   @TenantIgnore
 	@Operation(summary = "新增班次",description = "接收JSON格式的班次信息进行创建")
 //("@ss.hasPermission('system:shift:create')")
 //	public CommonResult<Long> createShift(HttpServletRequest request) {
@@ -98,8 +98,8 @@ public class ShiftController {
 
 	@PostMapping("update")
  	@Operation(summary = "更新班次",description = "接收JSON格式的班次信息进行更新")
- 	@PermitAll
- 	@TenantIgnore
+ //	@PermitAll
+ //	@TenantIgnore
  //	public CommonResult<Boolean> updateShift(HttpServletRequest request) {
 	public CommonResult<Boolean> updateShift(@RequestBody ShiftSaveReqVO createReqVO){
 		/*String text = ServletUtils.getBody(request);
@@ -187,8 +187,8 @@ public class ShiftController {
 	@GetMapping("/page")
 	@Operation(summary = "班次分页列表")
 	//@PreAuthorize("@ss.hasPermission('system:shift:query')")
-	@PermitAll
-	@TenantIgnore
+//	@PermitAll
+//	@TenantIgnore
 	public CommonResult<PageResult<ShiftSaveReqVO>> getShiftPage(@Valid ShiftPageReqVO pageReqVO) {
 		// 获得分页列表
 		PageResult<ShiftDO> pageResult = shiftService.getShiftPage(pageReqVO);

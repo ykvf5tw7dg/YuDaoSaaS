@@ -1,13 +1,16 @@
 package cn.iocoder.yudao.module.system.dal.dataobject.shift;
 
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
+import cn.iocoder.yudao.module.system.controller.admin.shift.vo.MealRulesJson;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.*;
 
 import java.sql.Time;
+import java.util.List;
 
 
 /**
@@ -80,7 +83,8 @@ public class ShiftDO extends TenantBaseDO {
 	/**
 	 * 用餐规则JSON
 	 */
-	private String mealRulesJson;
+	@TableField(typeHandler = JacksonTypeHandler.class)
+	private List<MealRulesJson> mealRulesJson;
 	/**
 	 * 加班起算时间点
 	 */
