@@ -9,9 +9,7 @@ import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
 import cn.iocoder.yudao.module.system.controller.admin.shift.vo.ShiftPageReqVO;
 import cn.iocoder.yudao.module.system.controller.admin.shift.vo.ShiftRespVO;
 import cn.iocoder.yudao.module.system.controller.admin.shift.vo.ShiftSaveReqVO;
-import cn.iocoder.yudao.module.system.controller.admin.sms.vo.channel.SmsChannelSimpleRespVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.shift.ShiftDO;
-import cn.iocoder.yudao.module.system.dal.dataobject.sms.SmsChannelDO;
 import cn.iocoder.yudao.module.system.service.shift.ShiftManaService;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,17 +42,17 @@ public class ShiftController {
 	private ShiftManaService shiftService;
 
 	@PostMapping("/create")
-//    @PermitAll
-//      @TenantIgnore
-	@Operation(summary = "新增班次")
+    @PermitAll
+       @TenantIgnore
+	@Operation(summary = "新增班次",description = "接收JSON格式的班次信息进行创建")
 //("@ss.hasPermission('system:shift:create')")
-	public CommonResult<Long> createShift(HttpServletRequest request) {
-		String text = ServletUtils.getBody(request);
-		JSONObject obj =  JSONObject.parseObject(text);
+//	public CommonResult<Long> createShift(HttpServletRequest request) {
 
+	public CommonResult<Long> createShift(@RequestBody ShiftSaveReqVO createReqVO){
+		/*String text = ServletUtils.getBody(request);
+		JSONObject obj =  JSONObject.parseObject(text);
 		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		SimpleDateFormat sdf01 = new SimpleDateFormat("HH:mm:ss");
-
 		ShiftSaveReqVO createReqVO = new ShiftSaveReqVO();
 		createReqVO.setSchcode(obj.getString("schcode"));
 		createReqVO.setShiftName(obj.getString("shiftName"));
@@ -93,19 +91,19 @@ public class ShiftController {
 
 		} catch (Exception e) {
 			e.printStackTrace();
-		}
+		} */
 		Long shiftId = shiftService.createShift(createReqVO);
 		return success(shiftId);
 	}
 
 	@PostMapping("update")
-//	@PermitAll
-//	@TenantIgnore
-	public CommonResult<Boolean> updateShift(HttpServletRequest request) {
-
-		String text = ServletUtils.getBody(request);
+ 	@Operation(summary = "更新班次",description = "接收JSON格式的班次信息进行更新")
+ 	@PermitAll
+ 	@TenantIgnore
+ //	public CommonResult<Boolean> updateShift(HttpServletRequest request) {
+	public CommonResult<Boolean> updateShift(@RequestBody ShiftSaveReqVO createReqVO){
+		/*String text = ServletUtils.getBody(request);
 		JSONObject obj =  JSONObject.parseObject(text);
-
 		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 		SimpleDateFormat sdf01 = new SimpleDateFormat("HH:mm:ss");
 
@@ -148,13 +146,16 @@ public class ShiftController {
 
 		} catch (Exception e) {
 			e.printStackTrace();
-		}
+		}*/
+
 		shiftService.updateShift(createReqVO);
 		return success(true);
 	}
 
 
 	@DeleteMapping("/delete")
+	@Operation(summary = "删除班次")
+	@Parameter(name = "id", description = "id", required = true)
 //   @PermitAll
 //	@TenantIgnore
 	public CommonResult<Boolean> deleteShift(@RequestParam("id") Long id) {
@@ -163,7 +164,7 @@ public class ShiftController {
 	}
 
 	@DeleteMapping("/delete-list")
-	@Parameter(name = "ids", description = "编号列表", required = true)
+	@Parameter(name = "ids", description = "id列表", required = true)
 	@Operation(summary = "批量删除班次")
 //	@PreAuthorize("@ss.hasPermission('system:shift:delete')")
 //	@PermitAll
@@ -184,7 +185,7 @@ public class ShiftController {
 	}
 
 	@GetMapping("/page")
-	@Operation(summary = "获得班次分页列表")
+	@Operation(summary = "班次分页列表")
 	//@PreAuthorize("@ss.hasPermission('system:shift:query')")
 	@PermitAll
 	@TenantIgnore
@@ -202,5 +203,13 @@ public class ShiftController {
 		List<ShiftDO> list = shiftService.getShiftlList();
  		list.sort(Comparator.comparing(ShiftDO::getShiftId));
 		return success(BeanUtils.toBean(list, ShiftRespVO.class));
+	}
+
+	@PostMapping("/test")
+ 	@PermitAll
+ 	@TenantIgnore
+	public String createShift01(@RequestBody ShiftSaveReqVO request) {
+		String abc = request.getSchcode();
+		return null;
 	}
 }
