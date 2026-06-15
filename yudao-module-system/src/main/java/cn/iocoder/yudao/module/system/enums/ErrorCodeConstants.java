@@ -55,6 +55,19 @@ public interface ErrorCodeConstants {
     ErrorCode DEPT_PARENT_ERROR = new ErrorCode(1_002_004_004, "不能设置自己为父部门");
     ErrorCode DEPT_NOT_ENABLE = new ErrorCode(1_002_004_006, "部门({})不处于开启状态，不允许选择");
     ErrorCode DEPT_PARENT_IS_CHILD = new ErrorCode(1_002_004_007, "不能设置自己的子部门为父部门");
+    ErrorCode ORG_NAME_DUPLICATE = new ErrorCode(1_002_004_100, "已经存在该名字的组织");
+    ErrorCode ORG_PARENT_NOT_EXISTS = new ErrorCode(1_002_004_101, "父级组织不存在");
+    ErrorCode ORG_NOT_FOUND = new ErrorCode(1_002_004_102, "当前组织不存在");
+    ErrorCode ORG_EXISTS_CHILDREN = new ErrorCode(1_002_004_103, "存在子组织，无法删除");
+    ErrorCode ORG_PARENT_ERROR = new ErrorCode(1_002_004_104, "不能设置自己为父组织");
+    ErrorCode ORG_CODE_DUPLICATE = new ErrorCode(1_002_004_105, "组织编码已存在");
+    ErrorCode ORG_PARENT_IS_CHILD = new ErrorCode(1_002_004_106, "不能设置自己的子组织为父组织");
+    ErrorCode EMPLOYEE_NOT_FOUND = new ErrorCode(1_002_004_200, "当前员工不存在");
+    ErrorCode EMPLOYEE_EMP_NO_DUPLICATE = new ErrorCode(1_002_004_201, "工号已存在");
+    ErrorCode EMPLOYEE_ID_CARD_DUPLICATE = new ErrorCode(1_002_004_202, "身份证号码已存在");
+    ErrorCode EMPLOYEE_ATTENDANCE_NO_DUPLICATE = new ErrorCode(1_002_004_203, "考勤号已存在");
+    ErrorCode EMPLOYEE_WORK_WECHAT_DUPLICATE = new ErrorCode(1_002_004_204, "企业微信用户ID已存在");
+    ErrorCode EMPLOYEE_ORG_DISABLED = new ErrorCode(1_002_004_205, "员工必须绑定启用状态的组织");
 
     // ========== 岗位模块 1-002-005-000 ==========
     ErrorCode POST_NOT_FOUND = new ErrorCode(1_002_005_000, "当前岗位不存在");

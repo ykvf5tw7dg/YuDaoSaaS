@@ -12,6 +12,7 @@ target/
 
 ######################################################################
 # IDE
+.vscode
 
 ### STS ###
 .apt_generated
@@ -53,3 +54,6 @@ application-my.yaml
 /yudao-ui-app/unpackage/
 .DS_Store
 **/.DS_Store
+.vscode/settings.json
+.vscode/launch.json
+/bin/
