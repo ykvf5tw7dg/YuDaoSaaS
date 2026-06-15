@@ -1,19 +1,19 @@
 package cn.iocoder.yudao.module.system.controller.admin.shift.vo;
 
-import cn.hutool.core.util.ObjectUtil;
-import cn.iocoder.yudao.module.system.framework.operatelog.core.DeptParseFunction;
-import cn.iocoder.yudao.module.system.framework.operatelog.core.PostParseFunction;
-import cn.iocoder.yudao.module.system.framework.operatelog.core.SexParseFunction;
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import cn.iocoder.yudao.module.system.controller.admin.shift.ArrayToStringDeserializer;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import lombok.Data;
-import org.hibernate.validator.constraints.Length;
 
 import java.sql.Time;
+import java.time.LocalDateTime;
 import java.util.Date;
-import java.util.Set;
+import java.util.List;
 
 @Schema(description = "管理后台 - 班次创建/修改 Request VO")
 @Data
@@ -39,20 +39,25 @@ public class ShiftSaveReqVO {
 	private String shiftType;
 
 	@Schema(description = "上班最早时间", example = "2026-05-28 08:00:00")
-	@DiffLogField(name = "上班最早时间")
-	private Time startTime;
+	//@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING, timezone = "GMT+
+	@JsonDeserialize(using = StringOrListDeserializer.class)
+
+	private LocalDateTime  startTime;
 
 	@Schema(description = "上班最晚时间", example = "2026-05-28 08:00:00")
-	@DiffLogField(name = "上班最晚时间")
-	private Time flexibleStart;
+	@JsonDeserialize(using = StringOrListDeserializer.class)
+ 	private LocalDateTime  flexibleStart;
 
 	@Schema(description = "下班最早时间", example = "2026-05-28 08:00:00")
-	@DiffLogField(name = "下班最早时间")
-	private Time endTime;
+	//@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING, timezone = "GMT+8")
+	@JsonDeserialize(using = StringOrListDeserializer.class)
+	private LocalDateTime  endTime;
 
 	@Schema(description = "下班最早时间", example = "2026-05-28 08:00:00")
-	@DiffLogField(name = "下班最早时间")
-	private Time flexibleEnd;
+	//@DiffLogField(name = "下班最早时间")
+//	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING, timezone = "GMT+
+	@JsonDeserialize(using = StringOrListDeserializer.class)
+	private LocalDateTime  flexibleEnd;
 
 	@Schema(description = "标准工作时长（分钟）", example = "100")
 	@DiffLogField(name = "标准工作时长（分钟）")
@@ -61,8 +66,6 @@ public class ShiftSaveReqVO {
 	@Schema(description = "强制加班时长（分钟）", example = "120")
 	@DiffLogField(name = "强制加班时长（分钟）")
 	private int forcedOtMins;
-
-
 
 	@Schema(description = "是否跨天班次", example = "0")
 	@DiffLogField(name = "是否跨天班次")
@@ -79,7 +82,8 @@ public class ShiftSaveReqVO {
 
 	@Schema(description = "用餐规则", example = "120")
 	@DiffLogField(name = "用餐规则")
-	private String mealRulesJson;
+	@TableField(typeHandler = JacksonTypeHandler.class)
+	private  List<MealRulesJson>  mealRulesJson;
 
 	@Schema(description = "加班起算时间点", example = "120")
 	@DiffLogField(name = "加班起算时间点")
@@ -130,9 +134,11 @@ public class ShiftSaveReqVO {
 	private String remark;
 
 	@Schema(description = "创建时间", example = "2026-05-28 18:00:00")
- 	private Time createTime;
+	//@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING, timezone = "GMT+8")
+	private Time createTime;
 
 	@Schema(description = "更改时间", example = "2026-05-28 18:00:00")
+//	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", shape = JsonFormat.Shape.STRING, timezone = "GMT+8")
 	private Time updateTime;
 
 	@Schema(description = "创建人", example = "admin")
