@@ -31,6 +31,11 @@ import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.IM_WEBHOOK
 @Validated
 public class ImWebhookServiceImpl implements ImWebhookService {
 
+    /**
+     * 凭证脱敏中间占位符，与 {@link #maskSecret(String)} 保持一致
+     */
+    private static final String CREDENTIAL_MASK = "****";
+
     @Resource
     private ImWebhookMapper imWebhookMapper;
 
@@ -43,8 +48,12 @@ public class ImWebhookServiceImpl implements ImWebhookService {
 
     @Override
     public void updateImWebhook(ImWebhookSaveReqVO updateReqVO) {
-        validateImWebhookExists(updateReqVO.getId());
+        ImWebhookDO existing = imWebhookMapper.selectById(updateReqVO.getId());
+        if (existing == null) {
+            throw exception(IM_WEBHOOK_NOT_EXISTS);
+        }
         ImWebhookDO updateObj = BeanUtils.toBean(updateReqVO, ImWebhookDO.class);
+        preserveCredentialIfMasked(updateObj, existing);
         imWebhookMapper.updateById(updateObj);
     }
 
@@ -102,6 +111,31 @@ public class ImWebhookServiceImpl implements ImWebhookService {
     }
 
     /**
+     * 编辑回显为脱敏值时，未改动的凭证不应写回数据库
+     */
+    private static void preserveCredentialIfMasked(ImWebhookDO updateObj, ImWebhookDO existing) {
+        if (shouldPreserveCredential(updateObj.getAccessToken(), existing.getAccessToken())) {
+            updateObj.setAccessToken(existing.getAccessToken());
+        }
+        if (shouldPreserveCredential(updateObj.getSecret(), existing.getSecret())) {
+            updateObj.setSecret(existing.getSecret());
+        }
+    }
+
+    /**
+     * 判断提交的凭证是否为脱敏占位（与 {@link #maskSecret(String)} 结果一致）
+     */
+    public static boolean shouldPreserveCredential(String submitted, String original) {
+        if (StrUtil.isBlank(submitted) || !submitted.contains(CREDENTIAL_MASK)) {
+            return false;
+        }
+        if (StrUtil.isBlank(original)) {
+            return CREDENTIAL_MASK.equals(submitted);
+        }
+        return submitted.equals(maskSecret(original));
+    }
+
+    /**
      * 凭证脱敏展示
      */
     public static String maskSecret(String value) {
@@ -109,9 +143,9 @@ public class ImWebhookServiceImpl implements ImWebhookService {
             return value;
         }
         if (value.length() <= 8) {
-            return "****";
+            return CREDENTIAL_MASK;
         }
-        return value.substring(0, 4) + "****" + value.substring(value.length() - 4);
+        return value.substring(0, 4) + CREDENTIAL_MASK + value.substring(value.length() - 4);
     }
 
 }
