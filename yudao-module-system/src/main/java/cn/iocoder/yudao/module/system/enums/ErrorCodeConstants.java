@@ -168,4 +168,14 @@ public interface ErrorCodeConstants {
     // ========== 站内信发送 1-002-028-000 ==========
     ErrorCode NOTIFY_SEND_TEMPLATE_PARAM_MISS = new ErrorCode(1_002_028_000, "模板参数({})缺失");
 
+    // ========== IM 通知 1-002-029-000 ==========
+    ErrorCode IM_TEMPLATE_NOT_EXISTS = new ErrorCode(1_002_029_000, "IM 模板不存在");
+    ErrorCode IM_TEMPLATE_CODE_DUPLICATE = new ErrorCode(1_002_029_001, "已经存在编码为【{}】的 IM 模板");
+    ErrorCode IM_TEMPLATE_PARAM_MISS = new ErrorCode(1_002_029_002, "模板参数({})缺失");
+    ErrorCode IM_TEMPLATE_DISABLED = new ErrorCode(1_002_029_003, "IM 模板已禁用");
+    ErrorCode IM_WEBHOOK_NOT_EXISTS = new ErrorCode(1_002_029_010, "IM Webhook 不存在");
+    ErrorCode IM_WEBHOOK_DISABLED = new ErrorCode(1_002_029_011, "IM Webhook 已禁用");
+    ErrorCode IM_WEBHOOK_NOT_BOUND = new ErrorCode(1_002_029_012, "IM 模板未绑定 Webhook");
+    ErrorCode IM_SEND_FAIL = new ErrorCode(1_002_029_020, "IM 通知发送失败，原因：{}");
+
 }
