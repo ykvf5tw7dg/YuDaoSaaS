@@ -14,8 +14,6 @@ import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.enums.permission.MenuTypeEnum;
-import org.mapstruct.Mapper;
-import org.mapstruct.factory.Mappers;
 import org.slf4j.LoggerFactory;
 
 import java.util.*;
@@ -24,10 +22,10 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO.ID_ROOT;
 
-@Mapper
 public interface AuthConvert {
 
-    AuthConvert INSTANCE = Mappers.getMapper(AuthConvert.class);
+    AuthConvert INSTANCE = new AuthConvert() {
+    };
 
     default AuthPermissionInfoRespVO convert(AdminUserDO user, List<RoleDO> roleList, List<MenuDO> menuList) {
         return AuthPermissionInfoRespVO.builder()
@@ -79,10 +77,37 @@ public interface AuthConvert {
         return filterList(treeNodeMap.values(), node -> ID_ROOT.equals(node.getParentId()));
     }
 
-    SocialUserBindReqDTO convert(Long userId, Integer userType, AuthSocialLoginReqVO reqVO);
+    default SocialUserBindReqDTO convert(Long userId, Integer userType, AuthSocialLoginReqVO reqVO) {
+        SocialUserBindReqDTO dto = new SocialUserBindReqDTO();
+        dto.setUserId(userId);
+        dto.setUserType(userType);
+        if (reqVO != null) {
+            dto.setSocialType(reqVO.getType());
+            dto.setCode(reqVO.getCode());
+            dto.setState(reqVO.getState());
+        }
+        return dto;
+    }
 
-    SmsCodeSendReqDTO convert(AuthSmsSendReqVO reqVO);
+    default SmsCodeSendReqDTO convert(AuthSmsSendReqVO reqVO) {
+        if (reqVO == null) {
+            return null;
+        }
+        SmsCodeSendReqDTO dto = new SmsCodeSendReqDTO();
+        dto.setMobile(reqVO.getMobile());
+        dto.setScene(reqVO.getScene());
+        return dto;
+    }
 
-    SmsCodeUseReqDTO convert(AuthSmsLoginReqVO reqVO, Integer scene, String usedIp);
+    default SmsCodeUseReqDTO convert(AuthSmsLoginReqVO reqVO, Integer scene, String usedIp) {
+        SmsCodeUseReqDTO dto = new SmsCodeUseReqDTO();
+        if (reqVO != null) {
+            dto.setMobile(reqVO.getMobile());
+            dto.setCode(reqVO.getCode());
+        }
+        dto.setScene(scene);
+        dto.setUsedIp(usedIp);
+        return dto;
+    }
 
 }

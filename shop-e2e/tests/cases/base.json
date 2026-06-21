@@ -1,0 +1,27 @@
+[
+  {
+    "id": "SHOP-BASE-001",
+    "module": "base",
+    "moduleName": "基础登录与路由",
+    "title": "登录后加载后台并访问 Shop 模块",
+    "steps": [
+      "打开登录页",
+      "使用默认账号登录管理后台",
+      "确认后台首页和菜单外壳已加载",
+      "打开 Shop 仪表盘路由"
+    ],
+    "expected": "进入首页后后台外壳正常加载，并且可以访问 Shop 仪表盘页面。"
+  },
+  {
+    "id": "SHOP-BASE-002",
+    "module": "base",
+    "moduleName": "基础登录与路由",
+    "title": "Shop 管理系统不显示自有文档和基础设施菜单",
+    "steps": [
+      "登录后打开 Shop 仪表盘",
+      "检查菜单 DOM 中不存在 /shop/document",
+      "检查菜单 DOM 中不存在 /shop/infra"
+    ],
+    "expected": "Shop 管理系统下不再显示旧的文档和基础设施子菜单。"
+  }
+]

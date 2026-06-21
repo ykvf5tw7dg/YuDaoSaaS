@@ -38,6 +38,9 @@ nbdist/
 ######################################################################
 # Others
 *.log
+*.err
+*.out
+*.pid
 *.xml.versionsBackup
 *.swp
 
@@ -51,5 +54,14 @@ rebel.xml
 application-my.yaml
 
 /yudao-ui-app/unpackage/
+
+/logs/
+/tmp/
+/product_picture/
+/shop-backups/
+/shop-e2e/report/
+/shop-e2e/reports/
+/shop-e2e/**/artifacts/
+
 .DS_Store
 **/.DS_Store

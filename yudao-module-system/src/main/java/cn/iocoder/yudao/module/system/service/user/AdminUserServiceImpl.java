@@ -411,8 +411,10 @@ public class AdminUserServiceImpl implements AdminUserService {
             validateMobileUnique(id, mobile);
             // 校验邮箱唯一
             validateEmailUnique(id, email);
-            // 校验部门处于开启状态
-            deptService.validateDeptList(CollectionUtils.singleton(deptId));
+            // 部门是组织架构维度，可为空；租户隔离由 tenant_id 和租户上下文保证。
+            if (deptId != null) {
+                deptService.validateDeptList(CollectionUtils.singleton(deptId));
+            }
             // 校验岗位处于开启状态
             postService.validatePostList(postIds);
             return user;
