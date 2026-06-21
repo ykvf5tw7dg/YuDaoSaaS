@@ -139,6 +139,36 @@ public class AdminUserServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreatUser_withoutDept_success() {
+        // 准备参数
+        UserSaveReqVO reqVO = randomPojo(UserSaveReqVO.class, o -> {
+            o.setDeptId(null);
+            o.setPostIds(java.util.Collections.emptySet());
+            o.setSex(RandomUtil.randomEle(SexEnum.values()).getSex());
+            o.setMobile(randomString());
+        }).setId(null); // 避免 id 被赋值
+        // mock 账户额度充足
+        TenantDO tenant = randomPojo(TenantDO.class, o -> o.setAccountCount(1));
+        doNothing().when(tenantService).handleTenantInfo(argThat(handler -> {
+            handler.handle(tenant);
+            return true;
+        }));
+        // mock passwordEncoder 的方法
+        when(passwordEncoder.encode(eq(reqVO.getPassword()))).thenReturn("yudaoyuanma");
+
+        // 调用
+        Long userId = userService.createUser(reqVO);
+
+        // 断言
+        AdminUserDO user = userMapper.selectById(userId);
+        assertPojoEquals(reqVO, user, "password", "id");
+        assertNull(user.getDeptId());
+        assertEquals("yudaoyuanma", user.getPassword());
+        assertEquals(CommonStatusEnum.ENABLE.getStatus(), user.getStatus());
+        verify(deptService, never()).validateDeptList(any());
+    }
+
+    @Test
     public void testCreatUser_max() {
         // 准备参数
         UserSaveReqVO reqVO = randomPojo(UserSaveReqVO.class);

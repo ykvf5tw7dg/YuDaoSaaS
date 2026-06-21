@@ -351,4 +351,12 @@ yudao:
     message-bus:
       type: redis # 消息总线的类型
 
+shop:
+  database:
+    auto-init:
+      enabled: true # 新环境没有 Shop 表时自动执行 resources/db/shop/mysql 的 V1.0 初始化；已有版本记录时只执行缺失升级
+      sql-location: classpath:db/shop/mysql
+  security:
+    sensitive-password: 2026 # 进货、供应商等敏感模块访问密码；当前开发阶段固定为 2026
+
 debug: false
