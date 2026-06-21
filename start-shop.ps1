@@ -3,7 +3,10 @@ param(
   [int[]]$FrontendPorts = @(3002, 3003),
   [string]$BackendProfile = "local",
   [string]$BackendJar = "yudao-server\target\yudao-server.jar",
-  [int]$StartupTimeoutSeconds = 180
+  [int]$StartupTimeoutSeconds = 180,
+  [ValidateSet("Prompt", "Yes", "No")]
+  [string]$RebuildJar = "Prompt",
+  [string]$MavenExe = "D:\maven\apache-maven-3.9.12\bin\mvn.cmd"
 )
 
 $scriptRoot = $PSScriptRoot
@@ -26,10 +29,6 @@ $backendErrPath = Join-Path $workspaceRoot "backend.err.log"
 $frontendOutPath = Join-Path $workspaceRoot "frontend.log"
 $frontendErrPath = Join-Path $workspaceRoot "frontend.err.log"
 $javaExe = (Get-Command java -ErrorAction SilentlyContinue).Source
-
-if (-not (Test-Path $backendJarPath)) {
-  throw "Backend jar not found: $backendJarPath"
-}
 
 if (-not (Test-Path $frontendDir)) {
   throw "Frontend directory not found: $frontendDir"
@@ -70,6 +69,55 @@ function Stop-ProcessesOnPorts {
 
     Write-Host "Stopping process: Name=$($process.Name), Id=$pid"
     Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Resolve-RebuildJar {
+  if ($RebuildJar -eq "Yes") {
+    return $true
+  }
+  if ($RebuildJar -eq "No") {
+    return $false
+  }
+
+  if (-not (Test-Path $backendJarPath)) {
+    Write-Host "Backend jar not found, packaging is required: $backendJarPath"
+    return $true
+  }
+
+  $answer = Read-Host "Rebuild backend jar before startup? [y/N]"
+  return ($answer -match "(?i)^(y|yes)$")
+}
+
+function Resolve-MavenExe {
+  if (Test-Path $MavenExe) {
+    return (Resolve-Path $MavenExe).Path
+  }
+
+  $configuredMaven = Get-Command $MavenExe -ErrorAction SilentlyContinue
+  if ($configuredMaven) {
+    return $configuredMaven.Source
+  }
+
+  $pathMaven = Get-Command "mvn.cmd" -ErrorAction SilentlyContinue
+  if ($pathMaven) {
+    return $pathMaven.Source
+  }
+
+  throw "Maven executable not found. Configure -MavenExe or add mvn.cmd to PATH."
+}
+
+function Invoke-BackendPackage {
+  $resolvedMavenExe = Resolve-MavenExe
+  Write-Host "Packaging backend jar with: $resolvedMavenExe"
+  Push-Location $backendDir
+  try {
+    & $resolvedMavenExe -pl yudao-server -am -DskipTests package
+    if ($LASTEXITCODE -ne 0) {
+      throw "Maven package failed with exit code $LASTEXITCODE."
+    }
+  } finally {
+    Pop-Location
   }
 }
 
@@ -156,8 +204,18 @@ function Wait-ForProcessStable {
   }
 }
 
+$shouldRebuildJar = Resolve-RebuildJar
+
 Stop-ProcessesOnPorts -Ports @($BackendPort) -AllowedProcessNames @("java")
 Stop-ProcessesOnPorts -Ports $FrontendPorts -AllowedProcessNames @("node")
+
+if ($shouldRebuildJar) {
+  Invoke-BackendPackage
+}
+
+if (-not (Test-Path $backendJarPath)) {
+  throw "Backend jar not found: $backendJarPath"
+}
 
 $backendCommand = "cd /d `"$backendDir`" && `"$javaExe`" -jar `"$backendJarPath`" --spring.profiles.active=$BackendProfile 1> `"$backendOutPath`" 2> `"$backendErrPath`""
 $frontendCommand = "cd /d `"$frontendDir`" && npm.cmd run dev 1> `"$frontendOutPath`" 2> `"$frontendErrPath`""
