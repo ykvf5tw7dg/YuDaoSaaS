@@ -1,0 +1,8 @@
+package cn.iocoder.yudao.module.fire.enums;
+
+import cn.iocoder.yudao.framework.common.exception.ErrorCode;
+
+public interface ErrorCodeConstants {
+    ErrorCode DEVICE_NOT_EXISTS = new ErrorCode(1_002_000_000, "消防设备不存在");
+}
+
