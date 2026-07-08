@@ -9,6 +9,8 @@
 -- 字段：name(字典名称), type(字典类型,唯一), status(0正常 1停用), remark(备注)
 -- ============================================================================
 USE `ruoyi-vue-pro`;
+
+-- [初始版本] ----
 -- 1. 设备状态
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('消防设备状态', 'fire_device_status', 0, '消防设备运行状态');
@@ -25,6 +27,7 @@ VALUES ('消防设备类型', 'fire_device_type', 0, '消防设备分类');
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('网络接入方式', 'fire_network_access_type', 0, '设备联网方式');
 
+-- [2026-07-08 新增] ----
 -- 5. 接入协议
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('接入协议', 'fire_access_protocol', 0, '设备接入协议类型');
@@ -70,7 +73,7 @@ VALUES (3, 'WiFi',   '3', 'fire_network_access_type', 0, 'primary', '', '无线�
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (4, 'LoRa',   '4', 'fire_network_access_type', 0, 'primary', '', 'LoRa 远距离无线');
 
--- 5. 接入协议 fire_access_protocol
+-- [2026-07-08 新增] 5. 接入协议 fire_access_protocol
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (1, 'MQTT', 'MQTT', 'fire_access_protocol', 0, 'primary', '', '消息队列遥测传输协议');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
