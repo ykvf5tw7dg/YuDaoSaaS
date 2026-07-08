@@ -13,6 +13,9 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class DevicePageReqVO extends PageParam {
 
+    @Schema(description = "企业ID", example = "1")
+    private Long enterpriseId;
+
     @Schema(description = "企业名称", example = "张三")
     private String enterpriseName;
 
@@ -22,8 +25,11 @@ public class DevicePageReqVO extends PageParam {
     @Schema(description = "类型编号")
     private String typeNo;
 
-    @Schema(description = "设备类型", example = "2")
+    @Schema(description = "设备类型")
     private String deviceType;
+
+    @Schema(description = "设备型号", example = "05006")
+    private String deviceModel;
 
     @Schema(description = "设备名称", example = "李四")
     private String deviceName;
@@ -34,13 +40,16 @@ public class DevicePageReqVO extends PageParam {
     @Schema(description = "设备编码")
     private String deviceCode;
 
-    @Schema(description = "网络接入方式", example = "1")
+    @Schema(description = "接入协议", example = "MQTT")
+    private String accessProtocol;
+
+    @Schema(description = "网络接入方式")
     private String networkAccessType;
 
-    @Schema(description = "设备状态", example = "2")
+    @Schema(description = "设备状态")
     private String deviceStatus;
 
-    @Schema(description = "在线状态", example = "1")
+    @Schema(description = "在线状态")
     private String onlineStatus;
 
     @Schema(description = "离线短信推送")
@@ -49,7 +58,7 @@ public class DevicePageReqVO extends PageParam {
     @Schema(description = "是否检测")
     private Boolean isDetect;
 
-    @Schema(description = "备注", example = "随便")
+    @Schema(description = "备注")
     private String remark;
 
     @Schema(description = "创建时间")

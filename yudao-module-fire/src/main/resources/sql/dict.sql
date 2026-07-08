@@ -25,6 +25,10 @@ VALUES ('消防设备类型', 'fire_device_type', 0, '消防设备分类');
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('网络接入方式', 'fire_network_access_type', 0, '设备联网方式');
 
+-- 5. 接入协议
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('接入协议', 'fire_access_protocol', 0, '设备接入协议类型');
+
 -- ============================================================================
 -- 二、字典数据 system_dict_data
 -- 字段：sort(排序), label(标签), value(键值), dict_type(字典类型),
@@ -65,6 +69,16 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (3, 'WiFi',   '3', 'fire_network_access_type', 0, 'primary', '', '无线局域网');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (4, 'LoRa',   '4', 'fire_network_access_type', 0, 'primary', '', 'LoRa 远距离无线');
+
+-- 5. 接入协议 fire_access_protocol
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, 'MQTT', 'MQTT', 'fire_access_protocol', 0, 'primary', '', '消息队列遥测传输协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, 'CoAP', 'CoAP', 'fire_access_protocol', 0, 'primary', '', '受限应用协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, 'HTTP', 'HTTP', 'fire_access_protocol', 0, 'primary', '', '超文本传输协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, 'TCP',  'TCP',  'fire_access_protocol', 0, 'primary', '', '传输控制协议');
 
 -- ============================================================================
 -- 维护说明：

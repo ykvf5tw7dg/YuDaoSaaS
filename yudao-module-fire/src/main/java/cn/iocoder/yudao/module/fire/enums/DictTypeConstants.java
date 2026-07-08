@@ -27,4 +27,9 @@ public interface DictTypeConstants {
      */
     String FIRE_NETWORK_ACCESS_TYPE = "fire_network_access_type";
 
+    /**
+     * 接入协议
+     */
+    String FIRE_ACCESS_PROTOCOL = "fire_access_protocol";
+
 }
