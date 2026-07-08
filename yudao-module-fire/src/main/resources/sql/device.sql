@@ -15,7 +15,7 @@ INSERT INTO system_menu(
     path, icon, component, status, component_name
 )
 VALUES (
-    '消防设备管理', '', 2, 1, 0,
+    '消防设备管理', '', 2, 2, 0,
     '/device', '', 'fire/device/index', 0, 'Device'
 );
 
