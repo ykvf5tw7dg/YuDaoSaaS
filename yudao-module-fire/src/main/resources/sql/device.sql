@@ -3,7 +3,7 @@
 -- 备注：仅作模块内 SQL 记录用途，正式部署建表请参考 sql/mysql/ruoyi-vue-pro.sql
 
 -- 创建数据库
-CREATE DATABASE `ruoyi-vue-pro`
+CREATE DATABASE IF NOT EXISTS `ruoyi-vue-pro`
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
