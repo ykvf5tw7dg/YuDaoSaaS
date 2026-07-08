@@ -6,6 +6,9 @@ import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 import cn.idev.excel.annotation.*;
+import cn.iocoder.yudao.framework.excel.core.annotations.DictFormat;
+import cn.iocoder.yudao.framework.excel.core.convert.DictConvert;
+import cn.iocoder.yudao.module.fire.enums.DictTypeConstants;
 
 @Schema(description = "管理后台 - 消防设备 Response VO")
 @Data
@@ -29,7 +32,8 @@ public class DeviceRespVO {
     private String typeNo;
 
     @Schema(description = "设备类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
-    @ExcelProperty("设备类型")
+    @ExcelProperty(value = "设备类型", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_DEVICE_TYPE)
     private String deviceType;
 
     @Schema(description = "设备名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "李四")
@@ -45,15 +49,18 @@ public class DeviceRespVO {
     private String deviceCode;
 
     @Schema(description = "网络接入方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
-    @ExcelProperty("网络接入方式")
+    @ExcelProperty(value = "网络接入方式", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_NETWORK_ACCESS_TYPE)
     private String networkAccessType;
 
     @Schema(description = "设备状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "2")
-    @ExcelProperty("设备状态")
+    @ExcelProperty(value = "设备状态", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_DEVICE_STATUS)
     private String deviceStatus;
 
     @Schema(description = "在线状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
-    @ExcelProperty("在线状态")
+    @ExcelProperty(value = "在线状态", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_ONLINE_STATUS)
     private String onlineStatus;
 
     @Schema(description = "离线短信推送", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -72,4 +79,4 @@ public class DeviceRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
-}
+}
