@@ -44,8 +44,8 @@ INSERT INTO system_menu(
     path, icon, component, status, component_name
 )
 VALUES (
-           '企业管理', '', 2, 0, 1,
-           'company', '', 'fire/company/index', 0, 'Company'
+           '企业管理', '', 2, 0, 0,
+           '/company', '', 'fire/company/index', 0, 'Company'
        );
 
 -- 按钮父菜单ID
