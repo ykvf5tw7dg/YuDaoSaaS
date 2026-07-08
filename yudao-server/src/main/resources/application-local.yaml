@@ -79,6 +79,11 @@ spring:
 #          password: taosdata
 #          druid:
 #            validation-query: SELECT SERVER_STATUS() # TDengine 数据源的有效性检查 SQL
+        quartz: # → ruoyi-vue-pro-quartz 库 (定时任务)
+          lazy: true       # baomidou 懒加载，实际由 @QuartzDataSource 接管
+          url: jdbc:mysql://127.0.0.1:3306/ruoyi-vue-pro-quartz?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true&nullCatalogMeansCurrent=true
+          username: root
+          password: 123456
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   data:
@@ -108,6 +113,7 @@ spring:
           jobStore:
             # JobStore 实现类。可见博客：https://blog.csdn.net/weixin_42458219/article/details/122247162
             class: org.springframework.scheduling.quartz.LocalDataSourceJobStore
+            dataSource: quartzDataSource # 使用 @QuartzDataSource 注解的数据源
             isClustered: true # 是集群模式
             clusterCheckinInterval: 15000 # 集群检查频率，单位：毫秒。默认为 15000，即 15 秒
             misfireThreshold: 60000 # misfire 阀值，单位：毫秒。
