@@ -19,13 +19,16 @@ public interface DeviceMapper extends BaseMapperX<DeviceDO> {
 
     default PageResult<DeviceDO> selectPage(DevicePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<DeviceDO>()
+                .eqIfPresent(DeviceDO::getEnterpriseId, reqVO.getEnterpriseId())
                 .likeIfPresent(DeviceDO::getEnterpriseName, reqVO.getEnterpriseName())
                 .eqIfPresent(DeviceDO::getPlace, reqVO.getPlace())
                 .eqIfPresent(DeviceDO::getTypeNo, reqVO.getTypeNo())
                 .eqIfPresent(DeviceDO::getDeviceType, reqVO.getDeviceType())
+                .eqIfPresent(DeviceDO::getDeviceModel, reqVO.getDeviceModel())
                 .likeIfPresent(DeviceDO::getDeviceName, reqVO.getDeviceName())
                 .eqIfPresent(DeviceDO::getDeviceSn, reqVO.getDeviceSn())
                 .eqIfPresent(DeviceDO::getDeviceCode, reqVO.getDeviceCode())
+                .eqIfPresent(DeviceDO::getAccessProtocol, reqVO.getAccessProtocol())
                 .eqIfPresent(DeviceDO::getNetworkAccessType, reqVO.getNetworkAccessType())
                 .eqIfPresent(DeviceDO::getDeviceStatus, reqVO.getDeviceStatus())
                 .eqIfPresent(DeviceDO::getOnlineStatus, reqVO.getOnlineStatus())

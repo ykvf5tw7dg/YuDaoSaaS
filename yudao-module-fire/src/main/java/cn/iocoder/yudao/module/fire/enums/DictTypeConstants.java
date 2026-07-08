@@ -1,0 +1,35 @@
+package cn.iocoder.yudao.module.fire.enums;
+
+/**
+ * Fire 模块字典类型常量类
+ * <p>
+ * 字典类型使用 enum 统一字符串，方便后端使用
+ */
+public interface DictTypeConstants {
+
+    /**
+     * 消防设备状态
+     */
+    String FIRE_DEVICE_STATUS = "fire_device_status";
+
+    /**
+     * 消防设备在线状态
+     */
+    String FIRE_ONLINE_STATUS = "fire_online_status";
+
+    /**
+     * 消防设备类型
+     */
+    String FIRE_DEVICE_TYPE = "fire_device_type";
+
+    /**
+     * 网络接入方式
+     */
+    String FIRE_NETWORK_ACCESS_TYPE = "fire_network_access_type";
+
+    /**
+     * 接入协议
+     */
+    String FIRE_ACCESS_PROTOCOL = "fire_access_protocol";
+
+}

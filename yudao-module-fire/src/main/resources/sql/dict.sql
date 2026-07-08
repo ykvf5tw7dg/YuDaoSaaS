@@ -1,0 +1,94 @@
+-- 消防模块 数据字典 SQL 记录
+-- 对应表：system_dict_type（字典类型）、system_dict_data（字典数据）
+-- 用途：记录本模块新增的数据字典，便于环境间同步与维护
+-- 备注：仅作记录用途，不会自动执行；需手动在 MySQL 中执行
+--       执行前请确认 dict_type 不与已有字典冲突（可执行 SELECT * FROM system_dict_type WHERE type = 'xxx'）
+
+-- ============================================================================
+-- 一、字典类型 system_dict_type
+-- 字段：name(字典名称), type(字典类型,唯一), status(0正常 1停用), remark(备注)
+-- ============================================================================
+USE `ruoyi-vue-pro`;
+
+-- [初始版本] ----
+-- 1. 设备状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('消防设备状态', 'fire_device_status', 0, '消防设备运行状态');
+
+-- 2. 在线状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('消防设备在线状态', 'fire_online_status', 0, '设备网络在线状态');
+
+-- 3. 设备类型
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('消防设备类型', 'fire_device_type', 0, '消防设备分类');
+
+-- 4. 网络接入方式
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('网络接入方式', 'fire_network_access_type', 0, '设备联网方式');
+
+-- [2026-07-08 新增] ----
+-- 5. 接入协议
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('接入协议', 'fire_access_protocol', 0, '设备接入协议类型');
+
+-- ============================================================================
+-- 二、字典数据 system_dict_data
+-- 字段：sort(排序), label(标签), value(键值), dict_type(字典类型),
+--       status(0正常 1停用), color_type(颜色类型), css_class(css样式), remark(备注)
+-- color_type 可选值：default / primary / success / info / warning / danger
+-- ============================================================================
+
+-- 1. 消防设备状态 fire_device_status
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '正常',   '1', 'fire_device_status', 0, 'success', '', '正常运行');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '故障',   '2', 'fire_device_status', 0, 'danger',  '', '设备故障');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '维修中', '3', 'fire_device_status', 0, 'warning', '', '维修维护中');
+
+-- 2. 消防设备在线状态 fire_online_status
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '在线', '1', 'fire_online_status', 0, 'success', '', '设备在线');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '离线', '0', 'fire_online_status', 0, 'info',    '', '设备离线');
+
+-- 3. 消防设备类型 fire_device_type
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '烟感探测器', '1', 'fire_device_type', 0, 'primary', '', '烟雾感应');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '温感探测器', '2', 'fire_device_type', 0, 'primary', '', '温度感应');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '燃气探测器', '3', 'fire_device_type', 0, 'primary', '', '可燃气体');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, '喷淋装置',   '4', 'fire_device_type', 0, 'primary', '', '自动喷水灭火');
+
+-- 4. 网络接入方式 fire_network_access_type
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, 'NB-IoT', '1', 'fire_network_access_type', 0, 'primary', '', '窄带物联网');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '4G',     '2', 'fire_network_access_type', 0, 'primary', '', '4G 蜂窝网络');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, 'WiFi',   '3', 'fire_network_access_type', 0, 'primary', '', '无线局域网');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, 'LoRa',   '4', 'fire_network_access_type', 0, 'primary', '', 'LoRa 远距离无线');
+
+-- [2026-07-08 新增] 5. 接入协议 fire_access_protocol
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, 'MQTT', 'MQTT', 'fire_access_protocol', 0, 'primary', '', '消息队列遥测传输协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, 'CoAP', 'CoAP', 'fire_access_protocol', 0, 'primary', '', '受限应用协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, 'HTTP', 'HTTP', 'fire_access_protocol', 0, 'primary', '', '超文本传输协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, 'TCP',  'TCP',  'fire_access_protocol', 0, 'primary', '', '传输控制协议');
+
+-- ============================================================================
+-- 维护说明：
+-- 1. 新增字典时，先 INSERT system_dict_type，再 INSERT 对应的 system_dict_data
+-- 2. dict_type 字段在两张表中必须保持一致
+-- 3. 删除字典时建议使用 update deleted = b'1' 软删除，避免直接 DELETE
+--    示例：UPDATE system_dict_type SET deleted = b'1' WHERE type = 'fire_device_status';
+--    示例：UPDATE system_dict_data SET deleted = b'1' WHERE dict_type = 'fire_device_status';
+-- 4. 前端使用：<dict-tag :type="'fire_device_status'" :value="row.deviceStatus" />
+-- ============================================================================

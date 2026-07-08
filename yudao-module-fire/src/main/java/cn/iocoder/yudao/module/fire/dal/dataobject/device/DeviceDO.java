@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.fire.dal.dataobject.device;
 import lombok.*;
 import java.util.*;
 import java.time.LocalDateTime;
-import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 
@@ -28,6 +27,10 @@ public class DeviceDO extends BaseDO {
     @TableId
     private Long id;
     /**
+     * 企业ID
+     */
+    private Long enterpriseId;
+    /**
      * 企业名称
      */
     private String enterpriseName;
@@ -44,6 +47,10 @@ public class DeviceDO extends BaseDO {
      */
     private String deviceType;
     /**
+     * 设备型号
+     */
+    private String deviceModel;
+    /**
      * 设备名称
      */
     private String deviceName;
@@ -55,6 +62,10 @@ public class DeviceDO extends BaseDO {
      * 设备编码
      */
     private String deviceCode;
+    /**
+     * 接入协议
+     */
+    private String accessProtocol;
     /**
      * 网络接入方式
      */
@@ -76,9 +87,40 @@ public class DeviceDO extends BaseDO {
      */
     private Boolean isDetect;
     /**
+     * 位置信息
+     */
+    private String locationInfo;
+    /**
+     * 经度
+     */
+    private String longitude;
+    /**
+     * 纬度
+     */
+    private String latitude;
+    /**
+     * 安装时间
+     */
+    private LocalDateTime installTime;
+    /**
+     * 自定义参数
+     */
+    private String customParams;
+    /**
+     * 安装人员
+     */
+    private String installer;
+    /**
+     * 设备安装地址
+     */
+    private String installAddress;
+    /**
+     * 设备安装图片
+     */
+    private String installImage;
+    /**
      * 备注
      */
     private String remark;
 
-
-}
+}
