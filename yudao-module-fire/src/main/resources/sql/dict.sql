@@ -49,6 +49,18 @@ VALUES ('物联网卡状态', 'fire_iot_card_status', 0, '物联网卡运行状�
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('物联网卡逾期状态', 'fire_iot_card_overdue_status', 0, '物联网卡逾期状态');
 
+-- 10. 告警大类/告警类型
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('告警类型', 'fire_alarm_type', 0, '消防设备告警分类（火警/故障/预警）');
+
+-- 11. 告警消警状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('告警消警状态', 'fire_alarm_status', 0, '告警消警状态：未消警/已消警');
+
+-- 12. 告警确认处置状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('告警确认状态', 'fire_alarm_confirm_status', 0, '告警人工处置流程状态');
+
 -- ============================================================================
 -- 二、字典数据 system_dict_data
 -- 字段：sort(排序), label(标签), value(键值), dict_type(字典类型),
@@ -130,6 +142,66 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (1, '未逾期', '未逾期', 'fire_iot_card_overdue_status', 0, 'success', '', '未逾期');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (2, '已逾期', '已逾期', 'fire_iot_card_overdue_status', 0, 'danger', '', '已逾期');
+
+
+-- 10. 告警大类/告警类型
+-- 火警 alarmBigType=1
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '火警', '99', 'fire_alarm_type', 0, 'danger', '', '最高优先级火警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '烟雾报警', '99_20_2', 'fire_alarm_type', 0, 'danger', '', '烟感探测器触发火警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '燃气报警', '99_2_2', 'fire_alarm_type', 0, 'danger', '', '可燃气体泄漏报警');
+
+-- 故障报警 alarmBigType=2
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (10, '离岗报警', '10', 'fire_alarm_type', 0, 'warning', '', '值班人员离岗');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (11, '水压过高报警', '101_1', 'fire_alarm_type', 0, 'warning', '', '管网水压超标高');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (12, '水压过低报警', '102_1', 'fire_alarm_type', 0, 'warning', '', '管网水压不足');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (13, '水压超波动范围报警', '105_1', 'fire_alarm_type', 0, 'warning', '', '水压波动异常故障');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (14, '液位过高报警', '101_2', 'fire_alarm_type', 0, 'warning', '', '水箱液位过高');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (15, '液位过低报警', '102_2', 'fire_alarm_type', 0, 'warning', '', '水箱液位不足');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (16, '液位超波动范围报警', '105_2', 'fire_alarm_type', 0, 'warning', '', '液位波动异常故障');
+
+-- 预警 alarmBigType=3
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (20, '水压过高预警', '103_1', 'fire_alarm_type', 0, 'primary', '', '水压临近高阈值预警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (21, '水压过低预警', '104_1', 'fire_alarm_type', 0, 'primary', '', '水压临近低阈值预警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (22, '水压超波动范围预警', '106_1', 'fire_alarm_type', 0, 'primary', '', '水压波动临近阈值预警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (23, '液位过高预警', '103_2', 'fire_alarm_type', 0, 'primary', '', '液位临近高阈值预警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (24, '液位过低预警', '104_2', 'fire_alarm_type', 0, 'primary', '', '液位临近低阈值预警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (25, '液位超波动范围预警', '106_2', 'fire_alarm_type', 0, 'primary', '', '液位波动临近阈值预警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (99, '通用报警', '0', 'fire_alarm_type', 0, 'primary', '', '未归类通用告警');
+
+-- 11. 告警消警状态
+
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '未消警', '0', 'fire_alarm_status', 0, 'danger', '', '告警未消除，持续提醒');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '已消警', '1', 'fire_alarm_status', 0, 'success', '', '告警已复位消除，归档');
+
+
+-- 12. 告警确认处置状态
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '未确认', '0', 'fire_alarm_confirm_status', 0, 'warning', '', '新告警，未人工查看');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '已确认', '1', 'fire_alarm_confirm_status', 0, 'success', '', '管理员已知晓告警');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '核实中', '2', 'fire_alarm_confirm_status', 0, 'primary', '', '现场人员排查处置中');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, '主机复位', '9', 'fire_alarm_confirm_status', 0, 'success', '', '设备主机自动复位闭环告警');
 
 -- ============================================================================
 -- 维护说明：
