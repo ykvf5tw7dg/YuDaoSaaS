@@ -9,17 +9,40 @@ CREATE DATABASE IF NOT EXISTS `ruoyi-vue-pro`
 
 USE `ruoyi-vue-pro`;
 
--- 菜单 SQL
+-- 目录 SQL（消防设备管理作为目录，挂载子菜单）
 INSERT INTO system_menu(
     name, permission, type, sort, parent_id,
     path, icon, component, status, component_name
 )
 VALUES (
-    '消防设备管理', '', 2, 2, 0,
-    '/device', '', 'fire/device/index', 0, 'Device'
+    '消防设备管理', '', 1, 2, 0,
+    '/fire', '', '', 0, ''
 );
 
--- 按钮父菜单ID
+-- 目录ID
+SELECT @dirId := LAST_INSERT_ID();
+
+-- 子菜单 SQL（消防设备管理 - 连接原设备列表页面）
+INSERT INTO system_menu(
+    name, permission, type, sort, parent_id,
+    path, icon, component, status, component_name
+)
+VALUES (
+    '消防设备管理', '', 2, 0, @dirId,
+    'device', '', 'fire/device/index', 0, 'Device'
+);
+
+-- 子菜单 SQL（设备基本信息）
+INSERT INTO system_menu(
+    name, permission, type, sort, parent_id,
+    path, icon, component, status, component_name
+)
+VALUES (
+    '设备基本信息', '', 2, 1, @dirId,
+    'devicedetail/basic', '', 'fire/devicedetail/basic/index', 0, 'FireDeviceDetailBasic'
+);
+
+-- 按钮父菜单ID（挂在"设备基本信息"下）
 SELECT @parentId := LAST_INSERT_ID();
 
 -- 按钮 SQL
