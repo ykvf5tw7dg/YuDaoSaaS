@@ -32,6 +32,23 @@ VALUES ('网络接入方式', 'fire_network_access_type', 0, '设备联网方式
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('接入协议', 'fire_access_protocol', 0, '设备接入协议类型');
 
+-- [2026-07-09 新增] 物联网卡 ----
+-- 6. 运营商
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('物联网卡运营商', 'fire_iot_card_operator', 0, '物联网卡运营商类型');
+
+-- 7. 卡类型
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('物联网卡类型', 'fire_iot_card_type', 0, '物联网卡类型');
+
+-- 8. 卡状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('物联网卡状态', 'fire_iot_card_status', 0, '物联网卡运行状态');
+
+-- 9. 逾期状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('物联网卡逾期状态', 'fire_iot_card_overdue_status', 0, '物联网卡逾期状态');
+
 -- ============================================================================
 -- 二、字典数据 system_dict_data
 -- 字段：sort(排序), label(标签), value(键值), dict_type(字典类型),
@@ -82,6 +99,37 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (3, 'HTTP', 'HTTP', 'fire_access_protocol', 0, 'primary', '', '超文本传输协议');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (4, 'TCP',  'TCP',  'fire_access_protocol', 0, 'primary', '', '传输控制协议');
+
+-- [2026-07-09 新增] 物联网卡 ----
+-- 6. 运营商 fire_iot_card_operator
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '移动', '移动', 'fire_iot_card_operator', 0, 'primary', '', '中国移动');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '联通', '联通', 'fire_iot_card_operator', 0, 'primary', '', '中国联通');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '电信', '电信', 'fire_iot_card_operator', 0, 'primary', '', '中国电信');
+
+-- 7. 卡类型 fire_iot_card_type
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, 'NB', 'NB', 'fire_iot_card_type', 0, 'primary', '', 'NB-IoT 窄带物联网卡');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '非NB', '非NB', 'fire_iot_card_type', 0, 'info', '', '非 NB-IoT 卡');
+
+-- 8. 卡状态 fire_iot_card_status
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '使用中', '使用中', 'fire_iot_card_status', 0, 'success', '', '卡正常使用中');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '已停用', '已停用', 'fire_iot_card_status', 0, 'warning', '', '卡已停用');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '已销户', '已销户', 'fire_iot_card_status', 0, 'danger', '', '卡已销户');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, '未激活', '未激活', 'fire_iot_card_status', 0, 'info', '', '卡未激活');
+
+-- 9. 逾期状态 fire_iot_card_overdue_status
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '未逾期', '未逾期', 'fire_iot_card_overdue_status', 0, 'success', '', '未逾期');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '已逾期', '已逾期', 'fire_iot_card_overdue_status', 0, 'danger', '', '已逾期');
 
 -- ============================================================================
 -- 维护说明：
