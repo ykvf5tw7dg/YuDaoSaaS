@@ -7,5 +7,7 @@ public interface ErrorCodeConstants {
     ErrorCode COMPANY_NOT_EXISTS = new ErrorCode(1_002_000_001, "企业不存在");
     ErrorCode COMPANYPLACE_NOT_EXISTS = new ErrorCode(1_002_000_002, "场所不存在");
     ErrorCode IOT_CARD_NOT_EXISTS = new ErrorCode(1_002_000_003, "物联网卡不存在");
+    ErrorCode ALARMLOG_NOT_EXISTS = new ErrorCode(1_002_000_004, "报警日志不存在");
+
 }
 
