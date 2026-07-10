@@ -32,4 +32,9 @@ public interface DictTypeConstants {
      */
     String FIRE_ACCESS_PROTOCOL = "fire_access_protocol";
 
+    /**
+     * 故障状态
+     */
+    String FIRE_HITCH_STATUS = "fire_hitch_status";
+
 }

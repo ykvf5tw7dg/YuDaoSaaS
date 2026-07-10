@@ -61,6 +61,11 @@ VALUES ('告警消警状态', 'fire_alarm_status', 0, '告警消警状态：未�
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('告警确认状态', 'fire_alarm_confirm_status', 0, '告警人工处置流程状态');
 
+-- [2026-07-10 新增] 主机点位故障日志 ----
+-- 13. 故障状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('故障状态', 'fire_hitch_status', 0, '主机点位故障状态');
+
 -- ============================================================================
 -- 二、字典数据 system_dict_data
 -- 字段：sort(排序), label(标签), value(键值), dict_type(字典类型),
@@ -202,6 +207,15 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (3, '核实中', '2', 'fire_alarm_confirm_status', 0, 'primary', '', '现场人员排查处置中');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (4, '主机复位', '9', 'fire_alarm_confirm_status', 0, 'success', '', '设备主机自动复位闭环告警');
+
+-- [2026-07-10 新增] 主机点位故障日志 ----
+-- 13. 故障状态
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '未处理', '0', 'fire_hitch_status', 0, 'warning', '', '故障未处理');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '已处理', '1', 'fire_hitch_status', 0, 'success', '', '故障已处理');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '主机复位', '9', 'fire_hitch_status', 0, 'info', '', '主机自动复位');
 
 -- ============================================================================
 -- 维护说明：
