@@ -33,7 +33,7 @@ INSERT INTO system_menu(
     path, icon, component, status, component_name
 )
 VALUES (
-    '物联网卡管理', '', 2, 2, 6735,
+    '物联网卡管理', '', 2, 1, 6735,
     'iot-card', '', 'fire/iotcard/index', 0, 'IotCard'
 );
 
