@@ -6,6 +6,9 @@ import java.util.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 import cn.idev.excel.annotation.*;
+import cn.iocoder.yudao.framework.excel.core.annotations.DictFormat;
+import cn.iocoder.yudao.framework.excel.core.convert.DictConvert;
+import cn.iocoder.yudao.module.fire.enums.DictTypeConstants;
 
 @Schema(description = "管理后台 - 企业 Response VO")
 @Data
@@ -81,15 +84,18 @@ public class CompanyRespVO {
     private LocalDateTime serviceMaintenanceExpireTime;
 
     @Schema(description = "企业状态：0 = 停用 1 = 正常", example = "2")
-    @ExcelProperty("企业状态：0 = 停用 1 = 正常")
+    @ExcelProperty(value = "企业状态", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_COMPANY_STATUS)
     private String status;
 
     @Schema(description = "消防等级")
-    @ExcelProperty("消防等级")
+    @ExcelProperty(value = "消防等级", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_FIRE_RATING)
     private String fireRating;
 
     @Schema(description = "企业性质编码")
-    @ExcelProperty("企业性质编码")
+    @ExcelProperty(value = "企业性质", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.FIRE_COMPANY_PROPERTY)
     private String companyProperty;
 
     @Schema(description = "关联负责人用户 ID", example = "24466")
@@ -112,4 +118,4 @@ public class CompanyRespVO {
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
 
-}
+}

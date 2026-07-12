@@ -113,6 +113,8 @@ CREATE TABLE fire_companyplace (
                                    creator varchar(64) DEFAULT '' COMMENT '创建人账号',
                                    updater varchar(64) DEFAULT '' COMMENT '更新人账号',
                                    update_time datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                   addr_code varchar(20) DEFAULT '' COMMENT '行政区划编码',
+                                   area_name varchar(100) DEFAULT '' COMMENT '区域名称（如：广东省-东莞市-常平镇）',
                                    PRIMARY KEY (id),
                                    KEY idx_company_id (company_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='场所表';

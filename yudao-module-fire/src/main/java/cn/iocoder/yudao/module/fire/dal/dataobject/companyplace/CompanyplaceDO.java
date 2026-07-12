@@ -36,6 +36,14 @@ public class CompanyplaceDO extends BaseDO {
      */
     private String name;
     /**
+     * 区域编码（行政区划编码）
+     */
+    private String addrCode;
+    /**
+     * 区域名称（如：广东省-东莞市-常平镇）
+     */
+    private String areaName;
+    /**
      * 场所详细地址
      */
     private String address;
@@ -54,7 +62,7 @@ public class CompanyplaceDO extends BaseDO {
     /**
      * 0停用 1正常
      */
-    private Boolean status;
+    private String status;
 
 
-}
+}
