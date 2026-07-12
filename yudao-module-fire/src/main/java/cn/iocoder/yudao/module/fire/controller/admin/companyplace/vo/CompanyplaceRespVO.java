@@ -27,6 +27,14 @@ public class CompanyplaceRespVO {
     @ExcelProperty("场所名称")
     private String name;
 
+    @Schema(description = "区域编码")
+    @ExcelProperty("区域编码")
+    private String addrCode;
+
+    @Schema(description = "区域名称")
+    @ExcelProperty("区域")
+    private String areaName;
+
     @Schema(description = "场所详细地址")
     @ExcelProperty("场所详细地址")
     private String address;

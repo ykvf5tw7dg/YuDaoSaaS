@@ -20,6 +20,12 @@ public class CompanyplaceSaveReqVO {
     @NotEmpty(message = "场所名称不能为空")
     private String name;
 
+    @Schema(description = "区域编码（行政区划编码）")
+    private String addrCode;
+
+    @Schema(description = "区域名称（如：广东省-东莞市-常平镇）")
+    private String areaName;
+
     @Schema(description = "场所详细地址")
     private String address;
 

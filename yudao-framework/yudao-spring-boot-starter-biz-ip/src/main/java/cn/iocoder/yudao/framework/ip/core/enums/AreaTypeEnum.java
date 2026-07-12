@@ -19,6 +19,7 @@ public enum AreaTypeEnum implements ArrayValuable<Integer> {
     PROVINCE(2, "省份"),
     CITY(3, "城市"),
     DISTRICT(4, "地区"), // 县、镇、区等
+    STREET(5, "街道"), // 街道、乡镇等
     ;
 
     public static final Integer[] ARRAYS = Arrays.stream(values()).map(AreaTypeEnum::getType).toArray(Integer[]::new);
