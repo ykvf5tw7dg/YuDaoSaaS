@@ -32,7 +32,7 @@ public class CompanyplacePageReqVO extends PageParam {
     private String remark;
 
     @Schema(description = "0停用 1正常")
-    private Boolean status;
+    private String status;
 
     @Schema(description = "创建时间")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)

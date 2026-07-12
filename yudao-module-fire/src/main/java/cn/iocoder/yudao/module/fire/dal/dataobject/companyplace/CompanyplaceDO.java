@@ -54,7 +54,7 @@ public class CompanyplaceDO extends BaseDO {
     /**
      * 0停用 1正常
      */
-    private Boolean status;
+    private String status;
 
 
-}
+}

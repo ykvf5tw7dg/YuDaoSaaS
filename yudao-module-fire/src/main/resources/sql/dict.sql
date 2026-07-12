@@ -66,6 +66,23 @@ VALUES ('告警确认状态', 'fire_alarm_confirm_status', 0, '告警人工处�
 INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
 VALUES ('故障状态', 'fire_hitch_status', 0, '主机点位故障状态');
 
+-- [2026-07-12 新增] 企业/场所 ----
+-- 14. 企业性质
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('企业性质', 'fire_company_property', 0, '企业/单位的性质分类');
+
+-- 15. 消防等级
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('消防等级', 'fire_fire_rating', 0, '消防分级：重点单位/一般单位');
+
+-- 16. 企业状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('企业状态', 'fire_company_status', 0, '企业运营状态：停用/正常');
+
+-- 17. 场所状态
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('场所状态', 'fire_place_status', 0, '场所运营状态：停用/正常');
+
 -- ============================================================================
 -- 二、字典数据 system_dict_data
 -- 字段：sort(排序), label(标签), value(键值), dict_type(字典类型),
@@ -216,6 +233,43 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (2, '已处理', '1', 'fire_hitch_status', 0, 'success', '', '故障已处理');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (3, '主机复位', '9', 'fire_hitch_status', 0, 'info', '', '主机自动复位');
+
+-- [2026-07-12 新增] 企业/场所 ----
+-- 14. 企业性质 fire_company_property
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '医院', '医院', 'fire_company_property', 0, 'primary', '', '医疗卫生机构');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '养老院', '养老院', 'fire_company_property', 0, 'primary', '', '养老服务机构');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '政府机构', '政府机构', 'fire_company_property', 0, 'primary', '', '政府机关单位');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, '车站', '车站', 'fire_company_property', 0, 'primary', '', '交通枢纽');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (5, '码头', '码头', 'fire_company_property', 0, 'primary', '', '港口码头');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (6, '企业', '企业', 'fire_company_property', 0, 'primary', '', '一般企业单位');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (7, '商店、宾馆', '商店、宾馆', 'fire_company_property', 0, 'primary', '', '商业服务场所');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (8, '住宅', '住宅', 'fire_company_property', 0, 'primary', '', '居民住宅');
+
+-- 15. 消防等级 fire_fire_rating
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '一般单位', '一般单位', 'fire_fire_rating', 0, 'info', '', '一般消防安全单位');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '重点单位', '重点单位', 'fire_fire_rating', 0, 'danger', '', '消防重点单位');
+
+-- 16. 企业状态 fire_company_status
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '正常', '1', 'fire_company_status', 0, 'success', '', '正常运营');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '停用', '0', 'fire_company_status', 0, 'danger', '', '已停用');
+
+-- 17. 场所状态 fire_place_status
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '正常', '1', 'fire_place_status', 0, 'success', '', '正常运营');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '停用', '0', 'fire_place_status', 0, 'danger', '', '已停用');
 
 -- ============================================================================
 -- 维护说明：

@@ -33,6 +33,6 @@ public class CompanyplaceSaveReqVO {
     private String remark;
 
     @Schema(description = "0停用 1正常")
-    private Boolean status;
+    private String status;
 
 }
