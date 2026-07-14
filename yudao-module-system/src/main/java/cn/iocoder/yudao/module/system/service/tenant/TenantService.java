@@ -105,6 +105,22 @@ public interface TenantService {
     List<TenantDO> getTenantListByPackageId(Long packageId);
 
     /**
+     * 根据用户名获得租户编号（全局搜索，忽略租户隔离）
+     *
+     * @param username 用户名
+     * @return 租户编号，找不到返回 null
+     */
+    Long getTenantIdByUsername(String username);
+
+    /**
+     * 根据手机号获得租户编号（全局搜索，忽略租户隔离）
+     *
+     * @param mobile 手机号
+     * @return 租户编号，找不到返回 null
+     */
+    Long getTenantIdByMobile(String mobile);
+
+    /**
      * 获得指定状态的租户列表
      *
      * @param status 状态

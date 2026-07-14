@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.system.convert.tenant.TenantConvert;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.RoleDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
+import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantPackageDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
 import cn.iocoder.yudao.module.system.enums.permission.RoleCodeEnum;
@@ -277,6 +278,20 @@ public class TenantServiceImpl implements TenantService {
     @Override
     public List<TenantDO> getTenantListByStatus(Integer status) {
         return tenantMapper.selectListByStatus(status);
+    }
+
+    @Override
+    public Long getTenantIdByUsername(String username) {
+        // 忽略租户隔离，全局搜索用户
+        AdminUserDO user = TenantUtils.executeIgnore(() -> userService.getUserByUsername(username));
+        return user != null ? user.getTenantId() : null;
+    }
+
+    @Override
+    public Long getTenantIdByMobile(String mobile) {
+        // 忽略租户隔离，全局搜索用户
+        AdminUserDO user = TenantUtils.executeIgnore(() -> userService.getUserByMobile(mobile));
+        return user != null ? user.getTenantId() : null;
     }
 
     @Override

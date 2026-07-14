@@ -51,6 +51,24 @@ public class TenantController {
         return success(tenant != null ? tenant.getId() : null);
     }
 
+    @GetMapping("/get-id-by-username")
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "使用用户名，获得租户编号", description = "登录界面，根据用户名获得租户编号")
+    @Parameter(name = "username", description = "用户名", required = true, example = "admin")
+    public CommonResult<Long> getTenantIdByUsername(@RequestParam("username") String username) {
+        return success(tenantService.getTenantIdByUsername(username));
+    }
+
+    @GetMapping("/get-id-by-mobile")
+    @PermitAll
+    @TenantIgnore
+    @Operation(summary = "使用手机号，获得租户编号", description = "登录界面，根据手机号获得租户编号")
+    @Parameter(name = "mobile", description = "手机号", required = true, example = "13800138000")
+    public CommonResult<Long> getTenantIdByMobile(@RequestParam("mobile") String mobile) {
+        return success(tenantService.getTenantIdByMobile(mobile));
+    }
+
     @GetMapping({ "simple-list" })
     @PermitAll
     @TenantIgnore
