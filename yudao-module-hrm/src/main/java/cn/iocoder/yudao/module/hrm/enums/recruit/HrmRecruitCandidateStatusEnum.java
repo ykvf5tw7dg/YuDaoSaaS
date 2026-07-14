@@ -1,0 +1,43 @@
+package cn.iocoder.yudao.module.hrm.enums.recruit;
+
+import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import java.util.Arrays;
+
+/**
+ * HRM 招聘候选人状态枚举
+ */
+@Getter
+@AllArgsConstructor
+public enum HrmRecruitCandidateStatusEnum implements ArrayValuable<Integer> {
+
+    NEW(1, "新候选人"),
+    PRIMARY_PASS(2, "初选通过"),
+    INTERVIEW(3, "安排面试"),
+    INTERVIEW_PASS(4, "面试通过"),
+    OFFER_SENT(5, "已发 offer"),
+    PENDING_ENTRY(6, "待入职"),
+    ELIMINATED(7, "已淘汰"),
+    JOINED(8, "已入职"),
+    INTERVIEW_CANCELED(9, "面试取消");
+
+    public static final Integer[] ARRAYS = Arrays.stream(values())
+            .map(HrmRecruitCandidateStatusEnum::getStatus).toArray(Integer[]::new);
+
+    /**
+     * 状态
+     */
+    private final Integer status;
+    /**
+     * 名字
+     */
+    private final String name;
+
+    @Override
+    public Integer[] array() {
+        return ARRAYS;
+    }
+
+}
