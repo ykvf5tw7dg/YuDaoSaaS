@@ -114,7 +114,7 @@ CREATE TABLE IF NOT EXISTS `fire_device` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='消防设备表';
 
 
-
+-- 建表 SQL（消防主机点位点码表）
 CREATE TABLE fire_device_pointcode (
     id          bigint NOT NULL AUTO_INCREMENT COMMENT '点位主键ID',
     tenant_id varchar(20) NOT NULL COMMENT '租户编号',
