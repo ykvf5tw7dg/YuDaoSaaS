@@ -271,6 +271,59 @@ VALUES (1, '正常', '1', 'fire_place_status', 0, 'success', '', '正常运营')
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (2, '停用', '0', 'fire_place_status', 0, 'danger', '', '已停用');
 
+-- [2026-07-12 新增] 点码表 ----
+-- 18. 点码表-类型
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('点码表-类型', 'fire_device_point_unit_type', 0, '点码表点位类型（切非/排烟/送风等）');
+
+-- 19. 点码表-总线
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('点码表-总线', 'fire_device_point_total_thread', 0, '点码表总线类型（非总线/总线/反馈）');
+
+-- 20. 点码表-是否多线
+INSERT INTO `system_dict_type`(`name`, `type`, `status`, `remark`)
+VALUES ('点码表-是否多线', 'fire_device_point_multi_thread', 0, '点码表是否多线设备');
+
+-- 18. 点码表-类型 fire_device_point_unit_type
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '切非', '切非', 'fire_device_point_unit_type', 0, 'primary', '', '消防切非');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '排烟', '排烟', 'fire_device_point_unit_type', 0, 'primary', '', '排烟设备');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '送风', '送风', 'fire_device_point_unit_type', 0, 'primary', '', '送风设备');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (4, '声光', '声光', 'fire_device_point_unit_type', 0, 'primary', '', '声光报警器');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (5, '广播', '广播', 'fire_device_point_unit_type', 0, 'primary', '', '消防广播');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (6, '风机', '风机', 'fire_device_point_unit_type', 0, 'primary', '', '消防风机');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (7, '电梯', '电梯', 'fire_device_point_unit_type', 0, 'primary', '', '消防电梯');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (8, '卷帘', '卷帘', 'fire_device_point_unit_type', 0, 'primary', '', '防火卷帘');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (9, '消火栓', '消火栓', 'fire_device_point_unit_type', 0, 'primary', '', '消火栓');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (10, '喷淋泵', '喷淋泵', 'fire_device_point_unit_type', 0, 'primary', '', '喷淋泵');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (11, '其它', '其它', 'fire_device_point_unit_type', 0, 'info', '', '其它类型');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (12, '手自动', '手自动', 'fire_device_point_unit_type', 0, 'warning', '', '手自动状态');
+
+-- 19. 点码表-总线 fire_device_point_total_thread
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '非总线', '0', 'fire_device_point_total_thread', 0, 'info', '', '非总线设备');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '总线', '1', 'fire_device_point_total_thread', 0, 'success', '', '总线设备');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (3, '反馈', '99', 'fire_device_point_total_thread', 0, 'warning', '', '反馈信号');
+
+-- 20. 点码表-是否多线 fire_device_point_multi_thread
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (1, '否', '0', 'fire_device_point_multi_thread', 0, 'info', '', '非多线设备');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (2, '是', '1', 'fire_device_point_multi_thread', 0, 'primary', '', '多线设备');
+
 -- ============================================================================
 -- 维护说明：
 -- 1. 新增字典时，先 INSERT system_dict_type，再 INSERT 对应的 system_dict_data

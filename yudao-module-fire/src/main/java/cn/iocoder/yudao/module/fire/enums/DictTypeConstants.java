@@ -57,4 +57,19 @@ public interface DictTypeConstants {
      */
     String FIRE_PLACE_STATUS = "fire_place_status";
 
+    /**
+     * 点码表 - 类型（切非/排烟/送风等）
+     */
+    String FIRE_DEVICE_POINT_UNIT_TYPE = "fire_device_point_unit_type";
+
+    /**
+     * 点码表 - 总线（非总线/总线/反馈）
+     */
+    String FIRE_DEVICE_POINT_TOTAL_THREAD = "fire_device_point_total_thread";
+
+    /**
+     * 点码表 - 是否多线
+     */
+    String FIRE_DEVICE_POINT_MULTI_THREAD = "fire_device_point_multi_thread";
+
 }

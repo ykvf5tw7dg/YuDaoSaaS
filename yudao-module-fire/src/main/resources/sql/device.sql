@@ -112,3 +112,30 @@ CREATE TABLE IF NOT EXISTS `fire_device` (
     `tenant_id`           bigint       NOT NULL DEFAULT 0 COMMENT '租户编号',
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='消防设备表';
+
+
+-- 建表 SQL（消防主机点位点码表）
+CREATE TABLE fire_device_pointcode (
+    id          bigint NOT NULL AUTO_INCREMENT COMMENT '点位主键ID',
+    tenant_id varchar(20) NOT NULL COMMENT '租户编号',
+    device_id   bigint NOT NULL COMMENT '所属设备ID',
+    device_addr int DEFAULT 1 COMMENT '控制器号',
+    loop_card   int DEFAULT NULL COMMENT '回路卡号',
+    loop_addr   int DEFAULT 1 COMMENT '回路地址',
+    point_addr  int NOT NULL COMMENT '探点地址',
+    device_code varchar(50) DEFAULT '' COMMENT '点位二次码',
+    describtion varchar(100) DEFAULT '' COMMENT '点位描述',
+    unit_type   int DEFAULT NULL COMMENT '单元类型编码',
+    total_thread tinyint DEFAULT 0 COMMENT '0否 1总线 99反馈',
+    multi_thread tinyint DEFAULT 0 COMMENT '0否 1多线设备',
+    thread_status tinyint DEFAULT 0 COMMENT '有无反馈状态',
+    status      tinyint DEFAULT 1 COMMENT '0停用 1启用',
+    remark      varchar(500) DEFAULT '' COMMENT '备注',
+    create_time datetime DEFAULT NULL,
+    deleted     tinyint NOT NULL DEFAULT 0,
+    creator     varchar(64) DEFAULT '',
+    updater     varchar(64) DEFAULT '',
+    update_time datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_device_id (device_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='消防主机点位点码表';
