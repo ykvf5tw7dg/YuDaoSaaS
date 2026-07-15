@@ -18,8 +18,17 @@ public class HrmRecruitPostPageReqVO extends PageParam {
     @Schema(description = "职位名称，模糊匹配", example = "Java")
     private String postName;
 
+    @Schema(description = "工作性质", example = "1")
+    private Integer jobNature;
+
+    @Schema(description = "工作城市地区编号", example = "310115")
+    private Integer areaId;
+
     @Schema(description = "部门编号", example = "100")
     private Long deptId;
+
+    @Schema(description = "招聘负责人员工编号", example = "200")
+    private Long ownerEmployeeId;
 
     @Schema(description = "职位类型编号", example = "100")
     private Long postTypeId;

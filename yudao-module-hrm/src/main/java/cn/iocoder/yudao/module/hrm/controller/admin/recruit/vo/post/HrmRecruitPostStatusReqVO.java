@@ -2,8 +2,11 @@ package cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Schema(description = "管理后台 - HRM 招聘职位状态修改 Request VO")
@@ -20,6 +23,14 @@ public class HrmRecruitPostStatusReqVO {
     private Integer status;
 
     @Schema(description = "停止原因", example = "岗位暂停")
+    @Size(max = 255, message = "停止原因不能超过 255 个字符")
     private String stopReason;
+
+    @AssertTrue(message = "停止招聘时，停止原因不能为空")
+    @JsonIgnore
+    public boolean isStopReasonValid() {
+        return !HrmRecruitPostStatusEnum.STOPPED.getStatus().equals(status)
+                || (stopReason != null && !stopReason.isBlank());
+    }
 
 }

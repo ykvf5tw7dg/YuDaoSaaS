@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.enums.recruit;
 
+import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -13,8 +14,8 @@ import java.util.Arrays;
 @AllArgsConstructor
 public enum HrmRecruitPostStatusEnum implements ArrayValuable<Integer> {
 
-    STOPPED(0, "停止"),
-    ENABLED(1, "启用");
+    RECRUITING(1, "招聘中"),
+    STOPPED(0, "停止招聘");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmRecruitPostStatusEnum::getStatus).toArray(Integer[]::new);
@@ -31,6 +32,10 @@ public enum HrmRecruitPostStatusEnum implements ArrayValuable<Integer> {
     @Override
     public Integer[] array() {
         return ARRAYS;
+    }
+
+    public static HrmRecruitPostStatusEnum valueOf(Integer status) {
+        return ArrayUtil.firstMatch(item -> item.getStatus().equals(status), values());
     }
 
 }

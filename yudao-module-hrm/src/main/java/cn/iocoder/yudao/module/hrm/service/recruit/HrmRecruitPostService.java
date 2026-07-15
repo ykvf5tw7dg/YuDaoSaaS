@@ -1,13 +1,13 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.HrmRecruitStatusCountRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 招聘职位 Service 接口
@@ -30,13 +30,6 @@ public interface HrmRecruitPostService {
      * @param updateReqVO 招聘职位信息
      */
     void updateRecruitPost(HrmRecruitPostSaveReqVO updateReqVO);
-
-    /**
-     * 删除招聘职位
-     *
-     * @param id 招聘职位编号
-     */
-    void deleteRecruitPost(Long id);
 
     /**
      * 获得招聘职位
@@ -71,8 +64,9 @@ public interface HrmRecruitPostService {
     /**
      * 获得招聘职位状态统计列表
      *
-     * @return 状态统计列表
+     * @param pageReqVO 分页查询
+     * @return 状态与数量的映射
      */
-    List<HrmRecruitStatusCountRespVO> getRecruitPostStatusCount();
+    Map<Integer, Long> getRecruitPostStatusCount(HrmRecruitPostPageReqVO pageReqVO);
 
 }

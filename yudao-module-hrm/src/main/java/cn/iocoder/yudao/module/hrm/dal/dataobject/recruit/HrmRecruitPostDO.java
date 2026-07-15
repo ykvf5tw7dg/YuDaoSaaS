@@ -37,6 +37,20 @@ import java.util.List;
 public class HrmRecruitPostDO extends BaseDO {
 
     /**
+     * 薪资 - 面议值
+     */
+    public static final BigDecimal SALARY_NEGOTIABLE_VALUE = BigDecimal.valueOf(-1);
+    /**
+     * 薪资 - 面议单位值
+     */
+    public static final Integer SALARY_NEGOTIABLE_UNIT_VALUE = -1;
+
+    /**
+     * 年龄 - 不限值
+     */
+    public static final Integer AGE_UNLIMITED_VALUE = -1;
+
+    /**
      * 招聘职位编号
      */
     @TableId
@@ -58,9 +72,11 @@ public class HrmRecruitPostDO extends BaseDO {
      */
     private Integer jobNature;
     /**
-     * 工作城市
+     * 工作城市地区编号
+     *
+     * 关联 {@link cn.iocoder.yudao.framework.ip.core.Area#getId()}
      */
-    private String city;
+    private Integer areaId;
     /**
      * 招聘人数
      */
