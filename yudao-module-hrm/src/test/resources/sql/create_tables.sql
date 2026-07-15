@@ -325,7 +325,7 @@ CREATE TABLE IF NOT EXISTS "hrm_recruit_post" (
     "post_name" varchar(255) NOT NULL,
     "dept_id" bigint DEFAULT NULL,
     "job_nature" tinyint DEFAULT NULL,
-    "city" varchar(255) DEFAULT NULL,
+    "area_id" int DEFAULT NULL,
     "recruit_num" int DEFAULT NULL,
     "reason" varchar(255) DEFAULT NULL,
     "work_time" tinyint DEFAULT NULL,
