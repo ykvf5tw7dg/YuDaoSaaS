@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.cms.dal.dataobject.content.channel;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
-import cn.iocoder.yudao.module.cms.enums.content.CmsEditorTypeEnum;
+import cn.iocoder.yudao.module.cms.enums.content.common.CmsEditorTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;

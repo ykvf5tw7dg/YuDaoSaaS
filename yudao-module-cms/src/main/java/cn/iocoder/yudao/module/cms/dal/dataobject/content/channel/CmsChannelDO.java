@@ -4,7 +4,7 @@ import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
 import cn.iocoder.yudao.module.cms.dal.dataobject.config.model.CmsModelDO;
 import cn.iocoder.yudao.module.cms.dal.dataobject.config.performance.CmsPerformanceTypeDO;
 import cn.iocoder.yudao.module.cms.dal.dataobject.config.site.CmsSiteDO;
-import cn.iocoder.yudao.module.cms.enums.content.CmsChannelTypeEnum;
+import cn.iocoder.yudao.module.cms.enums.content.channel.CmsChannelTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
