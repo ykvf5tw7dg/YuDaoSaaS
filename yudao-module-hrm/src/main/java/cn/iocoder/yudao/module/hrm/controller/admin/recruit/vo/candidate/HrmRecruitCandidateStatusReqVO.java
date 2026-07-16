@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+// TODO @AI：对齐 System 的 UserUpdateStatusReqVO，改名为 HrmRecruitCandidateUpdateStatusReqVO。
 @Schema(description = "管理后台 - HRM 招聘候选人状态修改 Request VO")
 @Data
 public class HrmRecruitCandidateStatusReqVO {

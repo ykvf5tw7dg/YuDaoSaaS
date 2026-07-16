@@ -19,11 +19,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.pojo.PageParam.PAGE_SIZE_NONE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_CANDIDATE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_POST_TYPE;
 
 @Tag(name = "管理后台 - HRM 操作日志")
@@ -32,21 +32,20 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_P
 @Validated
 public class HrmOperateLogController {
 
+    // TODO @AI：maputils of
     /**
      * {@link HrmBizTypeEnum} 与 {@link LogRecordConstants} 的映射关系
      */
-    private static final Map<Integer, String> BIZ_TYPE_MAP = new HashMap<>();
-
-    static {
-        BIZ_TYPE_MAP.put(HrmBizTypeEnum.RECRUIT_POST.getType(), HRM_RECRUIT_POST_TYPE);
-    }
+    private static final Map<Integer, String> BIZ_TYPE_MAP = Map.of(
+            HrmBizTypeEnum.RECRUIT_POST.getType(), HRM_RECRUIT_POST_TYPE,
+            HrmBizTypeEnum.RECRUIT_CANDIDATE.getType(), HRM_RECRUIT_CANDIDATE_TYPE);
 
     @Resource
     private OperateLogApi operateLogApi;
 
     @GetMapping("/page")
     @Operation(summary = "获得操作日志")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:recruit-post:query', 'hrm:recruit-candidate:query')")
     public CommonResult<PageResult<HrmOperateLogRespVO>> getOperateLogPage(
             @Valid HrmOperateLogPageReqVO pageReqVO) {
         OperateLogPageReqDTO reqDTO = new OperateLogPageReqDTO();

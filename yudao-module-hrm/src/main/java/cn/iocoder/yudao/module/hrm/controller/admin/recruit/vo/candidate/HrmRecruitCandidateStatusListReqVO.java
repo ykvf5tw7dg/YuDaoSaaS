@@ -9,9 +9,10 @@ import lombok.Data;
 
 import java.util.List;
 
-@Schema(description = "管理后台 - HRM 招聘候选人批量状态修改 Request VO")
+// TODO @AI：应该带上 Update 关键字
+@Schema(description = "管理后台 - HRM 招聘候选人状态批量修改 Request VO")
 @Data
-public class HrmRecruitCandidateBatchStatusReqVO {
+public class HrmRecruitCandidateStatusListReqVO {
 
     @Schema(description = "候选人编号数组", requiredMode = Schema.RequiredMode.REQUIRED, example = "[1024, 1025]")
     @NotEmpty(message = "候选人编号不能为空")

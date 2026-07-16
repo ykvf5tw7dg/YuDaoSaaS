@@ -69,7 +69,7 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
             bizNo = "{{#updateReqVO.id}}", success = HRM_RECRUIT_CHANNEL_UPDATE_SUCCESS)
     public void updateRecruitChannel(HrmRecruitChannelSaveReqVO updateReqVO) {
         // 校验招聘渠道是否存在。系统内置渠道只允许调整排序和备注
-        HrmRecruitChannelDO recruitChannel = validateRecruitChannel(updateReqVO.getId());
+        HrmRecruitChannelDO recruitChannel = validateRecruitChannelExists(updateReqVO.getId());
         if (Boolean.TRUE.equals(recruitChannel.getSystemFlag())
                 && ObjUtil.notEqual(recruitChannel.getName(), updateReqVO.getName())) {
             throw exception(RECRUIT_CHANNEL_SYSTEM_NAME_UPDATE_FORBIDDEN);
@@ -88,7 +88,7 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
             bizNo = "{{#statusReqVO.id}}", success = HRM_RECRUIT_CHANNEL_UPDATE_STATUS_SUCCESS)
     public void updateRecruitChannelStatus(HrmRecruitChannelStatusReqVO statusReqVO) {
         // 校验招聘渠道是否存在
-        HrmRecruitChannelDO recruitChannel = validateRecruitChannel(statusReqVO.getId());
+        HrmRecruitChannelDO recruitChannel = validateRecruitChannelExists(statusReqVO.getId());
 
         // 更新招聘渠道状态
         recruitChannelMapper.updateById(new HrmRecruitChannelDO()
@@ -104,7 +104,7 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
             bizNo = "{{#deleteReqVO.id}}", success = HRM_RECRUIT_CHANNEL_DELETE_SUCCESS)
     public void deleteRecruitChannel(HrmRecruitChannelDeleteReqVO deleteReqVO) {
         // 1.1 校验待删除招聘渠道
-        HrmRecruitChannelDO recruitChannel = validateRecruitChannel(deleteReqVO.getId());
+        HrmRecruitChannelDO recruitChannel = validateRecruitChannelExists(deleteReqVO.getId());
         if (Boolean.TRUE.equals(recruitChannel.getSystemFlag())) {
             throw exception(RECRUIT_CHANNEL_SYSTEM_DELETE_FORBIDDEN);
         }
@@ -112,7 +112,7 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
             throw exception(RECRUIT_CHANNEL_TRANSFER_SELF);
         }
         // 1.2 校验承接招聘渠道
-        HrmRecruitChannelDO transferRecruitChannel = validateRecruitChannel(deleteReqVO.getTransferChannelId());
+        HrmRecruitChannelDO transferRecruitChannel = validateRecruitChannelExists(deleteReqVO.getTransferChannelId());
         if (!CommonStatusEnum.isEnable(transferRecruitChannel.getStatus())) {
             throw exception(RECRUIT_CHANNEL_TRANSFER_DISABLED);
         }
@@ -134,7 +134,7 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
     }
 
     @Override
-    public HrmRecruitChannelDO validateRecruitChannel(Long id) {
+    public HrmRecruitChannelDO validateRecruitChannelExists(Long id) {
         if (id == null) {
             throw exception(RECRUIT_CHANNEL_NOT_EXISTS);
         }

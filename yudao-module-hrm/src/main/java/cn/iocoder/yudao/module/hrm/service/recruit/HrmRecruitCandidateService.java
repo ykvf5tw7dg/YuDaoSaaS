@@ -1,21 +1,23 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.HrmRecruitStatusCountRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateBatchChannelReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateBatchPostReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateBatchStatusReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateChannelReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateChannelListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateCleanReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEliminateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEliminateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePostReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePostListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateStatusReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateStatusListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 招聘候选人 Service 接口
@@ -75,12 +77,12 @@ public interface HrmRecruitCandidateService {
      * @param id 候选人编号
      * @return 招聘候选人
      */
-    HrmRecruitCandidateDO validateRecruitCandidate(Long id);
+    HrmRecruitCandidateDO validateRecruitCandidateExists(Long id);
 
     /**
      * 校验招聘候选人是否存在
      *
-     * @param ids 候选人编号数组
+     * @param ids 候选人编号集合
      */
     void validateRecruitCandidateList(Collection<Long> ids);
 
@@ -104,7 +106,7 @@ public interface HrmRecruitCandidateService {
      *
      * @param reqVO 候选人状态信息
      */
-    void batchUpdateRecruitCandidateStatus(HrmRecruitCandidateBatchStatusReqVO reqVO);
+    void updateRecruitCandidateStatusList(HrmRecruitCandidateStatusListReqVO reqVO);
 
     /**
      * 更新招聘候选人的招聘职位
@@ -118,7 +120,7 @@ public interface HrmRecruitCandidateService {
      *
      * @param reqVO 候选人招聘职位信息
      */
-    void batchUpdateRecruitCandidatePost(HrmRecruitCandidateBatchPostReqVO reqVO);
+    void updateRecruitCandidatePostList(HrmRecruitCandidatePostListReqVO reqVO);
 
     /**
      * 更新招聘候选人的招聘渠道
@@ -132,7 +134,15 @@ public interface HrmRecruitCandidateService {
      *
      * @param reqVO 候选人招聘渠道信息
      */
-    void batchUpdateRecruitCandidateChannel(HrmRecruitCandidateBatchChannelReqVO reqVO);
+    void updateRecruitCandidateChannelList(HrmRecruitCandidateChannelListReqVO reqVO);
+
+    /**
+     * 将指定招聘渠道的候选人迁移到新渠道
+     *
+     * @param channelId 原招聘渠道编号
+     * @param newChannelId 新招聘渠道编号
+     */
+    void updateRecruitCandidateChannelByChannelId(Long channelId, Long newChannelId);
 
     /**
      * 淘汰招聘候选人
@@ -140,6 +150,13 @@ public interface HrmRecruitCandidateService {
      * @param reqVO 候选人淘汰信息
      */
     void eliminateRecruitCandidate(HrmRecruitCandidateEliminateReqVO reqVO);
+
+    /**
+     * 批量淘汰招聘候选人
+     *
+     * @param reqVO 候选人淘汰信息
+     */
+    void eliminateRecruitCandidateList(HrmRecruitCandidateEliminateListReqVO reqVO);
 
     /**
      * 将招聘候选人转为员工
@@ -150,19 +167,27 @@ public interface HrmRecruitCandidateService {
     Long convertRecruitCandidateToEmployee(HrmRecruitCandidateEntryReqVO reqVO);
 
     /**
-     * 获得符合清理条件的招聘候选人编号列表
+     * 获得符合清理条件的招聘候选人列表
      *
-     * @param status 候选人状态
-     * @param days 状态持续天数
-     * @return 候选人编号列表
+     * @param reqVO 清理条件
+     * @return 候选人列表
      */
-    List<Long> getCleanRecruitCandidateIds(Integer status, Integer days);
+    List<HrmRecruitCandidateDO> getCleanRecruitCandidateList(HrmRecruitCandidateCleanReqVO reqVO);
+
+    /**
+     * 获得招聘职位的已入职候选人数
+     *
+     * @param postIds 招聘职位编号集合
+     * @return 招聘职位编号与已入职候选人数的映射
+     */
+    Map<Long, Long> getJoinedCandidateCountMap(Collection<Long> postIds);
 
     /**
      * 获得招聘候选人状态统计列表
      *
-     * @return 状态统计列表
+     * @param pageReqVO 分页查询
+     * @return 状态与数量的映射
      */
-    List<HrmRecruitStatusCountRespVO> getRecruitCandidateStatusCount();
+    Map<Integer, Long> getRecruitCandidateStatusCount(HrmRecruitCandidatePageReqVO pageReqVO);
 
 }

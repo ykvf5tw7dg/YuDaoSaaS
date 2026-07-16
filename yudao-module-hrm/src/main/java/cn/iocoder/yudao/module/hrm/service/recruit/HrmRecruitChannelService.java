@@ -7,8 +7,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecrui
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 
-import java.util.List;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
@@ -63,7 +63,7 @@ public interface HrmRecruitChannelService {
      * @param id 招聘渠道编号
      * @return 招聘渠道
      */
-    HrmRecruitChannelDO validateRecruitChannel(Long id);
+    HrmRecruitChannelDO validateRecruitChannelExists(Long id);
 
     /**
      * 获得招聘渠道列表
