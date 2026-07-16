@@ -1,12 +1,18 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostTypeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitPostTypeMapper;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_POST_TYPE_NOT_EXISTS;
 
 /**
  * 招聘职位类型 Service 实现类
@@ -21,8 +27,23 @@ public class HrmRecruitPostTypeServiceImpl implements HrmRecruitPostTypeService 
     private HrmRecruitPostTypeMapper recruitPostTypeMapper;
 
     @Override
+    public void validateRecruitPostTypeExists(Long id) {
+        if (id != null && recruitPostTypeMapper.selectById(id) == null) {
+            throw exception(RECRUIT_POST_TYPE_NOT_EXISTS);
+        }
+    }
+
+    @Override
     public List<HrmRecruitPostTypeDO> getRecruitPostTypeList(Integer status) {
         return recruitPostTypeMapper.selectListByStatus(status);
+    }
+
+    @Override
+    public List<HrmRecruitPostTypeDO> getRecruitPostTypeListByIds(Collection<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyList();
+        }
+        return recruitPostTypeMapper.selectByIds(ids);
     }
 
 }

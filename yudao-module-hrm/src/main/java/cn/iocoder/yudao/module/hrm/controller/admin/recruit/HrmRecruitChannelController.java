@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.recruit;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelDeleteReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelSaveReqVO;
@@ -42,7 +42,7 @@ public class HrmRecruitChannelController {
     @PostMapping("/create")
     @Operation(summary = "创建招聘渠道")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:create')")
-    public CommonResult<Long> createRecruitChannel(@Valid @RequestBody HrmRecruitChannelCreateReqVO createReqVO) {
+    public CommonResult<Long> createRecruitChannel(@Valid @RequestBody HrmRecruitChannelSaveReqVO createReqVO) {
         return success(recruitChannelService.createRecruitChannel(createReqVO));
     }
 
@@ -54,12 +54,20 @@ public class HrmRecruitChannelController {
         return success(true);
     }
 
+    @PutMapping("/update-status")
+    @Operation(summary = "修改招聘渠道状态")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:update')")
+    public CommonResult<Boolean> updateRecruitChannelStatus(
+            @Valid @RequestBody HrmRecruitChannelStatusReqVO statusReqVO) {
+        recruitChannelService.updateRecruitChannelStatus(statusReqVO);
+        return success(true);
+    }
+
     @DeleteMapping("/delete")
     @Operation(summary = "删除招聘渠道")
-    @Parameter(name = "id", description = "招聘渠道编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:delete')")
-    public CommonResult<Boolean> deleteRecruitChannel(@RequestParam("id") Long id) {
-        recruitChannelService.deleteRecruitChannel(id);
+    public CommonResult<Boolean> deleteRecruitChannel(@Valid @RequestBody HrmRecruitChannelDeleteReqVO deleteReqVO) {
+        recruitChannelService.deleteRecruitChannel(deleteReqVO);
         return success(true);
     }
 

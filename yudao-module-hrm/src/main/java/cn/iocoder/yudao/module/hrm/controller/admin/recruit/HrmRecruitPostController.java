@@ -10,7 +10,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.HrmRecruitStatusC
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostSimpleRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
@@ -113,9 +112,10 @@ public class HrmRecruitPostController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得招聘职位精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
-    public CommonResult<List<HrmRecruitPostSimpleRespVO>> getRecruitPostSimpleList() {
-        return success(BeanUtils.toBean(recruitPostService.getRecruitPostSimpleList(),
-                HrmRecruitPostSimpleRespVO.class));
+    public CommonResult<List<HrmRecruitPostRespVO>> getRecruitPostSimpleList() {
+        return success(convertList(recruitPostService.getRecruitPostSimpleList(), post ->
+                new HrmRecruitPostRespVO().setId(post.getId()).setPostName(post.getPostName())
+                        .setStatus(post.getStatus())));
     }
 
     @GetMapping("/status-count")

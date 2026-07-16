@@ -8,6 +8,9 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Collection;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 /**
  * 招聘职位 Service 接口
@@ -38,6 +41,39 @@ public interface HrmRecruitPostService {
      * @return 招聘职位
      */
     HrmRecruitPostDO getRecruitPost(Long id);
+
+    /**
+     * 校验招聘职位是否存在
+     *
+     * @param id 招聘职位编号
+     * @return 招聘职位
+     */
+    HrmRecruitPostDO validateRecruitPostExists(Long id);
+
+    /**
+     * 获得招聘职位列表
+     *
+     * @return 招聘职位列表
+     */
+    List<HrmRecruitPostDO> getRecruitPostList();
+
+    /**
+     * 获得招聘职位列表
+     *
+     * @param ids 招聘职位编号集合
+     * @return 招聘职位列表
+     */
+    List<HrmRecruitPostDO> getRecruitPostList(Collection<Long> ids);
+
+    /**
+     * 获得招聘职位 Map
+     *
+     * @param ids 招聘职位编号集合
+     * @return 招聘职位 Map
+     */
+    default Map<Long, HrmRecruitPostDO> getRecruitPostMap(Collection<Long> ids) {
+        return convertMap(getRecruitPostList(ids), HrmRecruitPostDO::getId);
+    }
 
     /**
      * 获得招聘职位分页列表

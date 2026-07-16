@@ -13,7 +13,7 @@ public class HrmRecruitChannelPageReqVO extends PageParam {
     @Schema(description = "渠道名称，模糊匹配", example = "BOSS")
     private String name;
 
-    @Schema(description = "状态，参见 common_status", example = "0")
+    @Schema(description = "状态", example = "0")
     private Integer status;
 
 }

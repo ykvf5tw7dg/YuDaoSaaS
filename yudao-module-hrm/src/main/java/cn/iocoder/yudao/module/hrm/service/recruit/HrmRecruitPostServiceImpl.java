@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
@@ -15,6 +16,8 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -42,7 +45,7 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
             bizNo = "{{#recruitPostId}}", success = HRM_RECRUIT_POST_CREATE_SUCCESS)
     public Long createRecruitPost(HrmRecruitPostSaveReqVO createReqVO) {
         // 校验招聘职位类型是否存在
-        recruitPostTypeService.validateRecruitPostType(createReqVO.getPostTypeId());
+        recruitPostTypeService.validateRecruitPostTypeExists(createReqVO.getPostTypeId());
 
         // 插入招聘职位。新职位统一为招聘中状态，后续通过状态接口停止招聘
         HrmRecruitPostDO recruitPost = BeanUtils.toBean(createReqVO, HrmRecruitPostDO.class)
@@ -60,7 +63,7 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     public void updateRecruitPost(HrmRecruitPostSaveReqVO updateReqVO) {
         // 校验招聘职位、招聘职位类型是否存在
         HrmRecruitPostDO recruitPost = validateRecruitPostExists(updateReqVO.getId());
-        recruitPostTypeService.validateRecruitPostType(updateReqVO.getPostTypeId());
+        recruitPostTypeService.validateRecruitPostTypeExists(updateReqVO.getPostTypeId());
 
         // 更新招聘职位
         recruitPostMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitPostDO.class));
@@ -73,6 +76,28 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     @Override
     public HrmRecruitPostDO getRecruitPost(Long id) {
         return recruitPostMapper.selectById(id);
+    }
+
+    @Override
+    public HrmRecruitPostDO validateRecruitPostExists(Long id) {
+        HrmRecruitPostDO recruitPost = id != null ? recruitPostMapper.selectById(id) : null;
+        if (recruitPost == null) {
+            throw exception(RECRUIT_POST_NOT_EXISTS);
+        }
+        return recruitPost;
+    }
+
+    @Override
+    public List<HrmRecruitPostDO> getRecruitPostList() {
+        return recruitPostMapper.selectList();
+    }
+
+    @Override
+    public List<HrmRecruitPostDO> getRecruitPostList(Collection<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyList();
+        }
+        return recruitPostMapper.selectByIds(ids);
     }
 
     @Override
@@ -108,14 +133,6 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     @Override
     public Map<Integer, Long> getRecruitPostStatusCount(HrmRecruitPostPageReqVO pageReqVO) {
         return recruitPostMapper.selectCountMapByStatus(pageReqVO);
-    }
-
-    private HrmRecruitPostDO validateRecruitPostExists(Long id) {
-        HrmRecruitPostDO recruitPost = id != null ? recruitPostMapper.selectById(id) : null;
-        if (recruitPost == null) {
-            throw exception(RECRUIT_POST_NOT_EXISTS);
-        }
-        return recruitPost;
     }
 
 }
