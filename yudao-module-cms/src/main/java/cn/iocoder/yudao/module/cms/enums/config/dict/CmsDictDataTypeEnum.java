@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.cms.enums.content.dict;
+package cn.iocoder.yudao.module.cms.enums.config.dict;
 
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
 import lombok.Getter;
@@ -7,25 +7,24 @@ import lombok.RequiredArgsConstructor;
 import java.util.Arrays;
 
 /**
- * CMS 字典共享范围枚举。
+ * CMS 字典值数据类型枚举。
  */
 @Getter
 @RequiredArgsConstructor
-public enum CmsDictScopeEnum implements ArrayValuable<Integer> {
+public enum CmsDictDataTypeEnum implements ArrayValuable<Integer> {
 
-    PRIVATE(0, "本站私有"),
-    CHILD_SITE(1, "子站点共享"),
-    GLOBAL(2, "全局共享");
+    STRING(0, "字符串"),
+    INTEGER(1, "整数");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
-            .map(CmsDictScopeEnum::getScope).toArray(Integer[]::new);
+            .map(CmsDictDataTypeEnum::getType).toArray(Integer[]::new);
 
     /**
-     * 范围值
+     * 类型值
      */
-    private final Integer scope;
+    private final Integer type;
     /**
-     * 范围名称
+     * 类型名称
      */
     private final String name;
 
