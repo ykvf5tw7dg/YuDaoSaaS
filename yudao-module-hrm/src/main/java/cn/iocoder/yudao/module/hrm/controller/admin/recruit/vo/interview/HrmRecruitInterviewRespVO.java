@@ -25,8 +25,14 @@ public class HrmRecruitInterviewRespVO {
     @Schema(description = "主面试官员工编号", example = "1")
     private Long interviewEmployeeId;
 
+    @Schema(description = "主面试官姓名", example = "张三")
+    private String interviewEmployeeName;
+
     @Schema(description = "其他面试官员工编号数组", example = "[2, 3]")
     private List<Long> otherInterviewEmployeeIds;
+
+    @Schema(description = "其他面试官姓名数组", example = "[\"李四\", \"王五\"]")
+    private List<String> otherInterviewEmployeeNames;
 
     @Schema(description = "面试时间")
     private LocalDateTime interviewTime;

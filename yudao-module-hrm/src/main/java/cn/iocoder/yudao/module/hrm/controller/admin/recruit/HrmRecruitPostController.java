@@ -148,8 +148,7 @@ public class HrmRecruitPostController {
                 Collection::stream));
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
         // 1.2 部门信息
-        Set<Long> deptIds = convertSet(list, HrmRecruitPostDO::getDeptId);
-        Map<Long, DeptRespDTO> deptMap = CollUtil.isEmpty(deptIds) ? Map.of() : deptApi.getDeptMap(deptIds);
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(list, HrmRecruitPostDO::getDeptId));
         // 1.3 职位类型信息
         Map<Long, HrmRecruitPostTypeDO> postTypeMap = recruitPostTypeService.getRecruitPostTypeMap(
                 convertSet(list, HrmRecruitPostDO::getPostTypeId));

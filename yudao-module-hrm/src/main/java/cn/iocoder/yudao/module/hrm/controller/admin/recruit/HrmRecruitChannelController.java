@@ -7,7 +7,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecrui
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelSimpleRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 
 @Tag(name = "管理后台 - HRM 招聘渠道")
 @RestController
@@ -91,9 +92,9 @@ public class HrmRecruitChannelController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得招聘渠道精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:query')")
-    public CommonResult<List<HrmRecruitChannelSimpleRespVO>> getRecruitChannelSimpleList() {
-        return success(BeanUtils.toBean(recruitChannelService.getRecruitChannelSimpleList(),
-                HrmRecruitChannelSimpleRespVO.class));
+    public CommonResult<List<HrmRecruitChannelRespVO>> getRecruitChannelSimpleList() {
+        return success(convertList(recruitChannelService.getRecruitChannelSimpleList(), channel ->
+                new HrmRecruitChannelRespVO().setId(channel.getId()).setName(channel.getName()).setStatus(channel.getStatus())));
     }
 
 }
