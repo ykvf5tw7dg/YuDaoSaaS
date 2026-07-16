@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.cms.dal.dataobject.content.dict;
+package cn.iocoder.yudao.module.cms.dal.dataobject.config.dict;
 
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;

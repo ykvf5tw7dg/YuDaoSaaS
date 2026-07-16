@@ -1,16 +1,16 @@
-package cn.iocoder.yudao.module.cms.dal.dataobject.content.dict;
+package cn.iocoder.yudao.module.cms.dal.dataobject.config.dict;
 
 import cn.iocoder.yudao.framework.tenant.core.db.TenantBaseDO;
 import cn.iocoder.yudao.module.cms.dal.dataobject.config.site.CmsSiteDO;
-import cn.iocoder.yudao.module.cms.enums.content.dict.CmsDictDataTypeEnum;
-import cn.iocoder.yudao.module.cms.enums.content.dict.CmsDictScopeEnum;
+import cn.iocoder.yudao.module.cms.enums.config.dict.CmsDictDataTypeEnum;
+import cn.iocoder.yudao.module.cms.enums.CmsShareScopeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.*;
 
-// DONE @AI：这个要不要拿到 cn.iocoder.yudao.module.cms.dal.dataobject.content.dict 里？这样整体更统一？还是拿到把对方拿到 config？不然一半一半，有点奇怪？
-// 处理：字典类型和字典项属于同一业务聚合，统一放到 content.dict；管理后台菜单分组不作为后端包边界。
+// DONE @AI：这个要不要拿到 cn.iocoder.yudao.module.cms.dal.dataobject.config.dict 里？这样整体更统一？还是拿到把对方拿到 config？不然一半一半，有点奇怪？
+// 处理：字典类型和字典项属于同一配置聚合，Controller、Service、DAL 和枚举统一放到 config.dict。
 /**
  * CMS 字典类型 DO
  *
@@ -55,11 +55,11 @@ public class CmsDictTypeDO extends TenantBaseDO {
      */
     private String remark;
     // DONE @AI：需要一个枚举哇？
-    // 处理：新增 CmsDictScopeEnum，统一定义本站私有、子站点共享和全局共享三种范围。
+    // 处理：新增 CmsShareScopeEnum，统一定义本站私有、子站点共享和全局共享三种范围。
     /**
      * 共享范围
      *
-     * 枚举 {@link CmsDictScopeEnum}
+     * 枚举 {@link CmsShareScopeEnum}
      */
     private Integer scope;
     // DONE @AI：需要一个枚举哇？
