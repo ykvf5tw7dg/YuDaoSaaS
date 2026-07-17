@@ -167,7 +167,7 @@ public class HrmRecruitCandidateController {
 
     @GetMapping("/clean-ids")
     @Operation(summary = "获得待清理候选人编号")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:delete')")
     public CommonResult<List<Long>> getCleanRecruitCandidateIdList(@Valid HrmRecruitCandidateCleanReqVO reqVO) {
         List<HrmRecruitCandidateDO> list = recruitCandidateService.getRecruitCandidateList(
                 reqVO.getStatuses(), LocalDateTime.now().minusDays(reqVO.getDays()));

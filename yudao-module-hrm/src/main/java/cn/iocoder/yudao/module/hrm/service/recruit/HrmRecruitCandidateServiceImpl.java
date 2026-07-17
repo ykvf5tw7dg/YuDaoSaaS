@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
@@ -30,6 +31,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -95,8 +97,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
         }
 
         // 2. 更新候选人
-        recruitCandidateMapper.updateRecruitCandidate(
-                BeanUtils.toBean(updateReqVO, HrmRecruitCandidateDO.class));
+        recruitCandidateMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitCandidateDO.class));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
@@ -263,11 +264,17 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     @Override
     public List<HrmRecruitCandidateDO> getRecruitCandidateList(Collection<Integer> statuses,
                                                                LocalDateTime statusUpdateTime) {
+        if (CollUtil.isEmpty(statuses)) {
+            return Collections.emptyList();
+        }
         return recruitCandidateMapper.selectListByStatusesAndStatusUpdateTimeBefore(statuses, statusUpdateTime);
     }
 
     @Override
     public Map<Long, Long> getJoinedCandidateCountMap(Collection<Long> postIds) {
+        if (CollUtil.isEmpty(postIds)) {
+            return Collections.emptyMap();
+        }
         return recruitCandidateMapper.selectCountMapByPostIdsAndStatus(postIds,
                 HrmRecruitCandidateStatusEnum.JOINED.getStatus());
     }

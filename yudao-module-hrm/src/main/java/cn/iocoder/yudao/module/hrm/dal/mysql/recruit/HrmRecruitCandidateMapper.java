@@ -1,22 +1,23 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.recruit;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
-import cn.iocoder.yudao.framework.mybatis.core.query.QueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.util.MyBatisUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
+import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitInterviewResultEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -24,17 +25,16 @@ import java.util.Map;
 public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandidateDO> {
 
     default PageResult<HrmRecruitCandidateDO> selectPage(HrmRecruitCandidatePageReqVO reqVO) {
-        return selectPage(reqVO, buildQueryWrapper(reqVO)
-                .eqIfPresent("status", reqVO.getStatus())
-                .orderByDesc("create_time")
-                .orderByDesc("id"));
+        MPJLambdaWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO)
+                .selectAll(HrmRecruitCandidateDO.class)
+                .eqIfPresent(HrmRecruitCandidateDO::getStatus, reqVO.getStatus())
+                .orderByDesc(HrmRecruitCandidateDO::getCreateTime)
+                .orderByDesc(HrmRecruitCandidateDO::getId);
+        return selectJoinPage(reqVO, HrmRecruitCandidateDO.class, query);
     }
 
     default List<HrmRecruitCandidateDO> selectListByStatusesAndStatusUpdateTimeBefore(
             Collection<Integer> statuses, LocalDateTime statusUpdateTime) {
-        if (CollUtil.isEmpty(statuses)) {
-            return Collections.emptyList();
-        }
         return selectList(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
                 .in(HrmRecruitCandidateDO::getStatus, statuses)
                 .lt(HrmRecruitCandidateDO::getStatusUpdateTime, statusUpdateTime)
@@ -42,104 +42,76 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
     }
 
     default Map<Integer, Long> selectCountMapByStatus(HrmRecruitCandidatePageReqVO reqVO) {
-        QueryWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO);
-        query.select("status", "COUNT(id) AS count").groupBy("status");
-        return CollectionUtils.convertMap(selectMaps(query),
+        MPJLambdaWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO)
+                .selectAs(HrmRecruitCandidateDO::getStatus, "status");
+        query.selectFunc("COUNT(DISTINCT %s)", arg -> arg.accept(HrmRecruitCandidateDO::getId), "count");
+        query.groupBy(HrmRecruitCandidateDO::getStatus);
+        return CollectionUtils.convertMap(selectJoinMaps(query),
                 record -> MapUtil.getInt(record, "status"),
                 record -> MapUtil.getLong(record, "count"));
     }
 
+    @SuppressWarnings("UnusedReturnValue")
     default int updateChannelIdByChannelId(Long channelId, Long newChannelId) {
         return update(new LambdaUpdateWrapper<HrmRecruitCandidateDO>()
                 .eq(HrmRecruitCandidateDO::getChannelId, channelId)
                 .set(HrmRecruitCandidateDO::getChannelId, newChannelId));
     }
 
-    default int updateRecruitCandidate(HrmRecruitCandidateDO updateObj) {
-        return update(new HrmRecruitCandidateDO(), new LambdaUpdateWrapper<HrmRecruitCandidateDO>()
-                .set(HrmRecruitCandidateDO::getName, updateObj.getName())
-                .set(HrmRecruitCandidateDO::getMobile, updateObj.getMobile())
-                .set(HrmRecruitCandidateDO::getSex, updateObj.getSex())
-                .set(HrmRecruitCandidateDO::getAge, updateObj.getAge())
-                .set(HrmRecruitCandidateDO::getEmail, updateObj.getEmail())
-                .set(HrmRecruitCandidateDO::getPostId, updateObj.getPostId())
-                .set(HrmRecruitCandidateDO::getStageNumber, updateObj.getStageNumber())
-                .set(HrmRecruitCandidateDO::getWorkTime, updateObj.getWorkTime())
-                .set(HrmRecruitCandidateDO::getEducation, updateObj.getEducation())
-                .set(HrmRecruitCandidateDO::getGraduateSchool, updateObj.getGraduateSchool())
-                .set(HrmRecruitCandidateDO::getLatestWorkPlace, updateObj.getLatestWorkPlace())
-                .set(HrmRecruitCandidateDO::getChannelId, updateObj.getChannelId())
-                .set(HrmRecruitCandidateDO::getRemark, updateObj.getRemark())
-                .set(HrmRecruitCandidateDO::getResumeUrl, updateObj.getResumeUrl())
-                .eq(HrmRecruitCandidateDO::getId, updateObj.getId()));
-    }
-
     default Map<Long, Long> selectCountMapByPostIdsAndStatus(Collection<Long> postIds, Integer status) {
-        if (CollUtil.isEmpty(postIds)) {
-            return Collections.emptyMap();
-        }
-        List<Map<String, Object>> result = selectMaps(new QueryWrapperX<HrmRecruitCandidateDO>()
-                .select("post_id AS postId", "COUNT(id) AS count")
-                .in("post_id", postIds)
-                .eq("status", status)
-                .groupBy("post_id"));
+        List<Map<String, Object>> result = selectMaps(new MPJLambdaWrapperX<HrmRecruitCandidateDO>()
+                .selectAs(HrmRecruitCandidateDO::getPostId, "postId")
+                .selectCount(HrmRecruitCandidateDO::getId, "count")
+                .in(HrmRecruitCandidateDO::getPostId, postIds)
+                .eq(HrmRecruitCandidateDO::getStatus, status)
+                .groupBy(HrmRecruitCandidateDO::getPostId));
         return CollectionUtils.convertMap(result,
                 record -> MapUtil.getLong(record, "postId"),
                 record -> MapUtil.getLong(record, "count"));
     }
 
-    private QueryWrapperX<HrmRecruitCandidateDO> buildQueryWrapper(HrmRecruitCandidatePageReqVO reqVO) {
-        QueryWrapperX<HrmRecruitCandidateDO> query = new QueryWrapperX<HrmRecruitCandidateDO>()
-                .eqIfPresent("post_id", reqVO.getPostId())
-                .eqIfPresent("sex", reqVO.getSex())
-                .geIfPresent("age", reqVO.getMinAge())
-                .leIfPresent("age", reqVO.getMaxAge())
-                .geIfPresent("work_time", reqVO.getMinWorkTime())
-                .leIfPresent("work_time", reqVO.getMaxWorkTime())
-                .eqIfPresent("education", reqVO.getEducation())
-                .likeIfPresent("graduate_school", reqVO.getGraduateSchool())
-                .likeIfPresent("latest_work_place", reqVO.getLatestWorkPlace())
-                .eqIfPresent("channel_id", reqVO.getChannelId())
-                .eqIfPresent("creator", reqVO.getCreator())
-                .betweenIfPresent("create_time", reqVO.getCreateTime());
+    private MPJLambdaWrapperX<HrmRecruitCandidateDO> buildQueryWrapper(HrmRecruitCandidatePageReqVO reqVO) {
+        MPJLambdaWrapperX<HrmRecruitCandidateDO> query = new MPJLambdaWrapperX<HrmRecruitCandidateDO>()
+                .eqIfPresent(HrmRecruitCandidateDO::getPostId, reqVO.getPostId())
+                .eqIfPresent(HrmRecruitCandidateDO::getSex, reqVO.getSex())
+                .geIfPresent(HrmRecruitCandidateDO::getAge, reqVO.getMinAge())
+                .leIfPresent(HrmRecruitCandidateDO::getAge, reqVO.getMaxAge())
+                .geIfPresent(HrmRecruitCandidateDO::getWorkTime, reqVO.getMinWorkTime())
+                .leIfPresent(HrmRecruitCandidateDO::getWorkTime, reqVO.getMaxWorkTime())
+                .eqIfPresent(HrmRecruitCandidateDO::getEducation, reqVO.getEducation())
+                .likeIfPresent(HrmRecruitCandidateDO::getGraduateSchool, reqVO.getGraduateSchool())
+                .likeIfPresent(HrmRecruitCandidateDO::getLatestWorkPlace, reqVO.getLatestWorkPlace())
+                .eqIfPresent(HrmRecruitCandidateDO::getChannelId, reqVO.getChannelId())
+                .eqIfPresent(HrmRecruitCandidateDO::getCreator, reqVO.getCreator())
+                .betweenIfPresent(HrmRecruitCandidateDO::getCreateTime, reqVO.getCreateTime());
+        // 拼接招聘负责人查询条件
         if (reqVO.getOwnerEmployeeId() != null) {
-            query.apply("EXISTS (SELECT 1 FROM hrm_recruit_post post"
-                            + " WHERE post.id = hrm_recruit_candidate.post_id"
-                            + " AND post.deleted = 0 AND post.owner_employee_id = {0})",
-                    reqVO.getOwnerEmployeeId());
+            query.innerJoin(HrmRecruitPostDO.class, HrmRecruitPostDO::getId, HrmRecruitCandidateDO::getPostId)
+                    .eq(HrmRecruitPostDO::getOwnerEmployeeId, reqVO.getOwnerEmployeeId());
         }
+        // 拼接关键字查询条件
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
-            query.and(wrapper -> wrapper.like("name", reqVO.getSearch())
-                    .or().like("mobile", reqVO.getSearch())
-                    .or().like("email", reqVO.getSearch()));
+            query.and(wrapper -> wrapper.like(HrmRecruitCandidateDO::getName, reqVO.getSearch())
+                    .or().like(HrmRecruitCandidateDO::getMobile, reqVO.getSearch())
+                    .or().like(HrmRecruitCandidateDO::getEmail, reqVO.getSearch()));
         }
-        if (reqVO.getInterviewEmployeeId() != null) {
-            // 面试是一对多关系，使用 EXISTS 避免 JOIN 导致候选人分页和统计重复。
-            query.apply("EXISTS (SELECT 1 FROM hrm_recruit_interview interview"
-                            + " WHERE interview.candidate_id = hrm_recruit_candidate.id"
-                            + " AND interview.deleted = 0"
-                            + " AND (interview.interview_employee_id = {0}"
-                            + " OR " + MyBatisUtils.findInSet("interview.other_interview_employee_ids") + "))",
-                    reqVO.getInterviewEmployeeId());
-        }
+        // 拼接面试查询条件
         LocalDateTime[] interviewTime = reqVO.getInterviewTime();
-        if (interviewTime != null && interviewTime.length > 0) {
-            LocalDateTime beginTime = interviewTime[0];
-            LocalDateTime endTime = interviewTime.length > 1 ? interviewTime[1] : null;
-            if (beginTime != null && endTime != null) {
-                query.apply("EXISTS (SELECT 1 FROM hrm_recruit_interview interview"
-                                + " WHERE interview.candidate_id = hrm_recruit_candidate.id"
-                                + " AND interview.deleted = 0 AND interview.interview_time BETWEEN {0} AND {1})",
-                        beginTime, endTime);
-            } else if (beginTime != null) {
-                query.apply("EXISTS (SELECT 1 FROM hrm_recruit_interview interview"
-                                + " WHERE interview.candidate_id = hrm_recruit_candidate.id"
-                                + " AND interview.deleted = 0 AND interview.interview_time >= {0})", beginTime);
-            } else if (endTime != null) {
-                query.apply("EXISTS (SELECT 1 FROM hrm_recruit_interview interview"
-                                + " WHERE interview.candidate_id = hrm_recruit_candidate.id"
-                                + " AND interview.deleted = 0 AND interview.interview_time <= {0})", endTime);
+        LocalDateTime beginTime = interviewTime != null && interviewTime.length > 0 ? interviewTime[0] : null;
+        LocalDateTime endTime = interviewTime != null && interviewTime.length > 1 ? interviewTime[1] : null;
+        if (reqVO.getInterviewEmployeeId() != null || beginTime != null || endTime != null) {
+            query.innerJoin(HrmRecruitInterviewDO.class, "interview", on -> on
+                    .eq(HrmRecruitInterviewDO::getCandidateId, HrmRecruitCandidateDO::getId)
+                    .eq(HrmRecruitInterviewDO::getStageNumber, HrmRecruitCandidateDO::getStageNumber)
+                    .ne(HrmRecruitInterviewDO::getResult, HrmRecruitInterviewResultEnum.CANCEL.getResult()));
+            query.distinct(); // 避免当前轮次存在多条面试记录时，候选人重复
+            if (reqVO.getInterviewEmployeeId() != null) {
+                query.and(wrapper -> wrapper
+                        .eq(HrmRecruitInterviewDO::getInterviewEmployeeId, reqVO.getInterviewEmployeeId())
+                        .or().apply(MyBatisUtils.findInSet("interview.other_interview_employee_ids"),
+                                reqVO.getInterviewEmployeeId()));
             }
+            query.betweenIfPresent(HrmRecruitInterviewDO::getInterviewTime, beginTime, endTime);
         }
         return query;
     }

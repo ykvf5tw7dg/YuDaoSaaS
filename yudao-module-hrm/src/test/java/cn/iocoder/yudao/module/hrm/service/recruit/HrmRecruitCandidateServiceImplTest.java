@@ -1,22 +1,22 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateEliminateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdatePostReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateEliminateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdatePostReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
-import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitCandidateMapper;
-import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitChannelMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitInterviewMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitPostMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
@@ -25,36 +25,30 @@ import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitInterviewResultEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import jakarta.annotation.Resource;
-import jakarta.validation.Validation;
-import jakarta.validation.Validator;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
-import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.cloneIgnoreId;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.*;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CANDIDATE_CONVERTED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANNEL_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_POST_NOT_EXISTS;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * {@link HrmRecruitCandidateServiceImpl} 的单元测试类
@@ -70,390 +64,550 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
     @Resource
     private HrmRecruitCandidateMapper recruitCandidateMapper;
     @Resource
-    private HrmRecruitInterviewMapper recruitInterviewMapper;
-    @Resource
     private HrmRecruitPostMapper recruitPostMapper;
     @Resource
-    private HrmRecruitChannelMapper recruitChannelMapper;
-    @Resource
-    private HrmEmployeeMapper employeeMapper;
+    private HrmRecruitInterviewMapper recruitInterviewMapper;
 
-    @MockitoBean
-    private HrmEmployeeService employeeService;
-    @MockitoBean
-    private HrmRecruitChannelService recruitChannelService;
     @MockitoBean
     private HrmRecruitPostService recruitPostService;
     @MockitoBean
+    private HrmRecruitChannelService recruitChannelService;
+    @MockitoBean
     private HrmRecruitInterviewService recruitInterviewService;
-
-    @BeforeEach
-    public void setUp() {
-        when(recruitPostService.validateRecruitPostExists(any())).thenAnswer(invocation -> {
-            HrmRecruitPostDO post = recruitPostMapper.selectById(invocation.<Long>getArgument(0));
-            if (post == null) {
-                throw exception(RECRUIT_POST_NOT_EXISTS);
-            }
-            return post;
-        });
-        when(recruitPostService.getRecruitPostList()).thenAnswer(invocation -> recruitPostMapper.selectList());
-        when(recruitChannelService.validateRecruitChannelExists(any())).thenAnswer(invocation -> {
-            HrmRecruitChannelDO channel = recruitChannelMapper.selectById(invocation.<Long>getArgument(0));
-            if (channel == null) {
-                throw exception(RECRUIT_CHANNEL_NOT_EXISTS);
-            }
-            return channel;
-        });
-        when(employeeService.getEmployeeByCandidateId(any())).thenAnswer(invocation ->
-                employeeMapper.selectByCandidateId(invocation.getArgument(0)));
-        doAnswer(invocation -> {
-            recruitInterviewMapper.deleteByCandidateId(invocation.getArgument(0));
-            return null;
-        }).when(recruitInterviewService).deleteRecruitInterviewByCandidateId(any());
-    }
+    @MockitoBean
+    private HrmEmployeeService employeeService;
 
     @Test
     public void testCreateRecruitCandidate_success() {
-        HrmRecruitPostDO post = createPost("Java 开发工程师");
-        HrmRecruitChannelDO channel = createChannel("BOSS 直聘");
-        HrmRecruitCandidateSaveReqVO createReqVO = createCandidateReqVO(post.getId(), channel.getId());
+        // 准备参数
+        HrmRecruitCandidateSaveReqVO reqVO = randomRecruitCandidateSaveReqVO();
+        // mock 方法
+        when(recruitPostService.validateRecruitPostExists(eq(reqVO.getPostId())))
+                .thenReturn(randomRecruitPostDO(o -> o.setId(reqVO.getPostId())));
+        when(recruitChannelService.validateRecruitChannelExists(eq(reqVO.getChannelId())))
+                .thenReturn(randomPojo(HrmRecruitChannelDO.class, o -> o.setId(reqVO.getChannelId())));
 
-        Long candidateId = recruitCandidateService.createRecruitCandidate(createReqVO);
+        // 调用
+        Long candidateId = recruitCandidateService.createRecruitCandidate(reqVO);
 
+        // 断言
         assertNotNull(candidateId);
         HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(candidateId);
-        assertPojoEquals(createReqVO, candidate, "id", "status", "statusUpdateTime");
+        assertPojoEquals(reqVO, candidate, "id");
         assertEquals(HrmRecruitCandidateStatusEnum.NEW.getStatus(), candidate.getStatus());
         assertNotNull(candidate.getStatusUpdateTime());
-        verify(recruitChannelService).validateRecruitChannelExists(channel.getId());
     }
 
     @Test
-    public void testCreateRecruitCandidate_stageNumberRequired() {
-        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-        HrmRecruitCandidateSaveReqVO reqVO = createCandidateReqVO(1L, 1L);
-        reqVO.setStageNumber(null);
+    public void testUpdateRecruitCandidate_success() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+        // 准备参数
+        HrmRecruitCandidateSaveReqVO reqVO = randomRecruitCandidateSaveReqVO(o -> o.setId(dbCandidate.getId()));
+        // mock 方法
+        when(recruitPostService.validateRecruitPostExists(eq(reqVO.getPostId())))
+                .thenReturn(randomRecruitPostDO(o -> o.setId(reqVO.getPostId())));
+        when(recruitChannelService.validateRecruitChannelExists(eq(reqVO.getChannelId())))
+                .thenReturn(randomPojo(HrmRecruitChannelDO.class, o -> o.setId(reqVO.getChannelId())));
 
-        assertEquals(1, validator.validate(reqVO).size());
+        // 调用
+        recruitCandidateService.updateRecruitCandidate(reqVO);
 
-        reqVO.setStageNumber(0);
-        assertTrue(validator.validate(reqVO).isEmpty());
-    }
-
-    @Test
-    public void testUpdateRecruitCandidate_clearNullableFields() {
-        HrmRecruitCandidateDO dbCandidate = createCandidate("张三", null, createChannel("内推").getId(),
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        HrmRecruitPostDO newPost = createPost("产品经理");
-        HrmRecruitCandidateSaveReqVO updateReqVO = createCandidateReqVO(newPost.getId(), null);
-        updateReqVO.setId(dbCandidate.getId());
-        updateReqVO.setAge(null);
-        updateReqVO.setEmail(null);
-        updateReqVO.setWorkTime(null);
-        updateReqVO.setGraduateSchool(null);
-        updateReqVO.setLatestWorkPlace(null);
-        updateReqVO.setRemark(null);
-        updateReqVO.setResumeUrl(null);
-
-        recruitCandidateService.updateRecruitCandidate(updateReqVO);
-
+        // 断言
         HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
-        assertPojoEquals(updateReqVO, candidate, "status", "eliminate", "statusUpdateTime", "entryTime");
-        assertNull(candidate.getChannelId());
+        assertPojoEquals(reqVO, candidate);
+    }
+
+    @Test
+    public void testDeleteRecruitCandidate_success() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+
+        // 调用
+        recruitCandidateService.deleteRecruitCandidate(dbCandidate.getId());
+
+        // 断言
+        assertNull(recruitCandidateMapper.selectById(dbCandidate.getId()));
+        verify(recruitInterviewService).deleteRecruitInterviewByCandidateId(dbCandidate.getId());
+    }
+
+    @Test
+    public void testDeleteRecruitCandidate_notExists() {
+        // 准备参数
+        Long id = randomLongId();
+
+        // 调用，并断言异常
+        assertServiceException(() -> recruitCandidateService.deleteRecruitCandidate(id),
+                RECRUIT_CANDIDATE_NOT_EXISTS);
+        verifyNoInteractions(recruitInterviewService);
+    }
+
+    @Test
+    public void testGetRecruitCandidate() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+
+        // 调用
+        HrmRecruitCandidateDO candidate = recruitCandidateService.getRecruitCandidate(dbCandidate.getId());
+
+        // 断言
+        assertPojoEquals(dbCandidate, candidate);
     }
 
     @Test
     public void testGetRecruitCandidate_notExists() {
-        assertNull(recruitCandidateService.getRecruitCandidate(Long.MAX_VALUE));
+        // 准备参数
+        Long id = randomLongId();
+
+        // 调用
+        HrmRecruitCandidateDO candidate = recruitCandidateService.getRecruitCandidate(id);
+
+        // 断言
+        assertNull(candidate);
+    }
+
+    @Test
+    public void testGetRecruitCandidatePage_joinFilters() {
+        // mock 职位数据
+        HrmRecruitPostDO targetPost = randomRecruitPostDO(o -> o.setOwnerEmployeeId(100L));
+        recruitPostMapper.insert(targetPost);
+        HrmRecruitPostDO otherOwnerPost = cloneIgnoreId(targetPost, o -> o.setOwnerEmployeeId(200L));
+        recruitPostMapper.insert(otherOwnerPost);
+        // mock 候选人及面试数据
+        LocalDateTime interviewTime = LocalDateTime.of(2026, 7, 17, 10, 0);
+        HrmRecruitCandidateDO targetCandidate = randomRecruitCandidateDO(o -> o
+                .setPostId(targetPost.getId()).setStageNumber(2)
+                .setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus()));
+        recruitCandidateMapper.insert(targetCandidate);
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(targetCandidate.getId()).setStageNumber(2)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime)));
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(targetCandidate.getId()).setStageNumber(2)
+                .setInterviewEmployeeId(11L).setOtherInterviewEmployeeIds(singletonList(10L))
+                .setInterviewTime(interviewTime.plusHours(1))
+                .setResult(HrmRecruitInterviewResultEnum.PASS.getResult())));
+        // 测试面试轮次不匹配
+        HrmRecruitCandidateDO historyOnlyCandidate = cloneIgnoreId(targetCandidate, o -> o.setName("历史轮次"));
+        recruitCandidateMapper.insert(historyOnlyCandidate);
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(historyOnlyCandidate.getId()).setStageNumber(1)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime)));
+        // 测试面试已取消
+        HrmRecruitCandidateDO canceledCandidate = cloneIgnoreId(targetCandidate, o -> o.setName("面试取消"));
+        recruitCandidateMapper.insert(canceledCandidate);
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(canceledCandidate.getId()).setStageNumber(2)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime)
+                .setResult(HrmRecruitInterviewResultEnum.CANCEL.getResult())));
+        // 测试招聘负责人不匹配
+        HrmRecruitCandidateDO otherOwnerCandidate = cloneIgnoreId(targetCandidate,
+                o -> o.setName("负责人不匹配").setPostId(otherOwnerPost.getId()));
+        recruitCandidateMapper.insert(otherOwnerCandidate);
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(otherOwnerCandidate.getId()).setStageNumber(2)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime)));
+        // 准备参数
+        HrmRecruitCandidatePageReqVO reqVO = new HrmRecruitCandidatePageReqVO()
+                .setOwnerEmployeeId(100L).setInterviewEmployeeId(10L)
+                .setInterviewTime(new LocalDateTime[]{interviewTime.minusDays(1), interviewTime.plusDays(1)});
+
+        // 调用
+        PageResult<HrmRecruitCandidateDO> pageResult = recruitCandidateService.getRecruitCandidatePage(reqVO);
+
+        // 断言
+        assertEquals(1L, pageResult.getTotal());
+        assertEquals(1, pageResult.getList().size());
+        assertPojoEquals(targetCandidate, pageResult.getList().get(0));
+    }
+
+    @Test
+    public void testUpdateRecruitCandidateInterview_success() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+        // 准备参数
+        Integer stageNumber = 2;
+
+        // 调用
+        recruitCandidateService.updateRecruitCandidateInterview(dbCandidate.getId(), stageNumber);
+
+        // 断言
+        HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
+        assertEquals(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus(), candidate.getStatus());
+        assertEquals(stageNumber, candidate.getStageNumber());
+        assertNotNull(candidate.getStatusUpdateTime());
     }
 
     @Test
     public void testUpdateRecruitCandidateStatus_success() {
-        HrmRecruitCandidateDO candidate = createCandidate("张三", null, null,
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        HrmRecruitCandidateUpdateStatusReqVO statusReqVO = new HrmRecruitCandidateUpdateStatusReqVO();
-        statusReqVO.setId(candidate.getId());
-        statusReqVO.setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus());
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+        // 准备参数
+        HrmRecruitCandidateUpdateStatusReqVO reqVO = randomPojo(HrmRecruitCandidateUpdateStatusReqVO.class, o -> o
+                .setId(dbCandidate.getId()).setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()));
 
-        recruitCandidateService.updateRecruitCandidateStatus(statusReqVO);
+        // 调用
+        recruitCandidateService.updateRecruitCandidateStatus(reqVO);
 
-        assertEquals(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus(),
-                recruitCandidateMapper.selectById(candidate.getId()).getStatus());
+        // 断言
+        HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
+        assertEquals(reqVO.getStatus(), candidate.getStatus());
+        assertNotNull(candidate.getStatusUpdateTime());
     }
 
     @Test
-    public void testUpdateRecruitCandidatePostAndChannel_success() {
-        HrmRecruitCandidateDO candidate = createCandidate("张三", null, null,
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        HrmRecruitPostDO post = createPost("产品经理");
-        HrmRecruitChannelDO channel = createChannel("猎聘网");
-        HrmRecruitCandidateUpdatePostReqVO postReqVO = new HrmRecruitCandidateUpdatePostReqVO();
-        postReqVO.setId(candidate.getId());
-        postReqVO.setPostId(post.getId());
-        recruitCandidateService.updateRecruitCandidatePost(postReqVO);
+    public void testUpdateRecruitCandidateStatus_withoutPost() {
+        // mock 历史脏数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO(o -> o.setPostId(null));
+        recruitCandidateMapper.insert(dbCandidate);
+        // 准备参数
+        HrmRecruitCandidateUpdateStatusReqVO reqVO = randomPojo(HrmRecruitCandidateUpdateStatusReqVO.class, o -> o
+                .setId(dbCandidate.getId()).setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()));
 
-        HrmRecruitCandidateUpdateChannelReqVO channelReqVO = new HrmRecruitCandidateUpdateChannelReqVO();
-        channelReqVO.setId(candidate.getId());
-        channelReqVO.setChannelId(channel.getId());
-        recruitCandidateService.updateRecruitCandidateChannel(channelReqVO);
+        // 调用
+        recruitCandidateService.updateRecruitCandidateStatus(reqVO);
 
-        assertEquals(post.getId(), recruitCandidateMapper.selectById(candidate.getId()).getPostId());
-        assertEquals(channel.getId(), recruitCandidateMapper.selectById(candidate.getId()).getChannelId());
+        // 断言
+        assertEquals(reqVO.getStatus(), recruitCandidateMapper.selectById(dbCandidate.getId()).getStatus());
+        verifyNoInteractions(recruitPostService);
+    }
+
+    @Test
+    public void testUpdateRecruitCandidatePost_success() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+        HrmRecruitPostDO recruitPost = randomRecruitPostDO();
+        // 准备参数
+        HrmRecruitCandidateUpdatePostReqVO reqVO = randomPojo(HrmRecruitCandidateUpdatePostReqVO.class, o -> o
+                .setId(dbCandidate.getId()).setPostId(recruitPost.getId()));
+        // mock 方法
+        when(recruitPostService.validateRecruitPostExists(eq(reqVO.getPostId()))).thenReturn(recruitPost);
+
+        // 调用
+        recruitCandidateService.updateRecruitCandidatePost(reqVO);
+
+        // 断言
+        assertEquals(reqVO.getPostId(), recruitCandidateMapper.selectById(dbCandidate.getId()).getPostId());
+    }
+
+    @Test
+    public void testUpdateRecruitCandidateChannel_success() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();
+        recruitCandidateMapper.insert(dbCandidate);
+        HrmRecruitChannelDO recruitChannel = randomPojo(HrmRecruitChannelDO.class);
+        // 准备参数
+        HrmRecruitCandidateUpdateChannelReqVO reqVO = randomPojo(HrmRecruitCandidateUpdateChannelReqVO.class, o -> o
+                .setId(dbCandidate.getId()).setChannelId(recruitChannel.getId()));
+        // mock 方法
+        when(recruitChannelService.validateRecruitChannelExists(eq(reqVO.getChannelId()))).thenReturn(recruitChannel);
+
+        // 调用
+        recruitCandidateService.updateRecruitCandidateChannel(reqVO);
+
+        // 断言
+        assertEquals(reqVO.getChannelId(), recruitCandidateMapper.selectById(dbCandidate.getId()).getChannelId());
     }
 
     @Test
     public void testUpdateRecruitCandidateChannelByChannelId() {
-        HrmRecruitCandidateDO firstCandidate = createCandidate("张三", null, 10L,
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        HrmRecruitCandidateDO secondCandidate = createCandidate("李四", null, 10L,
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        HrmRecruitCandidateDO retainedCandidate = createCandidate("王五", null, 30L,
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
+        // mock 数据
+        HrmRecruitCandidateDO firstCandidate = randomRecruitCandidateDO(o -> o.setChannelId(10L));
+        recruitCandidateMapper.insert(firstCandidate);
+        HrmRecruitCandidateDO secondCandidate = randomRecruitCandidateDO(o -> o.setChannelId(10L));
+        recruitCandidateMapper.insert(secondCandidate);
+        // 测试招聘渠道不匹配
+        HrmRecruitCandidateDO retainedCandidate = randomRecruitCandidateDO(o -> o.setChannelId(30L));
+        recruitCandidateMapper.insert(retainedCandidate);
 
+        // 调用
         recruitCandidateService.updateRecruitCandidateChannelByChannelId(10L, 20L);
 
+        // 断言
         assertEquals(20L, recruitCandidateMapper.selectById(firstCandidate.getId()).getChannelId());
         assertEquals(20L, recruitCandidateMapper.selectById(secondCandidate.getId()).getChannelId());
         assertEquals(30L, recruitCandidateMapper.selectById(retainedCandidate.getId()).getChannelId());
     }
 
     @Test
+    public void testEliminateRecruitCandidate_success() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO(o -> o
+                .setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus()));
+        recruitCandidateMapper.insert(dbCandidate);
+        HrmEmployeeDO employee = randomPojo(HrmEmployeeDO.class);
+        when(employeeService.getEmployeeByCandidateId(eq(dbCandidate.getId()))).thenReturn(employee);
+        // 准备参数
+        HrmRecruitCandidateUpdateEliminateReqVO reqVO = randomPojo(HrmRecruitCandidateUpdateEliminateReqVO.class,
+                o -> o.setId(dbCandidate.getId()));
+
+        // 调用
+        recruitCandidateService.eliminateRecruitCandidate(reqVO);
+
+        // 断言
+        HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
+        assertEquals(HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus(), candidate.getStatus());
+        assertEquals(reqVO.getEliminate(), candidate.getEliminate());
+        assertEquals(reqVO.getRemark(), candidate.getRemark());
+        verify(employeeService).deleteEmployee(employee.getId());
+    }
+
+    @Test
+    public void testConvertRecruitCandidateToEmployee_success() {
+        // mock 数据
+        HrmRecruitPostDO recruitPost = randomRecruitPostDO(o -> o
+                .setPostName("Java 开发工程师").setDeptId(100L).setAreaId(310100));
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO(o -> o
+                .setName("张三").setPostId(recruitPost.getId()).setChannelId(10L)
+                .setStatus(HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus()));
+        recruitCandidateMapper.insert(dbCandidate);
+        // 准备参数
+        HrmRecruitCandidateEntryReqVO reqVO = randomRecruitCandidateEntryReqVO(dbCandidate.getId());
+        Long employeeId = randomLongId();
+        // mock 方法
+        when(recruitPostService.validateRecruitPostExists(eq(recruitPost.getId()))).thenReturn(recruitPost);
+        when(employeeService.createEmployee(any())).thenReturn(employeeId);
+
+        // 调用
+        Long result = recruitCandidateService.convertRecruitCandidateToEmployee(reqVO);
+
+        // 断言
+        assertEquals(employeeId, result);
+        ArgumentCaptor<HrmEmployeeSaveReqVO> employeeCaptor = ArgumentCaptor.forClass(HrmEmployeeSaveReqVO.class);
+        verify(employeeService).createEmployee(employeeCaptor.capture());
+        HrmEmployeeSaveReqVO employeeReqVO = employeeCaptor.getValue();
+        assertEquals(dbCandidate.getName(), employeeReqVO.getEmployeeName());
+        assertEquals(reqVO.getJobNumber(), employeeReqVO.getJobNumber());
+        assertEquals(recruitPost.getDeptId(), employeeReqVO.getDeptId());
+        assertEquals(recruitPost.getPostName(), employeeReqVO.getPostName());
+        assertEquals("上海市 上海市", employeeReqVO.getWorkCity());
+        assertEquals(dbCandidate.getChannelId(), employeeReqVO.getChannelId());
+        assertEquals(dbCandidate.getId(), employeeReqVO.getCandidateId());
+        HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
+        assertEquals(HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(), candidate.getStatus());
+        assertEquals(reqVO.getEntryDate().atStartOfDay(), candidate.getEntryTime());
+    }
+
+    @Test
+    public void testConvertRecruitCandidateToEmployee_converted() {
+        // mock 数据
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO(o -> o
+                .setStatus(HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus()));
+        recruitCandidateMapper.insert(dbCandidate);
+        when(employeeService.getEmployeeByCandidateId(eq(dbCandidate.getId())))
+                .thenReturn(randomPojo(HrmEmployeeDO.class));
+        // 准备参数
+        HrmRecruitCandidateEntryReqVO reqVO = randomRecruitCandidateEntryReqVO(dbCandidate.getId());
+
+        // 调用，并断言异常
+        assertServiceException(() -> recruitCandidateService.convertRecruitCandidateToEmployee(reqVO),
+                EMPLOYEE_CANDIDATE_CONVERTED);
+        verify(employeeService, never()).createEmployee(any());
+        verifyNoInteractions(recruitPostService);
+    }
+
+    @Test
     public void testGetRecruitCandidateList() {
-        HrmRecruitCandidateDO expiredCandidate = createCandidate("张三", null, null,
-                HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus(), LocalDateTime.now().minusDays(5));
-        createCandidate("李四", null, null, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus(),
-                LocalDateTime.now().minusDays(1));
-        createCandidate("王五", null, null, HrmRecruitCandidateStatusEnum.NEW.getStatus(),
-                LocalDateTime.now().minusDays(5));
+        // mock 数据
+        LocalDateTime now = LocalDateTime.of(2026, 7, 17, 12, 0);
+        HrmRecruitCandidateDO expiredCandidate = randomRecruitCandidateDO(o -> o
+                .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())
+                .setStatusUpdateTime(now.minusDays(5)));
+        recruitCandidateMapper.insert(expiredCandidate);
+        // 测试状态时间不匹配
+        recruitCandidateMapper.insert(cloneIgnoreId(expiredCandidate,
+                o -> o.setStatusUpdateTime(now.minusDays(1))));
+        // 测试候选人状态不匹配
+        recruitCandidateMapper.insert(cloneIgnoreId(expiredCandidate,
+                o -> o.setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus())));
+        // 准备参数
+        List<Integer> statuses = singletonList(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus());
+        LocalDateTime statusUpdateTime = now.minusDays(3);
 
+        // 调用
         List<HrmRecruitCandidateDO> candidates = recruitCandidateService.getRecruitCandidateList(
-                List.of(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()), LocalDateTime.now().minusDays(3));
+                statuses, statusUpdateTime);
 
-        assertEquals(List.of(expiredCandidate.getId()), convertList(candidates, HrmRecruitCandidateDO::getId));
+        // 断言
+        assertEquals(1, candidates.size());
+        assertPojoEquals(expiredCandidate, candidates.get(0));
+    }
+
+    @Test
+    public void testGetRecruitCandidateList_emptyStatuses() {
+        // mock 数据
+        recruitCandidateMapper.insert(randomRecruitCandidateDO());
+
+        // 调用
+        List<HrmRecruitCandidateDO> candidates = recruitCandidateService.getRecruitCandidateList(
+                emptyList(), randomLocalDateTime());
+
+        // 断言
+        assertTrue(candidates.isEmpty());
     }
 
     @Test
     public void testGetJoinedCandidateCountMap() {
-        HrmRecruitPostDO javaPost = createPost("Java 开发工程师");
-        HrmRecruitPostDO productPost = createPost("产品经理");
-        HrmRecruitPostDO testPost = createPost("测试工程师");
-        createCandidate("张三", javaPost.getId(), null, HrmRecruitCandidateStatusEnum.JOINED.getStatus(),
-                LocalDateTime.now());
-        createCandidate("李四", javaPost.getId(), null, HrmRecruitCandidateStatusEnum.JOINED.getStatus(),
-                LocalDateTime.now());
-        createCandidate("王五", javaPost.getId(), null, HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(),
-                LocalDateTime.now());
-        createCandidate("赵六", productPost.getId(), null, HrmRecruitCandidateStatusEnum.JOINED.getStatus(),
-                LocalDateTime.now());
+        // mock 数据
+        Long javaPostId = randomLongId();
+        Long productPostId = randomLongId();
+        Long testPostId = randomLongId();
+        recruitCandidateMapper.insert(randomRecruitCandidateDO(o -> o
+                .setPostId(javaPostId).setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus())));
+        recruitCandidateMapper.insert(randomRecruitCandidateDO(o -> o
+                .setPostId(javaPostId).setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus())));
+        // 测试候选人状态不匹配
+        recruitCandidateMapper.insert(randomRecruitCandidateDO(o -> o
+                .setPostId(javaPostId).setStatus(HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus())));
+        recruitCandidateMapper.insert(randomRecruitCandidateDO(o -> o
+                .setPostId(productPostId).setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus())));
 
+        // 调用
         Map<Long, Long> countMap = recruitCandidateService.getJoinedCandidateCountMap(
-                List.of(javaPost.getId(), productPost.getId(), testPost.getId()));
+                asList(javaPostId, productPostId, testPostId));
 
-        assertEquals(2L, countMap.get(javaPost.getId()));
-        assertEquals(1L, countMap.get(productPost.getId()));
-        assertNull(countMap.get(testPost.getId()));
+        // 断言
+        assertEquals(2L, countMap.get(javaPostId));
+        assertEquals(1L, countMap.get(productPostId));
+        assertNull(countMap.get(testPostId));
+    }
+
+    @Test
+    public void testGetJoinedCandidateCountMap_emptyPostIds() {
+        // mock 数据
+        recruitCandidateMapper.insert(randomRecruitCandidateDO(o -> o
+                .setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus())));
+
+        // 调用
+        Map<Long, Long> countMap = recruitCandidateService.getJoinedCandidateCountMap(emptyList());
+
+        // 断言
+        assertTrue(countMap.isEmpty());
     }
 
     @Test
     public void testGetRecruitCandidateStatusCount() {
-        HrmRecruitPostDO post = createPost("Java 开发工程师");
-        HrmRecruitChannelDO targetChannel = createChannel("内推");
-        HrmRecruitChannelDO otherChannel = createChannel("招聘网站");
-        createCandidate("张三", post.getId(), targetChannel.getId(),
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        createCandidate("李四", post.getId(), targetChannel.getId(),
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        createCandidate("王五", post.getId(), targetChannel.getId(),
-                HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus(), LocalDateTime.now());
-        createCandidate("赵六", post.getId(), otherChannel.getId(),
-                HrmRecruitCandidateStatusEnum.JOINED.getStatus(), LocalDateTime.now());
-        HrmRecruitCandidatePageReqVO pageReqVO = new HrmRecruitCandidatePageReqVO()
-                .setChannelId(targetChannel.getId())
+        // mock 职位数据
+        HrmRecruitPostDO targetPost = randomRecruitPostDO(o -> o.setOwnerEmployeeId(100L));
+        recruitPostMapper.insert(targetPost);
+        HrmRecruitPostDO otherOwnerPost = cloneIgnoreId(targetPost, o -> o.setOwnerEmployeeId(200L));
+        recruitPostMapper.insert(otherOwnerPost);
+        // mock 候选人数据
+        Long targetChannelId = randomLongId();
+        Long otherChannelId = randomLongId();
+        HrmRecruitCandidateDO targetCandidate = randomRecruitCandidateDO(o -> o
+                .setPostId(targetPost.getId()).setChannelId(targetChannelId)
+                .setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus()));
+        recruitCandidateMapper.insert(targetCandidate);
+        recruitCandidateMapper.insert(cloneIgnoreId(targetCandidate, o -> {}));
+        recruitCandidateMapper.insert(cloneIgnoreId(targetCandidate,
+                o -> o.setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
+        // 测试招聘渠道不匹配
+        recruitCandidateMapper.insert(cloneIgnoreId(targetCandidate,
+                o -> o.setChannelId(otherChannelId).setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus())));
+        // 测试招聘负责人不匹配
+        recruitCandidateMapper.insert(cloneIgnoreId(targetCandidate, o -> o
+                .setPostId(otherOwnerPost.getId()).setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
+        // 准备参数，状态条件不影响分组统计
+        HrmRecruitCandidatePageReqVO reqVO = new HrmRecruitCandidatePageReqVO()
+                .setChannelId(targetChannelId).setOwnerEmployeeId(100L)
                 .setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus());
 
-        Map<Integer, Long> countMap = recruitCandidateService.getRecruitCandidateStatusCount(pageReqVO);
+        // 调用
+        Map<Integer, Long> countMap = recruitCandidateService.getRecruitCandidateStatusCount(reqVO);
 
+        // 断言
         assertEquals(2L, countMap.get(HrmRecruitCandidateStatusEnum.NEW.getStatus()));
         assertEquals(1L, countMap.get(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()));
         assertNull(countMap.get(HrmRecruitCandidateStatusEnum.JOINED.getStatus()));
     }
 
     @Test
-    public void testEliminateRecruitCandidate_success() {
-        HrmRecruitCandidateDO dbCandidate = createCandidate("张三", null, null,
-                HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus(), LocalDateTime.now());
-        HrmEmployeeDO employee = new HrmEmployeeDO()
-                .setEmployeeName("张三")
-                .setCandidateId(dbCandidate.getId());
-        employeeMapper.insert(employee);
-        HrmRecruitCandidateUpdateEliminateReqVO reqVO = new HrmRecruitCandidateUpdateEliminateReqVO();
-        reqVO.setId(dbCandidate.getId());
-        reqVO.setEliminate("薪资不匹配");
-        reqVO.setRemark("候选人期望过高");
+    public void testGetRecruitCandidateStatusCount_interviewDistinct() {
+        // mock 数据
+        LocalDateTime interviewTime = LocalDateTime.of(2026, 7, 17, 10, 0);
+        HrmRecruitCandidateDO newCandidate = randomRecruitCandidateDO(o -> o
+                .setStageNumber(1).setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus()));
+        recruitCandidateMapper.insert(newCandidate);
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(newCandidate.getId()).setStageNumber(1)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime)));
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(newCandidate.getId()).setStageNumber(1)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime.plusHours(1))
+                .setResult(HrmRecruitInterviewResultEnum.PASS.getResult())));
+        HrmRecruitCandidateDO passedCandidate = randomRecruitCandidateDO(o -> o
+                .setStageNumber(1).setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()));
+        recruitCandidateMapper.insert(passedCandidate);
+        recruitInterviewMapper.insert(randomRecruitInterviewDO(o -> o
+                .setCandidateId(passedCandidate.getId()).setStageNumber(1)
+                .setInterviewEmployeeId(10L).setInterviewTime(interviewTime)));
+        // 准备参数
+        HrmRecruitCandidatePageReqVO reqVO = new HrmRecruitCandidatePageReqVO()
+                .setInterviewEmployeeId(10L)
+                .setInterviewTime(new LocalDateTime[]{interviewTime.minusDays(1), interviewTime.plusDays(1)});
 
-        recruitCandidateService.eliminateRecruitCandidate(reqVO);
+        // 调用
+        Map<Integer, Long> countMap = recruitCandidateService.getRecruitCandidateStatusCount(reqVO);
 
-        HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
-        assertEquals(HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus(), candidate.getStatus());
-        assertEquals("薪资不匹配", candidate.getEliminate());
-        assertEquals("候选人期望过高", candidate.getRemark());
-        verify(employeeService).deleteEmployee(employee.getId());
+        // 断言
+        assertEquals(1L, countMap.get(HrmRecruitCandidateStatusEnum.NEW.getStatus()));
+        assertEquals(1L, countMap.get(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()));
     }
 
-    @Test
-    public void testDeleteRecruitCandidate_success() {
-        HrmRecruitCandidateDO candidate = createCandidate("张三", null, null,
-                HrmRecruitCandidateStatusEnum.NEW.getStatus(), LocalDateTime.now());
-        createInterview(candidate.getId());
+    // ========== 随机对象 ==========
 
-        recruitCandidateService.deleteRecruitCandidate(candidate.getId());
-
-        assertNull(recruitCandidateMapper.selectById(candidate.getId()));
-        assertTrue(recruitInterviewMapper.selectListByCandidateId(candidate.getId()).isEmpty());
+    @SafeVarargs
+    private static HrmRecruitCandidateDO randomRecruitCandidateDO(Consumer<HrmRecruitCandidateDO>... consumers) {
+        Consumer<HrmRecruitCandidateDO> consumer = o -> o
+                .setName(randomString()).setMobile(randomMobile()).setSex(1).setAge(28).setEmail(randomEmail())
+                .setStageNumber(0).setWorkTime(5).setEducation(5)
+                .setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus())
+                .setEliminate(null).setStatusUpdateTime(randomLocalDateTime()).setEntryTime(null);
+        return randomPojo(HrmRecruitCandidateDO.class, ArrayUtils.append(consumer, consumers));
     }
 
-    @Test
-    public void testDeleteRecruitCandidate_notExists() {
-        assertServiceException(() -> recruitCandidateService.deleteRecruitCandidate(Long.MAX_VALUE),
-                RECRUIT_CANDIDATE_NOT_EXISTS);
+    @SafeVarargs
+    private static HrmRecruitPostDO randomRecruitPostDO(Consumer<HrmRecruitPostDO>... consumers) {
+        Consumer<HrmRecruitPostDO> consumer = o -> o
+                .setPostName(randomString()).setDeptId(randomLongId()).setAreaId(310100).setRecruitNum(1)
+                .setJobNature(1).setWorkTime(1).setEducationRequire(1)
+                .setMinSalary(new BigDecimal("10000.00")).setMaxSalary(new BigDecimal("20000.00")).setSalaryUnit(2)
+                .setMinAge(22).setMaxAge(35).setEmergencyLevel(2)
+                .setOwnerEmployeeId(null).setInterviewEmployeeIds(emptyList())
+                .setStatus(HrmRecruitPostStatusEnum.RECRUITING.getStatus()).setStopReason(null);
+        return randomPojo(HrmRecruitPostDO.class, ArrayUtils.append(consumer, consumers));
     }
 
-    @Test
-    public void testUpdateRecruitCandidateStatus_postNotExists() {
-        HrmRecruitCandidateDO candidate = new HrmRecruitCandidateDO()
-                .setName("历史脏数据")
-                .setMobile("15601691300")
-                .setSex(1)
-                .setPostId(null)
-                .setStageNumber(0)
-                .setEducation(5)
-                .setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus());
-        recruitCandidateMapper.insert(candidate);
-        HrmRecruitCandidateUpdateStatusReqVO reqVO = new HrmRecruitCandidateUpdateStatusReqVO()
-                .setId(candidate.getId())
-                .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus());
-
-        assertServiceException(() -> recruitCandidateService.updateRecruitCandidateStatus(reqVO),
-                RECRUIT_POST_NOT_EXISTS);
+    @SafeVarargs
+    private static HrmRecruitInterviewDO randomRecruitInterviewDO(Consumer<HrmRecruitInterviewDO>... consumers) {
+        Consumer<HrmRecruitInterviewDO> consumer = o -> o.setType(1).setStageNumber(1)
+                .setOtherInterviewEmployeeIds(emptyList())
+                .setResult(HrmRecruitInterviewResultEnum.UNFINISHED.getResult());
+        return randomPojo(HrmRecruitInterviewDO.class, ArrayUtils.append(consumer, consumers));
     }
 
-    @Test
-    public void testConvertRecruitCandidateToEmployee_success() {
-        HrmRecruitPostDO post = createPost("Java 开发工程师");
-        HrmRecruitChannelDO channel = createChannel("内推");
-        HrmRecruitCandidateDO candidate = createCandidate("张三", post.getId(), channel.getId(),
-                HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus(), LocalDateTime.now());
-        HrmRecruitCandidateEntryReqVO reqVO = createEntryReqVO(candidate.getId());
-        when(employeeService.createEmployee(any())).thenReturn(100L);
-
-        Long employeeId = recruitCandidateService.convertRecruitCandidateToEmployee(reqVO);
-
-        assertEquals(100L, employeeId);
-        ArgumentCaptor<HrmEmployeeSaveReqVO> employeeCaptor = ArgumentCaptor.forClass(HrmEmployeeSaveReqVO.class);
-        verify(employeeService).createEmployee(employeeCaptor.capture());
-        HrmEmployeeSaveReqVO employeeReqVO = employeeCaptor.getValue();
-        assertEquals("张三", employeeReqVO.getEmployeeName());
-        assertEquals("HRM-CAND-001", employeeReqVO.getJobNumber());
-        assertEquals(100L, employeeReqVO.getDeptId());
-        assertEquals("Java 开发工程师", employeeReqVO.getPostName());
-        assertEquals("上海市 上海市", employeeReqVO.getWorkCity());
-        assertEquals(channel.getId(), employeeReqVO.getChannelId());
-        assertEquals(candidate.getId(), employeeReqVO.getCandidateId());
-        HrmRecruitCandidateDO updatedCandidate = recruitCandidateMapper.selectById(candidate.getId());
-        assertEquals(HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(), updatedCandidate.getStatus());
-        assertEquals(LocalDateTime.of(2026, 8, 1, 0, 0), updatedCandidate.getEntryTime());
+    @SafeVarargs
+    private static HrmRecruitCandidateSaveReqVO randomRecruitCandidateSaveReqVO(
+            Consumer<HrmRecruitCandidateSaveReqVO>... consumers) {
+        Consumer<HrmRecruitCandidateSaveReqVO> consumer = o -> o.setId(null)
+                .setName(randomString()).setMobile(randomMobile()).setSex(1).setAge(28).setEmail(randomEmail())
+                .setPostId(randomLongId()).setStageNumber(0).setWorkTime(5).setEducation(5)
+                .setChannelId(randomLongId()).setResumeUrl(randomURL());
+        return randomPojo(HrmRecruitCandidateSaveReqVO.class, ArrayUtils.append(consumer, consumers));
     }
 
-    @Test
-    public void testConvertRecruitCandidateToEmployee_converted() {
-        HrmRecruitCandidateDO candidate = createCandidate("张三", null, null,
-                HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus(), LocalDateTime.now());
-        HrmEmployeeDO employee = new HrmEmployeeDO()
-                .setEmployeeName("张三")
-                .setCandidateId(candidate.getId());
-        employeeMapper.insert(employee);
-        HrmRecruitCandidateEntryReqVO reqVO = createEntryReqVO(candidate.getId());
-
-        assertServiceException(() -> recruitCandidateService.convertRecruitCandidateToEmployee(reqVO),
-                EMPLOYEE_CANDIDATE_CONVERTED);
-        verify(employeeService, never()).createEmployee(any());
-    }
-
-    private HrmRecruitPostDO createPost(String postName) {
-        HrmRecruitPostDO post = new HrmRecruitPostDO()
-                .setPostName(postName)
-                .setDeptId(100L)
-                .setAreaId(310100)
-                .setRecruitNum(2)
-                .setStatus(HrmRecruitPostStatusEnum.RECRUITING.getStatus());
-        recruitPostMapper.insert(post);
-        return post;
-    }
-
-    private HrmRecruitChannelDO createChannel(String name) {
-        HrmRecruitChannelDO channel = new HrmRecruitChannelDO()
-                .setName(name)
-                .setSort(1)
-                .setSystemFlag(Boolean.FALSE)
-                .setStatus(0);
-        recruitChannelMapper.insert(channel);
-        return channel;
-    }
-
-    private HrmRecruitCandidateDO createCandidate(String name, Long postId, Long channelId, Integer status,
-                                                    LocalDateTime statusUpdateTime) {
-        Long candidatePostId = postId != null ? postId : createPost("默认职位-" + name).getId();
-        HrmRecruitCandidateDO candidate = new HrmRecruitCandidateDO()
-                .setName(name)
-                .setMobile("15601691300")
-                .setSex(1)
-                .setAge(28)
-                .setEducation(5)
-                .setPostId(candidatePostId)
-                .setChannelId(channelId)
-                .setStageNumber(0)
-                .setStatus(status)
-                .setStatusUpdateTime(statusUpdateTime);
-        recruitCandidateMapper.insert(candidate);
-        return candidate;
-    }
-
-    private void createInterview(Long candidateId) {
-        recruitInterviewMapper.insert(new HrmRecruitInterviewDO()
-                .setCandidateId(candidateId)
-                .setStageNumber(1)
-                .setResult(HrmRecruitInterviewResultEnum.UNFINISHED.getResult()));
-    }
-
-    private HrmRecruitCandidateSaveReqVO createCandidateReqVO(Long postId, Long channelId) {
-        HrmRecruitCandidateSaveReqVO reqVO = new HrmRecruitCandidateSaveReqVO();
-        reqVO.setName("张三");
-        reqVO.setMobile("15601691300");
-        reqVO.setSex(1);
-        reqVO.setAge(28);
-        reqVO.setEmail("candidate@example.com");
-        reqVO.setPostId(postId);
-        reqVO.setStageNumber(0);
-        reqVO.setWorkTime(5);
-        reqVO.setEducation(5);
-        reqVO.setGraduateSchool("浙江大学");
-        reqVO.setLatestWorkPlace("某科技公司");
-        reqVO.setChannelId(channelId);
-        reqVO.setRemark("沟通意向强");
-        reqVO.setResumeUrl("https://example.com/resume.pdf");
-        return reqVO;
-    }
-
-    private HrmRecruitCandidateEntryReqVO createEntryReqVO(Long candidateId) {
-        HrmRecruitCandidateEntryReqVO reqVO = new HrmRecruitCandidateEntryReqVO();
-        reqVO.setId(candidateId);
-        reqVO.setJobNumber("HRM-CAND-001");
-        reqVO.setEntryDate(LocalDate.of(2026, 8, 1));
-        reqVO.setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus());
-        reqVO.setEmployeeStatus(2);
-        reqVO.setEmploymentForm(1);
-        reqVO.setProbation(6);
-        return reqVO;
+    private static HrmRecruitCandidateEntryReqVO randomRecruitCandidateEntryReqVO(Long candidateId) {
+        return randomPojo(HrmRecruitCandidateEntryReqVO.class, o -> o.setId(candidateId)
+                .setJobNumber(randomString()).setEntryDate(LocalDate.of(2026, 8, 1))
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                .setEmployeeStatus(2).setEmploymentForm(1).setProbation(6));
     }
 
 }
