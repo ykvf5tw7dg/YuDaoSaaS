@@ -23,35 +23,26 @@ import java.util.Map;
 @Mapper
 public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandidateDO> {
 
-    default PageResult<HrmRecruitCandidateDO> selectPage(HrmRecruitCandidatePageReqVO reqVO,
-                                                         Collection<Long> postIds) {
-        if (CollUtil.isEmpty(postIds)) {
-            return PageResult.empty();
-        }
-        return selectPage(reqVO, buildQueryWrapper(reqVO, postIds)
+    default PageResult<HrmRecruitCandidateDO> selectPage(HrmRecruitCandidatePageReqVO reqVO) {
+        return selectPage(reqVO, buildQueryWrapper(reqVO)
                 .eqIfPresent("status", reqVO.getStatus())
                 .orderByDesc("create_time")
                 .orderByDesc("id"));
     }
 
     default List<HrmRecruitCandidateDO> selectListByStatusesAndStatusUpdateTimeBefore(
-            Collection<Integer> statuses, LocalDateTime statusUpdateTime, Collection<Long> postIds) {
-        if (CollUtil.isEmpty(statuses) || CollUtil.isEmpty(postIds)) {
+            Collection<Integer> statuses, LocalDateTime statusUpdateTime) {
+        if (CollUtil.isEmpty(statuses)) {
             return Collections.emptyList();
         }
         return selectList(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
                 .in(HrmRecruitCandidateDO::getStatus, statuses)
-                .in(HrmRecruitCandidateDO::getPostId, postIds)
                 .lt(HrmRecruitCandidateDO::getStatusUpdateTime, statusUpdateTime)
                 .orderByDesc(HrmRecruitCandidateDO::getId));
     }
 
-    default Map<Integer, Long> selectCountMapByStatus(HrmRecruitCandidatePageReqVO reqVO,
-                                                       Collection<Long> postIds) {
-        if (CollUtil.isEmpty(postIds)) {
-            return Collections.emptyMap();
-        }
-        QueryWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO, postIds);
+    default Map<Integer, Long> selectCountMapByStatus(HrmRecruitCandidatePageReqVO reqVO) {
+        QueryWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO);
         query.select("status", "COUNT(id) AS count").groupBy("status");
         return CollectionUtils.convertMap(selectMaps(query),
                 record -> MapUtil.getInt(record, "status"),
@@ -97,10 +88,8 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
                 record -> MapUtil.getLong(record, "count"));
     }
 
-    private QueryWrapperX<HrmRecruitCandidateDO> buildQueryWrapper(HrmRecruitCandidatePageReqVO reqVO,
-                                                                    Collection<Long> postIds) {
+    private QueryWrapperX<HrmRecruitCandidateDO> buildQueryWrapper(HrmRecruitCandidatePageReqVO reqVO) {
         QueryWrapperX<HrmRecruitCandidateDO> query = new QueryWrapperX<HrmRecruitCandidateDO>()
-                .in("post_id", postIds)
                 .eqIfPresent("post_id", reqVO.getPostId())
                 .eqIfPresent("sex", reqVO.getSex())
                 .geIfPresent("age", reqVO.getMinAge())
@@ -113,6 +102,12 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
                 .eqIfPresent("channel_id", reqVO.getChannelId())
                 .eqIfPresent("creator", reqVO.getCreator())
                 .betweenIfPresent("create_time", reqVO.getCreateTime());
+        if (reqVO.getOwnerEmployeeId() != null) {
+            query.apply("EXISTS (SELECT 1 FROM hrm_recruit_post post"
+                            + " WHERE post.id = hrm_recruit_candidate.post_id"
+                            + " AND post.deleted = 0 AND post.owner_employee_id = {0})",
+                    reqVO.getOwnerEmployeeId());
+        }
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
             query.and(wrapper -> wrapper.like("name", reqVO.getSearch())
                     .or().like("mobile", reqVO.getSearch())

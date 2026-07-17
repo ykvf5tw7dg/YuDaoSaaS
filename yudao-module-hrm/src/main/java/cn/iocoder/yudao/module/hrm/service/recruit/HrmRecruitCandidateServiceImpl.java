@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.hrm.service.recruit;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.framework.datapermission.core.annotation.DataPermission;
 import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
@@ -33,10 +32,8 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CANDIDATE_CONVERTED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
@@ -89,7 +86,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#updateReqVO.id}}", success = HRM_RECRUIT_CANDIDATE_UPDATE_SUCCESS)
     public void updateRecruitCandidate(HrmRecruitCandidateSaveReqVO updateReqVO) {
         // 1.1 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(updateReqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(updateReqVO.getId());
         // 1.2 校验招聘职位是否存在
         recruitPostService.validateRecruitPostExists(updateReqVO.getPostId());
         // 1.3 校验招聘渠道是否存在
@@ -112,7 +109,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#id}}", success = HRM_RECRUIT_CANDIDATE_DELETE_SUCCESS)
     public void deleteRecruitCandidate(Long id) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(id);
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(id);
 
         // 2.1 删除候选人的面试记录
         recruitInterviewService.deleteRecruitInterviewByCandidateId(id);
@@ -125,22 +122,12 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
 
     @Override
     public HrmRecruitCandidateDO getRecruitCandidate(Long id) {
-        // 1. 查询候选人
-        HrmRecruitCandidateDO recruitCandidate = recruitCandidateMapper.selectById(id);
-        if (recruitCandidate == null || recruitCandidate.getPostId() == null) {
-            return null;
-        }
-
-        // 2. 校验招聘职位的数据权限。候选人通过招聘职位继承部门数据权限，无权限时按未查询到处理
-        if (recruitPostService.getRecruitPost(recruitCandidate.getPostId()) == null) {
-            return null;
-        }
-        return recruitCandidate;
+        return recruitCandidateMapper.selectById(id);
     }
 
     @Override
     public PageResult<HrmRecruitCandidateDO> getRecruitCandidatePage(HrmRecruitCandidatePageReqVO pageReqVO) {
-        return recruitCandidateMapper.selectPage(pageReqVO, getRecruitPostIds(pageReqVO));
+        return recruitCandidateMapper.selectPage(pageReqVO);
     }
 
     @Override
@@ -148,7 +135,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#id}}", success = HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUCCESS)
     public void updateRecruitCandidateInterview(Long id, Integer stageNumber) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(id);
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(id);
 
         // 2. 更新候选人的面试状态和轮次
         recruitCandidateMapper.updateById(new HrmRecruitCandidateDO()
@@ -164,7 +151,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_UPDATE_STATUS_SUCCESS)
     public void updateRecruitCandidateStatus(HrmRecruitCandidateUpdateStatusReqVO reqVO) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
 
         // 2. 更新候选人状态
         LocalDateTime now = LocalDateTime.now();
@@ -181,7 +168,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_UPDATE_POST_SUCCESS)
     public void updateRecruitCandidatePost(HrmRecruitCandidateUpdatePostReqVO reqVO) {
         // 1.1 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
         // 1.2 校验招聘职位是否存在
         HrmRecruitPostDO recruitPost = recruitPostService.validateRecruitPostExists(reqVO.getPostId());
 
@@ -199,7 +186,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_UPDATE_CHANNEL_SUCCESS)
     public void updateRecruitCandidateChannel(HrmRecruitCandidateUpdateChannelReqVO reqVO) {
         // 1.1 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
         // 1.2 校验招聘渠道是否存在
         HrmRecruitChannelDO recruitChannel = recruitChannelService.validateRecruitChannelExists(reqVO.getChannelId());
 
@@ -213,7 +200,6 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     }
 
     @Override
-    @DataPermission(enable = false) // 忽略数据权限，删除渠道时需要迁移该渠道下的全部候选人
     public void updateRecruitCandidateChannelByChannelId(Long channelId, Long newChannelId) {
         recruitCandidateMapper.updateChannelIdByChannelId(channelId, newChannelId);
     }
@@ -224,7 +210,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_ELIMINATE_SUCCESS)
     public void eliminateRecruitCandidate(HrmRecruitCandidateUpdateEliminateReqVO reqVO) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidate(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
 
         // 2.1 查询已生成的员工档案
         HrmEmployeeDO employee = employeeService.getEmployeeByCandidateId(recruitCandidate.getId());
@@ -277,8 +263,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     @Override
     public List<HrmRecruitCandidateDO> getRecruitCandidateList(Collection<Integer> statuses,
                                                                LocalDateTime statusUpdateTime) {
-        return recruitCandidateMapper.selectListByStatusesAndStatusUpdateTimeBefore(
-                statuses, statusUpdateTime, getRecruitPostIds(null));
+        return recruitCandidateMapper.selectListByStatusesAndStatusUpdateTimeBefore(statuses, statusUpdateTime);
     }
 
     @Override
@@ -289,7 +274,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
 
     @Override
     public Map<Integer, Long> getRecruitCandidateStatusCount(HrmRecruitCandidatePageReqVO pageReqVO) {
-        return recruitCandidateMapper.selectCountMapByStatus(pageReqVO, getRecruitPostIds(pageReqVO));
+        return recruitCandidateMapper.selectCountMapByStatus(pageReqVO);
     }
 
     @Override
@@ -301,41 +286,25 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
         return recruitCandidate;
     }
 
-    private HrmRecruitCandidateDO validateRecruitCandidate(Long id) {
-        // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(id);
-        // 2. 校验招聘职位的数据权限。候选人没有部门字段，需要通过招聘职位间接校验
-        // TODO @AI：需要一起讨论下数据权限的透传
-        recruitPostService.validateRecruitPostExists(recruitCandidate.getPostId());
-        return recruitCandidate;
-    }
-
-    // TODO @AI：需要一起讨论下数据权限的透传
-    /**
-     * 候选人没有部门字段，分页、统计和清理需要通过有权访问的招聘职位编号间接过滤。
-     */
-    private List<Long> getRecruitPostIds(HrmRecruitCandidatePageReqVO pageReqVO) {
-        return convertList(recruitPostService.getRecruitPostList(), HrmRecruitPostDO::getId,
-                post -> pageReqVO == null || pageReqVO.getOwnerEmployeeId() == null
-                        || Objects.equals(post.getOwnerEmployeeId(), pageReqVO.getOwnerEmployeeId()));
-    }
-
     private HrmEmployeeSaveReqVO buildEmployeeFromCandidate(HrmRecruitCandidateDO recruitCandidate,
                                                              HrmRecruitPostDO recruitPost,
                                                              HrmRecruitCandidateEntryReqVO reqVO) {
-        // TODO @AI：是不分块去赋值，这样好理解点？通过 recruitCandidate、recruitPost、reqVO 赋值对应的属性？
         HrmEmployeeSaveReqVO employee = new HrmEmployeeSaveReqVO();
-        employee.setEmployeeName(recruitCandidate.getName()).setJobNumber(reqVO.getJobNumber())
-                .setMobile(recruitCandidate.getMobile()).setEmail(recruitCandidate.getEmail())
+        // 候选人信息
+        employee.setEmployeeName(recruitCandidate.getName()).setMobile(recruitCandidate.getMobile())
+                .setEmail(recruitCandidate.getEmail())
                 .setSex(recruitCandidate.getSex()).setAge(recruitCandidate.getAge())
                 .setHighestEducation(recruitCandidate.getEducation())
-                .setDeptId(recruitPost.getDeptId()).setPostName(recruitPost.getPostName())
-                .setWorkCity(AreaUtils.format(recruitPost.getAreaId()))
                 .setChannelId(recruitCandidate.getChannelId()).setCandidateId(recruitCandidate.getId())
+                .setRemark(recruitCandidate.getRemark());
+        // 招聘职位信息
+        employee.setDeptId(recruitPost.getDeptId()).setPostName(recruitPost.getPostName())
+                .setWorkCity(AreaUtils.format(recruitPost.getAreaId()));
+        // 入职信息
+        employee.setJobNumber(reqVO.getJobNumber())
                 .setEntryDate(reqVO.getEntryDate()).setCompanyAgeStartDate(reqVO.getEntryDate())
                 .setEntryStatus(reqVO.getEntryStatus()).setStatus(reqVO.getEmployeeStatus())
-                .setEmploymentForm(reqVO.getEmploymentForm()).setProbation(reqVO.getProbation())
-                .setRemark(recruitCandidate.getRemark());
+                .setEmploymentForm(reqVO.getEmploymentForm()).setProbation(reqVO.getProbation());
         return employee;
     }
 

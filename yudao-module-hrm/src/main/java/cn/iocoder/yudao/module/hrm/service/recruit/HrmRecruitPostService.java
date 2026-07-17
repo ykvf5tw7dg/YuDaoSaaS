@@ -6,9 +6,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPo
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Collection;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
@@ -49,13 +49,6 @@ public interface HrmRecruitPostService {
      * @return 招聘职位
      */
     HrmRecruitPostDO validateRecruitPostExists(Long id);
-
-    /**
-     * 获得招聘职位列表
-     *
-     * @return 招聘职位列表
-     */
-    List<HrmRecruitPostDO> getRecruitPostList();
 
     /**
      * 获得招聘职位列表

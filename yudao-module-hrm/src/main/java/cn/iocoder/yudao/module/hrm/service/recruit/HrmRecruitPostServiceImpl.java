@@ -88,11 +88,6 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     }
 
     @Override
-    public List<HrmRecruitPostDO> getRecruitPostList() {
-        return recruitPostMapper.selectList();
-    }
-
-    @Override
     public List<HrmRecruitPostDO> getRecruitPostList(Collection<Long> ids) {
         if (CollUtil.isEmpty(ids)) {
             return Collections.emptyList();
