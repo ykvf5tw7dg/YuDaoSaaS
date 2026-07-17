@@ -1,11 +1,12 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewBatchCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewResultReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 招聘面试 Service 接口
@@ -21,14 +22,6 @@ public interface HrmRecruitInterviewService {
      * @return 招聘面试编号
      */
     Long createRecruitInterview(HrmRecruitInterviewSaveReqVO createReqVO);
-
-    /**
-     * 批量创建招聘面试
-     *
-     * @param createReqVO 招聘面试信息
-     * @return 招聘面试编号列表
-     */
-    List<Long> createRecruitInterviewList(HrmRecruitInterviewBatchCreateReqVO createReqVO);
 
     /**
      * 更新招聘面试
@@ -59,6 +52,21 @@ public interface HrmRecruitInterviewService {
      * @return 招聘面试列表
      */
     List<HrmRecruitInterviewDO> getRecruitInterviewListByCandidateId(Long candidateId);
+
+    /**
+     * 获得候选人的最新面试 Map
+     *
+     * @param candidateIds 候选人编号集合
+     * @return 候选人编号与最新面试的映射
+     */
+    Map<Long, HrmRecruitInterviewDO> getLatestRecruitInterviewMapByCandidateIds(Collection<Long> candidateIds);
+
+    /**
+     * 删除候选人的面试记录
+     *
+     * @param candidateId 候选人编号
+     */
+    void deleteRecruitInterviewByCandidateId(Long candidateId);
 
     /**
      * 设置招聘面试结果

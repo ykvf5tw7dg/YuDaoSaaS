@@ -135,9 +135,6 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
 
     @Override
     public HrmRecruitChannelDO validateRecruitChannelExists(Long id) {
-        if (id == null) {
-            throw exception(RECRUIT_CHANNEL_NOT_EXISTS);
-        }
         HrmRecruitChannelDO recruitChannel = recruitChannelMapper.selectById(id);
         if (recruitChannel == null) {
             throw exception(RECRUIT_CHANNEL_NOT_EXISTS);

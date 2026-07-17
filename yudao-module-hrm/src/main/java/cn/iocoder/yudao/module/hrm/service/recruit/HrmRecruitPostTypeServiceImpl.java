@@ -28,7 +28,10 @@ public class HrmRecruitPostTypeServiceImpl implements HrmRecruitPostTypeService 
 
     @Override
     public void validateRecruitPostTypeExists(Long id) {
-        if (id != null && recruitPostTypeMapper.selectById(id) == null) {
+        if (id == null) {
+            return;
+        }
+        if (recruitPostTypeMapper.selectById(id) == null) {
             throw exception(RECRUIT_POST_TYPE_NOT_EXISTS);
         }
     }

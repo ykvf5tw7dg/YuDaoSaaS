@@ -1,8 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateStatusReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewBatchCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewResultReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
@@ -20,7 +19,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
@@ -57,7 +55,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewDO firstInterview = createInterview(candidateId, 1,
                 HrmRecruitInterviewResultEnum.PASS.getResult());
         HrmRecruitInterviewSaveReqVO createReqVO = createInterviewReqVO(candidateId);
-        when(recruitCandidateService.validateRecruitCandidate(candidateId))
+        when(recruitCandidateService.validateRecruitCandidateExists(candidateId))
                 .thenReturn(new HrmRecruitCandidateDO().setId(candidateId));
 
         Long interviewId = recruitInterviewService.createRecruitInterview(createReqVO);
@@ -67,33 +65,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         assertPojoEquals(createReqVO, interview, "id", "stageNumber", "result");
         assertEquals(firstInterview.getStageNumber() + 1, interview.getStageNumber());
         assertEquals(HrmRecruitInterviewResultEnum.UNFINISHED.getResult(), interview.getResult());
-        verify(recruitCandidateService).validateRecruitCandidate(candidateId);
+        verify(recruitCandidateService).validateRecruitCandidateExists(candidateId);
         verify(recruitCandidateService).updateRecruitCandidateInterview(candidateId, 2);
-    }
-
-    @Test
-    public void testCreateRecruitInterviewList_success() {
-        HrmRecruitInterviewBatchCreateReqVO createReqVO = new HrmRecruitInterviewBatchCreateReqVO();
-        createReqVO.setCandidateIds(List.of(1L, 2L, 1L));
-        createReqVO.setType(2);
-        createReqVO.setInterviewEmployeeId(10L);
-        createReqVO.setOtherInterviewEmployeeIds(List.of(11L, 12L));
-        createReqVO.setInterviewTime(LocalDateTime.of(2026, 7, 10, 14, 30));
-        createReqVO.setAddress("线上会议室");
-
-        List<Long> interviewIds = recruitInterviewService.createRecruitInterviewList(createReqVO);
-
-        assertEquals(2, interviewIds.size());
-        verify(recruitCandidateService).validateRecruitCandidateList(Set.of(1L, 2L));
-        for (Long candidateId : List.of(1L, 2L)) {
-            List<HrmRecruitInterviewDO> interviews = recruitInterviewMapper.selectListByCandidateId(candidateId);
-            assertEquals(1, interviews.size());
-            assertEquals(2, interviews.get(0).getType());
-            assertEquals(1, interviews.get(0).getStageNumber());
-            assertEquals(10L, interviews.get(0).getInterviewEmployeeId());
-            assertEquals(List.of(11L, 12L), interviews.get(0).getOtherInterviewEmployeeIds());
-            verify(recruitCandidateService).updateRecruitCandidateInterview(candidateId, 1);
-        }
     }
 
     @Test
@@ -109,7 +82,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
 
         HrmRecruitInterviewDO interview = recruitInterviewMapper.selectById(dbInterview.getId());
         assertPojoEquals(updateReqVO, interview);
-        verify(recruitCandidateService).validateRecruitCandidate(2L);
+        verify(recruitCandidateService).validateRecruitCandidateExists(1L);
+        verify(recruitCandidateService).validateRecruitCandidateExists(2L);
     }
 
     @Test
@@ -120,6 +94,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         recruitInterviewService.deleteRecruitInterview(dbInterview.getId());
 
         assertNull(recruitInterviewMapper.selectById(dbInterview.getId()));
+        verify(recruitCandidateService).validateRecruitCandidateExists(1L);
     }
 
     @Test
@@ -140,7 +115,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
 
         assertEquals(List.of(secondInterview.getId(), firstInterview.getId()),
                 list.stream().map(HrmRecruitInterviewDO::getId).toList());
-        verify(recruitCandidateService).validateRecruitCandidate(1L);
+        verify(recruitCandidateService).validateRecruitCandidateExists(1L);
     }
 
     @Test
@@ -157,8 +132,9 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewDO interview = recruitInterviewMapper.selectById(dbInterview.getId());
         assertEquals(HrmRecruitInterviewResultEnum.PASS.getResult(), interview.getResult());
         assertEquals("基础扎实", interview.getEvaluate());
-        ArgumentCaptor<HrmRecruitCandidateStatusReqVO> statusCaptor =
-                ArgumentCaptor.forClass(HrmRecruitCandidateStatusReqVO.class);
+        verify(recruitCandidateService).validateRecruitCandidateExists(1L);
+        ArgumentCaptor<HrmRecruitCandidateUpdateStatusReqVO> statusCaptor =
+                ArgumentCaptor.forClass(HrmRecruitCandidateUpdateStatusReqVO.class);
         verify(recruitCandidateService).updateRecruitCandidateStatus(statusCaptor.capture());
         assertEquals(1L, statusCaptor.getValue().getId());
         assertEquals(HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus(),
@@ -179,6 +155,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewDO interview = recruitInterviewMapper.selectById(dbInterview.getId());
         assertEquals(HrmRecruitInterviewResultEnum.CANCEL.getResult(), interview.getResult());
         assertEquals("候选人取消", interview.getCancelReason());
+        verify(recruitCandidateService).validateRecruitCandidateExists(1L);
         verify(recruitCandidateService, never()).updateRecruitCandidateStatus(any());
     }
 

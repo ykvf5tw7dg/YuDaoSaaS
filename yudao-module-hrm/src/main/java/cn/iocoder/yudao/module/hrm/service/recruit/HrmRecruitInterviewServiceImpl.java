@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.hrm.service.recruit;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateStatusReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewBatchCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewResultReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
@@ -14,12 +14,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_EXISTS;
 
 /**
@@ -40,7 +42,7 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     @Transactional(rollbackFor = Exception.class)
     public Long createRecruitInterview(HrmRecruitInterviewSaveReqVO createReqVO) {
         // 校验候选人是否存在
-        recruitCandidateService.validateRecruitCandidate(createReqVO.getCandidateId());
+        recruitCandidateService.validateRecruitCandidateExists(createReqVO.getCandidateId());
 
         // 创建面试记录
         HrmRecruitInterviewDO recruitInterview = BeanUtils.toBean(createReqVO, HrmRecruitInterviewDO.class);
@@ -48,27 +50,12 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public List<Long> createRecruitInterviewList(HrmRecruitInterviewBatchCreateReqVO createReqVO) {
-        Set<Long> candidateIds = convertSet(createReqVO.getCandidateIds(), id -> id);
-        // 校验候选人是否存在
-        recruitCandidateService.validateRecruitCandidateList(candidateIds);
-
-        // 批量创建面试记录
-        List<Long> interviewIds = new ArrayList<>(candidateIds.size());
-        for (Long candidateId : candidateIds) {
-            HrmRecruitInterviewDO recruitInterview = BeanUtils.toBean(createReqVO, HrmRecruitInterviewDO.class)
-                    .setCandidateId(candidateId);
-            interviewIds.add(createRecruitInterview(recruitInterview));
-        }
-        return interviewIds;
-    }
-
-    @Override
     public void updateRecruitInterview(HrmRecruitInterviewSaveReqVO updateReqVO) {
         // 校验面试记录、候选人是否存在
-        validateRecruitInterviewExists(updateReqVO.getId());
-        recruitCandidateService.validateRecruitCandidate(updateReqVO.getCandidateId());
+        HrmRecruitInterviewDO recruitInterview = validateRecruitInterviewExists(updateReqVO.getId());
+        if (!Objects.equals(recruitInterview.getCandidateId(), updateReqVO.getCandidateId())) {
+            recruitCandidateService.validateRecruitCandidateExists(updateReqVO.getCandidateId());
+        }
 
         // 更新面试记录
         recruitInterviewMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitInterviewDO.class));
@@ -85,13 +72,29 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
 
     @Override
     public HrmRecruitInterviewDO getRecruitInterview(Long id) {
-        return recruitInterviewMapper.selectById(id);
+        return validateRecruitInterviewExists(id);
     }
 
     @Override
     public List<HrmRecruitInterviewDO> getRecruitInterviewListByCandidateId(Long candidateId) {
-        recruitCandidateService.validateRecruitCandidate(candidateId);
+        recruitCandidateService.validateRecruitCandidateExists(candidateId);
         return recruitInterviewMapper.selectListByCandidateId(candidateId);
+    }
+
+    @Override
+    public Map<Long, HrmRecruitInterviewDO> getLatestRecruitInterviewMapByCandidateIds(Collection<Long> candidateIds) {
+        if (CollUtil.isEmpty(candidateIds)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, HrmRecruitInterviewDO> interviewMap = new LinkedHashMap<>();
+        recruitInterviewMapper.selectListByCandidateIds(candidateIds).forEach(interview ->
+                interviewMap.putIfAbsent(interview.getCandidateId(), interview));
+        return interviewMap;
+    }
+
+    @Override
+    public void deleteRecruitInterviewByCandidateId(Long candidateId) {
+        recruitInterviewMapper.deleteByCandidateId(candidateId);
     }
 
     @Override
@@ -113,7 +116,7 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
             candidateStatus = HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus();
         }
         if (candidateStatus != null) {
-            recruitCandidateService.updateRecruitCandidateStatus(new HrmRecruitCandidateStatusReqVO()
+            recruitCandidateService.updateRecruitCandidateStatus(new HrmRecruitCandidateUpdateStatusReqVO()
                     .setId(interview.getCandidateId())
                     .setStatus(candidateStatus));
         }
@@ -136,10 +139,11 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     }
 
     private HrmRecruitInterviewDO validateRecruitInterviewExists(Long id) {
-        HrmRecruitInterviewDO interview = id == null ? null : recruitInterviewMapper.selectById(id);
+        HrmRecruitInterviewDO interview = recruitInterviewMapper.selectById(id);
         if (interview == null) {
             throw exception(RECRUIT_INTERVIEW_NOT_EXISTS);
         }
+        recruitCandidateService.validateRecruitCandidateExists(interview.getCandidateId());
         return interview;
     }
 

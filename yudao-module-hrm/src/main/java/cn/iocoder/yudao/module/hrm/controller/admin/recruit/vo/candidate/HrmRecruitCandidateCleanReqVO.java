@@ -10,7 +10,6 @@ import lombok.Data;
 
 import java.util.List;
 
-// TODO @AI：是不是弄个通用的 list 接口，这个只是里面的一个参数。这样 list 接口也通用了？！
 @Schema(description = "管理后台 - HRM 招聘候选人清理 Request VO")
 @Data
 public class HrmRecruitCandidateCleanReqVO {

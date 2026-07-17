@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -32,13 +33,15 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_P
 @Validated
 public class HrmOperateLogController {
 
-    // TODO @AI：maputils of
     /**
      * {@link HrmBizTypeEnum} 与 {@link LogRecordConstants} 的映射关系
      */
-    private static final Map<Integer, String> BIZ_TYPE_MAP = Map.of(
-            HrmBizTypeEnum.RECRUIT_POST.getType(), HRM_RECRUIT_POST_TYPE,
-            HrmBizTypeEnum.RECRUIT_CANDIDATE.getType(), HRM_RECRUIT_CANDIDATE_TYPE);
+    private static final Map<Integer, String> BIZ_TYPE_MAP = new HashMap<>();
+
+    static {
+        BIZ_TYPE_MAP.put(HrmBizTypeEnum.RECRUIT_POST.getType(), HRM_RECRUIT_POST_TYPE);
+        BIZ_TYPE_MAP.put(HrmBizTypeEnum.RECRUIT_CANDIDATE.getType(), HRM_RECRUIT_CANDIDATE_TYPE);
+    }
 
     @Resource
     private OperateLogApi operateLogApi;

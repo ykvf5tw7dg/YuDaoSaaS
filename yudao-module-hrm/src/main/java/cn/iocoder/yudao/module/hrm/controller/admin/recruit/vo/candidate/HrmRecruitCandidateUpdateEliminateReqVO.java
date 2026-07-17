@@ -6,10 +6,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-// TODO @AI：应该带上 Update 关键字
 @Schema(description = "管理后台 - HRM 招聘候选人淘汰 Request VO")
 @Data
-public class HrmRecruitCandidateEliminateReqVO {
+public class HrmRecruitCandidateUpdateEliminateReqVO {
 
     @Schema(description = "候选人编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @NotNull(message = "候选人编号不能为空")

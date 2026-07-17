@@ -2,12 +2,14 @@ package cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Schema(description = "管理后台 - HRM 招聘候选人 Response VO")
 @Data
+@Accessors(chain = true)
 public class HrmRecruitCandidateRespVO {
 
     @Schema(description = "候选人编号", example = "1024")

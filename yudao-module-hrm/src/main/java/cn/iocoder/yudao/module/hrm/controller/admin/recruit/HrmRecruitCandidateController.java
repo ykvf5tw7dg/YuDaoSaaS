@@ -7,19 +7,15 @@ import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.HrmRecruitStatusCountRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateChannelReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateChannelListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateCleanReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEliminateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEliminateListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateEliminateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePostReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePostListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdatePostReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateStatusReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateStatusListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
@@ -51,6 +47,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -104,36 +101,16 @@ public class HrmRecruitCandidateController {
     @PutMapping("/update-status")
     @Operation(summary = "修改招聘候选人状态")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> updateRecruitCandidateStatus(@Valid @RequestBody HrmRecruitCandidateStatusReqVO reqVO) {
+    public CommonResult<Boolean> updateRecruitCandidateStatus(@Valid @RequestBody HrmRecruitCandidateUpdateStatusReqVO reqVO) {
         recruitCandidateService.updateRecruitCandidateStatus(reqVO);
         return success(true);
     }
 
-    // TODO @AI：批量操作，要不改成前端逐个调用？这样，操作日志之类的，更好记录呀。
-    @PutMapping("/update-status-list")
-    @Operation(summary = "批量修改招聘候选人状态")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> updateRecruitCandidateStatusList(
-            @Valid @RequestBody HrmRecruitCandidateStatusListReqVO reqVO) {
-        recruitCandidateService.updateRecruitCandidateStatusList(reqVO);
-        return success(true);
-    }
-
-    // TODO @AI：是不是 VO 上，要有 Update 关键字哈。
     @PutMapping("/update-post")
     @Operation(summary = "修改招聘候选人应聘职位")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> updateRecruitCandidatePost(@Valid @RequestBody HrmRecruitCandidatePostReqVO reqVO) {
+    public CommonResult<Boolean> updateRecruitCandidatePost(@Valid @RequestBody HrmRecruitCandidateUpdatePostReqVO reqVO) {
         recruitCandidateService.updateRecruitCandidatePost(reqVO);
-        return success(true);
-    }
-
-    @PutMapping("/update-post-list")
-    @Operation(summary = "批量修改招聘候选人应聘职位")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> updateRecruitCandidatePostList(
-            @Valid @RequestBody HrmRecruitCandidatePostListReqVO reqVO) {
-        recruitCandidateService.updateRecruitCandidatePostList(reqVO);
         return success(true);
     }
 
@@ -141,34 +118,16 @@ public class HrmRecruitCandidateController {
     @Operation(summary = "修改招聘候选人渠道")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
     public CommonResult<Boolean> updateRecruitCandidateChannel(
-            @Valid @RequestBody HrmRecruitCandidateChannelReqVO reqVO) {
+            @Valid @RequestBody HrmRecruitCandidateUpdateChannelReqVO reqVO) {
         recruitCandidateService.updateRecruitCandidateChannel(reqVO);
-        return success(true);
-    }
-
-    @PutMapping("/update-channel-list")
-    @Operation(summary = "批量修改招聘候选人渠道")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> updateRecruitCandidateChannelList(
-            @Valid @RequestBody HrmRecruitCandidateChannelListReqVO reqVO) {
-        recruitCandidateService.updateRecruitCandidateChannelList(reqVO);
         return success(true);
     }
 
     @PutMapping("/eliminate")
     @Operation(summary = "淘汰招聘候选人")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> eliminateRecruitCandidate(@Valid @RequestBody HrmRecruitCandidateEliminateReqVO reqVO) {
+    public CommonResult<Boolean> eliminateRecruitCandidate(@Valid @RequestBody HrmRecruitCandidateUpdateEliminateReqVO reqVO) {
         recruitCandidateService.eliminateRecruitCandidate(reqVO);
-        return success(true);
-    }
-
-    @PutMapping("/eliminate-list")
-    @Operation(summary = "批量淘汰招聘候选人")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:update')")
-    public CommonResult<Boolean> eliminateRecruitCandidateList(
-            @Valid @RequestBody HrmRecruitCandidateEliminateListReqVO reqVO) {
-        recruitCandidateService.eliminateRecruitCandidateList(reqVO);
         return success(true);
     }
 
@@ -189,15 +148,6 @@ public class HrmRecruitCandidateController {
         return success(true);
     }
 
-    @DeleteMapping("/delete-list")
-    @Operation(summary = "批量删除招聘候选人")
-    @Parameter(name = "ids", description = "候选人编号列表", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:delete')")
-    public CommonResult<Boolean> deleteRecruitCandidateList(@RequestParam("ids") List<Long> ids) {
-        recruitCandidateService.deleteRecruitCandidateList(ids);
-        return success(true);
-    }
-
     @GetMapping("/get")
     @Operation(summary = "获得招聘候选人")
     @Parameter(name = "id", description = "候选人编号", required = true, example = "1024")
@@ -215,13 +165,13 @@ public class HrmRecruitCandidateController {
         return success(new PageResult<>(buildRecruitCandidateRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
-    // TODO @AI：是不是获取待清理的列表，只是返回的字段少点？
     @GetMapping("/clean-ids")
     @Operation(summary = "获得待清理候选人编号")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-candidate:query')")
-    public CommonResult<List<Long>> getCleanRecruitCandidateIds(@Valid HrmRecruitCandidateCleanReqVO reqVO) {
-        return success(convertList(recruitCandidateService.getCleanRecruitCandidateList(reqVO),
-                HrmRecruitCandidateDO::getId));
+    public CommonResult<List<Long>> getCleanRecruitCandidateIdList(@Valid HrmRecruitCandidateCleanReqVO reqVO) {
+        List<HrmRecruitCandidateDO> list = recruitCandidateService.getRecruitCandidateList(
+                reqVO.getStatuses(), LocalDateTime.now().minusDays(reqVO.getDays()));
+        return success(convertList(list, HrmRecruitCandidateDO::getId));
     }
 
     @GetMapping("/status-count")
@@ -272,38 +222,35 @@ public class HrmRecruitCandidateController {
         Map<Long, AdminUserRespDTO> creatorMap = adminUserApi.getUserMap(creatorIds);
 
         // 2. 拼接响应
-        // TODO @AI：拼接的方式，是不是参考别的模块？
         return BeanUtils.toBean(list, HrmRecruitCandidateRespVO.class, vo -> {
+            // 2.1 拼接招聘职位、部门和招聘渠道信息
             MapUtils.findAndThen(recruitPostMap, vo.getPostId(), post -> {
-                vo.setPostName(post.getPostName());
-                vo.setPostStatus(post.getStatus());
-                vo.setDeptId(post.getDeptId());
-                vo.setOwnerEmployeeId(post.getOwnerEmployeeId());
+                vo.setPostName(post.getPostName()).setPostStatus(post.getStatus())
+                        .setDeptId(post.getDeptId()).setOwnerEmployeeId(post.getOwnerEmployeeId());
                 MapUtils.findAndThen(deptMap, post.getDeptId(), dept -> vo.setDeptName(dept.getName()));
                 MapUtils.findAndThen(employeeMap, post.getOwnerEmployeeId(),
                         employee -> vo.setOwnerEmployeeName(employee.getEmployeeName()));
             });
             MapUtils.findAndThen(recruitChannelMap, vo.getChannelId(),
                     channel -> vo.setChannelName(channel.getName()));
-            if (vo.getStatus() != null
-                    && vo.getStatus() >= HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus()) {
+            // 2.2 拼接面试信息
+            if (HrmRecruitCandidateStatusEnum.INTERVIEW_RELATED_STATUSES.contains(vo.getStatus())) {
                 MapUtils.findAndThen(recruitInterviewMap, vo.getId(), interview -> {
-                    vo.setInterviewId(interview.getId());
-                    vo.setInterviewType(interview.getType());
-                    vo.setInterviewEmployeeId(interview.getInterviewEmployeeId());
-                    vo.setOtherInterviewEmployeeIds(interview.getOtherInterviewEmployeeIds());
-                    vo.setInterviewTime(interview.getInterviewTime());
-                    vo.setInterviewAddress(interview.getAddress());
-                    vo.setInterviewResult(interview.getResult());
+                    vo.setInterviewId(interview.getId()).setInterviewType(interview.getType())
+                            .setInterviewEmployeeId(interview.getInterviewEmployeeId())
+                            .setOtherInterviewEmployeeIds(interview.getOtherInterviewEmployeeIds())
+                            .setInterviewTime(interview.getInterviewTime()).setInterviewAddress(interview.getAddress())
+                            .setInterviewResult(interview.getResult())
+                            .setOtherInterviewEmployeeNames(convertList(
+                                    convertList(interview.getOtherInterviewEmployeeIds(), employeeMap::get),
+                                    HrmEmployeeDO::getEmployeeName));
                     MapUtils.findAndThen(employeeMap, interview.getInterviewEmployeeId(),
                             employee -> vo.setInterviewEmployeeName(employee.getEmployeeName()));
-                    vo.setOtherInterviewEmployeeNames(convertList(
-                            convertList(interview.getOtherInterviewEmployeeIds(), employeeMap::get),
-                            HrmEmployeeDO::getEmployeeName));
                 });
             } else {
                 vo.setStageNumber(0);
             }
+            // 2.3 拼接员工和创建人信息
             MapUtils.findAndThen(candidateEmployeeMap, vo.getId(), employee -> vo.setEmployeeId(employee.getId()));
             MapUtils.findAndThen(creatorMap, NumberUtils.parseLong(vo.getCreator()),
                     creator -> vo.setCreatorName(creator.getNickname()));

@@ -29,6 +29,14 @@ public interface ErrorCodeConstants {
     ErrorCode RECRUIT_INTERVIEW_NOT_EXISTS = new ErrorCode(1_050_200_002, "招聘面试不存在");
     ErrorCode RECRUIT_CHANNEL_NOT_EXISTS = new ErrorCode(1_050_200_003, "招聘渠道不存在");
     ErrorCode RECRUIT_POST_TYPE_NOT_EXISTS = new ErrorCode(1_050_200_004, "招聘职位类型不存在");
+    ErrorCode RECRUIT_CHANNEL_SYSTEM_NAME_UPDATE_FORBIDDEN =
+            new ErrorCode(1_050_200_005, "系统内置招聘渠道不允许修改名称");
+    ErrorCode RECRUIT_CHANNEL_SYSTEM_DELETE_FORBIDDEN =
+            new ErrorCode(1_050_200_006, "系统内置招聘渠道不允许删除");
+    ErrorCode RECRUIT_CHANNEL_TRANSFER_SELF =
+            new ErrorCode(1_050_200_007, "承接招聘渠道不能是待删除渠道");
+    ErrorCode RECRUIT_CHANNEL_TRANSFER_DISABLED =
+            new ErrorCode(1_050_200_008, "承接招聘渠道已停用");
 
     // ========== 考勤管理（1-050-300-000） ==========
     ErrorCode ATTENDANCE_SHIFT_NOT_EXISTS = new ErrorCode(1_050_300_000, "考勤班次不存在");

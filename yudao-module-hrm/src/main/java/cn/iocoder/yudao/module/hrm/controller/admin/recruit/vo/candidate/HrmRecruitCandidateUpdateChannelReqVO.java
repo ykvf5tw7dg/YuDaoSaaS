@@ -4,10 +4,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-// TODO @AI：动作型 Request VO 补全 Update 语义，改名为 HrmRecruitCandidateUpdateChannelReqVO。
 @Schema(description = "管理后台 - HRM 招聘候选人渠道修改 Request VO")
 @Data
-public class HrmRecruitCandidateChannelReqVO {
+public class HrmRecruitCandidateUpdateChannelReqVO {
 
     @Schema(description = "候选人编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @NotNull(message = "候选人编号不能为空")

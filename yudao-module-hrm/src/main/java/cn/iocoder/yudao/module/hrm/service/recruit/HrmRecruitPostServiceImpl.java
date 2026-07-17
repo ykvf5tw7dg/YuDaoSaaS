@@ -80,7 +80,7 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
 
     @Override
     public HrmRecruitPostDO validateRecruitPostExists(Long id) {
-        HrmRecruitPostDO recruitPost = id != null ? recruitPostMapper.selectById(id) : null;
+        HrmRecruitPostDO recruitPost = recruitPostMapper.selectById(id);
         if (recruitPost == null) {
             throw exception(RECRUIT_POST_NOT_EXISTS);
         }

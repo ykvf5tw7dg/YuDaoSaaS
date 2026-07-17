@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.util.Collection;
 import java.util.List;
 
 @Mapper
@@ -28,6 +29,14 @@ public interface HrmRecruitInterviewMapper extends BaseMapperX<HrmRecruitIntervi
     default void deleteByCandidateId(Long candidateId) {
         delete(new LambdaQueryWrapperX<HrmRecruitInterviewDO>()
                 .eq(HrmRecruitInterviewDO::getCandidateId, candidateId));
+    }
+
+    default List<HrmRecruitInterviewDO> selectListByCandidateIds(Collection<Long> candidateIds) {
+        return selectList(new LambdaQueryWrapperX<HrmRecruitInterviewDO>()
+                .in(HrmRecruitInterviewDO::getCandidateId, candidateIds)
+                .orderByAsc(HrmRecruitInterviewDO::getCandidateId)
+                .orderByDesc(HrmRecruitInterviewDO::getStageNumber)
+                .orderByDesc(HrmRecruitInterviewDO::getId));
     }
 
 }

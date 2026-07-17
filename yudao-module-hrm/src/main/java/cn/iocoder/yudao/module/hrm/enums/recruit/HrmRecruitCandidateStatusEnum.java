@@ -2,10 +2,12 @@ package cn.iocoder.yudao.module.hrm.enums.recruit;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import cn.iocoder.yudao.framework.common.util.collection.SetUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * HRM 招聘候选人状态枚举
@@ -28,6 +30,11 @@ public enum HrmRecruitCandidateStatusEnum implements ArrayValuable<Integer> {
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmRecruitCandidateStatusEnum::getStatus).toArray(Integer[]::new);
+
+    public static final Set<Integer> INTERVIEW_RELATED_STATUSES = SetUtils.asSet(
+            INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus(), OFFER_SENT.getStatus(),
+            PENDING_ENTRY.getStatus(), ELIMINATED.getStatus(), JOINED.getStatus(),
+            INTERVIEW_CANCELED.getStatus());
 
     /**
      * 状态
