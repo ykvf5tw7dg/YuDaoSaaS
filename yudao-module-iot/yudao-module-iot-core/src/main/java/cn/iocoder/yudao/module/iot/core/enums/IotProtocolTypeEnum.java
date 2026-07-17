@@ -26,7 +26,8 @@ public enum IotProtocolTypeEnum implements ArrayValuable<String> {
     EMQX("emqx"),
     COAP("coap"),
     MODBUS_TCP_CLIENT("modbus_tcp_client"),
-    MODBUS_TCP_SERVER("modbus_tcp_server");
+    MODBUS_TCP_SERVER("modbus_tcp_server"),
+    FIRE_TCP("fire_tcp");
 
     public static final String[] ARRAYS = Arrays.stream(values()).map(IotProtocolTypeEnum::getType).toArray(String[]::new);
 
