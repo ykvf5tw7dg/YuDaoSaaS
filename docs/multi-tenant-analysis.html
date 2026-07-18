@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多租户机制分析报告 — 用户创建与登录流程</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --green: #16a34a;
+            --green-bg: #f0fdf4;
+            --red: #dc2626;
+            --red-bg: #fef2f2;
+            --amber: #d97706;
+            --amber-bg: #fffbeb;
+            --blue: #2563eb;
+            --blue-bg: #eff6ff;
+            --purple: #7c3aed;
+            --purple-bg: #f5f3ff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            padding: 24px;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 { font-size: 28px; margin-bottom: 8px; }
+        h2 { font-size: 20px; margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+        h3 { font-size: 16px; margin: 20px 0 8px; }
+        .subtitle { color: var(--text-secondary); margin-bottom: 24px; }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+
+        .flow {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 12px 0;
+            font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+            font-size: 13px;
+        }
+        .flow .step {
+            background: var(--blue-bg);
+            color: var(--blue);
+            border: 1px solid var(--blue);
+            border-radius: 6px;
+            padding: 4px 10px;
+            white-space: nowrap;
+        }
+        .flow .arrow { color: var(--text-secondary); font-weight: bold; }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .tag-green { background: var(--green-bg); color: var(--green); }
+        .tag-red { background: var(--red-bg); color: var(--red); }
+        .tag-amber { background: var(--amber-bg); color: var(--amber); }
+        .tag-purple { background: var(--purple-bg); color: var(--purple); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        th { background: #f1f5f9; font-weight: 600; }
+        tr:hover td { background: #f8fafc; }
+
+        .code-block {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 14px 18px;
+            font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .code-block .k { color: #c084fc; }
+        .code-block .s { color: #4ade80; }
+        .code-block .c { color: #94a3b8; }
+
+        .verdict {
+            padding: 16px 20px;
+            border-left: 4px solid;
+            border-radius: 4px;
+            margin: 12px 0;
+        }
+        .verdict-ok { background: var(--green-bg); border-color: var(--green); }
+        .verdict-warn { background: var(--amber-bg); border-color: var(--amber); }
+        .verdict-bad { background: var(--red-bg); border-color: var(--red); }
+
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin: 12px 0;
+        }
+        @media (max-width: 700px) { .comparison { grid-template-columns: 1fr; } }
+
+        ul, ol { margin: 8px 0 8px 20px; }
+        li { margin: 4px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+<h1>多租户机制分析报告</h1>
+<p class="subtitle">管理员创建用户时的租户归属 &amp; 新用户登录时的租户选</p>
+
+<!-- ============================================================ -->
+<h2>一、核心问题解答</h2>
+
+<div class="card">
+    <h3>Q1: 管理员创建用户时，怎么知道新增用户属于哪个租户？</h3>
+    <p><strong>答：管理员不知道，也不需要知道。</strong>创建用户的表单里<strong>没有租户选择器</strong>，<code>tenant_id</code> 是后端<strong>自动从请求上下文注入</strong>的。</p>
+
+    <p style="margin-top:12px;"><strong>完整链路：</strong></p>
+    <div class="flow">
+        <span class="step">管理员登录</span>
+        <span class="arrow">→</span>
+        <span class="step">前端存 tenantId=121</span>
+        <span class="arrow">→</span>
+        <span class="step">每个请求 Header 带 tenant-id: 121</span>
+        <span class="arrow">→</span>
+        <span class="step">TenantContextWebFilter 解析到 TenantContextHolder</span>
+        <span class="arrow">→</span>
+        <span class="step">TenantSecurityWebFilter 校验</span>
+        <span class="arrow">→</span>
+        <span class="step">MyBatis Plus TenantLineInnerInterceptor 自动在 INSERT 时写入 tenant_id=121</span>
+    </div>
+
+    <div class="code-block">
+<span class="c">// AdminUserServiceImpl.createUser() — 注意：没有任何地方显式设置 tenantId</span>
+<span class="k">public</span> Long <span class="s">createUser</span>(UserSaveReqVO createReqVO) {
+    <span class="c">// 1. 校验账号配额（从当前租户上下文获取）</span>
+    tenantService.handleTenantInfo(tenant -> {
+        <span class="k">long</span> count = userMapper.selectCount();  <span class="c">// SQL 自动加了 AND tenant_id=121</span>
+        <span class="k">if</span> (count >= tenant.getAccountCount()) <span class="k">throw</span> <span class="s">exception</span>(USER_COUNT_MAX);
+    });
+    <span class="c">// 2. 插入用户 — tenant_id 被 MyBatis Plus 拦截器自动填充</span>
+    AdminUserDO user = BeanUtils.toBean(createReqVO, AdminUserDO.class);
+    userMapper.insert(user);  <span class="c">// INSERT INTO system_users (..., tenant_id, ...) VALUES (..., 121, ...)</span>
+}
+    </div>
+
+    <p><strong>UserSaveReqVO（前端提交的数据）中没有 <code>tenantId</code> 字段</strong>，前端表单也没有租户相关的表单项。整个租户归属是<strong>全自动、隐式</strong>完成的。</p>
+</div>
+
+<div class="card">
+    <h3>Q2: 新用户登录时应该选择哪个租户名称？</h3>
+    <p><strong>答：取决于前端实现，两种方案都有。</strong></p>
+
+    <div class="comparison">
+        <div>
+            <h4 style="margin-bottom:4px;">Vue3 版本（老版）</h4>
+            <p>登录页有一个<strong>租户名输入框</strong>（自由文本）</p>
+            <div class="code-block">
+<span class="c">// 用户直接输入租户名，如 "小租户"</span>
+&lt;el-input v-model="loginData.loginForm.tenantName"
+          placeholder="请输入租户名" /&gt;
+
+<span class="c">// 然后调用 API 获取 tenantId</span>
+<span class="k">const</span> res = await LoginApi.getTenantIdByName(loginData.loginForm.tenantName)
+authUtil.setTenantId(res)  <span class="c">// 存到 localStorage</span>
+            </div>
+            <p>也可通过<strong>域名自动识别</strong>（如 <code>zsxq.iocoder.cn</code> → 租户"小租户"）。</p>
+        </div>
+        <div>
+            <h4 style="margin-bottom:4px;">Vben 版本（新版）</h4>
+            <p>登录页有一个<strong>租户下拉框</strong>（选项式）</p>
+            <div class="code-block">
+<span class="c">// 调用 API 获取所有启用的租户列表</span>
+tenantList = await getTenantSimpleList()
+<span class="c">// 自动选中：域名匹配 > 缓存 > 首个租户</span>
+accessStore.setTenantId(tenantId)
+            </div>
+            <p>用户从下拉框中选择自己的租户。</p>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>二、全链路数据流图解</h2>
+
+<div class="card">
+    <h3>管理员（租户"小租户" id=121）创建新用户的全过程</h3>
+
+    <div class="flow" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+        <div style="margin-bottom:6px;"><span class="tag tag-purple">1. 管理员登录</span></div>
+        <div class="flow">
+            <span class="step">登录页选租户"小租户"</span>
+            <span class="arrow">→</span>
+            <span class="step">API: /system/tenant/get-id-by-name?name=小租户 → 121</span>
+            <span class="arrow">→</span>
+            <span class="step">setTenantId(121) 存入 localStorage</span>
+        </div>
+
+        <div style="margin:8px 0 6px;"><span class="tag tag-purple">2. 管理员登录后，所有请求自动携带 tenant-id</span></div>
+        <div class="code-block">
+<span class="c">// system-ui-admin-vue3: src/config/axios/service.ts</span>
+config.headers['tenant-id'] = getTenantId()  <span class="c">// → 121</span>
+        </div>
+
+        <div style="margin:8px 0 6px;"><span class="tag tag-purple">3. 管理员打开用户管理，点击"新增"，填写表单提交</span></div>
+        <div class="flow">
+            <span class="step">POST /system/user/create</span>
+            <span class="arrow">→</span>
+            <span class="step">Header: tenant-id: 121</span>
+            <span class="arrow">→</span>
+            <span class="step">TenantContextWebFilter → TenantContextHolder.setTenantId(121)</span>
+            <span class="arrow">→</span>
+            <span class="step">AdminUserServiceImpl.createUser() 执行</span>
+        </div>
+
+        <div style="margin:8px 0 6px;"><span class="tag tag-purple">4. MyBatis Plus 拦截器自动在 INSERT 时写入 tenant_id</span></div>
+        <div class="code-block">
+<span class="c">-- TenantDatabaseInterceptor 拦截 INSERT</span>
+<span class="c">-- 自动注入：getTenantId() → 121</span>
+INSERT INTO system_users (..., <span style="color:#facc15;">tenant_id</span>, ...)
+VALUES (..., <span style="color:#facc15;">121</span>, ...)
+        </div>
+
+        <div style="margin:8px 0 6px;"><span class="tag tag-purple">5. 查询用户列表时，拦截器自动添加过滤条件</span></div>
+        <div class="code-block">
+<span class="c">-- 原始 SQL: SELECT * FROM system_users WHERE status = 0</span>
+<span class="c">-- 拦截后:   SELECT * FROM system_users WHERE status = 0</span>
+<span class="c">--            AND tenant_id = 121   ← 自动追加</span>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<h2>三、合理性分析</h2>
+
+<!-- ---- 合理 ---- -->
+<div class="verdict verdict-ok">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-green">合理</span> 1. 租户隔离对业务代码透明</h3>
+    <p>开发者写 <code>userMapper.selectList()</code> 时不需要手动加 <code>tenant_id</code> 条件，拦截器全自动处理。这大幅降低了漏隔离的风险。</p>
+</div>
+
+<div class="verdict verdict-ok">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-green">合理</span> 2. 自动注入 tenant_id，防越权</h3>
+    <p>管理员无法通过篡改参数把用户创建到其他租户下，<code>tenant_id</code> 完全由后端上下文决定，安全性好。</p>
+</div>
+
+<div class="verdict verdict-ok">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-green">合理</span> 3. 跨租户访问的权限控制</h3>
+    <p><code>TenantSecurityWebFilter</code> 校验：</p>
+    <ul>
+        <li>已登录用户如果请求的 <code>tenant-id</code> 与自己的不一致 → 403 "您无权访问该租户的数据"</li>
+        <li>只有拥有 <code>system:tenant:visit</code> 权限的用户才能通过 <code>visit-tenant-id</code> Header 切换租户</li>
+        <li>租户过期或被禁用 → 拒绝访问</li>
+    </ul>
+</div>
+
+<div class="verdict verdict-ok">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-green">合理</span> 4. 登录时域名自动识别租户（Vben版）</h3>
+    <p>Vben 版登录页会根据 <code>location.host</code> 自动匹配租户，对普通用户来说不需要记忆租户名或 ID，体验好。</p>
+</div>
+
+<!-- ---- 不合理 ---- -->
+<div class="verdict verdict-warn">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-amber">问题</span> 5. 用户管理页面看不到"所属租户"字段 <span class="tag tag-red">不合理</span></h3>
+    <p><strong>现状：</strong>用户列表表格里没有"租户"列，用户创建表单也没有租户选择器。<code>UserRespVO</code> 没有 <code>tenantId</code> 字段，前端完全不知道用户属于哪个租户。</p>
+    <p><strong>问题：</strong></p>
+    <ul>
+        <li>超级管理员（有跨租户权限）在用户列表看不到每个用户属于哪个租户</li>
+        <li>如果一个用户被误创建到错误的租户下，管理员无法从 UI 上发现</li>
+        <li>排查问题困难——比如"用户A为什么看不到数据？"无法直接从用户列表确认其租户</li>
+    </ul>
+    <p><strong>建议：</strong><code>UserRespVO</code> 增加 <code>tenantId</code> 和 <code>tenantName</code> 字段，列表页增加"所属租户"列（至少对超管可见），或者用 <code>@TenantIgnore</code> + 数据权限实现超管视角。</p>
+</div>
+
+<div class="verdict verdict-warn">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-amber">问题</span> 6. Vue3 登录页租户名是自由文本输入 <span class="tag tag-red">不合理</span></h3>
+    <p><strong>现状：</strong>Vue3 版登录页是 <code>&lt;el-input&gt;</code>，用户需要手动输入租户名。</p>
+    <p><strong>问题：</strong></p>
+    <ul>
+        <li>新用户不知道租户名是什么——没有人告诉他</li>
+        <li>容易输错，输错后 API 返回 null，无法登录，报错信息不友好</li>
+        <li>只能靠管理员口头/邮件通知"你的租户名是xxx"</li>
+        <li>有域名自动识别兜底，但如果域名也没匹配上，用户完全懵掉</li>
+    </ul>
+    <p><strong>建议：</strong>改用 Vben 版的下拉框方案，或在注册/创建用户时通过邮件/SMS 告知租户名。</p>
+</div>
+
+<div class="verdict verdict-warn">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-amber">问题</span> 7. 创建用户时无法选择租户（对超管而言）<span class="tag tag-red">不合理</span></h3>
+    <p><strong>现状：</strong>创建用户的表单没有租户选择器，用户自动归入当前登录者的租户。</p>
+    <p><strong>问题：</strong></p>
+    <ul>
+        <li>系统管理员（packageId=0 的超级租户）如果想帮某个租户创建用户，必须先用 <code>visit-tenant-id</code> 切换到该租户，再创建</li>
+        <li>这个流程对管理员来说不直观，需要理解"切换租户上下文"的概念</li>
+        <li>容易忘记切回原租户，导致后续操作都在错误的租户下</li>
+    </ul>
+    <p><strong>建议：</strong>给超管的用户创建表单增加"所属租户"下拉框，后端 <code>UserSaveReqVO</code> 增加可选 <code>tenantId</code> 字段，创建时若指定了则优先使用（需校验超管权限）。</p>
+</div>
+
+<div class="verdict verdict-bad">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-red">问题</span> 8. 角色管理同样没有租户可见性 <span class="tag tag-red">不合理</span></h3>
+    <p><strong>现状：</strong>和用户管理一样，RoleDO 也继承 TenantBaseDO，角色列表自动按租户过滤，但页面上看不出角色属于哪个租户。</p>
+    <p><strong>后果：</strong>超管无法直观了解某个角色属于哪个租户。套餐修改菜单时，所有使用该套餐的租户的角色都会被更新，但管理员看不到"哪些角色被影响了"。</p>
+    <p><strong>建议：</strong><code>RoleRespVO</code> 增加 <code>tenantId</code> + <code>tenantName</code>，列表页增加"所属租户"列。</p>
+</div>
+
+<div class="verdict verdict-warn">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-amber">问题</span> 9. 登录页展示所有租户列表存在信息泄露 <span class="tag tag-red">安全隐患</span></h3>
+    <p><strong>现状：</strong>Vben 版登录页调用 <code>GET /system/tenant/simple-list</code>（无需登录），返回所有启用的租户名和 ID。</p>
+    <p><strong>问题：</strong></p>
+    <ul>
+        <li>任何人打开登录页就能看到所有租户列表，知道你有哪些客户</li>
+        <li>攻击者可以枚举租户进行针对性攻击</li>
+    </ul>
+    <p><strong>建议：</strong>登录页不应直接调用 simple-list，而应采用"域名自动匹配 + 输入租户名查找"的方式（像 Vue3 版那样）。如果保留下拉框，至少需要对 <code>/system/tenant/simple-list</code> 接口加 IP 频率限制。</p>
+</div>
+
+<div class="verdict verdict-ok">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-green">合理</span> 10. 租户套餐机制的设计</h3>
+    <p>套餐定义 menuIds → 租户关联套餐 → 创建租户时自动创建角色并分配菜单。修改套餐时自动递归更新所有关联租户的角色权限。这个闭环设计是合理的。</p>
+</div>
+
+<div class="verdict verdict-warn">
+    <h3 style="margin-bottom:6px;"><span class="tag tag-amber">改进建议</span> 11. 缺少"新用户指引"</h3>
+    <p>整个系统没有任何地方告诉新用户"你的租户名是什么"。在以下场景都会出现用户迷惑：</p>
+    <ul>
+        <li>管理员创建用户后，如何通知新用户租户名？</li>
+        <li>用户注册（register）时，租户名从哪来？当前注册流程中 <code>AuthRegisterReqVO</code> 也没有租户名字段</li>
+    </ul>
+    <p><strong>建议：</strong></p>
+    <ol>
+        <li>创建用户成功后，自动发送邮件/SMS 告知：用户名、密码、租户名、登录地址</li>
+        <li>如果启用了域名绑定，告知用户通过域名访问即可自动识别租户</li>
+    </ol>
+</div>
+
+<!-- ============================================================ -->
+<h2>四、前端页面截图对比</h2>
+
+<div class="card">
+    <h3>Vue3 版 vs Vben 版关键页面差异</h3>
+    <table>
+        <tr>
+            <th>页面</th>
+            <th>Vue3 (system-ui-admin-vue3)</th>
+            <th>Vben (yudao-ui-admin-vben)</th>
+        </tr>
+        <tr>
+            <td><strong>登录页-租户</strong></td>
+            <td>文本输入框 <code>&lt;el-input&gt;</code>，手工输入租户名</td>
+            <td>下拉选择框 <code>VbenSelect</code>，从 simple-list 接口加载</td>
+        </tr>
+        <tr>
+            <td><strong>登录页-域名识别</strong></td>
+            <td>支持（<code>getTenantByWebsite</code>）</td>
+            <td>支持（<code>getTenantByWebsite</code>，优先级: 域名 > 缓存 > 首个）</td>
+        </tr>
+        <tr>
+            <td><strong>用户列表</strong></td>
+            <td>无"所属租户"列</td>
+            <td>无"所属租户"列</td>
+        </tr>
+        <tr>
+            <td><strong>用户创建表单</strong></td>
+            <td>无租户选择器</td>
+            <td>无租户选择器</td>
+        </tr>
+        <tr>
+            <td><strong>角色列表</strong></td>
+            <td>无"所属租户"列</td>
+            <td>无"所属租户"列</td>
+        </tr>
+        <tr>
+            <td><strong>顶栏租户切换</strong></td>
+            <td><code>TenantVisit/index.vue</code> — 下拉选择切换</td>
+            <td><code>TenantDropdown</code> 组件 — 下拉选择切换（仅 <code>system:tenant:visit</code> 权限用户可见）</td>
+        </tr>
+        <tr>
+            <td><strong>租户列表</strong></td>
+            <td>有完整的 CRUD 页面</td>
+            <td>有完整的 CRUD 页面</td>
+        </tr>
+        <tr>
+            <td><strong>租户套餐列表</strong></td>
+            <td>有完整的 CRUD 页面</td>
+            <td>有完整的 CRUD 页面</td>
+        </tr>
+    </table>
+</div>
+
+<!-- ============================================================ -->
+<h2>五、总结评分</h2>
+
+<div class="card">
+    <table>
+        <tr>
+            <th>维度</th>
+            <th>评分</th>
+            <th>说明</th>
+        </tr>
+        <tr>
+            <td>数据隔离安全性</td>
+            <td><span class="tag tag-green">★★★★★</span></td>
+            <td>MyBatis 拦截器全自动，代码层面不会漏隔离；越权校验严格</td>
+        </tr>
+        <tr>
+            <td>业务代码侵入性</td>
+            <td><span class="tag tag-green">★★★★★</span></td>
+            <td>继承 TenantBaseDO 即可，CRUD 无需手写 tenant_id 条件</td>
+        </tr>
+        <tr>
+            <td>跨租户管理能力</td>
+            <td><span class="tag tag-amber">★★★☆☆</span></td>
+            <td>有 visit-tenant-id 机制，但前端用户/角色页面缺少租户可见性展示</td>
+        </tr>
+        <tr>
+            <td>用户体验（登录）</td>
+            <td><span class="tag tag-amber">★★★☆☆</span></td>
+            <td>Vben版下拉框体验好但存在信息泄露；Vue3版输入框对新手不友好</td>
+        </tr>
+        <tr>
+            <td>用户体验（用户管理）</td>
+            <td><span class="tag tag-red">★★☆☆☆</span></td>
+            <td>用户列表看不到租户归属，管理员无法直观管理跨租户用户</td>
+        </tr>
+        <tr>
+            <td>新用户上手成本</td>
+            <td><span class="tag tag-red">★★☆☆☆</span></td>
+            <td>没有租户引导，没有通知机制，新用户完全不知道自己是哪个租户</td>
+        </tr>
+    </table>
+</div>
+
+<!-- ============================================================ -->
+<h2>五、改进建议优先级</h2>
+
+<div class="card">
+    <ol>
+        <li><strong>【高优】</strong> 用户列表和角色列表增加"所属租户"列（<code>UserRespVO</code> / <code>RoleRespVO</code> 增加 <code>tenantId</code> + <code>tenantName</code>），至少超管可见</li>
+        <li><strong>【高优】</strong> 超管的用户创建表单增加"所属租户"下拉框</li>
+        <li><strong>【中优】</strong> Vben 登录页去掉公开的租户列表下拉框，改用输入租户名 + 域名识别的方案</li>
+        <li><strong>【中优】</strong> 创建用户成功后发送通知（邮件/SMS），告知新用户租户名和登录方式</li>
+        <li><strong>【低优】</strong> Vue3 版登录页改用下拉框（对已有历史租户的系统友好），但需配合安全策略</li>
+        <li><strong>【低优】</strong> 增加"租户视角"提示条：当管理员通过 visit-tenant-id 切换租户后，页面顶部显示明显的"当前正在访问: 租户XXX"提示条，避免忘记切回</li>
+    </ol>
+</div>
+
+</div>
+</body>
+</html>
