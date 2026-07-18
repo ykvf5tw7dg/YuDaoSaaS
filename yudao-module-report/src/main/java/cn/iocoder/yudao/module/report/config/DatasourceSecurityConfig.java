@@ -51,4 +51,13 @@ public class DatasourceSecurityConfig {
         } catch (Exception ignore) {
         }
     }
+
+    /** 校验用户配置的远程 HTTP 地址，阻止访问本机和内网。 */
+    public static void validateRemoteUri(URI uri) {
+        if (uri == null || uri.getScheme() == null || uri.getHost() == null
+                || !("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))) {
+            throw new SecurityException("仅允许 HTTP/HTTPS 地址");
+        }
+        resolveAndValidate(uri.getHost());
+    }
 }

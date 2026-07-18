@@ -152,8 +152,11 @@ public enum GoViewDatasourceTypeEnum {
         if (type == null) {
             return null;
         }
+        if ("mysql".equalsIgnoreCase(type)) {
+            return MYSQL_5_7;
+        }
         for (GoViewDatasourceTypeEnum e : values()) {
-            if (e.type.equals(type)) {
+            if (e.type.equalsIgnoreCase(type)) {
                 return e;
             }
         }

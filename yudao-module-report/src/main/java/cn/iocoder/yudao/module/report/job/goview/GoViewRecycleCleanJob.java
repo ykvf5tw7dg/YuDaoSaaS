@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.report.job.goview;
 
 import cn.iocoder.yudao.framework.quartz.core.handler.JobHandler;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
-import cn.iocoder.yudao.module.report.service.goview.GoViewRecycleService;
+import cn.iocoder.yudao.module.report.service.goview.recycle.GoViewRecycleService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
