@@ -324,6 +324,12 @@ VALUES (1, '否', '0', 'fire_device_point_multi_thread', 0, 'info', '', '非多�
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (2, '是', '1', 'fire_device_point_multi_thread', 0, 'primary', '', '多线设备');
 
+-- [2026-07-18 新增] IoT 协议类型 - 消防边缘网关 TCP 协议
+-- 说明：前端 IoT 产品表单的"协议类型"下拉框使用字典 iot_protocol_type，
+--       需在此追加 fire_tcp 字典数据，否则前端下拉框看不到该协议
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (9, '消防 TCP', 'fire_tcp', 'iot_protocol_type', 0, 'primary', '', '消防边缘网关 TCP 协议');
+
 -- ============================================================================
 -- 维护说明：
 -- 1. 新增字典时，先 INSERT system_dict_type，再 INSERT 对应的 system_dict_data
