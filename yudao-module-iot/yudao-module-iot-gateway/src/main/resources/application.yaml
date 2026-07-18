@@ -197,7 +197,7 @@ yudao:
           fire-tcp:
             max-connections: 1000            # 最大连接数
             keep-alive-timeout-ms: 120000    # 空闲超时（毫秒），略大于90s心跳间隔
-            product-key: fire-gateway-product-key  # 消防网关产品 productKey（用于 MAC→设备查找）
+            product-key: RZqt43zQpGnnktrm  # 消防网关产品 productKey（用于 MAC→设备查找）
             default-host-no: 1              # 默认主机号（认证应答时返回）
 
 --- #################### 日志相关配置 ####################
