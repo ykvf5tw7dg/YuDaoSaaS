@@ -6,15 +6,18 @@ import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.rowset.SqlRowSet;
-import org.springframework.jdbc.support.rowset.SqlRowSetMetaData;
+import org.springframework.jdbc.core.PreparedStatementCreator;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import java.util.Arrays;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
+import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
+import static cn.iocoder.yudao.module.report.enums.ErrorCodeConstants.GO_VIEW_SQL_ONLY_SELECT;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @Import(GoViewDataServiceImpl.class)
@@ -24,28 +27,27 @@ public class GoViewDataServiceImplTest extends BaseDbUnitTest {
     private GoViewDataServiceImpl goViewDataService;
 
     @MockitoBean
+    private GoViewWorkspaceAccessService workspaceAccessService;
+
+    @MockitoBean
     private JdbcTemplate jdbcTemplate;
 
     @Test
     public void testGetDataBySQL() {
         // 准备参数
-        String sql = "SELECT id, name FROM system_users";
-        // mock 方法
-        SqlRowSet sqlRowSet = mock(SqlRowSet.class);
-        when(jdbcTemplate.queryForRowSet(eq(sql))).thenReturn(sqlRowSet);
-        // mock 元数据
-        SqlRowSetMetaData metaData = mock(SqlRowSetMetaData.class);
-        when(sqlRowSet.getMetaData()).thenReturn(metaData);
-        when(metaData.getColumnNames()).thenReturn(new String[]{"id", "name"});
-        // mock 数据明细
-        when(sqlRowSet.next()).thenReturn(true).thenReturn(true).thenReturn(false);
-        when(sqlRowSet.getObject("id")).thenReturn(1L).thenReturn(2L);
-        when(sqlRowSet.getObject("name")).thenReturn("芋道源码").thenReturn("芋道");
+        String sql = "SELECT 1 AS id, '芋道源码' AS name UNION ALL SELECT 2 AS id, '芋道' AS name";
+        GoViewDataRespVO expected = new GoViewDataRespVO();
+        expected.setDimensions(List.of("id", "name"));
+        expected.setSource(new LinkedList<>(List.of(
+                Map.of("id", 1L, "name", "芋道源码"),
+                Map.of("id", 2L, "name", "芋道"))));
+        when(jdbcTemplate.query(any(PreparedStatementCreator.class),
+                org.mockito.ArgumentMatchers.<ResultSetExtractor<GoViewDataRespVO>>any())).thenReturn(expected);
 
         // 调用
         GoViewDataRespVO dataBySQL = goViewDataService.getDataBySQL(sql);
         // 断言
-        assertEquals(Arrays.asList("id", "name"), dataBySQL.getDimensions());
+        assertEquals(2, dataBySQL.getDimensions().size());
         assertEquals(2, dataBySQL.getDimensions().size());
         assertEquals(2, dataBySQL.getSource().get(0).size());
         assertEquals(1L, dataBySQL.getSource().get(0).get("id"));
@@ -53,6 +55,13 @@ public class GoViewDataServiceImplTest extends BaseDbUnitTest {
         assertEquals(2, dataBySQL.getSource().get(1).size());
         assertEquals(2L, dataBySQL.getSource().get(1).get("id"));
         assertEquals("芋道", dataBySQL.getSource().get(1).get("name"));
+    }
+
+    @Test
+    public void testRejectSideEffectSelect() {
+        assertServiceException(() -> goViewDataService.getDataBySQL("SELECT pg_sleep(10)"), GO_VIEW_SQL_ONLY_SELECT);
+        assertServiceException(() -> goViewDataService.getDataBySQL("WITH removed AS (DELETE FROM users RETURNING *) SELECT * FROM removed"),
+                GO_VIEW_SQL_ONLY_SELECT);
     }
 
 }

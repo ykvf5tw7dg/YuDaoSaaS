@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.report.service.goview;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.report.controller.admin.goview.vo.member.GoViewWorkspaceMemberSaveReqVO;
 import cn.iocoder.yudao.module.report.dal.dataobject.goview.GoViewWorkspaceMemberDO;
+import cn.iocoder.yudao.module.report.dal.mysql.goview.GoViewWorkspaceMapper;
 import cn.iocoder.yudao.module.report.dal.mysql.goview.GoViewWorkspaceMemberMapper;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ class GoViewWorkspaceMemberServiceImplTest extends BaseDbUnitTest {
     private GoViewWorkspaceMemberMapper workspaceMemberMapper;
 
     @MockitoBean
-    private GoViewWorkspaceMapperHolder workspaceMapperHolder;
+    private GoViewWorkspaceMapper workspaceMapper;
     @MockitoBean
     private GoViewWorkspaceAccessService workspaceAccessService;
 
@@ -44,9 +45,4 @@ class GoViewWorkspaceMemberServiceImplTest extends BaseDbUnitTest {
         assertNotNull(newMemberId);
     }
 
-    /**
-     * 独立的 mock 类型用于避免把本测试未使用的 WorkspaceMapper 加入数据库上下文。
-     */
-    private interface GoViewWorkspaceMapperHolder {
-    }
 }

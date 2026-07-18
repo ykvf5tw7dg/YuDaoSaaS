@@ -1,0 +1,18 @@
+package cn.iocoder.yudao.module.report.controller.admin.goview.project.vo;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import jakarta.validation.constraints.NotNull;
+
+@Schema(description = "管理后台 - GoView 项目发布 Request VO")
+@Data
+public class GoViewProjectPublishReqVO {
+
+    @Schema(description = "项目编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "项目编号不能为空")
+    private Long id;
+
+    @Schema(description = "预览密码（可选）", example = "123456")
+    private String previewPassword;
+}

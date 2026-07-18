@@ -77,7 +77,7 @@ class GoViewProjectMemberServiceImplTest extends BaseDbUnitTest {
         Long memberId = projectMemberService.addMember(saveReq("2", "edit"));
 
         assertNotNull(memberId);
-        assertEquals(2, projectMemberService.getMemberList(projectId).get(0).getUserId());
+        assertEquals("2", projectMemberService.getMemberList(projectId).get(0).getUserId());
         projectMemberService.updateMemberPermission(memberId, "view");
         assertEquals("view", projectMemberService.getMemberList(projectId).get(0).getPermission());
     }

@@ -5,10 +5,21 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.report.controller.admin.goview.vo.project.GoViewProjectCreateReqVO;
 import cn.iocoder.yudao.module.report.controller.admin.goview.vo.project.GoViewProjectUpdateReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.goview.vo.project.GoViewProjectConvertTemplateReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.goview.vo.project.GoViewProjectPublishReqVO;
+import cn.iocoder.yudao.module.report.controller.admin.goview.vo.project.GoViewProjectPublishRespVO;
 import cn.iocoder.yudao.module.report.dal.dataobject.goview.GoViewProjectDO;
+import cn.iocoder.yudao.module.report.dal.dataobject.goview.GoViewPublishDO;
+import cn.iocoder.yudao.module.report.dal.dataobject.goview.GoViewTemplateDO;
+import cn.iocoder.yudao.module.report.dal.dataobject.goview.GoViewTemplateDataDO;
 import cn.iocoder.yudao.module.report.dal.mysql.goview.GoViewProjectMapper;
+import cn.iocoder.yudao.module.report.dal.mysql.goview.GoViewPublishMapper;
+import cn.iocoder.yudao.module.report.dal.mysql.goview.GoViewTemplateMapper;
+import cn.iocoder.yudao.module.report.dal.mysql.goview.GoViewTemplateDataMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import jakarta.annotation.Resource;
 
@@ -18,6 +29,7 @@ import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServic
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.*;
 import static cn.iocoder.yudao.module.report.enums.ErrorCodeConstants.GO_VIEW_PROJECT_NOT_EXISTS;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 /**
  * {@link GoViewProjectServiceImpl} 的单元测试类
@@ -32,6 +44,27 @@ public class GoViewProjectServiceImplTest extends BaseDbUnitTest {
 
     @Resource
     private GoViewProjectMapper goViewProjectMapper;
+
+    @Resource
+    private GoViewPublishMapper goViewPublishMapper;
+
+    @Resource
+    private GoViewTemplateMapper goViewTemplateMapper;
+
+    @Resource
+    private GoViewTemplateDataMapper goViewTemplateDataMapper;
+
+    @MockitoBean
+    private GoViewWorkspaceService goViewWorkspaceService;
+
+    @MockitoBean
+    private GoViewWorkspaceAccessService workspaceAccessService;
+
+    @MockitoBean
+    private GoViewProjectMemberService projectMemberService;
+
+    @MockitoBean
+    private PasswordEncoder passwordEncoder;
 
     @Test
     public void testCreateProject_success() {
@@ -130,6 +163,65 @@ public class GoViewProjectServiceImplTest extends BaseDbUnitTest {
         assertEquals(1, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(dbGoViewProject, pageResult.getList().get(0));
+    }
+
+    @Test
+    public void testPublishAndUnpublishProject_success() {
+        GoViewProjectDO project = randomPojo(GoViewProjectDO.class, o -> {
+            o.setStatus(1);
+            o.setContent("{\"componentList\":[]}");
+        });
+        goViewProjectMapper.insert(project);
+        when(passwordEncoder.encode("secret")).thenReturn("hashed-secret");
+        GoViewProjectPublishReqVO reqVO = new GoViewProjectPublishReqVO();
+        reqVO.setId(project.getId());
+        reqVO.setPreviewPassword("secret");
+
+        GoViewProjectPublishRespVO result = goViewProjectService.publishProject(reqVO);
+
+        assertTrue(result.getPreviewUrl().startsWith("/#/chart/preview/"));
+        assertTrue(result.getPreviewUrl().endsWith("?published=1"));
+        GoViewProjectDO published = goViewProjectMapper.selectById(project.getId());
+        assertEquals(0, published.getStatus());
+        assertEquals("hashed-secret", published.getPreviewPassword());
+        GoViewPublishDO publishRecord = goViewPublishMapper.selectList().get(0);
+        assertEquals(1, publishRecord.getStatus());
+        assertEquals("hashed-secret", publishRecord.getPasswordHash());
+
+        goViewProjectService.unpublishProject(project.getId());
+
+        GoViewProjectDO unpublished = goViewProjectMapper.selectById(project.getId());
+        assertEquals(1, unpublished.getStatus());
+        assertNull(unpublished.getCode());
+        assertNull(unpublished.getPublishedAt());
+        assertEquals(0, goViewPublishMapper.selectById(publishRecord.getId()).getStatus());
+    }
+
+    @Test
+    public void testConvertToTemplate_persistsProjectContent() {
+        GoViewProjectDO project = randomPojo(GoViewProjectDO.class, o -> {
+            o.setStatus(1);
+            o.setName("Sales Screen");
+            o.setContent("{\"componentList\":[{\"key\":\"Bar\"}]}");
+            o.setPicUrl("https://example.test/preview.png");
+        });
+        goViewProjectMapper.insert(project);
+        GoViewProjectConvertTemplateReqVO reqVO = new GoViewProjectConvertTemplateReqVO();
+        reqVO.setId(project.getId());
+        reqVO.setTemplateName("Sales Template");
+        reqVO.setCategoryId(3L);
+        reqVO.setDescription("Quarterly sales");
+
+        Long templateId = goViewProjectService.convertToTemplate(reqVO);
+
+        GoViewTemplateDO template = goViewTemplateMapper.selectById(templateId);
+        assertEquals("Sales Template", template.getName());
+        assertEquals("3", template.getType());
+        assertEquals("Quarterly sales", template.getDescription());
+        assertFalse(template.getIsPublic());
+        GoViewTemplateDataDO data = goViewTemplateDataMapper.selectList().get(0);
+        assertEquals(templateId, data.getTemplateId());
+        assertEquals(project.getContent(), data.getContent());
     }
 
 }

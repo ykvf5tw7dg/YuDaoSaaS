@@ -1,1 +1,15 @@
+DELETE FROM "report_go_view_fill_data";
+DELETE FROM "report_go_view_fill";
+DELETE FROM "report_go_view_record";
+DELETE FROM "report_go_view_flow";
+DELETE FROM "report_go_view_global";
+DELETE FROM "report_go_view_fun";
+DELETE FROM "report_go_view_datasource";
+DELETE FROM "report_go_view_project_member";
 DELETE FROM "report_go_view_project";
+DELETE FROM "report_go_view_workspace_member";
+DELETE FROM "report_go_view_workspace";
+DELETE FROM "report_go_view_folder";
+DELETE FROM "report_go_view_publish";
+DELETE FROM "report_go_view_template_data";
+DELETE FROM "report_go_view_template";
