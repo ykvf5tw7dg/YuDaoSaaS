@@ -53,3 +53,19 @@ application-my.yaml
 /yudao-ui-app/unpackage/
 .DS_Store
 **/.DS_Store
+
+# AI
+.agent
+.agents
+.claude
+.omc
+.codex
+skills-lock.json
+.atomcode
+datalog
+01-feature-spec.md
+02-implementation-plan.md
+03-api-db-design.md
+CLAUDE.md
+AGENTS.md
+系统完整*.md
