@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantRe
 import cn.iocoder.yudao.module.system.controller.admin.tenant.vo.tenant.TenantSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.service.tenant.TenantService;
+import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,6 +42,9 @@ public class TenantController {
     @Resource
     private TenantService tenantService;
 
+    @Resource
+    private AdminUserService adminUserService;
+
     @GetMapping("/get-id-by-name")
     @PermitAll
     @TenantIgnore
@@ -68,6 +72,7 @@ public class TenantController {
     public CommonResult<Long> getTenantIdByMobile(@RequestParam("mobile") String mobile) {
         return success(tenantService.getTenantIdByMobile(mobile));
     }
+
 
     @GetMapping({ "simple-list" })
     @PermitAll

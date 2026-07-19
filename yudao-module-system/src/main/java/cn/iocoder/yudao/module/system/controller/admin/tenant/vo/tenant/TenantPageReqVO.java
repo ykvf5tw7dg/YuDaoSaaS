@@ -29,6 +29,12 @@ public class TenantPageReqVO extends PageParam {
     @Schema(description = "租户状态（0正常 1停用）", example = "1")
     private Integer status;
 
+    @Schema(description = "租户类型（1-运营商 2-企业）", example = "2")
+    private String tenantType;
+
+    @Schema(description = "租户代码", example = "ACME")
+    private String tenantCode;
+
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     @Schema(description = "创建时间")
     private LocalDateTime[] createTime;

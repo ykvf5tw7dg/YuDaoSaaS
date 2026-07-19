@@ -50,6 +50,12 @@ public class TenantSaveReqVO {
     @NotNull(message = "账号数量不能为空")
     private Integer accountCount;
 
+    @Schema(description = "租户类型（1-运营商 2-企业）", example = "2")
+    private String tenantType;
+
+    @Schema(description = "租户代码", example = "ACME")
+    private String tenantCode;
+
     // ========== 仅【创建】时，需要传递的字段 ==========
 
     @Schema(description = "用户账号", requiredMode = Schema.RequiredMode.REQUIRED, example = "yudao")
@@ -67,5 +73,4 @@ public class TenantSaveReqVO {
         return id != null // 修改时，不需要传递
                 || (ObjectUtil.isAllNotEmpty(username, password)); // 新增时，必须都传递 username、password
     }
-
 }

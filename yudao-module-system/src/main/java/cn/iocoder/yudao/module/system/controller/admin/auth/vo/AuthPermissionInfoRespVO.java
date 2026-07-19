@@ -53,6 +53,9 @@ public class AuthPermissionInfoRespVO {
         @Schema(description = "用户邮箱", example = "yudao@iocoder.cn")
         private String email;
 
+        @Schema(description = "当前租户类型：1=运营商 2=企业，null=超管", example = "1")
+        private String tenantType;
+
     }
 
     @Schema(description = "管理后台 - 登录用户的菜单信息 Response VO")

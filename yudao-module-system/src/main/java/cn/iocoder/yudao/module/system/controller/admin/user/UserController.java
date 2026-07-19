@@ -15,6 +15,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import cn.iocoder.yudao.module.system.enums.common.SexEnum;
 import cn.iocoder.yudao.module.system.service.dept.DeptService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
+import cn.iocoder.yudao.module.system.service.user.CompanyplaceUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -49,6 +50,8 @@ public class UserController {
     private AdminUserService userService;
     @Resource
     private DeptService deptService;
+    @Resource
+    private CompanyplaceUserService companyplaceUserService;
 
     @PostMapping("/create")
     @Operation(summary = "新增用户")
@@ -146,6 +149,21 @@ public class UserController {
         Map<Long, DeptDO> deptMap = deptService.getDeptMap(
                 convertList(list, AdminUserDO::getDeptId));
         return success(UserConvert.INSTANCE.convertSimpleList(list, deptMap));
+    }
+
+    @GetMapping("/company-place-tree")
+    @Operation(summary = "获取企业-场所树形结构", description = "用于用户表单中的企业权限选择器")
+    @PreAuthorize("@ss.hasPermission('system:user:query')")
+    public CommonResult<List<?>> getCompanyPlaceTree() {
+        return success(companyplaceUserService.buildCompanyPlaceTree());
+    }
+
+    @GetMapping("/company-place-ids")
+    @Operation(summary = "获取用户的企业权限 ID 列表", description = "返回用户已授权的企业 ID 列表")
+    @Parameter(name = "userId", description = "用户编号", required = true, example = "1")
+    @PreAuthorize("@ss.hasPermission('system:user:query')")
+    public CommonResult<List<Long>> getUserCompanyPlaceIds(@RequestParam("userId") Long userId) {
+        return success(companyplaceUserService.getUserCompanyplaceIds(userId));
     }
 
     @GetMapping("/get")

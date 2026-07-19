@@ -85,5 +85,16 @@ public class TenantDO extends BaseDO {
      * 账号数量
      */
     private Integer accountCount;
+    /**
+     * 租户类型
+     *
+     * 1 - 运营商；2 - 企业
+     */
+    private String tenantType;
+    /**
+     * 租户代码
+     */
+    private String tenantCode;
+
 
 }

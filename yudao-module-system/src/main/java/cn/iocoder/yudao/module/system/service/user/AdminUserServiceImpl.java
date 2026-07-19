@@ -93,6 +93,9 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Resource
     private AdminUserProducer adminUserProducer;
 
+    @Resource
+    private CompanyplaceUserService companyplaceUserService;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = SYSTEM_USER_TYPE, subType = SYSTEM_USER_CREATE_SUB_TYPE, bizNo = "{{#user.id}}",
@@ -119,7 +122,10 @@ public class AdminUserServiceImpl implements AdminUserService {
                     postId -> new UserPostDO().setUserId(user.getId()).setPostId(postId)));
         }
 
-        // 3. 记录操作日志上下文
+        // 3. 保存企业场所权限
+        companyplaceUserService.saveUserCompanyplacePermissions(user.getId(), createReqVO.getCompanyPlaceIds());
+
+        // 4. 记录操作日志上下文
         LogRecordContext.putVariable("user", user);
         return user.getId();
     }
@@ -166,7 +172,12 @@ public class AdminUserServiceImpl implements AdminUserService {
         // 2.3 昵称 / 头像变化时，发送消息供下游订阅（如 IM 模块推 FRIEND_INFO_UPDATED）
         publishUserProfileUpdatedIfChanged(oldUser, updateReqVO.getNickname(), updateReqVO.getAvatar());
 
-        // 3. 记录操作日志上下文
+        // 3. 保存企业场所权限（仅当传了 companyPlaceIds 时才更新）
+        if (updateReqVO.getCompanyPlaceIds() != null) {
+            companyplaceUserService.saveUserCompanyplacePermissions(updateReqVO.getId(), updateReqVO.getCompanyPlaceIds());
+        }
+
+        // 4. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, BeanUtils.toBean(oldUser, UserSaveReqVO.class));
         LogRecordContext.putVariable("user", oldUser);
     }
@@ -401,7 +412,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     private AdminUserDO validateUserForCreateOrUpdate(Long id, String username, String mobile, String email,
-                                               Long deptId, Set<Long> postIds) {
+                                                      Long deptId, Set<Long> postIds) {
         // 关闭数据权限，避免因为没有数据权限，查询不到数据，进而导致唯一校验不正确
         return DataPermissionUtils.executeIgnore(() -> {
             // 校验用户存在

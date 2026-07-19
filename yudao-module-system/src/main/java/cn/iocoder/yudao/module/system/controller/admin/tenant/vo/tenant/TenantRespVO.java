@@ -49,6 +49,12 @@ public class TenantRespVO {
     @Schema(description = "账号数量", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Integer accountCount;
 
+    @Schema(description = "租户类型（1-运营商 2-企业）", example = "2")
+    private String tenantType;
+
+    @Schema(description = "租户代码", example = "ACME")
+    private String tenantCode;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;
