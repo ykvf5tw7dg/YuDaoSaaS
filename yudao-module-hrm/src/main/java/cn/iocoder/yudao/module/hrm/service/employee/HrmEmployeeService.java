@@ -1,11 +1,13 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeImportExcelVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeImportRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeProfileUpdateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 
 import java.util.Collection;
@@ -21,7 +23,45 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  */
 public interface HrmEmployeeService {
 
-    // TODO @AI：是不是把用户自己的操作，分 ==== 出来？这样好理解一点；
+    // ==================== 员工生命周期 ====================
+
+    /**
+     * 确认员工入职
+     *
+     * @param employeeId 员工编号
+     */
+    void confirmEmployeeEntry(Long employeeId);
+
+    /**
+     * 办理离职员工再入职
+     *
+     * @param reqVO 再入职信息
+     */
+    void rehireEmployee(HrmEmployeeRehireReqVO reqVO);
+
+    // TODO @AI：方法名，最好带着 Employee？看看其他是不是也有类似的问题；
+    /**
+     * 应用已生效的员工异动记录
+     *
+     * @param changeRecord 异动记录
+     */
+    void applyChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
+
+    // ==================== 员工自助档案 ====================
+
+    // TODO @AI：是不是把员工自助，拿到最底下；其他都是管理员操作；
+
+    /**
+     * 更新当前用户自己的员工档案
+     *
+     * 仅更新员工档案设置允许员工本人维护的字段。
+     *
+     * @param userId 系统用户编号
+     * @param updateReqVO 员工档案信息
+     */
+    void updateEmployeeProfile(Long userId, HrmEmployeeProfileUpdateReqVO updateReqVO);
+
+    // ==================== 员工档案 ====================
 
     /**
      * 创建员工档案
@@ -37,15 +77,6 @@ public interface HrmEmployeeService {
      * @param updateReqVO 员工档案信息
      */
     void updateEmployee(HrmEmployeeSaveReqVO updateReqVO);
-
-    // TODO @AI：这个是不是注释下，要写自己写；
-    /**
-     * 更新员工自助档案
-     *
-     * @param userId 系统用户编号
-     * @param updateReqVO 员工档案信息
-     */
-    void updateEmployeeProfile(Long userId, HrmEmployeeProfileUpdateReqVO updateReqVO);
 
     /**
      * 删除员工档案
@@ -86,6 +117,14 @@ public interface HrmEmployeeService {
     HrmEmployeeDO getEmployeeByUserId(Long userId);
 
     /**
+     * 校验后台用户对应的员工档案是否存在
+     *
+     * @param userId 后台用户编号
+     * @return 员工档案
+     */
+    HrmEmployeeDO validateEmployeeByUserId(Long userId);
+
+    /**
      * 获得指定工号的员工档案
      *
      * @param jobNumber 工号
@@ -110,12 +149,22 @@ public interface HrmEmployeeService {
     HrmEmployeeDO getEmployeeByCandidateId(Long candidateId);
 
     /**
+     * 获得招聘候选人对应的员工列表
+     *
+     * @param candidateIds 招聘候选人编号集合
+     * @return 员工列表
+     */
+    List<HrmEmployeeDO> getEmployeeListByCandidateIds(Collection<Long> candidateIds);
+
+    /**
      * 获得招聘候选人对应的员工 Map
      *
      * @param candidateIds 招聘候选人编号集合
      * @return 招聘候选人编号与员工的映射
      */
-    Map<Long, HrmEmployeeDO> getEmployeeMapByCandidateIds(Collection<Long> candidateIds);
+    default Map<Long, HrmEmployeeDO> getEmployeeMapByCandidateIds(Collection<Long> candidateIds) {
+        return convertMap(getEmployeeListByCandidateIds(candidateIds), HrmEmployeeDO::getCandidateId);
+    }
 
     /**
      * 获得员工档案列表
@@ -131,7 +180,7 @@ public interface HrmEmployeeService {
      * @param entryStatuses 入职状态集合
      * @return 员工列表
      */
-    List<HrmEmployeeDO> getEmployeeListByEntryStatuses(Collection<Integer> entryStatuses);
+    List<HrmEmployeeDO> getEmployeeListByEntryStatus(Collection<Integer> entryStatuses);
 
     /**
      * 获得指定部门的员工列表
