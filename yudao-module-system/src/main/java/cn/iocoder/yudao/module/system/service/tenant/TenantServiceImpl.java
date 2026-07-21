@@ -31,6 +31,7 @@ import cn.iocoder.yudao.module.system.service.tenant.handler.TenantInfoHandler;
 import cn.iocoder.yudao.module.system.service.tenant.handler.TenantMenuHandler;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -99,6 +100,10 @@ public class TenantServiceImpl implements TenantService {
     @DSTransactional // 多数据源，使用 @DSTransactional 保证本地事务，以及数据源的切换
     @DataPermission(enable = false) // 参见 https://gitee.com/zhijiantianya/ruoyi-vue-pro/pulls/1154 说明
     public Long createTenant(TenantSaveReqVO createReqVO) {
+        if(createReqVO.getTenantType()==null){
+            createReqVO.setTenantType("1");
+        }
+
         // 校验租户名称是否重复
         validTenantNameDuplicate(createReqVO.getName(), null);
         // 校验租户域名是否重复
@@ -106,8 +111,23 @@ public class TenantServiceImpl implements TenantService {
         // 校验套餐被禁用
         TenantPackageDO tenantPackage = tenantPackageService.validTenantPackage(createReqVO.getPackageId());
 
+        Long currentTenantId = TenantContextHolder.getTenantId();
+        TenantDO currentTenant = tenantMapper.selectById(currentTenantId);
+        LambdaQueryWrapper<TenantDO> query = new LambdaQueryWrapper<TenantDO>();
+        query.likeRight(TenantDO::getTenantCode, currentTenant.getTenantCode())
+                .eq(TenantDO::getTenantType,"1")
+                .orderByDesc(TenantDO::getTenantCode);
+        List<TenantDO> list=tenantMapper.selectList(query);
+        String code="101";
+        if(list.size()>0){
+           code= list.get(0).getTenantCode();
+           Integer codeInt=Integer.parseInt(code);
+            codeInt=codeInt+1;
+            code=codeInt.toString();
+        }
         // 创建租户
         TenantDO tenant = BeanUtils.toBean(createReqVO, TenantDO.class);
+        tenant.setTenantCode(code);
         tenantMapper.insert(tenant);
         // 创建租户的管理员
         TenantUtils.execute(tenant.getId(), () -> {
