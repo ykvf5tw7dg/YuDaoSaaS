@@ -1,0 +1,26 @@
+package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
+
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeFileDO;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+@Mapper
+public interface HrmEmployeeFileMapper extends BaseMapperX<HrmEmployeeFileDO> {
+
+    default List<HrmEmployeeFileDO> selectListByEmployeeId(Long employeeId) {
+        return selectList(new LambdaQueryWrapperX<HrmEmployeeFileDO>()
+                .eq(HrmEmployeeFileDO::getEmployeeId, employeeId)
+                .orderByAsc(HrmEmployeeFileDO::getType)
+                .orderByAsc(HrmEmployeeFileDO::getId));
+    }
+
+    default void deleteByEmployeeIdAndType(Long employeeId, Integer type) {
+        delete(new LambdaQueryWrapperX<HrmEmployeeFileDO>()
+                .eq(HrmEmployeeFileDO::getEmployeeId, employeeId)
+                .eq(HrmEmployeeFileDO::getType, type));
+    }
+
+}

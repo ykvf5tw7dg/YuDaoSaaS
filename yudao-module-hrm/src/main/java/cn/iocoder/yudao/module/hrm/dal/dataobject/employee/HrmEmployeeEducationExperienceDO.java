@@ -71,13 +71,12 @@ public class HrmEmployeeEducationExperienceDO extends BaseDO {
      * 枚举 {@link HrmEmployeeTeachingMethodEnum}
      */
     private Integer teachingMethods;
-    // TODO @AI：Boolean？
+    // TODO DONE @AI：二值字段使用 Boolean，与 System、CRM 模块一致。
     /**
      * 是否第一学历
      *
-     * 0：否，1：是
      */
-    private Integer firstDegree;
+    private Boolean firstDegree;
     /**
      * 显示顺序
      */

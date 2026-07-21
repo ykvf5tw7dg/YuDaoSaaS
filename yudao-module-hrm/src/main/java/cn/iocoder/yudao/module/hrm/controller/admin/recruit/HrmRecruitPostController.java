@@ -160,10 +160,10 @@ public class HrmRecruitPostController {
             vo.setAreaName(AreaUtils.format(vo.getAreaId()));
             MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName()));
             MapUtils.findAndThen(employeeMap, vo.getOwnerEmployeeId(),
-                    employee -> vo.setOwnerEmployeeName(employee.getEmployeeName()));
+                    employee -> vo.setOwnerEmployeeName(employee.getName()));
             vo.setInterviewEmployeeNames(convertList(vo.getInterviewEmployeeIds(),
                     employeeId -> employeeMap.containsKey(employeeId)
-                            ? employeeMap.get(employeeId).getEmployeeName() : null));
+                            ? employeeMap.get(employeeId).getName() : null));
             MapUtils.findAndThen(postTypeMap, vo.getPostTypeId(),
                     postType -> vo.setPostTypeName(postType.getName()));
             fillRecruitPostProgress(vo, joinedCountMap.getOrDefault(vo.getId(), 0L));

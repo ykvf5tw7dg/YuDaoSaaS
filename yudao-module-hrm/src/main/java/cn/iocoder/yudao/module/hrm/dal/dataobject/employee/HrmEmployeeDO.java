@@ -49,7 +49,7 @@ public class HrmEmployeeDO extends BaseDO {
     /**
      * 员工姓名
      */
-    private String employeeName;
+    private String name;
     /**
      * 工号
      */

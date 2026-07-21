@@ -19,6 +19,8 @@ public interface LogRecordConstants {
             "员工更新了个人档案【{{#updateReqVO.name}}】: {_DIFF{#updateReqVO}}";
     String HRM_EMPLOYEE_DELETE_SUB_TYPE = "删除员工档案";
     String HRM_EMPLOYEE_DELETE_SUCCESS = "删除了员工档案【{{#employee.name}}】";
+    String HRM_EMPLOYEE_FILE_UPDATE_SUB_TYPE = "更新员工材料附件";
+    String HRM_EMPLOYEE_FILE_UPDATE_SUCCESS = "更新了员工档案【{{#employee.name}}】的材料附件";
 
     // ======================= HRM_RECRUIT_POST 招聘职位 =======================
 

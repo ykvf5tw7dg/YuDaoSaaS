@@ -14,6 +14,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return selectPage(reqVO, query.orderByDesc(HrmEmployeeDO::getId));
     }
 
-    // TODO DONE @AI：查询条件已由参数表达，方法统一命名为 selectList。
     default List<HrmEmployeeDO> selectList(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
         appendStatusCategory(query, reqVO);
@@ -59,7 +59,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return selectOne(HrmEmployeeDO::getJobNumber, jobNumber);
     }
 
-    // TODO DONE @AI：按实体属性命名为 selectListByEntryStatus，集合参数不使用复数后缀。
     default List<HrmEmployeeDO> selectListByEntryStatus(Collection<Integer> entryStatuses) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
                 .in(HrmEmployeeDO::getEntryStatus, entryStatuses)
@@ -96,11 +95,20 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .set(HrmEmployeeDO::getChannelId, newChannelId));
     }
 
+    // TODO @AI：使用 update 默认方法就行
     @SuppressWarnings("UnusedReturnValue")
     default int updateRegularDateById(Long id, LocalDate regularDate) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
                 .eq(HrmEmployeeDO::getId, id)
                 .set(HrmEmployeeDO::getRegularDate, regularDate));
+    }
+
+    // TODO @AI：使用 update 默认方法就行
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateLeaveDateById(Long id, LocalDateTime leaveDate) {
+        return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getId, id)
+                .set(HrmEmployeeDO::getLeaveDate, leaveDate));
     }
 
     @SuppressWarnings("UnusedReturnValue")
@@ -176,6 +184,7 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .likeIfPresent(HrmEmployeeDO::getPostName, reqVO.getPostName())
                 .betweenIfPresent(HrmEmployeeDO::getRegularDate, reqVO.getRegularDate())
                 .likeIfPresent(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
+                .eqIfPresent(HrmEmployeeDO::getChannelId, reqVO.getChannelId())
                 .eqIfPresent(HrmEmployeeDO::getType, reqVO.getType());
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
             query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())

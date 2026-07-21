@@ -41,27 +41,27 @@ public class HrmEmployeeLeaveRecordDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：是不是去掉 leave 前缀，直接叫 type、startTime、endTime、day、reason
+    // TODO DONE @AI：类名已限定请假语义，字段去掉 leave 前缀。
     /**
      * 请假类型
      */
-    private String leaveType;
+    private String type;
     /**
      * 请假开始时间
      */
-    private LocalDateTime leaveStartTime;
+    private LocalDateTime startTime;
     /**
      * 请假结束时间
      */
-    private LocalDateTime leaveEndTime;
+    private LocalDateTime endTime;
     /**
      * 请假时长
      */
-    private BigDecimal leaveDay;
+    private BigDecimal day;
     /**
      * 请假理由
      */
-    private String leaveReason;
+    private String reason;
     /**
      * 备注
      */

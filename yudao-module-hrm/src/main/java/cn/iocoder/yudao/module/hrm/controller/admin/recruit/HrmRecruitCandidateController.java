@@ -1,10 +1,10 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.recruit;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.NumberUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
-import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.HrmRecruitStatusCountRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
@@ -218,8 +218,8 @@ public class HrmRecruitCandidateController {
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
         Map<Long, HrmEmployeeDO> candidateEmployeeMap = employeeService.getEmployeeMapByCandidateIds(candidateIds);
         // 1.3 创建人信息
-        Set<Long> creatorIds = convertSet(list, candidate -> NumberUtils.parseLong(candidate.getCreator()));
-        Map<Long, AdminUserRespDTO> creatorMap = adminUserApi.getUserMap(creatorIds);
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(list, candidate -> NumberUtil.parseLong(candidate.getCreator())));
 
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmRecruitCandidateRespVO.class, vo -> {
@@ -229,7 +229,7 @@ public class HrmRecruitCandidateController {
                         .setDeptId(post.getDeptId()).setOwnerEmployeeId(post.getOwnerEmployeeId());
                 MapUtils.findAndThen(deptMap, post.getDeptId(), dept -> vo.setDeptName(dept.getName()));
                 MapUtils.findAndThen(employeeMap, post.getOwnerEmployeeId(),
-                        employee -> vo.setOwnerEmployeeName(employee.getEmployeeName()));
+                        employee -> vo.setOwnerEmployeeName(employee.getName()));
             });
             MapUtils.findAndThen(recruitChannelMap, vo.getChannelId(),
                     channel -> vo.setChannelName(channel.getName()));
@@ -243,16 +243,16 @@ public class HrmRecruitCandidateController {
                             .setInterviewResult(interview.getResult())
                             .setOtherInterviewEmployeeNames(convertList(
                                     convertList(interview.getOtherInterviewEmployeeIds(), employeeMap::get),
-                                    HrmEmployeeDO::getEmployeeName));
+                                    HrmEmployeeDO::getName));
                     MapUtils.findAndThen(employeeMap, interview.getInterviewEmployeeId(),
-                            employee -> vo.setInterviewEmployeeName(employee.getEmployeeName()));
+                            employee -> vo.setInterviewEmployeeName(employee.getName()));
                 });
             } else {
                 vo.setStageNumber(0);
             }
             // 2.3 拼接员工和创建人信息
             MapUtils.findAndThen(candidateEmployeeMap, vo.getId(), employee -> vo.setEmployeeId(employee.getId()));
-            MapUtils.findAndThen(creatorMap, NumberUtils.parseLong(vo.getCreator()),
+            MapUtils.findAndThen(userMap, NumberUtil.parseLong(vo.getCreator()),
                     creator -> vo.setCreatorName(creator.getNickname()));
         });
     }

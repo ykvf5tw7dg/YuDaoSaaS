@@ -42,42 +42,42 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：按照项目风格，是不是要简化掉 change 前缀；
+    // TODO DONE @AI：类名已限定异动语义，类型和原因字段去掉 change 前缀。
     /**
      * 异动类型
      *
      * 枚举 {@link HrmEmployeeChangeTypeEnum}
      */
-    private Integer changeType;
+    private Integer type;
     /**
      * 异动原因
      *
      * 枚举 {@link HrmEmployeeChangeReasonEnum}
      */
-    private Integer changeReason;
-    // TODO @AI：oldDeptId？
+    private Integer reason;
+    // TODO DONE @AI：部门关联字段统一补充 Id 后缀。
     /**
      * 原部门编号
      *
      * 关联 {@link DeptDO#getId()}
      */
-    private Long oldDept;
-    // TODO @AI：newDeptId？
+    private Long oldDeptId;
+    // TODO DONE @AI：部门关联字段统一补充 Id 后缀。
     /**
      * 新部门编号
      *
      * 关联 {@link DeptDO#getId()}
      */
-    private Long newDept;
-    // TODO @AI：oldPostName？你看看，是不是和 post 名字相关的，都要补充下 Name 更好理解；
+    private Long newDeptId;
+    // TODO DONE @AI：岗位为文本快照，统一补充 Name 后缀。
     /**
      * 原岗位
      */
-    private String oldPost;
+    private String oldPostName;
     /**
      * 新岗位
      */
-    private String newPost;
+    private String newPostName;
     /**
      * 原职级
      */
@@ -114,10 +114,10 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      * 生效日期
      */
     private LocalDate effectTime;
-    // TODO @AI：remark？
+    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 备注
      */
-    private String remarks;
+    private String remark;
 
 }

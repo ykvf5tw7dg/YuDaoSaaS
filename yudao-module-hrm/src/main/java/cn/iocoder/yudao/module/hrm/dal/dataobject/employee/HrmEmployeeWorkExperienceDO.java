@@ -43,38 +43,38 @@ public class HrmEmployeeWorkExperienceDO extends BaseDO {
      * 工作单位
      */
     private String workUnit;
-    // TODO @AI：postName？
+    // TODO DONE @AI：职位为文本名称，补充 Name 后缀。
     /**
      * 职务
      */
-    private String post;
-    // TODO @AI：是不是去掉 work 前缀，直接叫 startTime、endTime、reason、witness、witnessPhone、remarks
+    private String postName;
+    // TODO DONE @AI：类名已限定工作经历语义，日期、原因和备注字段去掉 work 前缀。
     /**
      * 工作开始日期
      */
-    private LocalDate workStartTime;
+    private LocalDate startTime;
     /**
      * 工作结束日期
      */
-    private LocalDate workEndTime;
+    private LocalDate endTime;
     /**
      * 离职原因
      */
-    private String leavingReason;
-    // TODO @AI：witnessName？
+    private String reason;
+    // TODO DONE @AI：字段保存证明人姓名，补充 Name 后缀。
     /**
      * 证明人
      */
-    private String witness;
+    private String witnessName;
     /**
      * 证明人手机号
      */
     private String witnessPhone;
-    // TODO @AI：remark？
+    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 工作备注
      */
-    private String workRemarks;
+    private String remark;
     /**
      * 显示顺序
      */

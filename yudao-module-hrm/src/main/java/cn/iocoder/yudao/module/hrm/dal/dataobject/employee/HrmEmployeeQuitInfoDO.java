@@ -55,29 +55,27 @@ public class HrmEmployeeQuitInfoDO extends BaseDO {
      * 薪资结算日期
      */
     private LocalDate salarySettlementTime;
-    // TODO @AI：是不是去掉 quit 前缀，直接叫 type、reason
     /**
      * 离职类型
      *
      * 枚举 {@link HrmEmployeeQuitTypeEnum}
      */
-    private Integer quitType;
+    private Integer type;
     /**
      * 离职原因
      *
      * 枚举 {@link HrmEmployeeQuitReasonEnum}
      */
-    private Integer quitReason;
+    private Integer reason;
     /**
      * 备注
      */
-    private String remarks;
-    // TODO @AI：oldEmployeeStatus ？
+    private String remark;
     /**
      * 离职前员工状态
      *
      * 枚举 {@link HrmEmployeeStatusEnum}
      */
-    private Integer oldStatus;
+    private Integer oldEmployeeStatus;
 
 }

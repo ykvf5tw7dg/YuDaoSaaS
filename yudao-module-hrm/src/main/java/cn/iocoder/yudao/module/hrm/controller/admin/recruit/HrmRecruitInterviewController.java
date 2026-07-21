@@ -65,6 +65,7 @@ public class HrmRecruitInterviewController {
         return success(true);
     }
 
+    // TODO @AI：update-result 更合适；包括对应的 controller、service 的方法名；
     @PutMapping("/set-result")
     @Operation(summary = "设置招聘面试结果")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:update')")
@@ -122,10 +123,10 @@ public class HrmRecruitInterviewController {
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmRecruitInterviewRespVO.class, vo -> {
             MapUtils.findAndThen(employeeMap, vo.getInterviewEmployeeId(),
-                    employee -> vo.setInterviewEmployeeName(employee.getEmployeeName()));
+                    employee -> vo.setInterviewEmployeeName(employee.getName()));
             vo.setOtherInterviewEmployeeNames(convertList(
                     convertList(vo.getOtherInterviewEmployeeIds(), employeeMap::get),
-                    HrmEmployeeDO::getEmployeeName));
+                    HrmEmployeeDO::getName));
         });
     }
 

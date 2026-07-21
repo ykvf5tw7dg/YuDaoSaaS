@@ -39,20 +39,20 @@ public class HrmEmployeeCertificateDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：按照项目风格，是不是要简化掉 certificate 前缀；
+    // TODO DONE @AI：类名已限定证书语义，字段去掉 certificate 前缀。
     /**
      * 证书名称
      */
-    private String certificateName;
+    private String name;
     /**
      * 证书级别
      */
-    private String certificateLevel;
-    // TODO @AI：Num 是不是要改成全称？
+    private String level;
+    // TODO DONE @AI：项目业务编号统一使用 no，避免 Num 缩写。
     /**
      * 证书编号
      */
-    private String certificateNum;
+    private String no;
     /**
      * 有效开始日期
      */
@@ -69,11 +69,11 @@ public class HrmEmployeeCertificateDO extends BaseDO {
      * 发证日期
      */
     private LocalDate issuingTime;
-    // TODO @AI：remark？
+    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 备注
      */
-    private String remarks;
+    private String remark;
     /**
      * 显示顺序
      */

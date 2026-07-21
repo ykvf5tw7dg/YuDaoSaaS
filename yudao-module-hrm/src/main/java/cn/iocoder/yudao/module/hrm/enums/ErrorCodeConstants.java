@@ -31,7 +31,7 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_TRAINING_EXPERIENCE_NOT_EXISTS =
             new ErrorCode(1_050_100_018, "员工培训经历不存在");
     ErrorCode EMPLOYEE_CERTIFICATE_NOT_EXISTS = new ErrorCode(1_050_100_019, "员工证书不存在");
-    ErrorCode EMPLOYEE_CONTACTS_NOT_EXISTS = new ErrorCode(1_050_100_020, "员工联系人不存在");
+    ErrorCode EMPLOYEE_CONTACT_NOT_EXISTS = new ErrorCode(1_050_100_020, "员工联系人不存在");
     ErrorCode EMPLOYEE_CONTRACT_NOT_EXISTS = new ErrorCode(1_050_100_021, "员工合同不存在");
     ErrorCode EMPLOYEE_CHANGE_RECORD_NOT_EXISTS = new ErrorCode(1_050_100_022, "员工异动记录不存在");
     ErrorCode EMPLOYEE_QUIT_INFO_NOT_EXISTS = new ErrorCode(1_050_100_023, "员工离职信息不存在");

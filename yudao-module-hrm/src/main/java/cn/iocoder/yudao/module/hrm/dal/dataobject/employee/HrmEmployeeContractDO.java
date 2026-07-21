@@ -1,9 +1,11 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.employee;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.framework.mybatis.core.type.StringListTypeHandler;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
@@ -14,13 +16,14 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * HRM 员工合同 DO
  *
  * @author 芋道源码
  */
-@TableName("hrm_employee_contract")
+@TableName(value = "hrm_employee_contract", autoResultMap = true)
 @KeySequence("hrm_employee_contract_seq")
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -41,17 +44,17 @@ public class HrmEmployeeContractDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：按照项目风格，是不是要简化掉 contract 前缀；
+    // TODO DONE @AI：类名已限定合同语义，编号和类型字段去掉 contract 前缀。
     /**
      * 合同编号
      */
-    private String contractNum;
+    private String no;
     /**
      * 合同类型
      *
      * 枚举 {@link HrmEmployeeContractTypeEnum}
      */
-    private Integer contractType;
+    private Integer type;
     /**
      * 合同开始日期
      */
@@ -78,26 +81,26 @@ public class HrmEmployeeContractDO extends BaseDO {
      * 合同签订日期
      */
     private LocalDate signTime;
-    // TODO @AI：remark？
+    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 备注
      */
-    private String remarks;
-    // TODO @AI：Boolean？
+    private String remark;
+    // TODO DONE @AI：二值字段使用 Boolean，与 System、CRM 模块一致。
     /**
      * 是否到期提醒
      *
-     * 0：否，1：是
      */
-    private Integer expireRemind;
+    private Boolean expireRemind;
     /**
      * 显示顺序
      */
     private Integer sort;
-    // TODO @AI：这个字段需要哇？
+    // TODO DONE @AI：Wukong 使用 batchId 承载合同附件；目标复用芋道文件 URL，不迁移文件批次体系。
     /**
-     * 附件批次编号
+     * 附件地址数组
      */
-    private String batchId;
+    @TableField(typeHandler = StringListTypeHandler.class)
+    private List<String> fileUrls;
 
 }

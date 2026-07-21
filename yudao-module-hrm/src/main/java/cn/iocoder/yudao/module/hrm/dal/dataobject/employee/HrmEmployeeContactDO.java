@@ -16,15 +16,15 @@ import lombok.ToString;
  *
  * @author 芋道源码
  */
-@TableName("hrm_employee_contacts")
-@KeySequence("hrm_employee_contacts_seq")
+@TableName("hrm_employee_contact")
+@KeySequence("hrm_employee_contact_seq")
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class HrmEmployeeContactsDO extends BaseDO {
+public class HrmEmployeeContactDO extends BaseDO {
 
     /**
      * 联系人编号
@@ -37,11 +37,11 @@ public class HrmEmployeeContactsDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：按照项目风格，是不是要简化掉 contacts 前缀；
+    // TODO DONE @AI：类名已限定联系人语义，字段去掉 contact 前缀。
     /**
      * 联系人名称
      */
-    private String contactsName;
+    private String name;
     /**
      * 与员工的关系
      */
@@ -49,19 +49,19 @@ public class HrmEmployeeContactsDO extends BaseDO {
     /**
      * 联系人电话
      */
-    private String contactsPhone;
+    private String phone;
     /**
      * 联系人工作单位
      */
-    private String contactsWorkUnit;
+    private String workUnit;
     /**
      * 联系人职务
      */
-    private String contactsPost;
+    private String postName;
     /**
      * 联系人地址
      */
-    private String contactsAddress;
+    private String address;
     /**
      * 显示顺序
      */

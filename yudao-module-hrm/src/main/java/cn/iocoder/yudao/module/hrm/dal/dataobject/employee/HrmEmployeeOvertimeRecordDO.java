@@ -43,22 +43,22 @@ public class HrmEmployeeOvertimeRecordDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：是不是去掉 overtime 前缀，直接叫 type、startTime、endTime、hours
+    // TODO DONE @AI：类名已限定加班语义，字段去掉 overtime 前缀。
     /**
      * 加班类型
      *
      * 枚举 {@link HrmEmployeeOvertimeTypeEnum}
      * 字典 {@link DictTypeConstants#HRM_ATTENDANCE_OVERTIME_TYPE}
      */
-    private Integer overtimeType;
+    private Integer type;
     /**
      * 加班开始时间
      */
-    private LocalDateTime overtimeStartTime;
+    private LocalDateTime startTime;
     /**
      * 加班结束时间
      */
-    private LocalDateTime overtimeEndTime;
+    private LocalDateTime endTime;
     /**
      * 上班时间
      */
@@ -66,7 +66,7 @@ public class HrmEmployeeOvertimeRecordDO extends BaseDO {
     /**
      * 加班时长，单位：小时
      */
-    private BigDecimal overtimeHours;
+    private BigDecimal hours;
     /**
      * 审批状态
      *
