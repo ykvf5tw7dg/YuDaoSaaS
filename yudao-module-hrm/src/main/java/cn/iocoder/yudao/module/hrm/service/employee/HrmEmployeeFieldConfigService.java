@@ -20,28 +20,28 @@ public interface HrmEmployeeFieldConfigService {
      * @param entryStatus 入职状态
      * @return 字段配置列表
      */
-    List<HrmEmployeeFieldConfigRespVO> getCreateFieldConfigList(Integer entryStatus);
+    List<HrmEmployeeFieldConfigRespVO> getEmployeeCreateFieldConfigList(Integer entryStatus);
 
     /**
      * 保存新建员工字段配置
      *
      * @param reqVO 字段配置
      */
-    void saveCreateFieldConfig(HrmEmployeeCreateFieldConfigSaveReqVO reqVO);
+    void saveEmployeeCreateFieldConfig(HrmEmployeeCreateFieldConfigSaveReqVO reqVO);
 
     /**
      * 获得员工档案字段配置
      *
      * @return 字段配置列表
      */
-    List<HrmEmployeeFieldConfigRespVO> getArchiveFieldConfigList();
+    List<HrmEmployeeFieldConfigRespVO> getEmployeeArchiveFieldConfigList();
 
     /**
      * 保存员工档案字段配置
      *
      * @param reqVO 字段配置
      */
-    void saveArchiveFieldConfig(HrmEmployeeArchiveFieldConfigSaveReqVO reqVO);
+    void saveEmployeeArchiveFieldConfig(HrmEmployeeArchiveFieldConfigSaveReqVO reqVO);
 
     /**
      * 获得允许员工编辑的档案字段名
