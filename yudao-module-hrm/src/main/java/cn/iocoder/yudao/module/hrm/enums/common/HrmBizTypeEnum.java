@@ -16,7 +16,9 @@ import java.util.Arrays;
 public enum HrmBizTypeEnum implements ArrayValuable<Integer> {
 
     RECRUIT_POST(1, "招聘职位"),
-    RECRUIT_CANDIDATE(2, "招聘候选人");
+    RECRUIT_CANDIDATE(2, "招聘候选人"),
+    EMPLOYEE(3, "员工档案"),
+    PERFORMANCE(4, "绩效考核");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmBizTypeEnum::getType).toArray(Integer[]::new);

@@ -2,10 +2,12 @@ package cn.iocoder.yudao.module.hrm.enums.employee;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import cn.iocoder.yudao.framework.common.util.collection.SetUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * HRM 员工入职状态枚举
@@ -23,6 +25,9 @@ public enum HrmEmployeeEntryStatusEnum implements ArrayValuable<Integer> {
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmEmployeeEntryStatusEnum::getStatus).toArray(Integer[]::new);
+
+    public static final Set<Integer> ACTIVE_STATUSES = SetUtils.asSet(
+            ACTIVE.getStatus(), PENDING_LEAVE.getStatus());
 
     private final Integer status;
     private final String name;

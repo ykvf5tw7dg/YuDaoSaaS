@@ -24,6 +24,8 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.pojo.PageParam.PAGE_SIZE_NONE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_CANDIDATE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_POST_TYPE;
 
@@ -41,6 +43,8 @@ public class HrmOperateLogController {
     static {
         BIZ_TYPE_MAP.put(HrmBizTypeEnum.RECRUIT_POST.getType(), HRM_RECRUIT_POST_TYPE);
         BIZ_TYPE_MAP.put(HrmBizTypeEnum.RECRUIT_CANDIDATE.getType(), HRM_RECRUIT_CANDIDATE_TYPE);
+        BIZ_TYPE_MAP.put(HrmBizTypeEnum.EMPLOYEE.getType(), HRM_EMPLOYEE_TYPE);
+        BIZ_TYPE_MAP.put(HrmBizTypeEnum.PERFORMANCE.getType(), HRM_PERFORMANCE_TYPE);
     }
 
     @Resource
@@ -48,7 +52,8 @@ public class HrmOperateLogController {
 
     @GetMapping("/page")
     @Operation(summary = "获得操作日志")
-    @PreAuthorize("@ss.hasAnyPermissions('hrm:recruit-post:query', 'hrm:recruit-candidate:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:recruit-post:query', 'hrm:recruit-candidate:query', "
+            + "'hrm:employee:query', 'hrm:performance-plan:query')")
     public CommonResult<PageResult<HrmOperateLogRespVO>> getOperateLogPage(
             @Valid HrmOperateLogPageReqVO pageReqVO) {
         OperateLogPageReqDTO reqDTO = new OperateLogPageReqDTO();

@@ -40,7 +40,7 @@ public class HrmRecruitCandidateEntryReqVO {
 
     @Schema(description = "聘用形式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "聘用形式不能为空")
-    private Integer employmentForm;
+    private Integer type;
 
     @Schema(description = "试用期，单位月；0 表示无试用期", requiredMode = Schema.RequiredMode.REQUIRED,
             example = "3")

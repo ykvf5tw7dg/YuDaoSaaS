@@ -59,6 +59,7 @@ public enum HrmEmployeeCreateFieldEnum {
      * 字段标题
      */
     private final String name;
+    // TODO @AI：group 和 groupName 是不是保留一个就好了哈？
     /**
      * 字段分组
      */

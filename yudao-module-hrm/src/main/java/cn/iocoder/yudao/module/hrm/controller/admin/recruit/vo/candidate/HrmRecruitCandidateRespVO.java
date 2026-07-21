@@ -87,8 +87,8 @@ public class HrmRecruitCandidateRespVO {
     @Schema(description = "入职时间")
     private LocalDateTime entryTime;
 
-    @Schema(description = "简历地址", example = "https://example.com/resume.pdf")
-    private String resumeUrl;
+    @Schema(description = "简历附件地址数组", example = "[\"https://example.com/resume.pdf\"]")
+    private List<String> resumeUrls;
 
     @Schema(description = "当前面试编号", example = "1024")
     private Long interviewId;
