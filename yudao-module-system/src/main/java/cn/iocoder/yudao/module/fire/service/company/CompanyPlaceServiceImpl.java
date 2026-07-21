@@ -13,10 +13,10 @@ import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyPlaceMapper;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
 import cn.iocoder.yudao.module.system.enums.ErrorCodeConstants;
-import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
+import jakarta.annotation.Resource;
 
 import java.util.List;
 
@@ -96,12 +96,18 @@ public class CompanyPlaceServiceImpl implements CompanyPlaceService {
 
     @Override
     public PageResult<CompanyPlaceDO> getCompanyPlacePage(CompanyPlacePageReqVO pageReqVO) {
-        // 权限过滤：自动注入当前租户的 tenantCode，按前缀 LIKE 只展示本租户下的场所
+        // 权限过滤逻辑
         Long currentTenantId = TenantContextHolder.getTenantId();
         if (currentTenantId != null) {
             TenantDO currentTenant = tenantMapper.selectById(currentTenantId);
             if (currentTenant != null && StrUtil.isNotBlank(currentTenant.getTenantCode())) {
-                pageReqVO.setTenantCode(currentTenant.getTenantCode());
+                // 如果前端传了 tenantCodePrefix（运营商身份点击树节点），则按前缀过滤
+                if (StrUtil.isNotBlank(pageReqVO.getTenantCodePrefix())) {
+                    pageReqVO.setTenantCode(pageReqVO.getTenantCodePrefix());
+                } else {
+                    // 否则按当前租户的 tenantCode 过滤
+                    pageReqVO.setTenantCode(currentTenant.getTenantCode());
+                }
             }
         }
         return companyPlaceMapper.selectPage(pageReqVO);

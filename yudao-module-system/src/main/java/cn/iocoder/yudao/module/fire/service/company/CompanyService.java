@@ -73,4 +73,12 @@ public interface CompanyService {
      */
     List<CompanyDO> getCompanyListForCurrentTenant();
 
+    /**
+     * 获取当前租户的企业信息（企业身份专用）
+     * 根据当前租户的 tenantCode 精确匹配查询企业
+     *
+     * @return 当前租户的企业信息，如果不存在则返回 null
+     */
+    CompanyDO getCurrentTenantCompany();
+
 }

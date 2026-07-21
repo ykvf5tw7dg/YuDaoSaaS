@@ -21,6 +21,9 @@ public class CompanyPlacePageReqVO extends PageParam {
     @Schema(description = "场所编码", example = "OP000100001")
     private String tenantCode;
 
+    @Schema(description = "运营商tenantCode前缀，用于运营商身份过滤", example = "OP")
+    private String tenantCodePrefix;
+
     @Schema(description = "区域名称", example = "广东省-东莞市")
     private String areaName;
 
@@ -28,3 +31,4 @@ public class CompanyPlacePageReqVO extends PageParam {
     private Integer status;
 
 }
+

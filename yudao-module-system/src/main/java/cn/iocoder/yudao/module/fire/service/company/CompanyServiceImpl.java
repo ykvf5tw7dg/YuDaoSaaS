@@ -28,13 +28,13 @@ import cn.iocoder.yudao.module.system.service.tenant.TenantPackageService;
 import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import com.baomidou.dynamic.datasource.annotation.DSTransactional;
-import jakarta.annotation.Resource;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import jakarta.annotation.Resource;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -196,8 +196,7 @@ public class CompanyServiceImpl implements CompanyService {
                 pageReqVO.setTenantCode(currentTenant.getTenantCode());
             }
         }
-        PageResult<CompanyDO> pageResult= companyMapper.selectPage(pageReqVO);
-        return pageResult;
+        return companyMapper.selectPage(pageReqVO);
     }
 
     @Override
@@ -222,6 +221,20 @@ public class CompanyServiceImpl implements CompanyService {
                     .like(CompanyDO::getTenantCode, tenantCodePrefix));
         }
         return companyMapper.selectList();
+    }
+
+    @Override
+    public CompanyDO getCurrentTenantCompany() {
+        Long currentTenantId = TenantContextHolder.getTenantId();
+        if (currentTenantId == null) {
+            return null;
+        }
+        TenantDO currentTenant = tenantMapper.selectById(currentTenantId);
+        if (currentTenant == null || StrUtil.isBlank(currentTenant.getTenantCode())) {
+            return null;
+        }
+        // 精确匹配当前租户的 tenantCode
+        return companyMapper.selectOne(CompanyDO::getTenantCode, currentTenant.getTenantCode());
     }
 
 }

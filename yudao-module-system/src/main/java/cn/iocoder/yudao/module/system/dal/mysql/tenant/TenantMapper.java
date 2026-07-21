@@ -12,6 +12,7 @@ import java.util.List;
 
 @Mapper
 public interface TenantMapper extends BaseMapperX<TenantDO> {
+
     default PageResult<TenantDO> selectPage(TenantPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<TenantDO>()
                 .likeIfPresent(TenantDO::getName, reqVO.getName())
@@ -44,4 +45,15 @@ public interface TenantMapper extends BaseMapperX<TenantDO> {
     default List<TenantDO> selectListByStatus(Integer status) {
         return selectList(TenantDO::getStatus, status);
     }
+
+    /**
+     * 根据租户代码前缀查询租户列表（用于查询下级运营商）
+     */
+    default List<TenantDO> selectListByTenantCodePrefix(String tenantCodePrefix) {
+        return selectList(new LambdaQueryWrapperX<TenantDO>()
+                .likeRight(TenantDO::getTenantCode, tenantCodePrefix)
+                .eq(TenantDO::getTenantType, "1")
+                .orderByAsc(TenantDO::getTenantCode));
+    }
+
 }
