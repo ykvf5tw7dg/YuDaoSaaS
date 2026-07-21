@@ -7,6 +7,19 @@ package cn.iocoder.yudao.module.hrm.enums;
  */
 public interface LogRecordConstants {
 
+    // ======================= HRM_EMPLOYEE 员工档案 =======================
+
+    String HRM_EMPLOYEE_TYPE = "HRM 员工档案";
+    String HRM_EMPLOYEE_CREATE_SUB_TYPE = "创建员工档案";
+    String HRM_EMPLOYEE_CREATE_SUCCESS = "创建了员工档案【{{#employee.name}}】";
+    String HRM_EMPLOYEE_UPDATE_SUB_TYPE = "更新员工档案";
+    String HRM_EMPLOYEE_UPDATE_SUCCESS = "更新了员工档案【{{#updateReqVO.name}}】: {_DIFF{#updateReqVO}}";
+    String HRM_EMPLOYEE_PROFILE_UPDATE_SUB_TYPE = "员工更新个人档案";
+    String HRM_EMPLOYEE_PROFILE_UPDATE_SUCCESS =
+            "员工更新了个人档案【{{#updateReqVO.name}}】: {_DIFF{#updateReqVO}}";
+    String HRM_EMPLOYEE_DELETE_SUB_TYPE = "删除员工档案";
+    String HRM_EMPLOYEE_DELETE_SUCCESS = "删除了员工档案【{{#employee.name}}】";
+
     // ======================= HRM_RECRUIT_POST 招聘职位 =======================
 
     String HRM_RECRUIT_POST_TYPE = "HRM 招聘职位";
@@ -49,7 +62,17 @@ public interface LogRecordConstants {
             + "【{getRecruitCandidateStatusName{#reqVO.status}}】";
     String HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUB_TYPE = "安排招聘面试";
     String HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUCCESS = "为招聘候选人【{{#recruitCandidate.name}}】安排了第"
-            + "【{{#stageNumber}}】轮面试";
+            + "【{{#recruitInterview.stageNumber}}】轮面试";
+    String HRM_RECRUIT_CANDIDATE_UPDATE_INTERVIEW_SUB_TYPE = "更改招聘面试安排";
+    String HRM_RECRUIT_CANDIDATE_UPDATE_INTERVIEW_SUCCESS = "更改了招聘候选人"
+            + "【{{#recruitCandidate.name}}】第【{{#recruitInterview.stageNumber}}】轮面试安排: {_DIFF{#updateReqVO}}";
+    String HRM_RECRUIT_CANDIDATE_INTERVIEW_RESULT_SUB_TYPE =
+            "{{#reqVO.result == 2 ? '面试通过' : (#reqVO.result == 3 ? '面试未通过' : '取消面试')}}";
+    String HRM_RECRUIT_CANDIDATE_INTERVIEW_RESULT_SUCCESS = "将招聘候选人【{{#recruitCandidate.name}}】第"
+            + "【{{#recruitInterview.stageNumber}}】轮面试结果设置为"
+            + "【{getRecruitInterviewResultName{#reqVO.result}}】"
+            + "{{#reqVO.result == 4 ? '，取消原因：【' + #reqVO.cancelReason + '】' : "
+            + "(#reqVO.evaluate != null && !#reqVO.evaluate.isEmpty() ? '，面试评价：【' + #reqVO.evaluate + '】' : '')}}";
     String HRM_RECRUIT_CANDIDATE_UPDATE_POST_SUB_TYPE = "更新招聘候选人应聘职位";
     String HRM_RECRUIT_CANDIDATE_UPDATE_POST_SUCCESS = "将招聘候选人【{{#recruitCandidate.name}}】的应聘职位变更为"
             + "【{{#recruitPost.postName}}】";
@@ -62,5 +85,26 @@ public interface LogRecordConstants {
     String HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUB_TYPE = "招聘候选人转员工";
     String HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUCCESS = "将招聘候选人【{{#recruitCandidate.name}}】转为员工，"
             + "员工编号为【{{#employeeId}}】";
+
+    // ======================= HRM_PERFORMANCE 绩效考核 =======================
+
+    String HRM_PERFORMANCE_TYPE = "HRM 绩效考核";
+    String HRM_PERFORMANCE_FILL_QUOTA_SUB_TYPE = "提交绩效指标";
+    String HRM_PERFORMANCE_FILL_QUOTA_SUCCESS = "提交了绩效指标";
+    String HRM_PERFORMANCE_SCORE_SUB_TYPE = "提交绩效评分";
+    String HRM_PERFORMANCE_SCORE_SUCCESS = "提交了绩效评分";
+    String HRM_PERFORMANCE_REJECT_SCORE_SUB_TYPE = "驳回绩效评分";
+    String HRM_PERFORMANCE_REJECT_SCORE_SUCCESS = "驳回了上一绩效评分阶段，原因：【{{#reqVO.reason}}】";
+    String HRM_PERFORMANCE_CONFIRM_TARGET_SUB_TYPE =
+            "{{#reqVO.pass == 1 ? '确认绩效目标' : '驳回绩效目标'}}";
+    String HRM_PERFORMANCE_CONFIRM_TARGET_SUCCESS =
+            "{{#reqVO.pass == 1 ? '确认了绩效目标' : '驳回了绩效目标'}}"
+                    + "{{#reqVO.comment != null && !#reqVO.comment.isEmpty() ? '，意见：【' + #reqVO.comment + '】' : ''}}";
+    String HRM_PERFORMANCE_CONFIRM_RESULT_SUB_TYPE = "确认绩效结果";
+    String HRM_PERFORMANCE_CONFIRM_RESULT_SUCCESS = "确认了绩效结果";
+    String HRM_PERFORMANCE_APPEAL_SUB_TYPE = "提交绩效申诉";
+    String HRM_PERFORMANCE_APPEAL_SUCCESS = "提交了绩效申诉，原因：【{{#reqVO.appealReason}}】";
+    String HRM_PERFORMANCE_CANCEL_APPEAL_SUB_TYPE = "取消绩效申诉";
+    String HRM_PERFORMANCE_CANCEL_APPEAL_SUCCESS = "取消了绩效申诉，原因：【{{#reqVO.reason}}】";
 
 }

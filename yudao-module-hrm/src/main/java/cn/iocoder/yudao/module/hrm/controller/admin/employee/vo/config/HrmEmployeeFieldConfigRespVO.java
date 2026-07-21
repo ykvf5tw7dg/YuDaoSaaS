@@ -7,14 +7,11 @@ import lombok.Data;
 @Data
 public class HrmEmployeeFieldConfigRespVO {
 
-    @Schema(description = "字段名", requiredMode = Schema.RequiredMode.REQUIRED, example = "employeeName")
-    private String fieldName;
-
-    @Schema(description = "字段标题", requiredMode = Schema.RequiredMode.REQUIRED, example = "员工姓名")
+    @Schema(description = "字段名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "name")
     private String name;
 
-    @Schema(description = "字段分组", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
-    private Integer group;
+    @Schema(description = "字段标题", requiredMode = Schema.RequiredMode.REQUIRED, example = "员工姓名")
+    private String title;
 
     @Schema(description = "字段分组名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "基本信息")
     private String groupName;

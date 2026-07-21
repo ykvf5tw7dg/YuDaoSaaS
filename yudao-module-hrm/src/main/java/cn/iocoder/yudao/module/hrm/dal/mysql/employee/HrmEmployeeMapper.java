@@ -1,19 +1,19 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import cn.hutool.core.util.StrUtil;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +26,7 @@ import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveField
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.COUNTRY;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.EMAIL;
-import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.EMPLOYEE_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.NAME;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.HIGHEST_EDUCATION;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.ID_NUMBER;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.ID_TYPE;
@@ -35,7 +35,6 @@ import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveField
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.NATIVE_PLACE;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.SEX;
 
-import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.ACTIVE;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.LEFT;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.PENDING_ENTRY;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.PENDING_LEAVE;
@@ -49,8 +48,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return selectPage(reqVO, query.orderByDesc(HrmEmployeeDO::getId));
     }
 
-    // TODO @AI：是不是叫 selectList 就好了
-    default List<HrmEmployeeDO> selectListByExportReqVO(HrmEmployeePageReqVO reqVO) {
+    // TODO DONE @AI：查询条件已由参数表达，方法统一命名为 selectList。
+    default List<HrmEmployeeDO> selectList(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
         appendStatusCategory(query, reqVO);
         return selectList(query.orderByDesc(HrmEmployeeDO::getId));
@@ -60,8 +59,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return selectOne(HrmEmployeeDO::getJobNumber, jobNumber);
     }
 
-    // TODO @AI：selectListByStatus 就好了？
-    default List<HrmEmployeeDO> selectListByEntryStatuses(Collection<Integer> entryStatuses) {
+    // TODO DONE @AI：按实体属性命名为 selectListByEntryStatus，集合参数不使用复数后缀。
+    default List<HrmEmployeeDO> selectListByEntryStatus(Collection<Integer> entryStatuses) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
                 .in(HrmEmployeeDO::getEntryStatus, entryStatuses)
                 .orderByDesc(HrmEmployeeDO::getId));
@@ -107,21 +106,21 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     @SuppressWarnings("UnusedReturnValue")
     default int updateProfile(HrmEmployeeDO updateObj, Set<String> updateFields) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
-                .set(updateFields.contains(EMPLOYEE_NAME.getFieldName()), HrmEmployeeDO::getEmployeeName, updateObj.getEmployeeName())
-                .set(updateFields.contains(MOBILE.getFieldName()), HrmEmployeeDO::getMobile, updateObj.getMobile())
-                .set(updateFields.contains(COUNTRY.getFieldName()), HrmEmployeeDO::getCountry, updateObj.getCountry())
-                .set(updateFields.contains(NATION.getFieldName()), HrmEmployeeDO::getNation, updateObj.getNation())
-                .set(updateFields.contains(ID_TYPE.getFieldName()), HrmEmployeeDO::getIdType, updateObj.getIdType())
-                .set(updateFields.contains(ID_NUMBER.getFieldName()), HrmEmployeeDO::getIdNumber, updateObj.getIdNumber())
-                .set(updateFields.contains(SEX.getFieldName()), HrmEmployeeDO::getSex, updateObj.getSex())
-                .set(updateFields.contains(EMAIL.getFieldName()), HrmEmployeeDO::getEmail, updateObj.getEmail())
-                .set(updateFields.contains(NATIVE_PLACE.getFieldName()), HrmEmployeeDO::getNativePlace, updateObj.getNativePlace())
-                .set(updateFields.contains(DATE_OF_BIRTH.getFieldName()), HrmEmployeeDO::getDateOfBirth, updateObj.getDateOfBirth())
-                .set(updateFields.contains(BIRTHDAY_TYPE.getFieldName()), HrmEmployeeDO::getBirthdayType, updateObj.getBirthdayType())
-                .set(updateFields.contains(BIRTHDAY.getFieldName()), HrmEmployeeDO::getBirthday, updateObj.getBirthday())
-                .set(updateFields.contains(AGE.getFieldName()), HrmEmployeeDO::getAge, updateObj.getAge())
-                .set(updateFields.contains(ADDRESS.getFieldName()), HrmEmployeeDO::getAddress, updateObj.getAddress())
-                .set(updateFields.contains(HIGHEST_EDUCATION.getFieldName()), HrmEmployeeDO::getHighestEducation, updateObj.getHighestEducation())
+                .set(updateFields.contains(NAME.getName()), HrmEmployeeDO::getName, updateObj.getName())
+                .set(updateFields.contains(MOBILE.getName()), HrmEmployeeDO::getMobile, updateObj.getMobile())
+                .set(updateFields.contains(COUNTRY.getName()), HrmEmployeeDO::getCountry, updateObj.getCountry())
+                .set(updateFields.contains(NATION.getName()), HrmEmployeeDO::getNation, updateObj.getNation())
+                .set(updateFields.contains(ID_TYPE.getName()), HrmEmployeeDO::getIdType, updateObj.getIdType())
+                .set(updateFields.contains(ID_NUMBER.getName()), HrmEmployeeDO::getIdNumber, updateObj.getIdNumber())
+                .set(updateFields.contains(SEX.getName()), HrmEmployeeDO::getSex, updateObj.getSex())
+                .set(updateFields.contains(EMAIL.getName()), HrmEmployeeDO::getEmail, updateObj.getEmail())
+                .set(updateFields.contains(NATIVE_PLACE.getName()), HrmEmployeeDO::getNativePlace, updateObj.getNativePlace())
+                .set(updateFields.contains(DATE_OF_BIRTH.getName()), HrmEmployeeDO::getDateOfBirth, updateObj.getDateOfBirth())
+                .set(updateFields.contains(BIRTHDAY_TYPE.getName()), HrmEmployeeDO::getBirthdayType, updateObj.getBirthdayType())
+                .set(updateFields.contains(BIRTHDAY.getName()), HrmEmployeeDO::getBirthday, updateObj.getBirthday())
+                .set(updateFields.contains(AGE.getName()), HrmEmployeeDO::getAge, updateObj.getAge())
+                .set(updateFields.contains(ADDRESS.getName()), HrmEmployeeDO::getAddress, updateObj.getAddress())
+                .set(updateFields.contains(HIGHEST_EDUCATION.getName()), HrmEmployeeDO::getHighestEducation, updateObj.getHighestEducation())
                 .eq(HrmEmployeeDO::getId, updateObj.getId()));
     }
 
@@ -148,13 +147,11 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
             return;
         }
         HrmEmployeeStatusTabEnum statusTab = HrmEmployeeStatusTabEnum.valueOf(statusCategory);
-        List<Integer> activeEntryStatuses = Arrays.asList(ACTIVE.getStatus(), PENDING_LEAVE.getStatus());
         if (HrmEmployeeStatusTabEnum.ACTIVE == statusTab) {
-            queryWrapper.in(HrmEmployeeDO::getEntryStatus, activeEntryStatuses);
+            queryWrapper.in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES);
         } else if (HrmEmployeeStatusTabEnum.FULL_TIME == statusTab) {
-            queryWrapper.in(HrmEmployeeDO::getStatus, Arrays.asList(
-                            HrmEmployeeStatusEnum.REGULAR.getStatus(), HrmEmployeeStatusEnum.PROBATION.getStatus()))
-                    .in(HrmEmployeeDO::getEntryStatus, activeEntryStatuses);
+            queryWrapper.in(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.FULL_TIME_STATUSES)
+                    .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES);
         } else if (HrmEmployeeStatusTabEnum.PENDING_ENTRY == statusTab) {
             queryWrapper.eq(HrmEmployeeDO::getEntryStatus, PENDING_ENTRY.getStatus());
         } else if (HrmEmployeeStatusTabEnum.PENDING_LEAVE == statusTab) {
@@ -163,14 +160,14 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
             queryWrapper.eq(HrmEmployeeDO::getEntryStatus, LEFT.getStatus());
         } else {
             queryWrapper.eq(HrmEmployeeDO::getStatus, statusCategory)
-                    .in(HrmEmployeeDO::getEntryStatus, activeEntryStatuses);
+                    .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES);
         }
     }
 
     private MPJLambdaWrapperX<HrmEmployeeDO> buildQueryWrapper(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = new MPJLambdaWrapperX<HrmEmployeeDO>()
                 .inIfPresent(HrmEmployeeDO::getId, reqVO.getIds())
-                .likeIfPresent(HrmEmployeeDO::getEmployeeName, reqVO.getEmployeeName())
+                .likeIfPresent(HrmEmployeeDO::getName, reqVO.getName())
                 .likeIfPresent(HrmEmployeeDO::getJobNumber, reqVO.getJobNumber())
                 .likeIfPresent(HrmEmployeeDO::getMobile, reqVO.getMobile())
                 .eqIfPresent(HrmEmployeeDO::getSex, reqVO.getSex())
@@ -181,7 +178,7 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .likeIfPresent(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
                 .eqIfPresent(HrmEmployeeDO::getType, reqVO.getType());
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
-            query.and(wrapper -> wrapper.like(HrmEmployeeDO::getEmployeeName, reqVO.getSearch())
+            query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())
                     .or().like(HrmEmployeeDO::getJobNumber, reqVO.getSearch()));
         }
         return query;

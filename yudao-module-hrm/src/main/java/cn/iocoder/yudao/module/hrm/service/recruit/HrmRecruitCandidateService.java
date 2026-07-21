@@ -77,6 +77,14 @@ public interface HrmRecruitCandidateService {
     void updateRecruitCandidateInterview(Long id, Integer stageNumber);
 
     /**
+     * 根据面试结果更新招聘候选人状态
+     *
+     * @param id 候选人编号
+     * @param status 候选人状态
+     */
+    void updateRecruitCandidateStatusByInterviewResult(Long id, Integer status);
+
+    /**
      * 更新招聘候选人状态
      *
      * @param reqVO 候选人状态信息

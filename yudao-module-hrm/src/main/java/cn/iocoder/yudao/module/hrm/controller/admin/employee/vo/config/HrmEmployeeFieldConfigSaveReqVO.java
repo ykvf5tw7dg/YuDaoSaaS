@@ -9,9 +9,9 @@ import lombok.Data;
 @Data
 public class HrmEmployeeFieldConfigSaveReqVO {
 
-    @Schema(description = "字段名", requiredMode = Schema.RequiredMode.REQUIRED, example = "employeeName")
-    @NotBlank(message = "字段名不能为空")
-    private String fieldName;
+    @Schema(description = "字段名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "name")
+    @NotBlank(message = "字段名称不能为空")
+    private String name;
 
     @Schema(description = "是否显示", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否显示不能为空")

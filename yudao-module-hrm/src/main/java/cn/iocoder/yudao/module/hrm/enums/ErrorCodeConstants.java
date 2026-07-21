@@ -22,6 +22,20 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID = new ErrorCode(1_050_100_009, "只有待入职员工可以确认入职");
     ErrorCode EMPLOYEE_QUIT_STATUS_INVALID = new ErrorCode(1_050_100_010, "只有在职或待离职员工可以设置离职");
     ErrorCode EMPLOYEE_QUIT_CANCEL_STATUS_INVALID = new ErrorCode(1_050_100_011, "只有待离职员工可以取消离职");
+    ErrorCode EMPLOYEE_ID_NUMBER_INVALID = new ErrorCode(1_050_100_012, "身份证号码【{}】不合法");
+    ErrorCode EMPLOYEE_STATUS_INVALID = new ErrorCode(1_050_100_013, "员工状态与聘用形式不匹配");
+    ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人");
+    ErrorCode EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS =
+            new ErrorCode(1_050_100_016, "员工教育经历不存在");
+    ErrorCode EMPLOYEE_WORK_EXPERIENCE_NOT_EXISTS = new ErrorCode(1_050_100_017, "员工工作经历不存在");
+    ErrorCode EMPLOYEE_TRAINING_EXPERIENCE_NOT_EXISTS =
+            new ErrorCode(1_050_100_018, "员工培训经历不存在");
+    ErrorCode EMPLOYEE_CERTIFICATE_NOT_EXISTS = new ErrorCode(1_050_100_019, "员工证书不存在");
+    ErrorCode EMPLOYEE_CONTACTS_NOT_EXISTS = new ErrorCode(1_050_100_020, "员工联系人不存在");
+    ErrorCode EMPLOYEE_CONTRACT_NOT_EXISTS = new ErrorCode(1_050_100_021, "员工合同不存在");
+    ErrorCode EMPLOYEE_CHANGE_RECORD_NOT_EXISTS = new ErrorCode(1_050_100_022, "员工异动记录不存在");
+    ErrorCode EMPLOYEE_QUIT_INFO_NOT_EXISTS = new ErrorCode(1_050_100_023, "员工离职信息不存在");
+    ErrorCode EMPLOYEE_FIELD_CONFIG_INVALID = new ErrorCode(1_050_100_024, "员工字段配置【{}】不合法");
 
     // ========== 招聘管理（1-050-200-000） ==========
     ErrorCode RECRUIT_POST_NOT_EXISTS = new ErrorCode(1_050_200_000, "招聘职位不存在");
@@ -37,6 +51,10 @@ public interface ErrorCodeConstants {
             new ErrorCode(1_050_200_007, "承接招聘渠道不能是待删除渠道");
     ErrorCode RECRUIT_CHANNEL_TRANSFER_DISABLED =
             new ErrorCode(1_050_200_008, "承接招聘渠道已停用");
+    ErrorCode RECRUIT_INTERVIEW_FINISHED =
+            new ErrorCode(1_050_200_009, "已完成的招聘面试不允许修改安排");
+    ErrorCode RECRUIT_INTERVIEW_CANCEL_REASON_REQUIRED =
+            new ErrorCode(1_050_200_010, "取消面试时必须填写取消原因");
 
     // ========== 考勤管理（1-050-300-000） ==========
     ErrorCode ATTENDANCE_SHIFT_NOT_EXISTS = new ErrorCode(1_050_300_000, "考勤班次不存在");
@@ -62,6 +80,14 @@ public interface ErrorCodeConstants {
     ErrorCode ATTENDANCE_APPLICATION_TIME_OVERLAP = new ErrorCode(1_050_300_020, "申请时间与审批中或已生效的记录重叠");
     ErrorCode ATTENDANCE_APPLICATION_TIME_ILLEGAL = new ErrorCode(1_050_300_021, "申请开始时间、结束时间或时长不合法");
     ErrorCode ATTENDANCE_APPLICATION_CANNOT_CANCEL = new ErrorCode(1_050_300_022, "只有本人审批中的申请可以取消");
+    ErrorCode ATTENDANCE_GROUP_SCOPE_REQUIRED = new ErrorCode(1_050_300_023, "考勤组至少需要选择一个适用部门或员工");
+    ErrorCode ATTENDANCE_GROUP_POINT_INVALID = new ErrorCode(1_050_300_024, "定位打卡配置不完整或不合法");
+    ErrorCode ATTENDANCE_GROUP_WIFI_INVALID = new ErrorCode(1_050_300_025, "WiFi 打卡配置不完整或不合法");
+    ErrorCode ATTENDANCE_SHIFT_TYPE_UNSUPPORTED = new ErrorCode(1_050_300_026, "暂不支持新增或修改分段打卡班次");
+    ErrorCode ATTENDANCE_RULE_PERSONALIZATION_INVALID = new ErrorCode(1_050_300_027,
+            "个性化扣款上限与每月固定扣款不能同时启用，且迟到、早退上限必须大于 0");
+    ErrorCode ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN = new ErrorCode(1_050_300_028,
+            "只有手工录入的打卡记录可以修改或删除");
 
     // ========== 薪资管理（1-050-400-000） ==========
     ErrorCode SALARY_CONFIG_NOT_EXISTS = new ErrorCode(1_050_400_000, "薪资配置不存在");
@@ -83,6 +109,11 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_PENDING_CHANGE_RECORD_EXISTS = new ErrorCode(1_050_400_016, "员工存在待生效的定薪调薪记录");
     ErrorCode SALARY_CHANGE_RECORD_STATUS_INVALID = new ErrorCode(1_050_400_017, "当前定薪调薪记录状态不允许执行该操作");
     ErrorCode SALARY_MONTH_RECORD_STATUS_INVALID = new ErrorCode(1_050_400_018, "当前工资表状态不允许执行该操作");
+    ErrorCode SALARY_TAX_RULE_CANNOT_MODIFY = new ErrorCode(1_050_400_019, "只能修改工资薪金所得税的计税周期");
+    ErrorCode SALARY_GROUP_EMPLOYEE_CONFLICT = new ErrorCode(1_050_400_020, "所选员工已属于其他薪资组");
+    ErrorCode SALARY_GROUP_DEPT_CONFLICT = new ErrorCode(1_050_400_021, "所选部门或其上下级部门已属于其他薪资组");
+    ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022, "首次设置计薪配置时，计薪周期和发薪设置不能为空");
+    ErrorCode SALARY_GROUP_DEFAULT_CANNOT_DELETE = new ErrorCode(1_050_400_023, "默认薪资组不能删除");
 
     // ========== 社保管理（1-050-500-000） ==========
     ErrorCode INSURANCE_SCHEME_NOT_EXISTS = new ErrorCode(1_050_500_000, "社保方案不存在");
@@ -96,6 +127,24 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_SALARY_CARD_NOT_EXISTS = new ErrorCode(1_050_500_008, "员工工资卡不存在");
     ErrorCode INSURANCE_MONTH_RECORD_ARCHIVED = new ErrorCode(1_050_500_009, "月度社保表已归档，不能修改");
     ErrorCode INSURANCE_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_500_010, "导入月度社保数据不能为空");
+    ErrorCode INSURANCE_SCHEME_PROJECT_EMPTY = new ErrorCode(1_050_500_011, "社保方案至少需要一个社保项目");
+    ErrorCode INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE = new ErrorCode(1_050_500_012, "社保方案项目类型重复");
+    ErrorCode INSURANCE_SCHEME_TYPE_ILLEGAL = new ErrorCode(1_050_500_013, "社保方案类型不合法");
+    ErrorCode INSURANCE_PROJECT_TYPE_ILLEGAL = new ErrorCode(1_050_500_014, "社保项目类型不合法");
+    ErrorCode EMPLOYEE_SOCIAL_SECURITY_EMPLOYEE_MISMATCH = new ErrorCode(1_050_500_015,
+            "员工社保信息不能变更所属员工");
+    ErrorCode EMPLOYEE_SALARY_CARD_EMPLOYEE_MISMATCH = new ErrorCode(1_050_500_016,
+            "员工工资卡不能变更所属员工");
+    ErrorCode INSURANCE_MONTH_YEAR_MONTH_ILLEGAL = new ErrorCode(1_050_500_017,
+            "社保表年月不合法");
+    ErrorCode INSURANCE_EMP_STATUS_ILLEGAL = new ErrorCode(1_050_500_018,
+            "员工参保状态不合法");
+    ErrorCode INSURANCE_MONTH_RECORD_NOT_READY = new ErrorCode(1_050_500_019,
+            "社保表尚未核算或没有参保人员，不能归档");
+    ErrorCode INSURANCE_MONTH_RECORD_NOT_LATEST = new ErrorCode(1_050_500_020,
+            "只能删除最新的月度社保表");
+    ErrorCode INSURANCE_MONTH_RECORD_CANNOT_DELETE_ONLY = new ErrorCode(1_050_500_021,
+            "至少需要保留一张月度社保表");
 
     // ========== 绩效管理（1-050-600-000） ==========
     ErrorCode PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS = new ErrorCode(1_050_600_000, "绩效考核模板不存在");
@@ -120,6 +169,11 @@ public interface ErrorCodeConstants {
     ErrorCode PERFORMANCE_QUOTA_SETTING_INVALID = new ErrorCode(1_050_600_019, "绩效指标制定数据不合法");
     ErrorCode PERFORMANCE_TARGET_CONFIRM_CONFIG_INVALID = new ErrorCode(1_050_600_020, "绩效目标确认人配置不合法");
     ErrorCode PERFORMANCE_TARGET_CONFIRM_NO_PERMISSION = new ErrorCode(1_050_600_021, "当前用户不是该绩效目标的确认人");
+    ErrorCode PERFORMANCE_ASSESSMENT_TEMPLATE_CONFIG_INVALID = new ErrorCode(1_050_600_022,
+            "绩效考核模板配置不合法：{}");
+    ErrorCode PERFORMANCE_RESULT_TEMPLATE_CONFIG_INVALID = new ErrorCode(1_050_600_023,
+            "绩效结果模板配置不合法：{}");
+    ErrorCode PERFORMANCE_PROCESS_CONFIG_INVALID = new ErrorCode(1_050_600_024, "绩效流程配置不合法");
 
     // ========== HRM 业务配置（1-050-800-000） ==========
     ErrorCode HRM_CONFIG_NOT_EXISTS = new ErrorCode(1_050_800_000, "HRM 配置不存在");

@@ -7,7 +7,8 @@ public interface DictTypeConstants {
 
     String HRM_EMPLOYEE_ENTRY_STATUS = "hrm_employee_entry_status"; // 员工入职状态
     String HRM_EMPLOYEE_STATUS = "hrm_employee_status"; // 员工状态
-    String HRM_EMPLOYEE_EMPLOYMENT_FORM = "hrm_employee_employment_form"; // 聘用形式
+    String HRM_EMPLOYEE_TYPE = "hrm_employee_type"; // 聘用形式
+    String HRM_EMPLOYEE_EDUCATION = "hrm_employee_education"; // 员工学历
     String HRM_RECRUIT_POST_STATUS = "hrm_recruit_post_status"; // 招聘职位状态
     String HRM_RECRUIT_JOB_NATURE = "hrm_recruit_job_nature"; // 工作性质
     String HRM_RECRUIT_WORK_TIME = "hrm_recruit_work_time"; // 工作经验

@@ -13,35 +13,31 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum HrmEmployeeArchiveFieldEnum {
 
-    EMPLOYEE_NAME("employeeName", "员工姓名", 1, "基本信息", true, true, false),
-    COUNTRY("country", "国家或地区", 1, "基本信息", true, true, false),
-    NATION("nation", "民族", 1, "基本信息", true, true, false),
-    ID_TYPE("idType", "证件类型", 1, "基本信息", true, true, false),
-    ID_NUMBER("idNumber", "证件号码", 1, "基本信息", true, true, false),
-    SEX("sex", "性别", 1, "基本信息", true, true, false),
-    NATIVE_PLACE("nativePlace", "籍贯", 1, "基本信息", true, true, false),
-    DATE_OF_BIRTH("dateOfBirth", "出生时间", 1, "基本信息", true, true, false),
-    BIRTHDAY_TYPE("birthdayType", "生日历法", 1, "基本信息", true, true, false),
-    BIRTHDAY("birthday", "生日", 1, "基本信息", true, true, false),
-    AGE("age", "年龄", 1, "基本信息", true, false, true),
-    HIGHEST_EDUCATION("highestEducation", "最高学历", 1, "基本信息", true, true, false),
+    NAME("name", "员工姓名", "基本信息", true, true, false),
+    COUNTRY("country", "国家或地区", "基本信息", true, true, false),
+    NATION("nation", "民族", "基本信息", true, true, false),
+    ID_TYPE("idType", "证件类型", "基本信息", true, true, false),
+    ID_NUMBER("idNumber", "证件号码", "基本信息", true, true, false),
+    SEX("sex", "性别", "基本信息", true, true, false),
+    NATIVE_PLACE("nativePlace", "籍贯", "基本信息", true, true, false),
+    DATE_OF_BIRTH("dateOfBirth", "出生时间", "基本信息", true, true, false),
+    BIRTHDAY_TYPE("birthdayType", "生日历法", "基本信息", true, true, false),
+    BIRTHDAY("birthday", "生日", "基本信息", true, true, false),
+    AGE("age", "年龄", "基本信息", true, false, true),
+    HIGHEST_EDUCATION("highestEducation", "最高学历", "基本信息", true, true, false),
 
-    MOBILE("mobile", "手机号", 2, "通讯信息", true, true, false),
-    EMAIL("email", "邮箱", 2, "通讯信息", true, true, false),
-    ADDRESS("address", "户籍地址", 2, "通讯信息", true, true, false);
+    MOBILE("mobile", "手机号", "通讯信息", true, true, false),
+    EMAIL("email", "邮箱", "通讯信息", true, true, false),
+    ADDRESS("address", "户籍地址", "通讯信息", true, true, false);
 
     /**
-     * 字段名
-     */
-    private final String fieldName;
-    /**
-     * 字段标题
+     * 字段名称
      */
     private final String name;
     /**
-     * 字段分组
+     * 字段标题
      */
-    private final Integer group;
+    private final String title;
     /**
      * 字段分组名称
      */
@@ -59,8 +55,8 @@ public enum HrmEmployeeArchiveFieldEnum {
      */
     private final Boolean editableLocked;
 
-    public static HrmEmployeeArchiveFieldEnum valueOfFieldName(String fieldName) {
-        return ArrayUtil.firstMatch(item -> item.getFieldName().equals(fieldName), values());
+    public static HrmEmployeeArchiveFieldEnum valueOfName(String name) {
+        return ArrayUtil.firstMatch(item -> item.getName().equals(name), values());
     }
 
 }

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.config;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -26,13 +27,15 @@ import lombok.ToString;
 @AllArgsConstructor
 public class HrmConfigDO extends BaseDO {
 
-    // TODO @AI：注释
+    /**
+     * 编号
+     */
     @TableId
     private Long id;
-
-    // TODO @AI：枚举值
     /**
      * 配置类型
+     *
+     * 枚举 {@link HrmConfigTypeEnum}
      */
     private Integer type;
     /**

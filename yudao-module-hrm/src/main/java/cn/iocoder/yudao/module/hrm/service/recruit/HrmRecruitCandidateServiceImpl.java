@@ -4,7 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
@@ -132,19 +132,24 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     }
 
     @Override
-    @LogRecord(type = HRM_RECRUIT_CANDIDATE_TYPE, subType = HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUB_TYPE,
-            bizNo = "{{#id}}", success = HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUCCESS)
     public void updateRecruitCandidateInterview(Long id, Integer stageNumber) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(id);
+        validateRecruitCandidateExists(id);
 
         // 2. 更新候选人的面试状态和轮次
         recruitCandidateMapper.updateById(new HrmRecruitCandidateDO()
                 .setId(id).setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus())
                 .setStageNumber(stageNumber).setStatusUpdateTime(LocalDateTime.now()));
+    }
 
-        // 3. 记录操作日志上下文
-        LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
+    @Override
+    public void updateRecruitCandidateStatusByInterviewResult(Long id, Integer status) {
+        // 1. 校验候选人是否存在
+        validateRecruitCandidateExists(id);
+
+        // 2. 更新候选人状态
+        recruitCandidateMapper.updateById(new HrmRecruitCandidateDO()
+                .setId(id).setStatus(status).setStatusUpdateTime(LocalDateTime.now()));
     }
 
     @Override
@@ -298,7 +303,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
                                                              HrmRecruitCandidateEntryReqVO reqVO) {
         HrmEmployeeSaveReqVO employee = new HrmEmployeeSaveReqVO();
         // 候选人信息
-        employee.setEmployeeName(recruitCandidate.getName()).setMobile(recruitCandidate.getMobile())
+        employee.setName(recruitCandidate.getName()).setMobile(recruitCandidate.getMobile())
                 .setEmail(recruitCandidate.getEmail())
                 .setSex(recruitCandidate.getSex()).setAge(recruitCandidate.getAge())
                 .setHighestEducation(recruitCandidate.getEducation())
@@ -309,9 +314,9 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
                 .setWorkCity(AreaUtils.format(recruitPost.getAreaId()));
         // 入职信息
         employee.setJobNumber(reqVO.getJobNumber())
-                .setEntryDate(reqVO.getEntryDate()).setCompanyAgeStartDate(reqVO.getEntryDate())
+                .setEntryDate(reqVO.getEntryDate()).setCompanyAgeStartDate(reqVO.getEntryDate().atStartOfDay())
                 .setEntryStatus(reqVO.getEntryStatus()).setStatus(reqVO.getEmployeeStatus())
-                .setEmploymentForm(reqVO.getEmploymentForm()).setProbation(reqVO.getProbation());
+                .setType(reqVO.getType()).setProbation(reqVO.getProbation());
         return employee;
     }
 
