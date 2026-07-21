@@ -35,4 +35,8 @@ public enum HrmRecruitInterviewResultEnum implements ArrayValuable<Integer> {
         return ARRAYS;
     }
 
+    public static HrmRecruitInterviewResultEnum valueOf(Integer result) {
+        return Arrays.stream(values()).filter(item -> item.getResult().equals(result)).findFirst().orElse(null);
+    }
+
 }

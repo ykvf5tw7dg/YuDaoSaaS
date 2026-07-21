@@ -1,10 +1,12 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.recruit;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.framework.mybatis.core.type.StringListTypeHandler;
 import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.system.enums.common.SexEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
@@ -15,13 +17,14 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * HRM 招聘候选人 DO
  *
  * @author 芋道源码
  */
-@TableName("hrm_recruit_candidate")
+@TableName(value = "hrm_recruit_candidate", autoResultMap = true)
 @KeySequence("hrm_recruit_candidate_seq")
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -116,8 +119,9 @@ public class HrmRecruitCandidateDO extends BaseDO {
      */
     private LocalDateTime entryTime;
     /**
-     * 简历地址
+     * 简历附件地址数组
      */
-    private String resumeUrl;
+    @TableField(typeHandler = StringListTypeHandler.class)
+    private List<String> resumeUrls;
 
 }
