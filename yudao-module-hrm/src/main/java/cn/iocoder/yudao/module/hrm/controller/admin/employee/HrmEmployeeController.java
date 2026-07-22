@@ -8,7 +8,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
@@ -63,6 +64,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 
+// TODO @AI：所有操作 HrmEmployeeController 的 Employeeid 转成 id；
 @Tag(name = "管理后台 - HRM 员工档案")
 @RestController
 @RequestMapping("/hrm/employee")
@@ -140,8 +142,27 @@ public class HrmEmployeeController {
     @PostMapping("/change")
     @Operation(summary = "办理员工异动")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Long> changeEmployee(@Valid @RequestBody HrmEmployeeChangeRecordSaveReqVO reqVO) {
-        return success(employeeService.changeEmployee(reqVO));
+    public CommonResult<Boolean> changeEmployee(@Valid @RequestBody HrmEmployeeChangeRecordCreateReqVO reqVO) {
+        employeeService.changeEmployee(reqVO);
+        return success(true);
+    }
+
+    // TODO @AI：类似在 employee 的 vo，挪到 employee 里？/Users/yunai/Java/yudao-hrm-all/ruoyi-vue-pro-jdk25/yudao-module-hrm/src/main/java/cn/iocoder/yudao/module/hrm/controller/admin/employee/vo/employee
+    @PostMapping("/quit")
+    @Operation(summary = "办理员工离职")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
+    public CommonResult<Boolean> quitEmployee(@Valid @RequestBody HrmEmployeeQuitInfoSaveReqVO reqVO) {
+        employeeService.quitEmployee(reqVO);
+        return success(true);
+    }
+
+    @DeleteMapping("/cancel-quit")
+    @Operation(summary = "取消员工离职")
+    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
+    public CommonResult<Boolean> cancelEmployeeQuit(@RequestParam("employeeId") Long employeeId) {
+        employeeService.cancelEmployeeQuit(employeeId);
+        return success(true);
     }
 
     @GetMapping("/page")
@@ -152,12 +173,12 @@ public class HrmEmployeeController {
         return success(new PageResult<>(buildEmployeeRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
-    @GetMapping("/simple-list")
-    @Operation(summary = "获得员工精简列表", description = "用于表单选择，不受分页条数限制")
+    @GetMapping("/list")
+    @Operation(summary = "获得员工列表", description = "用于表单回显已选员工")
+    @Parameter(name = "ids", description = "员工编号列表", required = true, example = "[1024]")
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
-    public CommonResult<List<HrmEmployeeRespVO>> getEmployeeSimpleList(
-            @Validated HrmEmployeePageReqVO listReqVO) {
-        return success(buildEmployeeRespVOList(employeeService.getEmployeeList(listReqVO)));
+    public CommonResult<List<HrmEmployeeRespVO>> getEmployeeList(@RequestParam("ids") @NotEmpty List<Long> ids) {
+        return success(buildEmployeeRespVOList(employeeService.getEmployeeListByIds(ids)));
     }
 
     @GetMapping("/export-excel")

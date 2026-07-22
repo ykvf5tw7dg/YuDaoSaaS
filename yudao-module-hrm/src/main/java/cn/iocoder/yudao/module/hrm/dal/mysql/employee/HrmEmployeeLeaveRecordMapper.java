@@ -39,7 +39,6 @@ public interface HrmEmployeeLeaveRecordMapper extends BaseMapperX<HrmEmployeeLea
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getId));
     }
 
-    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
     default List<HrmEmployeeLeaveRecordDO> selectListByEmployeeIdAndApprovalStatus(Long employeeId,
                                                                                     Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO>()
@@ -49,7 +48,6 @@ public interface HrmEmployeeLeaveRecordMapper extends BaseMapperX<HrmEmployeeLea
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getId));
     }
 
-    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
     default List<HrmEmployeeLeaveRecordDO> selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
             Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime, Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO>()

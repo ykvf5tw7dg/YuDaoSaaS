@@ -33,7 +33,6 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_CERTIFICATE_NOT_EXISTS = new ErrorCode(1_050_100_019, "员工证书不存在");
     ErrorCode EMPLOYEE_CONTACT_NOT_EXISTS = new ErrorCode(1_050_100_020, "员工联系人不存在");
     ErrorCode EMPLOYEE_CONTRACT_NOT_EXISTS = new ErrorCode(1_050_100_021, "员工合同不存在");
-    ErrorCode EMPLOYEE_CHANGE_RECORD_NOT_EXISTS = new ErrorCode(1_050_100_022, "员工异动记录不存在");
     ErrorCode EMPLOYEE_QUIT_INFO_NOT_EXISTS = new ErrorCode(1_050_100_023, "员工离职信息不存在");
     ErrorCode EMPLOYEE_FIELD_CONFIG_INVALID = new ErrorCode(1_050_100_024, "员工字段配置【{}】不合法");
 
@@ -112,7 +111,8 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_TAX_RULE_CANNOT_MODIFY = new ErrorCode(1_050_400_019, "只能修改工资薪金所得税的计税周期");
     ErrorCode SALARY_GROUP_EMPLOYEE_CONFLICT = new ErrorCode(1_050_400_020, "所选员工已属于其他薪资组");
     ErrorCode SALARY_GROUP_DEPT_CONFLICT = new ErrorCode(1_050_400_021, "所选部门或其上下级部门已属于其他薪资组");
-    ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022, "首次设置计薪配置时，计薪周期和发薪设置不能为空");
+    ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022,
+            "首次设置计薪配置时，计薪周期、发薪设置和启用月份不能为空");
     ErrorCode SALARY_GROUP_DEFAULT_CANNOT_DELETE = new ErrorCode(1_050_400_023, "默认薪资组不能删除");
 
     // ========== 社保管理（1-050-500-000） ==========

@@ -14,6 +14,8 @@ public final class HrmEmployeeUtils {
     private HrmEmployeeUtils() {
     }
 
+    // TODO DONE @AI：新增 LocalDateUtils 处理通用日期判断；司龄计算属于 HRM 业务，继续保留在员工工具类。
+    // TODO @AI：搞个计算时间的 LocalDateUtils？这样更通用？方法变得更通用点；
     /**
      * 计算指定日期的司龄
      *

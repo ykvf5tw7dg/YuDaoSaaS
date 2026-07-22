@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceRecordVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceLeaveRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.leaverecord.HrmEmployeeLeaveRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.leaverecord.HrmEmployeeLeaveRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceRecordService;
@@ -51,7 +51,7 @@ public class HrmEmployeeLeaveRecordController {
     public CommonResult<Long> createLeaveRecord(
             @Valid @RequestBody HrmEmployeeLeaveRecordSaveReqVO reqVO) {
         return success(attendanceRecordService.createLeaveRecord(
-                BeanUtils.toBean(reqVO, HrmAttendanceRecordVO.LeaveRecordSaveReqVO.class)));
+                BeanUtils.toBean(reqVO, HrmAttendanceLeaveRecordSaveReqVO.class)));
     }
 
     @PutMapping("/update")
@@ -60,7 +60,7 @@ public class HrmEmployeeLeaveRecordController {
     public CommonResult<Boolean> updateLeaveRecord(
             @Valid @RequestBody HrmEmployeeLeaveRecordSaveReqVO reqVO) {
         attendanceRecordService.updateLeaveRecord(
-                BeanUtils.toBean(reqVO, HrmAttendanceRecordVO.LeaveRecordSaveReqVO.class));
+                BeanUtils.toBean(reqVO, HrmAttendanceLeaveRecordSaveReqVO.class));
         return success(true);
     }
 

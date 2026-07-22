@@ -72,7 +72,6 @@ public class HrmEmployeeContractServiceImpl implements HrmEmployeeContractServic
         return contractMapper.selectListByEmployeeId(employeeId);
     }
 
-    // TODO DONE @AI：合同到期人数由 Mapper 一次 COUNT(DISTINCT employee_id) 完成。
     @Override
     public Long getExpireEmployeeCountInMonth(LocalDate monthStartDate, LocalDate nextMonthStartDate) {
         return contractMapper.selectCountByEndTimeBetween(monthStartDate, nextMonthStartDate);

@@ -1,17 +1,16 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -24,8 +23,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  * @author 芋道源码
  */
 public interface HrmEmployeeService {
-
-    // TODO DONE @AI：对齐 System Service 接口，移除生命周期、档案和自助档案的分隔符。
 
     /**
      * 确认员工入职
@@ -45,26 +42,15 @@ public interface HrmEmployeeService {
      * 办理员工异动
      *
      * @param reqVO 异动信息
-     * @return 异动记录编号
      */
-    Long changeEmployee(HrmEmployeeChangeRecordSaveReqVO reqVO);
+    void changeEmployee(HrmEmployeeChangeRecordCreateReqVO reqVO);
 
     /**
-     * 应用已生效的员工异动记录
+     * 办理员工离职
      *
-     * @param changeRecord 异动记录
+     * @param reqVO 离职信息
      */
-    void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
-
-    /**
-     * 更新员工离职状态
-     *
-     * @param employeeId 员工编号
-     * @param entryStatus 入职状态
-     * @param leaveDate 离职时间
-     * @param companyAge 司龄，单位：年
-     */
-    void updateEmployeeQuitStatus(Long employeeId, Integer entryStatus, LocalDateTime leaveDate, Integer companyAge);
+    void quitEmployee(HrmEmployeeQuitInfoSaveReqVO reqVO);
 
     /**
      * 取消员工离职

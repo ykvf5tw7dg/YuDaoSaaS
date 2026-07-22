@@ -13,21 +13,13 @@ import java.util.List;
  */
 public interface HrmEmployeeChangeRecordService {
 
+    // TODO @AI：是不是换成 VO，不要实体哈；
     /**
-     * 保存员工异动记录
+     * 创建员工异动记录
      *
      * @param changeRecord 异动记录
-     * @return 异动记录编号
      */
-    Long saveChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
-
-    /**
-     * 校验员工异动记录是否存在
-     *
-     * @param id 异动记录编号
-     * @return 异动记录
-     */
-    HrmEmployeeChangeRecordDO validateChangeRecordExists(Long id);
+    void createChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
 
     /**
      * 获得员工的异动记录列表

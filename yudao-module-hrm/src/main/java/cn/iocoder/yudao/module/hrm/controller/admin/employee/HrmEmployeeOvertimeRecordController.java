@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceRecordVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceOvertimeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.overtimerecord.HrmEmployeeOvertimeRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.overtimerecord.HrmEmployeeOvertimeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceRecordService;
@@ -51,7 +51,7 @@ public class HrmEmployeeOvertimeRecordController {
     public CommonResult<Long> createOvertimeRecord(
             @Valid @RequestBody HrmEmployeeOvertimeRecordSaveReqVO reqVO) {
         return success(attendanceRecordService.createOvertimeRecord(
-                BeanUtils.toBean(reqVO, HrmAttendanceRecordVO.OvertimeRecordSaveReqVO.class)));
+                BeanUtils.toBean(reqVO, HrmAttendanceOvertimeRecordSaveReqVO.class)));
     }
 
     @PutMapping("/update")
@@ -60,7 +60,7 @@ public class HrmEmployeeOvertimeRecordController {
     public CommonResult<Boolean> updateOvertimeRecord(
             @Valid @RequestBody HrmEmployeeOvertimeRecordSaveReqVO reqVO) {
         attendanceRecordService.updateOvertimeRecord(
-                BeanUtils.toBean(reqVO, HrmAttendanceRecordVO.OvertimeRecordSaveReqVO.class));
+                BeanUtils.toBean(reqVO, HrmAttendanceOvertimeRecordSaveReqVO.class));
         return success(true);
     }
 

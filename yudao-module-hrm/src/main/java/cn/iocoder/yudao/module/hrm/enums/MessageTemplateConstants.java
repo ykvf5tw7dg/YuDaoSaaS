@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.enums;
 
-// TODO @AI：确认下，别的模块也是这样的么？
 /**
  * HRM 消息模板常量
  *

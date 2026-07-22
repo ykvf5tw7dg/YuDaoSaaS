@@ -24,7 +24,6 @@ public interface HrmEmployeeOvertimeRecordMapper extends BaseMapperX<HrmEmployee
     }
 
     private LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO> buildQueryWrapper(HrmAttendanceOvertimeRecordPageReqVO reqVO) {
-        // TODO DONE @AI：审批状态已改为非空，列表按明确状态等值过滤。
         return new LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO>()
                 .inIfPresent(HrmEmployeeOvertimeRecordDO::getEmployeeId, reqVO.getEmployeeIds())
                 .eqIfPresent(HrmEmployeeOvertimeRecordDO::getType, reqVO.getType())
@@ -41,7 +40,6 @@ public interface HrmEmployeeOvertimeRecordMapper extends BaseMapperX<HrmEmployee
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getId));
     }
 
-    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
     default List<HrmEmployeeOvertimeRecordDO> selectListByEmployeeIdAndApprovalStatus(Long employeeId,
                                                                                        Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO>()
@@ -51,7 +49,6 @@ public interface HrmEmployeeOvertimeRecordMapper extends BaseMapperX<HrmEmployee
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getId));
     }
 
-    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
     default List<HrmEmployeeOvertimeRecordDO> selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
             Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime, Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO>()

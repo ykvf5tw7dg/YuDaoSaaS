@@ -12,12 +12,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
-import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum.*;
 import static java.util.Arrays.asList;
 
-// TODO DONE @AI：员工异动由 Employee Service 编排，本 Service 只负责异动记录持久化和查询。
 /**
  * HRM 员工异动记录 Service 实现类
  *
@@ -31,28 +28,8 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
     private HrmEmployeeChangeRecordMapper changeRecordMapper;
 
     @Override
-    public Long saveChangeRecord(HrmEmployeeChangeRecordDO changeRecord) {
-        // 1. 校验异动记录
-        if (changeRecord.getId() != null) {
-            validateChangeRecordExists(changeRecord.getId());
-        }
-
-        // 2. 新增或更新异动记录
-        if (changeRecord.getId() == null) {
-            changeRecordMapper.insert(changeRecord);
-        } else {
-            changeRecordMapper.updateById(changeRecord);
-        }
-        return changeRecord.getId();
-    }
-
-    @Override
-    public HrmEmployeeChangeRecordDO validateChangeRecordExists(Long id) {
-        HrmEmployeeChangeRecordDO changeRecord = changeRecordMapper.selectById(id);
-        if (changeRecord == null) {
-            throw exception(EMPLOYEE_CHANGE_RECORD_NOT_EXISTS);
-        }
-        return changeRecord;
+    public void createChangeRecord(HrmEmployeeChangeRecordDO changeRecord) {
+        changeRecordMapper.insert(changeRecord);
     }
 
     @Override

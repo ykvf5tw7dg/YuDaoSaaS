@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 
 import java.time.LocalDate;
@@ -13,21 +12,7 @@ import java.util.List;
  */
 public interface HrmEmployeeQuitInfoService {
 
-    /**
-     * 保存员工离职信息，并更新员工离职状态
-     *
-     * @param reqVO 离职信息
-     * @return 离职信息编号
-     */
-    Long saveQuitInfo(HrmEmployeeQuitInfoSaveReqVO reqVO);
-
-    /**
-     * 取消员工离职
-     *
-     * @param employeeId 员工编号
-     */
-    void cancelQuitInfo(Long employeeId);
-
+    // TODO @AI：create 会不会更合适，createEmployeeQuitInfo
     /**
      * 保存员工离职信息
      *
@@ -36,6 +21,7 @@ public interface HrmEmployeeQuitInfoService {
      */
     Long saveQuitInfo(HrmEmployeeQuitInfoDO quitInfo);
 
+    // TODO @AI：deleteEmployeeQuitInfo ，不用带 ByEmployeeId
     /**
      * 删除员工离职信息
      *
@@ -57,6 +43,7 @@ public interface HrmEmployeeQuitInfoService {
      * @param employeeId 员工编号
      * @return 离职信息
      */
+    @SuppressWarnings("UnusedReturnValue")
     HrmEmployeeQuitInfoDO validateQuitInfoByEmployeeId(Long employeeId);
 
     /**

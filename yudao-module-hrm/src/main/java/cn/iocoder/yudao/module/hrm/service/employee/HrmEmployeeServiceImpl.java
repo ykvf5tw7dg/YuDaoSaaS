@@ -10,16 +10,18 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
@@ -61,6 +63,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateUtils.afterNow;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_ID_NUMBER_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
@@ -68,6 +71,8 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_MOBILE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_CANCEL_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_REHIRE_DATA_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_REHIRE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_STATUS_INVALID;
@@ -107,12 +112,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Resource
     private HrmEmployeeFieldConfigService employeeFieldConfigService;
     @Resource
-    @Lazy // 延迟加载，避免循环依赖
-    // TODO DONE @AI：Service 变量保留完整 Employee 业务前缀。
     private HrmEmployeeChangeRecordService employeeChangeRecordService;
     @Resource
-    @Lazy // 延迟加载，避免循环依赖
-    // TODO DONE @AI：Service 变量保留完整 Employee 业务前缀。
     private HrmEmployeeQuitInfoService employeeQuitInfoService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
@@ -184,7 +185,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .newWorkAddress(reqVO.getWorkAddress()).newLeaderEmployeeId(reqVO.getLeaderEmployeeId())
                 .probation(probation).effectTime(reqVO.getEntryDate()).remark(reqVO.getRemark()).build();
         fillOldChangeFields(changeRecord, employee);
-        employeeChangeRecordService.saveChangeRecord(changeRecord);
+        employeeChangeRecordService.createChangeRecord(changeRecord);
         // 2.2 清理原离职信息
         employeeQuitInfoService.deleteQuitInfoByEmployeeId(employee.getId());
 
@@ -202,29 +203,30 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         employeeMapper.updateLeaveDateById(employee.getId(), null);
     }
 
-    // TODO DONE @AI：前端通过 Employee 接口办理异动，由 Employee Service 编排并写入异动记录。
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long changeEmployee(HrmEmployeeChangeRecordSaveReqVO reqVO) {
+    public void changeEmployee(HrmEmployeeChangeRecordCreateReqVO reqVO) {
         // 1. 校验员工
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
 
-        // 2. 构建并保存异动记录
-        // TODO DONE @AI：异动记录构建和旧字段补充属于保存步骤，统一放在 Employee Service 中。
+        // 2. 构建异动记录
+        // TODO DONE @AI：员工异动无需返回记录编号；即时生效时先更新员工，再创建不可变异动记录。
         HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
         fillOldChangeFields(changeRecord, employee);
         changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
-        Long recordId = employeeChangeRecordService.saveChangeRecord(changeRecord);
 
         // 3. 立即应用已生效的异动
-        if (!changeRecord.getEffectTime().isAfter(LocalDate.now())) {
+        // TODO DONE @AI：新增 LocalDateUtils.beforeNow、afterNow，统一日期相对今天的判断。
+        if (!afterNow(changeRecord.getEffectTime())) {
             applyEmployeeChangeRecord(changeRecord);
         }
-        return recordId;
+
+        // 4. 创建异动记录
+        employeeChangeRecordService.createChangeRecord(changeRecord);
     }
 
-    @Override
-    public void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO record) {
+    // TODO DONE @AI：异动应用仅由当前业务流程调用，收敛为私有方法。
+    private void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO record) {
         // 1. 构建员工档案更新信息
         HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(record.getEmployeeId());
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(record.getType())) {
@@ -246,14 +248,47 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
-    public void updateEmployeeQuitStatus(Long employeeId, Integer entryStatus, LocalDateTime leaveDate,
-                                         Integer companyAge) {
-        employeeMapper.updateById(new HrmEmployeeDO().setId(employeeId)
-                .setEntryStatus(entryStatus).setLeaveDate(leaveDate).setCompanyAge(companyAge));
+    @Transactional(rollbackFor = Exception.class)
+    public void quitEmployee(HrmEmployeeQuitInfoSaveReqVO reqVO) {
+        // 1. 校验员工状态
+        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+        if (!ObjectUtils.equalsAny(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(),
+                HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())) {
+            throw exception(EMPLOYEE_QUIT_STATUS_INVALID);
+        }
+
+        // 2. 保存离职信息
+        HrmEmployeeQuitInfoDO quitInfo = BeanUtils.toBean(reqVO, HrmEmployeeQuitInfoDO.class)
+                .setOldEmployeeStatus(employee.getStatus());
+        employeeQuitInfoService.saveQuitInfo(quitInfo);
+
+        // 3. 更新员工离职状态
+        boolean plannedForFuture = afterNow(reqVO.getPlanQuitTime().toLocalDate());
+        Integer entryStatus = HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus();
+        Integer companyAge = null;
+        if (!plannedForFuture) {
+            entryStatus = HrmEmployeeEntryStatusEnum.LEFT.getStatus();
+            companyAge = HrmEmployeeUtils.calculateCompanyAge(employee.getCompanyAgeStartDate(),
+                    reqVO.getPlanQuitTime().toLocalDate());
+        }
+        employeeMapper.updateById(new HrmEmployeeDO().setId(reqVO.getEmployeeId())
+                .setEntryStatus(entryStatus).setLeaveDate(reqVO.getPlanQuitTime()).setCompanyAge(companyAge));
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void cancelEmployeeQuit(Long employeeId) {
+        // 1. 校验员工和离职信息
+        HrmEmployeeDO employee = validateEmployeeExists(employeeId);
+        if (!HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus().equals(employee.getEntryStatus())) {
+            throw exception(EMPLOYEE_QUIT_CANCEL_STATUS_INVALID);
+        }
+        employeeQuitInfoService.validateQuitInfoByEmployeeId(employeeId);
+
+        // 2. 删除离职信息
+        employeeQuitInfoService.deleteQuitInfoByEmployeeId(employeeId);
+
+        // 3. 恢复员工在职状态
         employeeMapper.updateById(new HrmEmployeeDO().setId(employeeId)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
         employeeMapper.updateLeaveDateById(employeeId, null);
