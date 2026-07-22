@@ -66,7 +66,7 @@ public class HrmEmployeePageReqVO extends PageParam {
     @InEnum(value = HrmEmployeeStatusEnum.class, message = "员工状态必须是 {value}")
     private Integer status;
 
-    @Schema(description = "员工状态分类：1-8 员工状态，11 在职，12 全职，13 待入职，14 待离职，15 已离职", example = "12")
+    @Schema(description = "员工状态分类", example = "12")
     @InEnum(value = HrmEmployeeStatusTabEnum.class, message = "员工状态分类必须是 {value}")
     private Integer statusCategory;
 

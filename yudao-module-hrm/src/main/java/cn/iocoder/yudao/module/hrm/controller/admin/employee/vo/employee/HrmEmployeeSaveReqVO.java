@@ -47,7 +47,7 @@ public class HrmEmployeeSaveReqVO {
     @Schema(description = "民族", example = "汉族")
     private String nation;
 
-    @Schema(description = "证件类型：1 身份证，2 港澳通行证，3 台湾通行证，4 护照，5 其他", example = "1")
+    @Schema(description = "证件类型", example = "1")
     @InEnum(value = HrmEmployeeIdTypeEnum.class, message = "证件类型必须是 {value}")
     private Integer idType;
 
@@ -68,7 +68,7 @@ public class HrmEmployeeSaveReqVO {
     @PastOrPresent(message = "出生时间不能晚于当前时间")
     private LocalDateTime dateOfBirth;
 
-    @Schema(description = "生日历法类型：1 公历，2 农历", example = "1")
+    @Schema(description = "生日历法类型", example = "1")
     @InEnum(value = HrmEmployeeBirthdayTypeEnum.class, message = "生日历法类型必须是 {value}")
     private Integer birthdayType;
 

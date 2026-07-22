@@ -6,9 +6,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 
 import java.util.Collection;
@@ -24,6 +24,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  */
 public interface HrmEmployeeService {
 
+    // TODO @AI：类似 employeeId 要改成 id 呀；
     /**
      * 确认员工入职
      *
@@ -50,7 +51,7 @@ public interface HrmEmployeeService {
      *
      * @param reqVO 离职信息
      */
-    void quitEmployee(HrmEmployeeQuitInfoSaveReqVO reqVO);
+    void quitEmployee(HrmEmployeeQuitReqVO reqVO);
 
     /**
      * 取消员工离职

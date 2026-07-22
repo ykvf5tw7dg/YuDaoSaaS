@@ -1,10 +1,13 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.hibernate.validator.constraints.Range;
 
 import java.util.List;
 
@@ -12,8 +15,10 @@ import java.util.List;
 @Data
 public class HrmEmployeeCreateFieldConfigSaveReqVO {
 
-    @Schema(description = "入职状态：1 在职，2 待入职", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "入职状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "入职状态不能为空")
+    @InEnum(value = HrmEmployeeEntryStatusEnum.class, message = "入职状态必须是 {value}")
+    @Range(min = 1, max = 2, message = "入职状态必须是 1 或 2")
     private Integer entryStatus;
 
     @Schema(description = "字段配置列表", requiredMode = Schema.RequiredMode.REQUIRED)

@@ -12,11 +12,11 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
@@ -64,7 +64,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 
-// TODO @AI：所有操作 HrmEmployeeController 的 Employeeid 转成 id；
+// TODO DONE @AI：直接操作员工档案的请求参数统一使用 id；业务 VO 内的关联字段仍使用 employeeId。
 @Tag(name = "管理后台 - HRM 员工档案")
 @RestController
 @RequestMapping("/hrm/employee")
@@ -124,10 +124,10 @@ public class HrmEmployeeController {
 
     @PutMapping("/confirm-entry")
     @Operation(summary = "确认员工入职")
-    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
+    @Parameter(name = "id", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> confirmEmployeeEntry(@RequestParam("employeeId") Long employeeId) {
-        employeeService.confirmEmployeeEntry(employeeId);
+    public CommonResult<Boolean> confirmEmployeeEntry(@RequestParam("id") Long id) {
+        employeeService.confirmEmployeeEntry(id);
         return success(true);
     }
 
@@ -147,21 +147,20 @@ public class HrmEmployeeController {
         return success(true);
     }
 
-    // TODO @AI：类似在 employee 的 vo，挪到 employee 里？/Users/yunai/Java/yudao-hrm-all/ruoyi-vue-pro-jdk25/yudao-module-hrm/src/main/java/cn/iocoder/yudao/module/hrm/controller/admin/employee/vo/employee
     @PostMapping("/quit")
     @Operation(summary = "办理员工离职")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> quitEmployee(@Valid @RequestBody HrmEmployeeQuitInfoSaveReqVO reqVO) {
+    public CommonResult<Boolean> quitEmployee(@Valid @RequestBody HrmEmployeeQuitReqVO reqVO) {
         employeeService.quitEmployee(reqVO);
         return success(true);
     }
 
     @DeleteMapping("/cancel-quit")
     @Operation(summary = "取消员工离职")
-    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
+    @Parameter(name = "id", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> cancelEmployeeQuit(@RequestParam("employeeId") Long employeeId) {
-        employeeService.cancelEmployeeQuit(employeeId);
+    public CommonResult<Boolean> cancelEmployeeQuit(@RequestParam("id") Long id) {
+        employeeService.cancelEmployeeQuit(id);
         return success(true);
     }
 

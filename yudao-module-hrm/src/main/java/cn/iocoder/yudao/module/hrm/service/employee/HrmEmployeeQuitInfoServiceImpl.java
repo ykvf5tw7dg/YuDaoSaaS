@@ -25,10 +25,8 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
     @Resource
     private HrmEmployeeQuitInfoMapper quitInfoMapper;
 
-    // TODO DONE @AI：离职由 Employee Service 编排，本 Service 只负责离职信息持久化和查询。
     @Override
-    public Long saveQuitInfo(HrmEmployeeQuitInfoDO quitInfo) {
-        // TODO DONE @AI：查询已有记录并回填编号后，统一使用 insertOrUpdate 保存。
+    public Long createEmployeeQuitInfo(HrmEmployeeQuitInfoDO quitInfo) {
         HrmEmployeeQuitInfoDO dbQuitInfo = quitInfoMapper.selectByEmployeeId(quitInfo.getEmployeeId());
         quitInfo.setId(dbQuitInfo != null ? dbQuitInfo.getId() : null);
         quitInfoMapper.insertOrUpdate(quitInfo);
@@ -36,7 +34,7 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
     }
 
     @Override
-    public void deleteQuitInfoByEmployeeId(Long employeeId) {
+    public void deleteEmployeeQuitInfo(Long employeeId) {
         quitInfoMapper.deleteByEmployeeId(employeeId);
     }
 

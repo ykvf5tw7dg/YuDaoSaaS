@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.file.HrmEmployeeFileSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeFileDO;
@@ -52,13 +53,11 @@ public class HrmEmployeeFileServiceImpl implements HrmEmployeeFileService {
         List<List<HrmEmployeeFileDO>> diffFiles = diffList(dbFiles, newFiles,
                 (oldFile, newFile) -> oldFile.getUrl().equals(newFile.getUrl()));
         // 2.2 新增请求中增加的附件
-        // TODO @AI：是不是用 CollUtil 哈
-        if (!diffFiles.get(0).isEmpty()) {
+        if (CollUtil.isNotEmpty(diffFiles.get(0))) {
             employeeFileMapper.insertBatch(diffFiles.get(0));
         }
         // 2.3 删除请求中移除的附件及历史重复附件
-        // TODO @AI：是不是用 CollUtil 哈
-        if (!diffFiles.get(2).isEmpty()) {
+        if (CollUtil.isNotEmpty(diffFiles.get(2))) {
             employeeFileMapper.deleteByIds(convertList(diffFiles.get(2), HrmEmployeeFileDO::getId));
         }
 

@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo;
+package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -7,18 +7,15 @@ import lombok.Data;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Schema(description = "管理后台 - HRM 员工离职信息保存 Request VO")
+@Schema(description = "管理后台 - HRM 员工离职 Request VO")
 @Data
-public class HrmEmployeeQuitInfoSaveReqVO {
-
-    @Schema(description = "离职信息编号", example = "1024")
-    private Long id;
+public class HrmEmployeeQuitReqVO {
 
     @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @Schema(description = "计划离职时间")
+    @Schema(description = "计划离职时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "计划离职时间不能为空")
     private LocalDateTime planQuitTime;
 

@@ -11,15 +11,15 @@ import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
@@ -50,7 +50,6 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -63,7 +62,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.date.LocalDateUtils.afterNow;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.afterNow;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.beforeOrEqualNow;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_ID_NUMBER_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
@@ -165,7 +166,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             regularDate = reqVO.getEntryDate().plusMonths(probation);
             status = regularDate.isAfter(LocalDate.now())
                     ? HrmEmployeeStatusEnum.PROBATION.getStatus() : HrmEmployeeStatusEnum.REGULAR.getStatus();
-        // TODO DONE @AI：非正式员工同时校验聘用形式和员工状态，状态集合使用 ObjectUtils.notEqualsAny。
         } else if (ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), reqVO.getType())
                 || ObjectUtils.notEqualsAny(status, HrmEmployeeStatusEnum.INTERN.getStatus(),
                 HrmEmployeeStatusEnum.PART_TIME.getStatus(), HrmEmployeeStatusEnum.LABOR.getStatus(),
@@ -179,21 +179,27 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 reqVO.getCompanyAgeStartDate(), reqVO.getEntryDate().atStartOfDay());
 
         // 2.1 保存再入职异动记录
-        HrmEmployeeChangeRecordDO changeRecord = HrmEmployeeChangeRecordDO.builder()
-                .employeeId(employee.getId()).type(HrmEmployeeChangeTypeEnum.REHIRE.getType())
-                .newDeptId(reqVO.getDeptId()).newPostName(reqVO.getPostName()).newPostLevel(reqVO.getPostLevel())
-                .newWorkAddress(reqVO.getWorkAddress()).newLeaderEmployeeId(reqVO.getLeaderEmployeeId())
-                .probation(probation).effectTime(reqVO.getEntryDate()).remark(reqVO.getRemark()).build();
+        HrmEmployeeChangeRecordSaveReqVO changeRecord = BeanUtils.toBean(
+                reqVO, HrmEmployeeChangeRecordSaveReqVO.class);
+        changeRecord.setEmployeeId(employee.getId());
+        changeRecord.setType(HrmEmployeeChangeTypeEnum.REHIRE.getType());
+        changeRecord.setNewDeptId(reqVO.getDeptId());
+        changeRecord.setNewPostName(reqVO.getPostName());
+        changeRecord.setNewPostLevel(reqVO.getPostLevel());
+        changeRecord.setNewWorkAddress(reqVO.getWorkAddress());
+        changeRecord.setNewLeaderEmployeeId(reqVO.getLeaderEmployeeId());
+        changeRecord.setProbation(probation);
+        changeRecord.setEffectTime(reqVO.getEntryDate());
         fillOldChangeFields(changeRecord, employee);
         employeeChangeRecordService.createChangeRecord(changeRecord);
         // 2.2 清理原离职信息
-        employeeQuitInfoService.deleteQuitInfoByEmployeeId(employee.getId());
+        employeeQuitInfoService.deleteEmployeeQuitInfo(employee.getId());
 
         // 3. 更新员工档案
         HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(employee.getId())
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setEntryDate(reqVO.getEntryDate())
                 .setCompanyAgeStartDate(companyAgeStartDate)
-                .setCompanyAge(HrmEmployeeUtils.calculateCompanyAge(companyAgeStartDate, LocalDate.now()))
+                .setCompanyAge(getYearsBetween(companyAgeStartDate.toLocalDate(), LocalDate.now()))
                 .setType(reqVO.getType()).setStatus(status).setProbation(probation).setRegularDate(regularDate)
                 .setDeptId(reqVO.getDeptId()).setLeaderEmployeeId(reqVO.getLeaderEmployeeId())
                 .setPostName(reqVO.getPostName()).setPostLevel(reqVO.getPostLevel())
@@ -210,14 +216,13 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
 
         // 2. 构建异动记录
-        // TODO DONE @AI：员工异动无需返回记录编号；即时生效时先更新员工，再创建不可变异动记录。
-        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        HrmEmployeeChangeRecordSaveReqVO changeRecord = BeanUtils.toBean(
+                reqVO, HrmEmployeeChangeRecordSaveReqVO.class);
         fillOldChangeFields(changeRecord, employee);
         changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
 
         // 3. 立即应用已生效的异动
-        // TODO DONE @AI：新增 LocalDateUtils.beforeNow、afterNow，统一日期相对今天的判断。
-        if (!afterNow(changeRecord.getEffectTime())) {
+        if (beforeOrEqualNow(changeRecord.getEffectTime())) {
             applyEmployeeChangeRecord(changeRecord);
         }
 
@@ -225,15 +230,13 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         employeeChangeRecordService.createChangeRecord(changeRecord);
     }
 
-    // TODO DONE @AI：异动应用仅由当前业务流程调用，收敛为私有方法。
-    private void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO record) {
+    private void applyEmployeeChangeRecord(HrmEmployeeChangeRecordSaveReqVO record) {
         // 1. 构建员工档案更新信息
         HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(record.getEmployeeId());
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(record.getType())) {
             updateObj.setRegularDate(record.getEffectTime())
                     .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                     .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()).setProbation(record.getProbation());
-        // TODO DONE @AI：同类异动类型使用 ObjectUtils.equalsAny 合并判断。
         } else if (ObjectUtils.equalsAny(record.getType(), HrmEmployeeChangeTypeEnum.TRANSFER.getType(),
                 HrmEmployeeChangeTypeEnum.PROMOTION.getType(), HrmEmployeeChangeTypeEnum.DEMOTION.getType())) {
             updateObj.setDeptId(record.getNewDeptId()).setPostName(record.getNewPostName())
@@ -249,7 +252,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void quitEmployee(HrmEmployeeQuitInfoSaveReqVO reqVO) {
+    public void quitEmployee(HrmEmployeeQuitReqVO reqVO) {
         // 1. 校验员工状态
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
         if (!ObjectUtils.equalsAny(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(),
@@ -260,7 +263,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 2. 保存离职信息
         HrmEmployeeQuitInfoDO quitInfo = BeanUtils.toBean(reqVO, HrmEmployeeQuitInfoDO.class)
                 .setOldEmployeeStatus(employee.getStatus());
-        employeeQuitInfoService.saveQuitInfo(quitInfo);
+        employeeQuitInfoService.createEmployeeQuitInfo(quitInfo);
 
         // 3. 更新员工离职状态
         boolean plannedForFuture = afterNow(reqVO.getPlanQuitTime().toLocalDate());
@@ -268,8 +271,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         Integer companyAge = null;
         if (!plannedForFuture) {
             entryStatus = HrmEmployeeEntryStatusEnum.LEFT.getStatus();
-            companyAge = HrmEmployeeUtils.calculateCompanyAge(employee.getCompanyAgeStartDate(),
-                    reqVO.getPlanQuitTime().toLocalDate());
+            companyAge = getYearsBetween(employee.getCompanyAgeStartDate() != null
+                    ? employee.getCompanyAgeStartDate().toLocalDate() : null, reqVO.getPlanQuitTime().toLocalDate());
         }
         employeeMapper.updateById(new HrmEmployeeDO().setId(reqVO.getEmployeeId())
                 .setEntryStatus(entryStatus).setLeaveDate(reqVO.getPlanQuitTime()).setCompanyAge(companyAge));
@@ -286,7 +289,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         employeeQuitInfoService.validateQuitInfoByEmployeeId(employeeId);
 
         // 2. 删除离职信息
-        employeeQuitInfoService.deleteQuitInfoByEmployeeId(employeeId);
+        employeeQuitInfoService.deleteEmployeeQuitInfo(employeeId);
 
         // 3. 恢复员工在职状态
         employeeMapper.updateById(new HrmEmployeeDO().setId(employeeId)
@@ -417,7 +420,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    // TODO DONE @AI：批量删除前查询员工，并按员工编号分别记录操作日志，保证详情页可查询。
+    // TODO @AI：看看能不能通过 self api 去记录操作日志；
     public void deleteEmployeeList(List<Long> ids) {
         // 1. 查询待删除员工
         List<HrmEmployeeDO> employees = getEmployeeListByIds(ids);
@@ -713,7 +716,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (employee.getCompanyAgeStartDate() == null) {
             employee.setCompanyAgeStartDate(employee.getEntryDate().atStartOfDay());
         }
-        employee.setCompanyAge(HrmEmployeeUtils.calculateCompanyAge(employee.getCompanyAgeStartDate(), today));
+        employee.setCompanyAge(getYearsBetween(employee.getCompanyAgeStartDate().toLocalDate(), today));
         return employee;
     }
 
@@ -742,13 +745,13 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             }
             return;
         }
-        employee.setAge(Period.between(employee.getDateOfBirth().toLocalDate(), today).getYears());
+        employee.setAge(getYearsBetween(employee.getDateOfBirth().toLocalDate(), today));
         if (HrmEmployeeBirthdayTypeEnum.SOLAR.getType().equals(employee.getBirthdayType())) {
             employee.setBirthday(employee.getDateOfBirth().format(DateTimeFormatter.ofPattern("MMdd")));
         }
     }
 
-    private void fillOldChangeFields(HrmEmployeeChangeRecordDO record, HrmEmployeeDO employee) {
+    private void fillOldChangeFields(HrmEmployeeChangeRecordSaveReqVO record, HrmEmployeeDO employee) {
         record.setOldDeptId(ObjUtil.defaultIfNull(record.getOldDeptId(), employee.getDeptId()))
                 .setOldPostName(ObjUtil.defaultIfNull(record.getOldPostName(), employee.getPostName()))
                 .setOldPostLevel(ObjUtil.defaultIfNull(record.getOldPostLevel(), employee.getPostLevel()))

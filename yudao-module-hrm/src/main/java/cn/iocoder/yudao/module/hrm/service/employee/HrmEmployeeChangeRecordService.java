@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 
 import java.time.LocalDate;
@@ -13,13 +14,14 @@ import java.util.List;
  */
 public interface HrmEmployeeChangeRecordService {
 
-    // TODO @AI：是不是换成 VO，不要实体哈；
+    // TODO DONE @AI：创建参数改为保存 Request VO，避免 Service 对外暴露持久化实体。
+    // TODO @AI：应该使用 create VO 把。
     /**
      * 创建员工异动记录
      *
-     * @param changeRecord 异动记录
+     * @param createReqVO 异动记录
      */
-    void createChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
+    void createChangeRecord(HrmEmployeeChangeRecordSaveReqVO createReqVO);
 
     /**
      * 获得员工的异动记录列表

@@ -12,22 +12,22 @@ import java.util.List;
  */
 public interface HrmEmployeeQuitInfoService {
 
-    // TODO @AI：create 会不会更合适，createEmployeeQuitInfo
+    // TODO DONE @AI：统一使用 createEmployeeQuitInfo 表达离职信息保存动作。
+    // TODO @AI：貌似应该是 save 方法更合适；也搞个 VO 把。。。SaveVO
     /**
      * 保存员工离职信息
      *
      * @param quitInfo 离职信息
      * @return 离职信息编号
      */
-    Long saveQuitInfo(HrmEmployeeQuitInfoDO quitInfo);
+    Long createEmployeeQuitInfo(HrmEmployeeQuitInfoDO quitInfo);
 
-    // TODO @AI：deleteEmployeeQuitInfo ，不用带 ByEmployeeId
     /**
      * 删除员工离职信息
      *
      * @param employeeId 员工编号
      */
-    void deleteQuitInfoByEmployeeId(Long employeeId);
+    void deleteEmployeeQuitInfo(Long employeeId);
 
     /**
      * 获得员工离职信息

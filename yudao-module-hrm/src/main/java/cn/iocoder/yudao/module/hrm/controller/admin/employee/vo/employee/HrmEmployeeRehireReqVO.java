@@ -52,7 +52,7 @@ public class HrmEmployeeRehireReqVO {
     @Schema(description = "工作详细地址", example = "文三路 1 号")
     private String workDetailAddress;
 
-    @Schema(description = "聘用形式：1 正式，2 非正式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "聘用形式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "聘用形式不能为空")
     @InEnum(value = HrmEmployeeTypeEnum.class, message = "聘用形式必须是 {value}")
     private Integer type;

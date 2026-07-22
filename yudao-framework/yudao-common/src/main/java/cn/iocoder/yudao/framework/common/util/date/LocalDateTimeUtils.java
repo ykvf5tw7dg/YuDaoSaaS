@@ -20,7 +20,7 @@ import java.util.TimeZone;
 import static cn.hutool.core.date.DatePattern.*;
 
 /**
- * 时间工具类，用于 {@link LocalDateTime}
+ * 时间工具类，用于 {@link LocalDate}、{@link LocalDateTime}
  *
  * @author 芋道源码
  */
@@ -68,6 +68,34 @@ public class LocalDateTimeUtils {
 
     public static boolean afterNow(LocalDateTime date) {
         return date.isAfter(LocalDateTime.now());
+    }
+
+    public static boolean beforeNow(LocalDate date) {
+        return date.isBefore(LocalDate.now());
+    }
+
+    public static boolean beforeOrEqualNow(LocalDate date) {
+        LocalDate today = LocalDate.now();
+        return date.isBefore(today) || date.isEqual(today);
+    }
+
+    public static boolean afterNow(LocalDate date) {
+        return date.isAfter(LocalDate.now());
+    }
+
+    // TODO DONE @AI：完整年数计算下沉至通用 LocalDateTimeUtils，员工年龄和司龄统一复用。
+    /**
+     * 计算两个日期之间经过的完整年数
+     *
+     * @param beginDate 开始日期
+     * @param endDate 结束日期
+     * @return 完整年数；日期为空或开始日期晚于结束日期时，返回 0
+     */
+    public static int getYearsBetween(LocalDate beginDate, LocalDate endDate) {
+        if (beginDate == null || endDate == null || beginDate.isAfter(endDate)) {
+            return 0;
+        }
+        return Period.between(beginDate, endDate).getYears();
     }
 
     /**
