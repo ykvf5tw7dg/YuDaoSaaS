@@ -9,6 +9,8 @@ import java.util.Arrays;
 
 /**
  * HRM 招聘职位状态枚举
+ *
+ * @author 芋道源码
  */
 @Getter
 @AllArgsConstructor

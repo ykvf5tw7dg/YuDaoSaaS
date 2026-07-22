@@ -8,6 +8,8 @@ import java.util.Arrays;
 
 /**
  * HRM 招聘面试结果枚举
+ *
+ * @author 芋道源码
  */
 @Getter
 @AllArgsConstructor

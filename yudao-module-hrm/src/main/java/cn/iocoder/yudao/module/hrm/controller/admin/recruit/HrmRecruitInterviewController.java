@@ -58,19 +58,18 @@ public class HrmRecruitInterviewController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改招聘面试")
+    @Operation(summary = "更新招聘面试")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:update')")
     public CommonResult<Boolean> updateRecruitInterview(@Valid @RequestBody HrmRecruitInterviewSaveReqVO updateReqVO) {
         recruitInterviewService.updateRecruitInterview(updateReqVO);
         return success(true);
     }
 
-    // TODO @AI：update-result 更合适；包括对应的 controller、service 的方法名；
-    @PutMapping("/set-result")
-    @Operation(summary = "设置招聘面试结果")
+    @PutMapping("/update-result")
+    @Operation(summary = "更新招聘面试结果")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:update')")
-    public CommonResult<Boolean> setRecruitInterviewResult(@Valid @RequestBody HrmRecruitInterviewResultReqVO reqVO) {
-        recruitInterviewService.setRecruitInterviewResult(reqVO);
+    public CommonResult<Boolean> updateRecruitInterviewResult(@Valid @RequestBody HrmRecruitInterviewResultReqVO reqVO) {
+        recruitInterviewService.updateRecruitInterviewResult(reqVO);
         return success(true);
     }
 

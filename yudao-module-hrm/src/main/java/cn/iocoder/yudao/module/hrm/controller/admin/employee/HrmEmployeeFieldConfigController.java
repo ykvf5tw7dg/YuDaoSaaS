@@ -25,7 +25,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 @Tag(name = "管理后台 - HRM 员工字段配置")
 @RestController
-@RequestMapping("/hrm/employee-field-config")
+@RequestMapping("/hrm/employee/config")
 @Validated
 public class HrmEmployeeFieldConfigController {
 
@@ -36,35 +36,33 @@ public class HrmEmployeeFieldConfigController {
     @Operation(summary = "获得新建员工字段配置")
     @Parameter(name = "entryStatus", description = "入职状态：1 在职，2 待入职", required = true, example = "1")
     @PreAuthorize("@ss.hasPermission('hrm:employee-config:query') or @ss.hasPermission('hrm:employee:create')")
-    public CommonResult<List<HrmEmployeeFieldConfigRespVO>> getCreateFieldConfigList(
+    public CommonResult<List<HrmEmployeeFieldConfigRespVO>> getEmployeeCreateFieldConfigList(
             @RequestParam("entryStatus") Integer entryStatus) {
-        return success(employeeFieldConfigService.getCreateFieldConfigList(entryStatus));
+        return success(employeeFieldConfigService.getEmployeeCreateFieldConfigList(entryStatus));
     }
 
-    // TODO @AI:/create-field/save
-    @PutMapping("/create-field")
+    @PutMapping("/create-field/save")
     @Operation(summary = "保存新建员工字段配置")
     @PreAuthorize("@ss.hasPermission('hrm:employee-config:update')")
-    public CommonResult<Boolean> saveCreateFieldConfig(
+    public CommonResult<Boolean> saveEmployeeCreateFieldConfig(
             @Valid @RequestBody HrmEmployeeCreateFieldConfigSaveReqVO reqVO) {
-        employeeFieldConfigService.saveCreateFieldConfig(reqVO);
+        employeeFieldConfigService.saveEmployeeCreateFieldConfig(reqVO);
         return success(true);
     }
 
     @GetMapping("/archive-field/list")
     @Operation(summary = "获得员工档案字段配置")
     @PreAuthorize("@ss.hasPermission('hrm:employee-config:query') or @ss.hasPermission('hrm:self-service:query')")
-    public CommonResult<List<HrmEmployeeFieldConfigRespVO>> getArchiveFieldConfigList() {
-        return success(employeeFieldConfigService.getArchiveFieldConfigList());
+    public CommonResult<List<HrmEmployeeFieldConfigRespVO>> getEmployeeArchiveFieldConfigList() {
+        return success(employeeFieldConfigService.getEmployeeArchiveFieldConfigList());
     }
 
-    // TODO @AI:/archive-field/save
-    @PutMapping("/archive-field")
+    @PutMapping("/archive-field/save")
     @Operation(summary = "保存员工档案字段配置")
     @PreAuthorize("@ss.hasPermission('hrm:employee-config:update')")
-    public CommonResult<Boolean> saveArchiveFieldConfig(
+    public CommonResult<Boolean> saveEmployeeArchiveFieldConfig(
             @Valid @RequestBody HrmEmployeeArchiveFieldConfigSaveReqVO reqVO) {
-        employeeFieldConfigService.saveArchiveFieldConfig(reqVO);
+        employeeFieldConfigService.saveEmployeeArchiveFieldConfig(reqVO);
         return success(true);
     }
 

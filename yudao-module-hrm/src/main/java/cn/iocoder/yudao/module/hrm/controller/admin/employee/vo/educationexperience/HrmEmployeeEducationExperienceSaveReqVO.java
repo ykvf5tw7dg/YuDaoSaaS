@@ -1,0 +1,44 @@
+package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.educationexperience;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+import java.time.LocalDate;
+
+@Schema(description = "管理后台 - HRM 员工教育经历保存 Request VO")
+@Data
+public class HrmEmployeeEducationExperienceSaveReqVO {
+
+    @Schema(description = "教育经历编号", example = "1024")
+    private Long id;
+
+    @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "员工编号不能为空")
+    private Long employeeId;
+
+    @Schema(description = "学历", example = "8")
+    private Integer education;
+
+    @Schema(description = "毕业院校", example = "浙江大学")
+    private String graduateSchool;
+
+    @Schema(description = "专业", example = "软件工程")
+    private String major;
+
+    @Schema(description = "入学时间")
+    private LocalDate admissionTime;
+
+    @Schema(description = "毕业时间")
+    private LocalDate graduationTime;
+
+    @Schema(description = "教学方式", example = "1")
+    private Integer teachingMethods;
+
+    @Schema(description = "是否第一学历", example = "true")
+    private Boolean firstDegree;
+
+    @Schema(description = "排序", example = "1")
+    private Integer sort;
+
+}

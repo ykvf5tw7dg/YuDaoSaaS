@@ -77,7 +77,7 @@ public class HrmRecruitPostController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改招聘职位")
+    @Operation(summary = "更新招聘职位")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-post:update')")
     public CommonResult<Boolean> updateRecruitPost(@Valid @RequestBody HrmRecruitPostSaveReqVO updateReqVO) {
         recruitPostService.updateRecruitPost(updateReqVO);
@@ -85,7 +85,7 @@ public class HrmRecruitPostController {
     }
 
     @PutMapping("/update-status")
-    @Operation(summary = "修改招聘职位状态")
+    @Operation(summary = "更新招聘职位状态")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-post:update')")
     public CommonResult<Boolean> updateRecruitPostStatus(@Valid @RequestBody HrmRecruitPostStatusReqVO reqVO) {
         recruitPostService.updateRecruitPostStatus(reqVO);

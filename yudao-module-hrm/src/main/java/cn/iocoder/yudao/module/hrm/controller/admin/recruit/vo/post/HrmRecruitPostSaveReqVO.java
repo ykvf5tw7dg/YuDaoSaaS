@@ -32,7 +32,7 @@ public class HrmRecruitPostSaveReqVO {
     @DiffLogField(name = "职位名称")
     private String postName;
 
-    @Schema(description = "部门编号，关联 system_dept", example = "100")
+    @Schema(description = "部门编号", example = "100")
     @DiffLogField(name = "部门编号")
     private Long deptId;
 
@@ -87,7 +87,7 @@ public class HrmRecruitPostSaveReqVO {
     @DiffLogField(name = "最迟到岗时间")
     private LocalDateTime latestEntryTime;
 
-    @Schema(description = "负责人员工编号，关联 hrm_employee", example = "1")
+    @Schema(description = "负责人员工编号", example = "1")
     @DiffLogField(name = "负责人")
     private Long ownerEmployeeId;
 

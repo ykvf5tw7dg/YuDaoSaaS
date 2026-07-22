@@ -7,6 +7,7 @@ import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
@@ -32,7 +33,6 @@ import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -104,12 +104,12 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     private HrmEmployeeFieldConfigService employeeFieldConfigService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
-    // TODO @AI：这里的变量，不要省略了 employee
-    private HrmEmployeeChangeRecordService changeRecordService;
+    // TODO DONE @AI：Service 变量保留完整 Employee 业务前缀。
+    private HrmEmployeeChangeRecordService employeeChangeRecordService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
-    // TODO @AI：这里的变量，不要省略了 employee
-    private HrmEmployeeQuitInfoService quitInfoService;
+    // TODO DONE @AI：Service 变量保留完整 Employee 业务前缀。
+    private HrmEmployeeQuitInfoService employeeQuitInfoService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private HrmRecruitCandidateService recruitCandidateService;
@@ -145,8 +145,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     public void rehireEmployee(HrmEmployeeRehireReqVO reqVO) {
         // 1. 校验员工和再入职信息
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
-        // TODO @AI：notEquals 尽量；
-        if (!HrmEmployeeEntryStatusEnum.LEFT.getStatus().equals(employee.getEntryStatus())) {
+        if (ObjUtil.notEqual(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), employee.getEntryStatus())) {
             throw exception(EMPLOYEE_REHIRE_STATUS_INVALID);
         }
         if (reqVO.getCompanyAgeStartDate() != null
@@ -156,73 +155,67 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
         int probation = ObjUtil.defaultIfNull(reqVO.getProbation(), 0);
         Integer status = reqVO.getStatus();
+        HrmEmployeeStatusEnum statusEnum = HrmEmployeeStatusEnum.valueOf(status);
         LocalDate regularDate = null;
         if (HrmEmployeeTypeEnum.FORMAL.getType().equals(reqVO.getType())) {
             regularDate = reqVO.getEntryDate().plusMonths(probation);
             status = regularDate.isAfter(LocalDate.now())
                     ? HrmEmployeeStatusEnum.PROBATION.getStatus() : HrmEmployeeStatusEnum.REGULAR.getStatus();
-        // TODO @AI：notEqauls 哈。
-        } else if (!HrmEmployeeTypeEnum.INFORMAL.getType().equals(reqVO.getType())) {
+        // TODO DONE @AI：非正式员工同时校验聘用形式和员工状态归属，否定比较使用 ObjUtil.notEqual。
+            // TODO @AI：notEqualsAny；有这个方法的哈。
+        } else if (ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), reqVO.getType())
+                || ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), statusEnum.getType())) {
             throw exception(EMPLOYEE_REHIRE_DATA_INVALID);
         } else {
-            // TODO @AI：是不是把 HrmEmployeeStatusEnum 拿到前面解析哈。
-            HrmEmployeeStatusEnum statusEnum = HrmEmployeeStatusEnum.valueOf(status);
-            // TODO @AI：notEqauls 哈。是不是这样，都可以去掉 statusEnum 判空哈？
-            if (statusEnum == null || !HrmEmployeeTypeEnum.INFORMAL.getType().equals(statusEnum.getType())) {
-                throw exception(EMPLOYEE_REHIRE_DATA_INVALID);
-            }
             probation = 0;
         }
         LocalDateTime companyAgeStartDate = ObjUtil.defaultIfNull(
                 reqVO.getCompanyAgeStartDate(), reqVO.getEntryDate().atStartOfDay());
 
-        // TODO @AI：是不是分成 2.1 2. 哈。
-        // 2. 保存再入职异动记录，并清理原离职信息
+        // 2.1 保存再入职异动记录
         HrmEmployeeChangeRecordDO changeRecord = HrmEmployeeChangeRecordDO.builder()
                 .employeeId(employee.getId()).type(HrmEmployeeChangeTypeEnum.REHIRE.getType())
                 .newDeptId(reqVO.getDeptId()).newPostName(reqVO.getPostName()).newPostLevel(reqVO.getPostLevel())
                 .newWorkAddress(reqVO.getWorkAddress()).newLeaderEmployeeId(reqVO.getLeaderEmployeeId())
                 .probation(probation).effectTime(reqVO.getEntryDate()).remark(reqVO.getRemark()).build();
         fillOldChangeFields(changeRecord, employee);
-        changeRecordService.saveChangeRecord(changeRecord);
-        quitInfoService.deleteQuitInfoByEmployeeId(employee.getId());
+        employeeChangeRecordService.saveChangeRecord(changeRecord);
+        // 2.2 清理原离职信息
+        employeeQuitInfoService.deleteQuitInfoByEmployeeId(employee.getId());
 
         // 3. 更新员工档案
-        // TODO @AI：是不是可以整个 DO 去更新，尽量避免 service 有 mapper 的东西；
-        employeeMapper.update(null, new LambdaUpdateWrapper<HrmEmployeeDO>()
-                .eq(HrmEmployeeDO::getId, employee.getId())
-                .set(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                .set(HrmEmployeeDO::getEntryDate, reqVO.getEntryDate())
-                .set(HrmEmployeeDO::getLeaveDate, null)
-                .set(HrmEmployeeDO::getCompanyAgeStartDate, companyAgeStartDate)
-                .set(HrmEmployeeDO::getCompanyAge, calculateCompanyAge(companyAgeStartDate, LocalDate.now()))
-                .set(HrmEmployeeDO::getType, reqVO.getType()).set(HrmEmployeeDO::getStatus, status)
-                .set(HrmEmployeeDO::getProbation, probation).set(HrmEmployeeDO::getRegularDate, regularDate)
-                .set(HrmEmployeeDO::getDeptId, reqVO.getDeptId())
-                .set(HrmEmployeeDO::getLeaderEmployeeId, reqVO.getLeaderEmployeeId())
-                .set(HrmEmployeeDO::getPostName, reqVO.getPostName()).set(HrmEmployeeDO::getPostLevel, reqVO.getPostLevel())
-                .set(HrmEmployeeDO::getWorkCity, reqVO.getWorkCity())
-                .set(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
-                .set(HrmEmployeeDO::getWorkDetailAddress, reqVO.getWorkDetailAddress()));
+        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(employee.getId())
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setEntryDate(reqVO.getEntryDate())
+                .setCompanyAgeStartDate(companyAgeStartDate)
+                .setCompanyAge(calculateCompanyAge(companyAgeStartDate, LocalDate.now()))
+                .setType(reqVO.getType()).setStatus(status).setProbation(probation).setRegularDate(regularDate)
+                .setDeptId(reqVO.getDeptId()).setLeaderEmployeeId(reqVO.getLeaderEmployeeId())
+                .setPostName(reqVO.getPostName()).setPostLevel(reqVO.getPostLevel())
+                .setWorkCity(reqVO.getWorkCity()).setWorkAddress(reqVO.getWorkAddress())
+                .setWorkDetailAddress(reqVO.getWorkDetailAddress());
+        employeeMapper.updateById(updateObj);
+        employeeMapper.updateLeaveDateById(employee.getId(), null);
     }
 
     @Override
-    public void applyChangeRecord(HrmEmployeeChangeRecordDO record) {
+    public void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO record) {
+        // 1. 构建员工档案更新信息
         HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(record.getEmployeeId());
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(record.getType())) {
             updateObj.setRegularDate(record.getEffectTime())
                     .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                     .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()).setProbation(record.getProbation());
-        // TODO @AI：ObjUtil equalany？
-        } else if (HrmEmployeeChangeTypeEnum.TRANSFER.getType().equals(record.getType())
-                || HrmEmployeeChangeTypeEnum.PROMOTION.getType().equals(record.getType())
-                || HrmEmployeeChangeTypeEnum.DEMOTION.getType().equals(record.getType())) {
+        // TODO DONE @AI：同类异动类型使用 ObjectUtils.equalsAny 合并判断。
+        } else if (ObjectUtils.equalsAny(record.getType(), HrmEmployeeChangeTypeEnum.TRANSFER.getType(),
+                HrmEmployeeChangeTypeEnum.PROMOTION.getType(), HrmEmployeeChangeTypeEnum.DEMOTION.getType())) {
             updateObj.setDeptId(record.getNewDeptId()).setPostName(record.getNewPostName())
                     .setPostLevel(record.getNewPostLevel()).setWorkAddress(record.getNewWorkAddress())
                     .setLeaderEmployeeId(record.getNewLeaderEmployeeId());
         } else if (HrmEmployeeChangeTypeEnum.FULL_TIME.getType().equals(record.getType())) {
             updateObj.setType(HrmEmployeeTypeEnum.FORMAL.getType()).setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus());
         }
+
+        // 2. 更新员工档案
         employeeMapper.updateById(updateObj);
     }
 
@@ -333,7 +326,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 BeanUtils.toBean(employee, HrmEmployeeProfileUpdateReqVO.class));
     }
 
-    // TODO @AI：看看是不是对齐，去掉删除功能。
     @Override
     @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_DELETE_SUB_TYPE,
             bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_DELETE_SUCCESS)
@@ -350,13 +342,14 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    // TODO @AI：操作日志呀；
     public void deleteEmployeeList(List<Long> ids) {
-        // TODO DONE @AI：对齐 System 批量删除，不重复查询存在性。
         employeeMapper.deleteByIds(ids);
     }
 
     @Override
     public void updateEmployeeChannelByChannelId(Long channelId, Long newChannelId) {
+        // 1. 更新员工的招聘渠道
         employeeMapper.updateChannelIdByChannelId(channelId, newChannelId);
     }
 
@@ -440,24 +433,24 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         return employeeMapper.selectList(listReqVO);
     }
 
-    // TODO @AI：对齐 system user 了的导入；看看是不是注释风格对齐下；
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class) // 添加事务，异常则回滚所有导入
     public HrmEmployeeImportRespVO importEmployeeList(List<HrmEmployeeImportExcelVO> importEmployees, boolean updateSupport) {
+        // 1. 参数校验
         if (CollUtil.isEmpty(importEmployees)) {
             throw exception(EMPLOYEE_IMPORT_LIST_IS_EMPTY);
         }
 
-        // 1. 初始化导入结果
+        // 2. 遍历，逐个创建 or 更新
         HrmEmployeeImportRespVO respVO = HrmEmployeeImportRespVO.builder()
                 .createJobNumbers(new ArrayList<>()).updateJobNumbers(new ArrayList<>())
                 .failureJobNumbers(new LinkedHashMap<>()).build();
         AtomicInteger index = new AtomicInteger(1);
-        // 2. 逐行校验并新增或更新员工档案
         importEmployees.forEach(importEmployee -> {
             int currentIndex = index.getAndIncrement();
             String key = getImportKey(importEmployee, currentIndex);
             HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(importEmployee, HrmEmployeeSaveReqVO.class);
+            // 2.1.1 校验字段是否符合要求
             try {
                 ValidationUtils.validate(saveReqVO);
             } catch (ConstraintViolationException ex) {
@@ -466,6 +459,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             }
 
             HrmEmployeeDO existEmployee = getImportExistEmployee(importEmployee);
+            // 2.2.1 判断如果不存在，再进行插入
             if (existEmployee == null) {
                 try {
                     validateEmployeeForCreateOrUpdate(null, saveReqVO);
@@ -476,10 +470,12 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 }
                 return;
             }
+            // 2.2.2 如果存在，判断是否允许更新
             if (!updateSupport) {
                 respVO.getFailureJobNumbers().put(key, "员工档案已存在");
                 return;
             }
+            // 2.2.3 更新员工档案
             try {
                 validateEmployeeForCreateOrUpdate(existEmployee.getId(), saveReqVO);
                 HrmEmployeeDO updateObj = buildEmployee(saveReqVO).setId(existEmployee.getId());
@@ -556,11 +552,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     private void validateEmployeeUnique(Long id, HrmEmployeeSaveReqVO reqVO) {
-        // TODO @AI：这里是不是要写下注释
+        // 1. 校验工号唯一
         validateJobNumberUnique(id, reqVO.getJobNumber());
-        // TODO @AI：这里是不是要写下注释
+        // 2. 校验后台用户唯一
         validateUserUnique(id, reqVO.getUserId());
-        // TODO @AI：这里是不是要写下注释
+        // 3. 校验手机号唯一
         validateMobileUnique(id, reqVO.getMobile());
     }
 
@@ -605,8 +601,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     /**
      * 构建员工档案，并补充由业务规则计算的状态、日期和司龄
+     *
+     * @param reqVO 员工档案保存请求对象
+     * @return 构建后的员工档案对象
      */
-    // TODO DONE @AI：补充方法用途说明。
     private HrmEmployeeDO buildEmployee(HrmEmployeeSaveReqVO reqVO) {
         HrmEmployeeDO employee = BeanUtils.toBean(reqVO, HrmEmployeeDO.class);
         normalizeEmployeePersonalInfo(employee);

@@ -95,7 +95,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .set(HrmEmployeeDO::getChannelId, newChannelId));
     }
 
-    // TODO @AI：使用 update 默认方法就行
     @SuppressWarnings("UnusedReturnValue")
     default int updateRegularDateById(Long id, LocalDate regularDate) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
@@ -103,7 +102,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .set(HrmEmployeeDO::getRegularDate, regularDate));
     }
 
-    // TODO @AI：使用 update 默认方法就行
     @SuppressWarnings("UnusedReturnValue")
     default int updateLeaveDateById(Long id, LocalDateTime leaveDate) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()

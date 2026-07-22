@@ -70,7 +70,7 @@ public class HrmEmployeeOvertimeRecordDO extends BaseDO {
     /**
      * 审批状态
      *
-     * 枚举 {@link BpmProcessInstanceStatusEnum}；为空时表示历史已生效记录
+     * 枚举 {@link BpmProcessInstanceStatusEnum}
      */
     private Integer approvalStatus;
     /**

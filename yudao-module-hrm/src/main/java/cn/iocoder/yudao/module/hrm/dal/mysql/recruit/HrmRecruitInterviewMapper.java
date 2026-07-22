@@ -40,17 +40,15 @@ public interface HrmRecruitInterviewMapper extends BaseMapperX<HrmRecruitIntervi
                 .orderByDesc(HrmRecruitInterviewDO::getId));
     }
 
-    // TODO @AI：是不是使用 update 默认方法就行
+    @SuppressWarnings("UnusedReturnValue")
     default int updateRecruitInterviewArrangement(HrmRecruitInterviewDO updateObj) {
-        int result = updateById(updateObj);
-        update(new LambdaUpdateWrapper<HrmRecruitInterviewDO>()
+        return update(updateObj, new LambdaUpdateWrapper<HrmRecruitInterviewDO>()
                 .set(HrmRecruitInterviewDO::getEvaluate, null)
                 .set(HrmRecruitInterviewDO::getCancelReason, null)
                 .eq(HrmRecruitInterviewDO::getId, updateObj.getId()));
-        return result;
     }
 
-    // TODO @AI：是不是使用 update 默认方法就行
+    @SuppressWarnings("UnusedReturnValue")
     default int updateRecruitInterviewResult(HrmRecruitInterviewDO updateObj) {
         return update(new LambdaUpdateWrapper<HrmRecruitInterviewDO>()
                 .set(HrmRecruitInterviewDO::getResult, updateObj.getResult())

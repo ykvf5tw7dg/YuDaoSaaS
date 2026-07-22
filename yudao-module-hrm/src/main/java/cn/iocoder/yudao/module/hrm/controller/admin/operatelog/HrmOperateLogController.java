@@ -35,9 +35,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_RECRUIT_P
 @Validated
 public class HrmOperateLogController {
 
-    /**
-     * {@link HrmBizTypeEnum} 与 {@link LogRecordConstants} 的映射关系
-     */
     private static final Map<Integer, String> BIZ_TYPE_MAP = new HashMap<>();
 
     static {

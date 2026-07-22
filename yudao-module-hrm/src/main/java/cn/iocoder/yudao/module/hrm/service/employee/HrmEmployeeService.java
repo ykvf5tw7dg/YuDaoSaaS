@@ -23,6 +23,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  */
 public interface HrmEmployeeService {
 
+    // TODO @AI：员工生命周期、员工档案 这里中间的 === 风格是不是去掉；
     // ==================== 员工生命周期 ====================
 
     /**
@@ -39,27 +40,12 @@ public interface HrmEmployeeService {
      */
     void rehireEmployee(HrmEmployeeRehireReqVO reqVO);
 
-    // TODO @AI：方法名，最好带着 Employee？看看其他是不是也有类似的问题；
     /**
      * 应用已生效的员工异动记录
      *
      * @param changeRecord 异动记录
      */
-    void applyChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
-
-    // ==================== 员工自助档案 ====================
-
-    // TODO @AI：是不是把员工自助，拿到最底下；其他都是管理员操作；
-
-    /**
-     * 更新当前用户自己的员工档案
-     *
-     * 仅更新员工档案设置允许员工本人维护的字段。
-     *
-     * @param userId 系统用户编号
-     * @param updateReqVO 员工档案信息
-     */
-    void updateEmployeeProfile(Long userId, HrmEmployeeProfileUpdateReqVO updateReqVO);
+    void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
 
     // ==================== 员工档案 ====================
 
@@ -232,5 +218,17 @@ public interface HrmEmployeeService {
      * @return 状态页签与数量的映射
      */
     Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO);
+
+    // ==================== 员工自助档案 ====================
+
+    /**
+     * 更新当前用户自己的员工档案
+     *
+     * 仅更新员工档案设置允许员工本人维护的字段。
+     *
+     * @param userId 系统用户编号
+     * @param updateReqVO 员工档案信息
+     */
+    void updateEmployeeProfile(Long userId, HrmEmployeeProfileUpdateReqVO updateReqVO);
 
 }

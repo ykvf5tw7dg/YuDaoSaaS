@@ -48,7 +48,7 @@ public class HrmRecruitChannelController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改招聘渠道")
+    @Operation(summary = "更新招聘渠道")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:update')")
     public CommonResult<Boolean> updateRecruitChannel(@Valid @RequestBody HrmRecruitChannelSaveReqVO updateReqVO) {
         recruitChannelService.updateRecruitChannel(updateReqVO);
@@ -56,7 +56,7 @@ public class HrmRecruitChannelController {
     }
 
     @PutMapping("/update-status")
-    @Operation(summary = "修改招聘渠道状态")
+    @Operation(summary = "更新招聘渠道状态")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:update')")
     public CommonResult<Boolean> updateRecruitChannelStatus(
             @Valid @RequestBody HrmRecruitChannelStatusReqVO statusReqVO) {

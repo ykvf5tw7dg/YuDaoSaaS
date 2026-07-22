@@ -1,0 +1,47 @@
+package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.workexperience;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+import java.time.LocalDate;
+
+@Schema(description = "管理后台 - HRM 员工工作经历保存 Request VO")
+@Data
+public class HrmEmployeeWorkExperienceSaveReqVO {
+
+    @Schema(description = "工作经历编号", example = "1024")
+    private Long id;
+
+    @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "员工编号不能为空")
+    private Long employeeId;
+
+    @Schema(description = "工作单位", example = "示例科技")
+    private String workUnit;
+
+    @Schema(description = "职务", example = "开发工程师")
+    private String postName;
+
+    @Schema(description = "工作开始时间")
+    private LocalDate startTime;
+
+    @Schema(description = "工作结束时间")
+    private LocalDate endTime;
+
+    @Schema(description = "离职原因")
+    private String reason;
+
+    @Schema(description = "证明人")
+    private String witnessName;
+
+    @Schema(description = "证明人手机号")
+    private String witnessPhone;
+
+    @Schema(description = "工作备注")
+    private String remark;
+
+    @Schema(description = "排序", example = "1")
+    private Integer sort;
+
+}

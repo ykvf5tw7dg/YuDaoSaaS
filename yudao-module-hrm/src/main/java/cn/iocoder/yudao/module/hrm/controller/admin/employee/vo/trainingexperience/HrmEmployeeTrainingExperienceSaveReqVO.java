@@ -1,0 +1,47 @@
+package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.trainingexperience;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+import java.time.LocalDate;
+
+@Schema(description = "管理后台 - HRM 员工培训经历保存 Request VO")
+@Data
+public class HrmEmployeeTrainingExperienceSaveReqVO {
+
+    @Schema(description = "培训经历编号", example = "1024")
+    private Long id;
+
+    @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "员工编号不能为空")
+    private Long employeeId;
+
+    @Schema(description = "培训课程", example = "项目管理")
+    private String course;
+
+    @Schema(description = "培训机构名称", example = "内部学院")
+    private String organizationName;
+
+    @Schema(description = "培训开始时间")
+    private LocalDate startTime;
+
+    @Schema(description = "培训结束时间")
+    private LocalDate endTime;
+
+    @Schema(description = "培训时长", example = "16 小时")
+    private String duration;
+
+    @Schema(description = "培训成绩", example = "优秀")
+    private String result;
+
+    @Schema(description = "培训证书名称", example = "PMP")
+    private String certificateName;
+
+    @Schema(description = "备注")
+    private String remark;
+
+    @Schema(description = "排序", example = "1")
+    private Integer sort;
+
+}

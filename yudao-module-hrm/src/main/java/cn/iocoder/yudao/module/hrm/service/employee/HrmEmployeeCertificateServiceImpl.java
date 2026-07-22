@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.lifecycle.vo.HrmEmployeeLifecycleVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.certificate.HrmEmployeeCertificateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeCertificateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeCertificateMapper;
 import jakarta.annotation.Resource;
@@ -27,29 +27,33 @@ public class HrmEmployeeCertificateServiceImpl implements HrmEmployeeCertificate
     @Resource
     private HrmEmployeeService employeeService;
 
-    // TODO @AI：新增，修改换成 2 个接口
     @Override
-    public Long saveCertificate(HrmEmployeeLifecycleVO.CertificateSaveReqVO reqVO) {
-        // 1. 校验员工和证书
+    public Long createCertificate(HrmEmployeeCertificateSaveReqVO reqVO) {
+        // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        if (reqVO.getId() != null) {
-            validateCertificateExists(reqVO.getId());
-        }
 
-        // 2. 新增或更新证书
+        // 2. 创建证书
         HrmEmployeeCertificateDO certificate = BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class);
-        if (certificate.getId() == null) {
-            certificateMapper.insert(certificate);
-        } else {
-            certificateMapper.updateById(certificate);
-        }
+        certificateMapper.insert(certificate);
         return certificate.getId();
     }
 
-    // TODO @AI：缺少注释；
+    @Override
+    public void updateCertificate(HrmEmployeeCertificateSaveReqVO reqVO) {
+        // 1. 校验员工和证书
+        employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        validateCertificateExists(reqVO.getId());
+
+        // 2. 更新证书
+        certificateMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class));
+    }
+
     @Override
     public void deleteCertificate(Long id) {
+        // 1. 校验员工证书存在
         validateCertificateExists(id);
+
+        // 2. 删除员工证书
         certificateMapper.deleteById(id);
     }
 

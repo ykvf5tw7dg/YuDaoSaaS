@@ -8,6 +8,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+
 /**
  * 招聘面试 Service 接口
  *
@@ -59,7 +61,17 @@ public interface HrmRecruitInterviewService {
      * @param candidateIds 候选人编号集合
      * @return 候选人编号与最新面试的映射
      */
-    Map<Long, HrmRecruitInterviewDO> getLatestRecruitInterviewMapByCandidateIds(Collection<Long> candidateIds);
+    default Map<Long, HrmRecruitInterviewDO> getLatestRecruitInterviewMapByCandidateIds(Collection<Long> candidateIds) {
+        return convertMap(getRecruitInterviewListByCandidateIds(candidateIds), HrmRecruitInterviewDO::getCandidateId);
+    }
+
+    /**
+     * 获得候选人的招聘面试列表
+     *
+     * @param candidateIds 候选人编号集合
+     * @return 招聘面试列表
+     */
+    List<HrmRecruitInterviewDO> getRecruitInterviewListByCandidateIds(Collection<Long> candidateIds);
 
     /**
      * 删除候选人的面试记录
@@ -69,10 +81,10 @@ public interface HrmRecruitInterviewService {
     void deleteRecruitInterviewByCandidateId(Long candidateId);
 
     /**
-     * 设置招聘面试结果
+     * 更新招聘面试结果
      *
      * @param reqVO 招聘面试结果信息
      */
-    void setRecruitInterviewResult(HrmRecruitInterviewResultReqVO reqVO);
+    void updateRecruitInterviewResult(HrmRecruitInterviewResultReqVO reqVO);
 
 }

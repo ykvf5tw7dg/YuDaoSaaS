@@ -54,12 +54,12 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
     @LogRecord(type = HRM_RECRUIT_CHANNEL_TYPE, subType = HRM_RECRUIT_CHANNEL_CREATE_SUB_TYPE,
             bizNo = "{{#recruitChannelId}}", success = HRM_RECRUIT_CHANNEL_CREATE_SUCCESS)
     public Long createRecruitChannel(HrmRecruitChannelSaveReqVO createReqVO) {
-        // 插入招聘渠道
+        // 1. 插入招聘渠道
         HrmRecruitChannelDO recruitChannel = BeanUtils.toBean(createReqVO, HrmRecruitChannelDO.class)
                 .setSystemFlag(Boolean.FALSE).setStatus(CommonStatusEnum.ENABLE.getStatus());
         recruitChannelMapper.insert(recruitChannel);
 
-        // 记录操作日志上下文
+        // 2. 记录操作日志上下文
         LogRecordContext.putVariable("recruitChannelId", recruitChannel.getId());
         return recruitChannel.getId();
     }
@@ -68,17 +68,17 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
     @LogRecord(type = HRM_RECRUIT_CHANNEL_TYPE, subType = HRM_RECRUIT_CHANNEL_UPDATE_SUB_TYPE,
             bizNo = "{{#updateReqVO.id}}", success = HRM_RECRUIT_CHANNEL_UPDATE_SUCCESS)
     public void updateRecruitChannel(HrmRecruitChannelSaveReqVO updateReqVO) {
-        // 校验招聘渠道是否存在。系统内置渠道只允许调整排序和备注
+        // 1. 校验招聘渠道是否存在。系统内置渠道只允许调整排序和备注
         HrmRecruitChannelDO recruitChannel = validateRecruitChannelExists(updateReqVO.getId());
         if (Boolean.TRUE.equals(recruitChannel.getSystemFlag())
                 && ObjUtil.notEqual(recruitChannel.getName(), updateReqVO.getName())) {
             throw exception(RECRUIT_CHANNEL_SYSTEM_NAME_UPDATE_FORBIDDEN);
         }
 
-        // 更新招聘渠道
+        // 2. 更新招聘渠道
         recruitChannelMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitChannelDO.class));
 
-        // 记录操作日志上下文
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
                 BeanUtils.toBean(recruitChannel, HrmRecruitChannelSaveReqVO.class));
     }
@@ -87,14 +87,14 @@ public class HrmRecruitChannelServiceImpl implements HrmRecruitChannelService {
     @LogRecord(type = HRM_RECRUIT_CHANNEL_TYPE, subType = HRM_RECRUIT_CHANNEL_UPDATE_STATUS_SUB_TYPE,
             bizNo = "{{#statusReqVO.id}}", success = HRM_RECRUIT_CHANNEL_UPDATE_STATUS_SUCCESS)
     public void updateRecruitChannelStatus(HrmRecruitChannelStatusReqVO statusReqVO) {
-        // 校验招聘渠道是否存在
+        // 1. 校验招聘渠道是否存在
         HrmRecruitChannelDO recruitChannel = validateRecruitChannelExists(statusReqVO.getId());
 
-        // 更新招聘渠道状态
+        // 2. 更新招聘渠道状态
         recruitChannelMapper.updateById(new HrmRecruitChannelDO()
                 .setId(statusReqVO.getId()).setStatus(statusReqVO.getStatus()));
 
-        // 记录操作日志上下文
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("recruitChannel", recruitChannel);
     }
 

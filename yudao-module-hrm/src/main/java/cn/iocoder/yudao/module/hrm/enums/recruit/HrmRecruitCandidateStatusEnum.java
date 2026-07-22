@@ -25,16 +25,14 @@ public enum HrmRecruitCandidateStatusEnum implements ArrayValuable<Integer> {
     OFFER_SENT(5, "已发 offer"),
     PENDING_ENTRY(6, "待入职"),
     ELIMINATED(7, "已淘汰"),
-    JOINED(8, "已入职"),
-    INTERVIEW_CANCELED(9, "面试取消");
+    JOINED(8, "已入职");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmRecruitCandidateStatusEnum::getStatus).toArray(Integer[]::new);
 
     public static final Set<Integer> INTERVIEW_RELATED_STATUSES = SetUtils.asSet(
             INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus(), OFFER_SENT.getStatus(),
-            PENDING_ENTRY.getStatus(), ELIMINATED.getStatus(), JOINED.getStatus(),
-            INTERVIEW_CANCELED.getStatus());
+            PENDING_ENTRY.getStatus(), ELIMINATED.getStatus(), JOINED.getStatus());
 
     /**
      * 状态
