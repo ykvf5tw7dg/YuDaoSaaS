@@ -8,6 +8,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
@@ -134,6 +135,13 @@ public class HrmEmployeeController {
     public CommonResult<Boolean> rehireEmployee(@Valid @RequestBody HrmEmployeeRehireReqVO reqVO) {
         employeeService.rehireEmployee(reqVO);
         return success(true);
+    }
+
+    @PostMapping("/change")
+    @Operation(summary = "办理员工异动")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
+    public CommonResult<Long> changeEmployee(@Valid @RequestBody HrmEmployeeChangeRecordSaveReqVO reqVO) {
+        return success(employeeService.changeEmployee(reqVO));
     }
 
     @GetMapping("/page")

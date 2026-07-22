@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 
 import java.time.LocalDate;
@@ -13,14 +12,6 @@ import java.util.List;
  * @author 芋道源码
  */
 public interface HrmEmployeeChangeRecordService {
-
-    /**
-     * 保存员工异动记录，并按生效时间更新员工档案
-     *
-     * @param reqVO 异动信息
-     * @return 异动记录编号
-     */
-    Long saveChangeRecord(HrmEmployeeChangeRecordSaveReqVO reqVO);
 
     /**
      * 保存员工异动记录

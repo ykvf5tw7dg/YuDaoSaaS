@@ -10,6 +10,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
@@ -195,6 +196,27 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setWorkDetailAddress(reqVO.getWorkDetailAddress());
         employeeMapper.updateById(updateObj);
         employeeMapper.updateLeaveDateById(employee.getId(), null);
+    }
+
+    // TODO DONE @AI：前端通过 Employee 接口办理异动，由 Employee Service 编排并写入异动记录。
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long changeEmployee(HrmEmployeeChangeRecordSaveReqVO reqVO) {
+        // 1. 校验员工
+        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+
+        // 2. 构建并保存异动记录
+        // TODO DONE @AI：异动记录构建和旧字段补充属于保存步骤，统一放在 Employee Service 中。
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        fillOldChangeFields(changeRecord, employee);
+        changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
+        Long recordId = employeeChangeRecordService.saveChangeRecord(changeRecord);
+
+        // 3. 立即应用已生效的异动
+        if (!changeRecord.getEffectTime().isAfter(LocalDate.now())) {
+            applyEmployeeChangeRecord(changeRecord);
+        }
+        return recordId;
     }
 
     @Override

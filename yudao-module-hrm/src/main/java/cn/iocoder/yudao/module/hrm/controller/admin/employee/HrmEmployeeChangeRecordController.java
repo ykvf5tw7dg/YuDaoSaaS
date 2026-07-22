@@ -4,7 +4,6 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeChangeRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -13,12 +12,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
-import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -60,14 +56,6 @@ public class HrmEmployeeChangeRecordController {
             @RequestParam("employeeId") Long employeeId) {
         return success(buildChangeRecordRespVOList(
                 changeRecordService.getChangeRecordListByEmployeeId(employeeId)));
-    }
-
-    @PostMapping("/save")
-    @Operation(summary = "保存员工异动记录并按生效时间更新主档")
-    @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Long> saveChangeRecord(
-            @Valid @RequestBody HrmEmployeeChangeRecordSaveReqVO reqVO) {
-        return success(changeRecordService.saveChangeRecord(reqVO));
     }
 
     // ==================== 拼接 VO ====================

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
@@ -39,6 +40,14 @@ public interface HrmEmployeeService {
      * @param reqVO 再入职信息
      */
     void rehireEmployee(HrmEmployeeRehireReqVO reqVO);
+
+    /**
+     * 办理员工异动
+     *
+     * @param reqVO 异动信息
+     * @return 异动记录编号
+     */
+    Long changeEmployee(HrmEmployeeChangeRecordSaveReqVO reqVO);
 
     /**
      * 应用已生效的员工异动记录
