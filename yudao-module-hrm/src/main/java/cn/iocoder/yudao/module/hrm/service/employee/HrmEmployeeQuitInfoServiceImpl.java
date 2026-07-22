@@ -4,10 +4,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
-import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeQuitInfoMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +13,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.Period;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -35,8 +32,6 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
     @Resource
     private HrmEmployeeQuitInfoMapper quitInfoMapper;
     @Resource
-    private HrmEmployeeMapper employeeMapper;
-    @Resource
     private HrmEmployeeService employeeService;
 
     @Override
@@ -52,22 +47,24 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
                 .setOldEmployeeStatus(employee.getStatus());
 
         // 2. 保存离职信息
-        Long quitInfoId = saveQuitInfo(quitInfo);
+        Long quitInfoId = saveQuitInfoRecord(quitInfo);
 
-        // 3. 更新员工离职状态
-        // TODO @AI：看看是不是抽一个 afterToday 方法。
+        // 3.1 默认更新为待离职状态
+        // TODO DONE @AI：一次性日期判断使用 plannedForFuture 语义变量，不额外抽取 afterToday 方法。
         LocalDate today = LocalDate.now();
-        boolean alreadyLeft = !reqVO.getPlanQuitTime().toLocalDate().isAfter(today);
-        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(reqVO.getEmployeeId())
-                .setEntryStatus(alreadyLeft ? HrmEmployeeEntryStatusEnum.LEFT.getStatus()
-                        : HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
-                .setLeaveDate(reqVO.getPlanQuitTime());
-        // TODO @AI：是不是上面设置默认的 entrystatus；然后这里根据判断，在设置额外的 entrystatus；
-        if (alreadyLeft) {
-            updateObj.setCompanyAge(calculateCompanyAge(employee.getCompanyAgeStartDate(),
-                    reqVO.getPlanQuitTime().toLocalDate()));
+        boolean plannedForFuture = reqVO.getPlanQuitTime().toLocalDate().isAfter(today);
+        Integer entryStatus = HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus();
+        Integer companyAge = null;
+        // 3.2 已到离职日期时覆盖为已离职状态并结算司龄
+        // TODO DONE @AI：先设置默认待离职状态，仅在离职已生效时覆盖状态并计算司龄。
+        if (!plannedForFuture) {
+            entryStatus = HrmEmployeeEntryStatusEnum.LEFT.getStatus();
+            // TODO DONE @AI：司龄计算复用 HrmEmployeeUtils，避免把 HRM 业务语义放入通用 DateUtils。
+            companyAge = HrmEmployeeUtils.calculateCompanyAge(employee.getCompanyAgeStartDate(),
+                    reqVO.getPlanQuitTime().toLocalDate());
         }
-        employeeMapper.updateById(updateObj);
+        employeeService.updateEmployeeQuitStatus(
+                reqVO.getEmployeeId(), entryStatus, reqVO.getPlanQuitTime(), companyAge);
         return quitInfoId;
     }
 
@@ -85,11 +82,8 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
         deleteQuitInfoByEmployeeId(employeeId);
 
         // 3. 恢复员工在职状态
-        // TODO @AI：是不是通过 update；service 不要有 mapper；
-        employeeMapper.update(null, new LambdaUpdateWrapper<HrmEmployeeDO>()
-                .eq(HrmEmployeeDO::getId, employeeId)
-                .set(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                .set(HrmEmployeeDO::getLeaveDate, null));
+        // TODO DONE @AI：离职 Service 通过 Employee Service 更新员工主档，不直接依赖 Employee Mapper。
+        employeeService.cancelEmployeeQuit(employeeId);
     }
 
     @Override
@@ -98,14 +92,16 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
         employeeService.validateEmployeeExists(quitInfo.getEmployeeId());
 
         // 2. 新增或更新离职信息
-        // TODO @AI：insertOrUpdate？方法简化下？
+        return saveQuitInfoRecord(quitInfo);
+    }
+
+    private Long saveQuitInfoRecord(HrmEmployeeQuitInfoDO quitInfo) {
+        // TODO DONE @AI：查询已有记录并回填编号后，统一使用 insertOrUpdate 保存。
         HrmEmployeeQuitInfoDO dbQuitInfo = quitInfoMapper.selectByEmployeeId(quitInfo.getEmployeeId());
-        if (dbQuitInfo == null) {
-            quitInfoMapper.insert(quitInfo);
-        } else {
+        if (dbQuitInfo != null) {
             quitInfo.setId(dbQuitInfo.getId());
-            quitInfoMapper.updateById(quitInfo);
         }
+        quitInfoMapper.insertOrUpdate(quitInfo);
         return quitInfo.getId();
     }
 
@@ -132,14 +128,6 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
     public List<HrmEmployeeQuitInfoDO> getQuitInfoListByPlanQuitDate(LocalDate planQuitDate) {
         LocalDateTime beginTime = planQuitDate.atStartOfDay();
         return quitInfoMapper.selectListByPlanQuitTimeBetween(beginTime, beginTime.plusDays(1));
-    }
-
-    // TODO @AI：这种要抽个工具方法么？在 DateuTILS 里？
-    private Integer calculateCompanyAge(LocalDateTime companyAgeStartDate, LocalDate targetDate) {
-        if (companyAgeStartDate == null || companyAgeStartDate.toLocalDate().isAfter(targetDate)) {
-            return 0;
-        }
-        return Math.max(Period.between(companyAgeStartDate.toLocalDate(), targetDate).getYears(), 0);
     }
 
 }

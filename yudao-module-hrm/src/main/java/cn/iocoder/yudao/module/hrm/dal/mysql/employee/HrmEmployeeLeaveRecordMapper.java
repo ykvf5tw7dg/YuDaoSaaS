@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceRecordVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceLeaveRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeLeaveRecordDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -11,20 +11,18 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum.APPROVE;
-
 @Mapper
 public interface HrmEmployeeLeaveRecordMapper extends BaseMapperX<HrmEmployeeLeaveRecordDO> {
 
-    default PageResult<HrmEmployeeLeaveRecordDO> selectPage(HrmAttendanceRecordVO.LeaveRecordPageReqVO reqVO) {
+    default PageResult<HrmEmployeeLeaveRecordDO> selectPage(HrmAttendanceLeaveRecordPageReqVO reqVO) {
         return selectPage(reqVO, buildQueryWrapper(reqVO));
     }
 
-    default List<HrmEmployeeLeaveRecordDO> selectList(HrmAttendanceRecordVO.LeaveRecordPageReqVO reqVO) {
+    default List<HrmEmployeeLeaveRecordDO> selectList(HrmAttendanceLeaveRecordPageReqVO reqVO) {
         return selectList(buildQueryWrapper(reqVO));
     }
 
-    private LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO> buildQueryWrapper(HrmAttendanceRecordVO.LeaveRecordPageReqVO reqVO) {
+    private LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO> buildQueryWrapper(HrmAttendanceLeaveRecordPageReqVO reqVO) {
         return new LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO>()
                 .inIfPresent(HrmEmployeeLeaveRecordDO::getEmployeeId, reqVO.getEmployeeIds())
                 .inIfPresent(HrmEmployeeLeaveRecordDO::getType, reqVO.getTypes())
@@ -41,23 +39,24 @@ public interface HrmEmployeeLeaveRecordMapper extends BaseMapperX<HrmEmployeeLea
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getId));
     }
 
-    // TODO @AI：status 传递进来；
-    default List<HrmEmployeeLeaveRecordDO> selectEffectiveListByEmployeeId(Long employeeId) {
+    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
+    default List<HrmEmployeeLeaveRecordDO> selectListByEmployeeIdAndApprovalStatus(Long employeeId,
+                                                                                    Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO>()
                 .eq(HrmEmployeeLeaveRecordDO::getEmployeeId, employeeId)
-                .eq(HrmEmployeeLeaveRecordDO::getApprovalStatus, APPROVE.getStatus())
+                .eq(HrmEmployeeLeaveRecordDO::getApprovalStatus, approvalStatus)
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getStartTime)
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getId));
     }
 
-    // TODO @AI：status 传递进来；
-    default List<HrmEmployeeLeaveRecordDO> selectEffectiveListByEmployeeIdsAndTimeRange(
-            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime) {
+    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
+    default List<HrmEmployeeLeaveRecordDO> selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
+            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime, Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeLeaveRecordDO>()
                 .in(HrmEmployeeLeaveRecordDO::getEmployeeId, employeeIds)
                 .lt(HrmEmployeeLeaveRecordDO::getStartTime, endTime)
                 .gt(HrmEmployeeLeaveRecordDO::getEndTime, beginTime)
-                .eq(HrmEmployeeLeaveRecordDO::getApprovalStatus, APPROVE.getStatus())
+                .eq(HrmEmployeeLeaveRecordDO::getApprovalStatus, approvalStatus)
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getStartTime)
                 .orderByDesc(HrmEmployeeLeaveRecordDO::getId));
     }

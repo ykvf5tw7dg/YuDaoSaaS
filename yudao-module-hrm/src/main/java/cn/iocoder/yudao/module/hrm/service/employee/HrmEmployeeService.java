@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -24,8 +25,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  */
 public interface HrmEmployeeService {
 
-    // TODO @AI：员工生命周期、员工档案 这里中间的 === 风格是不是去掉；
-    // ==================== 员工生命周期 ====================
+    // TODO DONE @AI：对齐 System Service 接口，移除生命周期、档案和自助档案的分隔符。
 
     /**
      * 确认员工入职
@@ -56,7 +56,22 @@ public interface HrmEmployeeService {
      */
     void applyEmployeeChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
 
-    // ==================== 员工档案 ====================
+    /**
+     * 更新员工离职状态
+     *
+     * @param employeeId 员工编号
+     * @param entryStatus 入职状态
+     * @param leaveDate 离职时间
+     * @param companyAge 司龄，单位：年
+     */
+    void updateEmployeeQuitStatus(Long employeeId, Integer entryStatus, LocalDateTime leaveDate, Integer companyAge);
+
+    /**
+     * 取消员工离职
+     *
+     * @param employeeId 员工编号
+     */
+    void cancelEmployeeQuit(Long employeeId);
 
     /**
      * 创建员工档案
@@ -227,8 +242,6 @@ public interface HrmEmployeeService {
      * @return 状态页签与数量的映射
      */
     Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO);
-
-    // ==================== 员工自助档案 ====================
 
     /**
      * 更新当前用户自己的员工档案

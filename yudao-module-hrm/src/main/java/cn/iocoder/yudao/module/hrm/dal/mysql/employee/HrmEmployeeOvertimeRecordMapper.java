@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceRecordVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.record.HrmAttendanceOvertimeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeOvertimeRecordDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -11,21 +11,19 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum.APPROVE;
-
 @Mapper
 public interface HrmEmployeeOvertimeRecordMapper extends BaseMapperX<HrmEmployeeOvertimeRecordDO> {
 
 
-    default PageResult<HrmEmployeeOvertimeRecordDO> selectPage(HrmAttendanceRecordVO.OvertimeRecordPageReqVO reqVO) {
+    default PageResult<HrmEmployeeOvertimeRecordDO> selectPage(HrmAttendanceOvertimeRecordPageReqVO reqVO) {
         return selectPage(reqVO, buildQueryWrapper(reqVO));
     }
 
-    default List<HrmEmployeeOvertimeRecordDO> selectList(HrmAttendanceRecordVO.OvertimeRecordPageReqVO reqVO) {
+    default List<HrmEmployeeOvertimeRecordDO> selectList(HrmAttendanceOvertimeRecordPageReqVO reqVO) {
         return selectList(buildQueryWrapper(reqVO));
     }
 
-    private LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO> buildQueryWrapper(HrmAttendanceRecordVO.OvertimeRecordPageReqVO reqVO) {
+    private LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO> buildQueryWrapper(HrmAttendanceOvertimeRecordPageReqVO reqVO) {
         // TODO DONE @AI：审批状态已改为非空，列表按明确状态等值过滤。
         return new LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO>()
                 .inIfPresent(HrmEmployeeOvertimeRecordDO::getEmployeeId, reqVO.getEmployeeIds())
@@ -43,23 +41,24 @@ public interface HrmEmployeeOvertimeRecordMapper extends BaseMapperX<HrmEmployee
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getId));
     }
 
-    // TODO @AI：status
-    default List<HrmEmployeeOvertimeRecordDO> selectEffectiveListByEmployeeId(Long employeeId) {
+    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
+    default List<HrmEmployeeOvertimeRecordDO> selectListByEmployeeIdAndApprovalStatus(Long employeeId,
+                                                                                       Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO>()
                 .eq(HrmEmployeeOvertimeRecordDO::getEmployeeId, employeeId)
-                .eq(HrmEmployeeOvertimeRecordDO::getApprovalStatus, APPROVE.getStatus())
+                .eq(HrmEmployeeOvertimeRecordDO::getApprovalStatus, approvalStatus)
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getStartTime)
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getId));
     }
 
-    // TODO @AI：status
-    default List<HrmEmployeeOvertimeRecordDO> selectEffectiveListByEmployeeIdsAndTimeRange(
-            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime) {
+    // TODO DONE @AI：审批状态由 Service 显式传入，Mapper 方法名完整表达过滤条件。
+    default List<HrmEmployeeOvertimeRecordDO> selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
+            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime, Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeOvertimeRecordDO>()
                 .in(HrmEmployeeOvertimeRecordDO::getEmployeeId, employeeIds)
                 .lt(HrmEmployeeOvertimeRecordDO::getStartTime, endTime)
                 .gt(HrmEmployeeOvertimeRecordDO::getEndTime, beginTime)
-                .eq(HrmEmployeeOvertimeRecordDO::getApprovalStatus, APPROVE.getStatus())
+                .eq(HrmEmployeeOvertimeRecordDO::getApprovalStatus, approvalStatus)
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getStartTime)
                 .orderByDesc(HrmEmployeeOvertimeRecordDO::getId));
     }

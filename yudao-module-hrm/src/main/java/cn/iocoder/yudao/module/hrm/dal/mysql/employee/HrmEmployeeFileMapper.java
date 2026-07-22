@@ -17,10 +17,11 @@ public interface HrmEmployeeFileMapper extends BaseMapperX<HrmEmployeeFileDO> {
                 .orderByAsc(HrmEmployeeFileDO::getId));
     }
 
-    default void deleteByEmployeeIdAndType(Long employeeId, Integer type) {
-        delete(new LambdaQueryWrapperX<HrmEmployeeFileDO>()
+    default List<HrmEmployeeFileDO> selectListByEmployeeIdAndType(Long employeeId, Integer type) {
+        return selectList(new LambdaQueryWrapperX<HrmEmployeeFileDO>()
                 .eq(HrmEmployeeFileDO::getEmployeeId, employeeId)
-                .eq(HrmEmployeeFileDO::getType, type));
+                .eq(HrmEmployeeFileDO::getType, type)
+                .orderByAsc(HrmEmployeeFileDO::getId));
     }
 
 }

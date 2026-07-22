@@ -35,6 +35,7 @@ import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.ILogRecordService;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -92,6 +93,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Resource
     private HrmEmployeeMapper employeeMapper;
+    @Resource
+    private ILogRecordService logRecordService;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -156,16 +159,17 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
         int probation = ObjUtil.defaultIfNull(reqVO.getProbation(), 0);
         Integer status = reqVO.getStatus();
-        HrmEmployeeStatusEnum statusEnum = HrmEmployeeStatusEnum.valueOf(status);
         LocalDate regularDate = null;
         if (HrmEmployeeTypeEnum.FORMAL.getType().equals(reqVO.getType())) {
             regularDate = reqVO.getEntryDate().plusMonths(probation);
             status = regularDate.isAfter(LocalDate.now())
                     ? HrmEmployeeStatusEnum.PROBATION.getStatus() : HrmEmployeeStatusEnum.REGULAR.getStatus();
-        // TODO DONE @AI：非正式员工同时校验聘用形式和员工状态归属，否定比较使用 ObjUtil.notEqual。
-            // TODO @AI：notEqualsAny；有这个方法的哈。
+        // TODO DONE @AI：非正式员工同时校验聘用形式和员工状态，状态集合使用 ObjectUtils.notEqualsAny。
         } else if (ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), reqVO.getType())
-                || ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), statusEnum.getType())) {
+                || ObjectUtils.notEqualsAny(status, HrmEmployeeStatusEnum.INTERN.getStatus(),
+                HrmEmployeeStatusEnum.PART_TIME.getStatus(), HrmEmployeeStatusEnum.LABOR.getStatus(),
+                HrmEmployeeStatusEnum.CONSULTANT.getStatus(), HrmEmployeeStatusEnum.REHIRE.getStatus(),
+                HrmEmployeeStatusEnum.OUTSOURCE.getStatus())) {
             throw exception(EMPLOYEE_REHIRE_DATA_INVALID);
         } else {
             probation = 0;
@@ -188,7 +192,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(employee.getId())
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setEntryDate(reqVO.getEntryDate())
                 .setCompanyAgeStartDate(companyAgeStartDate)
-                .setCompanyAge(calculateCompanyAge(companyAgeStartDate, LocalDate.now()))
+                .setCompanyAge(HrmEmployeeUtils.calculateCompanyAge(companyAgeStartDate, LocalDate.now()))
                 .setType(reqVO.getType()).setStatus(status).setProbation(probation).setRegularDate(regularDate)
                 .setDeptId(reqVO.getDeptId()).setLeaderEmployeeId(reqVO.getLeaderEmployeeId())
                 .setPostName(reqVO.getPostName()).setPostLevel(reqVO.getPostLevel())
@@ -239,6 +243,20 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
         // 2. 更新员工档案
         employeeMapper.updateById(updateObj);
+    }
+
+    @Override
+    public void updateEmployeeQuitStatus(Long employeeId, Integer entryStatus, LocalDateTime leaveDate,
+                                         Integer companyAge) {
+        employeeMapper.updateById(new HrmEmployeeDO().setId(employeeId)
+                .setEntryStatus(entryStatus).setLeaveDate(leaveDate).setCompanyAge(companyAge));
+    }
+
+    @Override
+    public void cancelEmployeeQuit(Long employeeId) {
+        employeeMapper.updateById(new HrmEmployeeDO().setId(employeeId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
+        employeeMapper.updateLeaveDateById(employeeId, null);
     }
 
     @Override
@@ -364,9 +382,19 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    // TODO @AI：操作日志呀；
+    // TODO DONE @AI：批量删除前查询员工，并按员工编号分别记录操作日志，保证详情页可查询。
     public void deleteEmployeeList(List<Long> ids) {
+        // 1. 查询待删除员工
+        List<HrmEmployeeDO> employees = getEmployeeListByIds(ids);
+
+        // 2. 批量删除员工
         employeeMapper.deleteByIds(ids);
+
+        // 3. 按员工记录操作日志
+        employees.forEach(employee -> logRecordService.record(com.mzt.logapi.beans.LogRecord.builder()
+                .type(HRM_EMPLOYEE_TYPE).subType(HRM_EMPLOYEE_DELETE_SUB_TYPE)
+                .bizNo(String.valueOf(employee.getId()))
+                .action("删除了员工档案【" + employee.getName() + "】").build()));
     }
 
     @Override
@@ -650,9 +678,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (employee.getCompanyAgeStartDate() == null) {
             employee.setCompanyAgeStartDate(employee.getEntryDate().atStartOfDay());
         }
-        LocalDate companyAgeStartDate = employee.getCompanyAgeStartDate().toLocalDate();
-        employee.setCompanyAge(companyAgeStartDate.isAfter(today) ? 0
-                : Period.between(companyAgeStartDate, today).getYears());
+        employee.setCompanyAge(HrmEmployeeUtils.calculateCompanyAge(employee.getCompanyAgeStartDate(), today));
         return employee;
     }
 
@@ -694,13 +720,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setOldWorkAddress(ObjUtil.defaultIfNull(record.getOldWorkAddress(), employee.getWorkAddress()))
                 .setOldLeaderEmployeeId(ObjUtil.defaultIfNull(record.getOldLeaderEmployeeId(),
                         employee.getLeaderEmployeeId()));
-    }
-
-    private Integer calculateCompanyAge(LocalDateTime companyAgeStartDate, LocalDate targetDate) {
-        if (companyAgeStartDate == null || companyAgeStartDate.toLocalDate().isAfter(targetDate)) {
-            return 0;
-        }
-        return Math.max(Period.between(companyAgeStartDate.toLocalDate(), targetDate).getYears(), 0);
     }
 
     private void addStatusCount(Map<Integer, Long> countMap, Integer status, Long count) {

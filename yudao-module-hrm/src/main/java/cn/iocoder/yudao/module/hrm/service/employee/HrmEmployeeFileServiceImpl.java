@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.file.HrmEmployeeFileSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeFileDO;
@@ -12,8 +11,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -43,16 +45,31 @@ public class HrmEmployeeFileServiceImpl implements HrmEmployeeFileService {
         // 1. 校验员工
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
 
-        // 2. 重建指定类型的材料附件
-        // TODO @AI：是不是不用 fileUrls.remove(null);、fileUrls.remove(""); 冗余了！最好是 diff 新增，修改，删除；
-        employeeFileMapper.deleteByEmployeeIdAndType(reqVO.getEmployeeId(), reqVO.getType());
-        Set<String> fileUrls = new LinkedHashSet<>(CollUtil.emptyIfNull(reqVO.getFileUrls()));
-        fileUrls.remove(null);
-        fileUrls.remove("");
-        if (CollUtil.isNotEmpty(fileUrls)) {
-            employeeFileMapper.insertBatch(convertList(fileUrls, fileUrl -> new HrmEmployeeFileDO()
+        // 2.1 查询并去重指定类型的材料附件
+        // TODO DONE @AI：请求已校验附件地址非空；按 URL 计算增删差异，保留未变化附件的原记录。
+        List<HrmEmployeeFileDO> dbFiles = employeeFileMapper.selectListByEmployeeIdAndType(
+                reqVO.getEmployeeId(), reqVO.getType());
+        Set<String> fileUrls = new LinkedHashSet<>(reqVO.getFileUrls());
+        Map<String, HrmEmployeeFileDO> dbFileMap = new LinkedHashMap<>();
+        List<Long> deleteIds = new ArrayList<>();
+        for (HrmEmployeeFileDO dbFile : dbFiles) {
+            if (!fileUrls.contains(dbFile.getUrl()) || dbFileMap.putIfAbsent(dbFile.getUrl(), dbFile) != null) {
+                deleteIds.add(dbFile.getId());
+            }
+        }
+        // 2.2 新增请求中增加的附件
+        Set<String> createFileUrls = new LinkedHashSet<>(fileUrls);
+        createFileUrls.removeAll(dbFileMap.keySet());
+        if (!createFileUrls.isEmpty()) {
+            employeeFileMapper.insertBatch(convertList(createFileUrls, fileUrl -> new HrmEmployeeFileDO()
                     .setEmployeeId(reqVO.getEmployeeId()).setType(reqVO.getType()).setUrl(fileUrl)));
         }
+        // 2.3 删除请求中移除的附件及历史重复附件
+        if (!deleteIds.isEmpty()) {
+            employeeFileMapper.deleteByIds(deleteIds);
+        }
+
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
     }
 

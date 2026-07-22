@@ -12,7 +12,6 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONTRACT_NOT_EXISTS;
 
 /**
@@ -73,13 +72,10 @@ public class HrmEmployeeContractServiceImpl implements HrmEmployeeContractServic
         return contractMapper.selectListByEmployeeId(employeeId);
     }
 
-    // TODO @AI：可以搞个 count 接口么？
+    // TODO DONE @AI：合同到期人数由 Mapper 一次 COUNT(DISTINCT employee_id) 完成。
     @Override
     public Long getExpireEmployeeCountInMonth(LocalDate monthStartDate, LocalDate nextMonthStartDate) {
-        List<HrmEmployeeContractDO> contracts = contractMapper.selectListByEndTimeBetween(
-                monthStartDate, nextMonthStartDate);
-        return (long) convertSet(contracts, HrmEmployeeContractDO::getEmployeeId,
-                contract -> contract.getEmployeeId() != null).size();
+        return contractMapper.selectCountByEndTimeBetween(monthStartDate, nextMonthStartDate);
     }
 
 }
