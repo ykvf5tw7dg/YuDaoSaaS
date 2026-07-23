@@ -15,9 +15,6 @@ public class HrmAttendanceGroupPageReqVO extends PageParam {
     @Schema(description = "考勤组名称")
     private String name;
 
-    @Schema(description = "考勤规则编号")
-    private Long ruleId;
-
     @Schema(description = "是否默认考勤组")
     private Boolean defaultSetting;
 

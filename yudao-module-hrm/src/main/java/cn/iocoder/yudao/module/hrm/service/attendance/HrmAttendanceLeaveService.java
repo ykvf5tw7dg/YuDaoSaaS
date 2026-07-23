@@ -37,7 +37,7 @@ public interface HrmAttendanceLeaveService {
      */
     List<HrmAttendanceLeaveDO> getAttendanceLeaveList(HrmAttendanceLeavePageReqVO reqVO);
 
-    // TODO @AI：貌似没调用？
+    // TODO DONE @AI：月度考勤详情按员工查询全部请假记录时使用。
     /**
      * 获得指定员工的请假列表
      *
@@ -46,7 +46,7 @@ public interface HrmAttendanceLeaveService {
      */
     List<HrmAttendanceLeaveDO> getAttendanceLeaveListByEmployeeId(Long employeeId);
 
-    // TODO @AI：貌似没调用？
+    // TODO DONE @AI：每日和月度考勤计算均使用已审批请假列表。
     /**
      * 获得指定员工已生效的请假列表
      *

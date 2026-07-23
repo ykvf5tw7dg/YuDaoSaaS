@@ -13,7 +13,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 考勤节假日 DO
@@ -38,7 +38,7 @@ public class HrmAttendanceHolidayDO extends BaseDO {
     /**
      * 日期
      */
-    private LocalDate date;
+    private LocalDateTime date;
     /**
      * 日期类型
      *

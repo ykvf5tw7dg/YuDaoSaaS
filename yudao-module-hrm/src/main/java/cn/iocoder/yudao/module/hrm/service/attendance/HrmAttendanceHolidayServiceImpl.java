@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.attendance;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidayPageReqVO;
@@ -32,22 +33,25 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     @Override
     public Long createAttendanceHoliday(HrmAttendanceHolidaySaveReqVO createReqVO) {
         // 1. 校验日期未配置
-        validateAttendanceHolidayDateUnique(null, createReqVO.getDate());
+        LocalDateTime date = normalizeDate(createReqVO.getDate());
+        validateAttendanceHolidayDateUnique(null, date);
 
         // 2. 新增节假日配置
-        HrmAttendanceHolidayDO attendanceHoliday = BeanUtils.toBean(createReqVO, HrmAttendanceHolidayDO.class);
-        attendanceHolidayMapper.insert(attendanceHoliday);
-        return attendanceHoliday.getId();
+        HrmAttendanceHolidayDO holiday = BeanUtils.toBean(createReqVO, HrmAttendanceHolidayDO.class)
+                .setDate(date);
+        attendanceHolidayMapper.insert(holiday);
+        return holiday.getId();
     }
 
     @Override
     public void updateAttendanceHoliday(HrmAttendanceHolidaySaveReqVO updateReqVO) {
         // 1. 校验节假日配置存在
         validateAttendanceHolidayExists(updateReqVO.getId());
-        validateAttendanceHolidayDateUnique(updateReqVO.getId(), updateReqVO.getDate());
+        LocalDateTime date = normalizeDate(updateReqVO.getDate());
+        validateAttendanceHolidayDateUnique(updateReqVO.getId(), date);
 
         // 2. 更新节假日配置
-        attendanceHolidayMapper.updateById(BeanUtils.toBean(updateReqVO, HrmAttendanceHolidayDO.class));
+        attendanceHolidayMapper.updateById(BeanUtils.toBean(updateReqVO, HrmAttendanceHolidayDO.class).setDate(date));
     }
 
     @Override
@@ -66,7 +70,7 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
 
     @Override
     public HrmAttendanceHolidayDO checkAttendanceHoliday(LocalDateTime day) {
-        return attendanceHolidayMapper.selectByDate(day);
+        return attendanceHolidayMapper.selectByDate(normalizeDate(day));
     }
 
     @Override
@@ -87,11 +91,14 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     }
 
     private void validateAttendanceHolidayDateUnique(Long id, LocalDateTime date) {
-        HrmAttendanceHolidayDO attendanceHoliday = attendanceHolidayMapper.selectByDate(date);
-        // TODO @AI：ObjUtil notEquals
-        if (attendanceHoliday != null && !attendanceHoliday.getId().equals(id)) {
+        HrmAttendanceHolidayDO holiday = attendanceHolidayMapper.selectByDate(date);
+        if (holiday != null && ObjUtil.notEqual(holiday.getId(), id)) {
             throw exception(ATTENDANCE_HOLIDAY_DATE_DUPLICATE);
         }
+    }
+
+    private LocalDateTime normalizeDate(LocalDateTime date) {
+        return date.toLocalDate().atStartOfDay();
     }
 
 }

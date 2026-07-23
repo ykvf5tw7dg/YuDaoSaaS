@@ -23,6 +23,7 @@ public interface DictTypeConstants {
     String HRM_ATTENDANCE_CLOCK_SOURCE = "hrm_attendance_clock_source"; // 打卡来源
     String HRM_ATTENDANCE_CLOCK_STATUS = "hrm_attendance_clock_status"; // 打卡状态
     String HRM_ATTENDANCE_HOLIDAY_TYPE = "hrm_attendance_holiday_type"; // 考勤节假日类型
+    String HRM_ATTENDANCE_LEAVE_TYPE = "hrm_attendance_leave_type"; // 考勤请假类型
     String HRM_ATTENDANCE_YES_NO = "hrm_attendance_yes_no"; // 考勤是否
     String HRM_SALARY_CHANGE_REASON = "hrm_salary_change_reason"; // 调薪原因
     String HRM_SALARY_CHANGE_TYPE = "hrm_salary_change_type"; // 薪资档案状态

@@ -127,6 +127,10 @@ public interface ErrorCodeConstants {
             "只能删除最新的月度社保表");
     ErrorCode INSURANCE_MONTH_RECORD_CANNOT_DELETE_ONLY = new ErrorCode(1_050_500_021,
             "至少需要保留一张月度社保表");
+    ErrorCode INSURANCE_INITIALIZATION_INCOMPLETE = new ErrorCode(1_050_500_022,
+            "请先配置参保方案、员工参保方案和社保起始月份");
+    ErrorCode INSURANCE_START_MONTH_CANNOT_UPDATE = new ErrorCode(1_050_500_023,
+            "已生成社保表，不能修改社保起始月份");
 
     // ========== 绩效管理（1-050-600-000） ==========
     ErrorCode PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS = new ErrorCode(1_050_600_000, "绩效考核模板不存在");

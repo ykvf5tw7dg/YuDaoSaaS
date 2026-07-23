@@ -43,7 +43,6 @@ public class HrmAttendanceLeaveRespVO {
     @ExcelProperty(value = "岗位", index = 5)
     private String postName;
 
-    // TODO @AI：貌似不存在？
     @Schema(description = "请假类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "事假")
     @ExcelProperty(value = "请假类型", index = 6, converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_ATTENDANCE_LEAVE_TYPE)

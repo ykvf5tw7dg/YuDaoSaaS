@@ -43,8 +43,6 @@ public class HrmAttendanceLeaveDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO DONE @AI：请假类型改由 HRM_ATTENDANCE_LEAVE_TYPE 字典管理。
-    // TODO @AI：好像不存在？
     /**
      * 请假类型
      *
