@@ -69,7 +69,7 @@ public class HrmAttendanceClockRespVO {
     private Integer stage;
 
     @Schema(description = "打卡地址", example = "总部大楼")
-    @ExcelProperty(value = "地点", index = 11)
+    @ExcelProperty(value = "地点", index = 10)
     private String address;
 
     @Schema(description = "经度", example = "121.473701")
@@ -84,12 +84,8 @@ public class HrmAttendanceClockRespVO {
     @Schema(description = "WiFi MAC 地址", example = "00:11:22:33:44:55")
     private String mac;
 
-    @Schema(description = "是否外勤", example = "false")
-    @ExcelProperty(value = "外勤", index = 10)
-    private Boolean outWork;
-
     @Schema(description = "备注", example = "手工补卡")
-    @ExcelProperty(value = "备注", index = 12)
+    @ExcelProperty(value = "备注", index = 11)
     private String remark;
 
     @Schema(description = "创建时间")

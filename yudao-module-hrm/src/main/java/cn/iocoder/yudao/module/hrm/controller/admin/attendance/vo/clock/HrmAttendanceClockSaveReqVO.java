@@ -63,9 +63,6 @@ public class HrmAttendanceClockSaveReqVO {
     @Schema(description = "WiFi MAC 地址", example = "00:11:22:33:44:55")
     private String mac;
 
-    @Schema(description = "是否外勤", example = "false")
-    private Boolean outWork;
-
     @Schema(description = "备注", example = "手工补卡")
     private String remark;
 

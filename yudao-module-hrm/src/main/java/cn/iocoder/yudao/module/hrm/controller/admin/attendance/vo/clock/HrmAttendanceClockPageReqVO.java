@@ -46,9 +46,6 @@ public class HrmAttendanceClockPageReqVO extends PageParam {
     @InEnum(value = HrmAttendanceClockSourceEnum.class, message = "打卡来源必须是 {value}")
     private Integer sourceType;
 
-    @Schema(description = "是否外勤")
-    private Boolean outWork;
-
     @Schema(description = "打卡地点，模糊匹配", example = "文三路")
     private String address;
 
