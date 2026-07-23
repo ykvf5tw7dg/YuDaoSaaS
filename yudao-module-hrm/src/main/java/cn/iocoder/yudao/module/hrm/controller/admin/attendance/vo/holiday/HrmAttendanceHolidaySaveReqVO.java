@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 考勤节假日保存 Request VO")
 @Data
@@ -17,7 +17,7 @@ public class HrmAttendanceHolidaySaveReqVO {
 
     @Schema(description = "日期")
     @NotNull(message = "日期不能为空")
-    private LocalDate date;
+    private LocalDateTime date;
 
     @Schema(description = "节假日类型", example = "2")
     @NotNull(message = "类型不能为空")
