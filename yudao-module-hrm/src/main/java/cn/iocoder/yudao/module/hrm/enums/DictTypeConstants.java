@@ -19,14 +19,11 @@ public interface DictTypeConstants {
     String HRM_RECRUIT_CANDIDATE_EDUCATION = "hrm_recruit_candidate_education"; // 候选人学历
     String HRM_RECRUIT_INTERVIEW_TYPE = "hrm_recruit_interview_type"; // 面试方式
     String HRM_RECRUIT_INTERVIEW_RESULT = "hrm_recruit_interview_result"; // 面试结果
-    String HRM_ATTENDANCE_SHIFT_TYPE = "hrm_attendance_shift_type"; // 考勤班次类型
-    String HRM_ATTENDANCE_RULE_METHOD = "hrm_attendance_rule_method"; // 考勤规则计算方式
     String HRM_ATTENDANCE_CLOCK_TYPE = "hrm_attendance_clock_type"; // 打卡类型
     String HRM_ATTENDANCE_CLOCK_SOURCE = "hrm_attendance_clock_source"; // 打卡来源
     String HRM_ATTENDANCE_CLOCK_STATUS = "hrm_attendance_clock_status"; // 打卡状态
     String HRM_ATTENDANCE_HOLIDAY_TYPE = "hrm_attendance_holiday_type"; // 考勤节假日类型
     String HRM_ATTENDANCE_YES_NO = "hrm_attendance_yes_no"; // 考勤是否
-    String HRM_ATTENDANCE_OVERTIME_TYPE = "hrm_attendance_overtime_type"; // 加班类型
     String HRM_SALARY_CHANGE_REASON = "hrm_salary_change_reason"; // 调薪原因
     String HRM_SALARY_CHANGE_TYPE = "hrm_salary_change_type"; // 薪资档案状态
     String HRM_SALARY_CHANGE_RECORD_STATUS = "hrm_salary_change_record_status"; // 定薪调薪记录状态

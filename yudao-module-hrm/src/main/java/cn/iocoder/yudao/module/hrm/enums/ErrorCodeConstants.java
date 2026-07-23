@@ -56,37 +56,19 @@ public interface ErrorCodeConstants {
             new ErrorCode(1_050_200_010, "取消面试时必须填写取消原因");
 
     // ========== 考勤管理（1-050-300-000） ==========
-    ErrorCode ATTENDANCE_SHIFT_NOT_EXISTS = new ErrorCode(1_050_300_000, "考勤班次不存在");
-    ErrorCode ATTENDANCE_RULE_NOT_EXISTS = new ErrorCode(1_050_300_001, "考勤规则不存在");
+    ErrorCode ATTENDANCE_GROUP_SHIFT_INVALID = new ErrorCode(1_050_300_000, "考勤组班次配置不完整或不合法");
     ErrorCode ATTENDANCE_GROUP_NOT_EXISTS = new ErrorCode(1_050_300_002, "考勤组不存在");
     ErrorCode ATTENDANCE_CLOCK_NOT_EXISTS = new ErrorCode(1_050_300_003, "打卡记录不存在");
-    ErrorCode ATTENDANCE_POINT_NOT_EXISTS = new ErrorCode(1_050_300_004, "打卡地点不存在");
-    ErrorCode ATTENDANCE_WIFI_NOT_EXISTS = new ErrorCode(1_050_300_005, "打卡 WiFi 不存在");
     ErrorCode ATTENDANCE_HOLIDAY_NOT_EXISTS = new ErrorCode(1_050_300_006, "考勤节假日不存在");
     ErrorCode ATTENDANCE_NAME_DUPLICATE = new ErrorCode(1_050_300_007, "考勤名称已存在");
     ErrorCode ATTENDANCE_DEFAULT_CANNOT_DELETE = new ErrorCode(1_050_300_008, "默认考勤配置不能删除");
-    ErrorCode ATTENDANCE_USED_CANNOT_DELETE = new ErrorCode(1_050_300_009, "考勤配置已被使用，不能删除");
-    ErrorCode ATTENDANCE_TIME_ILLEGAL = new ErrorCode(1_050_300_010, "考勤时间设置不合法");
-    ErrorCode ATTENDANCE_LEAVE_RECORD_NOT_EXISTS = new ErrorCode(1_050_300_011, "请假记录不存在");
-    ErrorCode ATTENDANCE_OVERTIME_RECORD_NOT_EXISTS = new ErrorCode(1_050_300_012, "加班记录不存在");
-    ErrorCode ATTENDANCE_CLOCK_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_300_013, "导入打卡记录数据不能为空");
-    ErrorCode ATTENDANCE_SELF_CLOCK_NOT_AVAILABLE = new ErrorCode(1_050_300_014, "当前不在可打卡时间范围内");
-    ErrorCode ATTENDANCE_SELF_CLOCK_LOCATION_INVALID = new ErrorCode(1_050_300_015, "打卡定位无效或不在考勤点范围内");
-    ErrorCode ATTENDANCE_SELF_CLOCK_METHOD_NOT_MATCH = new ErrorCode(1_050_300_016, "当前定位或 WiFi 未匹配考勤组配置");
-    ErrorCode ATTENDANCE_SELF_CLOCK_OUT_WORK_INFO_REQUIRED = new ErrorCode(1_050_300_017, "外勤打卡必须提供有效定位、地址和说明");
-    ErrorCode ATTENDANCE_SELF_CLOCK_CONFIG_INVALID = new ErrorCode(1_050_300_018, "考勤组已启用打卡校验，但未配置可用考勤点或 WiFi");
-    ErrorCode ATTENDANCE_APPROVAL_RECORD_CANNOT_MODIFY = new ErrorCode(1_050_300_019, "审批申请不能由管理员直接修改或删除");
-    ErrorCode ATTENDANCE_APPLICATION_TIME_OVERLAP = new ErrorCode(1_050_300_020, "申请时间与审批中或已生效的记录重叠");
-    ErrorCode ATTENDANCE_APPLICATION_TIME_ILLEGAL = new ErrorCode(1_050_300_021, "申请开始时间、结束时间或时长不合法");
-    ErrorCode ATTENDANCE_APPLICATION_CANNOT_CANCEL = new ErrorCode(1_050_300_022, "只有本人审批中的申请可以取消");
+    ErrorCode ATTENDANCE_LEAVE_NOT_EXISTS = new ErrorCode(1_050_300_011, "请假不存在");
     ErrorCode ATTENDANCE_GROUP_SCOPE_REQUIRED = new ErrorCode(1_050_300_023, "考勤组至少需要选择一个适用部门或员工");
     ErrorCode ATTENDANCE_GROUP_POINT_INVALID = new ErrorCode(1_050_300_024, "定位打卡配置不完整或不合法");
     ErrorCode ATTENDANCE_GROUP_WIFI_INVALID = new ErrorCode(1_050_300_025, "WiFi 打卡配置不完整或不合法");
-    ErrorCode ATTENDANCE_SHIFT_TYPE_UNSUPPORTED = new ErrorCode(1_050_300_026, "暂不支持新增或修改分段打卡班次");
-    ErrorCode ATTENDANCE_RULE_PERSONALIZATION_INVALID = new ErrorCode(1_050_300_027,
-            "个性化扣款上限与每月固定扣款不能同时启用，且迟到、早退上限必须大于 0");
     ErrorCode ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN = new ErrorCode(1_050_300_028,
             "只有手工录入的打卡记录可以修改或删除");
+    ErrorCode ATTENDANCE_HOLIDAY_DATE_DUPLICATE = new ErrorCode(1_050_300_029, "该日期已配置为考勤节假日");
 
     // ========== 薪资管理（1-050-400-000） ==========
     ErrorCode SALARY_CONFIG_NOT_EXISTS = new ErrorCode(1_050_400_000, "薪资配置不存在");

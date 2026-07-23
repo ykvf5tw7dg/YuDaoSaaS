@@ -17,8 +17,7 @@ import java.util.Arrays;
 public enum HrmAttendanceClockSourceEnum implements ArrayValuable<Integer> {
 
     MOBILE(1, "手机端"),
-    MANUAL(2, "手工录入"),
-    AUTO(3, "自动打卡");
+    MANUAL(2, "手工录入");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmAttendanceClockSourceEnum::getSource).toArray(Integer[]::new);
