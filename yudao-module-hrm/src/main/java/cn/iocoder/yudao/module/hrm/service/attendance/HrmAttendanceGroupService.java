@@ -1,0 +1,78 @@
+package cn.iocoder.yudao.module.hrm.service.attendance;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
+
+import java.util.List;
+
+/**
+ * HRM 考勤组 Service 接口
+ *
+ * @author 芋道源码
+ */
+public interface HrmAttendanceGroupService {
+
+    /**
+     * 创建考勤组
+     *
+     * @param createReqVO 考勤组信息
+     * @return 考勤组编号
+     */
+    Long createAttendanceGroup(HrmAttendanceGroupSaveReqVO createReqVO);
+
+    /**
+     * 更新考勤组
+     *
+     * @param updateReqVO 考勤组信息
+     */
+    void updateAttendanceGroup(HrmAttendanceGroupSaveReqVO updateReqVO);
+
+    /**
+     * 删除考勤组
+     *
+     * @param id 考勤组编号
+     */
+    void deleteAttendanceGroup(Long id);
+
+    /**
+     * 获得考勤组详情
+     *
+     * @param id 考勤组编号
+     * @return 考勤组详情
+     */
+    HrmAttendanceGroupDO getAttendanceGroup(Long id);
+
+    /**
+     * 获得员工所在考勤组详情
+     *
+     * @param employeeId 员工编号
+     * @return 考勤组详情
+     */
+    HrmAttendanceGroupDO getMyAttendanceGroup(Long employeeId);
+
+    /**
+     * 获得考勤组分页
+     *
+     * @param pageReqVO 分页查询条件
+     * @return 考勤组分页
+     */
+    PageResult<HrmAttendanceGroupDO> getAttendanceGroupPage(HrmAttendanceGroupPageReqVO pageReqVO);
+
+    /**
+     * 获得考勤组列表
+     *
+     * @return 考勤组列表
+     */
+    List<HrmAttendanceGroupDO> getAttendanceGroupList();
+
+    /**
+     * 校验考勤组是否存在
+     *
+     * @param id 考勤组编号
+     * @return 考勤组
+     */
+    HrmAttendanceGroupDO validateAttendanceGroupExists(Long id);
+
+}

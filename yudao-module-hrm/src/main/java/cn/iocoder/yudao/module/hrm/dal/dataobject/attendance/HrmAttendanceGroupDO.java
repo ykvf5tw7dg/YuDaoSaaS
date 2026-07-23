@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -92,6 +92,7 @@ public class HrmAttendanceGroupDO extends BaseDO {
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<Wifi> wifis;
+    // TODO @AI：项目里，是不是 defaultStatus 更多哈？
     /**
      * 是否默认考勤组
      */
@@ -106,6 +107,7 @@ public class HrmAttendanceGroupDO extends BaseDO {
     @AllArgsConstructor
     public static class SpecialDate {
 
+        // TODO @AI：有枚举么？
         /**
          * 日期类型
          */
@@ -113,8 +115,7 @@ public class HrmAttendanceGroupDO extends BaseDO {
         /**
          * 特殊日期
          */
-        @JsonFormat(pattern = "yyyy-MM-dd")
-        private LocalDate date;
+        private LocalDateTime date;
     }
 
     /**
