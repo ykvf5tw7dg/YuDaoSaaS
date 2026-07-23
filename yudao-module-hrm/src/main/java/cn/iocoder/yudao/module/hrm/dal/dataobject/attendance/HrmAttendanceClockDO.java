@@ -102,10 +102,6 @@ public class HrmAttendanceClockDO extends BaseDO {
      */
     private String mac;
     /**
-     * 是否外勤
-     */
-    private Boolean outWork;
-    /**
      * 备注
      */
     private String remark;
