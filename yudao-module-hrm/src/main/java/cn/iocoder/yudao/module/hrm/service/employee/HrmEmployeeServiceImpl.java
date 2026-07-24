@@ -527,20 +527,18 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         LogRecordContext.putVariable("employee", employee);
     }
 
-    // TODO @AI：看看 system user 模块，这样的批量删除，注释可以简化么？
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteEmployeeList(List<Long> ids) {
-        // 1. 批量查询员工，忽略不存在的编号并对重复编号去重
+        // 1. 查询员工
         List<HrmEmployeeDO> employees = employeeMapper.selectByIds(ids);
         if (CollUtil.isEmpty(employees)) {
             return;
         }
 
-        // 2. 逐条复用单个员工删除逻辑，确保操作日志完整
-        HrmEmployeeServiceImpl self = getSelf();
+        // 2. 删除员工
         for (HrmEmployeeDO employee : employees) {
-            self.deleteEmployee(employee.getId());
+            getSelf().deleteEmployee(employee.getId());
         }
     }
 

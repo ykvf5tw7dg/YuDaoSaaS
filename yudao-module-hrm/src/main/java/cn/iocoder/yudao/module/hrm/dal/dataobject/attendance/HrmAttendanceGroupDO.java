@@ -4,8 +4,10 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.mybatis.core.type.LongListTypeHandler;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceAbsenteeismDeductMethodEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceLateEarlyDeductMethodEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceHolidayTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceMisscardDeductMethodEnum;
 import cn.iocoder.yudao.module.system.dal.dataobject.dept.DeptDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -317,13 +319,13 @@ public class HrmAttendanceGroupDO extends BaseDO {
         @DecimalMin(value = "0", message = "早退扣款金额不能小于 0")
         @Digits(integer = 8, fraction = 2, message = "早退扣款金额最多 8 位整数和 2 位小数")
         private BigDecimal earlyDeductMoney;
-        // TODO @AI：应该也有枚举和字典呀
         /**
          * 旷工扣款方式
+         *
+         * 枚举 {@link HrmAttendanceAbsenteeismDeductMethodEnum}
          */
         @NotNull(message = "旷工扣款方式不能为空")
-        @Min(value = 1, message = "旷工扣款方式必须是 1")
-        @Max(value = 1, message = "旷工扣款方式必须是 1")
+        @InEnum(value = HrmAttendanceAbsenteeismDeductMethodEnum.class, message = "旷工扣款方式必须是 {value}")
         private Integer absenteeismMethod;
         /**
          * 旷工扣款金额
@@ -332,13 +334,13 @@ public class HrmAttendanceGroupDO extends BaseDO {
         @DecimalMin(value = "0", message = "旷工扣款金额不能小于 0")
         @Digits(integer = 8, fraction = 2, message = "旷工扣款金额最多 8 位整数和 2 位小数")
         private BigDecimal absenteeismDeductMoney;
-        // TODO @AI：应该也有枚举和字典呀
         /**
          * 缺卡扣款方式
+         *
+         * 枚举 {@link HrmAttendanceMisscardDeductMethodEnum}
          */
         @NotNull(message = "缺卡扣款方式不能为空")
-        @Min(value = 1, message = "缺卡扣款方式必须是 1")
-        @Max(value = 1, message = "缺卡扣款方式必须是 1")
+        @InEnum(value = HrmAttendanceMisscardDeductMethodEnum.class, message = "缺卡扣款方式必须是 {value}")
         private Integer misscardMethod;
         /**
          * 缺卡扣款金额
