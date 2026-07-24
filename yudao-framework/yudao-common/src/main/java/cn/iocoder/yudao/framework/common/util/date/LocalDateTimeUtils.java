@@ -235,6 +235,45 @@ public class LocalDateTimeUtils {
     }
 
     /**
+     * 获得指定年月的月初时间
+     *
+     * @param year 年份
+     * @param month 月份
+     * @return 月初时间
+     */
+    public static LocalDateTime getMonthBeginTime(int year, int month) {
+        return LocalDateTime.of(year, month, 1, 0, 0);
+    }
+
+    /**
+     * 获得指定年月的下月月初时间
+     *
+     * @param year 年份
+     * @param month 月份
+     * @return 下月月初时间
+     */
+    public static LocalDateTime getNextMonthBeginTime(int year, int month) {
+        return getMonthBeginTime(year, month).plusMonths(1);
+    }
+
+    /**
+     * 判断两个左闭右开的时间范围是否重叠
+     *
+     * @param beginTime1 第一个范围的开始时间
+     * @param endTime1 第一个范围的结束时间
+     * @param beginTime2 第二个范围的开始时间
+     * @param endTime2 第二个范围的结束时间
+     * @return 是否重叠
+     */
+    public static boolean isOverlap(LocalDateTime beginTime1, LocalDateTime endTime1,
+                                    LocalDateTime beginTime2, LocalDateTime endTime2) {
+        if (beginTime1 == null || endTime1 == null || beginTime2 == null || endTime2 == null) {
+            return false;
+        }
+        return beginTime1.isBefore(endTime2) && endTime1.isAfter(beginTime2);
+    }
+
+    /**
      * 获得指定日期所在季度
      *
      * @param date 日期
@@ -381,7 +420,11 @@ public class LocalDateTimeUtils {
      * @return 日期列表，包含开始日期
      */
     public static List<LocalDate> getDateList(LocalDate startDate, int days) {
-        return startDate.datesUntil(startDate.plusDays(days)).toList();
+        List<LocalDate> dateList = new ArrayList<>(days);
+        for (int i = 0; i < days; i++) {
+            dateList.add(startDate.plusDays(i));
+        }
+        return dateList;
     }
 
     /**
