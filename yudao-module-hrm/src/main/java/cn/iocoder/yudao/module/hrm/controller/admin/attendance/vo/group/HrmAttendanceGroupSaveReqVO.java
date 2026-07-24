@@ -67,6 +67,11 @@ public class HrmAttendanceGroupSaveReqVO {
     @NotNull(message = "打卡 WiFi 不能为空")
     private List<HrmAttendanceGroupDO.Wifi> wifis;
 
+    @Schema(description = "扣款规则")
+    @Valid
+    @NotNull(message = "扣款规则不能为空")
+    private HrmAttendanceGroupDO.DeductRule deductRule;
+
     @AssertTrue(message = "不同班次不能配置重复工作日")
     @JsonIgnore
     public boolean isShiftWeeksUnique() {

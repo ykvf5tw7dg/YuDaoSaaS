@@ -163,10 +163,9 @@ public class HrmAttendanceStatisticsController {
             return Collections.singletonList(new HrmAttendanceDailyOverviewRespVO.OverviewItem()
                     .setText(StrUtil.emptyIfNull(dailyOverview.getAttendanceResult())));
         }
-        // TODO @AI：是不是先 filter、在 sort？这样直接 sort 自己就好了；
-        return convertList(dailyOverview.getClocks().stream()
-                        .sorted(Comparator.comparing(HrmAttendanceClockRespVO::getClockTime))
-                        .collect(Collectors.toList()),
+        // 按打卡时间升序展示每日打卡概况
+        dailyOverview.getClocks().sort(Comparator.comparing(HrmAttendanceClockRespVO::getClockTime));
+        return convertList(dailyOverview.getClocks(),
                 clock -> new HrmAttendanceDailyOverviewRespVO.OverviewItem()
                         .setType(StrUtil.removeSuffix(StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
                                 DictTypeConstants.HRM_ATTENDANCE_CLOCK_TYPE, clock.getType())), "打卡"))

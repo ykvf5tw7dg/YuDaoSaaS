@@ -47,6 +47,9 @@ public class HrmAttendanceGroupRespVO {
     @Schema(description = "打卡 WiFi")
     private List<HrmAttendanceGroupDO.Wifi> wifis;
 
+    @Schema(description = "扣款规则")
+    private HrmAttendanceGroupDO.DeductRule deductRule;
+
     @Schema(description = "创建时间")
     private LocalDateTime createTime;
 

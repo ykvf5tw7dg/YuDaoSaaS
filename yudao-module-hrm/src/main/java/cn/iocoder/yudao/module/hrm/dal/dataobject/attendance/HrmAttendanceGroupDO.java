@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.mybatis.core.type.LongListTypeHandler;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceLateEarlyDeductMethodEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceHolidayTypeEnum;
 import cn.iocoder.yudao.module.system.dal.dataobject.dept.DeptDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
@@ -14,6 +15,7 @@ import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -104,7 +106,11 @@ public class HrmAttendanceGroupDO extends BaseDO {
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<Wifi> wifis;
-    // TODO DONE @AI：项目中布尔默认标识统一使用 defaultStatus 命名。
+    /**
+     * 扣款规则
+     */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private DeductRule deductRule;
     /**
      * 是否默认考勤组
      */
@@ -270,6 +276,77 @@ public class HrmAttendanceGroupDO extends BaseDO {
         @Pattern(regexp = "^((([0-9a-fA-F]{2}:){5})|(([0-9a-fA-F]{2}-){5}))[0-9a-fA-F]{2}$",
                 message = "MAC 地址格式不正确")
         private String mac;
+    }
+
+    /**
+     * 考勤扣款规则
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class DeductRule {
+
+        /**
+         * 迟到扣款方式
+         *
+         * 枚举 {@link HrmAttendanceLateEarlyDeductMethodEnum}
+         */
+        @NotNull(message = "迟到扣款方式不能为空")
+        @InEnum(value = HrmAttendanceLateEarlyDeductMethodEnum.class, message = "迟到扣款方式必须是 {value}")
+        private Integer lateMethod;
+        /**
+         * 迟到扣款金额
+         */
+        @NotNull(message = "迟到扣款金额不能为空")
+        @DecimalMin(value = "0", message = "迟到扣款金额不能小于 0")
+        @Digits(integer = 8, fraction = 2, message = "迟到扣款金额最多 8 位整数和 2 位小数")
+        private BigDecimal lateDeductMoney;
+        /**
+         * 早退扣款方式
+         *
+         * 枚举 {@link HrmAttendanceLateEarlyDeductMethodEnum}
+         */
+        @NotNull(message = "早退扣款方式不能为空")
+        @InEnum(value = HrmAttendanceLateEarlyDeductMethodEnum.class, message = "早退扣款方式必须是 {value}")
+        private Integer earlyMethod;
+        /**
+         * 早退扣款金额
+         */
+        @NotNull(message = "早退扣款金额不能为空")
+        @DecimalMin(value = "0", message = "早退扣款金额不能小于 0")
+        @Digits(integer = 8, fraction = 2, message = "早退扣款金额最多 8 位整数和 2 位小数")
+        private BigDecimal earlyDeductMoney;
+        // TODO @AI：应该也有枚举和字典呀
+        /**
+         * 旷工扣款方式
+         */
+        @NotNull(message = "旷工扣款方式不能为空")
+        @Min(value = 1, message = "旷工扣款方式必须是 1")
+        @Max(value = 1, message = "旷工扣款方式必须是 1")
+        private Integer absenteeismMethod;
+        /**
+         * 旷工扣款金额
+         */
+        @NotNull(message = "旷工扣款金额不能为空")
+        @DecimalMin(value = "0", message = "旷工扣款金额不能小于 0")
+        @Digits(integer = 8, fraction = 2, message = "旷工扣款金额最多 8 位整数和 2 位小数")
+        private BigDecimal absenteeismDeductMoney;
+        // TODO @AI：应该也有枚举和字典呀
+        /**
+         * 缺卡扣款方式
+         */
+        @NotNull(message = "缺卡扣款方式不能为空")
+        @Min(value = 1, message = "缺卡扣款方式必须是 1")
+        @Max(value = 1, message = "缺卡扣款方式必须是 1")
+        private Integer misscardMethod;
+        /**
+         * 缺卡扣款金额
+         */
+        @NotNull(message = "缺卡扣款金额不能为空")
+        @DecimalMin(value = "0", message = "缺卡扣款金额不能小于 0")
+        @Digits(integer = 8, fraction = 2, message = "缺卡扣款金额最多 8 位整数和 2 位小数")
+        private BigDecimal misscardDeductMoney;
     }
 
 }

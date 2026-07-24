@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveD
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceLateEarlyDeductMethodEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceResultEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import com.google.common.annotations.VisibleForTesting;
@@ -619,15 +620,13 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 dayCalculationList, AttendanceDayCalculation::getLeaveMinutes, Integer::sum, 0));
         respVO.setLeaveDays(sumDays(dayCalculationList, AttendanceDayCalculation::getLeaveDays));
 
-        // 4. 计算计薪出勤、扣款占位值和全勤结果
+        // 4. 计算计薪出勤、考勤扣款和全勤结果
         respVO.setActualWorkDays(BigDecimal.valueOf(respVO.getAttendDays())
                 .subtract(respVO.getLeaveDays())
                 .subtract(respVO.getAbsenteeismDays())
                 .max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP));
-        respVO.setLateDeductAmount(BigDecimal.ZERO).setEarlyDeductAmount(BigDecimal.ZERO)
-                .setMisscardDeductAmount(BigDecimal.ZERO).setAbsenteeismDeductAmount(BigDecimal.ZERO)
-                .setAttendanceDeductAmount(BigDecimal.ZERO);
+        setAttendanceDeductAmounts(respVO, monthData.getEmployeeDeductRule(employee.getId()));
         respVO.setFullAttendance(respVO.getAttendDays() > 0
                 && respVO.getActualDays() >= respVO.getAttendDays()
                 && respVO.getLateCount() == 0 && respVO.getEarlyCount() == 0
@@ -635,6 +634,65 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 && respVO.getLeaveDays().compareTo(BigDecimal.ZERO) == 0
                 && respVO.getAbsenteeismDays().compareTo(BigDecimal.ZERO) == 0);
         return respVO;
+    }
+
+    /**
+     * 根据员工所属考勤组的扣款规则，计算月度迟到、早退、旷工和缺卡扣款
+     *
+     * @param respVO 月度考勤汇总
+     * @param deductRule 扣款规则
+     */
+    @VisibleForTesting
+    void setAttendanceDeductAmounts(
+            HrmAttendanceMonthRecordRespVO respVO, HrmAttendanceGroupDO.DeductRule deductRule) {
+        if (deductRule == null) {
+            respVO.setLateDeductAmount(BigDecimal.ZERO).setEarlyDeductAmount(BigDecimal.ZERO)
+                    .setAbsenteeismDeductAmount(BigDecimal.ZERO).setMisscardDeductAmount(BigDecimal.ZERO)
+                    .setAttendanceDeductAmount(BigDecimal.ZERO);
+            return;
+        }
+        BigDecimal lateDeductAmount = calculateLateEarlyDeductAmount(
+                deductRule.getLateMethod(), deductRule.getLateDeductMoney(),
+                respVO.getLateCount(), respVO.getLateMinute());
+        BigDecimal earlyDeductAmount = calculateLateEarlyDeductAmount(
+                deductRule.getEarlyMethod(), deductRule.getEarlyDeductMoney(),
+                respVO.getEarlyCount(), respVO.getEarlyMinute());
+        BigDecimal absenteeismDeductAmount = multiplyDeductMoney(
+                deductRule.getAbsenteeismDeductMoney(), respVO.getAbsenteeismDays());
+        BigDecimal misscardDeductAmount = multiplyDeductMoney(
+                deductRule.getMisscardDeductMoney(), BigDecimal.valueOf(respVO.getMisscardCount()));
+        respVO.setLateDeductAmount(lateDeductAmount).setEarlyDeductAmount(earlyDeductAmount)
+                .setAbsenteeismDeductAmount(absenteeismDeductAmount)
+                .setMisscardDeductAmount(misscardDeductAmount)
+                .setAttendanceDeductAmount(lateDeductAmount.add(earlyDeductAmount)
+                        .add(absenteeismDeductAmount).add(misscardDeductAmount)
+                        .setScale(2, RoundingMode.HALF_UP));
+    }
+
+    private BigDecimal calculateLateEarlyDeductAmount(
+            Integer method, BigDecimal deductMoney, int count, int minutes) {
+        HrmAttendanceLateEarlyDeductMethodEnum methodEnum =
+                HrmAttendanceLateEarlyDeductMethodEnum.valueOf(method);
+        if (methodEnum == null || deductMoney == null) {
+            return BigDecimal.ZERO;
+        }
+        switch (methodEnum) {
+            case FIXED_MONTH:
+                return count > 0 ? deductMoney.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+            case BY_MINUTE:
+                return multiplyDeductMoney(deductMoney, BigDecimal.valueOf(minutes));
+            case BY_COUNT:
+                return multiplyDeductMoney(deductMoney, BigDecimal.valueOf(count));
+            default:
+                return BigDecimal.ZERO;
+        }
+    }
+
+    private BigDecimal multiplyDeductMoney(BigDecimal deductMoney, BigDecimal quantity) {
+        if (deductMoney == null || quantity == null) {
+            return BigDecimal.ZERO;
+        }
+        return deductMoney.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
     }
 
     private AttendanceMonthData getAttendanceMonthData(
@@ -678,7 +736,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         Map<Long, List<HrmAttendanceLeaveDO>> employeeLeaveListMap =
                 convertMultiMap(leaveList, HrmAttendanceLeaveDO::getEmployeeId);
         return new AttendanceMonthData(year, month, calculationTime,
-                attendanceDateList, employeeClockListMap, employeeShiftMap, employeeLeaveListMap);
+                attendanceDateList, employeeClockListMap, employeeAttendanceGroupMap,
+                employeeShiftMap, employeeLeaveListMap);
     }
 
     private List<HrmEmployeeDO> getAttendanceEmployeeList(HrmAttendanceMonthRecordPageReqVO reqVO) {
@@ -799,6 +858,10 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
          */
         private final Map<Long, List<HrmAttendanceClockDO>> employeeClockListMap;
         /**
+         * 员工考勤组 Map
+         */
+        private final Map<Long, HrmAttendanceGroupDO> employeeAttendanceGroupMap;
+        /**
          * 员工班次 Map
          */
         private final Map<Long, Map<LocalDate, HrmAttendanceGroupDO.Shift>> employeeShiftMap;
@@ -809,6 +872,11 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
 
         private List<HrmAttendanceClockDO> getEmployeeClockList(Long employeeId) {
             return employeeClockListMap.getOrDefault(employeeId, Collections.emptyList());
+        }
+
+        private HrmAttendanceGroupDO.DeductRule getEmployeeDeductRule(Long employeeId) {
+            HrmAttendanceGroupDO attendanceGroup = employeeAttendanceGroupMap.get(employeeId);
+            return attendanceGroup == null ? null : attendanceGroup.getDeductRule();
         }
 
         private Map<LocalDate, HrmAttendanceGroupDO.Shift> getEmployeeShiftMap(Long employeeId) {
