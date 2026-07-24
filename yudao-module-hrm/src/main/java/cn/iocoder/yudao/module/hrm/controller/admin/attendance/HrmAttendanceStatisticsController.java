@@ -156,7 +156,8 @@ public class HrmAttendanceStatisticsController {
         return result;
     }
 
-    // TODO @AI：这个交给前端来处理，是不是也可以哈？后端只返回 clockList？
+    // TODO DONE @AI：页面由前端格式化；该方法仅用于动态 Excel 导出，后端需要生成单元格文本。
+    // TODO @AI：如果这样，那是不是前端和 excel 都用这块，不然有点奇怪哈；
     private String formatDailyClockOverview(HrmAttendanceDailyOverviewRespVO dailyOverview) {
         if (dailyOverview == null) {
             return "";

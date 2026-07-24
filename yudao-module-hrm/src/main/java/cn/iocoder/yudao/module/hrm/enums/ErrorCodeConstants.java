@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.enums;
 
 import cn.iocoder.yudao.framework.common.exception.ErrorCode;
 
+// TODO @AI：错误码，应该分小模块呀，不然很难维护噢；
 /**
  * HRM 错误码枚举类
  *
@@ -56,16 +57,12 @@ public interface ErrorCodeConstants {
             new ErrorCode(1_050_200_010, "取消面试时必须填写取消原因");
 
     // ========== 考勤管理（1-050-300-000） ==========
-    ErrorCode ATTENDANCE_GROUP_SHIFT_INVALID = new ErrorCode(1_050_300_000, "考勤组班次配置不完整或不合法");
     ErrorCode ATTENDANCE_GROUP_NOT_EXISTS = new ErrorCode(1_050_300_002, "考勤组不存在");
     ErrorCode ATTENDANCE_CLOCK_NOT_EXISTS = new ErrorCode(1_050_300_003, "打卡记录不存在");
     ErrorCode ATTENDANCE_HOLIDAY_NOT_EXISTS = new ErrorCode(1_050_300_006, "考勤节假日不存在");
     ErrorCode ATTENDANCE_NAME_DUPLICATE = new ErrorCode(1_050_300_007, "考勤名称已存在");
     ErrorCode ATTENDANCE_DEFAULT_CANNOT_DELETE = new ErrorCode(1_050_300_008, "默认考勤配置不能删除");
     ErrorCode ATTENDANCE_LEAVE_NOT_EXISTS = new ErrorCode(1_050_300_011, "请假不存在");
-    ErrorCode ATTENDANCE_GROUP_SCOPE_REQUIRED = new ErrorCode(1_050_300_023, "考勤组至少需要选择一个适用部门或员工");
-    ErrorCode ATTENDANCE_GROUP_POINT_INVALID = new ErrorCode(1_050_300_024, "定位打卡配置不完整或不合法");
-    ErrorCode ATTENDANCE_GROUP_WIFI_INVALID = new ErrorCode(1_050_300_025, "WiFi 打卡配置不完整或不合法");
     ErrorCode ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN = new ErrorCode(1_050_300_028,
             "只有手工录入的打卡记录可以修改或删除");
     ErrorCode ATTENDANCE_HOLIDAY_DATE_DUPLICATE = new ErrorCode(1_050_300_029, "该日期已配置为考勤节假日");

@@ -56,7 +56,8 @@ public interface HrmAttendanceGroupMapper extends BaseMapperX<HrmAttendanceGroup
                 .orderByDesc(HrmAttendanceGroupDO::getId));
     }
 
-    // TODO @AI：为什么要这么拆分噢？按道理说，不是 findInSet 足够支持么？
+    // TODO DONE @AI：findInSet 只支持单个值；集合查询必须为每个值生成条件并使用 OR 连接，统一封装避免重复。
+    // TODO @AI：是不是可以封装一个 findinset 全局的，传入多个值的方法噢？
     private List<HrmAttendanceGroupDO> selectListByScopeIds(String columnName, Collection<Long> scopeIds) {
         if (CollUtil.isEmpty(scopeIds)) {
             return Collections.emptyList();

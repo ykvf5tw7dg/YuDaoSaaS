@@ -1,7 +1,11 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeConvertToFullTimeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeDemoteReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeePromoteReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeRegularReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -44,35 +48,35 @@ public interface HrmEmployeeService {
      *
      * @param reqVO 异动信息
      */
-    void regularEmployee(HrmEmployeeChangeReqVO reqVO);
+    void regularEmployee(HrmEmployeeRegularReqVO reqVO);
 
     /**
      * 办理员工调岗
      *
      * @param reqVO 异动信息
      */
-    void transferEmployee(HrmEmployeeChangeReqVO reqVO);
+    void transferEmployee(HrmEmployeeTransferReqVO reqVO);
 
     /**
      * 办理员工晋升
      *
      * @param reqVO 异动信息
      */
-    void promoteEmployee(HrmEmployeeChangeReqVO reqVO);
+    void promoteEmployee(HrmEmployeePromoteReqVO reqVO);
 
     /**
      * 办理员工降级
      *
      * @param reqVO 异动信息
      */
-    void demoteEmployee(HrmEmployeeChangeReqVO reqVO);
+    void demoteEmployee(HrmEmployeeDemoteReqVO reqVO);
 
     /**
      * 办理员工转为全职
      *
      * @param reqVO 异动信息
      */
-    void convertEmployeeToFullTime(HrmEmployeeChangeReqVO reqVO);
+    void convertEmployeeToFullTime(HrmEmployeeConvertToFullTimeReqVO reqVO);
 
     /**
      * 办理员工离职

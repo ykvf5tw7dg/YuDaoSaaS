@@ -11,8 +11,11 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeConvertToFullTimeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeDemoteReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeePromoteReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeRegularReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -23,6 +26,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
@@ -89,6 +93,8 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_UPDATE_SUCCESS;
 
+// TODO @AI：看看哪些可以 BeanUtils copy 哈；
+// TODO @AI：看看哪些要链式调用
 /**
  * HRM 员工档案 Service 实现类
  *
@@ -165,6 +171,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             regularDate = reqVO.getEntryDate().plusMonths(probation);
             status = regularDate.isAfter(LocalDate.now())
                     ? HrmEmployeeStatusEnum.PROBATION.getStatus() : HrmEmployeeStatusEnum.REGULAR.getStatus();
+       // TODO @AI：类似这种，notEqualsAny 这么多的情况，是不是得在 HrmEmployeeStatusEnum 搞个变量噢？
         } else if (ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), reqVO.getType())
                 || ObjectUtils.notEqualsAny(status, HrmEmployeeStatusEnum.INTERN.getStatus(),
                 HrmEmployeeStatusEnum.PART_TIME.getStatus(), HrmEmployeeStatusEnum.LABOR.getStatus(),
@@ -178,8 +185,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 reqVO.getCompanyAgeStartDate(), reqVO.getEntryDate().atStartOfDay());
 
         // 2.1 保存再入职异动记录
-        HrmEmployeeChangeRecordCreateReqVO changeRecord = BeanUtils.toBean(
-                reqVO, HrmEmployeeChangeRecordCreateReqVO.class);
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
         changeRecord.setEmployeeId(employee.getId());
         changeRecord.setType(HrmEmployeeChangeTypeEnum.REHIRE.getType());
         changeRecord.setNewDeptId(reqVO.getDeptId());
@@ -210,78 +216,127 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void regularEmployee(HrmEmployeeChangeReqVO reqVO) {
-        // TODO @AI：分开实现，合理点
-        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.REGULAR);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void transferEmployee(HrmEmployeeChangeReqVO reqVO) {
-        // TODO @AI：分开实现，合理点
-        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.TRANSFER);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void promoteEmployee(HrmEmployeeChangeReqVO reqVO) {
-        // TODO @AI：分开实现，合理点
-        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.PROMOTION);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void demoteEmployee(HrmEmployeeChangeReqVO reqVO) {
-        // TODO @AI：分开实现，合理点
-        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.DEMOTION);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void convertEmployeeToFullTime(HrmEmployeeChangeReqVO reqVO) {
-        // TODO @AI：分开实现，合理点
-        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.FULL_TIME);
-    }
-
-    private void changeEmployee(HrmEmployeeChangeReqVO reqVO, HrmEmployeeChangeTypeEnum changeType) {
+    public void regularEmployee(HrmEmployeeRegularReqVO reqVO) {
         // 1. 校验员工
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
 
-        // 2. 构建异动记录
-        HrmEmployeeChangeRecordCreateReqVO changeRecord = BeanUtils.toBean(
-                reqVO, HrmEmployeeChangeRecordCreateReqVO.class);
-        changeRecord.setType(changeType.getType());
+        // 2. 构建转正记录
+        // TODO @AI：貌似要改成，先插入变更记录；然后在去更新，貌似更合理？如果是，要不统一都处理下哈。
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        changeRecord.setType(HrmEmployeeChangeTypeEnum.REGULAR.getType());
         fillOldChangeFields(changeRecord, employee);
         changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
 
-        // 3. 立即应用已生效的异动
+        // 3. 立即应用已生效的转正
         if (beforeOrEqualNow(changeRecord.getEffectTime())) {
-            applyEmployeeChangeRecord(changeRecord);
+            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
+                    .setRegularDate(changeRecord.getEffectTime())
+                    .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
+                    .setProbation(changeRecord.getProbation()));
         }
 
-        // 4. 创建异动记录
+        // 4. 创建转正记录
         employeeChangeRecordService.createChangeRecord(changeRecord);
     }
 
-    // TODO @AI：分拆掉
-    private void applyEmployeeChangeRecord(HrmEmployeeChangeRecordCreateReqVO record) {
-        // 1. 构建员工档案更新信息
-        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(record.getEmployeeId());
-        if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(record.getType())) {
-            updateObj.setRegularDate(record.getEffectTime())
-                    .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()).setProbation(record.getProbation());
-        } else if (ObjectUtils.equalsAny(record.getType(), HrmEmployeeChangeTypeEnum.TRANSFER.getType(),
-                HrmEmployeeChangeTypeEnum.PROMOTION.getType(), HrmEmployeeChangeTypeEnum.DEMOTION.getType())) {
-            updateObj.setDeptId(record.getNewDeptId()).setPostName(record.getNewPostName())
-                    .setPostLevel(record.getNewPostLevel()).setWorkAddress(record.getNewWorkAddress())
-                    .setLeaderEmployeeId(record.getNewLeaderEmployeeId());
-        } else if (HrmEmployeeChangeTypeEnum.FULL_TIME.getType().equals(record.getType())) {
-            updateObj.setType(HrmEmployeeTypeEnum.FORMAL.getType()).setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus());
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void transferEmployee(HrmEmployeeTransferReqVO reqVO) {
+        // TODO DONE @AI：调岗独立处理岗位信息更新，不再依赖类型条件分支。
+        // 1. 校验员工
+        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+
+        // 2. 构建调岗记录
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        changeRecord.setType(HrmEmployeeChangeTypeEnum.TRANSFER.getType());
+        fillOldChangeFields(changeRecord, employee);
+        changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
+
+        // 3. 立即应用已生效的调岗
+        if (beforeOrEqualNow(changeRecord.getEffectTime())) {
+            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
+                    .setDeptId(changeRecord.getNewDeptId()).setPostName(changeRecord.getNewPostName())
+                    .setPostLevel(changeRecord.getNewPostLevel()).setWorkAddress(changeRecord.getNewWorkAddress())
+                    .setLeaderEmployeeId(changeRecord.getNewLeaderEmployeeId()));
         }
 
-        // 2. 更新员工档案
-        employeeMapper.updateById(updateObj);
+        // 4. 创建调岗记录
+        employeeChangeRecordService.createChangeRecord(changeRecord);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void promoteEmployee(HrmEmployeePromoteReqVO reqVO) {
+        // TODO DONE @AI：晋升独立处理岗位信息更新，不再依赖类型条件分支。
+        // 1. 校验员工
+        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+
+        // 2. 构建晋升记录
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        changeRecord.setType(HrmEmployeeChangeTypeEnum.PROMOTION.getType());
+        fillOldChangeFields(changeRecord, employee);
+        changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
+
+        // 3. 立即应用已生效的晋升
+        if (beforeOrEqualNow(changeRecord.getEffectTime())) {
+            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
+                    .setDeptId(changeRecord.getNewDeptId()).setPostName(changeRecord.getNewPostName())
+                    .setPostLevel(changeRecord.getNewPostLevel()).setWorkAddress(changeRecord.getNewWorkAddress())
+                    .setLeaderEmployeeId(changeRecord.getNewLeaderEmployeeId()));
+        }
+
+        // 4. 创建晋升记录
+        employeeChangeRecordService.createChangeRecord(changeRecord);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void demoteEmployee(HrmEmployeeDemoteReqVO reqVO) {
+        // TODO DONE @AI：降级独立处理岗位信息更新，不再依赖类型条件分支。
+        // 1. 校验员工
+        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+
+        // 2. 构建降级记录
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        changeRecord.setType(HrmEmployeeChangeTypeEnum.DEMOTION.getType());
+        fillOldChangeFields(changeRecord, employee);
+        changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
+
+        // 3. 立即应用已生效的降级
+        if (beforeOrEqualNow(changeRecord.getEffectTime())) {
+            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
+                    .setDeptId(changeRecord.getNewDeptId()).setPostName(changeRecord.getNewPostName())
+                    .setPostLevel(changeRecord.getNewPostLevel()).setWorkAddress(changeRecord.getNewWorkAddress())
+                    .setLeaderEmployeeId(changeRecord.getNewLeaderEmployeeId()));
+        }
+
+        // 4. 创建降级记录
+        employeeChangeRecordService.createChangeRecord(changeRecord);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void convertEmployeeToFullTime(HrmEmployeeConvertToFullTimeReqVO reqVO) {
+        // TODO DONE @AI：转为全职独立处理聘用形式和员工状态更新，不再委托通用异动分支。
+        // 1. 校验员工
+        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+
+        // 2. 构建转为全职记录
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class);
+        changeRecord.setType(HrmEmployeeChangeTypeEnum.FULL_TIME.getType());
+        fillOldChangeFields(changeRecord, employee);
+        changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
+
+        // 3. 立即应用已生效的转为全职
+        if (beforeOrEqualNow(changeRecord.getEffectTime())) {
+            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
+                    .setType(HrmEmployeeTypeEnum.FORMAL.getType())
+                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+        }
+
+        // 4. 创建转为全职记录
+        employeeChangeRecordService.createChangeRecord(changeRecord);
     }
 
     @Override
@@ -776,7 +831,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
     }
 
-    private void fillOldChangeFields(HrmEmployeeChangeRecordCreateReqVO record, HrmEmployeeDO employee) {
+    private void fillOldChangeFields(HrmEmployeeChangeRecordDO record, HrmEmployeeDO employee) {
         record.setOldDeptId(ObjUtil.defaultIfNull(record.getOldDeptId(), employee.getDeptId()))
                 .setOldPostName(ObjUtil.defaultIfNull(record.getOldPostName(), employee.getPostName()))
                 .setOldPostLevel(ObjUtil.defaultIfNull(record.getOldPostLevel(), employee.getPostLevel()))

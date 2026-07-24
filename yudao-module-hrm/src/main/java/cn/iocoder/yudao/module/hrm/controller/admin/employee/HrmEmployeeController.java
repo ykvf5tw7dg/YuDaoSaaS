@@ -8,7 +8,11 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeConvertToFullTimeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeDemoteReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeePromoteReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeRegularReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -140,39 +144,34 @@ public class HrmEmployeeController {
         return success(true);
     }
 
-    // TODO DONE @AI：按转正、调岗、晋升、降级和转为全职拆分动作接口，异动类型由后端固定。
-    // TODO @AI：这种是不是独立的 VO？
     @PostMapping("/regular")
     @Operation(summary = "办理员工转正")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> regularEmployee(@Valid @RequestBody HrmEmployeeChangeReqVO reqVO) {
+    public CommonResult<Boolean> regularEmployee(@Valid @RequestBody HrmEmployeeRegularReqVO reqVO) {
         employeeService.regularEmployee(reqVO);
         return success(true);
     }
 
     @PostMapping("/transfer")
     @Operation(summary = "办理员工调岗")
-    // TODO @AI：这种是不是独立的 VO？
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> transferEmployee(@Valid @RequestBody HrmEmployeeChangeReqVO reqVO) {
+    public CommonResult<Boolean> transferEmployee(@Valid @RequestBody HrmEmployeeTransferReqVO reqVO) {
         employeeService.transferEmployee(reqVO);
         return success(true);
     }
 
     @PostMapping("/promote")
     @Operation(summary = "办理员工晋升")
-    // TODO @AI：这种是不是独立的 VO？
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> promoteEmployee(@Valid @RequestBody HrmEmployeeChangeReqVO reqVO) {
+    public CommonResult<Boolean> promoteEmployee(@Valid @RequestBody HrmEmployeePromoteReqVO reqVO) {
         employeeService.promoteEmployee(reqVO);
         return success(true);
     }
 
     @PostMapping("/demote")
     @Operation(summary = "办理员工降级")
-    // TODO @AI：这种是不是独立的 VO？
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> demoteEmployee(@Valid @RequestBody HrmEmployeeChangeReqVO reqVO) {
+    public CommonResult<Boolean> demoteEmployee(@Valid @RequestBody HrmEmployeeDemoteReqVO reqVO) {
         employeeService.demoteEmployee(reqVO);
         return success(true);
     }
@@ -180,7 +179,8 @@ public class HrmEmployeeController {
     @PostMapping("/convert-to-full-time")
     @Operation(summary = "办理员工转为全职")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> convertEmployeeToFullTime(@Valid @RequestBody HrmEmployeeChangeReqVO reqVO) {
+    public CommonResult<Boolean> convertEmployeeToFullTime(
+            @Valid @RequestBody HrmEmployeeConvertToFullTimeReqVO reqVO) {
         employeeService.convertEmployeeToFullTime(reqVO);
         return success(true);
     }

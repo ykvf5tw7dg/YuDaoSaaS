@@ -1,14 +1,20 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Schema(description = "管理后台 - HRM 考勤组保存 Request VO")
 @Data
@@ -60,5 +66,54 @@ public class HrmAttendanceGroupSaveReqVO {
     @Valid
     @NotNull(message = "打卡 WiFi 不能为空")
     private List<HrmAttendanceGroupDO.Wifi> wifis;
+
+    @AssertTrue(message = "不同班次不能配置重复工作日")
+    @JsonIgnore
+    public boolean isShiftWeeksUnique() {
+        if (CollUtil.isEmpty(shifts)) {
+            return true;
+        }
+        Set<Integer> weeks = new HashSet<>();
+        return shifts.stream().allMatch(shift -> shift != null && CollUtil.isNotEmpty(shift.getWeeks())
+                && shift.getWeeks().stream().allMatch(weeks::add));
+    }
+
+    @AssertTrue(message = "特殊日期不能重复")
+    @JsonIgnore
+    public boolean isSpecialDatesUnique() {
+        if (CollUtil.isEmpty(specialDates)) {
+            return true;
+        }
+        Set<LocalDate> dates = new HashSet<>();
+        return specialDates.stream().allMatch(specialDate -> specialDate != null && specialDate.getDate() != null
+                && dates.add(specialDate.getDate().toLocalDate()));
+    }
+
+    @AssertTrue(message = "考勤组至少需要选择一个适用部门或员工")
+    @JsonIgnore
+    public boolean isScopeValid() {
+        if (deptIds == null || employeeIds == null) {
+            return true;
+        }
+        return CollUtil.isNotEmpty(deptIds) || CollUtil.isNotEmpty(employeeIds);
+    }
+
+    @AssertTrue(message = "启用定位打卡时，打卡地点不能为空")
+    @JsonIgnore
+    public boolean isPointSettingValid() {
+        if (Boolean.TRUE.equals(openPointCard)) {
+            return CollUtil.isNotEmpty(points);
+        }
+        return true;
+    }
+
+    @AssertTrue(message = "启用 WiFi 打卡时，打卡 WiFi 不能为空")
+    @JsonIgnore
+    public boolean isWifiSettingValid() {
+        if (Boolean.TRUE.equals(openWifiCard)) {
+            return CollUtil.isNotEmpty(wifis);
+        }
+        return true;
+    }
 
 }
