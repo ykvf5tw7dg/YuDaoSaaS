@@ -6,6 +6,8 @@ import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.DateIntervalEnum;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 
 import java.sql.Timestamp;
 import java.time.*;
@@ -14,8 +16,11 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.TimeZone;
+import java.util.stream.Collectors;
 
 import static cn.hutool.core.date.DatePattern.*;
 
@@ -83,7 +88,87 @@ public class LocalDateTimeUtils {
         return date.isAfter(LocalDate.now());
     }
 
-    // TODO DONE @AI：完整年数计算下沉至通用 LocalDateTimeUtils，员工年龄和司龄统一复用。
+    /**
+     * 判断第一个日期是否早于或等于第二个日期
+     *
+     * @param firstDate 第一个日期
+     * @param secondDate 第二个日期
+     * @return 是否早于或等于
+     */
+    public static boolean isBeforeOrEqual(LocalDate firstDate, LocalDate secondDate) {
+        return firstDate.isBefore(secondDate) || firstDate.isEqual(secondDate);
+    }
+
+    /**
+     * 判断第一个日期是否晚于或等于第二个日期
+     *
+     * @param firstDate 第一个日期
+     * @param secondDate 第二个日期
+     * @return 是否晚于或等于
+     */
+    public static boolean isAfterOrEqual(LocalDate firstDate, LocalDate secondDate) {
+        return firstDate.isAfter(secondDate) || firstDate.isEqual(secondDate);
+    }
+
+    /**
+     * 判断第一个时间是否早于或等于第二个时间
+     *
+     * @param firstTime 第一个时间
+     * @param secondTime 第二个时间
+     * @return 是否早于或等于
+     */
+    public static boolean isBeforeOrEqual(LocalDateTime firstTime, LocalDateTime secondTime) {
+        return firstTime.isBefore(secondTime) || firstTime.isEqual(secondTime);
+    }
+
+    /**
+     * 判断第一个时间是否晚于或等于第二个时间
+     *
+     * @param firstTime 第一个时间
+     * @param secondTime 第二个时间
+     * @return 是否晚于或等于
+     */
+    public static boolean isAfterOrEqual(LocalDateTime firstTime, LocalDateTime secondTime) {
+        return firstTime.isAfter(secondTime) || firstTime.isEqual(secondTime);
+    }
+
+    /**
+     * 判断时间范围是否有效
+     *
+     * @param beginTime 开始时间
+     * @param endTime 结束时间
+     * @return 开始、结束时间非空，且结束时间晚于开始时间时返回 {@code true}
+     */
+    public static boolean isTimeRangeValid(LocalDateTime beginTime, LocalDateTime endTime) {
+        return beginTime != null && endTime != null && endTime.isAfter(beginTime);
+    }
+
+    /**
+     * 判断指定日期是否位于闭区间内
+     *
+     * @param beginDate 开始日期
+     * @param endDate 结束日期
+     * @param date 指定日期
+     * @return 是否位于闭区间内
+     */
+    public static boolean isBetween(LocalDate beginDate, LocalDate endDate, LocalDate date) {
+        return beginDate != null && endDate != null && date != null
+                && isAfterOrEqual(date, beginDate) && isBeforeOrEqual(date, endDate);
+    }
+
+    /**
+     * 判断指定时间是否位于闭区间内
+     *
+     * @param beginTime 开始时间
+     * @param endTime 结束时间
+     * @param time 指定时间
+     * @return 是否位于闭区间内
+     */
+    public static boolean isBetween(LocalDateTime beginTime, LocalDateTime endTime, LocalDateTime time) {
+        return beginTime != null && endTime != null && time != null
+                && isAfterOrEqual(time, beginTime) && isBeforeOrEqual(time, endTime);
+    }
+
     /**
      * 计算两个日期之间经过的完整年数
      *
@@ -96,6 +181,139 @@ public class LocalDateTimeUtils {
             return 0;
         }
         return Period.between(beginDate, endDate).getYears();
+    }
+
+    /**
+     * 从时间范围列表中扣除指定时间范围
+     *
+     * @param sourceRanges 原时间范围列表
+     * @param excludedRange 需要扣除的时间范围
+     * @return 扣除后的时间范围列表
+     */
+    public static List<TimeRange> subtractTimeRanges(List<TimeRange> sourceRanges, TimeRange excludedRange) {
+        List<TimeRange> result = new ArrayList<>();
+        for (TimeRange sourceRange : sourceRanges) {
+            TimeRange overlap = intersectTimeRange(sourceRange, excludedRange);
+            if (overlap == null) {
+                result.add(sourceRange);
+                continue;
+            }
+            if (sourceRange.getStartTime().isBefore(overlap.getStartTime())) {
+                result.add(new TimeRange(sourceRange.getStartTime(), overlap.getStartTime()));
+            }
+            if (overlap.getEndTime().isBefore(sourceRange.getEndTime())) {
+                result.add(new TimeRange(overlap.getEndTime(), sourceRange.getEndTime()));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 合并重叠或首尾相接的时间范围
+     *
+     * @param timeRanges 时间范围列表
+     * @return 合并后的时间范围列表
+     */
+    public static List<TimeRange> mergeTimeRanges(List<TimeRange> timeRanges) {
+        if (CollUtil.isEmpty(timeRanges)) {
+            return Collections.emptyList();
+        }
+        List<TimeRange> sortedRanges = timeRanges.stream()
+                .sorted(Comparator.comparing(TimeRange::getStartTime))
+                .collect(Collectors.toList());
+        List<TimeRange> result = new ArrayList<>();
+        TimeRange currentRange = CollUtil.getFirst(sortedRanges);
+        for (int i = 1; i < sortedRanges.size(); i++) {
+            TimeRange nextRange = sortedRanges.get(i);
+            if (nextRange.getStartTime().isAfter(currentRange.getEndTime())) {
+                result.add(currentRange);
+                currentRange = nextRange;
+                continue;
+            }
+            LocalDateTime endTime = currentRange.getEndTime().isAfter(nextRange.getEndTime())
+                    ? currentRange.getEndTime() : nextRange.getEndTime();
+            currentRange = new TimeRange(currentRange.getStartTime(), endTime);
+        }
+        result.add(currentRange);
+        return result;
+    }
+
+    /**
+     * 计算两个时间范围列表的交集
+     *
+     * @param firstRanges 第一组时间范围
+     * @param secondRanges 第二组时间范围
+     * @return 合并后的交集时间范围列表
+     */
+    public static List<TimeRange> intersectTimeRanges(
+            List<TimeRange> firstRanges, List<TimeRange> secondRanges) {
+        List<TimeRange> result = new ArrayList<>();
+        for (TimeRange firstRange : firstRanges) {
+            for (TimeRange secondRange : secondRanges) {
+                TimeRange overlap = intersectTimeRange(firstRange, secondRange);
+                if (overlap != null) {
+                    result.add(overlap);
+                }
+            }
+        }
+        return mergeTimeRanges(result);
+    }
+
+    /**
+     * 计算两个时间范围的交集
+     *
+     * @param firstRange 第一个时间范围
+     * @param secondRange 第二个时间范围
+     * @return 交集时间范围；没有交集时返回 {@code null}
+     */
+    public static TimeRange intersectTimeRange(TimeRange firstRange, TimeRange secondRange) {
+        LocalDateTime startTime = firstRange.getStartTime().isAfter(secondRange.getStartTime())
+                ? firstRange.getStartTime() : secondRange.getStartTime();
+        LocalDateTime endTime = firstRange.getEndTime().isBefore(secondRange.getEndTime())
+                ? firstRange.getEndTime() : secondRange.getEndTime();
+        return endTime.isAfter(startTime) ? new TimeRange(startTime, endTime) : null;
+    }
+
+    /**
+     * 计算时间范围的总分钟数
+     *
+     * @param timeRanges 时间范围列表
+     * @return 总分钟数
+     */
+    public static int calculateDurationMinutes(List<TimeRange> timeRanges) {
+        return timeRanges.stream()
+                .mapToInt(range -> Math.toIntExact(Duration.between(
+                        range.getStartTime(), range.getEndTime()).toMinutes()))
+                .sum();
+    }
+
+    /**
+     * 构建日期范围内每天对应的时间范围
+     *
+     * 当结束时刻早于或等于开始时刻时，按跨天时间范围处理。
+     *
+     * @param beginDate 开始日期
+     * @param endDate 结束日期
+     * @param beginTime 每日开始时刻
+     * @param endTime 每日结束时刻
+     * @return 每日时间范围列表
+     */
+    public static List<TimeRange> buildDailyTimeRanges(
+            LocalDate beginDate, LocalDate endDate, LocalTime beginTime, LocalTime endTime) {
+        if (beginDate == null || endDate == null || beginTime == null || endTime == null
+                || beginDate.isAfter(endDate)) {
+            return Collections.emptyList();
+        }
+        List<TimeRange> result = new ArrayList<>();
+        for (LocalDate date = beginDate; isBeforeOrEqual(date, endDate); date = date.plusDays(1)) {
+            LocalDateTime rangeBeginTime = date.atTime(beginTime);
+            LocalDateTime rangeEndTime = date.atTime(endTime);
+            if (rangeEndTime.isBefore(rangeBeginTime) || rangeEndTime.isEqual(rangeBeginTime)) {
+                rangeEndTime = rangeEndTime.plusDays(1);
+            }
+            result.add(new TimeRange(rangeBeginTime, rangeEndTime));
+        }
+        return result;
     }
 
     /**
@@ -502,6 +720,25 @@ public class LocalDateTimeUtils {
      */
     public static Long toEpochSecond(LocalDateTime sourceDateTime, ZoneId zoneId) {
         return sourceDateTime.atZone(zoneId).toEpochSecond();
+    }
+
+    /**
+     * 时间范围
+     */
+    @Getter
+    @AllArgsConstructor
+    @SuppressWarnings("ClassCanBeRecord")
+    public static class TimeRange {
+
+        /**
+         * 开始时间
+         */
+        private final LocalDateTime startTime;
+        /**
+         * 结束时间
+         */
+        private final LocalDateTime endTime;
+
     }
 
 }
