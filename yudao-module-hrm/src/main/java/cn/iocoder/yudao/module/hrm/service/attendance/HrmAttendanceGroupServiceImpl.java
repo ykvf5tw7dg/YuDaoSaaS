@@ -169,6 +169,59 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     @Override
+    public Map<Long, HrmAttendanceGroupDO> getAttendanceGroupMap(Collection<Long> employeeIds) {
+        if (CollUtil.isEmpty(employeeIds)) {
+            return Collections.emptyMap();
+        }
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
+        if (CollUtil.isEmpty(employeeMap)) {
+            return Collections.emptyMap();
+        }
+
+        // 1. 按考勤组优先级归集员工、部门和默认考勤组
+        Map<Long, HrmAttendanceGroupDO> employeeGroupMap = new HashMap<>();
+        Map<Long, HrmAttendanceGroupDO> deptGroupMap = new HashMap<>();
+        HrmAttendanceGroupDO defaultGroup = null;
+        for (HrmAttendanceGroupDO attendanceGroup : attendanceGroupMapper.selectListOrderByDefaultSettingAndId()) {
+            if (defaultGroup == null && Boolean.TRUE.equals(attendanceGroup.getDefaultSetting())) {
+                defaultGroup = attendanceGroup;
+            }
+            for (Long employeeId : CollUtil.emptyIfNull(attendanceGroup.getEmployeeIds())) {
+                if (employeeMap.containsKey(employeeId)) {
+                    employeeGroupMap.putIfAbsent(employeeId, attendanceGroup);
+                }
+            }
+            for (Long deptId : CollUtil.emptyIfNull(attendanceGroup.getDeptIds())) {
+                deptGroupMap.putIfAbsent(deptId, attendanceGroup);
+            }
+        }
+
+        // 2. 按员工、最近上级部门、默认考勤组的顺序匹配
+        Map<Long, HrmAttendanceGroupDO> result = new HashMap<>();
+        Map<Long, List<Long>> deptHierarchyMap = new HashMap<>();
+        for (HrmEmployeeDO employee : employeeMap.values()) {
+            HrmAttendanceGroupDO attendanceGroup = employeeGroupMap.get(employee.getId());
+            if (attendanceGroup == null && employee.getDeptId() != null) {
+                List<Long> deptHierarchy = deptHierarchyMap.computeIfAbsent(
+                        employee.getDeptId(), this::getDeptHierarchy);
+                for (Long deptId : deptHierarchy) {
+                    attendanceGroup = deptGroupMap.get(deptId);
+                    if (attendanceGroup != null) {
+                        break;
+                    }
+                }
+            }
+            if (attendanceGroup == null) {
+                attendanceGroup = defaultGroup;
+            }
+            if (attendanceGroup != null) {
+                result.put(employee.getId(), attendanceGroup);
+            }
+        }
+        return result;
+    }
+
+    @Override
     public PageResult<HrmAttendanceGroupDO> getAttendanceGroupPage(HrmAttendanceGroupPageReqVO pageReqVO) {
         return attendanceGroupMapper.selectPage(pageReqVO);
     }

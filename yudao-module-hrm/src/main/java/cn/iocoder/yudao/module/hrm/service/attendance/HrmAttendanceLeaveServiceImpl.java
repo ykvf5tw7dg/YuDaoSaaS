@@ -87,6 +87,16 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     }
 
     @Override
+    public List<HrmAttendanceLeaveDO> getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
+            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime) {
+        if (CollUtil.isEmpty(employeeIds)) {
+            return Collections.emptyList();
+        }
+        return attendanceLeaveMapper.selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
+                employeeIds, beginTime, endTime, APPROVE.getStatus());
+    }
+
+    @Override
     public void updateAttendanceLeaveApprovalStatus(Long id, Integer status, String reason) {
         // 1.1 仅处理流程结束状态
         if (!BpmProcessInstanceStatusEnum.isProcessEndStatus(status)) {

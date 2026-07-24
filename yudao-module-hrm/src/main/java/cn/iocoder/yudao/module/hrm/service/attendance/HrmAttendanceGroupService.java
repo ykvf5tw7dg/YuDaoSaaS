@@ -5,7 +5,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAtten
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * HRM 考勤组 Service 接口
@@ -51,6 +53,14 @@ public interface HrmAttendanceGroupService {
      * @return 考勤组详情
      */
     HrmAttendanceGroupDO getMyAttendanceGroup(Long employeeId);
+
+    /**
+     * 获得指定员工的考勤组 Map
+     *
+     * @param employeeIds 员工编号数组
+     * @return 考勤组 Map
+     */
+    Map<Long, HrmAttendanceGroupDO> getAttendanceGroupMap(Collection<Long> employeeIds);
 
     /**
      * 获得考勤组分页

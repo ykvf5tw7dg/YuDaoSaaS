@@ -4,6 +4,8 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeavePageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -37,7 +39,6 @@ public interface HrmAttendanceLeaveService {
      */
     List<HrmAttendanceLeaveDO> getAttendanceLeaveList(HrmAttendanceLeavePageReqVO reqVO);
 
-    // TODO DONE @AI：月度考勤详情按员工查询全部请假记录时使用。
     /**
      * 获得指定员工的请假列表
      *
@@ -46,7 +47,6 @@ public interface HrmAttendanceLeaveService {
      */
     List<HrmAttendanceLeaveDO> getAttendanceLeaveListByEmployeeId(Long employeeId);
 
-    // TODO DONE @AI：每日和月度考勤计算均使用已审批请假列表。
     /**
      * 获得指定员工已生效的请假列表
      *
@@ -54,6 +54,17 @@ public interface HrmAttendanceLeaveService {
      * @return 请假列表
      */
     List<HrmAttendanceLeaveDO> getEffectiveAttendanceLeaveListByEmployeeId(Long employeeId);
+
+    /**
+     * 获得指定员工在时间范围内已生效的请假列表
+     *
+     * @param employeeIds 员工编号数组
+     * @param beginTime 开始时间
+     * @param endTime 结束时间
+     * @return 请假列表
+     */
+    List<HrmAttendanceLeaveDO> getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
+            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime);
 
     /**
      * 更新请假审批状态

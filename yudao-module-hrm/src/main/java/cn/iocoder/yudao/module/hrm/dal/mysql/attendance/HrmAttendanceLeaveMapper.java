@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAtten
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Mapper
@@ -41,6 +43,17 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
                                                                                 Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
                 .eq(HrmAttendanceLeaveDO::getEmployeeId, employeeId)
+                .eq(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatus)
+                .orderByDesc(HrmAttendanceLeaveDO::getStartTime)
+                .orderByDesc(HrmAttendanceLeaveDO::getId));
+    }
+
+    default List<HrmAttendanceLeaveDO> selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
+            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime, Integer approvalStatus) {
+        return selectList(new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
+                .in(HrmAttendanceLeaveDO::getEmployeeId, employeeIds)
+                .lt(HrmAttendanceLeaveDO::getStartTime, endTime)
+                .gt(HrmAttendanceLeaveDO::getEndTime, beginTime)
                 .eq(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatus)
                 .orderByDesc(HrmAttendanceLeaveDO::getStartTime)
                 .orderByDesc(HrmAttendanceLeaveDO::getId));

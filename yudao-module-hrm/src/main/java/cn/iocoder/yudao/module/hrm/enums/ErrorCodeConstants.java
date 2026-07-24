@@ -96,6 +96,12 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022,
             "首次设置计薪配置时，计薪周期、发薪设置和启用月份不能为空");
     ErrorCode SALARY_GROUP_DEFAULT_CANNOT_DELETE = new ErrorCode(1_050_400_023, "默认薪资组不能删除");
+    ErrorCode SALARY_MONTH_RECORD_APPROVAL_NOT_PASSED =
+            new ErrorCode(1_050_400_024, "工资表审批通过后才能执行当前操作");
+    ErrorCode SALARY_MONTH_RECORD_APPROVAL_RUNNING =
+            new ErrorCode(1_050_400_025, "工资表审批进行中，不能修改当前工资表");
+    ErrorCode SALARY_MONTH_RECORD_NOT_READY =
+            new ErrorCode(1_050_400_026, "工资表尚未核算或没有计薪人员，不能提交审批");
 
     // ========== 社保管理（1-050-500-000） ==========
     ErrorCode INSURANCE_SCHEME_NOT_EXISTS = new ErrorCode(1_050_500_000, "社保方案不存在");
