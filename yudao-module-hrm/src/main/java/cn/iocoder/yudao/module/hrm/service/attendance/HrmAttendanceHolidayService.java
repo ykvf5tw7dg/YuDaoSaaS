@@ -5,8 +5,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAtt
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidaySaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolidayDO;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * HRM 考勤节假日 Service 接口
@@ -56,12 +58,21 @@ public interface HrmAttendanceHolidayService {
     /**
      * 获得日期范围内的考勤节假日列表
      *
-     * @param beginDate 开始日期
-     * @param endDate 结束日期
+     * @param beginTime 开始时间
+     * @param endTime 结束时间，不包含
      * @return 节假日列表
      */
     List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateBetween(
-            LocalDateTime beginDate, LocalDateTime endDate);
+            LocalDateTime beginTime, LocalDateTime endTime);
+
+    /**
+     * 获得日期范围内的考勤节假日 Map
+     *
+     * @param beginDate 开始日期
+     * @param endDate 结束日期
+     * @return 节假日 Map
+     */
+    Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(LocalDate beginDate, LocalDate endDate);
 
     /**
      * 获得考勤节假日分页

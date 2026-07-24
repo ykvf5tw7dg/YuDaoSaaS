@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolidayDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.HrmAttendanceGroupMapper;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceHolidayTypeEnum;
@@ -25,14 +26,17 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_DEFAULT_CANNOT_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_GROUP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_GROUP_POINT_INVALID;
@@ -42,6 +46,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_NA
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_GROUP_SHIFT_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 
+// TODO @AI：attendanceGroup 改成 group
 /**
  * HRM 考勤组 Service 实现类
  *
@@ -222,6 +227,29 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     @Override
+    public Map<LocalDate, HrmAttendanceGroupDO.Shift> getAttendanceGroupShiftMap(
+            HrmAttendanceGroupDO attendanceGroup, Collection<LocalDate> attendanceDates,
+            Map<LocalDate, HrmAttendanceHolidayDO> holidayMap) {
+        if (attendanceGroup == null || CollUtil.isEmpty(attendanceDates)) {
+            return Collections.emptyMap();
+        }
+        Map<LocalDate, HrmAttendanceGroupDO.SpecialDate> specialDateMap = convertMap(
+                CollUtil.emptyIfNull(attendanceGroup.getSpecialDates()),
+                specialDate -> specialDate.getDate().toLocalDate(), Function.identity(),
+                (first, second) -> second);
+        Map<LocalDate, HrmAttendanceGroupDO.Shift> result = new LinkedHashMap<>();
+        for (LocalDate attendanceDate : attendanceDates) {
+            if (attendanceDate == null) {
+                continue;
+            }
+            HrmAttendanceHolidayDO holiday = holidayMap == null ? null : holidayMap.get(attendanceDate);
+            result.put(attendanceDate, resolveAttendanceGroupShift(
+                    attendanceGroup, attendanceDate, holiday, specialDateMap.get(attendanceDate)));
+        }
+        return result;
+    }
+
+    @Override
     public PageResult<HrmAttendanceGroupDO> getAttendanceGroupPage(HrmAttendanceGroupPageReqVO pageReqVO) {
         return attendanceGroupMapper.selectPage(pageReqVO);
     }
@@ -240,9 +268,47 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         return attendanceGroup;
     }
 
+    private HrmAttendanceGroupDO.Shift resolveAttendanceGroupShift(
+            HrmAttendanceGroupDO group, LocalDate attendanceDate,
+            HrmAttendanceHolidayDO holiday, HrmAttendanceGroupDO.SpecialDate specialDate) {
+        if (specialDate != null) {
+            return Objects.equals(specialDate.getType(), HrmAttendanceHolidayTypeEnum.WORK.getType())
+                    ? getWorkShift(group, attendanceDate) : null;
+        }
+        if (holiday != null) {
+            if (Objects.equals(holiday.getType(), HrmAttendanceHolidayTypeEnum.REST.getType())
+                    && Boolean.TRUE.equals(group.getRest())) {
+                return null;
+            }
+            if (Objects.equals(holiday.getType(), HrmAttendanceHolidayTypeEnum.WORK.getType())) {
+                return getWorkShift(group, attendanceDate);
+            }
+        }
+        return getWeeklyShift(group, attendanceDate);
+    }
+
+    private HrmAttendanceGroupDO.Shift getWorkShift(
+            HrmAttendanceGroupDO group, LocalDate attendanceDate) {
+        HrmAttendanceGroupDO.Shift shift = getWeeklyShift(group, attendanceDate);
+        if (shift != null || CollUtil.isEmpty(group.getShifts())) {
+            return shift;
+        }
+        return CollUtil.getFirst(group.getShifts());
+    }
+
+    private HrmAttendanceGroupDO.Shift getWeeklyShift(
+            HrmAttendanceGroupDO group, LocalDate attendanceDate) {
+        if (CollUtil.isEmpty(group.getShifts())) {
+            return null;
+        }
+        int week = attendanceDate.getDayOfWeek().getValue();
+        return CollUtil.findOne(group.getShifts(),
+                shift -> shift != null && CollUtil.contains(shift.getWeeks(), week));
+    }
+
     private void validateAttendanceGroupNameUnique(Long id, String name) {
-        HrmAttendanceGroupDO attendanceGroup = attendanceGroupMapper.selectByName(name);
-        if (attendanceGroup != null && !Objects.equals(attendanceGroup.getId(), id)) {
+        HrmAttendanceGroupDO group = attendanceGroupMapper.selectByName(name);
+        if (group != null && !Objects.equals(group.getId(), id)) {
             throw exception(ATTENDANCE_NAME_DUPLICATE);
         }
     }

@@ -4,7 +4,9 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolidayDO;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +63,18 @@ public interface HrmAttendanceGroupService {
      * @return 考勤组 Map
      */
     Map<Long, HrmAttendanceGroupDO> getAttendanceGroupMap(Collection<Long> employeeIds);
+
+    /**
+     * 获得考勤组指定日期的有效班次 Map
+     *
+     * @param attendanceGroup 考勤组
+     * @param attendanceDates 考勤日期数组
+     * @param holidayMap 节假日 Map
+     * @return 有效班次 Map
+     */
+    Map<LocalDate, HrmAttendanceGroupDO.Shift> getAttendanceGroupShiftMap(
+            HrmAttendanceGroupDO attendanceGroup, Collection<LocalDate> attendanceDates,
+            Map<LocalDate, HrmAttendanceHolidayDO> holidayMap);
 
     /**
      * 获得考勤组分页

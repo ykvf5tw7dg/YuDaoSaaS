@@ -11,8 +11,12 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_DATE_DUPLICATE;
@@ -75,8 +79,16 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
 
     @Override
     public List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateBetween(
-            LocalDateTime beginDate, LocalDateTime endDate) {
-        return attendanceHolidayMapper.selectListByDateBetween(beginDate, endDate);
+            LocalDateTime beginTime, LocalDateTime endTime) {
+        return attendanceHolidayMapper.selectListByDateBetween(beginTime, endTime);
+    }
+
+    @Override
+    public Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(
+            LocalDate beginDate, LocalDate endDate) {
+        List<HrmAttendanceHolidayDO> list = getAttendanceHolidayListByDateBetween(
+                beginDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
+        return convertMap(list, holiday -> holiday.getDate().toLocalDate());
     }
 
     @Override

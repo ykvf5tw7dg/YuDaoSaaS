@@ -2,11 +2,11 @@ package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.object.PageUtils;
+import cn.iocoder.yudao.framework.dict.core.DictFrameworkUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailRespVO;
@@ -21,9 +21,9 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupD
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolidayDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceHolidayTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.annotation.Resource;
@@ -37,8 +37,6 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -97,27 +95,36 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     @Override
     public PageResult<HrmAttendanceMonthRecordRespVO> getAttendanceMonthRecordPage(
             HrmAttendanceMonthRecordPageReqVO reqVO) {
-        // 1. 未筛选全勤时，直接分页查询员工
+        // 1. 未筛选全勤时，分页查询员工并计算月度汇总
         if (reqVO.getFullAttendance() == null) {
             PageResult<HrmEmployeeDO> employeePage = employeeService.getEmployeePage(buildEmployeePageReqVO(reqVO));
-            return new PageResult<>(buildMonthSummaryList(getYearMonth(reqVO), employeePage.getList()),
-                    employeePage.getTotal());
+            List<HrmAttendanceMonthRecordRespVO> monthSummaryList = buildMonthSummaryList(
+                    reqVO.getYear(), reqVO.getMonth(), employeePage.getList());
+            return new PageResult<>(monthSummaryList, employeePage.getTotal());
         }
 
-        // 2. 筛选全勤时，计算全部员工的月度汇总后分页
-        // TODO @AI：是不是先筛选一个列表，在进行过滤；接着在 buildPageResult
-        List<HrmAttendanceMonthRecordRespVO> monthSummaryList = filterList(
-                buildMonthSummaryList(getYearMonth(reqVO), getAttendanceEmployeeList(reqVO)),
+        // 2. 筛选全勤时，计算全部员工的月度汇总并进行内存分页
+        List<HrmEmployeeDO> employeeList = getAttendanceEmployeeList(reqVO);
+        List<HrmAttendanceMonthRecordRespVO> monthSummaryList =
+                buildMonthSummaryList(reqVO.getYear(), reqVO.getMonth(), employeeList);
+        List<HrmAttendanceMonthRecordRespVO> filteredMonthSummaryList = filterList(monthSummaryList,
                 record -> Objects.equals(record.getFullAttendance(), reqVO.getFullAttendance()));
-        return buildPageResult(monthSummaryList, reqVO);
+        return PageUtils.buildPageResult(filteredMonthSummaryList, reqVO);
     }
 
     @Override
     public List<HrmAttendanceMonthRecordRespVO> getAttendanceMonthRecordList(HrmAttendanceMonthRecordPageReqVO reqVO) {
-        // TODO @AI：是不是先筛选一个列表，在进行过滤；
-        return filterList(buildMonthSummaryList(getYearMonth(reqVO), getAttendanceEmployeeList(reqVO)),
-                record -> reqVO.getFullAttendance() == null
-                        || Objects.equals(record.getFullAttendance(), reqVO.getFullAttendance()));
+        // 1. 计算员工月度考勤汇总
+        List<HrmEmployeeDO> employeeList = getAttendanceEmployeeList(reqVO);
+        List<HrmAttendanceMonthRecordRespVO> monthSummaryList =
+                buildMonthSummaryList(reqVO.getYear(), reqVO.getMonth(), employeeList);
+
+        // 2. 按需过滤全勤条件
+        if (reqVO.getFullAttendance() == null) {
+            return monthSummaryList;
+        }
+        return filterList(monthSummaryList,
+                record -> Objects.equals(record.getFullAttendance(), reqVO.getFullAttendance()));
     }
 
     @Override
@@ -126,24 +133,34 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
+        // 1. 查询员工列表
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
-        // TODO @AI：分成多次调用，这里不要搞的太复杂哈。
-        return buildMonthSummaryList(YearMonth.of(year, month), convertList(employeeIds, employeeMap::get));
+        List<HrmEmployeeDO> employeeList = convertList(employeeIds, employeeMap::get);
+
+        // 2. 计算员工月度考勤汇总
+        return buildMonthSummaryList(year, month, employeeList);
     }
 
     @Override
     public PageResult<HrmAttendanceMonthDailyOverviewRespVO> getAttendanceMonthDailyOverviewPage(
             HrmAttendanceMonthRecordPageReqVO reqVO) {
+        // 1. 分页查询员工
         PageResult<HrmEmployeeDO> employeePage = employeeService.getEmployeePage(buildEmployeePageReqVO(reqVO));
-        // TODO @AI：先搞个 list 出来？然后在 pageResult
-        return new PageResult<>(buildMonthDailyOverviewList(getYearMonth(reqVO), employeePage.getList()),
-                employeePage.getTotal());
+
+        // 2. 计算员工月度打卡概况
+        List<HrmAttendanceMonthDailyOverviewRespVO> monthDailyOverviewList = buildMonthDailyOverviewList(
+                reqVO.getYear(), reqVO.getMonth(), employeePage.getList());
+        return new PageResult<>(monthDailyOverviewList, employeePage.getTotal());
     }
 
     @Override
     public List<HrmAttendanceMonthDailyOverviewRespVO> getAttendanceMonthDailyOverviewList(
             HrmAttendanceMonthRecordPageReqVO reqVO) {
-        return buildMonthDailyOverviewList(getYearMonth(reqVO), getAttendanceEmployeeList(reqVO));
+        // 1. 查询员工列表
+        List<HrmEmployeeDO> employeeList = getAttendanceEmployeeList(reqVO);
+
+        // 2. 计算员工月度打卡概况
+        return buildMonthDailyOverviewList(reqVO.getYear(), reqVO.getMonth(), employeeList);
     }
 
     @Override
@@ -152,24 +169,20 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         // 1.1 查询员工
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(employeeId);
         // 1.2 查询员工当月的考勤关联数据
-        YearMonth yearMonth = YearMonth.of(year, month);
-        AttendanceMonthData monthData = getAttendanceMonthData(yearMonth, Collections.singletonList(employee));
+        AttendanceMonthData monthData =
+                getAttendanceMonthData(year, month, Collections.singletonList(employee));
 
         // 2. 拼接月度考勤详情
-        // TODO @AI：是不是 LocalDateUtils 抽一些方法，方便获取 monthBeginTime、nextMonthBeginTime
-        LocalDateTime monthBeginTime = yearMonth.atDay(1).atStartOfDay();
-        LocalDateTime nextMonthBeginTime = yearMonth.plusMonths(1).atDay(1).atStartOfDay();
-        HrmAttendanceMonthDetailRespVO respVO = new HrmAttendanceMonthDetailRespVO();
-        // TODO @AI：链接调用？
-        respVO.setSummary(buildMonthSummary(employee, monthData));
-        respVO.setDailyDetails(buildMonthDailyDetails(employee, monthData));
-        respVO.setLeaves(buildAttendanceLeaveRespVOList(employee,
-                // TODO @AI：这里的 list 是不是要抽出变量？
-                filterList(monthData.getEmployeeLeaveList(employee.getId()),
-                        // TODO @AI：LocalDateUtils 是不是搞个 between 之类的方法？或者不在这个范围内；
-                        leave -> leave.getStartTime().isBefore(nextMonthBeginTime)
-                                && leave.getEndTime().isAfter(monthBeginTime))));
-        return respVO;
+        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(year, month);
+        LocalDateTime nextMonthBeginTime = LocalDateTimeUtils.getNextMonthBeginTime(year, month);
+        List<HrmAttendanceLeaveDO> monthLeaveList = filterList(
+                monthData.getEmployeeLeaveList(employee.getId()),
+                leave -> LocalDateTimeUtils.isOverlap(leave.getStartTime(), leave.getEndTime(),
+                        monthBeginTime, nextMonthBeginTime));
+        return new HrmAttendanceMonthDetailRespVO()
+                .setSummary(buildMonthSummary(employee, monthData))
+                .setDailyDetails(buildMonthDailyDetails(employee, monthData))
+                .setLeaves(buildAttendanceLeaveRespVOList(employee, monthLeaveList));
     }
 
     // ==================== 排班解析 ====================
@@ -181,98 +194,19 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
      * @param attendanceDate 考勤日期
      * @return 有效班次
      */
-    @VisibleForTesting
-    HrmAttendanceGroupDO.Shift getEmployeeShift(Long employeeId, LocalDate attendanceDate) {
+    private HrmAttendanceGroupDO.Shift getEmployeeShift(Long employeeId, LocalDate attendanceDate) {
         HrmAttendanceGroupDO attendanceGroup = attendanceGroupService.getMyAttendanceGroup(employeeId);
-        Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
-                getAttendanceHolidayMap(attendanceDate, attendanceDate);
-        return buildEmployeeShiftMap(attendanceGroup, Collections.singletonList(attendanceDate), holidayMap)
+        Map<LocalDate, HrmAttendanceHolidayDO> holidayMap = attendanceHolidayService
+                .getAttendanceHolidayMap(attendanceDate, attendanceDate);
+        // TODO @AI：attendanceGroupService.getAttendanceGroupShiftMap(
+        //                        attendanceGroup, Collections.singletonList(attendanceDate), holidayMap)
+        //                .get(attendanceDate) 【是不是搞成个变量出来？联合这样调用，有点丑】
+        return attendanceGroupService.getAttendanceGroupShiftMap(
+                        attendanceGroup, Collections.singletonList(attendanceDate), holidayMap)
                 .get(attendanceDate);
     }
 
-    /**
-     * 构建员工指定日期范围的有效班次 Map
-     *
-     * @param attendanceGroup 考勤组
-     * @param attendanceDateList 考勤日期列表
-     * @param holidayMap 节假日 Map
-     * @return 有效班次 Map
-     */
-    private Map<LocalDate, HrmAttendanceGroupDO.Shift> buildEmployeeShiftMap(
-            HrmAttendanceGroupDO attendanceGroup, List<LocalDate> attendanceDateList,
-            Map<LocalDate, HrmAttendanceHolidayDO> holidayMap) {
-        if (CollUtil.isEmpty(attendanceDateList)) {
-            return Collections.emptyMap();
-        }
-        Map<LocalDate, HrmAttendanceGroupDO.SpecialDate> specialDateMap =
-                buildSpecialDateMap(attendanceGroup);
-        Map<LocalDate, HrmAttendanceGroupDO.Shift> result = new LinkedHashMap<>();
-        for (LocalDate attendanceDate : attendanceDateList) {
-            result.put(attendanceDate, resolveGroupShift(attendanceGroup, attendanceDate,
-                    holidayMap.get(attendanceDate), specialDateMap.get(attendanceDate)));
-        }
-        return result;
-    }
-
-    // TODO @AI：类似这种，可以抽到 groupervice 里么？
-    private HrmAttendanceGroupDO.Shift resolveGroupShift(HrmAttendanceGroupDO group, LocalDate date,
-                                                          HrmAttendanceHolidayDO holiday,
-                                                          HrmAttendanceGroupDO.SpecialDate specialDate) {
-        if (specialDate != null) {
-            return Objects.equals(specialDate.getType(), HrmAttendanceHolidayTypeEnum.WORK.getType())
-                    ? getWorkShift(group, date) : null;
-        }
-        if (holiday != null) {
-            if (Objects.equals(holiday.getType(), HrmAttendanceHolidayTypeEnum.REST.getType())
-                    && group != null && Boolean.TRUE.equals(group.getRest())) {
-                return null;
-            }
-            if (Objects.equals(holiday.getType(), HrmAttendanceHolidayTypeEnum.WORK.getType())) {
-                return getWorkShift(group, date);
-            }
-        }
-        return getWeeklyShift(group, date);
-    }
-
-    private HrmAttendanceGroupDO.Shift getWorkShift(HrmAttendanceGroupDO group, LocalDate date) {
-        HrmAttendanceGroupDO.Shift shift = getWeeklyShift(group, date);
-        if (shift != null || group == null || CollUtil.isEmpty(group.getShifts())) {
-            return shift;
-        }
-        return group.getShifts().get(0);
-    }
-
-    private HrmAttendanceGroupDO.Shift getWeeklyShift(HrmAttendanceGroupDO group, LocalDate date) {
-        if (group == null || CollUtil.isEmpty(group.getShifts())) {
-            return null;
-        }
-        int week = date.getDayOfWeek().getValue();
-        return group.getShifts().stream()
-                .filter(shift -> shift != null && CollUtil.contains(shift.getWeeks(), week))
-                .findFirst().orElse(null);
-    }
-
-    // TODO @AI：是不是抽到 HrmAttendanceGroupService 里？
-    private Map<LocalDate, HrmAttendanceGroupDO.SpecialDate> buildSpecialDateMap(
-            HrmAttendanceGroupDO attendanceGroup) {
-        if (attendanceGroup == null || CollUtil.isEmpty(attendanceGroup.getSpecialDates())) {
-            return Collections.emptyMap();
-        }
-        return convertMap(filterList(attendanceGroup.getSpecialDates(),
-                        specialDate -> specialDate != null && specialDate.getDate() != null),
-                specialDate -> specialDate.getDate().toLocalDate(), Function.identity(),
-                (first, second) -> second);
-    }
-
-    // TODO @AI：是不是抽到 attendanceHolidayService 里？
-    private Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(
-            LocalDate beginDate, LocalDate endDate) {
-        return convertMap(attendanceHolidayService.getAttendanceHolidayListByDateBetween(
-                        beginDate.atStartOfDay(), endDate.atTime(LocalTime.MAX)),
-                holiday -> holiday.getDate().toLocalDate(), Function.identity(),
-                (first, second) -> second);
-    }
-
+    // TODO @AI：一次性的，是不是整合进去
     private List<HrmAttendanceClockRespVO> buildAttendanceClockRespVOList(
             List<HrmAttendanceClockDO> clockList, HrmEmployeeDO employee) {
         if (CollUtil.isEmpty(clockList)) {
@@ -283,6 +217,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return convertList(sortedClockList, clock -> buildAttendanceClockRespVO(clock, employee));
     }
 
+    // TODO @AI：一次性的，是不是整合进去
     private HrmAttendanceClockRespVO buildAttendanceClockRespVO(
             HrmAttendanceClockDO clock, HrmEmployeeDO employee) {
         HrmAttendanceClockRespVO respVO = BeanUtils.toBean(clock, HrmAttendanceClockRespVO.class);
@@ -304,6 +239,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                         shiftMap.get(attendanceDate), leaveList, monthData.getCalculationTime()));
     }
 
+    // TODO @AI：是不是需要稍微补充下相关的方法块注释？
     private HrmAttendanceDailyDetailRespVO buildDailyDetail(HrmEmployeeDO employee, LocalDate attendanceDate,
                                                             List<HrmAttendanceClockDO> clockList,
                                                             HrmAttendanceGroupDO.Shift shift,
@@ -363,6 +299,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
      * @return 单日考勤结果
      */
     @VisibleForTesting
+    // TODO @AI：代码块里的注释，是不是写下？
     AttendanceDayCalculation calculateAttendanceDay(LocalDate attendanceDate,
                                                      HrmAttendanceGroupDO.Shift shift,
                                                      List<HrmAttendanceClockDO> clockList,
@@ -447,13 +384,16 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         }
         LocalDateTime startTime = attendanceDate.atTime(shift.getStartTime());
         LocalDateTime endTime = attendanceDate.atTime(shift.getEndTime());
+        // TODO @AI：尽量不要取反哈？！
         if (!endTime.isAfter(startTime)) {
             endTime = endTime.plusDays(1);
         }
         return new TimeRange(startTime, endTime);
     }
 
+    // TODO @AI：方法注释，写下；
     private List<TimeRange> buildWorkTimeRanges(TimeRange shiftTimeRange, HrmAttendanceGroupDO.Shift shift) {
+        // TODO @AI：尽量不取反哈
         if (!Boolean.TRUE.equals(shift.getExcludeRestTime())
                 || shift.getRestStartTime() == null || shift.getRestEndTime() == null) {
             return Collections.singletonList(shiftTimeRange);
@@ -478,6 +418,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return mergeTimeRanges(workTimeRanges);
     }
 
+    // TODO @AI：方法注释，写下；
+    // TODO @AI：要不把 TimeRange 拿到 LocalDateUtils 里？作为一个内嵌类，然后一些工具类，是不是可以拿过去了哈？
     private List<TimeRange> subtractRanges(List<TimeRange> sourceRanges, TimeRange excluded) {
         List<TimeRange> result = new ArrayList<>();
         for (TimeRange source : sourceRanges) {
@@ -496,6 +438,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return result;
     }
 
+    // TODO @AI：一次性，就不抽哈。
     private List<HrmAttendanceLeaveDO> getValidLeaveList(List<HrmAttendanceLeaveDO> leaveList) {
         return filterList(leaveList, leave -> leave.getStartTime() != null && leave.getEndTime() != null
                 && leave.getEndTime().isAfter(leave.getStartTime()));
@@ -516,6 +459,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return mergeTimeRanges(ranges);
     }
 
+    // TODO @AI：是不是抽到 LocalDateUtils；
     private List<TimeRange> mergeTimeRanges(List<TimeRange> ranges) {
         if (CollUtil.isEmpty(ranges)) {
             return Collections.emptyList();
@@ -539,6 +483,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return result;
     }
 
+    // TODO @AI：类似拿过去；LocalDateTimeUtils；
     private List<TimeRange> intersectTimeRanges(List<TimeRange> firstRanges, List<TimeRange> secondRanges) {
         List<TimeRange> result = new ArrayList<>();
         for (TimeRange firstRange : firstRanges) {
@@ -552,6 +497,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return mergeTimeRanges(result);
     }
 
+    // TODO @AI：类似拿过去；LocalDateTimeUtils；
     private TimeRange intersectTimeRange(TimeRange firstRange, TimeRange secondRange) {
         LocalDateTime startTime = firstRange.getStartTime().isAfter(secondRange.getStartTime())
                 ? firstRange.getStartTime() : secondRange.getStartTime();
@@ -560,6 +506,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return endTime.isAfter(startTime) ? new TimeRange(startTime, endTime) : null;
     }
 
+    // TODO @AI：写个注释哈。
     private int calculateEffectiveExceptionMinutes(LocalDateTime startTime, LocalDateTime endTime,
                                                    List<TimeRange> workRanges, List<TimeRange> leaveRanges) {
         if (!endTime.isAfter(startTime)) {
@@ -573,6 +520,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return Math.max(workMinutes - leaveMinutes, 0);
     }
 
+    // TODO @AI：减少取反；
     private boolean isCoveredByLeave(List<HrmAttendanceLeaveDO> leaveList, LocalDateTime attendanceTime) {
         return leaveList.stream().anyMatch(leave -> !attendanceTime.isBefore(leave.getStartTime())
                 && !attendanceTime.isAfter(leave.getEndTime()));
@@ -589,6 +537,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 .orElse(null);
     }
 
+    // TODO @AI：是不是抽到 LocalDateUtils 里？
     private int calculateDurationMinutes(List<TimeRange> ranges) {
         return ranges.stream()
                 .mapToInt(range -> Math.toIntExact(Duration.between(
@@ -596,6 +545,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 .sum();
     }
 
+    // TODO @AI：是不是抽到 LocalDateUtils 里？
     private BigDecimal calculateDayRatio(int minutes, int scheduledMinutes) {
         if (minutes <= 0 || scheduledMinutes <= 0) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -642,31 +592,33 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return actualClockCount == 0 ? "待打卡" : "正常";
     }
 
+    // TODO @AI：是不是抽到什么工具类里？common 全局的？
     private String formatDays(BigDecimal days) {
         return days.stripTrailingZeros().toPlainString();
     }
 
+    // TODO @AI：是不是弄到构造方法？
     private AttendanceDayCalculation buildRestDayCalculation(int actualClockCount) {
         return new AttendanceDayCalculation(0, 0, BigDecimal.ZERO, 0, 0,
                 0, 0, 0, 0, BigDecimal.ZERO, actualClockCount, "休息");
     }
 
-    // TODO @AI：能不能不用 yearMoath，而是 year + month
+    // TODO DONE @AI：月份参数统一使用 year + month，不再在统计 Service 内传递 YearMonth。
     private List<HrmAttendanceMonthRecordRespVO> buildMonthSummaryList(
-            YearMonth yearMonth, List<HrmEmployeeDO> employeeList) {
+            Integer year, Integer month, List<HrmEmployeeDO> employeeList) {
         if (CollUtil.isEmpty(employeeList)) {
             return Collections.emptyList();
         }
-        AttendanceMonthData monthData = getAttendanceMonthData(yearMonth, employeeList);
+        AttendanceMonthData monthData = getAttendanceMonthData(year, month, employeeList);
         return convertList(employeeList, employee -> buildMonthSummary(employee, monthData));
     }
 
     private List<HrmAttendanceMonthDailyOverviewRespVO> buildMonthDailyOverviewList(
-            YearMonth yearMonth, List<HrmEmployeeDO> employeeList) {
+            Integer year, Integer month, List<HrmEmployeeDO> employeeList) {
         if (CollUtil.isEmpty(employeeList)) {
             return Collections.emptyList();
         }
-        AttendanceMonthData monthData = getAttendanceMonthData(yearMonth, employeeList);
+        AttendanceMonthData monthData = getAttendanceMonthData(year, month, employeeList);
         return convertList(employeeList, employee -> buildMonthDailyOverview(employee, monthData));
     }
 
@@ -674,8 +626,9 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
             HrmEmployeeDO employee, AttendanceMonthData monthData) {
         Map<LocalDate, List<HrmAttendanceClockDO>> dateClockListMap =
                 getDateClockListMap(monthData.getEmployeeClockList(employee.getId()));
-        Map<LocalDate, HrmAttendanceDailyDetailRespVO> dailyDetailMap = convertMap(
-                buildMonthDailyDetails(employee, monthData), HrmAttendanceDailyDetailRespVO::getAttendanceDate);
+        List<HrmAttendanceDailyDetailRespVO> dailyDetailList = buildMonthDailyDetails(employee, monthData);
+        Map<LocalDate, HrmAttendanceDailyDetailRespVO> dailyDetailMap =
+                convertMap(dailyDetailList, HrmAttendanceDailyDetailRespVO::getAttendanceDate);
         Map<LocalDate, String> dailyClockMap = new LinkedHashMap<>();
         for (LocalDate attendanceDate : monthData.getAttendanceDateList()) {
             dailyClockMap.put(attendanceDate, formatDailyClockOverview(
@@ -685,8 +638,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         HrmAttendanceMonthDailyOverviewRespVO respVO = new HrmAttendanceMonthDailyOverviewRespVO();
         respVO.setEmployeeId(employee.getId()).setEmployeeName(employee.getName())
                 .setJobNumber(employee.getJobNumber()).setDeptId(employee.getDeptId())
-                .setPostName(employee.getPostName());
-        respVO.setYear(monthData.getYear()).setMonth(monthData.getMonth()).setDailyClockMap(dailyClockMap);
+                .setPostName(employee.getPostName())
+                .setYear(monthData.getYear()).setMonth(monthData.getMonth()).setDailyClockMap(dailyClockMap);
         return respVO;
     }
 
@@ -704,18 +657,33 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 .collect(Collectors.joining("；"));
     }
 
-    // TODO @AI：可以字典（前端、导出）
+    // TODO DONE @AI：月度概况和动态导出统一使用字典展示文本。
+    // TODO @AI：我指的是前端 format 呀。
+    /**
+     * 获得打卡类型名称
+     *
+     * @param clockType 打卡类型
+     * @return 打卡类型名称
+     */
     private String getClockTypeName(Integer clockType) {
-        HrmAttendanceClockTypeEnum clockTypeEnum = HrmAttendanceClockTypeEnum.valueOf(clockType);
-        return clockTypeEnum == null ? "" : clockTypeEnum.getName();
+        return StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
+                DictTypeConstants.HRM_ATTENDANCE_CLOCK_TYPE, clockType));
     }
 
-    // TODO @AI：可以字典（前端、导出）
+    // TODO DONE @AI：打卡状态同样使用字典展示文本。
+    // TODO @AI：我指的是前端 format 呀。
+    /**
+     * 获得打卡状态名称
+     *
+     * @param clockStatus 打卡状态
+     * @return 打卡状态名称
+     */
     private String getClockStatusName(Integer clockStatus) {
-        HrmAttendanceClockStatusEnum clockStatusEnum = HrmAttendanceClockStatusEnum.valueOf(clockStatus);
-        return clockStatusEnum == null ? "" : clockStatusEnum.getName();
+        return StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
+                DictTypeConstants.HRM_ATTENDANCE_CLOCK_STATUS, clockStatus));
     }
 
+    // TODO @AI：这种一次性的，并且不复杂的，是不是整合 到上面
     private List<HrmAttendanceLeaveRespVO> buildAttendanceLeaveRespVOList(
             HrmEmployeeDO employee, List<HrmAttendanceLeaveDO> leaveList) {
         return convertList(leaveList, leave -> {
@@ -726,6 +694,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         });
     }
 
+    // TODO @AI：代码块的注释加下；
     private HrmAttendanceMonthRecordRespVO buildMonthSummary(
             HrmEmployeeDO employee, AttendanceMonthData monthData) {
         List<HrmAttendanceClockDO> clockList = monthData.getEmployeeClockList(employee.getId());
@@ -763,6 +732,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                     .mapToInt(AttendanceDayCalculation::getEarlyCount).sum());
             respVO.setLateMinute(dayCalculationList.stream()
                     .mapToInt(AttendanceDayCalculation::getLateMinutes).sum());
+            // TODO @AI：CollUtils sum 是不是可以简化下这里；
             respVO.setEarlyMinute(dayCalculationList.stream()
                     .mapToInt(AttendanceDayCalculation::getEarlyMinutes).sum());
         }
@@ -782,6 +752,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         respVO.setLateDeductAmount(BigDecimal.ZERO).setEarlyDeductAmount(BigDecimal.ZERO)
                 .setMisscardDeductAmount(BigDecimal.ZERO).setAbsenteeismDeductAmount(BigDecimal.ZERO)
                 .setAttendanceDeductAmount(BigDecimal.ZERO);
+        // TODO @AI：这种一次性的，不用愁哈，类似上面的变量；
         boolean fullAttendance = respVO.getAttendDays() > 0
                 && respVO.getActualDays() >= respVO.getAttendDays()
                 && respVO.getLateCount() == 0 && respVO.getEarlyCount() == 0
@@ -793,40 +764,54 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     }
 
     private AttendanceMonthData getAttendanceMonthData(
-            YearMonth yearMonth, List<HrmEmployeeDO> employeeList) {
+            Integer year, Integer month, List<HrmEmployeeDO> employeeList) {
         LocalDateTime calculationTime = LocalDateTime.now();
-        LocalDate beginDate = yearMonth.atDay(1);
-        LocalDate endDate = yearMonth.atEndOfMonth();
-        List<LocalDate> attendanceDateList =
-                LocalDateTimeUtils.getDateList(beginDate, yearMonth.lengthOfMonth());
+        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(year, month);
+        LocalDateTime nextMonthBeginTime = LocalDateTimeUtils.getNextMonthBeginTime(year, month);
+        LocalDate monthBeginDate = monthBeginTime.toLocalDate();
+        LocalDate monthEndDate = nextMonthBeginTime.toLocalDate().minusDays(1);
+        List<LocalDate> attendanceDateList = LocalDateTimeUtils.getDateList(
+                monthBeginDate, monthBeginDate.lengthOfMonth());
         List<Long> employeeIds = convertList(employeeList, HrmEmployeeDO::getId);
 
         // 1. 批量查询月度考勤关联数据
         List<HrmAttendanceClockDO> clockList =
-                getEmployeeClockListForAttendanceRange(employeeIds, beginDate, endDate);
-        Map<Long, HrmAttendanceGroupDO> attendanceGroupMap =
+                getEmployeeClockListForAttendanceRange(employeeIds, monthBeginDate, monthEndDate);
+        Map<Long, HrmAttendanceGroupDO> employeeAttendanceGroupMap =
                 attendanceGroupService.getAttendanceGroupMap(employeeIds);
-        Map<LocalDate, HrmAttendanceHolidayDO> holidayMap = getAttendanceHolidayMap(beginDate, endDate);
+        Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
+                attendanceHolidayService.getAttendanceHolidayMap(monthBeginDate, monthEndDate);
         List<HrmAttendanceLeaveDO> leaveList = attendanceLeaveService
                 .getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
-                        employeeIds, beginDate.atStartOfDay(), endDate.plusDays(2).atStartOfDay());
+                        employeeIds, monthBeginTime, nextMonthBeginTime.plusDays(1));
 
-        // 2. 按员工归集打卡、班次和请假数据
+        // 2.1 按考勤组解析班次，同一考勤组只计算一次
+        Map<Long, HrmAttendanceGroupDO> attendanceGroupMap = convertMap(
+                employeeAttendanceGroupMap.values(), HrmAttendanceGroupDO::getId);
+        Map<Long, Map<LocalDate, HrmAttendanceGroupDO.Shift>> attendanceGroupShiftMap = convertMap(
+                attendanceGroupMap.values(), HrmAttendanceGroupDO::getId,
+                attendanceGroup -> attendanceGroupService.getAttendanceGroupShiftMap(
+                        attendanceGroup, attendanceDateList, holidayMap));
+        // 2.2 按员工归集打卡、班次和请假数据
         Map<Long, Map<LocalDate, HrmAttendanceGroupDO.Shift>> employeeShiftMap = convertMap(
-                employeeList, HrmEmployeeDO::getId,
-                employee -> buildEmployeeShiftMap(attendanceGroupMap.get(employee.getId()),
-                        attendanceDateList, holidayMap));
-        return new AttendanceMonthData(yearMonth.getYear(), yearMonth.getMonthValue(), calculationTime,
-                attendanceDateList,
-                convertMultiMap(clockList, HrmAttendanceClockDO::getEmployeeId),
-                employeeShiftMap,
-                convertMultiMap(leaveList, HrmAttendanceLeaveDO::getEmployeeId));
+                employeeList, HrmEmployeeDO::getId, employee -> {
+                    HrmAttendanceGroupDO attendanceGroup = employeeAttendanceGroupMap.get(employee.getId());
+                    return attendanceGroup == null ? Collections.emptyMap()
+                            : attendanceGroupShiftMap.get(attendanceGroup.getId());
+                });
+        Map<Long, List<HrmAttendanceClockDO>> employeeClockListMap =
+                convertMultiMap(clockList, HrmAttendanceClockDO::getEmployeeId);
+        Map<Long, List<HrmAttendanceLeaveDO>> employeeLeaveListMap =
+                convertMultiMap(leaveList, HrmAttendanceLeaveDO::getEmployeeId);
+        return new AttendanceMonthData(year, month, calculationTime,
+                attendanceDateList, employeeClockListMap, employeeShiftMap, employeeLeaveListMap);
     }
 
     private List<HrmEmployeeDO> getAttendanceEmployeeList(HrmAttendanceMonthRecordPageReqVO reqVO) {
         return employeeService.getEmployeeList(buildEmployeePageReqVO(reqVO));
     }
 
+    // TODO @AI：看看对方，是不是要改成 List，分页有点奇怪；
     private HrmEmployeePageReqVO buildEmployeePageReqVO(HrmAttendanceMonthRecordPageReqVO reqVO) {
         HrmEmployeePageReqVO employeeReqVO = new HrmEmployeePageReqVO();
         employeeReqVO.setIds(reqVO.getEmployeeId() == null
@@ -834,18 +819,6 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         employeeReqVO.setSearch(reqVO.getSearch()).setDeptId(reqVO.getDeptId());
         employeeReqVO.setPageNo(reqVO.getPageNo()).setPageSize(reqVO.getPageSize());
         return employeeReqVO;
-    }
-
-    private YearMonth getYearMonth(HrmAttendanceMonthRecordPageReqVO reqVO) {
-        return YearMonth.of(reqVO.getYear(), reqVO.getMonth());
-    }
-
-    // TODO @AI：抽到 PageUtils 里？简化下？
-    private <T> PageResult<T> buildPageResult(List<T> list, PageParam pageParam) {
-        long total = list.size();
-        int fromIndex = Math.toIntExact(Math.min(PageUtils.getStart(pageParam), total));
-        int toIndex = Math.toIntExact(Math.min((long) fromIndex + pageParam.getPageSize(), total));
-        return new PageResult<>(list.subList(fromIndex, toIndex), total);
     }
 
     private BigDecimal sumDays(List<AttendanceDayCalculation> dayCalculationList,
@@ -858,23 +831,26 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
 
     private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceRange(Long employeeId, LocalDate beginDate,
                                                                                 LocalDate endDate) {
-        return filterList(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(employeeId,
-                        beginDate.minusDays(1).atStartOfDay(), endDate.plusDays(2).atStartOfDay()),
-                clock -> isAttendanceDateInRange(clock, beginDate, endDate));
+        List<HrmAttendanceClockDO> clockList =
+                attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
+                        employeeId, beginDate.minusDays(1).atStartOfDay(), endDate.plusDays(2).atStartOfDay());
+        return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
     }
 
     private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceRange(List<Long> employeeIds,
                                                                                 LocalDate beginDate,
                                                                                 LocalDate endDate) {
-        return filterList(attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTimeBetween(employeeIds,
-                        beginDate.minusDays(1).atStartOfDay(), endDate.plusDays(2).atStartOfDay()),
-                clock -> isAttendanceDateInRange(clock, beginDate, endDate));
+        List<HrmAttendanceClockDO> clockList =
+                attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTimeBetween(
+                        employeeIds, beginDate.minusDays(1).atStartOfDay(), endDate.plusDays(2).atStartOfDay());
+        return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
     }
 
     private Map<LocalDate, List<HrmAttendanceClockDO>> getDateClockListMap(
             List<HrmAttendanceClockDO> clockList) {
-        return convertMultiMap(filterList(clockList, clock -> getAttendanceDate(clock) != null),
-                this::getAttendanceDate);
+        List<HrmAttendanceClockDO> validClockList =
+                filterList(clockList, clock -> getAttendanceDate(clock) != null);
+        return convertMultiMap(validClockList, this::getAttendanceDate);
     }
 
     private boolean isAttendanceDateInRange(HrmAttendanceClockDO clock, LocalDate beginDate, LocalDate endDate) {
@@ -923,6 +899,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
      */
     @Getter
     @AllArgsConstructor
+    @SuppressWarnings("ClassCanBeRecord")
     private static class TimeRange {
 
         /**
@@ -941,6 +918,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
      */
     @Getter
     @AllArgsConstructor
+    @SuppressWarnings("ClassCanBeRecord")
     private static class AttendanceMonthData {
 
         /**
@@ -991,6 +969,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
      */
     @Getter
     @AllArgsConstructor
+    @SuppressWarnings("ClassCanBeRecord")
     static class AttendanceDayCalculation {
 
         /**
