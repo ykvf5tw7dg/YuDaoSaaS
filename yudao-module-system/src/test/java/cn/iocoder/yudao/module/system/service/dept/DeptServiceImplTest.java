@@ -266,6 +266,44 @@ public class DeptServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetParentDeptList() {
+        // mock 数据
+        DeptDO rootDept = randomPojo(DeptDO.class, o -> o.setParentId(DeptDO.PARENT_ID_ROOT));
+        deptMapper.insert(rootDept);
+        DeptDO parentDept = randomPojo(DeptDO.class, o -> o.setParentId(rootDept.getId()));
+        deptMapper.insert(parentDept);
+        DeptDO childDept = randomPojo(DeptDO.class, o -> o.setParentId(parentDept.getId()));
+        deptMapper.insert(childDept);
+
+        // 调用
+        List<DeptDO> result = deptService.getParentDeptList(childDept.getId());
+
+        // 断言
+        assertEquals(2, result.size());
+        assertPojoEquals(parentDept, result.get(0));
+        assertPojoEquals(rootDept, result.get(1));
+    }
+
+    @Test
+    public void testGetParentDeptList_cycle() {
+        // mock 数据
+        DeptDO parentDept = randomPojo(DeptDO.class, o -> o.setParentId(DeptDO.PARENT_ID_ROOT));
+        deptMapper.insert(parentDept);
+        DeptDO childDept = randomPojo(DeptDO.class, o -> o.setParentId(parentDept.getId()));
+        deptMapper.insert(childDept);
+        deptMapper.updateById(new DeptDO().setId(parentDept.getId()).setParentId(childDept.getId()));
+        parentDept.setParentId(childDept.getId());
+
+        // 调用
+        List<DeptDO> result = deptService.getParentDeptList(childDept.getId());
+
+        // 断言
+        assertEquals(1, result.size());
+        assertEquals(parentDept.getId(), result.get(0).getId());
+        assertEquals(childDept.getId(), result.get(0).getParentId());
+    }
+
+    @Test
     public void testGetChildDeptListFromCache() {
         // mock 数据（1 级别子节点）
         DeptDO dept1 = randomPojo(DeptDO.class, o -> o.setName("1"));
