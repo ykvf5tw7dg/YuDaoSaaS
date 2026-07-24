@@ -12,8 +12,6 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 @Mapper
 public interface HrmAttendanceGroupMapper extends BaseMapperX<HrmAttendanceGroupDO> {
@@ -57,16 +55,14 @@ public interface HrmAttendanceGroupMapper extends BaseMapperX<HrmAttendanceGroup
     }
 
     // TODO DONE @AI：findInSet 只支持单个值；集合查询必须为每个值生成条件并使用 OR 连接，统一封装避免重复。
-    // TODO @AI：是不是可以封装一个 findinset 全局的，传入多个值的方法噢？
+    // TODO DONE @AI：多值 find_in_set 已封装到全局 MyBatisUtils，Mapper 只负责传递字段和参数。
+    // TODO @AI：这个方法是不是可以省略了。。另外，如果为空，应该在 service 做空返回呀。
     private List<HrmAttendanceGroupDO> selectListByScopeIds(String columnName, Collection<Long> scopeIds) {
         if (CollUtil.isEmpty(scopeIds)) {
             return Collections.emptyList();
         }
-        String condition = IntStream.range(0, scopeIds.size())
-                .mapToObj(index -> MyBatisUtils.findInSetWithParamIndex(columnName, index))
-                .collect(Collectors.joining(" OR "));
         return selectList(new LambdaQueryWrapperX<HrmAttendanceGroupDO>()
-                .apply(condition, scopeIds.toArray())
+                .apply(MyBatisUtils.findInSet(columnName, scopeIds), scopeIds.toArray())
                 .orderByDesc(HrmAttendanceGroupDO::getId));
     }
 

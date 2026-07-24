@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
@@ -86,7 +87,7 @@ public class HrmAttendanceStatisticsController {
             @Valid HrmAttendanceMonthRecordPageReqVO reqVO) {
         PageResult<HrmAttendanceMonthDailyOverviewRespVO> pageResult =
                 attendanceStatisticsService.getAttendanceMonthDailyOverviewPage(reqVO);
-        fillAttendanceMonthDailyOverviewDeptName(pageResult.getList());
+        fillAttendanceMonthDailyOverview(pageResult.getList());
         return success(pageResult);
     }
 
@@ -112,7 +113,7 @@ public class HrmAttendanceStatisticsController {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<HrmAttendanceMonthDailyOverviewRespVO> list =
                 attendanceStatisticsService.getAttendanceMonthDailyOverviewList(exportReqVO);
-        fillAttendanceMonthDailyOverviewDeptName(list);
+        fillAttendanceMonthDailyOverview(list);
         writeAttendanceMonthDailyOverview(response,
                 YearMonth.of(exportReqVO.getYear(), exportReqVO.getMonth()), list);
     }
@@ -156,32 +157,44 @@ public class HrmAttendanceStatisticsController {
         return result;
     }
 
-    // TODO DONE @AI：页面由前端格式化；该方法仅用于动态 Excel 导出，后端需要生成单元格文本。
-    // TODO @AI：如果这样，那是不是前端和 excel 都用这块，不然有点奇怪哈；
+    private List<HrmAttendanceDailyOverviewRespVO.OverviewItem> buildDailyClockOverviewList(
+            HrmAttendanceDailyOverviewRespVO dailyOverview) {
+        if (CollUtil.isEmpty(dailyOverview.getClocks())) {
+            return Collections.singletonList(new HrmAttendanceDailyOverviewRespVO.OverviewItem()
+                    .setText(StrUtil.emptyIfNull(dailyOverview.getAttendanceResult())));
+        }
+        // TODO @AI：是不是先 filter、在 sort？这样直接 sort 自己就好了；
+        return convertList(dailyOverview.getClocks().stream()
+                        .sorted(Comparator.comparing(HrmAttendanceClockRespVO::getClockTime))
+                        .collect(Collectors.toList()),
+                clock -> new HrmAttendanceDailyOverviewRespVO.OverviewItem()
+                        .setType(StrUtil.removeSuffix(StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
+                                DictTypeConstants.HRM_ATTENDANCE_CLOCK_TYPE, clock.getType())), "打卡"))
+                        .setTime(clock.getClockTime() == null ? "-" : clock.getClockTime().toLocalTime().toString())
+                        .setStatus(StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
+                                DictTypeConstants.HRM_ATTENDANCE_CLOCK_STATUS, clock.getStatus()))));
+    }
+
     private String formatDailyClockOverview(HrmAttendanceDailyOverviewRespVO dailyOverview) {
         if (dailyOverview == null) {
             return "";
         }
-        if (CollUtil.isEmpty(dailyOverview.getClockList())) {
-            return StrUtil.emptyIfNull(dailyOverview.getAttendanceResult());
-        }
-        return dailyOverview.getClockList().stream()
-                .sorted(Comparator.comparing(HrmAttendanceClockRespVO::getClockTime))
-                .map(clock -> String.format("%s %s %s",
-                        StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
-                                DictTypeConstants.HRM_ATTENDANCE_CLOCK_TYPE, clock.getType())),
-                        clock.getClockTime() == null ? "-" : clock.getClockTime().toLocalTime(),
-                        StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
-                                DictTypeConstants.HRM_ATTENDANCE_CLOCK_STATUS, clock.getStatus()))))
+        return CollUtil.emptyIfNull(dailyOverview.getOverviews()).stream()
+                .map(item -> StrUtil.isNotEmpty(item.getText()) ? item.getText()
+                        : String.format("%s %s %s", item.getType(), item.getTime(), item.getStatus()))
                 .collect(Collectors.joining("；"));
     }
 
     // ==================== 拼接 VO ====================
 
-    private void fillAttendanceMonthDailyOverviewDeptName(List<HrmAttendanceMonthDailyOverviewRespVO> list) {
+    private void fillAttendanceMonthDailyOverview(List<HrmAttendanceMonthDailyOverviewRespVO> list) {
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
                 convertSet(list, HrmAttendanceMonthDailyOverviewRespVO::getDeptId));
-        list.forEach(vo -> MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName())));
+        list.forEach(vo -> {
+            MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName()));
+            MapUtil.emptyIfNull(vo.getDailyClockMap()).values().forEach(
+                    overview -> overview.setOverviews(buildDailyClockOverviewList(overview)));
+        });
     }
 
     private void fillAttendanceMonthRecordDeptName(List<HrmAttendanceMonthRecordRespVO> list) {

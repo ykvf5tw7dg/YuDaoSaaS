@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
@@ -19,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -30,16 +30,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_DEFAULT_CANNOT_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_GROUP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_NAME_DUPLICATE;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 
-// TODO DONE @AI：考勤组局部变量统一简化为 group，保留 Mapper 等成员的完整业务命名。
 /**
  * HRM 考勤组 Service 实现类
  *
@@ -48,8 +47,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_
 @Service
 @Validated
 public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService {
-
-    private static final int MAX_DEPT_HIERARCHY_DEPTH = 20;
 
     @Resource
     private HrmAttendanceGroupMapper attendanceGroupMapper;
@@ -222,8 +219,9 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
                 continue;
             }
             HrmAttendanceHolidayDO holiday = holidayMap == null ? null : holidayMap.get(attendanceDate);
-            result.put(attendanceDate, resolveAttendanceGroupShift(
-                    attendanceGroup, attendanceDate, holiday, specialDateMap.get(attendanceDate)));
+            HrmAttendanceGroupDO.Shift shift = resolveAttendanceGroupShift(
+                    attendanceGroup, attendanceDate, holiday, specialDateMap.get(attendanceDate));
+            result.put(attendanceDate, shift);
         }
         return result;
     }
@@ -248,9 +246,7 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     /**
-     * 解析指定日期实际执行的考勤班次
-     *
-     * 特殊日期优先于法定节假日，法定节假日优先于每周班次。
+     * 解析指定日期实际执行的考勤班次：特殊日期优先于法定节假日，法定节假日优先于每周班次
      *
      * @param group 考勤组
      * @param attendanceDate 考勤日期
@@ -261,10 +257,12 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     private HrmAttendanceGroupDO.Shift resolveAttendanceGroupShift(
             HrmAttendanceGroupDO group, LocalDate attendanceDate,
             HrmAttendanceHolidayDO holiday, HrmAttendanceGroupDO.SpecialDate specialDate) {
+        // 命中特殊日期时，以考勤组的工作日或休息日配置为准
         if (specialDate != null) {
             return Objects.equals(specialDate.getType(), HrmAttendanceHolidayTypeEnum.WORK.getType())
                     ? getWorkShift(group, attendanceDate) : null;
         }
+        // 未配置特殊日期时，再按法定节假日决定休息或补班
         if (holiday != null) {
             if (Objects.equals(holiday.getType(), HrmAttendanceHolidayTypeEnum.REST.getType())
                     && Boolean.TRUE.equals(group.getRest())) {
@@ -278,9 +276,7 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     /**
-     * 获得指定工作日的班次
-     *
-     * 优先使用当天配置的每周班次；补班日期未命中时，回退到考勤组第一个班次。
+     * 获得指定工作日的班次：优先使用当天配置的每周班次；补班日期未命中时，回退到考勤组第一个班次
      *
      * @param group 考勤组
      * @param attendanceDate 考勤日期
@@ -314,90 +310,72 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
     private void validateAttendanceGroupNameUnique(Long id, String name) {
         HrmAttendanceGroupDO group = attendanceGroupMapper.selectByName(name);
-        if (group != null && !Objects.equals(group.getId(), id)) {
+        if (group != null && ObjUtil.notEqual(group.getId(), id)) {
             throw exception(ATTENDANCE_NAME_DUPLICATE);
         }
     }
 
     private void validateAttendanceGroup(HrmAttendanceGroupSaveReqVO reqVO) {
-        // 1. 校验适用范围中的部门和员工存在
-        // TODO @AI：是不是分成 1. 2. 一个校验员工、一个校验部门；
-        // TODO @AI：是不是在 employeeService 支持一个 validateEmployeeListExists(Collection<Long> employeeIds) 方法，批量校验员工是否存在；这样更精简
-        Set<Long> deptIds = new HashSet<>(reqVO.getDeptIds());
-        Set<Long> employeeIds = new HashSet<>(reqVO.getEmployeeIds());
-        deptApi.validateDeptList(deptIds);
-        if (employeeService.getEmployeeMap(employeeIds).size() != employeeIds.size()) {
-            throw exception(EMPLOYEE_NOT_EXISTS);
-        }
+        // 1. 校验适用部门存在
+        deptApi.validateDeptList(reqVO.getDeptIds());
+        // 2. 校验适用员工存在
+        employeeService.validateEmployeeListExists(reqVO.getEmployeeIds());
     }
 
-    // TODO @AI：这个方法上，增加一个注释噢；
+    /**
+     * 接管考勤组适用范围：同一部门或员工只能归属一个考勤组。当前考勤组保存后，从其它考勤组移除冲突的部门和员工
+     *
+     * @param attendanceGroupId 当前考勤组编号
+     * @param reqVO 考勤组保存信息
+     */
     private void transferAttendanceGroupScope(Long attendanceGroupId, HrmAttendanceGroupSaveReqVO reqVO) {
         // 1. 新组接管所选部门及全部子部门，清理其它组的冲突部门范围
         Set<Long> deptIds = new HashSet<>(reqVO.getDeptIds());
-        Set<Long> deptScope = getDeptScope(deptIds);
+        Set<Long> deptScope = new HashSet<>(deptIds);
+        deptScope.addAll(convertSet(deptApi.getChildDeptList(deptIds), DeptRespDTO::getId));
         if (CollUtil.isNotEmpty(deptScope)) {
             for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListByDeptIds(deptScope)) {
                 if (Objects.equals(group.getId(), attendanceGroupId)) {
                     continue;
                 }
-                // TODO @AI：CollectionUtils filter
-                List<Long> remainDeptIds = CollUtil.emptyIfNull(group.getDeptIds()).stream()
-                        .filter(deptId -> !deptScope.contains(deptId)).collect(Collectors.toList());
+                List<Long> remainDeptIds = CollUtil.subtractToList(
+                        CollUtil.emptyIfNull(group.getDeptIds()), deptScope);
                 attendanceGroupMapper.updateById(new HrmAttendanceGroupDO()
                         .setId(group.getId()).setDeptIds(remainDeptIds));
             }
         }
 
-        // TODO @AI：2.1 2.2 单独写下注释？
         // 2. 新组接管显式员工及部门范围内员工，清理其它组的冲突员工范围
         Set<Long> employeeIds = new HashSet<>(reqVO.getEmployeeIds());
+        // 2.1 将适用部门下的员工并入接管范围
         if (CollUtil.isNotEmpty(deptScope)) {
-            // TODO @AI：这样写，会不会不好理解哈？写成多行，不用一次性这样 stream 操作；
-            employeeService.getEmployeeListByDeptIds(deptScope).stream()
-                    .map(HrmEmployeeDO::getId).filter(Objects::nonNull).forEach(employeeIds::add);
+            List<HrmEmployeeDO> deptEmployees = employeeService.getEmployeeListByDeptIds(deptScope);
+            employeeIds.addAll(convertSet(deptEmployees, HrmEmployeeDO::getId));
         }
+        // 2.2 从其它考勤组移除被当前组接管的员工
         if (CollUtil.isNotEmpty(employeeIds)) {
             for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListByEmployeeIds(employeeIds)) {
                 if (Objects.equals(group.getId(), attendanceGroupId)) {
                     continue;
                 }
-                // TODO @AI：这样写，会不会不好理解哈？写成多行，不用一次性这样 stream 操作；
-                List<Long> remainEmployeeIds = CollUtil.emptyIfNull(group.getEmployeeIds()).stream()
-                        .filter(employeeId -> !employeeIds.contains(employeeId)).collect(Collectors.toList());
+                List<Long> remainEmployeeIds = CollUtil.subtractToList(
+                        CollUtil.emptyIfNull(group.getEmployeeIds()), employeeIds);
                 attendanceGroupMapper.updateById(new HrmAttendanceGroupDO()
                         .setId(group.getId()).setEmployeeIds(remainEmployeeIds));
             }
         }
     }
 
-    // TODO @AI：这个是不是 deptApi 可以提供一个 API？额外有个数组的 deptIds
-    private Set<Long> getDeptScope(Collection<Long> deptIds) {
-        Set<Long> result = new HashSet<>(deptIds);
-        for (Long deptId : deptIds) {
-            List<DeptRespDTO> childDepts = deptApi.getChildDeptList(deptId);
-            if (CollUtil.isNotEmpty(childDepts)) {
-                childDepts.stream().map(DeptRespDTO::getId).filter(Objects::nonNull).forEach(result::add);
-            }
-        }
-        return result;
-    }
-
-    // TODO @AI：是不是在 deptApi 可以增加下哈？
+    /**
+     * 获得指定部门及其全部父部门编号：按当前部门、直属父部门到根部门的顺序返回
+     *
+     * @param deptId 部门编号
+     * @return 部门层级编号列表
+     */
     private List<Long> getDeptHierarchy(Long deptId) {
-        List<Long> result = new ArrayList<>();
-        Set<Long> visitedDeptIds = new HashSet<>();
-        Long currentDeptId = deptId;
-        for (int i = 0; i < MAX_DEPT_HIERARCHY_DEPTH && currentDeptId != null && currentDeptId > 0
-                && visitedDeptIds.add(currentDeptId); i++) {
-            result.add(currentDeptId);
-            DeptRespDTO dept = deptApi.getDept(currentDeptId);
-            if (dept == null) {
-                break;
-            }
-            currentDeptId = dept.getParentId();
-        }
-        return result;
+        List<Long> deptIds = convertList(deptApi.getParentDeptList(deptId), DeptRespDTO::getId);
+        deptIds.add(0, deptId);
+        return deptIds;
     }
 
 }

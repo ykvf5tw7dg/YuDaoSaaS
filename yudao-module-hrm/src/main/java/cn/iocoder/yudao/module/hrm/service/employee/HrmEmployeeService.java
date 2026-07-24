@@ -14,8 +14,11 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +80,36 @@ public interface HrmEmployeeService {
      * @param reqVO 异动信息
      */
     void convertEmployeeToFullTime(HrmEmployeeConvertToFullTimeReqVO reqVO);
+
+    /**
+     * 应用一条员工异动记录
+     *
+     * @param changeRecord 异动记录
+     */
+    void applyEmployeeChange(HrmEmployeeChangeRecordDO changeRecord);
+
+    /**
+     * 获得指定转正日期的员工列表
+     *
+     * @param regularDate 转正日期
+     * @return 员工列表
+     */
+    List<HrmEmployeeDO> getEmployeeListByRegularDate(LocalDate regularDate);
+
+    /**
+     * 应用一名员工的到期转正
+     *
+     * @param employeeId 员工编号
+     */
+    void applyEmployeeRegular(Long employeeId);
+
+    /**
+     * 应用一名员工的到期离职
+     *
+     * @param quitInfo 离职信息
+     * @return 是否应用成功
+     */
+    boolean applyEmployeeQuit(HrmEmployeeQuitInfoDO quitInfo);
 
     /**
      * 办理员工离职
@@ -170,6 +203,13 @@ public interface HrmEmployeeService {
     HrmEmployeeDO validateEmployeeExists(Long id);
 
     /**
+     * 校验员工档案是否都存在
+     *
+     * @param ids 员工档案编号集合
+     */
+    void validateEmployeeListExists(Collection<Long> ids);
+
+    /**
      * 获得招聘候选人对应的员工
      *
      * @param candidateId 招聘候选人编号
@@ -237,7 +277,6 @@ public interface HrmEmployeeService {
      */
     PageResult<HrmEmployeeDO> getEmployeePage(HrmEmployeePageReqVO pageReqVO);
 
-    // TODO DONE @AI：列表查询使用独立 ListReqVO，不复用带分页参数的 PageReqVO。
     /**
      * 获得员工档案列表
      *
@@ -264,9 +303,7 @@ public interface HrmEmployeeService {
     Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO);
 
     /**
-     * 更新当前用户自己的员工档案
-     *
-     * 仅更新员工档案设置允许员工本人维护的字段。
+     * 更新当前用户自己的员工档案：仅更新员工档案设置允许员工本人维护的字段
      *
      * @param userId 系统用户编号
      * @param updateReqVO 员工档案信息

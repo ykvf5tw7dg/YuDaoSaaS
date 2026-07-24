@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -13,13 +15,12 @@ import java.util.List;
  */
 public interface HrmEmployeeChangeRecordService {
 
-    // TODO @AI：是不是有个 createReqVO 这样会不会好点哈？
     /**
      * 创建员工异动记录
      *
-     * @param changeRecord 异动记录
+     * @param createReqVO 异动记录
      */
-    void createChangeRecord(HrmEmployeeChangeRecordDO changeRecord);
+    void createChangeRecord(@Valid HrmEmployeeChangeRecordCreateReqVO createReqVO);
 
     /**
      * 获得员工的异动记录列表

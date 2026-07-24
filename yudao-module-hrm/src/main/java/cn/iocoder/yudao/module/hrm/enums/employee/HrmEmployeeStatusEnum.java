@@ -30,8 +30,18 @@ public enum HrmEmployeeStatusEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmEmployeeStatusEnum::getStatus).toArray(Integer[]::new);
 
+    /**
+     * 正式员工状态集合
+     */
     public static final Set<Integer> FULL_TIME_STATUSES = SetUtils.asSet(
             REGULAR.getStatus(), PROBATION.getStatus());
+
+    /**
+     * 非正式员工状态集合
+     */
+    public static final Set<Integer> INFORMAL_STATUSES = SetUtils.asSet(
+            INTERN.getStatus(), PART_TIME.getStatus(), LABOR.getStatus(),
+            CONSULTANT.getStatus(), REHIRE.getStatus(), OUTSOURCE.getStatus());
 
     /**
      * 状态

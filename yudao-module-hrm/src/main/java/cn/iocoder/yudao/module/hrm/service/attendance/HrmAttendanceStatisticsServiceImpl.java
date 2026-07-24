@@ -25,6 +25,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveD
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceResultEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.annotation.Resource;
@@ -265,7 +266,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         respVO.setAttendanceResult(calculation.getAttendanceResult())
                 .setClockCount(calculation.getActualClockCount());
         if (shift == null) {
-            respVO.setAttendanceResult("未排班");
+            respVO.setAttendanceResult(HrmAttendanceResultEnum.NOT_SCHEDULED.getFormat());
         }
 
         // 3. 设置迟到和早退统计
@@ -352,12 +353,12 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
             // 2.3 应打卡时间已到、没有对应打卡且未请假时，计为缺卡
             if (onDutyClock == null && (calculationTime.isAfter(shiftTimeRange.getStartTime())
                     || calculationTime.isEqual(shiftTimeRange.getStartTime()))
-                    && !isCoveredByLeave(validLeaveList, shiftTimeRange.getStartTime())) {
+                    && isAttendanceRequiredAt(validLeaveList, shiftTimeRange.getStartTime())) {
                 misscardCount++;
             }
             if (offDutyClock == null && (calculationTime.isAfter(shiftTimeRange.getEndTime())
                     || calculationTime.isEqual(shiftTimeRange.getEndTime()))
-                    && !isCoveredByLeave(validLeaveList, shiftTimeRange.getEndTime())) {
+                    && isAttendanceRequiredAt(validLeaveList, shiftTimeRange.getEndTime())) {
                 misscardCount++;
             }
             // 2.4 打卡晚于上班时间时，扣除休息及请假范围后计为迟到
@@ -465,9 +466,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return Math.max(workMinutes - leaveMinutes, 0);
     }
 
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private boolean isCoveredByLeave(List<HrmAttendanceLeaveDO> leaveList, LocalDateTime attendanceTime) {
-        return leaveList.stream().anyMatch(leave -> LocalDateTimeUtils.isBetween(
+    private boolean isAttendanceRequiredAt(List<HrmAttendanceLeaveDO> leaveList, LocalDateTime attendanceTime) {
+        return leaveList.stream().noneMatch(leave -> LocalDateTimeUtils.isBetween(
                 leave.getStartTime(), leave.getEndTime(), attendanceTime));
     }
 
@@ -495,37 +495,40 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                                          BigDecimal absenteeismDays, int misscardCount, int lateMinutes,
                                          int earlyMinutes, int actualClockCount) {
         if (attendanceDate.isAfter(now.toLocalDate())) {
-            return "未到日期";
+            return HrmAttendanceResultEnum.FUTURE.getFormat();
         }
         boolean fullLeave = scheduledMinutes > 0 && leaveMinutes >= scheduledMinutes;
         if (fullLeave && absenteeismMinutes == 0 && misscardCount == 0
                 && lateMinutes == 0 && earlyMinutes == 0) {
-            return "请假";
+            return HrmAttendanceResultEnum.LEAVE.getFormat();
         }
         List<String> results = new ArrayList<>();
         if (leaveMinutes > 0) {
-            results.add("请假 " + NumberUtil.toStr(leaveDays) + " 天");
+            results.add(HrmAttendanceResultEnum.LEAVE_DAYS.format(NumberUtil.toStr(leaveDays)));
         }
         if (absenteeismMinutes > 0) {
             if (leaveMinutes == 0 && absenteeismDays.compareTo(BigDecimal.ONE) == 0) {
-                results.add("旷工");
+                results.add(HrmAttendanceResultEnum.ABSENTEEISM.getFormat());
             } else {
-                results.add("旷工 " + NumberUtil.toStr(absenteeismDays) + " 天");
+                results.add(HrmAttendanceResultEnum.ABSENTEEISM_DAYS.format(
+                        NumberUtil.toStr(absenteeismDays)));
             }
         }
         if (misscardCount > 0) {
-            results.add("缺卡 " + misscardCount + " 次");
+            results.add(HrmAttendanceResultEnum.MISS_CARD.format(misscardCount));
         }
         if (lateMinutes > 0) {
-            results.add("迟到 " + lateMinutes + " 分钟");
+            results.add(HrmAttendanceResultEnum.LATE.format(lateMinutes));
         }
         if (earlyMinutes > 0) {
-            results.add("早退 " + earlyMinutes + " 分钟");
+            results.add(HrmAttendanceResultEnum.EARLY.format(earlyMinutes));
         }
         if (CollUtil.isNotEmpty(results)) {
             return String.join(" / ", results);
         }
-        return actualClockCount == 0 ? "待打卡" : "正常";
+        return actualClockCount == 0
+                ? HrmAttendanceResultEnum.PENDING_CLOCK.getFormat()
+                : HrmAttendanceResultEnum.NORMAL.getFormat();
     }
 
     private List<HrmAttendanceMonthRecordRespVO> buildMonthSummaryList(
@@ -552,7 +555,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         Map<LocalDate, HrmAttendanceDailyOverviewRespVO> dailyClockMap = new LinkedHashMap<>();
         for (HrmAttendanceDailyDetailRespVO dailyDetail : dailyDetailList) {
             dailyClockMap.put(dailyDetail.getAttendanceDate(), new HrmAttendanceDailyOverviewRespVO()
-                    .setClockList(dailyDetail.getClockList())
+                    .setClocks(dailyDetail.getClockList())
                     .setAttendanceResult(dailyDetail.getAttendanceResult()));
         }
         HrmAttendanceMonthDailyOverviewRespVO respVO = new HrmAttendanceMonthDailyOverviewRespVO();
@@ -571,7 +574,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap = monthData.getEmployeeShiftMap(employee.getId());
         List<HrmAttendanceLeaveDO> leaveList = monthData.getEmployeeLeaveList(employee.getId());
         List<LocalDate> scheduledDateList = filterList(monthData.getAttendanceDateList(),
-                attendanceDate -> !attendanceDate.isAfter(monthData.getCalculationTime().toLocalDate())
+                attendanceDate -> LocalDateTimeUtils.isBeforeOrEqual(
+                        attendanceDate, monthData.getCalculationTime().toLocalDate())
                         && isScheduledWorkday(employee, attendanceDate, shiftMap.get(attendanceDate)));
         List<AttendanceDayCalculation> dayCalculationList = convertList(scheduledDateList,
                 attendanceDate -> calculateAttendanceDay(attendanceDate, shiftMap.get(attendanceDate),
@@ -825,8 +829,6 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     @SuppressWarnings("ClassCanBeRecord")
     static class AttendanceDayCalculation {
 
-        // TODO @AI：attendanceResult 要不要穷举下？这样好维护点？
-
         /**
          * 应出勤分钟数
          */
@@ -878,7 +880,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
 
         private static AttendanceDayCalculation rest(int actualClockCount) {
             return new AttendanceDayCalculation(0, 0, BigDecimal.ZERO, 0, 0,
-                    0, 0, 0, 0, BigDecimal.ZERO, actualClockCount, "休息");
+                    0, 0, 0, 0, BigDecimal.ZERO, actualClockCount,
+                    HrmAttendanceResultEnum.REST.getFormat());
         }
 
     }

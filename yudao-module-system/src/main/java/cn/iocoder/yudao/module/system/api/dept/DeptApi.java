@@ -61,6 +61,26 @@ public interface DeptApi {
      * @param id 部门编号
      * @return 子部门列表
      */
-    List<DeptRespDTO> getChildDeptList(Long id);
+    default List<DeptRespDTO> getChildDeptList(Long id) {
+        return getChildDeptList(Collections.singleton(id));
+    }
+
+    /**
+     * 获得指定部门的所有子部门
+     *
+     * @param ids 部门编号数组
+     * @return 子部门列表
+     */
+    List<DeptRespDTO> getChildDeptList(Collection<Long> ids);
+
+    /**
+     * 获得指定部门的所有父部门
+     *
+     * 按直属父部门到根部门的顺序返回，不包含指定部门自身。
+     *
+     * @param id 部门编号
+     * @return 父部门列表
+     */
+    List<DeptRespDTO> getParentDeptList(Long id);
 
 }
