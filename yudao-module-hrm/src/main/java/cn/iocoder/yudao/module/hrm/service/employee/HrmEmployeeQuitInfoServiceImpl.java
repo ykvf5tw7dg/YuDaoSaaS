@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeQuitInfoMapper;
 import jakarta.annotation.Resource;
@@ -26,9 +28,12 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
     private HrmEmployeeQuitInfoMapper quitInfoMapper;
 
     @Override
-    public Long createEmployeeQuitInfo(HrmEmployeeQuitInfoDO quitInfo) {
-        HrmEmployeeQuitInfoDO dbQuitInfo = quitInfoMapper.selectByEmployeeId(quitInfo.getEmployeeId());
-        quitInfo.setId(dbQuitInfo != null ? dbQuitInfo.getId() : null);
+    public Long saveEmployeeQuitInfo(HrmEmployeeQuitInfoSaveReqVO saveReqVO) {
+        // 1. 校验员工离职信息是否存在
+        HrmEmployeeQuitInfoDO quitInfo = BeanUtils.toBean(saveReqVO, HrmEmployeeQuitInfoDO.class);
+        HrmEmployeeQuitInfoDO dbQuitInfo = quitInfoMapper.selectByEmployeeId(saveReqVO.getEmployeeId());
+        // 2. 保存员工离职信息
+        quitInfo.setId(dbQuitInfo == null ? null : dbQuitInfo.getId());
         quitInfoMapper.insertOrUpdate(quitInfo);
         return quitInfo.getId();
     }

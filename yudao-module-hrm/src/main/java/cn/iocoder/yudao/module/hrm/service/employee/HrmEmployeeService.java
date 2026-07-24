@@ -1,9 +1,10 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
@@ -24,13 +25,12 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  */
 public interface HrmEmployeeService {
 
-    // TODO @AI：类似 employeeId 要改成 id 呀；
     /**
      * 确认员工入职
      *
-     * @param employeeId 员工编号
+     * @param id 员工编号
      */
-    void confirmEmployeeEntry(Long employeeId);
+    void confirmEmployeeEntry(Long id);
 
     /**
      * 办理离职员工再入职
@@ -40,11 +40,39 @@ public interface HrmEmployeeService {
     void rehireEmployee(HrmEmployeeRehireReqVO reqVO);
 
     /**
-     * 办理员工异动
+     * 办理员工转正
      *
      * @param reqVO 异动信息
      */
-    void changeEmployee(HrmEmployeeChangeRecordCreateReqVO reqVO);
+    void regularEmployee(HrmEmployeeChangeReqVO reqVO);
+
+    /**
+     * 办理员工调岗
+     *
+     * @param reqVO 异动信息
+     */
+    void transferEmployee(HrmEmployeeChangeReqVO reqVO);
+
+    /**
+     * 办理员工晋升
+     *
+     * @param reqVO 异动信息
+     */
+    void promoteEmployee(HrmEmployeeChangeReqVO reqVO);
+
+    /**
+     * 办理员工降级
+     *
+     * @param reqVO 异动信息
+     */
+    void demoteEmployee(HrmEmployeeChangeReqVO reqVO);
+
+    /**
+     * 办理员工转为全职
+     *
+     * @param reqVO 异动信息
+     */
+    void convertEmployeeToFullTime(HrmEmployeeChangeReqVO reqVO);
 
     /**
      * 办理员工离职
@@ -205,14 +233,14 @@ public interface HrmEmployeeService {
      */
     PageResult<HrmEmployeeDO> getEmployeePage(HrmEmployeePageReqVO pageReqVO);
 
-    // TODO @AI：是不是搞个 ListReqVO 噢？
+    // TODO DONE @AI：列表查询使用独立 ListReqVO，不复用带分页参数的 PageReqVO。
     /**
      * 获得员工档案列表
      *
      * @param listReqVO 列表查询
      * @return 员工档案列表
      */
-    List<HrmEmployeeDO> getEmployeeList(HrmEmployeePageReqVO listReqVO);
+    List<HrmEmployeeDO> getEmployeeList(HrmEmployeeListReqVO listReqVO);
 
     /**
      * 导入员工档案

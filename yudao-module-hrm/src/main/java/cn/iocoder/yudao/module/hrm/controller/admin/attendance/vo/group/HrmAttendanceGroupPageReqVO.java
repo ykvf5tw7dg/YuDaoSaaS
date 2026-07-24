@@ -16,6 +16,6 @@ public class HrmAttendanceGroupPageReqVO extends PageParam {
     private String name;
 
     @Schema(description = "是否默认考勤组")
-    private Boolean defaultSetting;
+    private Boolean defaultStatus;
 
 }

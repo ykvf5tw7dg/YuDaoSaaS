@@ -27,7 +27,7 @@ public class HrmAttendanceGroupRespVO {
     private Boolean rest;
 
     @Schema(description = "是否默认配置")
-    private Boolean defaultSetting;
+    private Boolean defaultStatus;
 
     @Schema(description = "特殊日期设置数组")
     private List<HrmAttendanceGroupDO.SpecialDate> specialDates;

@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeChangeRecordMapper;
 import jakarta.annotation.Resource;
@@ -30,7 +30,7 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
     private HrmEmployeeChangeRecordMapper changeRecordMapper;
 
     @Override
-    public void createChangeRecord(HrmEmployeeChangeRecordSaveReqVO createReqVO) {
+    public void createChangeRecord(HrmEmployeeChangeRecordCreateReqVO createReqVO) {
         changeRecordMapper.insert(BeanUtils.toBean(createReqVO, HrmEmployeeChangeRecordDO.class));
     }
 

@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeQuitReasonEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeQuitTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -26,9 +29,11 @@ public class HrmEmployeeQuitReqVO {
     private LocalDate salarySettlementTime;
 
     @Schema(description = "离职类型", example = "1")
+    @InEnum(value = HrmEmployeeQuitTypeEnum.class, message = "离职类型必须是 {value}")
     private Integer type;
 
     @Schema(description = "离职原因", example = "1")
+    @InEnum(value = HrmEmployeeQuitReasonEnum.class, message = "离职原因必须是 {value}")
     private Integer reason;
 
     @Schema(description = "备注")

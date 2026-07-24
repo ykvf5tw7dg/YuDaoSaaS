@@ -1,17 +1,23 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
+import cn.iocoder.yudao.framework.dict.core.DictFrameworkUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyOverviewRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthDailyOverviewRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthDetailRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
+import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
@@ -32,8 +38,10 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -141,11 +149,30 @@ public class HrmAttendanceStatisticsController {
             List<Object> data = new ArrayList<>(Arrays.asList(row.getEmployeeId(), row.getEmployeeName(),
                     row.getJobNumber(), row.getDeptName(), row.getPostName()));
             for (int day = 1; day <= month.lengthOfMonth(); day++) {
-                data.add(row.getDailyClockMap().getOrDefault(month.atDay(day), ""));
+                data.add(formatDailyClockOverview(row.getDailyClockMap().get(month.atDay(day))));
             }
             result.add(data);
         }
         return result;
+    }
+
+    // TODO @AI：这个交给前端来处理，是不是也可以哈？后端只返回 clockList？
+    private String formatDailyClockOverview(HrmAttendanceDailyOverviewRespVO dailyOverview) {
+        if (dailyOverview == null) {
+            return "";
+        }
+        if (CollUtil.isEmpty(dailyOverview.getClockList())) {
+            return StrUtil.emptyIfNull(dailyOverview.getAttendanceResult());
+        }
+        return dailyOverview.getClockList().stream()
+                .sorted(Comparator.comparing(HrmAttendanceClockRespVO::getClockTime))
+                .map(clock -> String.format("%s %s %s",
+                        StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
+                                DictTypeConstants.HRM_ATTENDANCE_CLOCK_TYPE, clock.getType())),
+                        clock.getClockTime() == null ? "-" : clock.getClockTime().toLocalTime(),
+                        StrUtil.emptyIfNull(DictFrameworkUtils.parseDictDataLabel(
+                                DictTypeConstants.HRM_ATTENDANCE_CLOCK_STATUS, clock.getStatus()))))
+                .collect(Collectors.joining("；"));
     }
 
     // ==================== 拼接 VO ====================

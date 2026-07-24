@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,7 +30,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -46,7 +43,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_NA
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_GROUP_SHIFT_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 
-// TODO @AI：attendanceGroup 改成 group
+// TODO DONE @AI：考勤组局部变量统一简化为 group，保留 Mapper 等成员的完整业务命名。
 /**
  * HRM 考勤组 Service 实现类
  *
@@ -56,19 +53,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_
 @Validated
 public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService {
 
-    // TODO @AI：validator
-    private static final BigDecimal MIN_LATITUDE = new BigDecimal("-90");
-    private static final BigDecimal MAX_LATITUDE = new BigDecimal("90");
-    private static final BigDecimal MIN_LONGITUDE = new BigDecimal("-180");
-    private static final BigDecimal MAX_LONGITUDE = new BigDecimal("180");
-
-    // TODO @AI：validator
-    private static final int MAX_POINT_NAME_LENGTH = 50;
-    private static final int MAX_POINT_ADDRESS_LENGTH = 255;
-    private static final int MAX_WIFI_SSID_LENGTH = 50;
     private static final int MAX_DEPT_HIERARCHY_DEPTH = 20;
-    private static final Pattern WIFI_MAC_PATTERN = Pattern.compile(
-            "^((([0-9a-f]{2}:){5})|(([0-9a-f]{2}-){5}))[0-9a-f]{2}$", Pattern.CASE_INSENSITIVE);
 
     @Resource
     private HrmAttendanceGroupMapper attendanceGroupMapper;
@@ -88,14 +73,13 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         validateAttendanceGroup(createReqVO);
 
         // 2. 创建考勤组
-        HrmAttendanceGroupDO attendanceGroup = BeanUtils.toBean(createReqVO, HrmAttendanceGroupDO.class);
-        fillAttendanceGroupDefaultValue(attendanceGroup);
-        attendanceGroup.setDefaultSetting(false);
-        attendanceGroupMapper.insert(attendanceGroup);
+        HrmAttendanceGroupDO group = BeanUtils.toBean(createReqVO, HrmAttendanceGroupDO.class)
+                .setDefaultStatus(false);
+        attendanceGroupMapper.insert(group);
 
         // 3. 接管考勤组适用范围
-        transferAttendanceGroupScope(attendanceGroup.getId(), createReqVO);
-        return attendanceGroup.getId();
+        transferAttendanceGroupScope(group.getId(), createReqVO);
+        return group.getId();
     }
 
     @Override
@@ -109,9 +93,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         validateAttendanceGroup(updateReqVO);
 
         // 2. 更新考勤组
-        HrmAttendanceGroupDO attendanceGroup = BeanUtils.toBean(updateReqVO, HrmAttendanceGroupDO.class);
-        fillAttendanceGroupDefaultValue(attendanceGroup);
-        attendanceGroupMapper.updateById(attendanceGroup);
+        HrmAttendanceGroupDO group = BeanUtils.toBean(updateReqVO, HrmAttendanceGroupDO.class);
+        attendanceGroupMapper.updateById(group);
 
         // 3. 接管考勤组适用范围
         transferAttendanceGroupScope(updateReqVO.getId(), updateReqVO);
@@ -121,8 +104,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     @Transactional(rollbackFor = Exception.class)
     public void deleteAttendanceGroup(Long id) {
         // 1. 校验考勤组是否存在且不是默认考勤组
-        HrmAttendanceGroupDO attendanceGroup = validateAttendanceGroupExists(id);
-        if (Boolean.TRUE.equals(attendanceGroup.getDefaultSetting())) {
+        HrmAttendanceGroupDO group = validateAttendanceGroupExists(id);
+        if (Boolean.TRUE.equals(group.getDefaultStatus())) {
             throw exception(ATTENDANCE_DEFAULT_CANNOT_DELETE);
         }
 
@@ -132,11 +115,11 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
     @Override
     public HrmAttendanceGroupDO getAttendanceGroup(Long id) {
-        HrmAttendanceGroupDO attendanceGroup = attendanceGroupMapper.selectById(id);
-        if (attendanceGroup == null) {
+        HrmAttendanceGroupDO group = attendanceGroupMapper.selectById(id);
+        if (group == null) {
             return null;
         }
-        return attendanceGroup;
+        return group;
     }
 
     @Override
@@ -145,32 +128,32 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         Long deptId = employeeService.validateEmployeeExists(employeeId).getDeptId();
 
         // 2.1 优先按员工关联匹配考勤组
-        HrmAttendanceGroupDO attendanceGroup = attendanceGroupMapper.selectByEmployeeId(employeeId);
+        HrmAttendanceGroupDO group = attendanceGroupMapper.selectByEmployeeId(employeeId);
         // 2.2 其次按直属部门到父部门的顺序匹配，最近的部门优先
-        if (attendanceGroup == null && deptId != null) {
+        if (group == null && deptId != null) {
             List<Long> deptHierarchy = getDeptHierarchy(deptId);
             Map<Long, HrmAttendanceGroupDO> deptGroupMap = new HashMap<>();
             if (CollUtil.isNotEmpty(deptHierarchy)) {
-                for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListByDeptIds(deptHierarchy)) {
-                    for (Long groupDeptId : CollUtil.emptyIfNull(group.getDeptIds())) {
-                        deptGroupMap.putIfAbsent(groupDeptId, group);
+                for (HrmAttendanceGroupDO deptGroup : attendanceGroupMapper.selectListByDeptIds(deptHierarchy)) {
+                    for (Long groupDeptId : CollUtil.emptyIfNull(deptGroup.getDeptIds())) {
+                        deptGroupMap.putIfAbsent(groupDeptId, deptGroup);
                     }
                 }
             }
             for (Long currentDeptId : deptHierarchy) {
-                attendanceGroup = deptGroupMap.get(currentDeptId);
-                if (attendanceGroup != null) {
+                group = deptGroupMap.get(currentDeptId);
+                if (group != null) {
                     break;
                 }
             }
         }
         // 2.3 最后使用默认考勤组
-        if (attendanceGroup == null) {
-            attendanceGroup = attendanceGroupMapper.selectDefaultGroup();
+        if (group == null) {
+            group = attendanceGroupMapper.selectByDefaultStatus();
         }
 
         // 3. 返回考勤组详情
-        return attendanceGroup;
+        return group;
     }
 
     @Override
@@ -187,17 +170,17 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         Map<Long, HrmAttendanceGroupDO> employeeGroupMap = new HashMap<>();
         Map<Long, HrmAttendanceGroupDO> deptGroupMap = new HashMap<>();
         HrmAttendanceGroupDO defaultGroup = null;
-        for (HrmAttendanceGroupDO attendanceGroup : attendanceGroupMapper.selectListOrderByDefaultSettingAndId()) {
-            if (defaultGroup == null && Boolean.TRUE.equals(attendanceGroup.getDefaultSetting())) {
-                defaultGroup = attendanceGroup;
+        for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListOrderByDefaultStatusAndId()) {
+            if (defaultGroup == null && Boolean.TRUE.equals(group.getDefaultStatus())) {
+                defaultGroup = group;
             }
-            for (Long employeeId : CollUtil.emptyIfNull(attendanceGroup.getEmployeeIds())) {
+            for (Long employeeId : CollUtil.emptyIfNull(group.getEmployeeIds())) {
                 if (employeeMap.containsKey(employeeId)) {
-                    employeeGroupMap.putIfAbsent(employeeId, attendanceGroup);
+                    employeeGroupMap.putIfAbsent(employeeId, group);
                 }
             }
-            for (Long deptId : CollUtil.emptyIfNull(attendanceGroup.getDeptIds())) {
-                deptGroupMap.putIfAbsent(deptId, attendanceGroup);
+            for (Long deptId : CollUtil.emptyIfNull(group.getDeptIds())) {
+                deptGroupMap.putIfAbsent(deptId, group);
             }
         }
 
@@ -205,22 +188,22 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         Map<Long, HrmAttendanceGroupDO> result = new HashMap<>();
         Map<Long, List<Long>> deptHierarchyMap = new HashMap<>();
         for (HrmEmployeeDO employee : employeeMap.values()) {
-            HrmAttendanceGroupDO attendanceGroup = employeeGroupMap.get(employee.getId());
-            if (attendanceGroup == null && employee.getDeptId() != null) {
+            HrmAttendanceGroupDO group = employeeGroupMap.get(employee.getId());
+            if (group == null && employee.getDeptId() != null) {
                 List<Long> deptHierarchy = deptHierarchyMap.computeIfAbsent(
                         employee.getDeptId(), this::getDeptHierarchy);
                 for (Long deptId : deptHierarchy) {
-                    attendanceGroup = deptGroupMap.get(deptId);
-                    if (attendanceGroup != null) {
+                    group = deptGroupMap.get(deptId);
+                    if (group != null) {
                         break;
                     }
                 }
             }
-            if (attendanceGroup == null) {
-                attendanceGroup = defaultGroup;
+            if (group == null) {
+                group = defaultGroup;
             }
-            if (attendanceGroup != null) {
-                result.put(employee.getId(), attendanceGroup);
+            if (group != null) {
+                result.put(employee.getId(), group);
             }
         }
         return result;
@@ -230,6 +213,7 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     public Map<LocalDate, HrmAttendanceGroupDO.Shift> getAttendanceGroupShiftMap(
             HrmAttendanceGroupDO attendanceGroup, Collection<LocalDate> attendanceDates,
             Map<LocalDate, HrmAttendanceHolidayDO> holidayMap) {
+        // TODO @AI：方法块内的注释
         if (attendanceGroup == null || CollUtil.isEmpty(attendanceDates)) {
             return Collections.emptyMap();
         }
@@ -256,18 +240,19 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
     @Override
     public List<HrmAttendanceGroupDO> getAttendanceGroupList() {
-        return attendanceGroupMapper.selectListOrderByDefaultSettingAndId();
+        return attendanceGroupMapper.selectListOrderByDefaultStatusAndId();
     }
 
     @Override
     public HrmAttendanceGroupDO validateAttendanceGroupExists(Long id) {
-        HrmAttendanceGroupDO attendanceGroup = attendanceGroupMapper.selectById(id);
-        if (attendanceGroup == null) {
+        HrmAttendanceGroupDO group = attendanceGroupMapper.selectById(id);
+        if (group == null) {
             throw exception(ATTENDANCE_GROUP_NOT_EXISTS);
         }
-        return attendanceGroup;
+        return group;
     }
 
+    // TODO @AI：方法注释
     private HrmAttendanceGroupDO.Shift resolveAttendanceGroupShift(
             HrmAttendanceGroupDO group, LocalDate attendanceDate,
             HrmAttendanceHolidayDO holiday, HrmAttendanceGroupDO.SpecialDate specialDate) {
@@ -287,6 +272,7 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         return getWeeklyShift(group, attendanceDate);
     }
 
+    // TODO @AI：方法注释
     private HrmAttendanceGroupDO.Shift getWorkShift(
             HrmAttendanceGroupDO group, LocalDate attendanceDate) {
         HrmAttendanceGroupDO.Shift shift = getWeeklyShift(group, attendanceDate);
@@ -296,6 +282,7 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         return CollUtil.getFirst(group.getShifts());
     }
 
+    // TODO @AI：方法注释
     private HrmAttendanceGroupDO.Shift getWeeklyShift(
             HrmAttendanceGroupDO group, LocalDate attendanceDate) {
         if (CollUtil.isEmpty(group.getShifts())) {
@@ -314,133 +301,52 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     private void validateAttendanceGroup(HrmAttendanceGroupSaveReqVO reqVO) {
-        // 1. 校验班次和特殊日期配置
-        if (!isShiftSettingValid(reqVO.getShifts())) {
+        // 1.1 校验不同班次不能配置重复工作日
+        Set<Integer> weeks = new HashSet<>();
+        boolean duplicateWeek = reqVO.getShifts().stream()
+                .flatMap(shift -> shift.getWeeks().stream())
+                .anyMatch(week -> !weeks.add(week));
+        if (duplicateWeek) {
             throw exception(ATTENDANCE_GROUP_SHIFT_INVALID);
         }
-        // TODO @AI：validator 校验？
+        // 1.2 校验特殊日期不能重复
+        // TODO DONE @AI：字段合法性由 Bean Validation 负责，Service 只校验跨元素的日期唯一性。
+        // TODO @AI：validator 是不是也可以校验这个日期噢；
         Set<LocalDate> specialDates = new HashSet<>();
-        boolean invalidSpecialDate = CollUtil.emptyIfNull(reqVO.getSpecialDates()).stream()
-                .anyMatch(specialDate -> specialDate == null || specialDate.getDate() == null
-                        || HrmAttendanceHolidayTypeEnum.valueOf(specialDate.getType()) == null
-                        || !specialDates.add(specialDate.getDate().toLocalDate()));
-        if (invalidSpecialDate) {
+        boolean duplicateSpecialDate = reqVO.getSpecialDates().stream()
+                .anyMatch(specialDate -> !specialDates.add(specialDate.getDate().toLocalDate()));
+        if (duplicateSpecialDate) {
             throw exception(ATTENDANCE_GROUP_SHIFT_INVALID);
         }
 
         // 2. 校验适用范围
-        // TODO @AI：validator 校验？
-        Set<Long> deptIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getDeptIds()));
-        deptIds.remove(null);
-        Set<Long> employeeIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
-        employeeIds.remove(null);
+        // TODO DONE @AI：集合非空与元素非空由 Bean Validation 负责，Service 保留跨集合至少选择一项的校验。
+        Set<Long> deptIds = new HashSet<>(reqVO.getDeptIds());
+        Set<Long> employeeIds = new HashSet<>(reqVO.getEmployeeIds());
         if (CollUtil.isEmpty(deptIds) && CollUtil.isEmpty(employeeIds)) {
             throw exception(ATTENDANCE_GROUP_SCOPE_REQUIRED);
         }
-        // TODO @AI：如下的校验没问题；
+        // TODO DONE @AI：部门和员工的业务存在性仍由对应服务校验。
         deptApi.validateDeptList(deptIds);
         if (employeeService.getEmployeeMap(employeeIds).size() != employeeIds.size()) {
             throw exception(EMPLOYEE_NOT_EXISTS);
         }
 
         // 3. 校验已启用的定位和 WiFi 打卡配置
-        validateAttendancePointList(reqVO);
-        validateAttendanceWifiList(reqVO);
-    }
-
-    // TODO @AI：validator 校验？
-    private boolean isShiftSettingValid(List<HrmAttendanceGroupDO.Shift> shifts) {
-        if (CollUtil.isEmpty(shifts)) {
-            return false;
-        }
-        Set<Integer> weeks = new HashSet<>();
-        for (HrmAttendanceGroupDO.Shift shift : shifts) {
-            if (shift == null || CollUtil.isEmpty(shift.getWeeks())
-                    || shift.getStartTime() == null || shift.getEndTime() == null
-                    || shift.getClockInStartTime() == null || shift.getClockInEndTime() == null
-                    || shift.getClockOutStartTime() == null || shift.getClockOutEndTime() == null
-                    || shift.getRestStartTime() == null || shift.getRestEndTime() == null
-                    || shift.getWeeks().stream().anyMatch(week -> week == null || week < 1 || week > 7
-                            || !weeks.add(week))) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    // TODO @AI：validator 校验？
-    private void validateAttendancePointList(HrmAttendanceGroupSaveReqVO reqVO) {
-        if (!Boolean.TRUE.equals(reqVO.getOpenPointCard())) {
-            return;
-        }
-        if (CollUtil.isEmpty(reqVO.getPoints())) {
+        // TODO DONE @AI：地点字段格式由 Bean Validation 负责，Service 只校验启用定位打卡后的配置必填关系。
+        // TODO @AI：validator 是不是也可以校验这个噢
+        if (Boolean.TRUE.equals(reqVO.getOpenPointCard()) && CollUtil.isEmpty(reqVO.getPoints())) {
             throw exception(ATTENDANCE_GROUP_POINT_INVALID);
         }
-        for (HrmAttendanceGroupDO.Point point : reqVO.getPoints()) {
-            if (point == null || StrUtil.hasBlank(point.getName(), point.getAddress())
-                    || point.getName().length() > MAX_POINT_NAME_LENGTH
-                    || point.getAddress().length() > MAX_POINT_ADDRESS_LENGTH
-                    || point.getLatitude() == null || point.getLongitude() == null
-                    || point.getRadius() == null || point.getRadius() <= 0
-                    || !isCoordinateInRange(point.getLatitude(), MIN_LATITUDE, MAX_LATITUDE)
-                    || !isCoordinateInRange(point.getLongitude(), MIN_LONGITUDE, MAX_LONGITUDE)) {
-                throw exception(ATTENDANCE_GROUP_POINT_INVALID);
-            }
-        }
-    }
-
-    private boolean isCoordinateInRange(BigDecimal value, BigDecimal min, BigDecimal max) {
-        return value.compareTo(min) >= 0 && value.compareTo(max) <= 0;
-    }
-
-    private void validateAttendanceWifiList(HrmAttendanceGroupSaveReqVO reqVO) {
-        if (!Boolean.TRUE.equals(reqVO.getOpenWifiCard())) {
-            return;
-        }
-        if (CollUtil.isEmpty(reqVO.getWifis())) {
+        // TODO DONE @AI：WiFi 字段格式由 Bean Validation 负责，Service 只校验启用 WiFi 打卡后的配置必填关系。
+        // TODO @AI：validator 是不是也可以校验这个噢
+        if (Boolean.TRUE.equals(reqVO.getOpenWifiCard()) && CollUtil.isEmpty(reqVO.getWifis())) {
             throw exception(ATTENDANCE_GROUP_WIFI_INVALID);
         }
-        for (HrmAttendanceGroupDO.Wifi wifi : reqVO.getWifis()) {
-            if (wifi == null || StrUtil.hasBlank(wifi.getSsid(), wifi.getMac())
-                    || wifi.getSsid().length() > MAX_WIFI_SSID_LENGTH
-                    || !WIFI_MAC_PATTERN.matcher(wifi.getMac()).matches()) {
-                throw exception(ATTENDANCE_GROUP_WIFI_INVALID);
-            }
-        }
     }
 
-    // TODO @AI：看看哪些是非必须的，不要过度；一般前端都需要传递的；
-    private void fillAttendanceGroupDefaultValue(HrmAttendanceGroupDO attendanceGroup) {
-        // TODO @AI：下面这些判断，没有啥必要把。类似别的模块，都不处理的呀。
-        List<HrmAttendanceGroupDO.Shift> shifts = CollUtil.emptyIfNull(attendanceGroup.getShifts()).stream()
-                .filter(Objects::nonNull).collect(Collectors.toList());
-        shifts.forEach(shift -> shift.setWeeks(normalizeIntegerList(shift.getWeeks())));
-        attendanceGroup.setShifts(shifts);
-        attendanceGroup.setSpecialDates(CollUtil.emptyIfNull(attendanceGroup.getSpecialDates()).stream()
-                .filter(Objects::nonNull)
-                .peek(specialDate -> specialDate.setDate(specialDate.getDate().toLocalDate().atStartOfDay()))
-                .collect(Collectors.toList()));
-        if (attendanceGroup.getPoints() == null) {
-            attendanceGroup.setPoints(Collections.emptyList());
-        }
-        if (attendanceGroup.getWifis() == null) {
-            attendanceGroup.setWifis(Collections.emptyList());
-        }
-        attendanceGroup.setDeptIds(normalizeLongList(attendanceGroup.getDeptIds()));
-        attendanceGroup.setEmployeeIds(normalizeLongList(attendanceGroup.getEmployeeIds()));
-        // TODO @AI：前端需要传递，下面三个；
-        if (attendanceGroup.getOpenWifiCard() == null) {
-            attendanceGroup.setOpenWifiCard(false);
-        }
-        if (attendanceGroup.getOpenPointCard() == null) {
-            attendanceGroup.setOpenPointCard(false);
-        }
-        if (attendanceGroup.getRest() == null) {
-            attendanceGroup.setRest(true);
-        }
-    }
-
-    // TODO @AI：这个是必须的么？还是自己额外增加的？
+    // TODO DONE @AI：同一部门或员工只能归属一个考勤组，保存时接管范围是必要的业务约束。
+    // TODO @AI：在确定下，这个是需要对齐的么？
     private void transferAttendanceGroupScope(Long attendanceGroupId, HrmAttendanceGroupSaveReqVO reqVO) {
         // 1. 新组接管所选部门及全部子部门，清理其它组的冲突部门范围
         Set<Long> deptIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getDeptIds()));
@@ -504,22 +410,6 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
             currentDeptId = dept.getParentId();
         }
         return result;
-    }
-
-    // TODO @AI：这种不需要哈
-    private List<Long> normalizeLongList(List<Long> values) {
-        if (CollUtil.isEmpty(values)) {
-            return Collections.emptyList();
-        }
-        return values.stream().filter(Objects::nonNull).distinct().collect(Collectors.toList());
-    }
-
-    // TODO @AI：这种不需要哈
-    private List<Integer> normalizeIntegerList(List<Integer> values) {
-        if (CollUtil.isEmpty(values)) {
-            return Collections.emptyList();
-        }
-        return values.stream().filter(Objects::nonNull).collect(Collectors.toList());
     }
 
 }

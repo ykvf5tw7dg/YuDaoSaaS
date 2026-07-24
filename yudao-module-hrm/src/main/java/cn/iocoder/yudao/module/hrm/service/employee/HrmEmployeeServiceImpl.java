@@ -5,23 +5,25 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.IdcardUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
@@ -37,7 +39,6 @@ import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import com.mzt.logapi.context.LogRecordContext;
-import com.mzt.logapi.service.ILogRecordService;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -99,8 +100,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Resource
     private HrmEmployeeMapper employeeMapper;
-    @Resource
-    private ILogRecordService logRecordService;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -122,15 +121,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void confirmEmployeeEntry(Long employeeId) {
+    public void confirmEmployeeEntry(Long id) {
         // 1. 校验员工状态
-        HrmEmployeeDO employee = validateEmployeeExists(employeeId);
+        HrmEmployeeDO employee = validateEmployeeExists(id);
         if (!HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus().equals(employee.getEntryStatus())) {
             throw exception(EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID);
         }
 
         // 2. 更新员工入职状态
-        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(employeeId)
+        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(id)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
         if (employee.getEntryDate() == null) {
             updateObj.setEntryDate(LocalDate.now());
@@ -179,8 +178,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 reqVO.getCompanyAgeStartDate(), reqVO.getEntryDate().atStartOfDay());
 
         // 2.1 保存再入职异动记录
-        HrmEmployeeChangeRecordSaveReqVO changeRecord = BeanUtils.toBean(
-                reqVO, HrmEmployeeChangeRecordSaveReqVO.class);
+        HrmEmployeeChangeRecordCreateReqVO changeRecord = BeanUtils.toBean(
+                reqVO, HrmEmployeeChangeRecordCreateReqVO.class);
         changeRecord.setEmployeeId(employee.getId());
         changeRecord.setType(HrmEmployeeChangeTypeEnum.REHIRE.getType());
         changeRecord.setNewDeptId(reqVO.getDeptId());
@@ -211,13 +210,47 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void changeEmployee(HrmEmployeeChangeRecordCreateReqVO reqVO) {
+    public void regularEmployee(HrmEmployeeChangeReqVO reqVO) {
+        // TODO @AI：分开实现，合理点
+        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.REGULAR);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void transferEmployee(HrmEmployeeChangeReqVO reqVO) {
+        // TODO @AI：分开实现，合理点
+        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.TRANSFER);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void promoteEmployee(HrmEmployeeChangeReqVO reqVO) {
+        // TODO @AI：分开实现，合理点
+        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.PROMOTION);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void demoteEmployee(HrmEmployeeChangeReqVO reqVO) {
+        // TODO @AI：分开实现，合理点
+        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.DEMOTION);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void convertEmployeeToFullTime(HrmEmployeeChangeReqVO reqVO) {
+        // TODO @AI：分开实现，合理点
+        changeEmployee(reqVO, HrmEmployeeChangeTypeEnum.FULL_TIME);
+    }
+
+    private void changeEmployee(HrmEmployeeChangeReqVO reqVO, HrmEmployeeChangeTypeEnum changeType) {
         // 1. 校验员工
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
 
         // 2. 构建异动记录
-        HrmEmployeeChangeRecordSaveReqVO changeRecord = BeanUtils.toBean(
-                reqVO, HrmEmployeeChangeRecordSaveReqVO.class);
+        HrmEmployeeChangeRecordCreateReqVO changeRecord = BeanUtils.toBean(
+                reqVO, HrmEmployeeChangeRecordCreateReqVO.class);
+        changeRecord.setType(changeType.getType());
         fillOldChangeFields(changeRecord, employee);
         changeRecord.setEffectTime(ObjUtil.defaultIfNull(changeRecord.getEffectTime(), LocalDate.now()));
 
@@ -230,7 +263,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         employeeChangeRecordService.createChangeRecord(changeRecord);
     }
 
-    private void applyEmployeeChangeRecord(HrmEmployeeChangeRecordSaveReqVO record) {
+    // TODO @AI：分拆掉
+    private void applyEmployeeChangeRecord(HrmEmployeeChangeRecordCreateReqVO record) {
         // 1. 构建员工档案更新信息
         HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(record.getEmployeeId());
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(record.getType())) {
@@ -261,9 +295,9 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
 
         // 2. 保存离职信息
-        HrmEmployeeQuitInfoDO quitInfo = BeanUtils.toBean(reqVO, HrmEmployeeQuitInfoDO.class)
+        HrmEmployeeQuitInfoSaveReqVO quitInfo = BeanUtils.toBean(reqVO, HrmEmployeeQuitInfoSaveReqVO.class)
                 .setOldEmployeeStatus(employee.getStatus());
-        employeeQuitInfoService.createEmployeeQuitInfo(quitInfo);
+        employeeQuitInfoService.saveEmployeeQuitInfo(quitInfo);
 
         // 3. 更新员工离职状态
         boolean plannedForFuture = afterNow(reqVO.getPlanQuitTime().toLocalDate());
@@ -420,19 +454,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    // TODO @AI：看看能不能通过 self api 去记录操作日志；
+    // TODO DONE @AI：通过自身代理逐个调用 deleteEmployee，复用校验和 @LogRecord 操作日志。
     public void deleteEmployeeList(List<Long> ids) {
-        // 1. 查询待删除员工
-        List<HrmEmployeeDO> employees = getEmployeeListByIds(ids);
-
-        // 2. 批量删除员工
-        employeeMapper.deleteByIds(ids);
-
-        // 3. 按员工记录操作日志
-        employees.forEach(employee -> logRecordService.record(com.mzt.logapi.beans.LogRecord.builder()
-                .type(HRM_EMPLOYEE_TYPE).subType(HRM_EMPLOYEE_DELETE_SUB_TYPE)
-                .bizNo(String.valueOf(employee.getId()))
-                .action("删除了员工档案【" + employee.getName() + "】").build()));
+        HrmEmployeeServiceImpl self = getSelf();
+        employeeMapper.selectByIds(ids).forEach(employee -> self.deleteEmployee(employee.getId()));
     }
 
     @Override
@@ -517,8 +542,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
-    public List<HrmEmployeeDO> getEmployeeList(HrmEmployeePageReqVO listReqVO) {
-        return employeeMapper.selectList(listReqVO);
+    public List<HrmEmployeeDO> getEmployeeList(HrmEmployeeListReqVO listReqVO) {
+        return employeeMapper.selectList(BeanUtils.toBean(listReqVO, HrmEmployeePageReqVO.class));
     }
 
     @Override
@@ -751,7 +776,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
     }
 
-    private void fillOldChangeFields(HrmEmployeeChangeRecordSaveReqVO record, HrmEmployeeDO employee) {
+    private void fillOldChangeFields(HrmEmployeeChangeRecordCreateReqVO record, HrmEmployeeDO employee) {
         record.setOldDeptId(ObjUtil.defaultIfNull(record.getOldDeptId(), employee.getDeptId()))
                 .setOldPostName(ObjUtil.defaultIfNull(record.getOldPostName(), employee.getPostName()))
                 .setOldPostLevel(ObjUtil.defaultIfNull(record.getOldPostLevel(), employee.getPostLevel()))
@@ -782,6 +807,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             return employeeMapper.selectByUserId(importEmployee.getUserId());
         }
         return null;
+    }
+
+    /**
+     * 获得自身的代理对象，解决 AOP 生效问题
+     *
+     * @return 自己
+     */
+    private HrmEmployeeServiceImpl getSelf() {
+        return SpringUtil.getBean(getClass());
     }
 
 }

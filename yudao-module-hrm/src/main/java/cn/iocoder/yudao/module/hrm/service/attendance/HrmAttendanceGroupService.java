@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAtten
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolidayDO;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -24,14 +25,14 @@ public interface HrmAttendanceGroupService {
      * @param createReqVO 考勤组信息
      * @return 考勤组编号
      */
-    Long createAttendanceGroup(HrmAttendanceGroupSaveReqVO createReqVO);
+    Long createAttendanceGroup(@Valid HrmAttendanceGroupSaveReqVO createReqVO);
 
     /**
      * 更新考勤组
      *
      * @param updateReqVO 考勤组信息
      */
-    void updateAttendanceGroup(HrmAttendanceGroupSaveReqVO updateReqVO);
+    void updateAttendanceGroup(@Valid HrmAttendanceGroupSaveReqVO updateReqVO);
 
     /**
      * 删除考勤组

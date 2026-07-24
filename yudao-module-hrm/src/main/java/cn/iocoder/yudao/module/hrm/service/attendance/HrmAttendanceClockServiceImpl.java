@@ -8,7 +8,7 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.HrmAttendanceClockMapper;
@@ -219,10 +219,10 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
         if (StrUtil.isBlank(reqVO.getSearch()) && reqVO.getDeptId() == null) {
             return null;
         }
-        HrmEmployeePageReqVO listPageReqVO = new HrmEmployeePageReqVO()
+        HrmEmployeeListReqVO listReqVO = new HrmEmployeeListReqVO()
                 .setIds(reqVO.getEmployeeId() == null ? null : Collections.singletonList(reqVO.getEmployeeId()))
                 .setSearch(reqVO.getSearch()).setDeptId(reqVO.getDeptId());
-        List<HrmEmployeeDO> list = employeeService.getEmployeeList(listPageReqVO);
+        List<HrmEmployeeDO> list = employeeService.getEmployeeList(listReqVO);
         return convertList(list, HrmEmployeeDO::getId);
     }
 

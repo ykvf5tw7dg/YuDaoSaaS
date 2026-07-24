@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 
 @Tag(name = "管理后台 - HRM 考勤组")
 @RestController
@@ -89,9 +90,9 @@ public class HrmAttendanceGroupController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得考勤组精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:attendance-group:query')")
-    public CommonResult<List<HrmAttendanceGroupDO>> getAttendanceGroupSimpleList() {
-        // TODO @AI：只返回必要的字段把？
-        return success(attendanceGroupService.getAttendanceGroupList());
+    public CommonResult<List<HrmAttendanceGroupRespVO>> getAttendanceGroupSimpleList() {
+        return success(convertList(attendanceGroupService.getAttendanceGroupList(),
+                group -> new HrmAttendanceGroupRespVO().setId(group.getId()).setName(group.getName())));
     }
 
 }

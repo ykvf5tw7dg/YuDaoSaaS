@@ -34,7 +34,7 @@ public class HrmAttendanceMonthDailyOverviewRespVO {
     @Schema(description = "月份")
     private Integer month;
 
-    @Schema(description = "每日打卡结果，Key 为日期")
-    private Map<LocalDate, String> dailyClockMap;
+    @Schema(description = "每日打卡概况，Key 为日期")
+    private Map<LocalDate, HrmAttendanceDailyOverviewRespVO> dailyClockMap;
 
 }

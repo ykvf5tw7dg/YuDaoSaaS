@@ -5,7 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeavePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.HrmAttendanceLeaveMapper;
@@ -103,7 +103,6 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
             return;
         }
         // 1.2 校验请假存在
-        // TODO DONE @AI：按 1.1 流程状态、1.2 请假存在、2 更新的职责分段。
         validateAttendanceLeaveExists(id);
 
         // 2. 更新请假审批结果
@@ -120,12 +119,10 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     }
 
     private Collection<Long> resolveEmployeeIds(Long employeeId, Long deptId, String employeeKeyword) {
-        // TODO DONE @AI：使用 StrUtil.isBlank 表达空关键字，避免对 hasText 取反。
         if (employeeId == null && deptId == null && StrUtil.isBlank(employeeKeyword)) {
             return null;
         }
-        // TODO DONE @AI：请求对象改用链式 setter，查询结果复用 convertList 转换编号。
-        HrmEmployeePageReqVO employeeReqVO = new HrmEmployeePageReqVO()
+        HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO()
                 .setIds(employeeId == null ? null : Collections.singletonList(employeeId))
                 .setSearch(employeeKeyword).setDeptId(deptId);
         return convertList(employeeService.getEmployeeList(employeeReqVO), HrmEmployeeDO::getId);
