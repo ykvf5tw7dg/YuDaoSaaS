@@ -27,6 +27,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity.HrmEmployeeSocialSecuritySaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
@@ -51,9 +53,11 @@ import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
@@ -123,6 +127,7 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_
  */
 @Service
 @Validated
+@Slf4j
 public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Resource
@@ -144,7 +149,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     private HrmEmployeeQuitInfoService employeeQuitInfoService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
+    private HrmEmployeeSalaryCardService employeeSalaryCardService;
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
+    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
     private HrmRecruitCandidateService recruitCandidateService;
+    @Resource
+    private TransactionTemplate transactionTemplate;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -156,6 +169,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (ObjUtil.notEqual(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus(), employee.getEntryStatus())) {
             throw exception(EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID);
         }
+        reqVO.setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+        ValidationUtils.validate(reqVO);
+        employeeFieldConfigService.validateEmployeeCreateFields(
+                reqVO, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
         validateEmployeeForCreateOrUpdate(employee.getId(), reqVO);
 
         // 2. 保存完整员工固定字段并确认入职
@@ -181,6 +198,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (ObjUtil.notEqual(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), employee.getEntryStatus())) {
             throw exception(EMPLOYEE_REHIRE_STATUS_INVALID);
         }
+        reqVO.setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+        ValidationUtils.validate(reqVO);
+        employeeFieldConfigService.validateEmployeeCreateFields(
+                reqVO, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
         validateEmployeeForCreateOrUpdate(employee.getId(), reqVO);
 
         // 2.1 计算试用期和转正日期
@@ -490,6 +511,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_CREATE_SUCCESS)
     public Long createEmployee(HrmEmployeeSaveReqVO createReqVO) {
         // 1. 校验员工档案及其关联数据
+        employeeFieldConfigService.validateEmployeeCreateFields(createReqVO, createReqVO.getEntryStatus());
         validateEmployeeForCreateOrUpdate(null, createReqVO);
 
         // 2. 插入员工档案
@@ -714,7 +736,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class) // 添加事务，异常则回滚所有导入
     public HrmEmployeeImportRespVO importEmployeeList(List<HrmEmployeeImportExcelVO> importEmployees, boolean updateSupport) {
         // 1. 参数校验
         if (CollUtil.isEmpty(importEmployees)) {
@@ -730,39 +751,48 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             int currentIndex = index.getAndIncrement();
             String key = getImportKey(importEmployee, currentIndex);
             HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(importEmployee, HrmEmployeeSaveReqVO.class);
-            // 2.1.1 校验字段是否符合要求
+            // 2.1 校验员工、工资卡和社保字段
             try {
                 ValidationUtils.validate(saveReqVO);
+                validateImportedEmployeeResources(importEmployee);
             } catch (ConstraintViolationException ex) {
                 respVO.getFailureJobNumbers().put(key, ex.getMessage());
                 return;
             }
 
             HrmEmployeeDO existEmployee = getImportExistEmployee(importEmployee);
-            // 2.2.1 判断如果不存在，再进行插入
-            if (existEmployee == null) {
-                try {
-                    validateEmployeeForCreateOrUpdate(null, saveReqVO);
-                    employeeMapper.insert(buildEmployee(saveReqVO));
-                    respVO.getCreateJobNumbers().add(key);
-                } catch (ServiceException ex) {
-                    respVO.getFailureJobNumbers().put(key, ex.getMessage());
-                }
-                return;
-            }
-            // 2.2.2 如果存在，判断是否允许更新
-            if (!updateSupport) {
+            // 2.2 已存在且不允许更新时，记录失败
+            if (existEmployee != null && !updateSupport) {
                 respVO.getFailureJobNumbers().put(key, "员工档案已存在");
                 return;
             }
-            // 2.2.3 更新员工档案
+
+            // 2.3 在独立事务内保存员工及其工资卡、社保信息
             try {
-                validateEmployeeForCreateOrUpdate(existEmployee.getId(), saveReqVO);
-                HrmEmployeeDO updateObj = buildEmployeeForUpdate(saveReqVO, existEmployee);
-                employeeMapper.updateById(updateObj);
-                respVO.getUpdateJobNumbers().add(key);
-            } catch (ServiceException ex) {
-                respVO.getFailureJobNumbers().put(key, ex.getMessage());
+                transactionTemplate.executeWithoutResult(status -> {
+                    validateEmployeeForCreateOrUpdate(
+                            existEmployee == null ? null : existEmployee.getId(), saveReqVO);
+                    HrmEmployeeDO importedEmployee = buildImportedEmployee(saveReqVO);
+                    if (existEmployee == null) {
+                        employeeMapper.insert(importedEmployee);
+                    } else {
+                        importedEmployee.setId(existEmployee.getId());
+                        employeeMapper.updateById(importedEmployee);
+                    }
+                    saveImportedEmployeeResources(importedEmployee.getId(), importEmployee);
+                });
+                if (existEmployee == null) {
+                    respVO.getCreateJobNumbers().add(key);
+                } else {
+                    respVO.getUpdateJobNumbers().add(key);
+                }
+            } catch (Exception ex) {
+                if (ex instanceof ConstraintViolationException || ex instanceof ServiceException) {
+                    respVO.getFailureJobNumbers().put(key, ex.getMessage());
+                } else {
+                    log.error("[importEmployeeList][员工({}) 导入异常]", key, ex);
+                    respVO.getFailureJobNumbers().put(key, "导入异常");
+                }
             }
         });
         return respVO;
@@ -941,6 +971,84 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setEntryStatus(employee.getEntryStatus()).setType(employee.getType())
                 .setStatus(employee.getStatus()).setProbation(employee.getProbation())
                 .setRegularDate(employee.getRegularDate()).setLeaveDate(employee.getLeaveDate());
+    }
+
+    /**
+     * 构建导入员工档案。导入允许覆盖完整固定字段，正式员工填写转正时间时以导入值为准。
+     *
+     * @param reqVO 员工导入请求
+     * @return 员工档案
+     */
+    private HrmEmployeeDO buildImportedEmployee(HrmEmployeeSaveReqVO reqVO) {
+        HrmEmployeeDO employee = buildEmployee(reqVO);
+        if (HrmEmployeeTypeEnum.FORMAL.getType().equals(employee.getType()) && reqVO.getRegularDate() != null) {
+            employee.setRegularDate(reqVO.getRegularDate())
+                    .setStatus(reqVO.getRegularDate().isAfter(LocalDateTime.now())
+                            ? HrmEmployeeStatusEnum.PROBATION.getStatus()
+                            : HrmEmployeeStatusEnum.REGULAR.getStatus());
+        }
+        return employee;
+    }
+
+    /**
+     * 校验导入的工资卡和社保字段组
+     *
+     * @param importEmployee 导入员工
+     */
+    private void validateImportedEmployeeResources(HrmEmployeeImportExcelVO importEmployee) {
+        HrmEmployeeSalaryCardSaveReqVO salaryCard = buildImportedSalaryCard(0L, importEmployee);
+        if (salaryCard != null) {
+            ValidationUtils.validate(salaryCard);
+        }
+        HrmEmployeeSocialSecuritySaveReqVO socialSecurity = buildImportedSocialSecurity(0L, importEmployee);
+        if (socialSecurity != null) {
+            ValidationUtils.validate(socialSecurity);
+        }
+    }
+
+    /**
+     * 保存导入员工的工资卡和社保字段组
+     *
+     * @param employeeId 员工编号
+     * @param importEmployee 导入员工
+     */
+    private void saveImportedEmployeeResources(Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
+        HrmEmployeeSalaryCardSaveReqVO salaryCard = buildImportedSalaryCard(employeeId, importEmployee);
+        if (salaryCard != null) {
+            employeeSalaryCardService.saveSalaryCard(salaryCard);
+        }
+        HrmEmployeeSocialSecuritySaveReqVO socialSecurity = buildImportedSocialSecurity(employeeId, importEmployee);
+        if (socialSecurity != null) {
+            employeeSocialSecurityService.saveSocialSecurity(socialSecurity);
+        }
+    }
+
+    private HrmEmployeeSalaryCardSaveReqVO buildImportedSalaryCard(
+            Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
+        if (StrUtil.isAllBlank(importEmployee.getBankCardNumber(), importEmployee.getBankName(),
+                importEmployee.getBankBranchName()) && importEmployee.getBankAreaId() == null) {
+            return null;
+        }
+        return new HrmEmployeeSalaryCardSaveReqVO().setEmployeeId(employeeId)
+                .setBankCardNumber(importEmployee.getBankCardNumber()).setBankAreaId(importEmployee.getBankAreaId())
+                .setBankName(importEmployee.getBankName()).setBankBranchName(importEmployee.getBankBranchName());
+    }
+
+    private HrmEmployeeSocialSecuritySaveReqVO buildImportedSocialSecurity(
+            Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
+        if (importEmployee.getFirstSocialSecurity() == null && importEmployee.getFirstAccumulationFund() == null
+                && StrUtil.isAllBlank(importEmployee.getSocialSecurityNumber(),
+                importEmployee.getAccumulationFundNumber())
+                && importEmployee.getSocialSecurityStartMonth() == null && importEmployee.getSchemeId() == null) {
+            return null;
+        }
+        return new HrmEmployeeSocialSecuritySaveReqVO().setEmployeeId(employeeId)
+                .setFirstSocialSecurity(importEmployee.getFirstSocialSecurity())
+                .setFirstAccumulationFund(importEmployee.getFirstAccumulationFund())
+                .setSocialSecurityNumber(importEmployee.getSocialSecurityNumber())
+                .setAccumulationFundNumber(importEmployee.getAccumulationFundNumber())
+                .setSocialSecurityStartMonth(importEmployee.getSocialSecurityStartMonth())
+                .setSchemeId(importEmployee.getSchemeId());
     }
 
     /**

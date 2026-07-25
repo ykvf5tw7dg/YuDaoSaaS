@@ -43,6 +43,7 @@ public class HrmEmployeeSaveReqVO {
     private Long userId;
 
     @Schema(description = "手机号", example = "15601691300")
+    @NotBlank(message = "手机号不能为空")
     @Mobile
     private String mobile;
 
@@ -166,7 +167,25 @@ public class HrmEmployeeSaveReqVO {
     @JsonIgnore
     public boolean isStatusValid() {
         return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type)
-                || HrmEmployeeStatusEnum.INFORMAL_STATUSES.contains(status);
+                || status == null || HrmEmployeeStatusEnum.INFORMAL_STATUSES.contains(status);
+    }
+
+    @AssertTrue(message = "非正式员工状态不能为空")
+    @JsonIgnore
+    public boolean isStatusRequired() {
+        return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type) || status != null;
+    }
+
+    @AssertTrue(message = "在职员工工号不能为空")
+    @JsonIgnore
+    public boolean isJobNumberValid() {
+        return !HrmEmployeeEntryStatusEnum.ACTIVE.getStatus().equals(entryStatus) || StrUtil.isNotBlank(jobNumber);
+    }
+
+    @AssertTrue(message = "正式员工试用期不能为空")
+    @JsonIgnore
+    public boolean isProbationValid() {
+        return !HrmEmployeeTypeEnum.FORMAL.getType().equals(type) || probation != null;
     }
 
     @AssertTrue(message = "司龄起算时间不能晚于入职时间")

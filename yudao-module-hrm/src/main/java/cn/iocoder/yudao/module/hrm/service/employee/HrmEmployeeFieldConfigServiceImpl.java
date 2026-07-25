@@ -1,12 +1,15 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.BooleanUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeArchiveFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeCreateFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeFieldConfigRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeFieldConfigValueVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeCreateFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
@@ -26,6 +29,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_FIELD_CONFIG_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_FIELD_NOT_VISIBLE;
 import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD;
 import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD;
 import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_PENDING_FIELD;
@@ -48,10 +52,11 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
         Map<String, HrmEmployeeFieldConfigValueVO> configMap = getFieldConfigMap(configType);
         return convertList(HrmEmployeeCreateFieldEnum.values(), field -> {
             HrmEmployeeFieldConfigValueVO config = configMap.get(field.getName());
-            boolean visible = (Boolean.TRUE.equals(field.getVisibleLocked()) || config == null)
-                    ? field.getDefaultVisible() : Boolean.TRUE.equals(config.getVisible());
+            boolean visibleLocked = Boolean.TRUE.equals(field.getVisibleLocked(entryStatus));
+            boolean visible = (visibleLocked || config == null)
+                    ? field.getDefaultVisible(entryStatus) : Boolean.TRUE.equals(config.getVisible());
             return buildFieldConfigRespVO(field.getName(), field.getTitle(), field.getGroupName(), visible)
-                    .setVisibleLocked(field.getVisibleLocked());
+                    .setVisibleLocked(visibleLocked);
         });
     }
 
@@ -70,11 +75,25 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
         // 2. 保存字段配置
         List<String> configValues = convertList(HrmEmployeeCreateFieldEnum.values(), field -> {
             HrmEmployeeFieldConfigSaveReqVO fieldConfig = fieldConfigMap.get(field.getName());
-            boolean visible = (Boolean.TRUE.equals(field.getVisibleLocked()) || fieldConfig == null)
-                    ? field.getDefaultVisible() : Boolean.TRUE.equals(fieldConfig.getVisible());
+            boolean visible = (Boolean.TRUE.equals(field.getVisibleLocked(reqVO.getEntryStatus()))
+                    || fieldConfig == null) ? field.getDefaultVisible(reqVO.getEntryStatus())
+                    : Boolean.TRUE.equals(fieldConfig.getVisible());
             return JsonUtils.toJsonString(new HrmEmployeeFieldConfigValueVO(field.getName(), visible, null));
         });
         configService.replaceConfigValueList(configType, configValues);
+    }
+
+    @Override
+    public void validateEmployeeCreateFields(HrmEmployeeSaveReqVO reqVO, Integer entryStatus) {
+        for (HrmEmployeeFieldConfigRespVO field : getEmployeeCreateFieldConfigList(entryStatus)) {
+            if (Boolean.TRUE.equals(field.getVisible())
+                    || HrmEmployeeCreateFieldEnum.CANDIDATE_ID.getName().equals(field.getName())) {
+                continue;
+            }
+            if (ObjectUtil.isNotEmpty(BeanUtil.getFieldValue(reqVO, field.getName()))) {
+                throw exception(EMPLOYEE_FIELD_NOT_VISIBLE, field.getTitle());
+            }
+        }
     }
 
     @Override

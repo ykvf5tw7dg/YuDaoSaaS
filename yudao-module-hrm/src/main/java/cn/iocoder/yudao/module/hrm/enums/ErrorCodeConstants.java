@@ -53,6 +53,7 @@ public interface ErrorCodeConstants {
 
     // ========== 员工字段配置 1-050-100-024 ==========
     ErrorCode EMPLOYEE_FIELD_CONFIG_INVALID = new ErrorCode(1_050_100_024, "员工字段配置【{}】不合法");
+    ErrorCode EMPLOYEE_FIELD_NOT_VISIBLE = new ErrorCode(1_050_100_025, "员工字段【{}】当前未显示，不能提交");
 
     // ========== 招聘职位 1-050-200-000 ==========
     ErrorCode RECRUIT_POST_NOT_EXISTS = new ErrorCode(1_050_200_000, "招聘职位不存在");
@@ -108,7 +109,6 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_GROUP_NAME_DUPLICATE = new ErrorCode(1_050_400_002, "薪资组名称已存在");
     ErrorCode SALARY_GROUP_EMPLOYEE_CONFLICT = new ErrorCode(1_050_400_020, "所选员工已属于其他薪资组");
     ErrorCode SALARY_GROUP_DEPT_CONFLICT = new ErrorCode(1_050_400_021, "所选部门或其上下级部门已属于其他薪资组");
-    ErrorCode SALARY_GROUP_SCOPE_EMPTY = new ErrorCode(1_050_400_023, "适用部门和适用员工不能同时为空");
 
     // ========== 薪资项 1-050-400-003 ==========
     ErrorCode SALARY_OPTION_NOT_EXISTS = new ErrorCode(1_050_400_003, "薪资项不存在");
@@ -172,10 +172,8 @@ public interface ErrorCodeConstants {
     ErrorCode INSURANCE_MONTH_RECORD_NOT_LATEST = new ErrorCode(1_050_500_020, "只能删除最新的月度社保表");
     ErrorCode INSURANCE_MONTH_RECORD_CANNOT_DELETE_ONLY = new ErrorCode(1_050_500_021,
             "至少需要保留一张月度社保表");
-    ErrorCode INSURANCE_INITIALIZATION_INCOMPLETE = new ErrorCode(1_050_500_022,
-            "请先配置参保方案、员工参保方案和社保起始月份");
-    ErrorCode INSURANCE_START_MONTH_CANNOT_UPDATE = new ErrorCode(1_050_500_023,
-            "已生成社保表，不能修改社保起始月份");
+    ErrorCode INSURANCE_FIRST_MONTH_RECORD_EXISTS = new ErrorCode(1_050_500_023,
+            "已存在社保表，请新建次月社保表");
 
     // ========== 员工工资卡 1-050-500-008 ==========
     ErrorCode EMPLOYEE_SALARY_CARD_NOT_EXISTS = new ErrorCode(1_050_500_008, "员工工资卡不存在");

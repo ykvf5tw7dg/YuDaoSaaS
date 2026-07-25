@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
+import jakarta.validation.Valid;
 
 import java.util.Collection;
 import java.util.List;
@@ -22,7 +23,7 @@ public interface HrmEmployeeSalaryCardService {
      * @param reqVO 工资卡信息
      * @return 工资卡编号
      */
-    Long saveSalaryCard(HrmEmployeeSalaryCardSaveReqVO reqVO);
+    Long saveSalaryCard(@Valid HrmEmployeeSalaryCardSaveReqVO reqVO);
 
     /**
      * 校验员工工资卡是否存在

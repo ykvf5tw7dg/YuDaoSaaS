@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity.HrmEmployeeSocialSecuritySaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSocialSecurityInfoDO;
+import jakarta.validation.Valid;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -23,7 +24,7 @@ public interface HrmEmployeeSocialSecurityService {
      * @param reqVO 社保信息
      * @return 社保信息编号
      */
-    Long saveSocialSecurity(HrmEmployeeSocialSecuritySaveReqVO reqVO);
+    Long saveSocialSecurity(@Valid HrmEmployeeSocialSecuritySaveReqVO reqVO);
 
     /**
      * 校验员工社保信息是否存在

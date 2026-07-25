@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeArchiveFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeCreateFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeFieldConfigRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 
 import java.util.List;
 import java.util.Set;
@@ -28,6 +29,14 @@ public interface HrmEmployeeFieldConfigService {
      * @param reqVO 字段配置
      */
     void saveEmployeeCreateFieldConfig(HrmEmployeeCreateFieldConfigSaveReqVO reqVO);
+
+    /**
+     * 校验新建员工请求只包含当前配置可见的字段
+     *
+     * @param reqVO 员工保存请求
+     * @param entryStatus 目标入职状态
+     */
+    void validateEmployeeCreateFields(HrmEmployeeSaveReqVO reqVO, Integer entryStatus);
 
     /**
      * 获得员工档案字段配置

@@ -134,11 +134,11 @@ public interface LogRecordConstants {
 
     String HRM_SALARY_GROUP_TYPE = "HRM 薪资组";
     String HRM_SALARY_GROUP_CREATE_SUB_TYPE = "创建薪资组";
-    String HRM_SALARY_GROUP_CREATE_SUCCESS = "创建了薪资组【{{#salaryGroup.groupName}}】";
+    String HRM_SALARY_GROUP_CREATE_SUCCESS = "创建了薪资组【{{#salaryGroup.name}}】";
     String HRM_SALARY_GROUP_UPDATE_SUB_TYPE = "更新薪资组";
-    String HRM_SALARY_GROUP_UPDATE_SUCCESS = "更新了薪资组【{{#updateReqVO.groupName}}】: {_DIFF{#updateReqVO}}";
+    String HRM_SALARY_GROUP_UPDATE_SUCCESS = "更新了薪资组【{{#updateReqVO.name}}】: {_DIFF{#updateReqVO}}";
     String HRM_SALARY_GROUP_DELETE_SUB_TYPE = "删除薪资组";
-    String HRM_SALARY_GROUP_DELETE_SUCCESS = "删除了薪资组【{{#salaryGroup.groupName}}】";
+    String HRM_SALARY_GROUP_DELETE_SUCCESS = "删除了薪资组【{{#salaryGroup.name}}】";
 
     // ======================= HRM_SALARY_OPTION 薪资项 =======================
 
