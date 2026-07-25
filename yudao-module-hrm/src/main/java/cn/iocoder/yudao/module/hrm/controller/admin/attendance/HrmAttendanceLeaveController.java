@@ -52,7 +52,8 @@ public class HrmAttendanceLeaveController {
 
     @GetMapping("/get")
     @Operation(summary = "获得请假")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-leave:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance-leave:query', "
+            + "'bpm:process-instance:query', 'bpm:task:query')")
     public CommonResult<HrmAttendanceLeaveRespVO> getAttendanceLeave(@RequestParam("id") Long id) {
         HrmAttendanceLeaveDO list = attendanceLeaveService.getAttendanceLeave(id);
         return success(buildAttendanceLeaveRespVO(list));

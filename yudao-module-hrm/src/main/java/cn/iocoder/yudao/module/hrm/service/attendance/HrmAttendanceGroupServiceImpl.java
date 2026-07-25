@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -56,6 +57,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
     @Resource
     private DeptApi deptApi;
+    @Resource
+    private HrmAttendanceHolidayService attendanceHolidayService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -90,7 +93,7 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         attendanceGroupMapper.updateById(group);
 
         // 3. 接管考勤组适用范围
-        transferAttendanceGroupScope(updateReqVO.getId(), updateReqVO);
+        transferAttendanceGroupScope(group.getId(), updateReqVO);
     }
 
     @Override
@@ -114,39 +117,19 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     @Override
     public HrmAttendanceGroupDO getMyAttendanceGroup(Long employeeId) {
         // 1. 校验员工是否存在
-        Long deptId = employeeService.validateEmployeeExists(employeeId).getDeptId();
-
-        // 2.1 优先按员工关联匹配考勤组
-        HrmAttendanceGroupDO group = attendanceGroupMapper.selectByEmployeeId(employeeId);
-        // 2.2 其次按直属部门到父部门的顺序匹配，最近的部门优先
-        if (group == null && deptId != null) {
-            List<Long> deptHierarchy = getDeptHierarchy(deptId);
-            Map<Long, HrmAttendanceGroupDO> deptGroupMap = new HashMap<>();
-            if (CollUtil.isNotEmpty(deptHierarchy)) {
-                for (HrmAttendanceGroupDO deptGroup : attendanceGroupMapper.selectListByDeptIds(deptHierarchy)) {
-                    for (Long groupDeptId : CollUtil.emptyIfNull(deptGroup.getDeptIds())) {
-                        deptGroupMap.putIfAbsent(groupDeptId, deptGroup);
-                    }
-                }
-            }
-            for (Long currentDeptId : deptHierarchy) {
-                group = deptGroupMap.get(currentDeptId);
-                if (group != null) {
-                    break;
-                }
-            }
-        }
-        // 2.3 最后使用默认考勤组
-        if (group == null) {
-            group = attendanceGroupMapper.selectByDefaultStatus();
+        HrmEmployeeDO employee = employeeService.getEmployee(employeeId);
+        if (employee == null) {
+            return null;
         }
 
-        // 3. 返回考勤组详情
-        return group;
+        // 2. 匹配员工考勤组
+        return matchAttendanceGroup(employee,
+                attendanceGroupMapper.selectListOrderByDefaultStatusAndId(), new HashMap<>());
     }
 
     @Override
     public Map<Long, HrmAttendanceGroupDO> getAttendanceGroupMap(Collection<Long> employeeIds) {
+        // 1. 获得员工 Map
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyMap();
         }
@@ -154,48 +137,9 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         if (CollUtil.isEmpty(employeeMap)) {
             return Collections.emptyMap();
         }
-
-        // 1. 按考勤组优先级归集员工、部门和默认考勤组
-        Map<Long, HrmAttendanceGroupDO> employeeGroupMap = new HashMap<>();
-        Map<Long, HrmAttendanceGroupDO> deptGroupMap = new HashMap<>();
-        HrmAttendanceGroupDO defaultGroup = null;
-        for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListOrderByDefaultStatusAndId()) {
-            if (defaultGroup == null && Boolean.TRUE.equals(group.getDefaultStatus())) {
-                defaultGroup = group;
-            }
-            for (Long employeeId : CollUtil.emptyIfNull(group.getEmployeeIds())) {
-                if (employeeMap.containsKey(employeeId)) {
-                    employeeGroupMap.putIfAbsent(employeeId, group);
-                }
-            }
-            for (Long deptId : CollUtil.emptyIfNull(group.getDeptIds())) {
-                deptGroupMap.putIfAbsent(deptId, group);
-            }
-        }
-
-        // 2. 按员工、最近上级部门、默认考勤组的顺序匹配
-        Map<Long, HrmAttendanceGroupDO> result = new HashMap<>();
-        Map<Long, List<Long>> deptHierarchyMap = new HashMap<>();
-        for (HrmEmployeeDO employee : employeeMap.values()) {
-            HrmAttendanceGroupDO group = employeeGroupMap.get(employee.getId());
-            if (group == null && employee.getDeptId() != null) {
-                List<Long> deptHierarchy = deptHierarchyMap.computeIfAbsent(
-                        employee.getDeptId(), this::getDeptHierarchy);
-                for (Long deptId : deptHierarchy) {
-                    group = deptGroupMap.get(deptId);
-                    if (group != null) {
-                        break;
-                    }
-                }
-            }
-            if (group == null) {
-                group = defaultGroup;
-            }
-            if (group != null) {
-                result.put(employee.getId(), group);
-            }
-        }
-        return result;
+        // 2. 匹配员工考勤组
+        return matchAttendanceGroupMap(employeeMap,
+                attendanceGroupMapper.selectListOrderByDefaultStatusAndId());
     }
 
     @Override
@@ -224,6 +168,17 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
             result.put(attendanceDate, shift);
         }
         return result;
+    }
+
+    @Override
+    public HrmAttendanceGroupDO.Shift getEmployeeAttendanceShift(
+            Long employeeId, LocalDateTime attendanceTime) {
+        LocalDate attendanceDate = attendanceTime.toLocalDate();
+        HrmAttendanceGroupDO attendanceGroup = getMyAttendanceGroup(employeeId);
+        Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
+                attendanceHolidayService.getAttendanceHolidayMap(attendanceDate, attendanceDate);
+        return getAttendanceGroupShiftMap(attendanceGroup,
+                Collections.singletonList(attendanceDate), holidayMap).get(attendanceDate);
     }
 
     @Override
@@ -323,47 +278,87 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     /**
-     * 接管考勤组适用范围：同一部门或员工只能归属一个考勤组。当前考勤组保存后，从其它考勤组移除冲突的部门和员工
+     * 接管考勤组适用范围：同一部门或员工只能归属一个考勤组
      *
      * @param attendanceGroupId 当前考勤组编号
      * @param reqVO 考勤组保存信息
      */
-    private void transferAttendanceGroupScope(Long attendanceGroupId, HrmAttendanceGroupSaveReqVO reqVO) {
-        // 1. 新组接管所选部门及全部子部门，清理其它组的冲突部门范围
+    private void transferAttendanceGroupScope(
+            Long attendanceGroupId, HrmAttendanceGroupSaveReqVO reqVO) {
+        // 1. 计算当前组接管的部门及员工范围
         Set<Long> deptIds = new HashSet<>(reqVO.getDeptIds());
         Set<Long> deptScope = new HashSet<>(deptIds);
         deptScope.addAll(convertSet(deptApi.getChildDeptList(deptIds), DeptRespDTO::getId));
+        Set<Long> employeeIds = new HashSet<>(reqVO.getEmployeeIds());
         if (CollUtil.isNotEmpty(deptScope)) {
-            for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListByDeptIds(deptScope)) {
-                if (Objects.equals(group.getId(), attendanceGroupId)) {
-                    continue;
-                }
-                List<Long> remainDeptIds = CollUtil.subtractToList(
-                        CollUtil.emptyIfNull(group.getDeptIds()), deptScope);
-                attendanceGroupMapper.updateById(new HrmAttendanceGroupDO()
-                        .setId(group.getId()).setDeptIds(remainDeptIds));
+            employeeIds.addAll(convertSet(
+                    employeeService.getEmployeeListByDeptIds(deptScope), HrmEmployeeDO::getId));
+        }
+
+        // 2. 从其它考勤组移除冲突范围
+        for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListOrderByDefaultStatusAndId()) {
+            if (Objects.equals(group.getId(), attendanceGroupId)) {
+                continue;
+            }
+            List<Long> remainDeptIds = CollUtil.subtractToList(
+                    CollUtil.emptyIfNull(group.getDeptIds()), deptScope);
+            List<Long> remainEmployeeIds = CollUtil.subtractToList(
+                    CollUtil.emptyIfNull(group.getEmployeeIds()), employeeIds);
+            if (Objects.equals(remainDeptIds, group.getDeptIds())
+                    && Objects.equals(remainEmployeeIds, group.getEmployeeIds())) {
+                continue;
+            }
+            attendanceGroupMapper.updateById(new HrmAttendanceGroupDO().setId(group.getId())
+                    .setDeptIds(remainDeptIds).setEmployeeIds(remainEmployeeIds));
+        }
+    }
+
+    private Map<Long, HrmAttendanceGroupDO> matchAttendanceGroupMap(
+            Map<Long, HrmEmployeeDO> employeeMap, List<HrmAttendanceGroupDO> groupList) {
+        return matchAttendanceGroupMap(employeeMap, groupList, new HashMap<>());
+    }
+
+    private Map<Long, HrmAttendanceGroupDO> matchAttendanceGroupMap(
+            Map<Long, HrmEmployeeDO> employeeMap, List<HrmAttendanceGroupDO> groupList,
+            Map<Long, List<Long>> deptHierarchyMap) {
+        Map<Long, HrmAttendanceGroupDO> result = new HashMap<>();
+        for (HrmEmployeeDO employee : employeeMap.values()) {
+            HrmAttendanceGroupDO group = matchAttendanceGroup(employee, groupList, deptHierarchyMap);
+            if (group != null) {
+                result.put(employee.getId(), group);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 按显式员工、最近上级部门、默认考勤组的顺序匹配员工考勤组
+     */
+    private HrmAttendanceGroupDO matchAttendanceGroup(
+            HrmEmployeeDO employee, List<HrmAttendanceGroupDO> groups,
+            Map<Long, List<Long>> deptHierarchyMap) {
+        // 1. 优先匹配显式员工
+        for (HrmAttendanceGroupDO group : groups) {
+            if (CollUtil.contains(group.getEmployeeIds(), employee.getId())) {
+                return group;
             }
         }
 
-        // 2. 新组接管显式员工及部门范围内员工，清理其它组的冲突员工范围
-        Set<Long> employeeIds = new HashSet<>(reqVO.getEmployeeIds());
-        // 2.1 将适用部门下的员工并入接管范围
-        if (CollUtil.isNotEmpty(deptScope)) {
-            List<HrmEmployeeDO> deptEmployees = employeeService.getEmployeeListByDeptIds(deptScope);
-            employeeIds.addAll(convertSet(deptEmployees, HrmEmployeeDO::getId));
-        }
-        // 2.2 从其它考勤组移除被当前组接管的员工
-        if (CollUtil.isNotEmpty(employeeIds)) {
-            for (HrmAttendanceGroupDO group : attendanceGroupMapper.selectListByEmployeeIds(employeeIds)) {
-                if (Objects.equals(group.getId(), attendanceGroupId)) {
-                    continue;
+        // 2. 其次按当前部门到父部门的顺序匹配
+        if (employee.getDeptId() != null) {
+            List<Long> deptHierarchy = deptHierarchyMap.computeIfAbsent(
+                    employee.getDeptId(), this::getDeptHierarchy);
+            for (Long deptId : deptHierarchy) {
+                for (HrmAttendanceGroupDO group : groups) {
+                    if (CollUtil.contains(group.getDeptIds(), deptId)) {
+                        return group;
+                    }
                 }
-                List<Long> remainEmployeeIds = CollUtil.subtractToList(
-                        CollUtil.emptyIfNull(group.getEmployeeIds()), employeeIds);
-                attendanceGroupMapper.updateById(new HrmAttendanceGroupDO()
-                        .setId(group.getId()).setEmployeeIds(remainEmployeeIds));
             }
         }
+
+        // 3. 最后使用默认考勤组
+        return CollUtil.findOne(groups, group -> Boolean.TRUE.equals(group.getDefaultStatus()));
     }
 
     /**

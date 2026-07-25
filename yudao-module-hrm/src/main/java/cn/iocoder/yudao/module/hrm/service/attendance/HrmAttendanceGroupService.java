@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolida
 import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,16 @@ public interface HrmAttendanceGroupService {
     Map<LocalDate, HrmAttendanceGroupDO.Shift> getAttendanceGroupShiftMap(
             HrmAttendanceGroupDO attendanceGroup, Collection<LocalDate> attendanceDates,
             Map<LocalDate, HrmAttendanceHolidayDO> holidayMap);
+
+    /**
+     * 获得员工指定考勤时间的实际班次
+     *
+     * @param employeeId 员工编号
+     * @param attendanceTime 考勤时间
+     * @return 实际班次；休息日返回 {@code null}
+     */
+    HrmAttendanceGroupDO.Shift getEmployeeAttendanceShift(
+            Long employeeId, LocalDateTime attendanceTime);
 
     /**
      * 获得考勤组分页

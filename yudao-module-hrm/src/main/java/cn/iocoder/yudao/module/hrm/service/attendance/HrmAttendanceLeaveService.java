@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCancelReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeavePageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
 
@@ -14,6 +16,31 @@ import java.util.List;
  * @author 芋道源码
  */
 public interface HrmAttendanceLeaveService {
+
+    /**
+     * 发起员工请假申请
+     *
+     * @param userId 用户编号
+     * @param reqVO 请假申请信息
+     * @return 请假记录编号
+     */
+    Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO);
+
+    /**
+     * 取消员工请假申请
+     *
+     * @param userId 用户编号
+     * @param reqVO 取消申请信息
+     */
+    void cancelLeaveApplication(Long userId, HrmAttendanceLeaveCancelReqVO reqVO);
+
+    /**
+     * 获得当前员工的请假列表
+     *
+     * @param userId 用户编号
+     * @return 请假列表
+     */
+    List<HrmAttendanceLeaveDO> getMyAttendanceLeaveList(Long userId);
 
     /**
      * 获得请假
@@ -69,10 +96,12 @@ public interface HrmAttendanceLeaveService {
     /**
      * 更新请假审批状态
      *
-     * @param id 请假编号
+     * @param id 请假记录编号
+     * @param processInstanceId 流程实例编号
      * @param status 审批状态
      * @param reason 审批原因
      */
-    void updateAttendanceLeaveApprovalStatus(Long id, Integer status, String reason);
+    void updateLeaveApprovalStatus(
+            Long id, String processInstanceId, Integer status, String reason);
 
 }

@@ -79,7 +79,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     public HrmAttendanceDailyDetailRespVO getAttendanceDailyDetail(HrmAttendanceDailyDetailReqVO reqVO) {
         // 1.1 查询员工
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        LocalDate attendanceDate = reqVO.getAttendanceDate();
+        LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
         // 1.2 查询打卡记录
         List<HrmAttendanceClockDO> clockList = getEmployeeClockListForAttendanceRange(
                 employee.getId(), attendanceDate, attendanceDate);
@@ -138,7 +138,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         }
         // 1. 查询员工列表
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
-        List<HrmEmployeeDO> employeeList = convertList(employeeIds, employeeMap::get);
+        List<HrmEmployeeDO> employeeList = filterAttendanceEmployeeList(
+                year, month, convertList(employeeIds, employeeMap::get));
 
         // 2. 计算员工月度考勤汇总
         return buildMonthSummaryList(year, month, employeeList);
@@ -244,7 +245,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         HrmAttendanceDailyDetailRespVO respVO = new HrmAttendanceDailyDetailRespVO();
         respVO.setEmployeeId(employee.getId()).setEmployeeName(employee.getName())
                 .setJobNumber(employee.getJobNumber()).setDeptId(employee.getDeptId())
-                .setPostName(employee.getPostName()).setAttendanceDate(attendanceDate);
+                .setPostName(employee.getPostName()).setAttendanceTime(attendanceDate.atStartOfDay());
         if (shift != null) {
             respVO.setShiftName(String.format("%s-%s", shift.getStartTime(), shift.getEndTime()));
         }
@@ -555,7 +556,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         List<HrmAttendanceDailyDetailRespVO> dailyDetailList = buildMonthDailyDetails(employee, monthData);
         Map<LocalDate, HrmAttendanceDailyOverviewRespVO> dailyClockMap = new LinkedHashMap<>();
         for (HrmAttendanceDailyDetailRespVO dailyDetail : dailyDetailList) {
-            dailyClockMap.put(dailyDetail.getAttendanceDate(), new HrmAttendanceDailyOverviewRespVO()
+            dailyClockMap.put(dailyDetail.getAttendanceTime().toLocalDate(), new HrmAttendanceDailyOverviewRespVO()
                     .setClocks(dailyDetail.getClockList())
                     .setAttendanceResult(dailyDetail.getAttendanceResult()));
         }
@@ -587,7 +588,11 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         HrmAttendanceMonthRecordRespVO respVO = new HrmAttendanceMonthRecordRespVO();
         respVO.setEmployeeId(employee.getId()).setEmployeeName(employee.getName())
                 .setJobNumber(employee.getJobNumber()).setDeptId(employee.getDeptId())
-                .setPostName(employee.getPostName());
+                .setPostName(employee.getPostName()).setEntryTime(employee.getEntryDate())
+                .setEmployeeStatus(employee.getStatus()).setWorkCity(employee.getWorkCity());
+        HrmAttendanceGroupDO attendanceGroup =
+                monthData.getEmployeeAttendanceGroup(employee.getId());
+        respVO.setAttendanceGroupName(attendanceGroup == null ? null : attendanceGroup.getName());
         respVO.setYear(monthData.getYear()).setMonth(monthData.getMonth());
         respVO.setAttendDays(scheduledDateList.size());
         respVO.setActualDays((int) dayCalculationList.stream()
@@ -741,20 +746,39 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     }
 
     private List<HrmEmployeeDO> getAttendanceEmployeeList(HrmAttendanceMonthRecordPageReqVO reqVO) {
+        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
+        LocalDateTime nextMonthBeginTime =
+                LocalDateTimeUtils.getNextMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
         HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
         employeeReqVO.setIds(reqVO.getEmployeeId() == null
                 ? null : Collections.singletonList(reqVO.getEmployeeId()));
-        employeeReqVO.setSearch(reqVO.getSearch()).setDeptId(reqVO.getDeptId());
-        return employeeService.getEmployeeList(employeeReqVO);
+        employeeReqVO.setSearch(reqVO.getSearch()).setDeptIds(reqVO.getDeptIds())
+                .setActiveTime(new LocalDateTime[]{monthBeginTime, nextMonthBeginTime});
+        List<HrmEmployeeDO> employeeList = employeeService.getEmployeeList(employeeReqVO);
+        return employeeList;
     }
 
     private HrmEmployeePageReqVO buildEmployeePageReqVO(HrmAttendanceMonthRecordPageReqVO reqVO) {
+        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
+        LocalDateTime nextMonthBeginTime =
+                LocalDateTimeUtils.getNextMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
         HrmEmployeePageReqVO employeeReqVO = new HrmEmployeePageReqVO();
         employeeReqVO.setIds(reqVO.getEmployeeId() == null
                 ? null : Collections.singletonList(reqVO.getEmployeeId()));
-        employeeReqVO.setSearch(reqVO.getSearch()).setDeptId(reqVO.getDeptId());
+        employeeReqVO.setSearch(reqVO.getSearch()).setDeptIds(reqVO.getDeptIds())
+                .setActiveTime(new LocalDateTime[]{monthBeginTime, nextMonthBeginTime});
         employeeReqVO.setPageNo(reqVO.getPageNo()).setPageSize(reqVO.getPageSize());
         return employeeReqVO;
+    }
+
+    private List<HrmEmployeeDO> filterAttendanceEmployeeList(
+            Integer year, Integer month, List<HrmEmployeeDO> employeeList) {
+        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(year, month);
+        LocalDateTime nextMonthBeginTime = LocalDateTimeUtils.getNextMonthBeginTime(year, month);
+        return filterList(employeeList, employee -> employee != null
+                && employee.getEntryDate() != null && employee.getEntryDate().isBefore(nextMonthBeginTime)
+                && (employee.getLeaveDate() == null
+                || LocalDateTimeUtils.isAfterOrEqual(employee.getLeaveDate(), monthBeginTime)));
     }
 
     private BigDecimal sumDays(List<AttendanceDayCalculation> dayCalculationList,
@@ -804,7 +828,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     private boolean isScheduledWorkday(HrmEmployeeDO employee, LocalDate attendanceDate,
                                        HrmAttendanceGroupDO.Shift shift) {
         return shift != null
-                && (employee.getEntryDate() == null || LocalDateTimeUtils.isBeforeOrEqual(employee.getEntryDate(), attendanceDate))
+                && (employee.getEntryDate() == null || LocalDateTimeUtils.isBeforeOrEqual(
+                        employee.getEntryDate().toLocalDate(), attendanceDate))
                 && (employee.getLeaveDate() == null || LocalDateTimeUtils.isAfterOrEqual(employee.getLeaveDate().toLocalDate(), attendanceDate));
     }
 
@@ -877,6 +902,10 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         private HrmAttendanceGroupDO.DeductRule getEmployeeDeductRule(Long employeeId) {
             HrmAttendanceGroupDO attendanceGroup = employeeAttendanceGroupMap.get(employeeId);
             return attendanceGroup == null ? null : attendanceGroup.getDeductRule();
+        }
+
+        private HrmAttendanceGroupDO getEmployeeAttendanceGroup(Long employeeId) {
+            return employeeAttendanceGroupMap.get(employeeId);
         }
 
         private Map<LocalDate, HrmAttendanceGroupDO.Shift> getEmployeeShiftMap(Long employeeId) {

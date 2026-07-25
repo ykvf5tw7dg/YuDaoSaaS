@@ -25,8 +25,8 @@ public class HrmAttendanceLeaveStatusListener extends BpmProcessInstanceStatusEv
 
     @Override
     protected void onEvent(BpmProcessInstanceStatusEvent event) {
-        attendanceLeaveService.updateAttendanceLeaveApprovalStatus(
-                Long.parseLong(event.getBusinessKey()), event.getStatus(), event.getReason());
+        attendanceLeaveService.updateLeaveApprovalStatus(
+                Long.parseLong(event.getBusinessKey()), event.getId(), event.getStatus(), event.getReason());
     }
 
 }

@@ -3,7 +3,12 @@ package cn.iocoder.yudao.module.hrm.service.attendance;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
+import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
 import cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCancelReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeavePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
@@ -12,17 +17,26 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.HrmAttendanceLeaveMapper
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum.APPROVE;
+import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum.RUNNING;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_TIME_CONFLICT;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 
 /**
  * HRM 考勤请假 Service 实现类
@@ -39,19 +53,83 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     private HrmAttendanceLeaveMapper attendanceLeaveMapper;
     @Resource
     private HrmEmployeeService employeeService;
+    @Resource
+    private BpmProcessInstanceApi processInstanceApi;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO) {
+        // 1.1 校验当前用户已关联员工
+        HrmEmployeeDO employee = validateLoginEmployee(userId);
+        // 1.2 校验请假时间未与审批中、已通过的申请重叠
+        Long conflictCount = attendanceLeaveMapper.selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
+                employee.getId(), reqVO.getStartTime(), reqVO.getEndTime(),
+                Arrays.asList(RUNNING.getStatus(), APPROVE.getStatus()));
+        if (conflictCount > 0) {
+            throw exception(ATTENDANCE_LEAVE_TIME_CONFLICT);
+        }
+
+        // 2. 创建请假记录并发起审批流程
+        HrmAttendanceLeaveDO attendanceLeave = BeanUtils.toBean(reqVO, HrmAttendanceLeaveDO.class)
+                .setEmployeeId(employee.getId()).setApprovalStatus(RUNNING.getStatus());
+        attendanceLeaveMapper.insert(attendanceLeave);
+
+        // TODO @AI：参考别的模块，怎么优化这块的注释。
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("employeeDeptId", employee.getDeptId());
+        variables.put("employeeId", employee.getId());
+        variables.put("employeeName", employee.getName());
+        variables.put("leaveType", reqVO.getType());
+        variables.put("startTime", reqVO.getStartTime().toString());
+        variables.put("endTime", reqVO.getEndTime().toString());
+        variables.put("day", reqVO.getDay());
+        variables.put("reason", reqVO.getReason());
+        String processInstanceId = processInstanceApi.createProcessInstance(userId,
+                new BpmProcessInstanceCreateReqDTO()
+                        .setProcessDefinitionKey(LEAVE_PROCESS_KEY)
+                        .setBusinessKey(String.valueOf(attendanceLeave.getId()))
+                        .setVariables(variables));
+        attendanceLeaveMapper.updateById(new HrmAttendanceLeaveDO().setId(attendanceLeave.getId())
+                .setProcessInstanceId(processInstanceId));
+        return attendanceLeave.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelLeaveApplication(Long userId, HrmAttendanceLeaveCancelReqVO reqVO) {
+        // 1. 校验请假申请属于当前员工，且处于审批中
+        HrmEmployeeDO employee = validateLoginEmployee(userId);
+        HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(reqVO.getId());
+        if (!Objects.equals(attendanceLeave.getEmployeeId(), employee.getId())) {
+            throw exception(ATTENDANCE_LEAVE_NOT_EXISTS);
+        }
+        if (!Objects.equals(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())
+                || StrUtil.isBlank(attendanceLeave.getProcessInstanceId())) {
+            throw exception(ATTENDANCE_LEAVE_STATUS_INVALID);
+        }
+
+        // 2. 取消审批流程并更新请假审批状态
+        processInstanceApi.cancelProcessInstanceByStartUser(
+                userId, attendanceLeave.getProcessInstanceId(), reqVO.getReason());
+        updateLeaveApprovalStatus(attendanceLeave.getId(), attendanceLeave.getProcessInstanceId(),
+                BpmProcessInstanceStatusEnum.CANCEL.getStatus(), reqVO.getReason());
+    }
+
+    @Override
+    public List<HrmAttendanceLeaveDO> getMyAttendanceLeaveList(Long userId) {
+        return attendanceLeaveMapper.selectListByEmployeeId(validateLoginEmployee(userId).getId());
+    }
 
     @Override
     public HrmAttendanceLeaveDO getAttendanceLeave(Long id) {
-        // TODO DONE @AI：普通 get 查询直接返回 Mapper 结果，不额外伪装成不存在异常。
         return attendanceLeaveMapper.selectById(id);
     }
 
     @Override
     public PageResult<HrmAttendanceLeaveDO> getAttendanceLeavePage(HrmAttendanceLeavePageReqVO reqVO) {
         // 1. 解析员工筛选条件
-        Collection<Long> employeeIds = resolveEmployeeIds(reqVO.getEmployeeId(), reqVO.getDeptId(),
+        Collection<Long> employeeIds = resolveEmployeeIds(reqVO.getEmployeeId(), reqVO.getDeptIds(),
                 reqVO.getEmployeeKeyword());
-        // TODO DONE @AI：使用 CollUtil.isEmpty 判断员工筛选结果。
         if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return PageResult.empty();
         }
@@ -64,9 +142,8 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     @Override
     public List<HrmAttendanceLeaveDO> getAttendanceLeaveList(HrmAttendanceLeavePageReqVO reqVO) {
         // 1. 解析员工筛选条件
-        Collection<Long> employeeIds = resolveEmployeeIds(reqVO.getEmployeeId(), reqVO.getDeptId(),
+        Collection<Long> employeeIds = resolveEmployeeIds(reqVO.getEmployeeId(), reqVO.getDeptIds(),
                 reqVO.getEmployeeKeyword());
-        // TODO DONE @AI：使用 CollUtil.isEmpty 判断员工筛选结果。
         if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
@@ -97,17 +174,23 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     }
 
     @Override
-    public void updateAttendanceLeaveApprovalStatus(Long id, Integer status, String reason) {
-        // 1.1 仅处理流程结束状态
+    public void updateLeaveApprovalStatus(
+            Long id, String processInstanceId, Integer status, String reason) {
+        // 1. 仅处理当前审批流程的结束状态
         if (!BpmProcessInstanceStatusEnum.isProcessEndStatus(status)) {
             return;
         }
-        // 1.2 校验请假存在
-        validateAttendanceLeaveExists(id);
+        HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(id);
+        if ((attendanceLeave.getProcessInstanceId() != null
+                && !Objects.equals(attendanceLeave.getProcessInstanceId(), processInstanceId))
+                || !Objects.equals(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())) {
+            return;
+        }
 
         // 2. 更新请假审批结果
         attendanceLeaveMapper.updateById(new HrmAttendanceLeaveDO().setId(id)
-                .setApprovalStatus(status).setApprovalTime(LocalDateTime.now()).setApprovalReason(reason));
+                .setProcessInstanceId(processInstanceId).setApprovalStatus(status)
+                .setApprovalTime(LocalDateTime.now()).setApprovalReason(reason));
     }
 
     private HrmAttendanceLeaveDO validateAttendanceLeaveExists(Long id) {
@@ -118,13 +201,28 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         return attendanceLeave;
     }
 
-    private Collection<Long> resolveEmployeeIds(Long employeeId, Long deptId, String employeeKeyword) {
-        if (employeeId == null && deptId == null && StrUtil.isBlank(employeeKeyword)) {
+    /**
+     * 校验当前用户已关联员工
+     *
+     * @param userId 用户编号
+     * @return 员工
+     */
+    private HrmEmployeeDO validateLoginEmployee(Long userId) {
+        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
+        if (employee == null) {
+            throw exception(EMPLOYEE_NOT_EXISTS);
+        }
+        return employee;
+    }
+
+    private Collection<Long> resolveEmployeeIds(
+            Long employeeId, List<Long> deptIds, String employeeKeyword) {
+        if (employeeId == null && CollUtil.isEmpty(deptIds) && StrUtil.isBlank(employeeKeyword)) {
             return null;
         }
         HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO()
                 .setIds(employeeId == null ? null : Collections.singletonList(employeeId))
-                .setSearch(employeeKeyword).setDeptId(deptId);
+                .setSearch(employeeKeyword).setDeptIds(deptIds);
         return convertList(employeeService.getEmployeeList(employeeReqVO), HrmEmployeeDO::getId);
     }
 
