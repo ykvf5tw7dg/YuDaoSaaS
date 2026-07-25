@@ -153,9 +153,13 @@ public interface LogRecordConstants {
     // ======================= HRM_SALARY_TAX_RULE 薪资计税规则 =======================
 
     String HRM_SALARY_TAX_RULE_TYPE = "HRM 薪资计税规则";
+    String HRM_SALARY_TAX_RULE_CREATE_SUB_TYPE = "创建薪资计税规则";
+    String HRM_SALARY_TAX_RULE_CREATE_SUCCESS = "创建了薪资计税规则【{{#salaryTaxRule.name}}】";
     String HRM_SALARY_TAX_RULE_UPDATE_SUB_TYPE = "更新薪资计税规则";
     String HRM_SALARY_TAX_RULE_UPDATE_SUCCESS =
             "更新了薪资计税规则【{{#salaryTaxRule.name}}】: {_DIFF{#updateReqVO}}";
+    String HRM_SALARY_TAX_RULE_DELETE_SUB_TYPE = "删除薪资计税规则";
+    String HRM_SALARY_TAX_RULE_DELETE_SUCCESS = "删除了薪资计税规则【{{#salaryTaxRule.name}}】";
 
     // ======================= HRM_SALARY_ARCHIVES 薪资档案 =======================
 

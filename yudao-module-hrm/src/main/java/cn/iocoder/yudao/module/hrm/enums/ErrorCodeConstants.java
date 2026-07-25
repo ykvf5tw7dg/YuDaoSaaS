@@ -116,7 +116,8 @@ public interface ErrorCodeConstants {
 
     // ========== 薪资计税规则 1-050-400-005 ==========
     ErrorCode SALARY_TAX_RULE_NOT_EXISTS = new ErrorCode(1_050_400_005, "计税规则不存在");
-    ErrorCode SALARY_TAX_RULE_CANNOT_MODIFY = new ErrorCode(1_050_400_019, "只能修改工资薪金所得税的计税周期");
+    ErrorCode SALARY_TAX_RULE_NAME_DUPLICATE = new ErrorCode(1_050_400_023, "计税规则名称已存在");
+    ErrorCode SALARY_TAX_RULE_USED = new ErrorCode(1_050_400_027, "计税规则已被薪资组使用，不能删除");
 
     // ========== 薪资档案 1-050-400-006 ==========
     ErrorCode SALARY_ARCHIVES_NOT_EXISTS = new ErrorCode(1_050_400_006, "薪资档案不存在");

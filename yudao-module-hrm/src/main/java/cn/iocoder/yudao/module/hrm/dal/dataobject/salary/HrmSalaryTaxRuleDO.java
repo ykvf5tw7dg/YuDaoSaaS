@@ -1,7 +1,11 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.salary;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxCycleTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
@@ -34,9 +38,10 @@ public class HrmSalaryTaxRuleDO extends BaseDO {
      * 计税规则名称
      */
     private String name;
-    // TODO @AI：对应的枚举？
     /**
      * 计税类型
+     *
+     * 枚举 {@link HrmSalaryTaxTypeEnum}
      */
     private Integer type;
     /**
@@ -46,15 +51,19 @@ public class HrmSalaryTaxRuleDO extends BaseDO {
     /**
      * 起征阈值
      */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private BigDecimal threshold;
     /**
      * 小数位数
      */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Integer decimalScale;
-    // TODO @AI：对应的枚举？
     /**
      * 计税周期类型
+     *
+     * 枚举 {@link HrmSalaryTaxCycleTypeEnum}
      */
+    @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Integer cycleType;
 
 }

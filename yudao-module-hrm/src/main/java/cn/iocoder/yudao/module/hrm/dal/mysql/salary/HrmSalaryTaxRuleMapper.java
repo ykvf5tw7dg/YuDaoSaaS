@@ -14,8 +14,7 @@ public interface HrmSalaryTaxRuleMapper extends BaseMapperX<HrmSalaryTaxRuleDO> 
         return selectOne(HrmSalaryTaxRuleDO::getName, name);
     }
 
-    // TODO @AI：selectList 把？
-    default List<HrmSalaryTaxRuleDO> selectSimpleList() {
+    default List<HrmSalaryTaxRuleDO> selectList() {
         return selectList(new LambdaQueryWrapperX<HrmSalaryTaxRuleDO>().orderByAsc(HrmSalaryTaxRuleDO::getId));
     }
 

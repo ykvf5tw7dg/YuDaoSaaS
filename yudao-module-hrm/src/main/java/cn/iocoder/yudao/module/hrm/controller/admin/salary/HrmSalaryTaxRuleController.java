@@ -3,20 +3,24 @@ package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryTaxRuleDO;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryGroupService;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryTaxRuleService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -36,11 +40,27 @@ public class HrmSalaryTaxRuleController {
     @Resource
     private HrmSalaryGroupService salaryGroupService;
 
+    @PostMapping("/create")
+    @Operation(summary = "创建计税规则")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:create')")
+    public CommonResult<Long> createTaxRule(@Valid @RequestBody HrmSalaryTaxRuleSaveReqVO reqVO) {
+        return success(salaryTaxRuleService.createSalaryTaxRule(reqVO));
+    }
+
     @PutMapping("/update")
     @Operation(summary = "修改计税规则")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:update')")
-    public CommonResult<Boolean> updateTaxRule(@Valid @RequestBody HrmSalaryTaxRuleUpdateReqVO reqVO) {
+    public CommonResult<Boolean> updateTaxRule(@Valid @RequestBody HrmSalaryTaxRuleSaveReqVO reqVO) {
         salaryTaxRuleService.updateSalaryTaxRule(reqVO);
+        return success(true);
+    }
+
+    @DeleteMapping("/delete")
+    @Operation(summary = "删除计税规则")
+    @Parameter(name = "id", description = "计税规则编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:delete')")
+    public CommonResult<Boolean> deleteTaxRule(@RequestParam("id") Long id) {
+        salaryTaxRuleService.deleteSalaryTaxRule(id);
         return success(true);
     }
 
@@ -48,10 +68,12 @@ public class HrmSalaryTaxRuleController {
     @Operation(summary = "获得计税规则列表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:query')")
     public CommonResult<List<HrmSalaryTaxRuleRespVO>> getTaxRuleList() {
+        // 1. 获得计税规则及其使用数量
         List<HrmSalaryTaxRuleDO> taxRules = salaryTaxRuleService.getSalaryTaxRuleList();
         Map<Long, Long> usedGroupCountMap = salaryGroupService.getSalaryGroupCountMapByTaxRuleIds(
                 convertSet(taxRules, HrmSalaryTaxRuleDO::getId));
-        // TODO @AI：这里有个注释，对齐项目风格。
+
+        // 2. 拼接响应
         return success(BeanUtils.toBean(taxRules, HrmSalaryTaxRuleRespVO.class,
                 rule -> rule.setUsedGroupCount(usedGroupCountMap.getOrDefault(rule.getId(), 0L))));
     }
