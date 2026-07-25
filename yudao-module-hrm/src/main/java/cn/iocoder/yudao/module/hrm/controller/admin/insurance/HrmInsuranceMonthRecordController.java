@@ -35,6 +35,7 @@ public class HrmInsuranceMonthRecordController {
     @Resource
     private HrmInsuranceMonthRecordService insuranceMonthRecordService;
 
+    // TODO @AI：是不是要 create-first？然后下面是 create-next？这样风格才一致哈？
     @PostMapping("/create")
     @Operation(summary = "创建首月社保表")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:create')")
@@ -81,6 +82,7 @@ public class HrmInsuranceMonthRecordController {
         return success(insuranceMonthRecordService.getMonthRecordList(year));
     }
 
+    // TODO @AI：这个需要挪到 /Users/yunai/Java/yudao-hrm-all/ruoyi-vue-pro-jdk25/yudao-module-hrm/src/main/java/cn/iocoder/yudao/module/hrm/controller/admin/insurance/HrmInsuranceMonthEmployeeRecordController.java 么？
     @GetMapping("/employee-page")
     @Operation(summary = "获得员工月度社保分页")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")

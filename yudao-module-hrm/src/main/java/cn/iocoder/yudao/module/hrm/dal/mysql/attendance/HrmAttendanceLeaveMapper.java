@@ -62,4 +62,13 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
                 .orderByDesc(HrmAttendanceLeaveDO::getId));
     }
 
+    default Long selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
+            Long employeeId, LocalDateTime startTime, LocalDateTime endTime, Collection<Integer> approvalStatuses) {
+        return selectCount(new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
+                .eq(HrmAttendanceLeaveDO::getEmployeeId, employeeId)
+                .lt(HrmAttendanceLeaveDO::getStartTime, endTime)
+                .gt(HrmAttendanceLeaveDO::getEndTime, startTime)
+                .in(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatuses));
+    }
+
 }

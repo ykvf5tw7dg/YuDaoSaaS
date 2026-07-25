@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.insurance;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceMonthStatusEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.AllArgsConstructor;
@@ -14,7 +14,6 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
-// TODO @AI：注释缺少，参考 system user 那；
 /**
  * HRM 月度社保表 DO
  *
@@ -30,21 +29,52 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class HrmInsuranceMonthRecordDO extends BaseDO {
 
+    /**
+     * 编号
+     */
     @TableId
     private Long id;
-
+    /**
+     * 标题
+     */
     private String title;
-    // TODO @AI：year、month 应该不是特殊字符把？
-    @TableField("`year`")
+    /**
+     * 年份
+     */
     private Integer year;
-    @TableField("`month`")
+    /**
+     * 月份
+     */
     private Integer month;
+    /**
+     * 参保人数
+     */
     private Integer insuredEmployeeCount;
+    /**
+     * 停保人数
+     */
     private Integer stoppedEmployeeCount;
+    /**
+     * 状态
+     *
+     * 枚举 {@link HrmInsuranceMonthStatusEnum}
+     */
     private Integer status;
+    /**
+     * 个人社保金额
+     */
     private BigDecimal personalInsuranceAmount;
+    /**
+     * 个人公积金金额
+     */
     private BigDecimal personalProvidentFundAmount;
+    /**
+     * 公司社保金额
+     */
     private BigDecimal corporateInsuranceAmount;
+    /**
+     * 公司公积金金额
+     */
     private BigDecimal corporateProvidentFundAmount;
 
 }

@@ -101,13 +101,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     @SuppressWarnings("UnusedReturnValue")
-    default int updateRegularDateById(Long id, LocalDateTime regularDate) {
-        return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
-                .eq(HrmEmployeeDO::getId, id)
-                .set(HrmEmployeeDO::getRegularDate, regularDate));
-    }
-
-    @SuppressWarnings("UnusedReturnValue")
     default int updateLeaveDateById(Long id, LocalDateTime leaveDate) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
                 .eq(HrmEmployeeDO::getId, id)
@@ -124,6 +117,19 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .set(HrmEmployeeDO::getPostLevel, postLevel)
                 .set(HrmEmployeeDO::getWorkAddress, workAddress)
                 .set(HrmEmployeeDO::getLeaderEmployeeId, leaderEmployeeId));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateForEntryById(HrmEmployeeDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getId, updateObj.getId())
+                .set(updateObj.getDeptId() == null, HrmEmployeeDO::getDeptId, null)
+                .set(updateObj.getPostName() == null, HrmEmployeeDO::getPostName, null)
+                .set(updateObj.getPostLevel() == null, HrmEmployeeDO::getPostLevel, null)
+                .set(updateObj.getWorkAddress() == null, HrmEmployeeDO::getWorkAddress, null)
+                .set(updateObj.getLeaderEmployeeId() == null, HrmEmployeeDO::getLeaderEmployeeId, null)
+                .set(updateObj.getRegularDate() == null, HrmEmployeeDO::getRegularDate, null)
+                .set(HrmEmployeeDO::getLeaveDate, null));
     }
 
     @SuppressWarnings("UnusedReturnValue")
