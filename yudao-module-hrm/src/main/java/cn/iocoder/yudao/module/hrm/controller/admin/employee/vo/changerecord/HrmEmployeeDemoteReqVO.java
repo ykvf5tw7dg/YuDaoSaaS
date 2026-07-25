@@ -2,7 +2,9 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeReasonEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -42,5 +44,11 @@ public class HrmEmployeeDemoteReqVO {
 
     @Schema(description = "备注")
     private String remark;
+
+    @AssertTrue(message = "降级原因不合法")
+    @JsonIgnore
+    public boolean isReasonValid() {
+        return reason == null || HrmEmployeeChangeReasonEnum.DEMOTION_REASONS.contains(reason);
+    }
 
 }

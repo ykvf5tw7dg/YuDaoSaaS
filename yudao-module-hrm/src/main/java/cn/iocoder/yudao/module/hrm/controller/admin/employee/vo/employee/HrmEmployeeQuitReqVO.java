@@ -3,11 +3,16 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeQuitReasonEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeQuitTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isAfterOrEqual;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
 
 @Schema(description = "管理后台 - HRM 员工离职 Request VO")
 @Data
@@ -40,5 +45,28 @@ public class HrmEmployeeQuitReqVO {
 
     @Schema(description = "备注")
     private String remark;
+
+    @AssertTrue(message = "申请离职时间不能晚于计划离职时间")
+    @JsonIgnore
+    public boolean isApplyQuitTimeValid() {
+        return applyQuitTime == null || planQuitTime == null || isBeforeOrEqual(applyQuitTime, planQuitTime);
+    }
+
+    @AssertTrue(message = "薪资结算时间不能早于计划离职时间")
+    @JsonIgnore
+    public boolean isSalarySettlementTimeValid() {
+        return salarySettlementTime == null || planQuitTime == null
+                || isAfterOrEqual(salarySettlementTime, planQuitTime);
+    }
+
+    @AssertTrue(message = "离职原因与离职类型不匹配")
+    @JsonIgnore
+    public boolean isReasonValid() {
+        if (type == null || HrmEmployeeQuitTypeEnum.RETIREMENT.getType().equals(type)) {
+            return true;
+        }
+        HrmEmployeeQuitReasonEnum quitReason = HrmEmployeeQuitReasonEnum.valueOf(reason);
+        return quitReason != null && quitReason.getQuitType().equals(type);
+    }
 
 }

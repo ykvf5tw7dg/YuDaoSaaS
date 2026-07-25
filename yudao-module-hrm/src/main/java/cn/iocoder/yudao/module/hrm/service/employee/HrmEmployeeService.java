@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
@@ -18,6 +19,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -38,49 +40,49 @@ public interface HrmEmployeeService {
      *
      * @param reqVO 员工固定字段
      */
-    void confirmEmployeeEntry(HrmEmployeeSaveReqVO reqVO);
+    void confirmEmployeeEntry(@Valid HrmEmployeeConfirmEntryReqVO reqVO);
 
     /**
      * 办理离职员工再入职
      *
      * @param reqVO 再入职信息
      */
-    void rehireEmployee(HrmEmployeeRehireReqVO reqVO);
+    void rehireEmployee(@Valid HrmEmployeeRehireReqVO reqVO);
 
     /**
      * 办理员工转正
      *
      * @param reqVO 异动信息
      */
-    void regularEmployee(HrmEmployeeRegularReqVO reqVO);
+    void regularEmployee(@Valid HrmEmployeeRegularReqVO reqVO);
 
     /**
      * 办理员工调岗
      *
      * @param reqVO 异动信息
      */
-    void transferEmployee(HrmEmployeeTransferReqVO reqVO);
+    void transferEmployee(@Valid HrmEmployeeTransferReqVO reqVO);
 
     /**
      * 办理员工晋升
      *
      * @param reqVO 异动信息
      */
-    void promoteEmployee(HrmEmployeePromoteReqVO reqVO);
+    void promoteEmployee(@Valid HrmEmployeePromoteReqVO reqVO);
 
     /**
      * 办理员工降级
      *
      * @param reqVO 异动信息
      */
-    void demoteEmployee(HrmEmployeeDemoteReqVO reqVO);
+    void demoteEmployee(@Valid HrmEmployeeDemoteReqVO reqVO);
 
     /**
      * 办理员工转为全职
      *
      * @param reqVO 异动信息
      */
-    void convertEmployeeToFullTime(HrmEmployeeConvertToFullTimeReqVO reqVO);
+    void convertEmployeeToFullTime(@Valid HrmEmployeeConvertToFullTimeReqVO reqVO);
 
     /**
      * 应用一条员工异动记录
@@ -117,14 +119,14 @@ public interface HrmEmployeeService {
      *
      * @param reqVO 离职信息
      */
-    void quitEmployee(HrmEmployeeQuitReqVO reqVO);
+    void quitEmployee(@Valid HrmEmployeeQuitReqVO reqVO);
 
     /**
      * 取消员工离职
      *
      * @param reqVO 取消离职信息
      */
-    void cancelEmployeeQuit(HrmEmployeeCancelQuitReqVO reqVO);
+    void cancelEmployeeQuit(@Valid HrmEmployeeCancelQuitReqVO reqVO);
 
     /**
      * 创建员工档案
@@ -132,14 +134,14 @@ public interface HrmEmployeeService {
      * @param createReqVO 员工档案信息
      * @return 员工档案编号
      */
-    Long createEmployee(HrmEmployeeSaveReqVO createReqVO);
+    Long createEmployee(@Valid HrmEmployeeSaveReqVO createReqVO);
 
     /**
      * 更新员工档案
      *
      * @param updateReqVO 员工档案信息
      */
-    void updateEmployee(HrmEmployeeSaveReqVO updateReqVO);
+    void updateEmployee(@Valid HrmEmployeeSaveReqVO updateReqVO);
 
     /**
      * 删除员工档案
@@ -309,6 +311,6 @@ public interface HrmEmployeeService {
      * @param userId 系统用户编号
      * @param updateReqVO 员工档案信息
      */
-    void updateEmployeeProfile(Long userId, HrmEmployeeProfileUpdateReqVO updateReqVO);
+    void updateEmployeeProfile(Long userId, @Valid HrmEmployeeProfileUpdateReqVO updateReqVO);
 
 }

@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
+import cn.hutool.core.util.IdcardUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
@@ -8,7 +10,9 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,6 +22,8 @@ import jakarta.validation.constraints.PastOrPresent;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
 
 @Schema(description = "管理后台 - HRM 员工档案新增/修改 Request VO")
 @Data
@@ -148,5 +154,25 @@ public class HrmEmployeeSaveReqVO {
 
     @Schema(description = "备注", example = "首批迁移员工")
     private String remark;
+
+    @AssertTrue(message = "身份证号码格式不正确")
+    @JsonIgnore
+    public boolean isIdNumberValid() {
+        return !HrmEmployeeIdTypeEnum.ID_CARD.getType().equals(idType)
+                || StrUtil.isBlank(idNumber) || IdcardUtil.isValidCard(idNumber);
+    }
+
+    @AssertTrue(message = "员工状态与聘用形式不匹配")
+    @JsonIgnore
+    public boolean isStatusValid() {
+        return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type)
+                || HrmEmployeeStatusEnum.INFORMAL_STATUSES.contains(status);
+    }
+
+    @AssertTrue(message = "司龄起算时间不能晚于入职时间")
+    @JsonIgnore
+    public boolean isCompanyAgeStartDateValid() {
+        return entryDate == null || companyAgeStartDate == null || isBeforeOrEqual(companyAgeStartDate, entryDate);
+    }
 
 }

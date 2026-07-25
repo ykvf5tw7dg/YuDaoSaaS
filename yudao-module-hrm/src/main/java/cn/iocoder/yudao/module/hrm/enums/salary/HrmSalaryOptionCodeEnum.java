@@ -8,13 +8,17 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * HRM 固定薪资项目编码枚举
+ * HRM 预置薪资项目编码枚举
  *
  * @author 芋道源码
  */
 @Getter
 @AllArgsConstructor
 public enum HrmSalaryOptionCodeEnum implements ArrayValuable<Integer> {
+
+    BASIC_SALARY(10101, "基本工资"),
+    POST_SALARY(10102, "岗位工资"),
+    MEAL_ALLOWANCE(20104, "餐补"),
 
     OVERTIME_PAY(180101, "加班工资"),
     LATE_DEDUCTION(190101, "迟到扣款"),

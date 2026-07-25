@@ -1,11 +1,15 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
+import cn.hutool.core.util.IdcardUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEducationEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PastOrPresent;
@@ -65,5 +69,12 @@ public class HrmEmployeeProfileUpdateReqVO {
     @Schema(description = "最高学历", example = "8")
     @InEnum(value = HrmEmployeeEducationEnum.class, message = "最高学历必须是 {value}")
     private Integer highestEducation;
+
+    @AssertTrue(message = "身份证号码格式不正确")
+    @JsonIgnore
+    public boolean isIdNumberValid() {
+        return !HrmEmployeeIdTypeEnum.ID_CARD.getType().equals(idType)
+                || StrUtil.isBlank(idNumber) || IdcardUtil.isValidCard(idNumber);
+    }
 
 }

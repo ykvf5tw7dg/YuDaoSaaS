@@ -2,8 +2,10 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSalaryCardService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,8 +38,13 @@ public class HrmEmployeeSalaryCardController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<HrmEmployeeSalaryCardRespVO> getEmployeeSalaryCard(
             @RequestParam("employeeId") Long employeeId) {
-        return success(BeanUtils.toBean(salaryCardService.getSalaryCardByEmployeeId(employeeId),
-                HrmEmployeeSalaryCardRespVO.class));
+        HrmEmployeeSalaryCardDO salaryCard = salaryCardService.getSalaryCardByEmployeeId(employeeId);
+        if (salaryCard == null) {
+            return success(null);
+        }
+        HrmEmployeeSalaryCardRespVO respVO = BeanUtils.toBean(salaryCard, HrmEmployeeSalaryCardRespVO.class)
+                .setBankAreaName(AreaUtils.format(salaryCard.getBankAreaId()));
+        return success(respVO);
     }
 
     @PutMapping("/save")

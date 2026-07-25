@@ -158,21 +158,24 @@ public class HrmEmployeeRespVO {
 
     // ==================== 工资卡信息 ====================
 
-    @ExcelProperty(value = "工资卡号", index = 18)
-    @Schema(description = "工资卡号", example = "622202600001")
-    private String salaryCardNum;
+    @ExcelProperty(value = "银行卡号", index = 18)
+    @Schema(description = "银行卡号", example = "622202600001")
+    private String salaryCardNumber;
 
-    @ExcelProperty(value = "工资卡开户城市", index = 19)
-    @Schema(description = "工资卡开户城市", example = "深圳市")
-    private String salaryCardAccountOpeningCity;
+    @Schema(description = "开户地区编号", example = "440300")
+    private Integer salaryCardAreaId;
 
-    @ExcelProperty(value = "工资卡银行名称", index = 20)
-    @Schema(description = "工资卡银行名称", example = "招商银行")
+    @ExcelProperty(value = "开户地区", index = 19)
+    @Schema(description = "开户地区名称", example = "广东省 深圳市")
+    private String salaryCardAreaName;
+
+    @ExcelProperty(value = "银行名称", index = 20)
+    @Schema(description = "银行名称", example = "招商银行")
     private String salaryCardBankName;
 
-    @ExcelProperty(value = "工资卡开户行", index = 21)
-    @Schema(description = "工资卡开户行", example = "科技园支行")
-    private String salaryCardOpeningBank;
+    @ExcelProperty(value = "开户支行", index = 21)
+    @Schema(description = "开户支行名称", example = "科技园支行")
+    private String salaryCardBankBranchName;
 
     // ==================== 社保信息 ====================
 

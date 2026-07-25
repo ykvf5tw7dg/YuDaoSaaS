@@ -37,7 +37,6 @@ public interface DictTypeConstants {
     String HRM_INSURANCE_PROJECT_TYPE = "hrm_insurance_project_type"; // 社保项目类型
     String HRM_INSURANCE_MONTH_STATUS = "hrm_insurance_month_status"; // 社保表状态
     String HRM_INSURANCE_EMP_STATUS = "hrm_insurance_emp_status"; // 参保状态
-    String HRM_INSURANCE_YES_NO = "hrm_insurance_yes_no"; // 社保是否
     String HRM_PERFORMANCE_PLAN_STATUS = "hrm_performance_plan_status"; // 绩效计划状态
     String HRM_PERFORMANCE_STAGE_STATUS = "hrm_performance_stage_status"; // 绩效阶段状态
     String HRM_PERFORMANCE_APPEAL_STATUS = "hrm_performance_appeal_status"; // 绩效申诉状态

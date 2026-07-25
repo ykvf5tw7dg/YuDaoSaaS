@@ -8,12 +8,14 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
+import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeConvertToFullTimeReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeDemoteReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeePromoteReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeRegularReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -138,7 +140,7 @@ public class HrmEmployeeController {
     @PutMapping("/confirm-entry")
     @Operation(summary = "确认员工入职")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> confirmEmployeeEntry(@Valid @RequestBody HrmEmployeeSaveReqVO reqVO) {
+    public CommonResult<Boolean> confirmEmployeeEntry(@Valid @RequestBody HrmEmployeeConfirmEntryReqVO reqVO) {
         employeeService.confirmEmployeeEntry(reqVO);
         return success(true);
     }
@@ -322,10 +324,11 @@ public class HrmEmployeeController {
             MapUtils.findAndThen(channelMap, vo.getChannelId(),
                     channel -> vo.setChannelName(channel.getName()));
             MapUtils.findAndThen(salaryCardMap, vo.getId(), salaryCard -> vo
-                    .setSalaryCardNum(salaryCard.getSalaryCardNum())
-                    .setSalaryCardAccountOpeningCity(salaryCard.getAccountOpeningCity())
+                    .setSalaryCardNumber(salaryCard.getBankCardNumber())
+                    .setSalaryCardAreaId(salaryCard.getBankAreaId())
+                    .setSalaryCardAreaName(AreaUtils.format(salaryCard.getBankAreaId()))
                     .setSalaryCardBankName(salaryCard.getBankName())
-                    .setSalaryCardOpeningBank(salaryCard.getOpeningBank()));
+                    .setSalaryCardBankBranchName(salaryCard.getBankBranchName()));
             MapUtils.findAndThen(socialSecurityMap, vo.getId(), socialSecurity -> vo
                     .setSocialSecurityNumber(socialSecurity.getSocialSecurityNumber())
                     .setAccumulationFundNumber(socialSecurity.getAccumulationFundNumber()));

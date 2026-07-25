@@ -15,25 +15,18 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_USER_DUPLICATE = new ErrorCode(1_050_100_002, "系统用户已绑定员工档案");
     ErrorCode EMPLOYEE_MOBILE_DUPLICATE = new ErrorCode(1_050_100_003, "手机号已绑定员工档案");
     ErrorCode EMPLOYEE_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_100_006, "导入员工档案数据不能为空");
-    ErrorCode EMPLOYEE_ID_NUMBER_INVALID = new ErrorCode(1_050_100_012, "身份证号码【{}】不合法");
-    ErrorCode EMPLOYEE_STATUS_INVALID = new ErrorCode(1_050_100_013, "员工状态与聘用形式不匹配");
     ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人");
 
     // ========== 员工生命周期 1-050-100-004 ==========
     ErrorCode EMPLOYEE_CANDIDATE_CONVERTED = new ErrorCode(1_050_100_005, "招聘候选人已转为员工档案");
     ErrorCode EMPLOYEE_REHIRE_STATUS_INVALID = new ErrorCode(1_050_100_007, "只有已离职员工可以办理再入职");
-    ErrorCode EMPLOYEE_REHIRE_DATA_INVALID = new ErrorCode(1_050_100_008, "再入职信息不合法");
     ErrorCode EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID = new ErrorCode(1_050_100_009, "只有待入职员工可以确认入职");
     ErrorCode EMPLOYEE_QUIT_STATUS_INVALID = new ErrorCode(1_050_100_010, "只有在职或待离职员工可以设置离职");
     ErrorCode EMPLOYEE_QUIT_CANCEL_STATUS_INVALID = new ErrorCode(1_050_100_011, "只有待离职员工可以取消离职");
     ErrorCode EMPLOYEE_CHANGE_STATUS_INVALID = new ErrorCode(1_050_100_025, "员工当前状态不允许办理【{}】");
-    ErrorCode EMPLOYEE_CHANGE_REASON_INVALID = new ErrorCode(1_050_100_026, "【{}】的异动原因不合法");
-    ErrorCode EMPLOYEE_QUIT_REASON_INVALID = new ErrorCode(1_050_100_027, "离职原因与离职类型不匹配");
+    ErrorCode EMPLOYEE_CHANGE_TYPE_INVALID = new ErrorCode(1_050_100_026, "员工异动类型【{}】不合法");
     ErrorCode EMPLOYEE_QUIT_TIME_INVALID = new ErrorCode(1_050_100_028, "离职时间范围不合法");
     ErrorCode EMPLOYEE_RESOURCE_BELONG_INVALID = new ErrorCode(1_050_100_029, "员工{}不属于指定员工");
-    ErrorCode EMPLOYEE_TIME_RANGE_INVALID = new ErrorCode(1_050_100_030, "{}的结束时间不能早于开始时间");
-    ErrorCode EMPLOYEE_CONTRACT_DATA_INVALID = new ErrorCode(1_050_100_031, "员工合同信息不合法：{}");
-    ErrorCode EMPLOYEE_CONFIRM_ENTRY_DATA_INVALID = new ErrorCode(1_050_100_032, "确认入职信息不合法");
 
     // ========== 员工教育经历 1-050-100-016 ==========
     ErrorCode EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS =
@@ -100,6 +93,11 @@ public interface ErrorCodeConstants {
     ErrorCode ATTENDANCE_HOLIDAY_NOT_EXISTS = new ErrorCode(1_050_300_006, "考勤节假日不存在");
     ErrorCode ATTENDANCE_HOLIDAY_DATE_DUPLICATE = new ErrorCode(1_050_300_029, "该日期已配置为考勤节假日");
 
+    // ========== 考勤请假 1-050-300-030 ==========
+    ErrorCode ATTENDANCE_LEAVE_NOT_EXISTS = new ErrorCode(1_050_300_030, "请假申请不存在");
+    ErrorCode ATTENDANCE_LEAVE_TIME_CONFLICT = new ErrorCode(1_050_300_031, "请假时间与已有申请重叠");
+    ErrorCode ATTENDANCE_LEAVE_STATUS_INVALID = new ErrorCode(1_050_300_032, "只有审批中的请假申请可以取消");
+
     // ========== 薪资配置 1-050-400-000 ==========
     ErrorCode SALARY_CONFIG_NOT_EXISTS = new ErrorCode(1_050_400_000, "薪资配置不存在");
     ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022,
@@ -110,6 +108,7 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_GROUP_NAME_DUPLICATE = new ErrorCode(1_050_400_002, "薪资组名称已存在");
     ErrorCode SALARY_GROUP_EMPLOYEE_CONFLICT = new ErrorCode(1_050_400_020, "所选员工已属于其他薪资组");
     ErrorCode SALARY_GROUP_DEPT_CONFLICT = new ErrorCode(1_050_400_021, "所选部门或其上下级部门已属于其他薪资组");
+    ErrorCode SALARY_GROUP_SCOPE_EMPTY = new ErrorCode(1_050_400_023, "适用部门和适用员工不能同时为空");
 
     // ========== 薪资项 1-050-400-003 ==========
     ErrorCode SALARY_OPTION_NOT_EXISTS = new ErrorCode(1_050_400_003, "薪资项不存在");

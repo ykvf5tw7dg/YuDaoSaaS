@@ -17,21 +17,20 @@ public class HrmEmployeeSalaryCardSaveReqVO {
     @NotNull(message = "员工不能为空")
     private Long employeeId;
 
-    @Schema(description = "工资卡号", requiredMode = Schema.RequiredMode.REQUIRED, example = "622202600001")
-    @NotBlank(message = "工资卡号不能为空")
-    @Size(max = 64, message = "工资卡号不能超过 64 个字符")
-    private String salaryCardNum;
+    @Schema(description = "银行卡号", requiredMode = Schema.RequiredMode.REQUIRED, example = "622202600001")
+    @NotBlank(message = "银行卡号不能为空")
+    @Size(max = 64, message = "银行卡号不能超过 64 个字符")
+    private String bankCardNumber;
 
-    @Schema(description = "开户城市", example = "深圳市")
-    @Size(max = 64, message = "开户城市不能超过 64 个字符")
-    private String accountOpeningCity;
+    @Schema(description = "开户地区编号", example = "440300")
+    private Integer bankAreaId;
 
     @Schema(description = "银行名称", example = "招商银行")
     @Size(max = 64, message = "银行名称不能超过 64 个字符")
     private String bankName;
 
-    @Schema(description = "开户行", example = "科技园支行")
-    @Size(max = 128, message = "开户行不能超过 128 个字符")
-    private String openingBank;
+    @Schema(description = "开户支行名称", example = "科技园支行")
+    @Size(max = 128, message = "开户支行名称不能超过 128 个字符")
+    private String bankBranchName;
 
 }

@@ -120,6 +120,63 @@ public interface LogRecordConstants {
     String HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUCCESS = "将招聘候选人【{{#recruitCandidate.name}}】转为员工，"
             + "员工编号为【{{#employeeId}}】";
 
+    // ======================= HRM_SALARY_MONTH 月度工资表 =======================
+
+    String HRM_SALARY_MONTH_TYPE = "HRM 月度工资表";
+    String HRM_SALARY_MONTH_CREATE_SUB_TYPE = "创建月度工资表";
+    String HRM_SALARY_MONTH_CREATE_SUCCESS = "创建了月度工资表【{{#salaryMonthRecord.title}}】";
+    String HRM_SALARY_MONTH_COMPUTE_SUB_TYPE = "核算月度工资表";
+    String HRM_SALARY_MONTH_COMPUTE_SUCCESS = "核算了月度工资表【{{#salaryMonthRecord.title}}】";
+    String HRM_SALARY_MONTH_DELETE_SUB_TYPE = "删除月度工资表";
+    String HRM_SALARY_MONTH_DELETE_SUCCESS = "删除了月度工资表【{{#salaryMonthRecord.title}}】";
+
+    // ======================= HRM_SALARY_GROUP 薪资组 =======================
+
+    String HRM_SALARY_GROUP_TYPE = "HRM 薪资组";
+    String HRM_SALARY_GROUP_CREATE_SUB_TYPE = "创建薪资组";
+    String HRM_SALARY_GROUP_CREATE_SUCCESS = "创建了薪资组【{{#salaryGroup.groupName}}】";
+    String HRM_SALARY_GROUP_UPDATE_SUB_TYPE = "更新薪资组";
+    String HRM_SALARY_GROUP_UPDATE_SUCCESS = "更新了薪资组【{{#updateReqVO.groupName}}】: {_DIFF{#updateReqVO}}";
+    String HRM_SALARY_GROUP_DELETE_SUB_TYPE = "删除薪资组";
+    String HRM_SALARY_GROUP_DELETE_SUCCESS = "删除了薪资组【{{#salaryGroup.groupName}}】";
+
+    // ======================= HRM_SALARY_OPTION 薪资项 =======================
+
+    String HRM_SALARY_OPTION_TYPE = "HRM 薪资项";
+    String HRM_SALARY_OPTION_CREATE_SUB_TYPE = "创建薪资项";
+    String HRM_SALARY_OPTION_CREATE_SUCCESS = "创建了薪资项【{{#salaryOption.name}}】";
+    String HRM_SALARY_OPTION_UPDATE_SUB_TYPE = "更新薪资项";
+    String HRM_SALARY_OPTION_UPDATE_SUCCESS = "更新了薪资项【{{#salaryOption.name}}】: {_DIFF{#updateReqVO}}";
+    String HRM_SALARY_OPTION_DELETE_SUB_TYPE = "删除薪资项";
+    String HRM_SALARY_OPTION_DELETE_SUCCESS = "删除了薪资项【{{#salaryOption.name}}】";
+
+    // ======================= HRM_SALARY_TAX_RULE 薪资计税规则 =======================
+
+    String HRM_SALARY_TAX_RULE_TYPE = "HRM 薪资计税规则";
+    String HRM_SALARY_TAX_RULE_UPDATE_SUB_TYPE = "更新薪资计税规则";
+    String HRM_SALARY_TAX_RULE_UPDATE_SUCCESS =
+            "更新了薪资计税规则【{{#salaryTaxRule.ruleName}}】: {_DIFF{#updateReqVO}}";
+
+    // ======================= HRM_SALARY_ARCHIVES 薪资档案 =======================
+
+    String HRM_SALARY_ARCHIVES_TYPE = "HRM 薪资档案";
+    String HRM_SALARY_ARCHIVES_SET_SUB_TYPE = "员工定薪调薪";
+    String HRM_SALARY_ARCHIVES_SET_SUCCESS = "保存了员工【{{#employee.name}}】的定薪调薪记录";
+    String HRM_SALARY_ARCHIVES_BATCH_SET_SUB_TYPE = "批量调薪";
+    String HRM_SALARY_ARCHIVES_BATCH_SET_SUCCESS =
+            "批量调薪完成，成功【{{#batchResult.successEmployeeIds.size()}}】人，"
+                    + "失败【{{#batchResult.failureEmployeeReasons.size()}}】人";
+
+    // ======================= HRM_SALARY_SLIP 工资条 =======================
+
+    String HRM_SALARY_SLIP_TYPE = "HRM 工资条";
+    String HRM_SALARY_SLIP_SEND_SUB_TYPE = "发放工资条";
+    String HRM_SALARY_SLIP_SEND_SUCCESS = "发放了【{{#salarySlipRecord.year}}】年"
+            + "【{{#salarySlipRecord.month}}】月工资条，共【{{#salarySlipRecord.payNum}}】人";
+    String HRM_SALARY_SLIP_DELETE_SUB_TYPE = "删除工资条发放记录";
+    String HRM_SALARY_SLIP_DELETE_SUCCESS = "删除了【{{#salarySlipRecord.year}}】年"
+            + "【{{#salarySlipRecord.month}}】月工资条发放记录";
+
     // ======================= HRM_PERFORMANCE 绩效考核 =======================
 
     String HRM_PERFORMANCE_TYPE = "HRM 绩效考核";
