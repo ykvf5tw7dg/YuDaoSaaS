@@ -12,8 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.YearMonth;
-
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_NOT_EXISTS;
@@ -46,10 +44,8 @@ public class HrmSalaryConfigServiceImpl implements HrmSalaryConfigService {
         salaryConfigMapper.insert(config);
 
         // 3. 创建启用月份的工资表
-        YearMonth startMonth = YearMonth.parse(config.getStartMonth());
-        HrmSalaryMonthRecordCreateReqVO monthRecordCreateReqVO = new HrmSalaryMonthRecordCreateReqVO();
-        monthRecordCreateReqVO.setYear(startMonth.getYear());
-        monthRecordCreateReqVO.setMonth(startMonth.getMonthValue());
+        HrmSalaryMonthRecordCreateReqVO monthRecordCreateReqVO = new HrmSalaryMonthRecordCreateReqVO()
+                .setYear(config.getStartYear()).setMonth(config.getStartMonth());
         salaryMonthRecordService.createMonthRecord(monthRecordCreateReqVO);
         return config.getId();
     }
