@@ -77,7 +77,7 @@ public class DeviceController {
     @PreAuthorize("@ss.hasPermission('fire:device:query')")
     public CommonResult<DeviceRespVO> getDevice(@RequestParam("id") Long id) {
         DeviceDO device = deviceService.getDevice(id);
-        return success(BeanUtils.toBean(device, DeviceRespVO.class));
+        return success(convertToRespVO(device));
     }
 
     @GetMapping("/page")
@@ -85,7 +85,7 @@ public class DeviceController {
     @PreAuthorize("@ss.hasPermission('fire:device:query')")
     public CommonResult<PageResult<DeviceRespVO>> getDevicePage(@Valid DevicePageReqVO pageReqVO) {
         PageResult<DeviceDO> pageResult = deviceService.getDevicePage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, DeviceRespVO.class));
+        return success(new PageResult<>(convertToRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
     @GetMapping("/export-excel")
@@ -96,9 +96,36 @@ public class DeviceController {
               HttpServletResponse response) throws IOException {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<DeviceDO> list = deviceService.getDevicePage(pageReqVO).getList();
-        // 导出 Excel
         ExcelUtils.write(response, "消防设备.xls", "数据", DeviceRespVO.class,
-                        BeanUtils.toBean(list, DeviceRespVO.class));
+                        convertToRespVOList(list));
+    }
+
+    // ========== 内部转换方法：处理 BigDecimal → String ==========
+
+    private DeviceRespVO convertToRespVO(DeviceDO device) {
+        if (device == null) {
+            return null;
+        }
+        DeviceRespVO vo = BeanUtils.toBean(device, DeviceRespVO.class);
+        // BigDecimal → String 转换
+        if (device.getLatitude() != null) {
+            vo.setLatitude(device.getLatitude().toPlainString());
+        }
+        if (device.getLongitude() != null) {
+            vo.setLongitude(device.getLongitude().toPlainString());
+        }
+        return vo;
+    }
+
+    private List<DeviceRespVO> convertToRespVOList(List<DeviceDO> list) {
+        if (list == null) {
+            return Collections.emptyList();
+        }
+        List<DeviceRespVO> result = new ArrayList<>(list.size());
+        for (DeviceDO device : list) {
+            result.add(convertToRespVO(device));
+        }
+        return result;
     }
 
 }
