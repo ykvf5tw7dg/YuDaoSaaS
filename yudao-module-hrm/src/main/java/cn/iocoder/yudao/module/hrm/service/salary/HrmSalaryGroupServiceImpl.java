@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.group.HrmSalaryGroupPageReqVO;
@@ -16,7 +17,6 @@ import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
@@ -24,21 +24,18 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetByFlatMap;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_GROUP_DEPT_CONFLICT;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_GROUP_EMPLOYEE_CONFLICT;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_GROUP_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_GROUP_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_GROUP_SCOPE_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 
 /**
@@ -62,48 +59,41 @@ public class HrmSalaryGroupServiceImpl implements HrmSalaryGroupService {
     private DeptApi deptApi;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_GROUP_TYPE, subType = HRM_SALARY_GROUP_CREATE_SUB_TYPE,
             bizNo = "{{#salaryGroup.id}}", success = HRM_SALARY_GROUP_CREATE_SUCCESS)
     public Long createSalaryGroup(HrmSalaryGroupSaveReqVO createReqVO) {
         // 1. 校验薪资组
-        validateSalaryGroupNameUnique(null, createReqVO.getName());
-        validateSalaryGroupRelations(null, createReqVO);
+        validateSalaryGroupForCreateOrUpdate(null, createReqVO);
 
         // 2. 创建薪资组
-        HrmSalaryGroupDO group = BeanUtils.toBean(createReqVO, HrmSalaryGroupDO.class);
-        fillSalaryGroupDefaultValue(group);
-        normalizeSalaryGroupScope(group);
-        salaryGroupMapper.insert(group);
+        HrmSalaryGroupDO salaryGroup = BeanUtils.toBean(createReqVO, HrmSalaryGroupDO.class);
+        fillSalaryGroupDefaultValue(salaryGroup);
+        salaryGroupMapper.insert(salaryGroup);
 
         // 3. 记录操作日志上下文
-        LogRecordContext.putVariable("salaryGroup", group);
-        return group.getId();
+        LogRecordContext.putVariable("salaryGroup", salaryGroup);
+        return salaryGroup.getId();
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_GROUP_TYPE, subType = HRM_SALARY_GROUP_UPDATE_SUB_TYPE,
             bizNo = "{{#updateReqVO.id}}", success = HRM_SALARY_GROUP_UPDATE_SUCCESS)
     public void updateSalaryGroup(HrmSalaryGroupSaveReqVO updateReqVO) {
         // 1. 校验薪资组
-        HrmSalaryGroupDO oldGroup = validateSalaryGroupExists(updateReqVO.getId());
-        HrmSalaryGroupSaveReqVO oldGroupVO = BeanUtils.toBean(oldGroup, HrmSalaryGroupSaveReqVO.class);
-        validateSalaryGroupNameUnique(updateReqVO.getId(), updateReqVO.getName());
-        validateSalaryGroupRelations(updateReqVO.getId(), updateReqVO);
+        HrmSalaryGroupDO oldSalaryGroup = validateSalaryGroupForCreateOrUpdate(
+                updateReqVO.getId(), updateReqVO);
 
         // 2. 更新薪资组
-        HrmSalaryGroupDO group = BeanUtils.toBean(updateReqVO, HrmSalaryGroupDO.class);
-        fillSalaryGroupDefaultValue(group);
-        normalizeSalaryGroupScope(group);
-        salaryGroupMapper.updateById(group);
+        HrmSalaryGroupDO updateObj = BeanUtils.toBean(updateReqVO, HrmSalaryGroupDO.class);
+        fillSalaryGroupDefaultValue(updateObj);
+        salaryGroupMapper.updateById(updateObj);
 
         // 3. 记录操作日志上下文
-        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, oldGroupVO);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
+                BeanUtils.toBean(oldSalaryGroup, HrmSalaryGroupSaveReqVO.class));
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_GROUP_TYPE, subType = HRM_SALARY_GROUP_DELETE_SUB_TYPE,
             bizNo = "{{#salaryGroup.id}}", success = HRM_SALARY_GROUP_DELETE_SUCCESS)
     public void deleteSalaryGroup(Long id) {
@@ -112,6 +102,8 @@ public class HrmSalaryGroupServiceImpl implements HrmSalaryGroupService {
 
         // 2. 删除薪资组
         salaryGroupMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salaryGroup", salaryGroup);
     }
 
@@ -127,7 +119,7 @@ public class HrmSalaryGroupServiceImpl implements HrmSalaryGroupService {
 
     @Override
     public List<HrmSalaryGroupDO> getSalaryGroupList() {
-        return salaryGroupMapper.selectSimpleList();
+        return salaryGroupMapper.selectListByIdDesc();
     }
 
     @Override
@@ -136,22 +128,32 @@ public class HrmSalaryGroupServiceImpl implements HrmSalaryGroupService {
             return Collections.emptyMap();
         }
         // 1. 查询薪资组
-        List<HrmSalaryGroupDO> groupList = salaryGroupMapper.selectSimpleList();
-        if (CollUtil.isEmpty(groupList)) {
+        List<HrmSalaryGroupDO> salaryGroups = salaryGroupMapper.selectListByIdDesc();
+        if (CollUtil.isEmpty(salaryGroups)) {
             return Collections.emptyMap();
         }
 
-        // 2. 员工单独配置优先，其次匹配最近的上级部门配置
-        Map<Long, DeptRespDTO> deptCache = new HashMap<>();
+        // 2. 构建员工和部门对应的薪资组 Map
+        // TODO @AI：是不是 convertMap 更方便噢？
+        Map<Long, HrmSalaryGroupDO> employeeSalaryGroupMap = new HashMap<>();
+        Map<Long, HrmSalaryGroupDO> deptSalaryGroupMap = new HashMap<>();
+        for (HrmSalaryGroupDO salaryGroup : salaryGroups) {
+            CollUtil.emptyIfNull(salaryGroup.getEmployeeIds())
+                    .forEach(employeeId -> employeeSalaryGroupMap.put(employeeId, salaryGroup));
+            CollUtil.emptyIfNull(salaryGroup.getDeptIds())
+                    .forEach(deptId -> deptSalaryGroupMap.put(deptId, salaryGroup));
+        }
+
+        // 3. 员工单独配置优先，其次匹配最近的上级部门配置
+        Map<Long, List<Long>> parentDeptIdCache = new HashMap<>();
         Map<Long, HrmSalaryGroupDO> result = new LinkedHashMap<>();
         for (HrmEmployeeDO employee : employees) {
             if (employee.getId() == null) {
                 continue;
             }
-            HrmSalaryGroupDO salaryGroup = CollUtil.findOne(groupList,
-                    group -> CollUtil.contains(group.getEmployeeIds(), employee.getId()));
+            HrmSalaryGroupDO salaryGroup = employeeSalaryGroupMap.get(employee.getId());
             if (salaryGroup == null) {
-                salaryGroup = findDeptSalaryGroup(employee.getDeptId(), groupList, deptCache);
+                salaryGroup = findDeptSalaryGroup(employee.getDeptId(), deptSalaryGroupMap, parentDeptIdCache);
             }
             if (salaryGroup != null) {
                 result.put(employee.getId(), salaryGroup);
@@ -161,124 +163,100 @@ public class HrmSalaryGroupServiceImpl implements HrmSalaryGroupService {
     }
 
     @Override
-    public Map<Long, Long> getTaxRuleUsedGroupCountMap(Collection<Long> taxRuleIds) {
+    public Map<Long, Long> getSalaryGroupCountMapByTaxRuleIds(Collection<Long> taxRuleIds) {
         if (CollUtil.isEmpty(taxRuleIds)) {
             return Collections.emptyMap();
         }
-        Map<Long, Long> result = new HashMap<>();
-        salaryGroupMapper.selectSimpleList().stream()
-                .map(HrmSalaryGroupDO::getTaxRuleId)
-                .filter(taxRuleIds::contains)
-                .forEach(taxRuleId -> result.merge(taxRuleId, 1L, Long::sum));
-        return result;
+        return salaryGroupMapper.selectCountMapByTaxRuleIds(taxRuleIds);
     }
 
-    private HrmSalaryGroupDO findDeptSalaryGroup(Long employeeDeptId, List<HrmSalaryGroupDO> groupList,
-                                                Map<Long, DeptRespDTO> deptCache) {
-        Set<Long> visitedDeptIds = new HashSet<>();
-        Long deptId = employeeDeptId;
-        // TODO @AI：参考下别的模块，我记得有类似逻辑；
-        // TODO @AI：尽量不要 while 死循环。可以兜底 for i short 最大次数；
-        while (deptId != null && deptId > 0 && visitedDeptIds.add(deptId)) {
-            Long currentDeptId = deptId;
-            HrmSalaryGroupDO salaryGroup = CollUtil.findOne(groupList,
-                    group -> CollUtil.contains(group.getDeptIds(), currentDeptId));
+    private HrmSalaryGroupDO findDeptSalaryGroup(Long employeeDeptId,
+                                                 Map<Long, HrmSalaryGroupDO> deptSalaryGroupMap,
+                                                 Map<Long, List<Long>> parentDeptIdCache) {
+        if (employeeDeptId == null) {
+            return null;
+        }
+        HrmSalaryGroupDO salaryGroup = deptSalaryGroupMap.get(employeeDeptId);
+        if (salaryGroup != null) {
+            return salaryGroup;
+        }
+        List<Long> parentDeptIds = parentDeptIdCache.computeIfAbsent(employeeDeptId,
+                deptId -> convertList(deptApi.getParentDeptList(deptId), DeptRespDTO::getId));
+        for (Long parentDeptId : parentDeptIds) {
+            salaryGroup = deptSalaryGroupMap.get(parentDeptId);
             if (salaryGroup != null) {
                 return salaryGroup;
             }
-            DeptRespDTO dept = deptCache.computeIfAbsent(deptId, deptApi::getDept);
-            deptId = dept == null ? null : dept.getParentId();
         }
         return null;
     }
 
+    private HrmSalaryGroupDO validateSalaryGroupForCreateOrUpdate(Long id, HrmSalaryGroupSaveReqVO reqVO) {
+        // 1. 校验薪资组是否存在
+        HrmSalaryGroupDO salaryGroup = id != null ? validateSalaryGroupExists(id) : null;
+        // 2. 校验薪资组名称唯一
+        validateSalaryGroupNameUnique(id, reqVO.getName());
+        // 3. 校验计税规则
+        salaryTaxRuleService.validateSalaryTaxRuleExists(reqVO.getTaxRuleId());
+        // 4. 校验适用范围
+        validateSalaryGroupScope(id, reqVO.getDeptIds(), reqVO.getEmployeeIds());
+        return salaryGroup;
+    }
+
     private HrmSalaryGroupDO validateSalaryGroupExists(Long id) {
-        HrmSalaryGroupDO group = salaryGroupMapper.selectById(id);
-        if (group == null) {
+        HrmSalaryGroupDO salaryGroup = salaryGroupMapper.selectById(id);
+        if (salaryGroup == null) {
             throw exception(SALARY_GROUP_NOT_EXISTS);
         }
-        return group;
+        return salaryGroup;
     }
 
     private void validateSalaryGroupNameUnique(Long id, String name) {
-        HrmSalaryGroupDO group = salaryGroupMapper.selectByName(name);
-        // TODO @AI：notEquals；
-        if (group != null && !Objects.equals(group.getId(), id)) {
+        HrmSalaryGroupDO salaryGroup = salaryGroupMapper.selectByName(name);
+        if (salaryGroup != null && ObjUtil.notEqual(salaryGroup.getId(), id)) {
             throw exception(SALARY_GROUP_NAME_DUPLICATE);
         }
     }
 
-    private void validateSalaryGroupRelations(Long groupId, HrmSalaryGroupSaveReqVO reqVO) {
-        // 1. 校验适用范围不为空
-        // TODO @AI：validator 校验掉就好了这个。
-        if (CollUtil.isEmpty(reqVO.getDeptIds()) && CollUtil.isEmpty(reqVO.getEmployeeIds())) {
-            throw exception(SALARY_GROUP_SCOPE_EMPTY);
-        }
-
-        // 2. 校验计税规则
-        if (reqVO.getTaxRuleId() != null) {
-            salaryTaxRuleService.validateSalaryTaxRuleExists(reqVO.getTaxRuleId());
-        }
-
-        // 3. 校验适用部门及其上下级部门未归属其他薪资组
-        Set<Long> deptIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getDeptIds()));
-        // TODO @AI：不用考虑存在 null 的情况；（有点过度呀。。。）
-        deptIds.remove(null);
-        deptApi.validateDeptList(deptIds);
-        List<HrmSalaryGroupDO> otherGroups = convertList(salaryGroupMapper.selectSimpleList(),
-                group -> group, group -> !Objects.equals(group.getId(), groupId));
-        if (CollUtil.isNotEmpty(deptIds)) {
-            Set<Long> deptScope = getDeptScope(deptIds);
+    private void validateSalaryGroupScope(Long id, Collection<Long> deptIds, Collection<Long> employeeIds) {
+        // 1. 校验适用部门及其上下级部门未归属其他薪资组
+        Set<Long> selectedDeptIds = CollUtil.isEmpty(deptIds)
+                ? Collections.emptySet() : new HashSet<>(deptIds);
+        deptApi.validateDeptList(selectedDeptIds);
+        List<HrmSalaryGroupDO> otherSalaryGroups = convertList(salaryGroupMapper.selectListByIdDesc(),
+                salaryGroup -> salaryGroup, salaryGroup -> ObjUtil.notEqual(salaryGroup.getId(), id));
+        if (CollUtil.isNotEmpty(selectedDeptIds)) {
+            Set<Long> deptScope = getDeptScope(selectedDeptIds);
             Set<Long> otherDeptIds = convertSetByFlatMap(
-                    otherGroups, HrmSalaryGroupDO::getDeptIds, Collection::stream);
+                    otherSalaryGroups, HrmSalaryGroupDO::getDeptIds, Collection::stream);
             if (!Collections.disjoint(deptScope, getDeptScope(otherDeptIds))) {
                 throw exception(SALARY_GROUP_DEPT_CONFLICT);
             }
         }
 
-        // 4. 校验适用员工存在且未归属其他薪资组
-        Set<Long> employeeIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
-        // TODO @AI：不用考虑存在 null 的情况；；；
-        if (employeeIds.remove(null)) {
-            throw exception(EMPLOYEE_NOT_EXISTS);
-        }
-        if (CollUtil.isEmpty(employeeIds)) {
-            return;
-        }
-        // TODO @AI：有批量校验的；employeeService 里；
-        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
-        if (employeeMap.size() != employeeIds.size()) {
-            throw exception(EMPLOYEE_NOT_EXISTS);
-        }
+        // 2. 校验适用员工存在且未归属其他薪资组
+        Set<Long> selectedEmployeeIds = CollUtil.isEmpty(employeeIds)
+                ? Collections.emptySet() : new HashSet<>(employeeIds);
+        employeeService.validateEmployeeListExists(selectedEmployeeIds);
         Set<Long> otherEmployeeIds = convertSetByFlatMap(
-                otherGroups, HrmSalaryGroupDO::getEmployeeIds, Collection::stream);
-        if (!Collections.disjoint(employeeIds, otherEmployeeIds)) {
+                otherSalaryGroups, HrmSalaryGroupDO::getEmployeeIds, Collection::stream);
+        if (!Collections.disjoint(selectedEmployeeIds, otherEmployeeIds)) {
             throw exception(SALARY_GROUP_EMPLOYEE_CONFLICT);
         }
     }
 
-    // TODO @AI：deptApi 是不是有 getChildDeptList 这种方法哈；
     private Set<Long> getDeptScope(Collection<Long> deptIds) {
-        Set<Long> result = new HashSet<>(deptIds);
-        for (Long deptId : deptIds) {
-            List<DeptRespDTO> childDepts = deptApi.getChildDeptList(deptId);
-            if (CollUtil.isNotEmpty(childDepts)) {
-                childDepts.stream().map(DeptRespDTO::getId).filter(Objects::nonNull).forEach(result::add);
-            }
+        if (CollUtil.isEmpty(deptIds)) {
+            return Collections.emptySet();
         }
+        Set<Long> result = new HashSet<>(deptIds);
+        result.addAll(convertSet(deptApi.getChildDeptList(deptIds), DeptRespDTO::getId));
         return result;
     }
 
-    private void fillSalaryGroupDefaultValue(HrmSalaryGroupDO group) {
-        group.setSalaryStandard(HrmSalaryGroupDO.DEFAULT_SALARY_STANDARD);
-        group.setChangeRule(HrmSalaryGroupDO.DEFAULT_CHANGE_RULE);
-    }
-
-    // TODO @AI：这种可以去掉。相信前端；
-    private void normalizeSalaryGroupScope(HrmSalaryGroupDO group) {
-        group.setDeptIds(convertList(new LinkedHashSet<>(CollUtil.emptyIfNull(group.getDeptIds())), id -> id));
-        group.setEmployeeIds(convertList(
-                new LinkedHashSet<>(CollUtil.emptyIfNull(group.getEmployeeIds())), id -> id));
+    private void fillSalaryGroupDefaultValue(HrmSalaryGroupDO salaryGroup) {
+        salaryGroup.setSalaryStandard(HrmSalaryGroupDO.DEFAULT_SALARY_STANDARD);
+        salaryGroup.setChangeRule(HrmSalaryGroupDO.DEFAULT_CHANGE_RULE);
     }
 
 }

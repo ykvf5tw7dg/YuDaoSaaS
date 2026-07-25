@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.group.HrmSalaryGro
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.group.HrmSalaryGroupSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryGroupDO;
+import jakarta.validation.Valid;
 
 import java.util.Collection;
 import java.util.List;
@@ -17,16 +18,49 @@ import java.util.Map;
  */
 public interface HrmSalaryGroupService {
 
-    Long createSalaryGroup(HrmSalaryGroupSaveReqVO createReqVO);
+    /**
+     * 创建薪资组
+     *
+     * @param createReqVO 创建信息
+     * @return 薪资组编号
+     */
+    Long createSalaryGroup(@Valid HrmSalaryGroupSaveReqVO createReqVO);
 
-    void updateSalaryGroup(HrmSalaryGroupSaveReqVO updateReqVO);
+    /**
+     * 更新薪资组
+     *
+     * @param updateReqVO 更新信息
+     */
+    void updateSalaryGroup(@Valid HrmSalaryGroupSaveReqVO updateReqVO);
 
+    /**
+     * 删除薪资组
+     *
+     * @param id 薪资组编号
+     */
     void deleteSalaryGroup(Long id);
 
+    /**
+     * 获得薪资组
+     *
+     * @param id 薪资组编号
+     * @return 薪资组
+     */
     HrmSalaryGroupDO getSalaryGroup(Long id);
 
+    /**
+     * 获得薪资组分页
+     *
+     * @param pageReqVO 分页查询
+     * @return 薪资组分页
+     */
     PageResult<HrmSalaryGroupDO> getSalaryGroupPage(HrmSalaryGroupPageReqVO pageReqVO);
 
+    /**
+     * 获得薪资组列表
+     *
+     * @return 薪资组列表
+     */
     List<HrmSalaryGroupDO> getSalaryGroupList();
 
     /**
@@ -45,6 +79,6 @@ public interface HrmSalaryGroupService {
      * @param taxRuleIds 计税规则编号集合
      * @return 计税规则编号与薪资组数量的映射
      */
-    Map<Long, Long> getTaxRuleUsedGroupCountMap(Collection<Long> taxRuleIds);
+    Map<Long, Long> getSalaryGroupCountMapByTaxRuleIds(Collection<Long> taxRuleIds);
 
 }
