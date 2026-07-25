@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.insurance;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -13,7 +14,6 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
-// TODO @AI：你在确认下，有没逻辑需要使用到 project.id ？如果不用，是不是 schema 直接内嵌 project 就好了。进一步简化
 /**
  * HRM 社保方案项目 DO
  *
@@ -29,6 +29,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class HrmInsuranceSchemeProjectDO extends BaseDO {
 
+    /**
+     * 编号
+     */
     @TableId
     private Long id;
     /**
@@ -37,12 +40,12 @@ public class HrmInsuranceSchemeProjectDO extends BaseDO {
      * 关联 {@link HrmInsuranceSchemeDO#getId()}
      */
     private Long schemeId;
-    // TODO @AI：注释缺少
     /**
      * 项目类型
+     *
+     * 枚举 {@link HrmInsuranceProjectTypeEnum}
      */
     private Integer type;
-    // TODO @AI：注释缺少
     /**
      * 项目名称
      */

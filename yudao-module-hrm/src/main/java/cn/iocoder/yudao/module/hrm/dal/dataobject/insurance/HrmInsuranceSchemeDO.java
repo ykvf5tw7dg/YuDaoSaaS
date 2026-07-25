@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.insurance;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceSchemeTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -26,26 +27,27 @@ import lombok.ToString;
 @AllArgsConstructor
 public class HrmInsuranceSchemeDO extends BaseDO {
 
+    /**
+     * 编号
+     */
     @TableId
     private Long id;
-
     /**
      * 方案名称
      */
     private String name;
-// TODO @AI：注释缺少，参考 system user 那；
     /**
      * 参保地区编号
      */
     private Integer areaId;
-// TODO @AI：注释缺少，参考 system user 那；
     /**
      * 户籍类型
      */
     private String householdType;
-// TODO @AI：注释缺少，参考 system user 那；
     /**
      * 方案类型
+     *
+     * 枚举 {@link HrmInsuranceSchemeTypeEnum}
      */
     private Integer type;
 
