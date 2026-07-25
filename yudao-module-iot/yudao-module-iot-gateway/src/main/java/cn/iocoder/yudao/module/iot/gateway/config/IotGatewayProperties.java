@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.iot.gateway.config;
 import cn.iocoder.yudao.module.iot.core.enums.IotProtocolTypeEnum;
 import cn.iocoder.yudao.module.iot.gateway.protocol.coap.IotCoapConfig;
 import cn.iocoder.yudao.module.iot.gateway.protocol.emqx.IotEmqxConfig;
+import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.IotFireTcpConfig;
 import cn.iocoder.yudao.module.iot.gateway.protocol.http.IotHttpConfig;
 import cn.iocoder.yudao.module.iot.gateway.protocol.modbus.tcpclient.IotModbusTcpClientConfig;
 import cn.iocoder.yudao.module.iot.gateway.protocol.modbus.tcpserver.IotModbusTcpServerConfig;
@@ -19,7 +20,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.Duration;
 import java.util.List;
-
 @ConfigurationProperties(prefix = "yudao.iot.gateway")
 @Validated
 @Data
@@ -179,6 +179,12 @@ public class IotGatewayProperties {
          */
         @Valid
         private IotModbusTcpServerConfig modbusTcpServer;
+
+        /**
+         * 消防边缘网关 TCP 协议配置
+         */
+        @Valid
+        private IotFireTcpConfig fireTcp;
 
     }
 

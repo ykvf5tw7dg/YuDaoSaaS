@@ -187,6 +187,18 @@ yudao:
             custom-function-code: 65        # 自定义功能码（用于认证等扩展交互）
             request-timeout: 5000           # Pending Request 超时时间（毫秒）
             request-cleanup-interval: 10000 # Pending Request 清理间隔（毫秒）
+        # ====================================
+        # 针对引入的消防边缘网关 TCP 组件的配置
+        # ====================================
+        - id: fire-tcp-1
+          enabled: true
+          protocol: fire_tcp
+          port: 8095
+          fire-tcp:
+            max-connections: 1000            # 最大连接数
+            keep-alive-timeout-ms: 120000    # 空闲超时（毫秒），略大于90s心跳间隔
+            product-key: RZqt43zQpGnnktrm  # 消防网关产品 productKey（用于 MAC→设备查找）
+            default-host-no: 1              # 默认主机号（认证应答时返回）
 
 --- #################### 日志相关配置 ####################
 
@@ -209,6 +221,7 @@ logging:
     cn.iocoder.yudao.module.iot.gateway.protocol.coap: DEBUG
     cn.iocoder.yudao.module.iot.gateway.protocol.websocket: DEBUG
     cn.iocoder.yudao.module.iot.gateway.protocol.modbus: DEBUG
+    cn.iocoder.yudao.module.iot.gateway.protocol.firetcp: DEBUG
     # 根日志级别
     root: INFO
 
