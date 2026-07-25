@@ -27,6 +27,7 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_CHANGE_TYPE_INVALID = new ErrorCode(1_050_100_026, "员工异动类型【{}】不合法");
     ErrorCode EMPLOYEE_QUIT_TIME_INVALID = new ErrorCode(1_050_100_028, "离职时间范围不合法");
     ErrorCode EMPLOYEE_RESOURCE_BELONG_INVALID = new ErrorCode(1_050_100_029, "员工{}不属于指定员工");
+    ErrorCode EMPLOYEE_PERSONAL_NOTE_NOT_EXISTS = new ErrorCode(1_050_100_030, "员工个人备忘不存在");
 
     // ========== 员工教育经历 1-050-100-016 ==========
     ErrorCode EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS =
@@ -238,9 +239,6 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_CHANGE_TEMPLATE_NOT_EXISTS = new ErrorCode(1_050_800_002, "调薪模板不存在");
     ErrorCode SALARY_CHANGE_TEMPLATE_DEFAULT_CANNOT_DELETE =
             new ErrorCode(1_050_800_003, "默认调薪模板不能删除");
-
-    // ========== 工作台备忘 1-050-900-000 ==========
-    ErrorCode WORKBENCH_NOTE_NOT_EXISTS = new ErrorCode(1_050_900_000, "工作台备忘不存在");
 
     // ========== 工作台统计 1-050-900-001 ==========
     ErrorCode WORKBENCH_DATE_RANGE_ILLEGAL = new ErrorCode(1_050_900_001, "工作台日期范围不合法");

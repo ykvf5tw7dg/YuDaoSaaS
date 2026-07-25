@@ -17,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -24,6 +25,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static cn.iocoder.yudao.module.hrm.dal.redis.RedisKeyConstants.INSURANCE_STANDARD_PROJECT;
+import static cn.iocoder.yudao.module.hrm.dal.redis.RedisKeyConstants.INSURANCE_STANDARD_TYPE;
 
 /**
  * HRM 标准参保数据 Service 实现类
@@ -48,6 +52,8 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
      * @return 标准参保类型列表
      */
     @Override
+    @Cacheable(cacheNames = INSURANCE_STANDARD_TYPE + "#7d", key = "#areaId",
+            unless = "#result.isEmpty()")
     public List<HrmInsuranceStandardTypeRespVO> getStandardTypeList(Integer areaId) {
         String cityName = getCityName(areaId);
         if (StrUtil.isBlank(cityName)) {
@@ -69,7 +75,6 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
         }
     }
 
-    // TODO DONE @AI：补充标准参保项目查询方法说明。
     /**
      * 获得指定地区和参保类型的标准参保项目
      *
@@ -78,6 +83,8 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
      * @return 标准参保项目列表
      */
     @Override
+    @Cacheable(cacheNames = INSURANCE_STANDARD_PROJECT + "#7d", key = "#areaId + ':' + #typeCode",
+            unless = "#result.isEmpty()")
     public List<HrmInsuranceStandardProjectRespVO> getStandardProjectList(Integer areaId, String typeCode) {
         String cityName = getCityName(areaId);
         if (StrUtil.isBlank(cityName) || StrUtil.isBlank(typeCode)) {
@@ -146,7 +153,6 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
             if (projectType == null) {
                 continue;
             }
-            // TODO DONE @AI：金额和比例文本统一通过 NumberUtils.parseFirstBigDecimal 转换。
             result.add(new HrmInsuranceStandardProjectRespVO()
                     .setType(projectType.getType()).setName(projectType.getName())
                     .setBaseAmount(NumberUtils.parseFirstBigDecimal(cells.get(1).text()))

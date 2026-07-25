@@ -14,12 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_FIRST_MONTH_RECORD_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_ARCHIVED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_CANNOT_DELETE_ONLY;
@@ -171,10 +171,10 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
         monthRecordMapper.updateById(new HrmInsuranceMonthRecordDO().setId(id)
                 .setInsuredEmployeeCount(employeeRecords.size() - stoppedEmployeeCount)
                 .setStoppedEmployeeCount(stoppedEmployeeCount)
-                .setPersonalInsuranceAmount(personalInsuranceAmount.setScale(2, RoundingMode.HALF_UP))
-                .setPersonalProvidentFundAmount(personalProvidentFundAmount.setScale(2, RoundingMode.HALF_UP))
-                .setCorporateInsuranceAmount(corporateInsuranceAmount.setScale(2, RoundingMode.HALF_UP))
-                .setCorporateProvidentFundAmount(corporateProvidentFundAmount.setScale(2, RoundingMode.HALF_UP)));
+                .setPersonalInsuranceAmount(priceScale(personalInsuranceAmount))
+                .setPersonalProvidentFundAmount(priceScale(personalProvidentFundAmount))
+                .setCorporateInsuranceAmount(priceScale(corporateInsuranceAmount))
+                .setCorporateProvidentFundAmount(priceScale(corporateProvidentFundAmount)));
     }
 
     private HrmInsuranceMonthRecordDO createMonthRecord(HrmInsuranceMonthRecordCreateReqVO reqVO) {

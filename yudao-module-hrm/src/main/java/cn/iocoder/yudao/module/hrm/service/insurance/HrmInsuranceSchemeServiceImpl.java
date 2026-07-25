@@ -12,14 +12,14 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.HrmInsuranceSchemeMapper;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceSchemeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -32,11 +32,14 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceMultiplyPercent;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_USED;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 
 /**
  * HRM 社保方案 Service 实现类
@@ -60,6 +63,8 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_SCHEME_TYPE, subType = HRM_INSURANCE_SCHEME_CREATE_SUB_TYPE,
+            bizNo = "{{#insuranceScheme.id}}", success = HRM_INSURANCE_SCHEME_CREATE_SUCCESS)
     public Long createScheme(HrmInsuranceSchemeSaveReqVO reqVO) {
         // 1. 校验方案名称和项目
         validateNameUnique(null, reqVO.getName());
@@ -68,15 +73,19 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         // 2.1 创建社保方案
         HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class);
         insuranceSchemeMapper.insert(scheme);
-        // TODO DONE @AI：创建方案和项目按 2.1、2.2 分段，项目批量保存直接放在创建流程。
         // 2.2 创建社保方案项目
         insuranceSchemeProjectMapper.insertBatch(convertList(reqVO.getProjectList(),
                 project -> buildSchemeProjectDO(scheme.getId(), reqVO.getType(), project).setId(null)));
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("insuranceScheme", scheme);
         return scheme.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_SCHEME_TYPE, subType = HRM_INSURANCE_SCHEME_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.id}}", success = HRM_INSURANCE_SCHEME_UPDATE_SUCCESS)
     public void updateScheme(HrmInsuranceSchemeSaveReqVO reqVO) {
         // 1. 校验社保方案
         validateSchemeExists(reqVO.getId());
@@ -84,7 +93,8 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         validateSchemeProjects(reqVO.getProjectList());
 
         // 2.1 更新社保方案
-        insuranceSchemeMapper.updateById(BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class));
+        HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class);
+        insuranceSchemeMapper.updateById(scheme);
         // 2.2 更新社保方案项目
         List<HrmInsuranceSchemeProjectDO> oldProjects =
                 insuranceSchemeProjectMapper.selectListBySchemeId(reqVO.getId());
@@ -103,13 +113,18 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
             insuranceSchemeProjectMapper.deleteByIds(
                     convertSet(diffProjects.get(2), HrmInsuranceSchemeProjectDO::getId));
         }
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("insuranceScheme", scheme);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_SCHEME_TYPE, subType = HRM_INSURANCE_SCHEME_DELETE_SUB_TYPE,
+            bizNo = "{{#id}}", success = HRM_INSURANCE_SCHEME_DELETE_SUCCESS)
     public void deleteScheme(Long id) {
         // 1. 校验社保方案及使用情况
-        validateSchemeExists(id);
+        HrmInsuranceSchemeDO scheme = validateSchemeExists(id);
         long usedByEmployee = employeeSocialSecurityService.getSocialSecurityCountBySchemeId(id);
         long usedByMonth = insuranceMonthEmployeeRecordService.getMonthEmployeeRecordCountBySchemeId(id);
         if (usedByEmployee > 0 || usedByMonth > 0) {
@@ -119,6 +134,9 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         // 2. 删除社保方案及项目
         insuranceSchemeProjectMapper.deleteBySchemeId(id);
         insuranceSchemeMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("insuranceScheme", scheme);
     }
 
     @Override
@@ -167,6 +185,12 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
                 HrmInsuranceSchemeProjectDO::getSchemeId);
     }
 
+    /**
+     * 校验社保方案名称是否重复
+     *
+     * @param id   社保方案编号
+     * @param name 社保方案名称
+     */
     private void validateNameUnique(Long id, String name) {
         HrmInsuranceSchemeDO scheme = insuranceSchemeMapper.selectByName(name);
         if (scheme != null && ObjectUtil.notEqual(scheme.getId(), id)) {
@@ -174,8 +198,13 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         }
     }
 
-    // TODO @AI：方法注释、代码块注释，最好都加下；
+    /**
+     * 校验社保方案项目的业务规则
+     *
+     * @param projects 社保方案项目列表
+     */
     private void validateSchemeProjects(List<HrmInsuranceSchemeProjectSaveReqVO> projects) {
+        // 1. 校验标准项目类型不可重复
         boolean hasSocialSecurityProject = false;
         Set<Integer> standardProjectTypes = new HashSet<>();
         for (HrmInsuranceSchemeProjectSaveReqVO project : projects) {
@@ -187,38 +216,35 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
                 throw exception(INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE);
             }
         }
+        // 2. 校验至少配置一个社保项目
         if (!hasSocialSecurityProject) {
             throw exception(INSURANCE_SCHEME_PROJECT_EMPTY);
         }
     }
 
+    /**
+     * 构建社保方案项目
+     *
+     * @param schemeId 社保方案编号
+     * @param type     社保方案类型
+     * @param reqVO    社保方案项目
+     * @return 社保方案项目
+     */
     private HrmInsuranceSchemeProjectDO buildSchemeProjectDO(Long schemeId, Integer type,
                                                               HrmInsuranceSchemeProjectSaveReqVO reqVO) {
+        // 1. 统一金额和比例精度
         HrmInsuranceSchemeProjectDO project = BeanUtils.toBean(reqVO, HrmInsuranceSchemeProjectDO.class)
-                .setSchemeId(schemeId);
-        calculateProjectAmount(type, project);
-        return project;
-    }
-
-    // TODO @AI：合并到 buildSchemeProjectDO 里；然后写下 // 这种方法快注释。紧凑一点。
-    private void calculateProjectAmount(Integer type, HrmInsuranceSchemeProjectDO project) {
-        project.setBaseAmount(scale(project.getBaseAmount()))
-                .setCorporateRate(scale(project.getCorporateRate()))
-                .setPersonalRate(scale(project.getPersonalRate()));
+                .setSchemeId(schemeId)
+                .setBaseAmount(priceScale(reqVO.getBaseAmount()))
+                .setCorporateRate(priceScale(reqVO.getCorporateRate()))
+                .setPersonalRate(priceScale(reqVO.getPersonalRate()));
+        // 2. 按比例方案自动计算金额，固定金额方案保留填写金额
         if (ObjectUtil.equal(type, HrmInsuranceSchemeTypeEnum.PROPORTION.getType())) {
-            project.setCorporateAmount(scale(project.getBaseAmount().multiply(project.getCorporateRate())
-                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP)));
-            project.setPersonalAmount(scale(project.getBaseAmount().multiply(project.getPersonalRate())
-                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP)));
-            return;
+            return project.setCorporateAmount(priceMultiplyPercent(project.getBaseAmount(), project.getCorporateRate()))
+                    .setPersonalAmount(priceMultiplyPercent(project.getBaseAmount(), project.getPersonalRate()));
         }
-        project.setCorporateAmount(scale(project.getCorporateAmount()));
-        project.setPersonalAmount(scale(project.getPersonalAmount()));
-    }
-
-    // TODO @AI：是不是 NumberUtils 可以提供一些 multiply 的逻辑？简化下上面的计算调用？
-    private BigDecimal scale(BigDecimal value) {
-        return (value == null ? BigDecimal.ZERO : value).setScale(2, RoundingMode.HALF_UP);
+        return project.setCorporateAmount(priceScale(project.getCorporateAmount()))
+                .setPersonalAmount(priceScale(project.getPersonalAmount()));
     }
 
 }

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
@@ -54,6 +55,9 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getSumValue;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceAdd;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceMultiply;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 
 /**
  * HRM 考勤统计 Service 实现类
@@ -669,11 +673,11 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         respVO.setLateDeductAmount(lateDeductAmount).setEarlyDeductAmount(earlyDeductAmount)
                 .setAbsenteeismDeductAmount(absenteeismDeductAmount)
                 .setMisscardDeductAmount(misscardDeductAmount)
-                .setAttendanceDeductAmount(lateDeductAmount.add(earlyDeductAmount)
-                        .add(absenteeismDeductAmount).add(misscardDeductAmount)
-                        .setScale(2, RoundingMode.HALF_UP));
+                .setAttendanceDeductAmount(priceAdd(lateDeductAmount, earlyDeductAmount,
+                        absenteeismDeductAmount, misscardDeductAmount));
     }
 
+    @SuppressWarnings("EnhancedSwitchMigration")
     private BigDecimal calculateLateEarlyDeductAmount(
             Integer method, BigDecimal deductMoney, int count, int minutes) {
         HrmAttendanceLateEarlyDeductMethodEnum methodEnum =
@@ -683,7 +687,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         }
         switch (methodEnum) {
             case FIXED_MONTH:
-                return count > 0 ? deductMoney.setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                return count > 0 ? priceScale(deductMoney) : BigDecimal.ZERO;
             case BY_MINUTE:
                 return multiplyDeductMoney(deductMoney, BigDecimal.valueOf(minutes));
             case BY_COUNT:
@@ -694,10 +698,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     }
 
     private BigDecimal multiplyDeductMoney(BigDecimal deductMoney, BigDecimal quantity) {
-        if (deductMoney == null || quantity == null) {
-            return BigDecimal.ZERO;
-        }
-        return deductMoney.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
+        return ObjectUtil.defaultIfNull(priceMultiply(deductMoney, quantity), BigDecimal.ZERO);
     }
 
     private AttendanceMonthData getAttendanceMonthData(

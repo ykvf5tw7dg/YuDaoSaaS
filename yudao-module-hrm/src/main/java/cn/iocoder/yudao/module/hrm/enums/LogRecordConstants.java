@@ -54,6 +54,16 @@ public interface LogRecordConstants {
     String HRM_EMPLOYEE_INSURANCE_SCHEME_UPDATE_SUCCESS = "将员工【{{#employee.name}}】的参保方案从"
             + "【{{#oldSchemeName}}】变更为【{{#newSchemeName}}】";
 
+    // ======================= HRM_INSURANCE_SCHEME 社保方案 =======================
+
+    String HRM_INSURANCE_SCHEME_TYPE = "HRM 社保方案";
+    String HRM_INSURANCE_SCHEME_CREATE_SUB_TYPE = "创建社保方案";
+    String HRM_INSURANCE_SCHEME_CREATE_SUCCESS = "创建了社保方案【{{#insuranceScheme.name}}】";
+    String HRM_INSURANCE_SCHEME_UPDATE_SUB_TYPE = "更新社保方案";
+    String HRM_INSURANCE_SCHEME_UPDATE_SUCCESS = "更新了社保方案【{{#insuranceScheme.name}}】";
+    String HRM_INSURANCE_SCHEME_DELETE_SUB_TYPE = "删除社保方案";
+    String HRM_INSURANCE_SCHEME_DELETE_SUCCESS = "删除了社保方案【{{#insuranceScheme.name}}】";
+
     // ======================= HRM_RECRUIT_POST 招聘职位 =======================
 
     String HRM_RECRUIT_POST_TYPE = "HRM 招聘职位";

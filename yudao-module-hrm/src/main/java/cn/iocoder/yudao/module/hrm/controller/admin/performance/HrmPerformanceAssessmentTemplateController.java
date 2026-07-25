@@ -32,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -132,8 +133,10 @@ public class HrmPerformanceAssessmentTemplateController {
             return Collections.emptyList();
         }
         // 1. 查询创建人
-        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
-                convertSet(list, template -> NumberUtil.parseLong(template.getCreator())));
+        Set<Long> creatorIds = convertSet(list, template -> NumberUtil.parseLong(template.getCreator()));
+        creatorIds.remove(null);
+        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
+                ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
 
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmPerformanceAssessmentTemplateRespVO.class, templateVO -> {

@@ -95,6 +95,11 @@ public class HrmSalaryTaxRuleServiceImpl implements HrmSalaryTaxRuleService {
     }
 
     @Override
+    public HrmSalaryTaxRuleDO getSalaryTaxRule(Long id) {
+        return salaryTaxRuleMapper.selectById(id);
+    }
+
+    @Override
     public List<HrmSalaryTaxRuleDO> getSalaryTaxRuleList() {
         return salaryTaxRuleMapper.selectList();
     }
