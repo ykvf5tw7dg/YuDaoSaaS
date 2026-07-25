@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.service.recruit;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateChannelReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateEntryReqVO;
@@ -237,19 +236,20 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_RECRUIT_CANDIDATE_TYPE, subType = HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUB_TYPE,
-            bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUCCESS)
+            bizNo = "{{#reqVO.candidateId}}", success = HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUCCESS)
     public Long convertRecruitCandidateToEmployee(HrmRecruitCandidateEntryReqVO reqVO) {
         // 1.1 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getCandidateId());
         // 1.2 校验候选人是否已转为员工
         if (employeeService.getEmployeeByCandidateId(recruitCandidate.getId()) != null) {
             throw exception(EMPLOYEE_CANDIDATE_CONVERTED);
         }
         // 1.3 校验招聘职位是否存在
-        HrmRecruitPostDO recruitPost = recruitPostService.validateRecruitPostExists(recruitCandidate.getPostId());
+        recruitPostService.validateRecruitPostExists(recruitCandidate.getPostId());
 
         // 2. 创建员工
-        HrmEmployeeSaveReqVO employeeReqVO = buildEmployeeFromCandidate(recruitCandidate, recruitPost, reqVO);
+        HrmEmployeeSaveReqVO employeeReqVO = BeanUtils.toBean(reqVO, HrmEmployeeSaveReqVO.class)
+                .setId(null).setCandidateId(recruitCandidate.getId());
         Long employeeId = employeeService.createEmployee(employeeReqVO);
 
         // 3. 更新候选人的入职状态
@@ -258,7 +258,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
                 .setStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus().equals(employeeReqVO.getEntryStatus())
                         ? HrmRecruitCandidateStatusEnum.JOINED.getStatus()
                         : HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus())
-                .setEntryTime(reqVO.getEntryTime()).setStatusUpdateTime(LocalDateTime.now()));
+                .setEntryTime(reqVO.getEntryDate()).setStatusUpdateTime(LocalDateTime.now()));
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
@@ -296,28 +296,6 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             throw exception(RECRUIT_CANDIDATE_NOT_EXISTS);
         }
         return recruitCandidate;
-    }
-
-    private HrmEmployeeSaveReqVO buildEmployeeFromCandidate(HrmRecruitCandidateDO recruitCandidate,
-                                                             HrmRecruitPostDO recruitPost,
-                                                             HrmRecruitCandidateEntryReqVO reqVO) {
-        HrmEmployeeSaveReqVO employee = new HrmEmployeeSaveReqVO();
-        // 候选人信息
-        employee.setName(recruitCandidate.getName()).setMobile(recruitCandidate.getMobile())
-                .setEmail(recruitCandidate.getEmail())
-                .setSex(recruitCandidate.getSex()).setAge(recruitCandidate.getAge())
-                .setHighestEducation(recruitCandidate.getEducation())
-                .setChannelId(recruitCandidate.getChannelId()).setCandidateId(recruitCandidate.getId())
-                .setRemark(recruitCandidate.getRemark());
-        // 招聘职位信息
-        employee.setDeptId(recruitPost.getDeptId()).setPostName(recruitPost.getPostName())
-                .setWorkCity(AreaUtils.format(recruitPost.getAreaId()));
-        // 入职信息
-        employee.setJobNumber(reqVO.getJobNumber())
-                .setEntryDate(reqVO.getEntryTime()).setCompanyAgeStartDate(reqVO.getEntryTime())
-                .setEntryStatus(reqVO.getEntryStatus()).setStatus(reqVO.getEmployeeStatus())
-                .setType(reqVO.getType()).setProbation(reqVO.getProbation());
-        return employee;
     }
 
 }

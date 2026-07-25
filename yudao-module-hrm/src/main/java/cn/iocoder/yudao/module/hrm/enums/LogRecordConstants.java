@@ -155,7 +155,7 @@ public interface LogRecordConstants {
     String HRM_SALARY_TAX_RULE_TYPE = "HRM 薪资计税规则";
     String HRM_SALARY_TAX_RULE_UPDATE_SUB_TYPE = "更新薪资计税规则";
     String HRM_SALARY_TAX_RULE_UPDATE_SUCCESS =
-            "更新了薪资计税规则【{{#salaryTaxRule.ruleName}}】: {_DIFF{#updateReqVO}}";
+            "更新了薪资计税规则【{{#salaryTaxRule.name}}】: {_DIFF{#updateReqVO}}";
 
     // ======================= HRM_SALARY_ARCHIVES 薪资档案 =======================
 

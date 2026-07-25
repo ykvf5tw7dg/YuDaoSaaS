@@ -134,7 +134,6 @@ public class HrmSalaryGroupServiceImpl implements HrmSalaryGroupService {
         }
 
         // 2. 构建员工和部门对应的薪资组 Map
-        // TODO @AI：是不是 convertMap 更方便噢？
         Map<Long, HrmSalaryGroupDO> employeeSalaryGroupMap = new HashMap<>();
         Map<Long, HrmSalaryGroupDO> deptSalaryGroupMap = new HashMap<>();
         for (HrmSalaryGroupDO salaryGroup : salaryGroups) {
