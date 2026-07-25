@@ -7,9 +7,12 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import org.springframework.format.annotation.DateTimeFormat;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+
+import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
 
 @Schema(description = "管理后台 - HRM 员工档案列表 Request VO")
 @Data
@@ -33,17 +36,22 @@ public class HrmEmployeeListReqVO {
     @Schema(description = "部门编号", example = "100")
     private Long deptId;
 
+    @Schema(description = "部门编号数组", example = "100,101")
+    private List<Long> deptIds;
+
     @Schema(description = "性别", example = "1")
     private Integer sex;
 
     @Schema(description = "入职日期范围")
-    private LocalDate[] entryDate;
+    @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    private LocalDateTime[] entryDate;
 
     @Schema(description = "职位名称，模糊匹配", example = "Java")
     private String postName;
 
     @Schema(description = "转正日期范围")
-    private LocalDate[] regularDate;
+    @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    private LocalDateTime[] regularDate;
 
     @Schema(description = "工作地点，模糊匹配", example = "西湖区")
     private String workAddress;
@@ -66,5 +74,12 @@ public class HrmEmployeeListReqVO {
     @Schema(description = "员工状态分类", example = "12")
     @InEnum(value = HrmEmployeeStatusTabEnum.class, message = "员工状态分类必须是 {value}")
     private Integer statusCategory;
+
+    // TODO @AI：按照项目的风格，是不是 start end 这种的？
+    @Schema(hidden = true)
+    private LocalDateTime entryTimeBefore;
+
+    @Schema(hidden = true)
+    private LocalDateTime leaveTimeAfter;
 
 }

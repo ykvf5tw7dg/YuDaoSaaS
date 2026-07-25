@@ -10,7 +10,10 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
+import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_TIME_RANGE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_WORK_EXPERIENCE_NOT_EXISTS;
 
 /**
@@ -32,6 +35,7 @@ public class HrmEmployeeWorkExperienceServiceImpl implements HrmEmployeeWorkExpe
     public Long createWorkExperience(HrmEmployeeWorkExperienceSaveReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        validateWorkExperienceTime(reqVO);
 
         // 2. 创建工作经历
         HrmEmployeeWorkExperienceDO workExperience = BeanUtils.toBean(reqVO, HrmEmployeeWorkExperienceDO.class);
@@ -43,7 +47,12 @@ public class HrmEmployeeWorkExperienceServiceImpl implements HrmEmployeeWorkExpe
     public void updateWorkExperience(HrmEmployeeWorkExperienceSaveReqVO reqVO) {
         // 1. 校验员工和工作经历
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        validateWorkExperienceExists(reqVO.getId());
+        HrmEmployeeWorkExperienceDO workExperience = validateWorkExperienceExists(reqVO.getId());
+        // TODO @AI：设置为 null，避免被更新；
+        if (notEqual(workExperience.getEmployeeId(), reqVO.getEmployeeId())) {
+            throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "工作经历");
+        }
+        validateWorkExperienceTime(reqVO);
 
         // 2. 更新工作经历
         workExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeWorkExperienceDO.class));
@@ -70,6 +79,14 @@ public class HrmEmployeeWorkExperienceServiceImpl implements HrmEmployeeWorkExpe
     @Override
     public List<HrmEmployeeWorkExperienceDO> getWorkExperienceListByEmployeeId(Long employeeId) {
         return workExperienceMapper.selectListByEmployeeId(employeeId);
+    }
+
+    // TODO @AI：validator
+    private void validateWorkExperienceTime(HrmEmployeeWorkExperienceSaveReqVO reqVO) {
+        if (reqVO.getStartTime() != null && reqVO.getEndTime() != null
+                && reqVO.getEndTime().isBefore(reqVO.getStartTime())) {
+            throw exception(EMPLOYEE_TIME_RANGE_INVALID, "工作经历");
+        }
     }
 
 }

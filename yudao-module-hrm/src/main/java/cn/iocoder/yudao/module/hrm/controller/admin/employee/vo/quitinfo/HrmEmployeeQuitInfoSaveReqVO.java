@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工离职信息保存 Request VO")
@@ -23,13 +22,16 @@ public class HrmEmployeeQuitInfoSaveReqVO {
     @NotNull(message = "计划离职时间不能为空")
     private LocalDateTime planQuitTime;
 
-    @Schema(description = "申请离职日期")
-    private LocalDate applyQuitTime;
+    @Schema(description = "申请离职时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "申请离职时间不能为空")
+    private LocalDateTime applyQuitTime;
 
-    @Schema(description = "薪资结算日期")
-    private LocalDate salarySettlementTime;
+    @Schema(description = "薪资结算时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "薪资结算时间不能为空")
+    private LocalDateTime salarySettlementTime;
 
-    @Schema(description = "离职类型")
+    @Schema(description = "离职类型", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "离职类型不能为空")
     @InEnum(value = HrmEmployeeQuitTypeEnum.class, message = "离职类型必须是 {value}")
     private Integer type;
 

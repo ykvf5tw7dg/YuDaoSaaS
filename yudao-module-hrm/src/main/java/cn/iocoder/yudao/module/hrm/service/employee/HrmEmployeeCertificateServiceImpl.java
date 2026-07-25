@@ -10,8 +10,11 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
+import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CERTIFICATE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_TIME_RANGE_INVALID;
 
 /**
  * HRM 员工证书 Service 实现类
@@ -31,6 +34,7 @@ public class HrmEmployeeCertificateServiceImpl implements HrmEmployeeCertificate
     public Long createCertificate(HrmEmployeeCertificateSaveReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        validateCertificateTime(reqVO);
 
         // 2. 创建证书
         HrmEmployeeCertificateDO certificate = BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class);
@@ -42,7 +46,11 @@ public class HrmEmployeeCertificateServiceImpl implements HrmEmployeeCertificate
     public void updateCertificate(HrmEmployeeCertificateSaveReqVO reqVO) {
         // 1. 校验员工和证书
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        validateCertificateExists(reqVO.getId());
+        HrmEmployeeCertificateDO certificate = validateCertificateExists(reqVO.getId());
+        if (notEqual(certificate.getEmployeeId(), reqVO.getEmployeeId())) {
+            throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "证书");
+        }
+        validateCertificateTime(reqVO);
 
         // 2. 更新证书
         certificateMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class));
@@ -69,6 +77,14 @@ public class HrmEmployeeCertificateServiceImpl implements HrmEmployeeCertificate
     @Override
     public List<HrmEmployeeCertificateDO> getCertificateListByEmployeeId(Long employeeId) {
         return certificateMapper.selectListByEmployeeId(employeeId);
+    }
+
+    // TODO @AI：validator 就行了呀
+    private void validateCertificateTime(HrmEmployeeCertificateSaveReqVO reqVO) {
+        if (reqVO.getStartTime() != null && reqVO.getEndTime() != null
+                && reqVO.getEndTime().isBefore(reqVO.getStartTime())) {
+            throw exception(EMPLOYEE_TIME_RANGE_INVALID, "证书有效期");
+        }
     }
 
 }

@@ -19,8 +19,7 @@ public enum HrmPerformancePlanStatusEnum implements ArrayValuable<Integer> {
     DRAFT(1, "草稿"),
     NOT_STARTED(2, "未开始"),
     RUNNING(3, "进行中"),
-    ARCHIVED(4, "已归档"),
-    TERMINATED(5, "终止");
+    ARCHIVED(4, "已归档");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmPerformancePlanStatusEnum::getStatus).toArray(Integer[]::new);

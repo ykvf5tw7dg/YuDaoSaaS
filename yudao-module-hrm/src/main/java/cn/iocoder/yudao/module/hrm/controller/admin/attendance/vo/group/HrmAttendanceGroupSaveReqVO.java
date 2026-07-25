@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +20,9 @@ import java.util.Set;
 @Schema(description = "管理后台 - HRM 考勤组保存 Request VO")
 @Data
 public class HrmAttendanceGroupSaveReqVO {
+
+    private static final Set<Integer> POINT_RADIUS_VALUES = new HashSet<>(
+            Arrays.asList(100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000));
 
     @Schema(description = "考勤组编号", example = "1024")
     private Long id;
@@ -103,6 +107,15 @@ public class HrmAttendanceGroupSaveReqVO {
         return CollUtil.isNotEmpty(deptIds) || CollUtil.isNotEmpty(employeeIds);
     }
 
+    @AssertTrue(message = "考勤组至少需要启用定位打卡或 WiFi 打卡")
+    @JsonIgnore
+    public boolean isClockMethodValid() {
+        if (openPointCard == null || openWifiCard == null) {
+            return true;
+        }
+        return openPointCard || openWifiCard;
+    }
+
     @AssertTrue(message = "启用定位打卡时，打卡地点不能为空")
     @JsonIgnore
     public boolean isPointSettingValid() {
@@ -119,6 +132,16 @@ public class HrmAttendanceGroupSaveReqVO {
             return CollUtil.isNotEmpty(wifis);
         }
         return true;
+    }
+
+    @AssertTrue(message = "有效打卡半径必须是 100 至 1000 米（间隔 100 米），或 2000、3000 米")
+    @JsonIgnore
+    public boolean isPointRadiusValid() {
+        if (CollUtil.isEmpty(points)) {
+            return true;
+        }
+        return points.stream().allMatch(point -> point != null
+                && point.getRadius() != null && POINT_RADIUS_VALUES.contains(point.getRadius()));
     }
 
 }

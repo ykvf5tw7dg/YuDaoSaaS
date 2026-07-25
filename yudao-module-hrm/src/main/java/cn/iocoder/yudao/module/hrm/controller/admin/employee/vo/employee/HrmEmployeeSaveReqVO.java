@@ -17,7 +17,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工档案新增/修改 Request VO")
@@ -105,17 +104,17 @@ public class HrmEmployeeSaveReqVO {
     @InEnum(value = HrmEmployeeTypeEnum.class, message = "聘用形式必须是 {value}")
     private Integer type;
 
-    @Schema(description = "入职日期", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "入职日期不能为空")
-    private LocalDate entryDate;
+    @Schema(description = "入职时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "入职时间不能为空")
+    private LocalDateTime entryDate;
 
     @Schema(description = "试用期，单位月；0 表示无试用期", example = "3")
     @Min(value = 0, message = "试用期不能小于 0 个月")
     @Max(value = 6, message = "试用期不能超过 6 个月")
     private Integer probation;
 
-    @Schema(description = "转正日期")
-    private LocalDate regularDate;
+    @Schema(description = "转正时间")
+    private LocalDateTime regularDate;
 
     @Schema(description = "离职时间")
     private LocalDateTime leaveDate;

@@ -258,7 +258,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
                 .setStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus().equals(employeeReqVO.getEntryStatus())
                         ? HrmRecruitCandidateStatusEnum.JOINED.getStatus()
                         : HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus())
-                .setEntryTime(employeeReqVO.getEntryDate().atStartOfDay()).setStatusUpdateTime(LocalDateTime.now()));
+                .setEntryTime(reqVO.getEntryTime()).setStatusUpdateTime(LocalDateTime.now()));
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
@@ -314,7 +314,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
                 .setWorkCity(AreaUtils.format(recruitPost.getAreaId()));
         // 入职信息
         employee.setJobNumber(reqVO.getJobNumber())
-                .setEntryDate(reqVO.getEntryDate()).setCompanyAgeStartDate(reqVO.getEntryDate().atStartOfDay())
+                .setEntryDate(reqVO.getEntryTime()).setCompanyAgeStartDate(reqVO.getEntryTime())
                 .setEntryStatus(reqVO.getEntryStatus()).setStatus(reqVO.getEmployeeStatus())
                 .setType(reqVO.getType()).setProbation(reqVO.getProbation());
         return employee;

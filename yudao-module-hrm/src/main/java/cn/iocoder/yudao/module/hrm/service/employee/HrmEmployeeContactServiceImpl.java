@@ -10,8 +10,10 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
+import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONTACT_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
 
 /**
  * HRM 员工联系人 Service 实现类
@@ -42,7 +44,11 @@ public class HrmEmployeeContactServiceImpl implements HrmEmployeeContactService 
     public void updateContact(HrmEmployeeContactSaveReqVO reqVO) {
         // 1. 校验员工和联系人
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        validateContactExists(reqVO.getId());
+        HrmEmployeeContactDO contact = validateContactExists(reqVO.getId());
+        // TODO @AI：这种直接设置为 null 避免被更新；
+        if (notEqual(contact.getEmployeeId(), reqVO.getEmployeeId())) {
+            throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "联系人");
+        }
 
         // 2. 更新联系人
         contactMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeContactDO.class));

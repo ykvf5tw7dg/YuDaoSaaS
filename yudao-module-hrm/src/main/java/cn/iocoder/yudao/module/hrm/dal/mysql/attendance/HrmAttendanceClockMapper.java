@@ -51,10 +51,25 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
                 .eqIfPresent(HrmAttendanceClockDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmAttendanceClockDO::getEmployeeId, reqVO.getEmployeeIds())
                 .eqIfPresent(HrmAttendanceClockDO::getType, reqVO.getType())
-                .eqIfPresent(HrmAttendanceClockDO::getSourceType, reqVO.getSourceType())
+                .inIfPresent(HrmAttendanceClockDO::getSourceType, reqVO.getSourceTypes())
                 .likeIfPresent(HrmAttendanceClockDO::getAddress, reqVO.getAddress())
-                .betweenIfPresent(HrmAttendanceClockDO::getAttendanceTime, reqVO.getAttendanceTime())
-                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, reqVO.getClockTime());
+// TODO @AI：类似这种，直接还是 between，然后有个 LocalDateUtils 统一处理下。你看看其他模块，有没类似的问题
+                .geIfPresent(HrmAttendanceClockDO::getAttendanceTime,
+                        getBeginTime(reqVO.getAttendanceTime()))
+                .ltIfPresent(HrmAttendanceClockDO::getAttendanceTime,
+                        getEndTime(reqVO.getAttendanceTime()))
+                .geIfPresent(HrmAttendanceClockDO::getClockTime, getBeginTime(reqVO.getClockTime()))
+                .ltIfPresent(HrmAttendanceClockDO::getClockTime, getEndTime(reqVO.getClockTime()));
+    }
+
+    // TODO @AI：LocalDateTimeUtils 提供下哈。
+    private LocalDateTime getBeginTime(LocalDateTime[] timeRange) {
+        return timeRange == null || timeRange.length == 0 ? null : timeRange[0];
+    }
+
+    // TODO @AI：LocalDateTimeUtils 提供下哈。
+    private LocalDateTime getEndTime(LocalDateTime[] timeRange) {
+        return timeRange == null || timeRange.length < 2 ? null : timeRange[1];
     }
 
 }

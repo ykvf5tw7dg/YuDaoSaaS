@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 员工培训经历 DO
@@ -39,12 +39,10 @@ public class HrmEmployeeTrainingExperienceDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO DONE @AI：类名已限定培训语义，字段去掉 training 前缀。
     /**
      * 培训课程
      */
     private String course;
-    // TODO DONE @AI：不使用 Organ 缩写，统一命名为 organizationName。
     /**
      * 培训机构名称
      */
@@ -52,16 +50,15 @@ public class HrmEmployeeTrainingExperienceDO extends BaseDO {
     /**
      * 培训开始日期
      */
-    private LocalDate startTime;
+    private LocalDateTime startTime;
     /**
      * 培训结束日期
      */
-    private LocalDate endTime;
+    private LocalDateTime endTime;
     /**
      * 培训时长
      */
     private String duration;
-    // TODO DONE @AI：字段只保存单个培训结果，使用单数 result。
     /**
      * 培训成绩
      */
@@ -70,7 +67,6 @@ public class HrmEmployeeTrainingExperienceDO extends BaseDO {
      * 培训证书名称
      */
     private String certificateName;
-    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 备注
      */

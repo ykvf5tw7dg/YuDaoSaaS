@@ -13,6 +13,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
 
@@ -28,8 +29,8 @@ public class HrmAttendanceClockPageReqVO extends PageParam {
     @Schema(description = "员工编号")
     private Long employeeId;
 
-    @Schema(description = "部门编号", example = "100")
-    private Long deptId;
+    @Schema(description = "部门编号数组", example = "100,101")
+    private List<Long> deptIds;
 
     @Schema(hidden = true)
     private Collection<Long> employeeIds;
@@ -42,9 +43,9 @@ public class HrmAttendanceClockPageReqVO extends PageParam {
     @InEnum(value = HrmAttendanceClockStatusEnum.class, message = "打卡状态必须是 {value}")
     private Integer status;
 
-    @Schema(description = "来源类型")
+    @Schema(description = "来源类型数组")
     @InEnum(value = HrmAttendanceClockSourceEnum.class, message = "打卡来源必须是 {value}")
-    private Integer sourceType;
+    private List<Integer> sourceTypes;
 
     @Schema(description = "打卡地点，模糊匹配", example = "文三路")
     private String address;

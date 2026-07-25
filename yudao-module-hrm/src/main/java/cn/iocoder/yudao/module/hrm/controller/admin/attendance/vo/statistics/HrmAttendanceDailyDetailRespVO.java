@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Schema(description = "管理后台 - HRM 员工每日考勤明细 Response VO")
@@ -35,7 +35,7 @@ public class HrmAttendanceDailyDetailRespVO {
 
     @ExcelProperty(value = "日期", index = 0)
     @Schema(description = "日期")
-    private LocalDate attendanceDate;
+    private LocalDateTime attendanceTime;
 
     @ExcelProperty(value = "班次", index = 1)
     @Schema(description = "班次")

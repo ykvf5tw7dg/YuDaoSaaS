@@ -14,7 +14,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 员工教育经历 DO
@@ -60,18 +60,17 @@ public class HrmEmployeeEducationExperienceDO extends BaseDO {
     /**
      * 入学日期
      */
-    private LocalDate admissionTime;
+    private LocalDateTime admissionTime;
     /**
      * 毕业日期
      */
-    private LocalDate graduationTime;
+    private LocalDateTime graduationTime;
     /**
      * 教学方式
      *
      * 枚举 {@link HrmEmployeeTeachingMethodEnum}
      */
     private Integer teachingMethods;
-    // TODO DONE @AI：二值字段使用 Boolean，与 System、CRM 模块一致。
     /**
      * 是否第一学历
      *

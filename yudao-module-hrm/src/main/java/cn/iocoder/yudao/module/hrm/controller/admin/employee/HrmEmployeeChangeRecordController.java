@@ -5,7 +5,9 @@ import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeChangeRecordService;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +37,8 @@ public class HrmEmployeeChangeRecordController {
     @Resource
     private HrmEmployeeChangeRecordService changeRecordService;
     @Resource
+    private HrmEmployeeService employeeService;
+    @Resource
     private DeptApi deptApi;
 
     @GetMapping("/list")
@@ -51,14 +55,23 @@ public class HrmEmployeeChangeRecordController {
 
     private List<HrmEmployeeChangeRecordRespVO> buildChangeRecordRespVOList(
             List<HrmEmployeeChangeRecordDO> changeRecords) {
+        // TODO @AI：convert 里有 stream，可以复用下；可以一行写掉
         Set<Long> deptIds = convertSet(changeRecords, HrmEmployeeChangeRecordDO::getOldDeptId);
         deptIds.addAll(convertSet(changeRecords, HrmEmployeeChangeRecordDO::getNewDeptId));
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(deptIds);
+        // TODO @AI：convert 里有 stream，可以复用下；可以一行写掉
+        Set<Long> leaderEmployeeIds = convertSet(changeRecords, HrmEmployeeChangeRecordDO::getOldLeaderEmployeeId);
+        leaderEmployeeIds.addAll(convertSet(changeRecords, HrmEmployeeChangeRecordDO::getNewLeaderEmployeeId));
+        Map<Long, HrmEmployeeDO> leaderEmployeeMap = employeeService.getEmployeeMap(leaderEmployeeIds);
         return BeanUtils.toBean(changeRecords, HrmEmployeeChangeRecordRespVO.class, changeRecord -> {
             MapUtils.findAndThen(deptMap, changeRecord.getOldDeptId(),
                     dept -> changeRecord.setOldDeptName(dept.getName()));
             MapUtils.findAndThen(deptMap, changeRecord.getNewDeptId(),
                     dept -> changeRecord.setNewDeptName(dept.getName()));
+            MapUtils.findAndThen(leaderEmployeeMap, changeRecord.getOldLeaderEmployeeId(),
+                    leader -> changeRecord.setOldLeaderEmployeeName(leader.getName()));
+            MapUtils.findAndThen(leaderEmployeeMap, changeRecord.getNewLeaderEmployeeId(),
+                    leader -> changeRecord.setNewLeaderEmployeeName(leader.getName()));
         });
     }
 

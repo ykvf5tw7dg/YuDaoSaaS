@@ -4,7 +4,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDateTime;
+
+import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
 
 @Schema(description = "管理后台 - HRM 员工每日考勤明细 Request VO")
 @Data
@@ -16,6 +20,7 @@ public class HrmAttendanceDailyDetailReqVO {
 
     @Schema(description = "考勤日期")
     @NotNull(message = "考勤日期不能为空")
-    private LocalDate attendanceDate;
+    @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
+    private LocalDateTime attendanceTime;
 
 }

@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 员工证书 DO
@@ -56,11 +56,11 @@ public class HrmEmployeeCertificateDO extends BaseDO {
     /**
      * 有效开始日期
      */
-    private LocalDate startTime;
+    private LocalDateTime startTime;
     /**
      * 有效结束日期
      */
-    private LocalDate endTime;
+    private LocalDateTime endTime;
     /**
      * 发证机构
      */
@@ -68,7 +68,7 @@ public class HrmEmployeeCertificateDO extends BaseDO {
     /**
      * 发证日期
      */
-    private LocalDate issuingTime;
+    private LocalDateTime issuingTime;
     // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 备注

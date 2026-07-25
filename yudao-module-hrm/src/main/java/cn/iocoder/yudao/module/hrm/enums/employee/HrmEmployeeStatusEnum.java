@@ -44,6 +44,12 @@ public enum HrmEmployeeStatusEnum implements ArrayValuable<Integer> {
             CONSULTANT.getStatus(), REHIRE.getStatus(), OUTSOURCE.getStatus());
 
     /**
+     * 可转为全职的员工状态集合
+     */
+    public static final Set<Integer> CONVERTIBLE_TO_FULL_TIME_STATUSES = SetUtils.asSet(
+            INTERN.getStatus(), PART_TIME.getStatus());
+
+    /**
      * 状态
      */
     private final Integer status;

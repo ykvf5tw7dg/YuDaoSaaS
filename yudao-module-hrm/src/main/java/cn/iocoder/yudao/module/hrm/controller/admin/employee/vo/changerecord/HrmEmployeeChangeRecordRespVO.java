@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工异动记录 Response VO")
@@ -55,14 +54,20 @@ public class HrmEmployeeChangeRecordRespVO {
     @Schema(description = "原直属上级员工编号")
     private Long oldLeaderEmployeeId;
 
+    @Schema(description = "原直属上级员工姓名")
+    private String oldLeaderEmployeeName;
+
     @Schema(description = "新直属上级员工编号")
     private Long newLeaderEmployeeId;
+
+    @Schema(description = "新直属上级员工姓名")
+    private String newLeaderEmployeeName;
 
     @Schema(description = "试用期，单位月")
     private Integer probation;
 
     @Schema(description = "生效时间")
-    private LocalDate effectTime;
+    private LocalDateTime effectTime;
 
     @Schema(description = "备注")
     private String remark;

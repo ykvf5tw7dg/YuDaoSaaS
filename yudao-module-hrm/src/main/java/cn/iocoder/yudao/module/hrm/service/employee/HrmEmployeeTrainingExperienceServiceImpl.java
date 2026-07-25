@@ -10,7 +10,10 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
+import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_TIME_RANGE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_TRAINING_EXPERIENCE_NOT_EXISTS;
 
 /**
@@ -32,6 +35,7 @@ public class HrmEmployeeTrainingExperienceServiceImpl implements HrmEmployeeTrai
     public Long createTrainingExperience(HrmEmployeeTrainingExperienceSaveReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        validateTrainingExperienceTime(reqVO);
 
         // 2. 创建培训经历
         HrmEmployeeTrainingExperienceDO trainingExperience = BeanUtils.toBean(
@@ -44,7 +48,12 @@ public class HrmEmployeeTrainingExperienceServiceImpl implements HrmEmployeeTrai
     public void updateTrainingExperience(HrmEmployeeTrainingExperienceSaveReqVO reqVO) {
         // 1. 校验员工和培训经历
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        validateTrainingExperienceExists(reqVO.getId());
+        HrmEmployeeTrainingExperienceDO trainingExperience = validateTrainingExperienceExists(reqVO.getId());
+        // TODO @AI：设置为 null，避免被更新；
+        if (notEqual(trainingExperience.getEmployeeId(), reqVO.getEmployeeId())) {
+            throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "培训经历");
+        }
+        validateTrainingExperienceTime(reqVO);
 
         // 2. 更新培训经历
         trainingExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeTrainingExperienceDO.class));
@@ -71,6 +80,14 @@ public class HrmEmployeeTrainingExperienceServiceImpl implements HrmEmployeeTrai
     @Override
     public List<HrmEmployeeTrainingExperienceDO> getTrainingExperienceListByEmployeeId(Long employeeId) {
         return trainingExperienceMapper.selectListByEmployeeId(employeeId);
+    }
+
+    // TODO @AI：validator
+    private void validateTrainingExperienceTime(HrmEmployeeTrainingExperienceSaveReqVO reqVO) {
+        if (reqVO.getStartTime() != null && reqVO.getEndTime() != null
+                && reqVO.getEndTime().isBefore(reqVO.getStartTime())) {
+            throw exception(EMPLOYEE_TIME_RANGE_INVALID, "培训经历");
+        }
     }
 
 }

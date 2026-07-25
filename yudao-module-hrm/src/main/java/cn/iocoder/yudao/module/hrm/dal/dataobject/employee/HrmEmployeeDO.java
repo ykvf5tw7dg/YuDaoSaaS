@@ -23,7 +23,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -162,7 +161,7 @@ public class HrmEmployeeDO extends BaseDO {
     /**
      * 入职日期
      */
-    private LocalDate entryDate;
+    private LocalDateTime entryDate;
     /**
      * 试用期，单位：月
      *
@@ -172,7 +171,7 @@ public class HrmEmployeeDO extends BaseDO {
     /**
      * 转正日期
      */
-    private LocalDate regularDate;
+    private LocalDateTime regularDate;
     /**
      * 离职时间
      */

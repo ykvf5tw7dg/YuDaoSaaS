@@ -33,35 +33,36 @@ public class HrmAttendanceClockRespVO {
     private String jobNumber;
 
     @Schema(description = "部门编号", example = "100")
-    @ExcelProperty(value = "部门编号", index = 4)
     private Long deptId;
 
     @Schema(description = "部门名称", example = "研发部")
+    @ExcelProperty(value = "部门", index = 4)
     private String deptName;
 
     @Schema(description = "职位名称", example = "Java 工程师")
+    @ExcelProperty(value = "岗位", index = 5)
     private String postName;
 
     @Schema(description = "打卡时间")
-    @ExcelProperty(value = "打卡时间", index = 7)
+    @ExcelProperty(value = "打卡时间", index = 8)
     private LocalDateTime clockTime;
 
     @Schema(description = "打卡类型", example = "1")
-    @ExcelProperty(value = "打卡类型", index = 5, converter = DictConvert.class)
+    @ExcelProperty(value = "打卡类型", index = 6, converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_ATTENDANCE_CLOCK_TYPE)
     private Integer type;
 
     @Schema(description = "应打卡时间")
-    @ExcelProperty(value = "应打卡时间", index = 6)
+    @ExcelProperty(value = "应打卡时间", index = 7)
     private LocalDateTime attendanceTime;
 
     @Schema(description = "打卡来源")
-    @ExcelProperty(value = "来源", index = 9, converter = DictConvert.class)
+    @ExcelProperty(value = "来源", index = 10, converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_ATTENDANCE_CLOCK_SOURCE)
     private Integer sourceType;
 
     @Schema(description = "打卡状态")
-    @ExcelProperty(value = "打卡状态", index = 8, converter = DictConvert.class)
+    @ExcelProperty(value = "打卡状态", index = 9, converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_ATTENDANCE_CLOCK_STATUS)
     private Integer status;
 
@@ -69,7 +70,7 @@ public class HrmAttendanceClockRespVO {
     private Integer stage;
 
     @Schema(description = "打卡地址", example = "总部大楼")
-    @ExcelProperty(value = "地点", index = 10)
+    @ExcelProperty(value = "地点", index = 11)
     private String address;
 
     @Schema(description = "经度", example = "121.473701")
@@ -85,7 +86,7 @@ public class HrmAttendanceClockRespVO {
     private String mac;
 
     @Schema(description = "备注", example = "手工补卡")
-    @ExcelProperty(value = "备注", index = 11)
+    @ExcelProperty(value = "备注", index = 12)
     private String remark;
 
     @Schema(description = "创建时间")

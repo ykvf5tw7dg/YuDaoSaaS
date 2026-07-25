@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.PageUtils;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
@@ -11,6 +12,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDate;
@@ -46,7 +48,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     default PageResult<HrmEmployeeDO> selectPage(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
         appendStatusCategory(query, reqVO);
-        return selectPage(reqVO, query.orderByDesc(HrmEmployeeDO::getId));
+        PageUtils.buildDefaultSortingField(reqVO, HrmEmployeeDO::getId);
+        return selectPage(reqVO, query);
     }
 
     default List<HrmEmployeeDO> selectList(HrmEmployeePageReqVO reqVO) {
@@ -96,7 +99,7 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     @SuppressWarnings("UnusedReturnValue")
-    default int updateRegularDateById(Long id, LocalDate regularDate) {
+    default int updateRegularDateById(Long id, LocalDateTime regularDate) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
                 .eq(HrmEmployeeDO::getId, id)
                 .set(HrmEmployeeDO::getRegularDate, regularDate));
@@ -107,6 +110,18 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
                 .eq(HrmEmployeeDO::getId, id)
                 .set(HrmEmployeeDO::getLeaveDate, leaveDate));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updatePositionById(Long id, Long deptId, String postName, String postLevel,
+                                   String workAddress, Long leaderEmployeeId) {
+        return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getId, id)
+                .set(HrmEmployeeDO::getDeptId, deptId)
+                .set(HrmEmployeeDO::getPostName, postName)
+                .set(HrmEmployeeDO::getPostLevel, postLevel)
+                .set(HrmEmployeeDO::getWorkAddress, workAddress)
+                .set(HrmEmployeeDO::getLeaderEmployeeId, leaderEmployeeId));
     }
 
     @SuppressWarnings("UnusedReturnValue")
@@ -138,9 +153,12 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .groupBy(HrmEmployeeDO::getStatus, HrmEmployeeDO::getEntryStatus));
     }
 
+    // TODO @AI：betwwen 会不会更好？
     default List<HrmEmployeeDO> selectListByRegularDate(LocalDate regularDate) {
+        LocalDateTime beginTime = regularDate.atStartOfDay();
         return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
-                .eq(HrmEmployeeDO::getRegularDate, regularDate)
+                .ge(HrmEmployeeDO::getRegularDate, beginTime)
+                .lt(HrmEmployeeDO::getRegularDate, beginTime.plusDays(1))
                 .ne(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .orderByDesc(HrmEmployeeDO::getId));
     }
@@ -177,18 +195,36 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .likeIfPresent(HrmEmployeeDO::getJobNumber, reqVO.getJobNumber())
                 .likeIfPresent(HrmEmployeeDO::getMobile, reqVO.getMobile())
                 .eqIfPresent(HrmEmployeeDO::getSex, reqVO.getSex())
-                .betweenIfPresent(HrmEmployeeDO::getEntryDate, reqVO.getEntryDate())
                 .eqIfPresent(HrmEmployeeDO::getDeptId, reqVO.getDeptId())
+                .inIfPresent(HrmEmployeeDO::getDeptId, reqVO.getDeptIds())
                 .likeIfPresent(HrmEmployeeDO::getPostName, reqVO.getPostName())
-                .betweenIfPresent(HrmEmployeeDO::getRegularDate, reqVO.getRegularDate())
                 .likeIfPresent(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
                 .eqIfPresent(HrmEmployeeDO::getChannelId, reqVO.getChannelId())
                 .eqIfPresent(HrmEmployeeDO::getType, reqVO.getType());
+        appendDateRange(query, HrmEmployeeDO::getEntryDate, reqVO.getEntryDate());
+        appendDateRange(query, HrmEmployeeDO::getRegularDate, reqVO.getRegularDate());
+        query.ltIfPresent(HrmEmployeeDO::getEntryDate, reqVO.getEntryTimeBefore());
+        if (reqVO.getLeaveTimeAfter() != null) {
+            query.and(wrapper -> wrapper.isNull(HrmEmployeeDO::getLeaveDate)
+                    .or().ge(HrmEmployeeDO::getLeaveDate, reqVO.getLeaveTimeAfter()));
+        }
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
             query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())
                     .or().like(HrmEmployeeDO::getJobNumber, reqVO.getSearch()));
         }
         return query;
+    }
+
+    private void appendDateRange(MPJLambdaWrapperX<HrmEmployeeDO> query,
+                                 SFunction<HrmEmployeeDO, LocalDateTime> column,
+                                 LocalDateTime[] dateRange) {
+        if (dateRange == null || dateRange.length == 0) {
+            return;
+        }
+        query.geIfPresent(column, dateRange[0]);
+        if (dateRange.length > 1 && dateRange[1] != null) {
+            query.lt(column, dateRange[1]);
+        }
     }
 
 }

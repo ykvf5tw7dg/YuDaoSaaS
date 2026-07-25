@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 员工工作经历 DO
@@ -43,25 +43,22 @@ public class HrmEmployeeWorkExperienceDO extends BaseDO {
      * 工作单位
      */
     private String workUnit;
-    // TODO DONE @AI：职位为文本名称，补充 Name 后缀。
     /**
      * 职务
      */
     private String postName;
-    // TODO DONE @AI：类名已限定工作经历语义，日期、原因和备注字段去掉 work 前缀。
     /**
      * 工作开始日期
      */
-    private LocalDate startTime;
+    private LocalDateTime startTime;
     /**
      * 工作结束日期
      */
-    private LocalDate endTime;
+    private LocalDateTime endTime;
     /**
      * 离职原因
      */
     private String reason;
-    // TODO DONE @AI：字段保存证明人姓名，补充 Name 后缀。
     /**
      * 证明人
      */
@@ -70,7 +67,6 @@ public class HrmEmployeeWorkExperienceDO extends BaseDO {
      * 证明人手机号
      */
     private String witnessPhone;
-    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 工作备注
      */

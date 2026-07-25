@@ -14,7 +14,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -48,13 +47,13 @@ public class HrmEmployeeQuitInfoDO extends BaseDO {
      */
     private LocalDateTime planQuitTime;
     /**
-     * 申请离职日期
+     * 申请离职时间
      */
-    private LocalDate applyQuitTime;
+    private LocalDateTime applyQuitTime;
     /**
-     * 薪资结算日期
+     * 薪资结算时间
      */
-    private LocalDate salarySettlementTime;
+    private LocalDateTime salarySettlementTime;
     /**
      * 离职类型
      *

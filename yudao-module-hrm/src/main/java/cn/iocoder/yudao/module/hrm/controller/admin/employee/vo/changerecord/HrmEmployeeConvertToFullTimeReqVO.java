@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工转为全职 Request VO")
 @Data
@@ -21,8 +21,9 @@ public class HrmEmployeeConvertToFullTimeReqVO {
     @InEnum(value = HrmEmployeeChangeReasonEnum.class, message = "异动原因必须是 {value}")
     private Integer reason;
 
-    @Schema(description = "生效日期")
-    private LocalDate effectTime;
+    @Schema(description = "生效时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "生效时间不能为空")
+    private LocalDateTime effectTime;
 
     @Schema(description = "备注")
     private String remark;

@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeePromoteReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeRegularReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -23,12 +24,16 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSocialSecurityInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSalaryCardService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
@@ -55,7 +60,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -80,6 +85,10 @@ public class HrmEmployeeController {
     private HrmEmployeeService employeeService;
     @Resource
     private HrmRecruitChannelService recruitChannelService;
+    @Resource
+    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    @Resource
+    private HrmEmployeeSalaryCardService employeeSalaryCardService;
 
     @Resource
     private AdminUserApi adminUserApi;
@@ -129,10 +138,9 @@ public class HrmEmployeeController {
 
     @PutMapping("/confirm-entry")
     @Operation(summary = "确认员工入职")
-    @Parameter(name = "id", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> confirmEmployeeEntry(@RequestParam("id") Long id) {
-        employeeService.confirmEmployeeEntry(id);
+    public CommonResult<Boolean> confirmEmployeeEntry(@Valid @RequestBody HrmEmployeeSaveReqVO reqVO) {
+        employeeService.confirmEmployeeEntry(reqVO);
         return success(true);
     }
 
@@ -193,12 +201,11 @@ public class HrmEmployeeController {
         return success(true);
     }
 
-    @DeleteMapping("/cancel-quit")
+    @PutMapping("/cancel-quit")
     @Operation(summary = "取消员工离职")
-    @Parameter(name = "id", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
-    public CommonResult<Boolean> cancelEmployeeQuit(@RequestParam("id") Long id) {
-        employeeService.cancelEmployeeQuit(id);
+    public CommonResult<Boolean> cancelEmployeeQuit(@Valid @RequestBody HrmEmployeeCancelQuitReqVO reqVO) {
+        employeeService.cancelEmployeeQuit(reqVO);
         return success(true);
     }
 
@@ -227,7 +234,7 @@ public class HrmEmployeeController {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<HrmEmployeeRespVO> list = buildEmployeeRespVOList(employeeService.getEmployeeList(
                 BeanUtils.toBean(exportReqVO, HrmEmployeeListReqVO.class)));
-        ExcelUtils.write(response, "员工档案.xls", "数据", HrmEmployeeRespVO.class, list);
+        ExcelUtils.write(response, "员工档案.xlsx", "数据", HrmEmployeeRespVO.class, list);
     }
 
     @GetMapping("/get-import-template")
@@ -240,11 +247,12 @@ public class HrmEmployeeController {
                         .entryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                         .status(HrmEmployeeStatusEnum.REGULAR.getStatus())
                         .type(HrmEmployeeTypeEnum.FORMAL.getType()).probation(3)
-                        .entryDate(LocalDate.of(2026, 7, 9)).regularDate(LocalDate.of(2026, 10, 9))
+                        .entryDate(LocalDateTime.of(2026, 7, 9, 9, 0))
+                        .regularDate(LocalDateTime.of(2026, 10, 9, 9, 0))
                         .workCity("杭州").workAddress("西湖区").workDetailAddress("文三路")
                         .remark("示例员工").build()
         );
-        ExcelUtils.write(response, "员工档案导入模板.xls", "员工列表", HrmEmployeeImportExcelVO.class, list);
+        ExcelUtils.write(response, "员工档案导入模板.xlsx", "员工列表", HrmEmployeeImportExcelVO.class, list);
     }
 
     @PostMapping("/import")
@@ -299,6 +307,12 @@ public class HrmEmployeeController {
         // 1.4 招聘渠道信息
         Map<Long, HrmRecruitChannelDO> channelMap = recruitChannelService.getRecruitChannelMap(
                 convertSet(list, HrmEmployeeDO::getChannelId));
+        // 1.5 工资卡和社保资料
+        Set<Long> employeeIds = convertSet(list, HrmEmployeeDO::getId);
+        Map<Long, HrmEmployeeSalaryCardDO> salaryCardMap =
+                employeeSalaryCardService.getSalaryCardMap(employeeIds);
+        Map<Long, HrmEmployeeSocialSecurityInfoDO> socialSecurityMap =
+                employeeSocialSecurityService.getSocialSecurityMap(employeeIds);
 
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmEmployeeRespVO.class, vo -> {
@@ -308,6 +322,16 @@ public class HrmEmployeeController {
                     leader -> vo.setLeaderEmployeeName(leader.getName()));
             MapUtils.findAndThen(channelMap, vo.getChannelId(),
                     channel -> vo.setChannelName(channel.getName()));
+            // TODO @AI：看看是不是使用对应的 VO；这样结构化点
+            MapUtils.findAndThen(salaryCardMap, vo.getId(), salaryCard -> vo
+                    .setSalaryCardNum(salaryCard.getSalaryCardNum())
+                    .setSalaryCardAccountOpeningCity(salaryCard.getAccountOpeningCity())
+                    .setSalaryCardBankName(salaryCard.getBankName())
+                    .setSalaryCardOpeningBank(salaryCard.getOpeningBank()));
+            // TODO @AI：看看是不是使用对应的 VO；这样结构化点
+            MapUtils.findAndThen(socialSecurityMap, vo.getId(), socialSecurity -> vo
+                    .setSocialSecurityNumber(socialSecurity.getSocialSecurityNumber())
+                    .setAccumulationFundNumber(socialSecurity.getAccumulationFundNumber()));
         });
     }
 

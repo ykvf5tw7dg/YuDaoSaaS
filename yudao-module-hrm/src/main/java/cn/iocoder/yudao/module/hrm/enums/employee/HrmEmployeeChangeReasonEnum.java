@@ -2,10 +2,12 @@ package cn.iocoder.yudao.module.hrm.enums.employee;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import cn.iocoder.yudao.framework.common.util.collection.SetUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * HRM 员工异动原因枚举
@@ -26,6 +28,19 @@ public enum HrmEmployeeChangeReasonEnum implements ArrayValuable<Integer> {
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmEmployeeChangeReasonEnum::getReason).toArray(Integer[]::new);
+
+    /**
+     * 调岗、晋升原因
+     */
+    public static final Set<Integer> TRANSFER_AND_PROMOTION_REASONS = SetUtils.asSet(
+            ORGANIZATION_ADJUSTMENT.getReason(), PERSONAL_APPLICATION.getReason(), WORK_ARRANGEMENT.getReason());
+
+    /**
+     * 降级原因
+     */
+    public static final Set<Integer> DEMOTION_REASONS = SetUtils.asSet(
+            VIOLATION.getReason(), UNDERPERFORMANCE.getReason(), HEALTH_REASON.getReason(),
+            UNSUITABLE_POSITION.getReason());
 
     /**
      * 原因

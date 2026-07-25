@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave;
 
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.pojo.SortablePageParam;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -9,6 +9,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND;
 
@@ -16,19 +17,19 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
-public class HrmAttendanceLeavePageReqVO extends PageParam {
+public class HrmAttendanceLeavePageReqVO extends SortablePageParam {
 
     @Schema(description = "员工编号")
     private Long employeeId;
 
-    @Schema(description = "部门编号")
-    private Long deptId;
+    @Schema(description = "部门编号数组")
+    private List<Long> deptIds;
 
     @Schema(description = "员工姓名或工号")
     private String employeeKeyword;
 
-    @Schema(description = "请假类型")
-    private String type;
+    @Schema(description = "请假类型数组")
+    private List<String> types;
 
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     @Schema(description = "开始时间")

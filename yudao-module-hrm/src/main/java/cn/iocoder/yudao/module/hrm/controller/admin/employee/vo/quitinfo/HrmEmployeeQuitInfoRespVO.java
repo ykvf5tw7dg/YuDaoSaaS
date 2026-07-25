@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工离职信息 Response VO")
@@ -19,11 +18,11 @@ public class HrmEmployeeQuitInfoRespVO {
     @Schema(description = "计划离职时间")
     private LocalDateTime planQuitTime;
 
-    @Schema(description = "申请离职日期")
-    private LocalDate applyQuitTime;
+    @Schema(description = "申请离职时间")
+    private LocalDateTime applyQuitTime;
 
-    @Schema(description = "薪资结算日期")
-    private LocalDate salarySettlementTime;
+    @Schema(description = "薪资结算时间")
+    private LocalDateTime salarySettlementTime;
 
     @Schema(description = "离职类型", example = "1")
     private Integer type;

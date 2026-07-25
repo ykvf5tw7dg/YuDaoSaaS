@@ -14,7 +14,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 员工异动记录 DO
@@ -42,7 +42,6 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO DONE @AI：类名已限定异动语义，类型和原因字段去掉 change 前缀。
     /**
      * 异动类型
      *
@@ -55,21 +54,18 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      * 枚举 {@link HrmEmployeeChangeReasonEnum}
      */
     private Integer reason;
-    // TODO DONE @AI：部门关联字段统一补充 Id 后缀。
     /**
      * 原部门编号
      *
      * 关联 {@link DeptDO#getId()}
      */
     private Long oldDeptId;
-    // TODO DONE @AI：部门关联字段统一补充 Id 后缀。
     /**
      * 新部门编号
      *
      * 关联 {@link DeptDO#getId()}
      */
     private Long newDeptId;
-    // TODO DONE @AI：岗位为文本快照，统一补充 Name 后缀。
     /**
      * 原岗位
      */
@@ -111,10 +107,9 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      */
     private Integer probation;
     /**
-     * 生效日期
+     * 生效时间
      */
-    private LocalDate effectTime;
-    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
+    private LocalDateTime effectTime;
     /**
      * 备注
      */

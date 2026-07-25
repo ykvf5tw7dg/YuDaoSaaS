@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.workexperience;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工工作经历 Response VO")
@@ -23,10 +22,10 @@ public class HrmEmployeeWorkExperienceRespVO {
     private String postName;
 
     @Schema(description = "工作开始时间")
-    private LocalDate startTime;
+    private LocalDateTime startTime;
 
     @Schema(description = "工作结束时间")
-    private LocalDate endTime;
+    private LocalDateTime endTime;
 
     @Schema(description = "离职原因")
     private String reason;

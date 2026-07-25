@@ -5,9 +5,10 @@ import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContractDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -21,14 +22,22 @@ public interface HrmEmployeeContractMapper extends BaseMapperX<HrmEmployeeContra
                 .orderByDesc(HrmEmployeeContractDO::getId));
     }
 
-    default Long selectCountByEndTimeBetween(LocalDate monthStartDate, LocalDate nextMonthStartDate) {
+    default Long selectCountByEndTimeBetween(LocalDateTime monthBeginTime, LocalDateTime nextMonthBeginTime) {
         MPJLambdaWrapperX<HrmEmployeeContractDO> query = new MPJLambdaWrapperX<>();
-        query.ge(HrmEmployeeContractDO::getEndTime, monthStartDate)
-                .lt(HrmEmployeeContractDO::getEndTime, nextMonthStartDate);
+        // todo @ai:BETWWEN 是不是就好啦？！
+        query.ge(HrmEmployeeContractDO::getEndTime, monthBeginTime)
+                .lt(HrmEmployeeContractDO::getEndTime, nextMonthBeginTime);
         query.selectFunc("COUNT(DISTINCT %s)",
                 arg -> arg.accept(HrmEmployeeContractDO::getEmployeeId), "count");
         List<Map<String, Object>> result = selectMaps(query);
         return MapUtil.getLong(result.get(0), "count");
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateTermById(Long id, Integer term) {
+        return update(new LambdaUpdateWrapper<HrmEmployeeContractDO>()
+                .eq(HrmEmployeeContractDO::getId, id)
+                .set(HrmEmployeeContractDO::getTerm, term));
     }
 
 }

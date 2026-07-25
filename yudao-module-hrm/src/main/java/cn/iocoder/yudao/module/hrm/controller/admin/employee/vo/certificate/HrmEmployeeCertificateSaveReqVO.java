@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工证书保存 Request VO")
 @Data
@@ -27,16 +27,16 @@ public class HrmEmployeeCertificateSaveReqVO {
     private String no;
 
     @Schema(description = "有效起始日期")
-    private LocalDate startTime;
+    private LocalDateTime startTime;
 
     @Schema(description = "有效结束日期")
-    private LocalDate endTime;
+    private LocalDateTime endTime;
 
     @Schema(description = "发证机构", example = "人社局")
     private String issuingAuthority;
 
     @Schema(description = "发证日期")
-    private LocalDate issuingTime;
+    private LocalDateTime issuingTime;
 
     @Schema(description = "备注")
     private String remark;

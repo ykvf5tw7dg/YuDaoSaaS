@@ -10,6 +10,8 @@ import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceClockService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -92,6 +94,14 @@ public class HrmAttendanceClockController {
     public CommonResult<HrmAttendanceClockRespVO> getAttendanceClock(@RequestParam("id") Long id) {
         HrmAttendanceClockDO attendanceClock = attendanceClockService.getAttendanceClock(id);
         return success(BeanUtils.toBean(attendanceClock, HrmAttendanceClockRespVO.class));
+    }
+
+    @GetMapping("/get-shift")
+    @Operation(summary = "获得员工实际班次和允许打卡时间")
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance-clock:create', 'hrm:attendance-clock:update')")
+    public CommonResult<HrmAttendanceClockShiftRespVO> getAttendanceClockShift(
+            @Valid HrmAttendanceClockShiftReqVO reqVO) {
+        return success(attendanceClockService.getAttendanceClockShift(reqVO));
     }
 
     @GetMapping("/page")

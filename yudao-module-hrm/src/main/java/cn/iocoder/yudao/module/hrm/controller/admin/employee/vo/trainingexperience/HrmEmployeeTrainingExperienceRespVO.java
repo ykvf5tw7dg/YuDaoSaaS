@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.trainingexperie
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工培训经历 Response VO")
@@ -23,10 +22,10 @@ public class HrmEmployeeTrainingExperienceRespVO {
     private String organizationName;
 
     @Schema(description = "培训开始时间")
-    private LocalDate startTime;
+    private LocalDateTime startTime;
 
     @Schema(description = "培训结束时间")
-    private LocalDate endTime;
+    private LocalDateTime endTime;
 
     @Schema(description = "培训时长", example = "16 小时")
     private String duration;

@@ -1,10 +1,16 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Schema(description = "管理后台 - HRM 员工合同保存 Request VO")
@@ -21,25 +27,34 @@ public class HrmEmployeeContractSaveReqVO {
     @Schema(description = "合同编号", example = "HT-2026-001")
     private String no;
 
-    @Schema(description = "合同类型", example = "1")
+    @Schema(description = "合同类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "合同类型不能为空")
+    @InEnum(value = HrmEmployeeContractTypeEnum.class, message = "合同类型必须是 {value}")
     private Integer type;
 
-    @Schema(description = "合同开始时间")
-    private LocalDate startTime;
+    @Schema(description = "合同开始时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "合同开始时间不能为空")
+    private LocalDateTime startTime;
 
-    @Schema(description = "合同结束时间")
-    private LocalDate endTime;
+    @Schema(description = "合同结束时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "合同结束时间不能为空")
+    private LocalDateTime endTime;
 
-    @Schema(description = "期限", example = "36")
+    @Schema(description = "期限，单位：年", example = "3")
+    @Min(value = 1, message = "合同期限不能小于 1 年")
+    @Max(value = 10, message = "合同期限不能超过 10 年")
     private Integer term;
 
-    @Schema(description = "合同状态", example = "1")
+    @Schema(description = "合同状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "合同状态不能为空")
+    @InEnum(value = HrmEmployeeContractStatusEnum.class, message = "合同状态必须是 {value}")
     private Integer status;
 
     @Schema(description = "签约公司")
     private String signCompany;
 
-    @Schema(description = "合同签订日期")
+    @Schema(description = "合同签订日期", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "合同签订日期不能为空")
     private LocalDate signTime;
 
     @Schema(description = "备注")

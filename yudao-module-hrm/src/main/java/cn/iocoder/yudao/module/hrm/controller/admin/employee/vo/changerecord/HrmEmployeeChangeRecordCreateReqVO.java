@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工异动记录创建 Request VO")
 @Data
@@ -70,9 +70,9 @@ public class HrmEmployeeChangeRecordCreateReqVO {
     @Max(value = 6, message = "试用期不能超过 6 个月")
     private Integer probation;
 
-    @Schema(description = "生效日期", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "生效日期不能为空")
-    private LocalDate effectTime;
+    @Schema(description = "生效时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "生效时间不能为空")
+    private LocalDateTime effectTime;
 
     @Schema(description = "备注")
     @Size(max = 500, message = "备注不能超过 500 个字符")

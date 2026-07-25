@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -44,7 +45,6 @@ public class HrmEmployeeContractDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO DONE @AI：类名已限定合同语义，编号和类型字段去掉 contract 前缀。
     /**
      * 合同编号
      */
@@ -58,13 +58,13 @@ public class HrmEmployeeContractDO extends BaseDO {
     /**
      * 合同开始日期
      */
-    private LocalDate startTime;
+    private LocalDateTime startTime;
     /**
      * 合同结束日期
      */
-    private LocalDate endTime;
+    private LocalDateTime endTime;
     /**
-     * 合同期限，单位：月
+     * 合同期限，单位：年
      */
     private Integer term;
     /**
@@ -81,12 +81,10 @@ public class HrmEmployeeContractDO extends BaseDO {
      * 合同签订日期
      */
     private LocalDate signTime;
-    // TODO DONE @AI：对齐 BaseDO 业务实体的单数 remark 命名。
     /**
      * 备注
      */
     private String remark;
-    // TODO DONE @AI：二值字段使用 Boolean，与 System、CRM 模块一致。
     /**
      * 是否到期提醒
      *
@@ -96,7 +94,6 @@ public class HrmEmployeeContractDO extends BaseDO {
      * 显示顺序
      */
     private Integer sort;
-    // TODO DONE @AI：Wukong 使用 batchId 承载合同附件；目标复用芋道文件 URL，不迁移文件批次体系。
     /**
      * 附件地址数组
      */

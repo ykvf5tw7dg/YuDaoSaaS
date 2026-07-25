@@ -35,8 +35,14 @@ public class HrmAttendanceGroupRespVO {
     @Schema(description = "部门范围")
     private List<Long> deptIds;
 
+    @Schema(description = "适用部门名称")
+    private List<String> deptNames;
+
     @Schema(description = "员工范围")
     private List<Long> employeeIds;
+
+    @Schema(description = "适用员工名称")
+    private List<String> employeeNames;
 
     @Schema(description = "班次配置")
     private List<HrmAttendanceGroupDO.Shift> shifts;

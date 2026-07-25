@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工调岗 Request VO")
 @Data
@@ -36,8 +36,9 @@ public class HrmEmployeeTransferReqVO {
     @Schema(description = "新直属上级员工编号", example = "3")
     private Long newLeaderEmployeeId;
 
-    @Schema(description = "生效日期")
-    private LocalDate effectTime;
+    @Schema(description = "生效时间", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "生效时间不能为空")
+    private LocalDateTime effectTime;
 
     @Schema(description = "备注")
     private String remark;

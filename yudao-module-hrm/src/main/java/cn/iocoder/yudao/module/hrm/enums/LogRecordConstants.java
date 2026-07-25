@@ -21,6 +21,38 @@ public interface LogRecordConstants {
     String HRM_EMPLOYEE_DELETE_SUCCESS = "删除了员工档案【{{#employee.name}}】";
     String HRM_EMPLOYEE_FILE_UPDATE_SUB_TYPE = "更新员工材料附件";
     String HRM_EMPLOYEE_FILE_UPDATE_SUCCESS = "更新了员工档案【{{#employee.name}}】的材料附件";
+    String HRM_EMPLOYEE_CONFIRM_ENTRY_SUB_TYPE = "确认员工入职";
+    String HRM_EMPLOYEE_CONFIRM_ENTRY_SUCCESS = "确认员工【{{#employee.name}}】入职";
+    String HRM_EMPLOYEE_REHIRE_SUB_TYPE = "办理员工再入职";
+    String HRM_EMPLOYEE_REHIRE_SUCCESS = "办理员工【{{#employee.name}}】再入职";
+    String HRM_EMPLOYEE_REGULAR_SUB_TYPE = "办理员工转正";
+    String HRM_EMPLOYEE_REGULAR_SUCCESS = "办理员工【{{#employee.name}}】转正，生效时间："
+            + "【{{#reqVO.effectTime}}】";
+    String HRM_EMPLOYEE_TRANSFER_SUB_TYPE = "办理员工调岗";
+    String HRM_EMPLOYEE_TRANSFER_SUCCESS = "办理员工【{{#employee.name}}】调岗，生效时间："
+            + "【{{#reqVO.effectTime}}】";
+    String HRM_EMPLOYEE_PROMOTE_SUB_TYPE = "办理员工晋升";
+    String HRM_EMPLOYEE_PROMOTE_SUCCESS = "办理员工【{{#employee.name}}】晋升，生效时间："
+            + "【{{#reqVO.effectTime}}】";
+    String HRM_EMPLOYEE_DEMOTE_SUB_TYPE = "办理员工降级";
+    String HRM_EMPLOYEE_DEMOTE_SUCCESS = "办理员工【{{#employee.name}}】降级，生效时间："
+            + "【{{#reqVO.effectTime}}】";
+    String HRM_EMPLOYEE_FULL_TIME_SUB_TYPE = "办理员工转为全职";
+    String HRM_EMPLOYEE_FULL_TIME_SUCCESS = "办理员工【{{#employee.name}}】转为全职，生效时间："
+            + "【{{#reqVO.effectTime}}】";
+    String HRM_EMPLOYEE_QUIT_SUB_TYPE = "设置员工离职";
+    String HRM_EMPLOYEE_QUIT_SUCCESS = "设置员工【{{#employee.name}}】离职，计划离职时间："
+            + "【{{#reqVO.planQuitTime}}】";
+    String HRM_EMPLOYEE_CANCEL_QUIT_SUB_TYPE = "取消员工离职";
+    String HRM_EMPLOYEE_CANCEL_QUIT_SUCCESS = "取消员工【{{#employee.name}}】的离职安排，原因："
+            + "【{{#reqVO.reason}}】";
+    String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUB_TYPE = "保存员工工资卡";
+    String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的工资卡";
+    String HRM_EMPLOYEE_SOCIAL_SECURITY_SAVE_SUB_TYPE = "保存员工社保资料";
+    String HRM_EMPLOYEE_SOCIAL_SECURITY_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的社保资料";
+    String HRM_EMPLOYEE_INSURANCE_SCHEME_UPDATE_SUB_TYPE = "设置员工参保方案";
+    String HRM_EMPLOYEE_INSURANCE_SCHEME_UPDATE_SUCCESS = "将员工【{{#employee.name}}】的参保方案从"
+            + "【{{#oldSchemeName}}】变更为【{{#newSchemeName}}】";
 
     // ======================= HRM_RECRUIT_POST 招聘职位 =======================
 
@@ -106,7 +138,5 @@ public interface LogRecordConstants {
     String HRM_PERFORMANCE_CONFIRM_RESULT_SUCCESS = "确认了绩效结果";
     String HRM_PERFORMANCE_APPEAL_SUB_TYPE = "提交绩效申诉";
     String HRM_PERFORMANCE_APPEAL_SUCCESS = "提交了绩效申诉，原因：【{{#reqVO.appealReason}}】";
-    String HRM_PERFORMANCE_CANCEL_APPEAL_SUB_TYPE = "取消绩效申诉";
-    String HRM_PERFORMANCE_CANCEL_APPEAL_SUCCESS = "取消了绩效申诉，原因：【{{#reqVO.reason}}】";
 
 }

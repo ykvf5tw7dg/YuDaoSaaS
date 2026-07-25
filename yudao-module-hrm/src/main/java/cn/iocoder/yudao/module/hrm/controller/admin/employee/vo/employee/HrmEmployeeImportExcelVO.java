@@ -11,7 +11,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工档案 Excel 导入 VO")
@@ -63,7 +62,7 @@ public class HrmEmployeeImportExcelVO {
 
     @ExcelProperty("入职日期")
     @Schema(description = "入职日期")
-    private LocalDate entryDate;
+    private LocalDateTime entryDate;
 
     @ExcelProperty("试用期（月）")
     @Schema(description = "试用期（月）")
@@ -71,7 +70,7 @@ public class HrmEmployeeImportExcelVO {
 
     @ExcelProperty("转正日期")
     @Schema(description = "转正日期")
-    private LocalDate regularDate;
+    private LocalDateTime regularDate;
 
     @ExcelProperty("离职时间")
     @Schema(description = "离职时间")

@@ -8,7 +8,6 @@ import cn.idev.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工档案 Response VO")
@@ -107,16 +106,16 @@ public class HrmEmployeeRespVO {
     @Schema(description = "聘用形式", example = "1")
     private Integer type;
 
-    @ExcelProperty(value = "入职日期", index = 11)
-    @Schema(description = "入职日期")
-    private LocalDate entryDate;
+    @ExcelProperty(value = "入职时间", index = 11)
+    @Schema(description = "入职时间")
+    private LocalDateTime entryDate;
 
     @Schema(description = "试用期，单位月；0 表示无试用期", example = "3")
     private Integer probation;
 
-    @ExcelProperty(value = "转正日期", index = 12)
-    @Schema(description = "转正日期")
-    private LocalDate regularDate;
+    @ExcelProperty(value = "转正时间", index = 12)
+    @Schema(description = "转正时间")
+    private LocalDateTime regularDate;
 
     @ExcelProperty(value = "离职时间", index = 13)
     @Schema(description = "离职时间")
@@ -156,6 +155,32 @@ public class HrmEmployeeRespVO {
 
     @Schema(description = "关联招聘候选人编号", example = "200")
     private Long candidateId;
+
+    // TODO @AI：拓展信息，是不是放在一个 VO 里？这样好设置和维护点？
+    // TODO @AI：是不是有别的，也可以这么弄呀。
+    @ExcelProperty(value = "工资卡号", index = 18)
+    @Schema(description = "工资卡号", example = "622202600001")
+    private String salaryCardNum;
+
+    @ExcelProperty(value = "工资卡开户城市", index = 19)
+    @Schema(description = "工资卡开户城市", example = "深圳市")
+    private String salaryCardAccountOpeningCity;
+
+    @ExcelProperty(value = "工资卡银行名称", index = 20)
+    @Schema(description = "工资卡银行名称", example = "招商银行")
+    private String salaryCardBankName;
+
+    @ExcelProperty(value = "工资卡开户行", index = 21)
+    @Schema(description = "工资卡开户行", example = "科技园支行")
+    private String salaryCardOpeningBank;
+
+    @ExcelProperty(value = "个人社保账号", index = 22)
+    @Schema(description = "个人社保账号", example = "SB20260001")
+    private String socialSecurityNumber;
+
+    @ExcelProperty(value = "个人公积金账号", index = 23)
+    @Schema(description = "个人公积金账号", example = "GJJ20260001")
+    private String accumulationFundNumber;
 
     @Schema(description = "备注", example = "首批迁移员工")
     private String remark;

@@ -24,10 +24,10 @@ public class HrmEmployeeContractRespVO {
     private Integer type;
 
     @Schema(description = "合同开始时间")
-    private LocalDate startTime;
+    private LocalDateTime startTime;
 
     @Schema(description = "合同结束时间")
-    private LocalDate endTime;
+    private LocalDateTime endTime;
 
     @Schema(description = "期限", example = "36")
     private Integer term;

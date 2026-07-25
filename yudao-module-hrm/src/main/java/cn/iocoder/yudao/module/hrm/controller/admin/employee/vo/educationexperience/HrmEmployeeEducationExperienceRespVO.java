@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.educationexperi
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工教育经历 Response VO")
@@ -26,10 +25,10 @@ public class HrmEmployeeEducationExperienceRespVO {
     private String major;
 
     @Schema(description = "入学时间")
-    private LocalDate admissionTime;
+    private LocalDateTime admissionTime;
 
     @Schema(description = "毕业时间")
-    private LocalDate graduationTime;
+    private LocalDateTime graduationTime;
 
     @Schema(description = "教学方式", example = "1")
     private Integer teachingMethods;
