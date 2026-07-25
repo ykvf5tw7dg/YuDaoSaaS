@@ -102,7 +102,7 @@ public interface ErrorCodeConstants {
     // ========== 薪资配置 1-050-400-000 ==========
     ErrorCode SALARY_CONFIG_NOT_EXISTS = new ErrorCode(1_050_400_000, "薪资配置不存在");
     ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022,
-            "首次设置计薪配置时，计薪周期、发薪设置和启用月份不能为空");
+            "首次设置计薪配置时，计薪周期和启用月份不能为空");
 
     // ========== 薪资组 1-050-400-001 ==========
     ErrorCode SALARY_GROUP_NOT_EXISTS = new ErrorCode(1_050_400_001, "薪资组不存在");
