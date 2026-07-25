@@ -1,33 +1,29 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryTaxRuleDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryTaxRuleMapper;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_CANNOT_MODIFY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_USED;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.SALARY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.REMUNERATION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.NONE;
 
 /**
  * HRM 计税规则 Service 实现类
@@ -41,50 +37,78 @@ public class HrmSalaryTaxRuleServiceImpl implements HrmSalaryTaxRuleService {
     @Resource
     private HrmSalaryTaxRuleMapper salaryTaxRuleMapper;
 
-    // TODO @AI：我们是不是搞成新建；编辑，这样噢？？？貌似这样更合理点？
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
+    private HrmSalaryGroupService salaryGroupService;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_TAX_RULE_TYPE, subType = HRM_SALARY_TAX_RULE_CREATE_SUB_TYPE,
+            bizNo = "{{#salaryTaxRule.id}}", success = HRM_SALARY_TAX_RULE_CREATE_SUCCESS)
+    public Long createSalaryTaxRule(HrmSalaryTaxRuleSaveReqVO createReqVO) {
+        // 1. 校验计税规则名称唯一
+        validateSalaryTaxRuleNameUnique(null, createReqVO.getName());
+
+        // 2. 创建计税规则
+        HrmSalaryTaxRuleDO salaryTaxRule = BeanUtils.toBean(createReqVO, HrmSalaryTaxRuleDO.class);
+        salaryTaxRuleMapper.insert(salaryTaxRule);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("salaryTaxRule", salaryTaxRule);
+        return salaryTaxRule.getId();
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_TAX_RULE_TYPE, subType = HRM_SALARY_TAX_RULE_UPDATE_SUB_TYPE,
             bizNo = "{{#updateReqVO.id}}", success = HRM_SALARY_TAX_RULE_UPDATE_SUCCESS)
-    public void updateSalaryTaxRule(HrmSalaryTaxRuleUpdateReqVO updateReqVO) {
-        // 1. 初始化并校验计税规则存在
-        initializeSalaryTaxRules();
-        HrmSalaryTaxRuleDO taxRule = validateSalaryTaxRuleExists(updateReqVO.getId());
-        if (!Objects.equals(SALARY.getType(), taxRule.getType())) {
-            throw exception(SALARY_TAX_RULE_CANNOT_MODIFY);
-        }
+    public void updateSalaryTaxRule(HrmSalaryTaxRuleSaveReqVO updateReqVO) {
+        // 1. 校验计税规则
+        HrmSalaryTaxRuleDO oldSalaryTaxRule = validateSalaryTaxRuleExists(updateReqVO.getId());
+        validateSalaryTaxRuleNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
-        // 2. 仅更新工资薪金所得税的计税周期
-        salaryTaxRuleMapper.updateById(new HrmSalaryTaxRuleDO().setId(taxRule.getId())
-                .setCycleType(updateReqVO.getCycleType()));
+        // 2. 更新计税规则
+        salaryTaxRuleMapper.updateById(BeanUtils.toBean(updateReqVO, HrmSalaryTaxRuleDO.class));
 
         // 3. 记录操作日志上下文
-        LogRecordContext.putVariable("salaryTaxRule", taxRule);
+        LogRecordContext.putVariable("salaryTaxRule", oldSalaryTaxRule);
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
-                BeanUtils.toBean(taxRule, HrmSalaryTaxRuleUpdateReqVO.class));
+                BeanUtils.toBean(oldSalaryTaxRule, HrmSalaryTaxRuleSaveReqVO.class));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public List<HrmSalaryTaxRuleDO> getSalaryTaxRuleList() {
-        initializeSalaryTaxRules();
-        return salaryTaxRuleMapper.selectSimpleList();
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Map<Long, HrmSalaryTaxRuleDO> getSalaryTaxRuleMap(Collection<Long> ids) {
-        if (CollUtil.isEmpty(ids)) {
-            return Collections.emptyMap();
+    @LogRecord(type = HRM_SALARY_TAX_RULE_TYPE, subType = HRM_SALARY_TAX_RULE_DELETE_SUB_TYPE,
+            bizNo = "{{#salaryTaxRule.id}}", success = HRM_SALARY_TAX_RULE_DELETE_SUCCESS)
+    public void deleteSalaryTaxRule(Long id) {
+        // 1. 校验计税规则存在且未被薪资组使用
+        HrmSalaryTaxRuleDO salaryTaxRule = validateSalaryTaxRuleExists(id);
+        if (salaryGroupService.getSalaryGroupCountByTaxRuleId(id) > 0) {
+            throw exception(SALARY_TAX_RULE_USED);
         }
-        initializeSalaryTaxRules();
-        return convertMap(salaryTaxRuleMapper.selectByIds(ids), HrmSalaryTaxRuleDO::getId);
+
+        // 2. 删除计税规则
+        salaryTaxRuleMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("salaryTaxRule", salaryTaxRule);
+    }
+
+    @Override
+    public List<HrmSalaryTaxRuleDO> getSalaryTaxRuleList() {
+        return salaryTaxRuleMapper.selectList();
+    }
+
+    @Override
+    public List<HrmSalaryTaxRuleDO> getSalaryTaxRuleList(Collection<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyList();
+        }
+        return salaryTaxRuleMapper.selectByIds(ids);
     }
 
     @Override
     public HrmSalaryTaxRuleDO validateSalaryTaxRuleExists(Long id) {
-        initializeSalaryTaxRules();
         HrmSalaryTaxRuleDO taxRule = salaryTaxRuleMapper.selectById(id);
         if (taxRule == null) {
             throw exception(SALARY_TAX_RULE_NOT_EXISTS);
@@ -92,18 +116,11 @@ public class HrmSalaryTaxRuleServiceImpl implements HrmSalaryTaxRuleService {
         return taxRule;
     }
 
-    private synchronized void initializeSalaryTaxRules() {
-        if (CollUtil.isNotEmpty(salaryTaxRuleMapper.selectSimpleList())) {
-            return;
+    private void validateSalaryTaxRuleNameUnique(Long id, String name) {
+        HrmSalaryTaxRuleDO salaryTaxRule = salaryTaxRuleMapper.selectByName(name);
+        if (salaryTaxRule != null && ObjUtil.notEqual(salaryTaxRule.getId(), id)) {
+            throw exception(SALARY_TAX_RULE_NAME_DUPLICATE);
         }
-        salaryTaxRuleMapper.insert(new HrmSalaryTaxRuleDO().setName("工资薪金所得税")
-                .setType(SALARY.getType()).setTaxEnabled(true).setThreshold(new BigDecimal("5000"))
-                .setDecimalScale(2).setCycleType(1));
-        salaryTaxRuleMapper.insert(new HrmSalaryTaxRuleDO().setName("劳务报酬所得税")
-                .setType(REMUNERATION.getType()).setTaxEnabled(true).setThreshold(new BigDecimal("800"))
-                .setDecimalScale(2));
-        salaryTaxRuleMapper.insert(new HrmSalaryTaxRuleDO().setName("不计税")
-                .setType(NONE.getType()).setTaxEnabled(false).setThreshold(BigDecimal.ZERO));
     }
 
 }

@@ -1,13 +1,15 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryTaxRuleDO;
+import jakarta.validation.Valid;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-// TODO @AI：注释风格；5
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+
 /**
  * HRM 计税规则 Service 接口
  *
@@ -15,13 +17,59 @@ import java.util.Map;
  */
 public interface HrmSalaryTaxRuleService {
 
-    void updateSalaryTaxRule(HrmSalaryTaxRuleUpdateReqVO updateReqVO);
+    /**
+     * 创建计税规则
+     *
+     * @param createReqVO 创建信息
+     * @return 计税规则编号
+     */
+    Long createSalaryTaxRule(@Valid HrmSalaryTaxRuleSaveReqVO createReqVO);
 
+    /**
+     * 更新计税规则
+     *
+     * @param updateReqVO 更新信息
+     */
+    void updateSalaryTaxRule(@Valid HrmSalaryTaxRuleSaveReqVO updateReqVO);
+
+    /**
+     * 删除计税规则
+     *
+     * @param id 计税规则编号
+     */
+    void deleteSalaryTaxRule(Long id);
+
+    /**
+     * 获得计税规则列表
+     *
+     * @return 计税规则列表
+     */
     List<HrmSalaryTaxRuleDO> getSalaryTaxRuleList();
 
-    // TODO @AI：应该一个返回 list（ids） 的方法；然后 有个 default map 转换；项目有可以参考的
-    Map<Long, HrmSalaryTaxRuleDO> getSalaryTaxRuleMap(Collection<Long> ids);
+    /**
+     * 获得计税规则列表
+     *
+     * @param ids 计税规则编号集合
+     * @return 计税规则列表
+     */
+    List<HrmSalaryTaxRuleDO> getSalaryTaxRuleList(Collection<Long> ids);
 
+    /**
+     * 获得计税规则 Map
+     *
+     * @param ids 计税规则编号集合
+     * @return 计税规则 Map
+     */
+    default Map<Long, HrmSalaryTaxRuleDO> getSalaryTaxRuleMap(Collection<Long> ids) {
+        return convertMap(getSalaryTaxRuleList(ids), HrmSalaryTaxRuleDO::getId);
+    }
+
+    /**
+     * 校验计税规则存在
+     *
+     * @param id 计税规则编号
+     * @return 计税规则
+     */
     HrmSalaryTaxRuleDO validateSalaryTaxRuleExists(Long id);
 
 }

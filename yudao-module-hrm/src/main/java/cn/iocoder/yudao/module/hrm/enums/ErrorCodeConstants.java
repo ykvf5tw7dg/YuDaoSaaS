@@ -101,8 +101,7 @@ public interface ErrorCodeConstants {
 
     // ========== 薪资配置 1-050-400-000 ==========
     ErrorCode SALARY_CONFIG_NOT_EXISTS = new ErrorCode(1_050_400_000, "薪资配置不存在");
-    ErrorCode SALARY_CONFIG_INVALID = new ErrorCode(1_050_400_022,
-            "首次设置计薪配置时，计薪周期和启用月份不能为空");
+    ErrorCode SALARY_CONFIG_EXISTS = new ErrorCode(1_050_400_022, "薪资配置已存在");
 
     // ========== 薪资组 1-050-400-001 ==========
     ErrorCode SALARY_GROUP_NOT_EXISTS = new ErrorCode(1_050_400_001, "薪资组不存在");
@@ -152,8 +151,6 @@ public interface ErrorCodeConstants {
     ErrorCode INSURANCE_SCHEME_USED = new ErrorCode(1_050_500_002, "社保方案已被员工使用，不能删除");
     ErrorCode INSURANCE_SCHEME_PROJECT_EMPTY = new ErrorCode(1_050_500_011, "社保方案至少需要一个社保项目");
     ErrorCode INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE = new ErrorCode(1_050_500_012, "社保方案项目类型重复");
-    ErrorCode INSURANCE_SCHEME_TYPE_ILLEGAL = new ErrorCode(1_050_500_013, "社保方案类型不合法");
-    ErrorCode INSURANCE_PROJECT_TYPE_ILLEGAL = new ErrorCode(1_050_500_014, "社保项目类型不合法");
 
     // ========== 员工社保信息 1-050-500-003 ==========
     ErrorCode EMPLOYEE_SOCIAL_SECURITY_NOT_EXISTS = new ErrorCode(1_050_500_003, "员工社保信息不存在");
@@ -185,15 +182,11 @@ public interface ErrorCodeConstants {
     ErrorCode PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS = new ErrorCode(1_050_600_000, "绩效考核模板不存在");
     ErrorCode PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE =
             new ErrorCode(1_050_600_001, "绩效考核模板名称已存在");
-    ErrorCode PERFORMANCE_ASSESSMENT_TEMPLATE_CONFIG_INVALID =
-            new ErrorCode(1_050_600_022, "绩效考核模板配置不合法：{}");
 
     // ========== 绩效结果模板 1-050-600-002 ==========
     ErrorCode PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS = new ErrorCode(1_050_600_002, "绩效结果模板不存在");
     ErrorCode PERFORMANCE_RESULT_TEMPLATE_NAME_DUPLICATE =
             new ErrorCode(1_050_600_003, "绩效结果模板名称已存在");
-    ErrorCode PERFORMANCE_RESULT_TEMPLATE_CONFIG_INVALID =
-            new ErrorCode(1_050_600_023, "绩效结果模板配置不合法：{}");
 
     // ========== 绩效计划 1-050-600-004 ==========
     ErrorCode PERFORMANCE_PLAN_NOT_EXISTS = new ErrorCode(1_050_600_004, "绩效计划不存在");

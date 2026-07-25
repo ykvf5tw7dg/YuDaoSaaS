@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryGroupDO;
 import jakarta.validation.Valid;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -72,6 +73,17 @@ public interface HrmSalaryGroupService {
      * @return 员工编号与薪资组的映射
      */
     Map<Long, HrmSalaryGroupDO> getEmployeeSalaryGroupMap(Collection<HrmEmployeeDO> employees);
+
+    /**
+     * 获得使用指定计税规则的薪资组数量
+     *
+     * @param taxRuleId 计税规则编号
+     * @return 薪资组数量
+     */
+    default long getSalaryGroupCountByTaxRuleId(Long taxRuleId) {
+        return getSalaryGroupCountMapByTaxRuleIds(Collections.singleton(taxRuleId))
+                .getOrDefault(taxRuleId, 0L);
+    }
 
     /**
      * 获得计税规则使用的薪资组数量 Map

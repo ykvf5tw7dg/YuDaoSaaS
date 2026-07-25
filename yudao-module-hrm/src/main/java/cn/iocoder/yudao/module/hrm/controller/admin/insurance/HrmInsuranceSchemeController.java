@@ -124,8 +124,7 @@ public class HrmInsuranceSchemeController {
             HrmInsuranceSchemeRespVO respVO = BeanUtils.toBean(scheme, HrmInsuranceSchemeRespVO.class);
             respVO.setAreaName(AreaUtils.format(respVO.getAreaId()));
             List<HrmInsuranceSchemeProjectRespVO> projects = BeanUtils.toBean(
-                    projectMap.getOrDefault(scheme.getId(), Collections.emptyList()),
-                    HrmInsuranceSchemeProjectRespVO.class);
+                    projectMap.getOrDefault(scheme.getId(), Collections.emptyList()), HrmInsuranceSchemeProjectRespVO.class);
             respVO.setProjectList(projects);
             List<HrmInsuranceSchemeProjectRespVO> socialSecurityProjects = convertList(
                     projects, project -> project,

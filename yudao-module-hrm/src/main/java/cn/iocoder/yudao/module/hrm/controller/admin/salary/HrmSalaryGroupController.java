@@ -131,7 +131,7 @@ public class HrmSalaryGroupController {
 
         // 2. 拼接响应
         return BeanUtils.toBean(salaryGroups, HrmSalaryGroupRespVO.class, vo -> {
-            MapUtils.findAndThen(taxRuleMap, vo.getTaxRuleId(), taxRule -> vo.setTaxRuleName(taxRule.getRuleName()));
+            MapUtils.findAndThen(taxRuleMap, vo.getTaxRuleId(), taxRule -> vo.setTaxRuleName(taxRule.getName()));
             vo.setDeptNames(convertList(convertList(vo.getDeptIds(), deptMap::get), DeptRespDTO::getName));
             vo.setEmployeeNames(convertList(convertList(vo.getEmployeeIds(), employeeMap::get),
                     HrmEmployeeDO::getName));

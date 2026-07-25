@@ -1,11 +1,10 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.insurance;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.HrmInsuranceMonthEmployeeRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.HrmInsuranceMonthEmployeeRecordRespVO;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.HrmInsuranceMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.HrmInsuranceMonthRecordRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceMonthRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -35,8 +34,8 @@ public class HrmInsuranceMonthRecordController {
     @Resource
     private HrmInsuranceMonthRecordService insuranceMonthRecordService;
 
-    // TODO @AI：是不是要 create-first？然后下面是 create-next？这样风格才一致哈？
-    @PostMapping("/create")
+    // TODO DONE @AI：首月和次月创建接口统一使用 create-first、create-next 命名。
+    @PostMapping("/create-first")
     @Operation(summary = "创建首月社保表")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:create')")
     public CommonResult<Long> createFirstMonthRecord(
@@ -44,10 +43,10 @@ public class HrmInsuranceMonthRecordController {
         return success(insuranceMonthRecordService.createFirstMonthRecord(reqVO));
     }
 
-    @PostMapping("/add-next-month")
+    @PostMapping("/create-next")
     @Operation(summary = "创建下月社保表")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:create')")
-    public CommonResult<Long> addNextMonthRecord() {
+    public CommonResult<Long> createNextMonthRecord() {
         return success(insuranceMonthRecordService.createNextMonthRecord());
     }
 
@@ -64,14 +63,16 @@ public class HrmInsuranceMonthRecordController {
     @Operation(summary = "获得月度社保表")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
     public CommonResult<HrmInsuranceMonthRecordRespVO> getMonthRecord(@RequestParam("id") Long id) {
-        return success(insuranceMonthRecordService.getMonthRecord(id));
+        HrmInsuranceMonthRecordDO monthRecord = insuranceMonthRecordService.getMonthRecord(id);
+        return success(BeanUtils.toBean(monthRecord, HrmInsuranceMonthRecordRespVO.class));
     }
 
     @GetMapping("/last")
     @Operation(summary = "获得最近月度社保表")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
     public CommonResult<HrmInsuranceMonthRecordRespVO> getLastMonthRecord() {
-        return success(insuranceMonthRecordService.getLastMonthRecord());
+        HrmInsuranceMonthRecordDO monthRecord = insuranceMonthRecordService.getLastMonthRecord();
+        return success(BeanUtils.toBean(monthRecord, HrmInsuranceMonthRecordRespVO.class));
     }
 
     @GetMapping("/list")
@@ -79,16 +80,10 @@ public class HrmInsuranceMonthRecordController {
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
     public CommonResult<List<HrmInsuranceMonthRecordRespVO>> getMonthRecordList(
             @RequestParam(value = "year", required = false) Integer year) {
-        return success(insuranceMonthRecordService.getMonthRecordList(year));
+        List<HrmInsuranceMonthRecordDO> monthRecords = insuranceMonthRecordService.getMonthRecordList(year);
+        return success(BeanUtils.toBean(monthRecords, HrmInsuranceMonthRecordRespVO.class));
     }
 
-    // TODO @AI：这个需要挪到 /Users/yunai/Java/yudao-hrm-all/ruoyi-vue-pro-jdk25/yudao-module-hrm/src/main/java/cn/iocoder/yudao/module/hrm/controller/admin/insurance/HrmInsuranceMonthEmployeeRecordController.java 么？
-    @GetMapping("/employee-page")
-    @Operation(summary = "获得员工月度社保分页")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
-    public CommonResult<PageResult<HrmInsuranceMonthEmployeeRecordRespVO>> getMonthEmployeeRecordPage(
-            @Valid HrmInsuranceMonthEmployeeRecordPageReqVO reqVO) {
-        return success(insuranceMonthRecordService.getMonthEmployeeRecordPage(reqVO));
-    }
+    // TODO DONE @AI：员工月记录分页已移动到 HrmInsuranceMonthEmployeeRecordController。
 
 }
