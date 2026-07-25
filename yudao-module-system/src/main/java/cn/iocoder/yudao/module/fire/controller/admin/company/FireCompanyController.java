@@ -155,55 +155,33 @@ public class FireCompanyController {
     }
 
     /**
-     * 构建企业树（两层结构：企业 -> 场所）
+     * 构建企业树（仅企业节点，不含场所）
      */
     private List<Map<String, Object>> buildEnterpriseTree() {
         List<CompanyDO> companies = companyService.getCompanyListForCurrentTenant();
-        List<Long> companyIds = companies.stream().map(CompanyDO::getId).collect(Collectors.toList());
-        List<CompanyPlaceDO> places = companyIds.isEmpty()
-                ? Collections.emptyList()
-                : companyPlaceMapper.selectList(new LambdaQueryWrapperX<CompanyPlaceDO>()
-                        .in(CompanyPlaceDO::getCompanyId, companyIds));
-
-        Map<Long, List<CompanyPlaceDO>> placesByCompany = places.stream()
-                .collect(Collectors.groupingBy(CompanyPlaceDO::getCompanyId));
-
         return companies.stream()
                 .map(company -> {
                     Map<String, Object> node = new LinkedHashMap<>();
                     node.put("id", company.getId());
                     node.put("label", company.getName());
                     node.put("companyId", company.getId());
+                    node.put("tenantCode", company.getTenantCode());
                     node.put("nodeType", "company");
-                    List<CompanyPlaceDO> companyPlaces = placesByCompany.getOrDefault(company.getId(), Collections.emptyList());
-                    if (!companyPlaces.isEmpty()) {
-                        List<Map<String, Object>> placeNodes = companyPlaces.stream()
-                                .map(place -> {
-                                    Map<String, Object> placeNode = new LinkedHashMap<>();
-                                    placeNode.put("id", place.getId());
-                                    placeNode.put("label", place.getName());
-                                    placeNode.put("placeId", place.getId());
-                                    placeNode.put("nodeType", "place");
-                                    return placeNode;
-                                })
-                                .collect(Collectors.toList());
-                        node.put("children", placeNodes);
-                    }
                     return node;
                 })
                 .collect(Collectors.toList());
     }
 
     /**
-     * 构建运营商树（三层结构：运营商 -> 企业 -> 场所）
+     * 构建运营商树（两层结构：运营商 -> 企业，不含场所）
      */
     private List<Map<String, Object>> buildOperatorTree(String operatorTenantCode) {
         // 1. 查询所有下级运营商（tenantCode LIKE 'operatorTenantCode%'）
         List<cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO> subOperators =
                 tenantMapper.selectListByTenantCodePrefix(operatorTenantCode);
 
-         //排除当前运营商自身
-        if(subOperators.size()>1){
+        // 排除当前运营商自身
+        if (subOperators.size() > 1) {
             subOperators = subOperators.stream()
                     .filter(t -> !operatorTenantCode.equals(t.getTenantCode()))
                     .collect(Collectors.toList());
@@ -217,12 +195,7 @@ public class FireCompanyController {
         query.likeRight(CompanyDO::getTenantCode, operatorTenantCode);
         List<CompanyDO> allCompanies = companyMapper.selectList(query);
 
-        // 3. 查询所有场所
-        List<CompanyPlaceDO> allPlaces = companyPlaceMapper.selectList();
-        Map<Long, List<CompanyPlaceDO>> placesByCompany = allPlaces.stream()
-                .collect(Collectors.groupingBy(CompanyPlaceDO::getCompanyId));
-
-        // 4. 构建三层树结构
+        // 3. 构建两层树结构（运营商 -> 企业，不含场所）
         return subOperators.stream()
                 .map(operator -> {
                     Map<String, Object> operatorNode = new LinkedHashMap<>();
@@ -231,7 +204,7 @@ public class FireCompanyController {
                     operatorNode.put("tenantCode", operator.getTenantCode());
                     operatorNode.put("nodeType", "operator");
 
-                    // 查找该运营商下的企业（企业的 tenantCode 以运营商的 tenantCode 开头）
+                    // 查找该运营商下的企业
                     List<CompanyDO> operatorCompanies = allCompanies.stream()
                             .filter(c -> c.getTenantCode() != null && c.getTenantCode().startsWith(operator.getTenantCode()))
                             .collect(Collectors.toList());
@@ -243,22 +216,8 @@ public class FireCompanyController {
                                     companyNode.put("id", company.getId());
                                     companyNode.put("label", company.getName());
                                     companyNode.put("companyId", company.getId());
+                                    companyNode.put("tenantCode", company.getTenantCode());
                                     companyNode.put("nodeType", "company");
-
-                                    List<CompanyPlaceDO> companyPlaces = placesByCompany.getOrDefault(company.getId(), Collections.emptyList());
-                                    if (!companyPlaces.isEmpty()) {
-                                        List<Map<String, Object>> placeNodes = companyPlaces.stream()
-                                                .map(place -> {
-                                                    Map<String, Object> placeNode = new LinkedHashMap<>();
-                                                    placeNode.put("id", place.getId());
-                                                    placeNode.put("label", place.getName());
-                                                    placeNode.put("placeId", place.getId());
-                                                    placeNode.put("nodeType", "place");
-                                                    return placeNode;
-                                                })
-                                                .collect(Collectors.toList());
-                                        companyNode.put("children", placeNodes);
-                                    }
                                     return companyNode;
                                 })
                                 .collect(Collectors.toList());

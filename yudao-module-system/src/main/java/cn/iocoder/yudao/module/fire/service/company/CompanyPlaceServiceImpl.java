@@ -101,13 +101,12 @@ public class CompanyPlaceServiceImpl implements CompanyPlaceService {
         if (currentTenantId != null) {
             TenantDO currentTenant = tenantMapper.selectById(currentTenantId);
             if (currentTenant != null && StrUtil.isNotBlank(currentTenant.getTenantCode())) {
-                // 如果前端传了 tenantCodePrefix（运营商身份点击树节点），则按前缀过滤
-                if (StrUtil.isNotBlank(pageReqVO.getTenantCodePrefix())) {
-                    pageReqVO.setTenantCode(pageReqVO.getTenantCodePrefix());
-                } else {
-                    // 否则按当前租户的 tenantCode 过滤
+                // 如果前端传了 tenantCodePrefix（点击树节点），则按前缀过滤（Mapper 中用子查询）
+                if (StrUtil.isBlank(pageReqVO.getTenantCodePrefix())) {
+                    // 没有传 tenantCodePrefix 时，按当前租户的 tenantCode 过滤
                     pageReqVO.setTenantCode(currentTenant.getTenantCode());
                 }
+                // 如果传了 tenantCodePrefix，不做任何设置，让 Mapper 用子查询过滤
             }
         }
         return companyPlaceMapper.selectPage(pageReqVO);
