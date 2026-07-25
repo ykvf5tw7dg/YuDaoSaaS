@@ -1,8 +1,12 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.performance;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceQuotaScoreTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceQuotaTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceScoreCalculationEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceUpperLimitTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -50,14 +54,14 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
      * 模板说明
      */
     private String illustrate;
-    // TODO @AI：对应的枚举
+    // TODO DONE @AI：计分方式关联 HrmPerformanceScoreCalculationEnum。
     /**
-     * 计分方式
+     * 计分方式，枚举 {@link HrmPerformanceScoreCalculationEnum}
      */
     private Integer scoreCalculation;
-    // TODO @AI：对应的枚举
+    // TODO DONE @AI：分数上限类型关联 HrmPerformanceUpperLimitTypeEnum。
     /**
-     * 分数上限类型
+     * 分数上限类型，枚举 {@link HrmPerformanceUpperLimitTypeEnum}
      */
     private Integer upperLimitType;
     /**
@@ -77,9 +81,10 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<Dimension> dimensions;
-    // TODO @AI：对应的枚举
     /**
      * 状态
+     *
+     * 枚举 {@link CommonStatusEnum}
      */
     private Integer status;
 
@@ -128,9 +133,10 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
          */
         @NotBlank(message = "维度名称不能为空")
         private String name;
-        // TODO @AI：对应的枚举
         /**
          * 指标类型
+         *
+         * 枚举 {@link HrmPerformanceQuotaTypeEnum}
          */
         @NotNull(message = "指标类型不能为空")
         @InEnum(value = HrmPerformanceQuotaTypeEnum.class, message = "指标类型必须是 {value}")
@@ -156,7 +162,7 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
          */
         @Valid
         @NotEmpty(message = "每个考核维度至少需要一个指标")
-        private List<Quota> quotas;
+        private List<@NotNull(message = "考核指标不能为空") Quota> quotas;
     }
 
     /**
@@ -189,11 +195,13 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
         @DecimalMin(value = "0", message = "指标权重不能小于 0")
         @DecimalMax(value = "100", message = "指标权重不能大于 100")
         private BigDecimal weight;
-        // TODO @AI：对应的枚举
         /**
          * 评分类型
+         *
+         * 枚举 {@link HrmPerformanceQuotaScoreTypeEnum}
          */
         @NotNull(message = "评分类型不能为空")
+        @InEnum(value = HrmPerformanceQuotaScoreTypeEnum.class, message = "评分类型必须是 {value}")
         private Integer scoreType;
     }
 

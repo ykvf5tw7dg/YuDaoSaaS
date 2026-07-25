@@ -9,7 +9,6 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSimpleRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentTemplateService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
@@ -33,9 +32,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 
@@ -109,9 +108,12 @@ public class HrmPerformanceAssessmentTemplateController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得绩效考核模板精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
-    public CommonResult<List<HrmPerformanceAssessmentTemplateSimpleRespVO>> getAssessmentTemplateSimpleList() {
-        return success(BeanUtils.toBean(assessmentTemplateService.getAssessmentTemplateList(),
-                HrmPerformanceAssessmentTemplateSimpleRespVO.class));
+    public CommonResult<List<HrmPerformanceAssessmentTemplateRespVO>> getAssessmentTemplateSimpleList() {
+        return success(convertList(assessmentTemplateService.getAssessmentTemplateList(), template ->
+                new HrmPerformanceAssessmentTemplateRespVO().setId(template.getId()).setName(template.getName())
+                        .setScoreCalculation(template.getScoreCalculation())
+                        .setUpperLimitType(template.getUpperLimitType())
+                        .setUpperLimitScore(template.getUpperLimitScore())));
     }
 
     // ==================== 拼接 VO ====================
@@ -130,28 +132,14 @@ public class HrmPerformanceAssessmentTemplateController {
             return Collections.emptyList();
         }
         // 1. 查询创建人
-        // TODO @AI：直接 convertSet，里面会排除空的；然后直接去调用，不用判空 CollUtil.isEmpty(creatorIds)
-        Set<Long> creatorIds = convertSet(list, template -> parseCreatorId(template.getCreator()));
-        creatorIds.remove(null);
-        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
-                ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(list, template -> NumberUtil.parseLong(template.getCreator())));
 
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmPerformanceAssessmentTemplateRespVO.class, templateVO -> {
-            // TODO @AI：不用单独的 creatorId 解析；然后一定能解析到的。
-            Long creatorId = parseCreatorId(templateVO.getCreator());
-            if (creatorId == null) {
-                templateVO.setCreatorName(templateVO.getCreator());
-            } else {
-                MapUtils.findAndThen(userMap, creatorId,
-                        user -> templateVO.setCreatorName(user.getNickname()));
-            }
+            MapUtils.findAndThen(userMap, NumberUtil.parseLong(templateVO.getCreator()),
+                    user -> templateVO.setCreatorName(user.getNickname()));
         });
-    }
-
-    // TODO @AI：numberUtils 去解析；
-    private Long parseCreatorId(String creator) {
-        return NumberUtil.isNumber(creator) ? Long.valueOf(creator) : null;
     }
 
 }
