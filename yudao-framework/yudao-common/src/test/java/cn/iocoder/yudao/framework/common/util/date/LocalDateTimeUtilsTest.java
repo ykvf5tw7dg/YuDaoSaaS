@@ -68,6 +68,18 @@ public class LocalDateTimeUtilsTest {
     }
 
     @Test
+    public void testGetDayTime() {
+        // 准备参数
+        LocalDate date = LocalDate.of(2026, 7, 24);
+
+        // 调用，并断言
+        assertEquals(LocalDateTime.of(2026, 7, 24, 0, 0),
+                LocalDateTimeUtils.getDayBeginTime(date));
+        assertEquals(LocalDateTime.of(date, LocalTime.MAX),
+                LocalDateTimeUtils.getDayEndTime(date));
+    }
+
+    @Test
     public void testIsBetween() {
         // 准备参数
         LocalDate beginDate = LocalDate.of(2026, 7, 23);

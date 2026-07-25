@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getBetweenTime;
+
 @Mapper
 public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeaveDO> {
 
@@ -25,22 +27,12 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
         return selectList(queryWrapper);
     }
 
-// TODO @AI：类似这种，直接还是 between，然后有个 LocalDateUtils 统一处理下。你看看其他模块，有没类似的问题
     private LambdaQueryWrapperX<HrmAttendanceLeaveDO> buildQueryWrapper(HrmAttendanceLeavePageReqVO reqVO) {
         return new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
                 .inIfPresent(HrmAttendanceLeaveDO::getEmployeeId, reqVO.getEmployeeIds())
                 .inIfPresent(HrmAttendanceLeaveDO::getType, reqVO.getTypes())
-                .geIfPresent(HrmAttendanceLeaveDO::getStartTime, getBeginTime(reqVO.getStartTime()))
-                .ltIfPresent(HrmAttendanceLeaveDO::getStartTime, getEndTime(reqVO.getStartTime()))
+                .betweenIfPresent(HrmAttendanceLeaveDO::getStartTime, getBetweenTime(reqVO.getStartTime()))
                 .eqIfPresent(HrmAttendanceLeaveDO::getApprovalStatus, reqVO.getApprovalStatus());
-    }
-
-    private LocalDateTime getBeginTime(LocalDateTime[] timeRange) {
-        return timeRange == null || timeRange.length < 1 ? null : timeRange[0];
-    }
-
-    private LocalDateTime getEndTime(LocalDateTime[] timeRange) {
-        return timeRange == null || timeRange.length < 2 ? null : timeRange[1];
     }
 
     default List<HrmAttendanceLeaveDO> selectListByEmployeeId(Long employeeId) {

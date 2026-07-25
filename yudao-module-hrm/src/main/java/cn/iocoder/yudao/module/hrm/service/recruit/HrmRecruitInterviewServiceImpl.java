@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -65,9 +66,10 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     @LogRecord(type = HRM_RECRUIT_CANDIDATE_TYPE, subType = HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUB_TYPE,
             bizNo = "{{#createReqVO.candidateId}}", success = HRM_RECRUIT_CANDIDATE_ARRANGE_INTERVIEW_SUCCESS)
     public Long createRecruitInterview(HrmRecruitInterviewSaveReqVO createReqVO) {
-        // 1. 校验候选人是否存在
+        // 1. 校验候选人和面试官存在
         HrmRecruitCandidateDO recruitCandidate = recruitCandidateService
                 .validateRecruitCandidateExists(createReqVO.getCandidateId());
+        validateInterviewEmployees(createReqVO);
 
         // 2. 创建面试记录。候选人仍在当前面试轮次时，复用最近一条记录
         HrmRecruitInterviewDO recruitInterview = BeanUtils.toBean(createReqVO, HrmRecruitInterviewDO.class);
@@ -103,10 +105,11 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     @LogRecord(type = HRM_RECRUIT_CANDIDATE_TYPE, subType = HRM_RECRUIT_CANDIDATE_UPDATE_INTERVIEW_SUB_TYPE,
             bizNo = "{{#updateReqVO.candidateId}}", success = HRM_RECRUIT_CANDIDATE_UPDATE_INTERVIEW_SUCCESS)
     public void updateRecruitInterview(HrmRecruitInterviewSaveReqVO updateReqVO) {
-        // 1.1 校验面试记录、候选人是否存在
+        // 1.1 校验面试记录、候选人和面试官是否存在
         HrmRecruitInterviewDO recruitInterview = validateRecruitInterviewExists(updateReqVO.getId());
         HrmRecruitCandidateDO recruitCandidate = recruitCandidateService
                 .validateRecruitCandidateExists(recruitInterview.getCandidateId());
+        validateInterviewEmployees(updateReqVO);
         // 1.2 已完成的历史面试不允许再修改安排
         if (notEqualsAny(recruitInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult(),
                 HrmRecruitInterviewResultEnum.CANCEL.getResult())) {
@@ -210,6 +213,20 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
             throw exception(RECRUIT_INTERVIEW_NOT_EXISTS);
         }
         return interview;
+    }
+
+    private void validateInterviewEmployees(HrmRecruitInterviewSaveReqVO reqVO) {
+        // 1. 其他面试官按首次出现顺序去重，并排除主面试官
+        Set<Long> otherEmployeeIds = new LinkedHashSet<>(
+                CollUtil.emptyIfNull(reqVO.getOtherInterviewEmployeeIds()));
+        otherEmployeeIds.remove(reqVO.getInterviewEmployeeId());
+        reqVO.setOtherInterviewEmployeeIds(new ArrayList<>(otherEmployeeIds));
+
+        // 2. 一次性校验全部面试官员工档案存在
+        // TODO @AI：是不是直接都校验，就可以了？貌似也不用按照顺序把？
+        Set<Long> employeeIds = new LinkedHashSet<>(otherEmployeeIds);
+        employeeIds.add(reqVO.getInterviewEmployeeId());
+        employeeService.validateEmployeeListExists(employeeIds);
     }
 
     private void sendRecruitInterviewArrangedMessage(HrmRecruitCandidateDO recruitCandidate,

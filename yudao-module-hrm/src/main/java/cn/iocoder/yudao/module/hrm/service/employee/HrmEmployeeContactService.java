@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contact.HrmEmployeeContactSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContactDO;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -18,14 +19,14 @@ public interface HrmEmployeeContactService {
      * @param reqVO 联系人信息
      * @return 联系人编号
      */
-    Long createContact(HrmEmployeeContactSaveReqVO reqVO);
+    Long createContact(@Valid HrmEmployeeContactSaveReqVO reqVO);
 
     /**
      * 更新员工联系人
      *
      * @param reqVO 联系人信息
      */
-    void updateContact(HrmEmployeeContactSaveReqVO reqVO);
+    void updateContact(@Valid HrmEmployeeContactSaveReqVO reqVO);
 
     /**
      * 删除员工联系人

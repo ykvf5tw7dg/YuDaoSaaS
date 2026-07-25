@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
@@ -35,9 +36,9 @@ public interface HrmEmployeeService {
     /**
      * 确认员工入职
      *
-     * @param id 员工编号
+     * @param reqVO 员工固定字段
      */
-    void confirmEmployeeEntry(Long id);
+    void confirmEmployeeEntry(HrmEmployeeSaveReqVO reqVO);
 
     /**
      * 办理离职员工再入职
@@ -121,9 +122,9 @@ public interface HrmEmployeeService {
     /**
      * 取消员工离职
      *
-     * @param employeeId 员工编号
+     * @param reqVO 取消离职信息
      */
-    void cancelEmployeeQuit(Long employeeId);
+    void cancelEmployeeQuit(HrmEmployeeCancelQuitReqVO reqVO);
 
     /**
      * 创建员工档案

@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -24,13 +25,12 @@ public interface HrmEmployeeContractMapper extends BaseMapperX<HrmEmployeeContra
 
     default Long selectCountByEndTimeBetween(LocalDateTime monthBeginTime, LocalDateTime nextMonthBeginTime) {
         MPJLambdaWrapperX<HrmEmployeeContractDO> query = new MPJLambdaWrapperX<>();
-        // todo @ai:BETWWEN 是不是就好啦？！
         query.ge(HrmEmployeeContractDO::getEndTime, monthBeginTime)
                 .lt(HrmEmployeeContractDO::getEndTime, nextMonthBeginTime);
         query.selectFunc("COUNT(DISTINCT %s)",
                 arg -> arg.accept(HrmEmployeeContractDO::getEmployeeId), "count");
         List<Map<String, Object>> result = selectMaps(query);
-        return MapUtil.getLong(result.get(0), "count");
+        return MapUtil.getLong(CollUtil.getFirst(result), "count");
     }
 
     @SuppressWarnings("UnusedReturnValue")

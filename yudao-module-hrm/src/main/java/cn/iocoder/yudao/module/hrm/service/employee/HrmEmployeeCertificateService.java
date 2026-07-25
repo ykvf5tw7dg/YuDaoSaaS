@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.certificate.HrmEmployeeCertificateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeCertificateDO;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -18,14 +19,14 @@ public interface HrmEmployeeCertificateService {
      * @param reqVO 证书信息
      * @return 证书编号
      */
-    Long createCertificate(HrmEmployeeCertificateSaveReqVO reqVO);
+    Long createCertificate(@Valid HrmEmployeeCertificateSaveReqVO reqVO);
 
     /**
      * 更新员工证书
      *
      * @param reqVO 证书信息
      */
-    void updateCertificate(HrmEmployeeCertificateSaveReqVO reqVO);
+    void updateCertificate(@Valid HrmEmployeeCertificateSaveReqVO reqVO);
 
     /**
      * 删除员工证书

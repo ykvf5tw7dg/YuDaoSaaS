@@ -18,7 +18,7 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class HrmEmployeeListReqVO {
 
-    @Schema(description = "员工编号列表，用于导出选中", example = "1,2")
+    @Schema(description = "员工编号列表", example = "1,2")
     private List<Long> ids;
 
     @Schema(description = "员工姓名或工号，模糊匹配", example = "张三")
@@ -75,11 +75,7 @@ public class HrmEmployeeListReqVO {
     @InEnum(value = HrmEmployeeStatusTabEnum.class, message = "员工状态分类必须是 {value}")
     private Integer statusCategory;
 
-    // TODO @AI：按照项目的风格，是不是 start end 这种的？
     @Schema(hidden = true)
-    private LocalDateTime entryTimeBefore;
-
-    @Schema(hidden = true)
-    private LocalDateTime leaveTimeAfter;
+    private LocalDateTime[] activeTime;
 
 }

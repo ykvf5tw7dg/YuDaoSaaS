@@ -3,7 +3,9 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -12,6 +14,8 @@ import lombok.Data;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isAfterOrEqual;
 
 @Schema(description = "管理后台 - HRM 员工合同保存 Request VO")
 @Data
@@ -68,5 +72,19 @@ public class HrmEmployeeContractSaveReqVO {
 
     @Schema(description = "排序", example = "1")
     private Integer sort;
+
+    @AssertTrue(message = "合同结束时间不能早于开始时间")
+    @JsonIgnore
+    public boolean isTimeRangeValid() {
+        return startTime == null || endTime == null || isAfterOrEqual(endTime, startTime);
+    }
+
+    @AssertTrue(message = "合同期限不能为空")
+    @JsonIgnore
+    public boolean isTermValid() {
+        return type == null
+                || HrmEmployeeContractTypeEnum.NON_FIXED_TERM_LABOR_CONTRACT.getType().equals(type)
+                || term != null;
+    }
 
 }

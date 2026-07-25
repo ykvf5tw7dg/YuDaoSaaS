@@ -14,7 +14,6 @@ import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_TIME_RANGE_INVALID;
 
 /**
  * HRM 员工教育经历 Service 实现类
@@ -34,7 +33,6 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
     public Long createEducationExperience(HrmEmployeeEducationExperienceSaveReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        validateEducationExperienceTime(reqVO);
 
         // 2. 创建教育经历
         HrmEmployeeEducationExperienceDO educationExperience = BeanUtils.toBean(
@@ -48,13 +46,12 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
         // 1. 校验员工和教育经历
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         HrmEmployeeEducationExperienceDO educationExperience = validateEducationExperienceExists(reqVO.getId());
-        // TODO @AI：设置为 null，避免被更新；
         if (notEqual(educationExperience.getEmployeeId(), reqVO.getEmployeeId())) {
             throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "教育经历");
         }
-        validateEducationExperienceTime(reqVO);
 
         // 2. 更新教育经历
+        reqVO.setEmployeeId(null);
         educationExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeEducationExperienceDO.class));
     }
 
@@ -79,14 +76,6 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
     @Override
     public List<HrmEmployeeEducationExperienceDO> getEducationExperienceListByEmployeeId(Long employeeId) {
         return educationExperienceMapper.selectListByEmployeeId(employeeId);
-    }
-
-    // TODO @AI：validator 就行了呀
-    private void validateEducationExperienceTime(HrmEmployeeEducationExperienceSaveReqVO reqVO) {
-        if (reqVO.getAdmissionTime() != null && reqVO.getGraduationTime() != null
-                && reqVO.getGraduationTime().isBefore(reqVO.getAdmissionTime())) {
-            throw exception(EMPLOYEE_TIME_RANGE_INVALID, "教育经历");
-        }
     }
 
 }

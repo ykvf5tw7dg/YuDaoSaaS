@@ -45,12 +45,12 @@ public class HrmEmployeeContactServiceImpl implements HrmEmployeeContactService 
         // 1. 校验员工和联系人
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         HrmEmployeeContactDO contact = validateContactExists(reqVO.getId());
-        // TODO @AI：这种直接设置为 null 避免被更新；
         if (notEqual(contact.getEmployeeId(), reqVO.getEmployeeId())) {
             throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "联系人");
         }
 
         // 2. 更新联系人
+        reqVO.setEmployeeId(null);
         contactMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeContactDO.class));
     }
 

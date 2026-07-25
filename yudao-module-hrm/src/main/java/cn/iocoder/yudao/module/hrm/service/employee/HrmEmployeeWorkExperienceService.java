@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.workexperience.HrmEmployeeWorkExperienceSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeWorkExperienceDO;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -18,14 +19,14 @@ public interface HrmEmployeeWorkExperienceService {
      * @param reqVO 工作经历信息
      * @return 工作经历编号
      */
-    Long createWorkExperience(HrmEmployeeWorkExperienceSaveReqVO reqVO);
+    Long createWorkExperience(@Valid HrmEmployeeWorkExperienceSaveReqVO reqVO);
 
     /**
      * 更新员工工作经历
      *
      * @param reqVO 工作经历信息
      */
-    void updateWorkExperience(HrmEmployeeWorkExperienceSaveReqVO reqVO);
+    void updateWorkExperience(@Valid HrmEmployeeWorkExperienceSaveReqVO reqVO);
 
     /**
      * 删除员工工作经历

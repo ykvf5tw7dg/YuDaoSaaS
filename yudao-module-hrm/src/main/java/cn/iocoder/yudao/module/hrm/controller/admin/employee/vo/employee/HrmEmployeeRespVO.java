@@ -156,8 +156,8 @@ public class HrmEmployeeRespVO {
     @Schema(description = "关联招聘候选人编号", example = "200")
     private Long candidateId;
 
-    // TODO @AI：拓展信息，是不是放在一个 VO 里？这样好设置和维护点？
-    // TODO @AI：是不是有别的，也可以这么弄呀。
+    // ==================== 工资卡信息 ====================
+
     @ExcelProperty(value = "工资卡号", index = 18)
     @Schema(description = "工资卡号", example = "622202600001")
     private String salaryCardNum;
@@ -173,6 +173,8 @@ public class HrmEmployeeRespVO {
     @ExcelProperty(value = "工资卡开户行", index = 21)
     @Schema(description = "工资卡开户行", example = "科技园支行")
     private String salaryCardOpeningBank;
+
+    // ==================== 社保信息 ====================
 
     @ExcelProperty(value = "个人社保账号", index = 22)
     @Schema(description = "个人社保账号", example = "SB20260001")

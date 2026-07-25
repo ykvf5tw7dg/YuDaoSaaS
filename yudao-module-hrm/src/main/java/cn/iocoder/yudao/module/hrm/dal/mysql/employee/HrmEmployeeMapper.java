@@ -2,6 +2,8 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.PageUtils;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -153,12 +155,10 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .groupBy(HrmEmployeeDO::getStatus, HrmEmployeeDO::getEntryStatus));
     }
 
-    // TODO @AI：betwwen 会不会更好？
     default List<HrmEmployeeDO> selectListByRegularDate(LocalDate regularDate) {
-        LocalDateTime beginTime = regularDate.atStartOfDay();
         return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
-                .ge(HrmEmployeeDO::getRegularDate, beginTime)
-                .lt(HrmEmployeeDO::getRegularDate, beginTime.plusDays(1))
+                .ge(HrmEmployeeDO::getRegularDate, LocalDateTimeUtils.getDayBeginTime(regularDate))
+                .le(HrmEmployeeDO::getRegularDate, LocalDateTimeUtils.getDayEndTime(regularDate))
                 .ne(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .orderByDesc(HrmEmployeeDO::getId));
     }
@@ -203,10 +203,11 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .eqIfPresent(HrmEmployeeDO::getType, reqVO.getType());
         appendDateRange(query, HrmEmployeeDO::getEntryDate, reqVO.getEntryDate());
         appendDateRange(query, HrmEmployeeDO::getRegularDate, reqVO.getRegularDate());
-        query.ltIfPresent(HrmEmployeeDO::getEntryDate, reqVO.getEntryTimeBefore());
-        if (reqVO.getLeaveTimeAfter() != null) {
+        query.ltIfPresent(HrmEmployeeDO::getEntryDate, ArrayUtils.get(reqVO.getActiveTime(), 1));
+        LocalDateTime activeBeginTime = ArrayUtils.get(reqVO.getActiveTime(), 0);
+        if (activeBeginTime != null) {
             query.and(wrapper -> wrapper.isNull(HrmEmployeeDO::getLeaveDate)
-                    .or().ge(HrmEmployeeDO::getLeaveDate, reqVO.getLeaveTimeAfter()));
+                    .or().ge(HrmEmployeeDO::getLeaveDate, activeBeginTime));
         }
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
             query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())

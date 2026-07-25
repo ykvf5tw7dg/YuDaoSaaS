@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -29,14 +28,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Collection;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetByFlatMap;
 
 @Tag(name = "管理后台 - HRM 考勤组")
 @RestController
@@ -117,20 +117,14 @@ public class HrmAttendanceGroupController {
     }
 
     private List<HrmAttendanceGroupRespVO> buildAttendanceGroupRespVOList(List<HrmAttendanceGroupDO> list) {
-        // TODO @AI：单独 convertSet；参考别的模块；
-        Set<Long> deptIds = new HashSet<>();
-        Set<Long> employeeIds = new HashSet<>();
-        list.forEach(group -> {
-            deptIds.addAll(CollUtil.emptyIfNull(group.getDeptIds()));
-            employeeIds.addAll(CollUtil.emptyIfNull(group.getEmployeeIds()));
-        });
-        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(deptIds);
-        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
+                convertSetByFlatMap(list, HrmAttendanceGroupDO::getDeptIds, Collection::stream));
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
+                convertSetByFlatMap(list, HrmAttendanceGroupDO::getEmployeeIds, Collection::stream));
         return convertList(list, group -> BeanUtils.toBean(group, HrmAttendanceGroupRespVO.class)
-                // TODO @AI：去掉冗余的 emptyIfNull；本身 convertList 已处理；
-                .setDeptNames(convertList(CollUtil.emptyIfNull(group.getDeptIds()),
+                .setDeptNames(convertList(group.getDeptIds(),
                         deptId -> deptMap.containsKey(deptId) ? deptMap.get(deptId).getName() : null))
-                .setEmployeeNames(convertList(CollUtil.emptyIfNull(group.getEmployeeIds()),
+                .setEmployeeNames(convertList(group.getEmployeeIds(),
                         employeeId -> employeeMap.containsKey(employeeId)
                                 ? employeeMap.get(employeeId).getName() : null)));
     }

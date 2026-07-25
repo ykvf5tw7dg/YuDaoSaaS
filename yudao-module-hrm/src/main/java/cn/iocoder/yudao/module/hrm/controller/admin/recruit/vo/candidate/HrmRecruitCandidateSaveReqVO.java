@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate;
 
-import cn.iocoder.yudao.framework.common.validation.Mobile;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -8,6 +7,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -29,7 +29,8 @@ public class HrmRecruitCandidateSaveReqVO {
 
     @Schema(description = "手机号码", requiredMode = Schema.RequiredMode.REQUIRED, example = "15601691399")
     @NotBlank(message = "手机号码不能为空")
-    @Mobile
+    // TODO @AI：纯 Mobile 注解把，符合预期的
+    @Pattern(regexp = "^(\\+?0?\\d{2,4}-?)?\\d{6,11}$", message = "手机号码格式不正确")
     @DiffLogField(name = "手机号码")
     private String mobile;
 

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract.HrmEmployeeContractSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContractDO;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,14 +20,14 @@ public interface HrmEmployeeContractService {
      * @param reqVO 合同信息
      * @return 合同编号
      */
-    Long createContract(HrmEmployeeContractSaveReqVO reqVO);
+    Long createContract(@Valid HrmEmployeeContractSaveReqVO reqVO);
 
     /**
      * 更新员工合同
      *
      * @param reqVO 合同信息
      */
-    void updateContract(HrmEmployeeContractSaveReqVO reqVO);
+    void updateContract(@Valid HrmEmployeeContractSaveReqVO reqVO);
 
     /**
      * 删除员工合同

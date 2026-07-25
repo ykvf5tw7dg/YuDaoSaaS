@@ -24,9 +24,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetByFlatMap;
 
 @Tag(name = "管理后台 - HRM 员工异动记录")
 @RestController
@@ -55,14 +56,10 @@ public class HrmEmployeeChangeRecordController {
 
     private List<HrmEmployeeChangeRecordRespVO> buildChangeRecordRespVOList(
             List<HrmEmployeeChangeRecordDO> changeRecords) {
-        // TODO @AI：convert 里有 stream，可以复用下；可以一行写掉
-        Set<Long> deptIds = convertSet(changeRecords, HrmEmployeeChangeRecordDO::getOldDeptId);
-        deptIds.addAll(convertSet(changeRecords, HrmEmployeeChangeRecordDO::getNewDeptId));
-        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(deptIds);
-        // TODO @AI：convert 里有 stream，可以复用下；可以一行写掉
-        Set<Long> leaderEmployeeIds = convertSet(changeRecords, HrmEmployeeChangeRecordDO::getOldLeaderEmployeeId);
-        leaderEmployeeIds.addAll(convertSet(changeRecords, HrmEmployeeChangeRecordDO::getNewLeaderEmployeeId));
-        Map<Long, HrmEmployeeDO> leaderEmployeeMap = employeeService.getEmployeeMap(leaderEmployeeIds);
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
+                convertSetByFlatMap(changeRecords, changeRecord -> Stream.of(changeRecord.getOldDeptId(), changeRecord.getNewDeptId())));
+        Map<Long, HrmEmployeeDO> leaderEmployeeMap = employeeService.getEmployeeMap(
+                convertSetByFlatMap(changeRecords, changeRecord -> Stream.of(changeRecord.getOldLeaderEmployeeId(), changeRecord.getNewLeaderEmployeeId())));
         return BeanUtils.toBean(changeRecords, HrmEmployeeChangeRecordRespVO.class, changeRecord -> {
             MapUtils.findAndThen(deptMap, changeRecord.getOldDeptId(),
                     dept -> changeRecord.setOldDeptName(dept.getName()));

@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.recruit;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostSaveReqVO;
@@ -9,6 +10,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPo
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitPostMapper;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -18,8 +21,10 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_POST_NOT_EXISTS;
@@ -40,12 +45,18 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     @Resource
     private HrmRecruitPostTypeService recruitPostTypeService;
 
+    @Resource
+    private HrmEmployeeService employeeService;
+
+    @Resource
+    private DeptApi deptApi;
+
     @Override
     @LogRecord(type = HRM_RECRUIT_POST_TYPE, subType = HRM_RECRUIT_POST_CREATE_SUB_TYPE,
             bizNo = "{{#recruitPostId}}", success = HRM_RECRUIT_POST_CREATE_SUCCESS)
     public Long createRecruitPost(HrmRecruitPostSaveReqVO createReqVO) {
-        // 1. 校验招聘职位类型是否存在
-        recruitPostTypeService.validateRecruitPostTypeExists(createReqVO.getPostTypeId());
+        // 1. 校验招聘职位关联
+        validateRecruitPost(createReqVO);
 
         // 2. 插入招聘职位。新职位统一为招聘中状态，后续通过状态接口停止招聘
         HrmRecruitPostDO recruitPost = BeanUtils.toBean(createReqVO, HrmRecruitPostDO.class)
@@ -61,9 +72,9 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     @LogRecord(type = HRM_RECRUIT_POST_TYPE, subType = HRM_RECRUIT_POST_UPDATE_SUB_TYPE,
             bizNo = "{{#updateReqVO.id}}", success = HRM_RECRUIT_POST_UPDATE_SUCCESS)
     public void updateRecruitPost(HrmRecruitPostSaveReqVO updateReqVO) {
-        // 1. 校验招聘职位、招聘职位类型是否存在
+        // 1. 校验招聘职位及其关联
         HrmRecruitPostDO recruitPost = validateRecruitPostExists(updateReqVO.getId());
-        recruitPostTypeService.validateRecruitPostTypeExists(updateReqVO.getPostTypeId());
+        validateRecruitPost(updateReqVO);
 
         // 2. 更新招聘职位
         recruitPostMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitPostDO.class));
@@ -128,6 +139,19 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
     @Override
     public Map<Integer, Long> getRecruitPostStatusCount(HrmRecruitPostPageReqVO pageReqVO) {
         return recruitPostMapper.selectCountMapByStatus(pageReqVO);
+    }
+
+    private void validateRecruitPost(HrmRecruitPostSaveReqVO reqVO) {
+        // 1. 校验职位类型和用人部门存在
+        recruitPostTypeService.validateRecruitPostTypeExists(reqVO.getPostTypeId());
+        if (reqVO.getDeptId() != null) {
+            deptApi.validateDeptList(Collections.singleton(reqVO.getDeptId()));
+        }
+
+        // 2. 校验招聘负责人和面试官存在
+        Set<Long> employeeIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getInterviewEmployeeIds()));
+        CollectionUtils.addIfNotNull(employeeIds, reqVO.getOwnerEmployeeId());
+        employeeService.validateEmployeeListExists(employeeIds);
     }
 
 }

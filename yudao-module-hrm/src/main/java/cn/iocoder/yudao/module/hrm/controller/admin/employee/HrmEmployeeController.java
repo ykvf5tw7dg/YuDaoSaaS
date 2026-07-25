@@ -27,10 +27,10 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSocialSecurityInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSalaryCardService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
@@ -74,7 +74,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 
-// TODO DONE @AI：直接操作员工档案的请求参数统一使用 id；业务 VO 内的关联字段仍使用 employeeId。
 @Tag(name = "管理后台 - HRM 员工档案")
 @RestController
 @RequestMapping("/hrm/employee")
@@ -322,13 +321,11 @@ public class HrmEmployeeController {
                     leader -> vo.setLeaderEmployeeName(leader.getName()));
             MapUtils.findAndThen(channelMap, vo.getChannelId(),
                     channel -> vo.setChannelName(channel.getName()));
-            // TODO @AI：看看是不是使用对应的 VO；这样结构化点
             MapUtils.findAndThen(salaryCardMap, vo.getId(), salaryCard -> vo
                     .setSalaryCardNum(salaryCard.getSalaryCardNum())
                     .setSalaryCardAccountOpeningCity(salaryCard.getAccountOpeningCity())
                     .setSalaryCardBankName(salaryCard.getBankName())
                     .setSalaryCardOpeningBank(salaryCard.getOpeningBank()));
-            // TODO @AI：看看是不是使用对应的 VO；这样结构化点
             MapUtils.findAndThen(socialSecurityMap, vo.getId(), socialSecurity -> vo
                     .setSocialSecurityNumber(socialSecurity.getSocialSecurityNumber())
                     .setAccumulationFundNumber(socialSecurity.getAccumulationFundNumber()));

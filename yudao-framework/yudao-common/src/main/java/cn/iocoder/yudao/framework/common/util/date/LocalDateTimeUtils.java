@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.lang.Assert;
+import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.DateIntervalEnum;
 import lombok.AllArgsConstructor;
@@ -73,6 +74,11 @@ public class LocalDateTimeUtils {
 
     public static boolean afterNow(LocalDateTime date) {
         return date.isAfter(LocalDateTime.now());
+    }
+
+    public static boolean beforeOrEqualNow(LocalDateTime time) {
+        LocalDateTime now = LocalDateTime.now();
+        return time.isBefore(now) || time.isEqual(now);
     }
 
     public static boolean beforeNow(LocalDate date) {
@@ -355,6 +361,22 @@ public class LocalDateTimeUtils {
     }
 
     /**
+     * 获得 {@code BETWEEN} 查询使用的时间范围
+     *
+     * 将左闭右开的时间范围转换为左右闭合的时间范围，避免查询到结束边界的数据。
+     *
+     * @param timeRange 时间范围数组
+     * @return {@code BETWEEN} 查询使用的时间范围
+     */
+    public static LocalDateTime[] getBetweenTime(LocalDateTime[] timeRange) {
+        if (ArrayUtil.isEmpty(timeRange)) {
+            return null;
+        }
+        LocalDateTime endTime = ArrayUtil.get(timeRange, 1);
+        return new LocalDateTime[]{ArrayUtil.get(timeRange, 0), endTime == null ? null : endTime.minusNanos(1)};
+    }
+
+    /**
      * 判指定断时间，是否在该时间范围内
      *
      * @param startTime 开始时间
@@ -428,6 +450,26 @@ public class LocalDateTimeUtils {
         LocalDate nowDate = LocalDate.now();
         return LocalDateTimeUtil.isOverlap(LocalDateTime.of(nowDate, startTime1), LocalDateTime.of(nowDate, endTime1),
                 LocalDateTime.of(nowDate, startTime2), LocalDateTime.of(nowDate, endTime2));
+    }
+
+    /**
+     * 获得指定日期的开始时间
+     *
+     * @param date 日期
+     * @return 当日开始时间；日期为空时返回 {@code null}
+     */
+    public static LocalDateTime getDayBeginTime(LocalDate date) {
+        return date == null ? null : date.atStartOfDay();
+    }
+
+    /**
+     * 获得指定日期的结束时间
+     *
+     * @param date 日期
+     * @return 当日结束时间；日期为空时返回 {@code null}
+     */
+    public static LocalDateTime getDayEndTime(LocalDate date) {
+        return date == null ? null : date.atTime(LocalTime.MAX);
     }
 
     /**

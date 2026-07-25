@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.trainingexperience.HrmEmployeeTrainingExperienceSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeTrainingExperienceDO;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -18,14 +19,14 @@ public interface HrmEmployeeTrainingExperienceService {
      * @param reqVO 培训经历信息
      * @return 培训经历编号
      */
-    Long createTrainingExperience(HrmEmployeeTrainingExperienceSaveReqVO reqVO);
+    Long createTrainingExperience(@Valid HrmEmployeeTrainingExperienceSaveReqVO reqVO);
 
     /**
      * 更新员工培训经历
      *
      * @param reqVO 培训经历信息
      */
-    void updateTrainingExperience(HrmEmployeeTrainingExperienceSaveReqVO reqVO);
+    void updateTrainingExperience(@Valid HrmEmployeeTrainingExperienceSaveReqVO reqVO);
 
     /**
      * 删除员工培训经历
