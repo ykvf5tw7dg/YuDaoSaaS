@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工社保信息保存 Request VO")
 @Data
@@ -34,8 +34,8 @@ public class HrmEmployeeSocialSecuritySaveReqVO {
     @Size(max = 64, message = "公积金账号不能超过 64 个字符")
     private String accumulationFundNumber;
 
-    @Schema(description = "社保起缴月份", example = "2026-07-01")
-    private LocalDate socialSecurityStartMonth;
+    @Schema(description = "社保起缴月份")
+    private LocalDateTime socialSecurityStartMonth;
 
     @Schema(description = "社保方案编号", example = "1024")
     private Long schemeId;

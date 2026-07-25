@@ -4,7 +4,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEm
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 /**
  * HRM 员工工资卡 Service 接口
@@ -38,11 +41,21 @@ public interface HrmEmployeeSalaryCardService {
     HrmEmployeeSalaryCardDO getSalaryCardByEmployeeId(Long employeeId);
 
     /**
+     * 获得员工工资卡列表
+     *
+     * @param employeeIds 员工编号集合
+     * @return 员工工资卡列表
+     */
+    List<HrmEmployeeSalaryCardDO> getSalaryCardList(Collection<Long> employeeIds);
+
+    /**
      * 获得员工工资卡 Map
      *
      * @param employeeIds 员工编号集合
      * @return 员工编号与工资卡的映射
      */
-    Map<Long, HrmEmployeeSalaryCardDO> getSalaryCardMap(Collection<Long> employeeIds);
+    default Map<Long, HrmEmployeeSalaryCardDO> getSalaryCardMap(Collection<Long> employeeIds) {
+        return convertMap(getSalaryCardList(employeeIds), HrmEmployeeSalaryCardDO::getEmployeeId);
+    }
 
 }

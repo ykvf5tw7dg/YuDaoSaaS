@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工社保信息 Response VO")
@@ -28,8 +27,8 @@ public class HrmEmployeeSocialSecurityRespVO {
     @Schema(description = "公积金账号", example = "GJJ20260001")
     private String accumulationFundNumber;
 
-    @Schema(description = "社保起缴月份", example = "2026-07-01")
-    private LocalDate socialSecurityStartMonth;
+    @Schema(description = "社保起缴月份")
+    private LocalDateTime socialSecurityStartMonth;
 
     @Schema(description = "社保方案编号", example = "1024")
     private Long schemeId;

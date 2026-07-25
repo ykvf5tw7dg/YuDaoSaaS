@@ -12,7 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * HRM 员工社保信息 DO
@@ -57,7 +57,7 @@ public class HrmEmployeeSocialSecurityInfoDO extends BaseDO {
     /**
      * 社保起缴月份
      */
-    private LocalDate socialSecurityStartMonth;
+    private LocalDateTime socialSecurityStartMonth;
     /**
      * 社保方案编号
      *

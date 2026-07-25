@@ -4,8 +4,6 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
 
 import java.time.LocalDateTime;
@@ -55,14 +53,6 @@ public interface HrmAttendanceClockService {
      * @return 打卡记录
      */
     HrmAttendanceClockDO getAttendanceClock(Long id);
-
-    /**
-     * 获得员工实际班次和允许打卡时间
-     *
-     * @param reqVO 员工和考勤时间
-     * @return 实际班次；休息日返回 {@code null}
-     */
-    HrmAttendanceClockShiftRespVO getAttendanceClockShift(HrmAttendanceClockShiftReqVO reqVO);
 
     /**
      * 获得指定员工在打卡时间范围内的打卡记录

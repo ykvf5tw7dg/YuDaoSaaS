@@ -1,10 +1,13 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.TimeRange;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
@@ -13,7 +16,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAtten
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceClockService;
+import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceGroupService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +40,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
@@ -50,7 +58,8 @@ public class HrmAttendanceClockController {
 
     @Resource
     private HrmAttendanceClockService attendanceClockService;
-
+    @Resource
+    private HrmAttendanceGroupService attendanceGroupService;
     @Resource
     private DeptApi deptApi;
 
@@ -101,7 +110,9 @@ public class HrmAttendanceClockController {
     @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance-clock:create', 'hrm:attendance-clock:update')")
     public CommonResult<HrmAttendanceClockShiftRespVO> getAttendanceClockShift(
             @Valid HrmAttendanceClockShiftReqVO reqVO) {
-        return success(attendanceClockService.getAttendanceClockShift(reqVO));
+        HrmAttendanceGroupDO.Shift shift = attendanceGroupService.getEmployeeAttendanceShift(
+                reqVO.getEmployeeId(), reqVO.getAttendanceTime());
+        return success(shift == null ? null : buildAttendanceClockShiftRespVO(reqVO, shift));
     }
 
     @GetMapping("/page")
@@ -128,9 +139,35 @@ public class HrmAttendanceClockController {
 
     // ==================== 拼接 VO ====================
 
+    private HrmAttendanceClockShiftRespVO buildAttendanceClockShiftRespVO(
+            HrmAttendanceClockShiftReqVO reqVO, HrmAttendanceGroupDO.Shift shift) {
+        LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
+        TimeRange shiftTimeRange = CollUtil.getFirst(LocalDateTimeUtils.buildDailyTimeRanges(
+                attendanceDate, attendanceDate, shift.getStartTime(), shift.getEndTime()));
+        TimeRange clockInTimeRange = getClockTimeRange(attendanceDate, shift.getClockInStartTime(),
+                shift.getClockInEndTime(), shiftTimeRange.getStartTime());
+        TimeRange clockOutTimeRange = getClockTimeRange(attendanceDate, shift.getClockOutStartTime(),
+                shift.getClockOutEndTime(), shiftTimeRange.getEndTime());
+        return new HrmAttendanceClockShiftRespVO()
+                .setStartTime(shiftTimeRange.getStartTime()).setEndTime(shiftTimeRange.getEndTime())
+                .setClockInStartTime(clockInTimeRange.getStartTime()).setClockInEndTime(clockInTimeRange.getEndTime())
+                .setClockOutStartTime(clockOutTimeRange.getStartTime()).setClockOutEndTime(clockOutTimeRange.getEndTime());
+    }
+
+    private TimeRange getClockTimeRange(
+            LocalDate attendanceDate, LocalTime beginTime, LocalTime endTime, LocalDateTime scheduledTime) {
+        // 打卡时间窗口允许跨日，统一生成考勤日前后相邻日期的候选范围
+        List<TimeRange> timeRanges = LocalDateTimeUtils.buildDailyTimeRanges(
+                attendanceDate.minusDays(1), attendanceDate.plusDays(1), beginTime, endTime);
+        // 选择包含应打卡时间的实际日期范围
+        return CollUtil.findOne(timeRanges, timeRange -> LocalDateTimeUtils.isBetween(
+                timeRange.getStartTime(), timeRange.getEndTime(), scheduledTime));
+    }
+
     private void fillAttendanceClockDeptName(List<HrmAttendanceClockRespVO> list) {
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(list, HrmAttendanceClockRespVO::getDeptId));
-        list.forEach(vo -> MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName())));
+        list.forEach(vo ->
+                MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName())));
     }
 
 }

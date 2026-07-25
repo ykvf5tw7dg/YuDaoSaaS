@@ -57,6 +57,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     private BpmProcessInstanceApi processInstanceApi;
 
     @Override
+    @SuppressWarnings("ExtractMethodRecommender")
     @Transactional(rollbackFor = Exception.class)
     public Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO) {
         // 1.1 校验当前用户已关联员工
@@ -69,12 +70,12 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
             throw exception(ATTENDANCE_LEAVE_TIME_CONFLICT);
         }
 
-        // 2. 创建请假记录并发起审批流程
+        // 2. 创建请假记录
         HrmAttendanceLeaveDO attendanceLeave = BeanUtils.toBean(reqVO, HrmAttendanceLeaveDO.class)
                 .setEmployeeId(employee.getId()).setApprovalStatus(RUNNING.getStatus());
         attendanceLeaveMapper.insert(attendanceLeave);
 
-        // TODO @AI：参考别的模块，怎么优化这块的注释。
+        // 3. 构建流程变量并发起审批流程
         Map<String, Object> variables = new HashMap<>();
         variables.put("employeeDeptId", employee.getDeptId());
         variables.put("employeeId", employee.getId());

@@ -16,13 +16,11 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -102,15 +100,12 @@ public class HrmEmployeeSocialSecurityServiceImpl implements HrmEmployeeSocialSe
         return socialSecurityInfoMapper.selectList();
     }
 
-    // TODO @AI：参考别的模块的 map 返回。应该是 lsit + CollectionUtils 去 convertMap；
     @Override
-    public Map<Long, HrmEmployeeSocialSecurityInfoDO> getSocialSecurityMap(Collection<Long> employeeIds) {
+    public List<HrmEmployeeSocialSecurityInfoDO> getSocialSecurityList(Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
-            return Collections.emptyMap();
+            return Collections.emptyList();
         }
-        return socialSecurityInfoMapper.selectListByEmployeeIds(employeeIds).stream()
-                .collect(Collectors.toMap(HrmEmployeeSocialSecurityInfoDO::getEmployeeId, Function.identity(),
-                        (first, ignored) -> first));
+        return socialSecurityInfoMapper.selectListByEmployeeIds(employeeIds);
     }
 
     @Override
@@ -155,7 +150,7 @@ public class HrmEmployeeSocialSecurityServiceImpl implements HrmEmployeeSocialSe
     }
 
     @Override
-    public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDate startMonth) {
+    public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonthTime) {
         // 1. 起缴月份已存在时，无需重复更新
         HrmEmployeeSocialSecurityInfoDO socialSecurity = socialSecurityInfoMapper.selectByEmployeeId(employeeId);
         if (socialSecurity != null && socialSecurity.getSocialSecurityStartMonth() != null) {
@@ -166,24 +161,22 @@ public class HrmEmployeeSocialSecurityServiceImpl implements HrmEmployeeSocialSe
         if (socialSecurity == null) {
             socialSecurity = HrmEmployeeSocialSecurityInfoDO.builder().employeeId(employeeId)
                     .firstSocialSecurity(false).firstAccumulationFund(false)
-                    .socialSecurityStartMonth(startMonth).build();
+                    .socialSecurityStartMonth(startMonthTime).build();
             socialSecurityInfoMapper.insert(socialSecurity);
             return;
         }
         socialSecurityInfoMapper.updateById(new HrmEmployeeSocialSecurityInfoDO().setId(socialSecurity.getId())
-                .setSocialSecurityStartMonth(startMonth));
+                .setSocialSecurityStartMonth(startMonthTime));
     }
 
-    // TODO @AI：status 不会出现这个情况把。。是不是有点额外校验了？
     /**
      * 校验员工是否可以设置参保方案
      *
      * @param employee 员工
      */
     private void validateEmployeeEligible(HrmEmployeeDO employee) {
-        HrmEmployeeEntryStatusEnum entryStatus = HrmEmployeeEntryStatusEnum.valueOf(employee.getEntryStatus());
         if (!HrmEmployeeStatusEnum.FULL_TIME_STATUSES.contains(employee.getStatus())
-                || entryStatus == null || entryStatus == HrmEmployeeEntryStatusEnum.LEFT) {
+                || !HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())) {
             throw exception(INSURANCE_EMP_STATUS_ILLEGAL);
         }
     }

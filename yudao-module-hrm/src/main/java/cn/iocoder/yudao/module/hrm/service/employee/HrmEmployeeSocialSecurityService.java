@@ -3,10 +3,12 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity.HrmEmployeeSocialSecuritySaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSocialSecurityInfoDO;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 /**
  * HRM 员工社保信息 Service 接口
@@ -47,12 +49,22 @@ public interface HrmEmployeeSocialSecurityService {
     List<HrmEmployeeSocialSecurityInfoDO> getSocialSecurityList();
 
     /**
+     * 获得员工社保信息列表
+     *
+     * @param employeeIds 员工编号集合
+     * @return 员工社保信息列表
+     */
+    List<HrmEmployeeSocialSecurityInfoDO> getSocialSecurityList(Collection<Long> employeeIds);
+
+    /**
      * 获得员工社保信息 Map
      *
      * @param employeeIds 员工编号集合
      * @return 员工编号与社保信息的映射
      */
-    Map<Long, HrmEmployeeSocialSecurityInfoDO> getSocialSecurityMap(Collection<Long> employeeIds);
+    default Map<Long, HrmEmployeeSocialSecurityInfoDO> getSocialSecurityMap(Collection<Long> employeeIds) {
+        return convertMap(getSocialSecurityList(employeeIds), HrmEmployeeSocialSecurityInfoDO::getEmployeeId);
+    }
 
     /**
      * 获得使用指定社保方案的员工数量
@@ -82,8 +94,8 @@ public interface HrmEmployeeSocialSecurityService {
      * 在员工尚未设置社保起缴月份时进行回填
      *
      * @param employeeId 员工编号
-     * @param startMonth 社保起缴月份
+     * @param startMonthTime 社保起缴月份
      */
-    void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDate startMonth);
+    void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonthTime);
 
 }

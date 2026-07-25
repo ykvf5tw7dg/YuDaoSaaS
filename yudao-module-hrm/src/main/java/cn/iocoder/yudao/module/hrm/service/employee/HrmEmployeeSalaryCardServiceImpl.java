@@ -14,9 +14,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.List;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -80,15 +78,12 @@ public class HrmEmployeeSalaryCardServiceImpl implements HrmEmployeeSalaryCardSe
         return salaryCardMapper.selectByEmployeeId(employeeId);
     }
 
-    // TODO @AI：还是老样子，返回 list；然后 service fault 去 convertMap 出来；
     @Override
-    public Map<Long, HrmEmployeeSalaryCardDO> getSalaryCardMap(Collection<Long> employeeIds) {
+    public List<HrmEmployeeSalaryCardDO> getSalaryCardList(Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
-            return Collections.emptyMap();
+            return Collections.emptyList();
         }
-        return salaryCardMapper.selectListByEmployeeIds(employeeIds).stream()
-                .collect(Collectors.toMap(HrmEmployeeSalaryCardDO::getEmployeeId, Function.identity(),
-                        (first, ignored) -> first));
+        return salaryCardMapper.selectListByEmployeeIds(employeeIds);
     }
 
 }

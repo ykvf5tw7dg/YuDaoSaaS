@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics;
 
-import cn.iocoder.yudao.framework.common.pojo.SortablePageParam;
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,7 +15,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
-public class HrmAttendanceMonthRecordPageReqVO extends SortablePageParam {
+public class HrmAttendanceMonthRecordPageReqVO extends PageParam {
 
     @Schema(description = "员工姓名或工号，模糊匹配", example = "张三")
     private String search;

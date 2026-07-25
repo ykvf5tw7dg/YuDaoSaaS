@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.employee;
 
+import cn.iocoder.yudao.framework.ip.core.Area;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -28,32 +29,29 @@ public class HrmEmployeeSalaryCardDO extends BaseDO {
 
     @TableId
     private Long id;
-
     /**
      * 员工编号
      *
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-
     /**
-     * 工资卡号
+     * 银行卡号
      */
-    private String salaryCardNum;
-
+    private String bankCardNumber;
     /**
-     * 开户城市
+     * 开户地区编号
+     *
+     * 关联 {@link Area#getId()}
      */
-    private String accountOpeningCity;
-
+    private Integer bankAreaId;
     /**
      * 银行名称
      */
     private String bankName;
-
     /**
-     * 开户行
+     * 开户支行名称
      */
-    private String openingBank;
+    private String bankBranchName;
 
 }

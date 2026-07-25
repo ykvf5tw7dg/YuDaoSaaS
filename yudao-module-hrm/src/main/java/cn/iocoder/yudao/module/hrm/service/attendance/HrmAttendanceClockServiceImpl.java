@@ -8,11 +8,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.HrmAttendanceClockMapper;
 import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockSourceEnum;
@@ -26,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -37,7 +33,6 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBetween;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NOT_EXISTS;
 
@@ -54,8 +49,6 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     private HrmAttendanceClockMapper attendanceClockMapper;
     @Resource
     private HrmEmployeeService employeeService;
-    @Resource
-    private HrmAttendanceGroupService attendanceGroupService;
 
     @Override
     public Long createAttendanceClock(HrmAttendanceClockSaveReqVO createReqVO) {
@@ -116,29 +109,6 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     @Override
     public HrmAttendanceClockDO getAttendanceClock(Long id) {
         return attendanceClockMapper.selectById(id);
-    }
-
-    // TODO @AI：是不是去掉这个方法，在 Controller 实现噢？
-    @Override
-    public HrmAttendanceClockShiftRespVO getAttendanceClockShift(HrmAttendanceClockShiftReqVO reqVO) {
-        HrmAttendanceGroupDO.Shift shift = attendanceGroupService.getEmployeeAttendanceShift(
-                reqVO.getEmployeeId(), reqVO.getAttendanceTime());
-        if (shift == null) {
-            return null;
-        }
-
-        LocalDateTime startTime = reqVO.getAttendanceTime().toLocalDate().atTime(shift.getStartTime());
-        LocalDateTime endTime = buildRangeEndTime(startTime, shift.getEndTime());
-        LocalDateTime[] clockInTimeRange = buildClockTimeRange(
-                reqVO.getAttendanceTime(), shift.getClockInStartTime(),
-                shift.getClockInEndTime(), startTime);
-        LocalDateTime[] clockOutTimeRange = buildClockTimeRange(
-                reqVO.getAttendanceTime(), shift.getClockOutStartTime(),
-                shift.getClockOutEndTime(), endTime);
-        return new HrmAttendanceClockShiftRespVO()
-                .setStartTime(startTime).setEndTime(endTime)
-                .setClockInStartTime(clockInTimeRange[0]).setClockInEndTime(clockInTimeRange[1])
-                .setClockOutStartTime(clockOutTimeRange[0]).setClockOutEndTime(clockOutTimeRange[1]);
     }
 
     @Override
@@ -254,35 +224,6 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
                 .setSearch(reqVO.getSearch()).setDeptIds(reqVO.getDeptIds());
         List<HrmEmployeeDO> list = employeeService.getEmployeeList(listReqVO);
         return convertList(list, HrmEmployeeDO::getId);
-    }
-
-    // TODO @AI：相信数据是干净的，不用做这个兜底；
-    private LocalDateTime buildRangeEndTime(LocalDateTime beginTime, LocalTime endTime) {
-        LocalDateTime result = beginTime.toLocalDate().atTime(endTime);
-        return result.isAfter(beginTime) ? result : result.plusDays(1);
-    }
-
-    private LocalDateTime[] buildClockTimeRange(
-            LocalDateTime attendanceTime, LocalTime beginTime, LocalTime endTime,
-            LocalDateTime scheduledTime) {
-        LocalDateTime rangeBeginTime = attendanceTime.toLocalDate().atTime(beginTime);
-        LocalDateTime rangeEndTime = buildRangeEndTime(rangeBeginTime, endTime);
-        if (isInTimeRange(scheduledTime, rangeBeginTime, rangeEndTime)) {
-            return new LocalDateTime[]{rangeBeginTime, rangeEndTime};
-        }
-        if (isInTimeRange(scheduledTime, rangeBeginTime.minusDays(1), rangeEndTime.minusDays(1))) {
-            return new LocalDateTime[]{rangeBeginTime.minusDays(1), rangeEndTime.minusDays(1)};
-        }
-        if (isInTimeRange(scheduledTime, rangeBeginTime.plusDays(1), rangeEndTime.plusDays(1))) {
-            return new LocalDateTime[]{rangeBeginTime.plusDays(1), rangeEndTime.plusDays(1)};
-        }
-        return new LocalDateTime[]{rangeBeginTime, rangeEndTime};
-    }
-
-    // TODO @AI：一次性的就不要抽了。
-    private boolean isInTimeRange(
-            LocalDateTime time, LocalDateTime beginTime, LocalDateTime endTime) {
-        return isBetween(beginTime, endTime, time);
     }
 
 }
