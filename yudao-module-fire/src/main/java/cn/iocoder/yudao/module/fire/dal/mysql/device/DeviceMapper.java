@@ -17,8 +17,9 @@ import cn.iocoder.yudao.module.fire.controller.admin.device.vo.*;
 @Mapper
 public interface DeviceMapper extends BaseMapperX<DeviceDO> {
 
-    default PageResult<DeviceDO> selectPage(DevicePageReqVO reqVO) {
+    default PageResult<DeviceDO> selectPage(DevicePageReqVO reqVO, String productKey) {
         return selectPage(reqVO, new LambdaQueryWrapperX<DeviceDO>()
+                .eq(DeviceDO::getProductKey, productKey) // 只查消防产品的设备
                 .eqIfPresent(DeviceDO::getEnterpriseId, reqVO.getEnterpriseId())
                 .likeIfPresent(DeviceDO::getEnterpriseName, reqVO.getEnterpriseName())
                 .eqIfPresent(DeviceDO::getPlace, reqVO.getPlace())
