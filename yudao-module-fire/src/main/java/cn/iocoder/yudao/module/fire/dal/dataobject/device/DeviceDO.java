@@ -6,13 +6,14 @@ import java.util.*;
 import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.annotation.*;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
+import cn.iocoder.yudao.framework.mybatis.core.type.LongSetTypeHandler;
 
 /**
  * 消防设备 DO（映射 iot_device 表）
  *
  * @author eli
  */
-@TableName("iot_device")
+@TableName(value = "iot_device", autoResultMap = true)
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
@@ -49,7 +50,8 @@ public class DeviceDO extends BaseDO {
     /**
      * 设备分组编号集合
      */
-    private String groupIds;
+    @TableField(value = "group_ids", typeHandler = LongSetTypeHandler.class)
+    private Set<Long> groupIds;
     /**
      * 产品 ID
      */

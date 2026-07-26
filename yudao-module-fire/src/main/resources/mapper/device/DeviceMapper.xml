@@ -9,4 +9,19 @@
         文档可见：https://www.iocoder.cn/MyBatis/x-plugins/
      -->
 
+    <select id="selectStatistics" resultType="cn.iocoder.yudao.module.fire.controller.admin.device.vo.DeviceStatisticsRespVO">
+        SELECT
+            COUNT(*) AS total,
+            SUM(CASE WHEN fire_device_status = '1' THEN 1 ELSE 0 END) AS normalCount,
+            SUM(CASE WHEN fire_device_status = '2' THEN 1 ELSE 0 END) AS faultCount,
+            SUM(CASE WHEN online_status = '1' THEN 1 ELSE 0 END) AS onlineCount,
+            SUM(CASE WHEN online_status = '0' THEN 1 ELSE 0 END) AS offlineCount
+        FROM iot_device
+        WHERE deleted = 0
+          AND product_key = #{productKey}
+          <if test="enterpriseName != null and enterpriseName != ''">
+              AND enterprise_name LIKE CONCAT('%', #{enterpriseName}, '%')
+          </if>
+    </select>
+
 </mapper>

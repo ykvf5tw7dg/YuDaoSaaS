@@ -133,6 +133,8 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (3, 'HTTP', 'HTTP', 'fire_access_protocol', 0, 'primary', '', '超文本传输协议');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (4, 'TCP',  'TCP',  'fire_access_protocol', 0, 'primary', '', '传输控制协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (5, '消防 TCP', 'fire_tcp', 'fire_access_protocol', 0, 'primary', '', '消防边缘网关 TCP 协议');
 
 -- [2026-07-09 新增] 物联网卡 ----
 -- 6. 运营商 fire_iot_card_operator
