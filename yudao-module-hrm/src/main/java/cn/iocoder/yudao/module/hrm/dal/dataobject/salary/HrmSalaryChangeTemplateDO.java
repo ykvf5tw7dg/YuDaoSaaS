@@ -2,8 +2,10 @@ package cn.iocoder.yudao.module.hrm.dal.dataobject.salary;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,12 +13,14 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+import java.util.List;
+
 /**
  * HRM 调薪模板 DO
  *
  * @author 芋道源码
  */
-@TableName("hrm_salary_change_template")
+@TableName(value = "hrm_salary_change_template", autoResultMap = true)
 @KeySequence("hrm_salary_change_template_seq")
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -39,10 +43,34 @@ public class HrmSalaryChangeTemplateDO extends BaseDO {
      * 是否默认模板
      */
     private Boolean defaultStatus;
-    // TODO @AI：value 应该有个对象去承载呀。而且应该是 values？
     /**
-     * 调薪项配置，JSON 格式
+     * 调薪项配置
      */
-    private String value;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<Option> options;
+
+    /**
+     * 调薪项配置
+     */
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Option {
+
+        /**
+         * 薪资项名称快照
+         *
+         * 来源 {@link HrmSalaryOptionDO#getName()}
+         */
+        private String name;
+        /**
+         * 薪资项编码
+         *
+         * 关联 {@link HrmSalaryOptionDO#getCode()}
+         */
+        private Integer code;
+
+    }
 
 }
