@@ -107,8 +107,9 @@ public class HrmPerformanceResultTemplateController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得绩效结果模板精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:query')")
-    public CommonResult<List<HrmPerformanceResultTemplateRespVO>> getResultTemplateSimpleList() {
-        return success(BeanUtils.toBean(resultTemplateService.getResultTemplateList(),
+    public CommonResult<List<HrmPerformanceResultTemplateRespVO>> getResultTemplateSimpleList(
+            @RequestParam(value = "status", required = false) Integer status) {
+        return success(BeanUtils.toBean(resultTemplateService.getResultTemplateList(status),
                 HrmPerformanceResultTemplateRespVO.class));
     }
 
@@ -127,28 +128,15 @@ public class HrmPerformanceResultTemplateController {
         if (CollUtil.isEmpty(list)) {
             return Collections.emptyList();
         }
-        // 1. 批量查询创建人
-        // TODO @AI：参考下别的模块，可以简化的
-        Set<Long> creatorIds = convertSet(list, template -> parseCreatorId(template.getCreator()));
-        creatorIds.remove(null);
-        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
-                ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
+        // 1. 查询创建人
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(list, template -> NumberUtil.parseLong(template.getCreator())));
 
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmPerformanceResultTemplateRespVO.class, templateVO -> {
-            // TODO @AI：参考下别的模块，可以简化的
-            Long creatorId = parseCreatorId(templateVO.getCreator());
-            if (creatorId == null) {
-                templateVO.setCreatorName(templateVO.getCreator());
-            } else {
-                MapUtils.findAndThen(userMap, creatorId,
-                        user -> templateVO.setCreatorName(user.getNickname()));
-            }
+            MapUtils.findAndThen(userMap, NumberUtil.parseLong(templateVO.getCreator()),
+                    user -> templateVO.setCreatorName(user.getNickname()));
         });
-    }
-
-    private Long parseCreatorId(String creator) {
-        return NumberUtil.isNumber(creator) ? Long.valueOf(creator) : null;
     }
 
 }

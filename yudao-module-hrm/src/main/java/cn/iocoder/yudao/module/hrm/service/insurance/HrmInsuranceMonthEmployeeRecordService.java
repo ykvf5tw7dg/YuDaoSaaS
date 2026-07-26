@@ -80,6 +80,17 @@ public interface HrmInsuranceMonthEmployeeRecordService {
     HrmInsuranceMonthEmployeeRecordDO getMonthEmployeeRecord(Long id);
 
     /**
+     * 获得指定员工的月度社保记录
+     *
+     * @param employeeId 员工编号
+     * @param year 年份
+     * @param limit 最大数量
+     * @return 月度社保记录列表
+     */
+    List<HrmInsuranceMonthEmployeeRecordDO> getMonthEmployeeRecordListByEmployeeIdAndYear(
+            Long employeeId, Integer year, int limit);
+
+    /**
      * 获得指定月度社保表的员工记录
      *
      * @param monthRecordId 月度社保表编号

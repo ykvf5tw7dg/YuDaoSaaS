@@ -52,7 +52,7 @@ public class HrmEmployeeFieldConfigController {
 
     @GetMapping("/archive-field/list")
     @Operation(summary = "获得员工档案字段配置")
-    @PreAuthorize("@ss.hasPermission('hrm:employee-config:query') or @ss.hasPermission('hrm:self-service:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:employee-config:query') or @ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmEmployeeFieldConfigRespVO>> getEmployeeArchiveFieldConfigList() {
         return success(employeeFieldConfigService.getEmployeeArchiveFieldConfigList());
     }

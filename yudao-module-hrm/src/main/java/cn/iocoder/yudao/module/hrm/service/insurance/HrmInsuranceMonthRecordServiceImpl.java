@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceMonthRec
 import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.HrmInsuranceMonthRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceMonthStatusEnum;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,11 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MON
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_LATEST;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_READY;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_CREATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_CREATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_DELETE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_DELETE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
 
 /**
  * HRM 月度社保 Service 实现类
@@ -47,6 +54,8 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_CREATE_SUB_TYPE,
+            bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_CREATE_SUCCESS)
     public Long createFirstMonthRecord(HrmInsuranceMonthRecordCreateReqVO reqVO) {
         // 1. 校验尚未生成社保表
         if (monthRecordMapper.selectCount() > 0) {
@@ -57,11 +66,14 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
         HrmInsuranceMonthRecordDO monthRecord = createMonthRecord(reqVO);
         // 2.2 生成员工月记录并更新汇总
         computeMonthRecord(monthRecord);
+        LogRecordContext.putVariable("monthRecord", monthRecord);
         return monthRecord.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_CREATE_SUB_TYPE,
+            bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_CREATE_SUCCESS)
     public Long createNextMonthRecord() {
         // 1. 校验最近月度社保表
         HrmInsuranceMonthRecordDO lastMonthRecord = monthRecordMapper.selectLast();
@@ -80,11 +92,14 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
                 .setYear(nextMonth.getYear()).setMonth(nextMonth.getMonthValue()));
         // 3.2 生成员工月记录并更新汇总
         computeMonthRecord(monthRecord);
+        LogRecordContext.putVariable("monthRecord", monthRecord);
         return monthRecord.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_DELETE_SUB_TYPE,
+            bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_DELETE_SUCCESS)
     public void deleteMonthRecord(Long id) {
         // 1. 校验仅删除最新社保表，并至少保留一张社保表
         HrmInsuranceMonthRecordDO monthRecord = validateMonthRecordEditable(id);
@@ -104,6 +119,7 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
         monthRecordMapper.updateById(new HrmInsuranceMonthRecordDO()
                 .setId(previousMonthRecord.getId())
                 .setStatus(HrmInsuranceMonthStatusEnum.UNARCHIVED.getStatus()));
+        LogRecordContext.putVariable("monthRecord", monthRecord);
     }
 
     @Override

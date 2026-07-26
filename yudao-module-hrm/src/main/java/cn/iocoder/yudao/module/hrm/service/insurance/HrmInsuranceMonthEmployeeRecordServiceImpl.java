@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.insurance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -23,6 +24,10 @@ import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceSchemeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
+import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
+import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -30,14 +35,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,9 +52,20 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceMultiplyPercent;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_EMP_RECORD_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.INSURANCE_MONTH_RECORD_CREATED;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.LEFT;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.PENDING_ENTRY;
 
@@ -76,14 +91,16 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     @Resource
     private HrmEmployeeService employeeService;
 
+    @Resource
+    private NotifyMessageSendApi notifyMessageSendApi;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void createMonthEmployeeRecordList(HrmInsuranceMonthRecordDO monthRecord) {
-        // 1. 批量加载符合起缴月份的员工社保资料
-        LocalDate monthStartDate = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).atDay(1);
+        // 1. 批量加载已配置参保方案的员工社保资料
         List<HrmEmployeeSocialSecurityInfoDO> socialSecurityInfos = convertList(
                 employeeSocialSecurityService.getSocialSecurityList(), info -> info,
-                info -> isEligibleForMonth(info, monthStartDate));
+                info -> info.getSchemeId() != null);
         Set<Long> schemeIds = convertSet(socialSecurityInfos, HrmEmployeeSocialSecurityInfoDO::getSchemeId);
         Map<Long, HrmInsuranceSchemeDO> schemeMap = convertMap(
                 insuranceSchemeService.getSchemeListByIds(schemeIds), HrmInsuranceSchemeDO::getId);
@@ -101,10 +118,9 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
                     || Objects.equals(employee.getEntryStatus(), LEFT.getStatus())) {
                 continue;
             }
-            // TODO @AI：是不是最好多个仓鼠，不要这么多层调用！
-            employeeRecords.add(buildMonthEmployeeRecord(monthRecord, employee.getId(), scheme,
-                    buildProjectsFromScheme(
-                            schemeProjectMap.getOrDefault(scheme.getId(), Collections.emptyList()), scheme.getType()),
+            List<Project> projects = buildProjectsFromScheme(
+                    schemeProjectMap.getOrDefault(scheme.getId(), Collections.emptyList()), scheme.getType());
+            employeeRecords.add(buildMonthEmployeeRecord(monthRecord, employee.getId(), scheme, projects,
                     HrmInsuranceEmployeeStatusEnum.NORMAL.getStatus()));
         }
         if (CollUtil.isNotEmpty(employeeRecords)) {
@@ -112,15 +128,19 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         }
 
         // 3. 回填员工社保起缴月份
-        LocalDateTime startMonthTime = monthStartDate.atStartOfDay();
+        LocalDateTime startMonthTime = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth())
+                .atDay(1).atStartOfDay();
         for (HrmInsuranceMonthEmployeeRecordDO employeeRecord : employeeRecords) {
             employeeSocialSecurityService.updateSocialSecurityStartMonthIfAbsent(
                     employeeRecord.getEmployeeId(), startMonthTime);
+            sendInsuranceMonthRecordMessage(employeeMap.get(employeeRecord.getEmployeeId()), monthRecord);
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUB_TYPE,
+            bizNo = "{{#reqVO.monthRecordId}}", success = HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUCCESS)
     public void createMonthEmployeeRecordList(HrmInsuranceMonthEmployeeRecordCreateListReqVO reqVO) {
         // 1. 校验月表和员工
         HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordEditable(
@@ -151,10 +171,13 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
         // 4. 更新月表汇总
         monthRecordService.updateMonthRecordSummary(monthRecord.getId());
+        LogRecordContext.putVariable("monthRecord", monthRecord);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUB_TYPE,
+            bizNo = "{{#employeeRecord.monthRecordId}}", success = HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS)
     public void updateMonthEmployeeRecord(HrmInsuranceMonthEmployeeRecordUpdateReqVO reqVO) {
         // 1. 校验员工月记录和社保方案
         HrmInsuranceMonthEmployeeRecordDO employeeRecord = validateMonthEmployeeRecordEditable(reqVO.getId());
@@ -166,10 +189,16 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
         // 3. 更新月表汇总
         monthRecordService.updateMonthRecordSummary(employeeRecord.getMonthRecordId());
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable("employeeRecord", employeeRecord);
+        LogRecordContext.putVariable("scheme", scheme);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUB_TYPE,
+            bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUCCESS)
     public void updateMonthEmployeeRecordList(HrmInsuranceMonthEmployeeRecordUpdateListReqVO reqVO) {
         // 1. 校验员工月记录和社保方案
         List<HrmInsuranceMonthEmployeeRecordDO> employeeRecords =
@@ -188,10 +217,18 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
                 HrmInsuranceMonthEmployeeRecordDO::getMonthRecordId)) {
             monthRecordService.updateMonthRecordSummary(monthRecordId);
         }
+
+        // 4. 记录操作日志上下文
+        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(
+                CollUtil.getFirst(employeeRecords).getMonthRecordId());
+        LogRecordContext.putVariable("monthRecord", monthRecord);
+        LogRecordContext.putVariable("scheme", scheme);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUB_TYPE,
+            bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUCCESS)
     public void stopMonthEmployeeRecordList(Collection<Long> ids) {
         // 1. 校验员工月记录
         List<HrmInsuranceMonthEmployeeRecordDO> employeeRecords =
@@ -209,6 +246,11 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
                 HrmInsuranceMonthEmployeeRecordDO::getMonthRecordId)) {
             monthRecordService.updateMonthRecordSummary(monthRecordId);
         }
+
+        // 4. 记录操作日志上下文
+        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(
+                CollUtil.getFirst(employeeRecords).getMonthRecordId());
+        LogRecordContext.putVariable("monthRecord", monthRecord);
     }
 
     @Override
@@ -245,6 +287,12 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     @Override
     public HrmInsuranceMonthEmployeeRecordDO getMonthEmployeeRecord(Long id) {
         return monthEmployeeRecordMapper.selectById(id);
+    }
+
+    @Override
+    public List<HrmInsuranceMonthEmployeeRecordDO> getMonthEmployeeRecordListByEmployeeIdAndYear(
+            Long employeeId, Integer year, int limit) {
+        return monthEmployeeRecordMapper.selectListByEmployeeIdAndYear(employeeId, year, limit);
     }
 
     @Override
@@ -306,24 +354,10 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         if (Objects.equals(employee.getEntryStatus(), PENDING_ENTRY.getStatus())) {
             return false;
         }
-        // TODO @AI：notequals
-        if (!Objects.equals(employee.getEntryStatus(), LEFT.getStatus())) {
+        if (ObjectUtil.notEqual(employee.getEntryStatus(), LEFT.getStatus())) {
             return true;
         }
         return employee.getLeaveDate() != null && employee.getLeaveDate().plusMonths(6).isAfter(monthEndTime);
-    }
-
-    /**
-     * 判断员工社保资料是否在指定月份生效
-     *
-     * @param info 员工社保资料
-     * @param monthStartDate 月份开始日期
-     * @return 是否生效
-     */
-    private boolean isEligibleForMonth(HrmEmployeeSocialSecurityInfoDO info, LocalDate monthStartDate) {
-        return info.getSchemeId() != null
-                && (info.getSocialSecurityStartMonth() == null
-                || isBeforeOrEqual(info.getSocialSecurityStartMonth().toLocalDate(), monthStartDate));
     }
 
     private List<Project> buildProjectsFromScheme(List<HrmInsuranceSchemeProjectDO> schemeProjects, Integer schemeType) {
@@ -344,18 +378,20 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
     private List<Project> buildProjectsFromUpdateReqVO(
             HrmInsuranceSchemeDO scheme, List<HrmInsuranceMonthEmployeeProjectUpdateReqVO> projectUpdates) {
-        // TODO @AI：方法内的方法注释写下；
+        // 1. 校验请求项目编号不重复
         Map<Long, HrmInsuranceMonthEmployeeProjectUpdateReqVO> updateMap = new LinkedHashMap<>();
         for (HrmInsuranceMonthEmployeeProjectUpdateReqVO projectUpdate : projectUpdates) {
             if (updateMap.put(projectUpdate.getSchemeProjectId(), projectUpdate) != null) {
                 throw exception(INSURANCE_DATA_ILLEGAL);
             }
         }
+        // 2. 加载方案项目，并校验请求项目均属于当前方案
         List<Project> projects = buildProjectsFromScheme(
                 insuranceSchemeService.getSchemeProjectList(scheme.getId()), scheme.getType());
         if (!convertSet(projects, Project::getSchemeProjectId).containsAll(updateMap.keySet())) {
             throw exception(INSURANCE_DATA_ILLEGAL);
         }
+        // 3. 使用请求数据覆盖可编辑金额并重新计算
         for (Project project : projects) {
             HrmInsuranceMonthEmployeeProjectUpdateReqVO projectUpdate =
                     updateMap.get(project.getSchemeProjectId());
@@ -405,65 +441,81 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         return employeeRecord.getId();
     }
 
-    // TODO @AI：方法注释；方法内的注释；
+    /**
+     * 更新单个员工月度社保记录，并同步员工当前参保方案
+     *
+     * @param employeeRecord 员工月度社保记录
+     * @param scheme 社保方案
+     * @param projects 月度参保项目
+     */
     private void updateSingleMonthEmployeeRecord(HrmInsuranceMonthEmployeeRecordDO employeeRecord,
                                                  HrmInsuranceSchemeDO scheme, List<Project> projects) {
+        // 1. 更新员工月度社保记录
         employeeRecord.setSchemeId(scheme.getId()).setProjects(projects);
         fillEmployeeRecordAmounts(employeeRecord, projects);
         monthEmployeeRecordMapper.updateById(employeeRecord);
+
+        // 2. 同步员工当前参保方案
         employeeSocialSecurityService.updateEmployeeScheme(employeeRecord.getEmployeeId(), scheme.getId());
     }
 
-    private void fillEmployeeRecordAmounts(HrmInsuranceMonthEmployeeRecordDO employeeRecord,
-                                           List<Project> projects) {
+    private void fillEmployeeRecordAmounts(HrmInsuranceMonthEmployeeRecordDO employeeRecord, List<Project> projects) {
         BigDecimal personalInsuranceAmount = BigDecimal.ZERO;
         BigDecimal personalProvidentFundAmount = BigDecimal.ZERO;
         BigDecimal corporateInsuranceAmount = BigDecimal.ZERO;
         BigDecimal corporateProvidentFundAmount = BigDecimal.ZERO;
         for (Project project : projects) {
-            if (isProvidentFund(project.getType())) {
-                personalProvidentFundAmount = personalProvidentFundAmount.add(nvl(project.getPersonalAmount()));
-                corporateProvidentFundAmount = corporateProvidentFundAmount.add(nvl(project.getCorporateAmount()));
+            HrmInsuranceProjectTypeEnum projectType = HrmInsuranceProjectTypeEnum.valueOf(project.getType());
+            if (projectType != null && projectType.isProvidentFund()) {
+                personalProvidentFundAmount = personalProvidentFundAmount.add(
+                        ObjectUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
+                corporateProvidentFundAmount = corporateProvidentFundAmount.add(
+                        ObjectUtil.defaultIfNull(project.getCorporateAmount(), BigDecimal.ZERO));
             } else {
-                personalInsuranceAmount = personalInsuranceAmount.add(nvl(project.getPersonalAmount()));
-                corporateInsuranceAmount = corporateInsuranceAmount.add(nvl(project.getCorporateAmount()));
+                personalInsuranceAmount = personalInsuranceAmount.add(
+                        ObjectUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
+                corporateInsuranceAmount = corporateInsuranceAmount.add(
+                        ObjectUtil.defaultIfNull(project.getCorporateAmount(), BigDecimal.ZERO));
             }
         }
-        employeeRecord.setPersonalInsuranceAmount(scale(personalInsuranceAmount))
-                .setPersonalProvidentFundAmount(scale(personalProvidentFundAmount))
-                .setCorporateInsuranceAmount(scale(corporateInsuranceAmount))
-                .setCorporateProvidentFundAmount(scale(corporateProvidentFundAmount));
+        employeeRecord.setPersonalInsuranceAmount(priceScale(personalInsuranceAmount))
+                .setPersonalProvidentFundAmount(priceScale(personalProvidentFundAmount))
+                .setCorporateInsuranceAmount(priceScale(corporateInsuranceAmount))
+                .setCorporateProvidentFundAmount(priceScale(corporateProvidentFundAmount));
     }
 
     private void calculateProjectAmount(Integer type, Project project) {
-        project.setBaseAmount(scale(nvl(project.getBaseAmount())))
-                .setCorporateRate(scale(nvl(project.getCorporateRate())))
-                .setPersonalRate(scale(nvl(project.getPersonalRate())));
+        project.setBaseAmount(priceScale(project.getBaseAmount()))
+                .setCorporateRate(priceScale(project.getCorporateRate()))
+                .setPersonalRate(priceScale(project.getPersonalRate()));
         if (Objects.equals(type, HrmInsuranceSchemeTypeEnum.PROPORTION.getType())) {
-            project.setCorporateAmount(scale(project.getBaseAmount()
-                    .multiply(project.getCorporateRate()).divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP)));
-            project.setPersonalAmount(scale(project.getBaseAmount()
-                    .multiply(project.getPersonalRate()).divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP)));
+            project.setCorporateAmount(priceMultiplyPercent(project.getBaseAmount(), project.getCorporateRate()))
+                    .setPersonalAmount(priceMultiplyPercent(project.getBaseAmount(), project.getPersonalRate()));
         } else {
-            project.setCorporateAmount(scale(nvl(project.getCorporateAmount())))
-                    .setPersonalAmount(scale(nvl(project.getPersonalAmount())));
+            project.setCorporateAmount(priceScale(project.getCorporateAmount()))
+                    .setPersonalAmount(priceScale(project.getPersonalAmount()));
         }
     }
 
-    // TODO @AI：一次性，别抽取
-    private boolean isProvidentFund(Integer type) {
-        HrmInsuranceProjectTypeEnum projectType = HrmInsuranceProjectTypeEnum.valueOf(type);
-        return projectType != null && projectType.isProvidentFund();
-    }
-
-    // TODO @AI：使用 ObjUtil 默认的方法；
-    private BigDecimal nvl(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
-    }
-
-    // TODO @AI：：可以考虑在 Numberutils 搞一个；
-    private BigDecimal scale(BigDecimal value) {
-        return nvl(value).setScale(2, RoundingMode.HALF_UP);
+    /**
+     * 发送月度社保表生成通知
+     *
+     * @param employee 员工
+     * @param monthRecord 月度社保表
+     */
+    private void sendInsuranceMonthRecordMessage(HrmEmployeeDO employee, HrmInsuranceMonthRecordDO monthRecord) {
+        if (employee == null || employee.getUserId() == null) {
+            return;
+        }
+        Map<String, Object> templateParams = new HashMap<>(4);
+        templateParams.put("employeeName", employee.getName());
+        templateParams.put("year", monthRecord.getYear());
+        templateParams.put("month", monthRecord.getMonth());
+        // TODO @AI：要不要加个 NotifyParams 枚举？里面作为全局的，参数是大写的。类似 ROUTE 用于跳转地址？
+        templateParams.put("route", "/hrm/portal/insurance");
+        notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
+                .setUserId(employee.getUserId()).setTemplateCode(INSURANCE_MONTH_RECORD_CREATED)
+                .setTemplateParams(templateParams));
     }
 
 }
