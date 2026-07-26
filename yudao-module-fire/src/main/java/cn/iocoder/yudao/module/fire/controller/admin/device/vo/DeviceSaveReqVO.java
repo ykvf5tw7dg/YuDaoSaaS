@@ -96,4 +96,13 @@ public class DeviceSaveReqVO {
     @Schema(description = "备注", example = "随便")
     private String remark;
 
+    @Schema(description = "设备型号名称", example = "RT-S17-C")
+    private String deviceTypeName;
+
+    @Schema(description = "设备型号编码", example = "01003001")
+    private String deviceTypeCode;
+
+    @Schema(description = "设备大类名称", example = "智能预警")
+    private String devicePTypeName;
+
 }

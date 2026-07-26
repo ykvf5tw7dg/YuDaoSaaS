@@ -195,4 +195,17 @@ public class DeviceDO extends BaseDO {
      */
     private String tenantCode;
 
+    /**
+     * 设备型号名称（末级节点名称）
+     */
+    private String deviceTypeName;
+    /**
+     * 设备型号编码（末级节点code）
+     */
+    private String deviceTypeCode;
+    /**
+     * 设备大类名称（顶级分类名称）
+     */
+    private String devicePTypeName;
+
 }
