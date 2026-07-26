@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.insurance;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRespVO;
@@ -139,7 +140,6 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     // ==================== 拼接 VO ====================
 
-    // TODO @芋艿（不要删除）：暂未评审
     private List<HrmInsuranceMonthEmployeeRecordRespVO> buildMonthEmployeeRecordRespVOList(
             List<HrmInsuranceMonthEmployeeRecordDO> employeeRecords) {
         if (CollUtil.isEmpty(employeeRecords)) {
@@ -164,33 +164,25 @@ public class HrmInsuranceMonthEmployeeRecordController {
         List<HrmInsuranceMonthEmployeeRecordRespVO> respVOs =
                 BeanUtils.toBean(employeeRecords, HrmInsuranceMonthEmployeeRecordRespVO.class);
         for (HrmInsuranceMonthEmployeeRecordRespVO respVO : respVOs) {
-            // TODO @AI：maputils find 方法；
-            HrmEmployeeDO employee = employeeMap.get(respVO.getEmployeeId());
-            if (employee != null) {
+            MapUtils.findAndThen(employeeMap, respVO.getEmployeeId(), employee -> {
                 respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
                         .setMobile(employee.getMobile()).setIdNumber(employee.getIdNumber())
                         .setSex(employee.getSex()).setAge(employee.getAge())
                         .setDeptId(employee.getDeptId()).setPostName(employee.getPostName())
                         .setEntryStatus(employee.getEntryStatus()).setEmployeeStatus(employee.getStatus())
                         .setEntryDate(employee.getEntryDate());
-                // TODO @AI：maputils find 方法；
-                DeptRespDTO dept = deptMap.get(employee.getDeptId());
-                respVO.setDeptName(dept == null ? null : dept.getName());
-            }
-            // TODO @AI：maputils find 方法；
-            HrmInsuranceSchemeDO scheme = schemeMap.get(respVO.getSchemeId());
-            if (scheme != null) {
+                MapUtils.findAndThen(deptMap, employee.getDeptId(),
+                        dept -> respVO.setDeptName(dept.getName()));
+            });
+            MapUtils.findAndThen(schemeMap, respVO.getSchemeId(), scheme -> {
                 respVO.setSchemeName(scheme.getName()).setAreaId(scheme.getAreaId())
                         .setAreaName(AreaUtils.format(scheme.getAreaId()))
                         .setHouseType(scheme.getHouseholdType()).setSchemeType(scheme.getType());
-            }
-            // TODO @AI：maputils find 方法；
-            HrmEmployeeSocialSecurityInfoDO socialSecurityInfo =
-                    socialSecurityInfoMap.get(respVO.getEmployeeId());
-            if (socialSecurityInfo != null) {
+            });
+            MapUtils.findAndThen(socialSecurityInfoMap, respVO.getEmployeeId(), socialSecurityInfo -> {
                 respVO.setSocialSecurityNumber(socialSecurityInfo.getSocialSecurityNumber())
                         .setAccumulationFundNumber(socialSecurityInfo.getAccumulationFundNumber());
-            }
+            });
             List<HrmInsuranceMonthEmployeeProjectRespVO> projects = BeanUtils.toBean(
                     projectMap.getOrDefault(respVO.getId(), Collections.emptyList()),
                     HrmInsuranceMonthEmployeeProjectRespVO.class);
