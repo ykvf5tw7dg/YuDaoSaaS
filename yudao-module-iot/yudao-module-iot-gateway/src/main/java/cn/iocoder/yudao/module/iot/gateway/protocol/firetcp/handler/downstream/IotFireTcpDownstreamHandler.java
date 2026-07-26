@@ -30,6 +30,16 @@ public class IotFireTcpDownstreamHandler {
      */
     private static final byte ACTION_DOWNSTREAM = 0x03;
 
+    /**
+     * 广播帧的设备动作（0x08 广播）
+     */
+    private static final byte ACTION_BROADCAST = 0x08;
+
+    /**
+     * 广播帧固定 body："@@open##" 的 ASCII 字节
+     */
+    private static final byte[] BROADCAST_OPEN_BODY = {0x40, 0x40, 0x6F, 0x70, 0x65, 0x6E, 0x23, 0x23};
+
     private static final Random RANDOM = new Random();
 
     private final IotFireTcpConnectionManager connectionManager;
@@ -65,6 +75,14 @@ public class IotFireTcpDownstreamHandler {
             Map<String, Object> params = (Map<String, Object>) message.getParams();
             if (params == null) {
                 params = new HashMap<>();
+            }
+
+            // 2.5 检查是否为广播帧
+            Object frameActionObj = params.get("frameAction");
+            Integer frameAction = toInt(frameActionObj, -1);
+            if (frameAction == 8) {
+                handleBroadcast(message, params);
+                return;
             }
 
             // 3. 取下发动作
@@ -146,6 +164,34 @@ public class IotFireTcpDownstreamHandler {
             log.error("[handle][处理下行消息失败，设备 ID: {}，方法: {}，消息内容: {}]",
                     message.getDeviceId(), message.getMethod(), message, e);
         }
+    }
+
+    /**
+     * 处理广播帧下发
+     */
+    private void handleBroadcast(IotDeviceMessage message, Map<String, Object> params) {
+        // 取连接信息
+        IotFireTcpConnectionManager.ConnectionInfo info = connectionManager.getConnectionInfoByDeviceId(message.getDeviceId());
+        if (info == null) {
+            log.warn("[handleBroadcast][设备离线，连接信息不存在，设备 ID: {}，消息 ID: {}]",
+                    message.getDeviceId(), message.getId());
+            return;
+        }
+        // 构造广播帧
+        IotFireTcpFrame frame = IotFireTcpFrame.builder()
+                .hostId(info.getHostId())
+                .hostType(info.getHostType())
+                .action(ACTION_BROADCAST)
+                .body(BROADCAST_OPEN_BODY)
+                .build();
+        // 编码并发送
+        Buffer buffer = frameCodec.encode(frame);
+        boolean success = connectionManager.sendToDevice(message.getDeviceId(), buffer.getBytes());
+        if (!success) {
+            throw new RuntimeException("广播帧发送失败");
+        }
+        log.info("[handleBroadcast][广播帧发送成功，设备 ID: {}，消息 ID: {}，数据长度: {} 字节]",
+                message.getDeviceId(), message.getId(), buffer.length());
     }
 
     /**

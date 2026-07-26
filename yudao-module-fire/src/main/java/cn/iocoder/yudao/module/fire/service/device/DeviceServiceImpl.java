@@ -48,6 +48,10 @@ public class DeviceServiceImpl implements DeviceService {
         device.setIotDeviceType(0); // 直连设备
         device.setState(0); // 未激活
         device.setDeviceSecret(UUID.randomUUID().toString().replace("-", ""));
+        // 自动填充设备分组（可选）
+        if (fireDeviceProperties.getDefaultDeviceGroupId() != null) {
+            device.setGroupIds(Set.of(fireDeviceProperties.getDefaultDeviceGroupId()));
+        }
         // 插入
         deviceMapper.insert(device);
         return device.getId();
@@ -118,6 +122,11 @@ public class DeviceServiceImpl implements DeviceService {
     @Override
     public PageResult<DeviceDO> getDevicePage(DevicePageReqVO pageReqVO) {
         return deviceMapper.selectPage(pageReqVO, fireDeviceProperties.getDefaultProductKey());
+    }
+
+    @Override
+    public DeviceStatisticsRespVO getDeviceStatistics(String enterpriseName) {
+        return deviceMapper.selectStatistics(fireDeviceProperties.getDefaultProductKey(), enterpriseName);
     }
 
 }

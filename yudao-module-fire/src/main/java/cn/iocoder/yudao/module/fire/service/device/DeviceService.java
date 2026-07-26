@@ -59,4 +59,12 @@ public interface DeviceService {
      */
     PageResult<DeviceDO> getDevicePage(DevicePageReqVO pageReqVO);
 
+    /**
+     * 获得消防设备统计（全量，不受分页限制）
+     *
+     * @param enterpriseName 企业名称（可选，用于左侧树过滤）
+     * @return 统计数据
+     */
+    DeviceStatisticsRespVO getDeviceStatistics(String enterpriseName);
+
 }

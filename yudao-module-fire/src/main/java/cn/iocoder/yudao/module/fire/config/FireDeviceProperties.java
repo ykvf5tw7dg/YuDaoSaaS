@@ -24,4 +24,9 @@ public class FireDeviceProperties {
      */
     private String defaultProductKey;
 
+    /**
+     * 默认设备分组 ID（创建设备时自动关联，可选）
+     */
+    private Long defaultDeviceGroupId;
+
 }

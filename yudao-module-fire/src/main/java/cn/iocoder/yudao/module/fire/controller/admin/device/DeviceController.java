@@ -88,6 +88,14 @@ public class DeviceController {
         return success(new PageResult<>(convertToRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
+    @GetMapping("/statistics")
+    @Operation(summary = "获得消防设备统计")
+    @PreAuthorize("@ss.hasPermission('fire:device:query')")
+    public CommonResult<DeviceStatisticsRespVO> getDeviceStatistics(
+            @RequestParam(value = "enterpriseName", required = false) String enterpriseName) {
+        return success(deviceService.getDeviceStatistics(enterpriseName));
+    }
+
     @GetMapping("/export-excel")
     @Operation(summary = "导出消防设备 Excel")
     @PreAuthorize("@ss.hasPermission('fire:device:export')")
