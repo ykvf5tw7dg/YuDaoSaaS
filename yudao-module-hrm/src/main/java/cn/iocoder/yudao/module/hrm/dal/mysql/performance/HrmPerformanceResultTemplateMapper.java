@@ -1,0 +1,31 @@
+package cn.iocoder.yudao.module.hrm.dal.mysql.performance;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplatePageReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceResultTemplateDO;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+@Mapper
+public interface HrmPerformanceResultTemplateMapper extends BaseMapperX<HrmPerformanceResultTemplateDO> {
+
+    default PageResult<HrmPerformanceResultTemplateDO> selectPage(HrmPerformanceResultTemplatePageReqVO reqVO) {
+        return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceResultTemplateDO>()
+                .likeIfPresent(HrmPerformanceResultTemplateDO::getName, reqVO.getName())
+                .orderByDesc(HrmPerformanceResultTemplateDO::getId));
+    }
+
+    default HrmPerformanceResultTemplateDO selectByName(String name) {
+        return selectOne(HrmPerformanceResultTemplateDO::getName, name);
+    }
+
+    default List<HrmPerformanceResultTemplateDO> selectListByStatus(Integer status) {
+        return selectList(new LambdaQueryWrapperX<HrmPerformanceResultTemplateDO>()
+                .eq(HrmPerformanceResultTemplateDO::getStatus, status)
+                .orderByDesc(HrmPerformanceResultTemplateDO::getId));
+    }
+
+}

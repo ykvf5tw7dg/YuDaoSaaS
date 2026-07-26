@@ -64,6 +64,26 @@ public interface LogRecordConstants {
     String HRM_INSURANCE_SCHEME_DELETE_SUB_TYPE = "删除社保方案";
     String HRM_INSURANCE_SCHEME_DELETE_SUCCESS = "删除了社保方案【{{#insuranceScheme.name}}】";
 
+    // ======================= HRM_INSURANCE_MONTH 月度社保表 =======================
+
+    String HRM_INSURANCE_MONTH_TYPE = "HRM 月度社保表";
+    String HRM_INSURANCE_MONTH_CREATE_SUB_TYPE = "创建月度社保表";
+    String HRM_INSURANCE_MONTH_CREATE_SUCCESS = "创建了月度社保表【{{#monthRecord.title}}】";
+    String HRM_INSURANCE_MONTH_DELETE_SUB_TYPE = "删除月度社保表";
+    String HRM_INSURANCE_MONTH_DELETE_SUCCESS = "删除了月度社保表【{{#monthRecord.title}}】";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUB_TYPE = "添加月度参保员工";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUCCESS = "向月度社保表【{{#monthRecord.title}}】添加了"
+            + "【{{#reqVO.employeeIds.size()}}】名员工";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUB_TYPE = "调整员工月度参保方案";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS = "将员工月度社保记录【{{#employeeRecord.id}}】调整为"
+            + "参保方案【{{#scheme.name}}】";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUB_TYPE = "批量调整员工月度参保方案";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUCCESS = "将月度社保表【{{#monthRecord.title}}】中的"
+            + "【{{#reqVO.ids.size()}}】名员工调整为参保方案【{{#scheme.name}}】";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUB_TYPE = "批量停止员工参保";
+    String HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUCCESS = "停止了月度社保表【{{#monthRecord.title}}】中的"
+            + "【{{#ids.size()}}】名员工参保";
+
     // ======================= HRM_RECRUIT_POST 招聘职位 =======================
 
     String HRM_RECRUIT_POST_TYPE = "HRM 招聘职位";

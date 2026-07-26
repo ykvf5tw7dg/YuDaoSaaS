@@ -25,6 +25,17 @@ public interface HrmInsuranceMonthEmployeeRecordMapper extends BaseMapperX<HrmIn
                 .orderByDesc(HrmInsuranceMonthEmployeeRecordDO::getId));
     }
 
+    default List<HrmInsuranceMonthEmployeeRecordDO> selectListByEmployeeIdAndYear(
+            Long employeeId, Integer year, int limit) {
+        return selectList(new LambdaQueryWrapperX<HrmInsuranceMonthEmployeeRecordDO>()
+                .eq(HrmInsuranceMonthEmployeeRecordDO::getEmployeeId, employeeId)
+                .eqIfPresent(HrmInsuranceMonthEmployeeRecordDO::getYear, year)
+                .orderByDesc(HrmInsuranceMonthEmployeeRecordDO::getYear)
+                .orderByDesc(HrmInsuranceMonthEmployeeRecordDO::getMonth)
+                .orderByDesc(HrmInsuranceMonthEmployeeRecordDO::getId)
+                .last("LIMIT " + limit));
+    }
+
     default List<HrmInsuranceMonthEmployeeRecordDO> selectListByMonthRecordIdAndStatus(Long monthRecordId,
                                                                                         Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmInsuranceMonthEmployeeRecordDO>()
