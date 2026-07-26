@@ -1,9 +1,10 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSimpleRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateEnabledReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateVisibleReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
@@ -85,6 +86,14 @@ public class HrmSalaryOptionController {
     public CommonResult<List<HrmSalaryOptionRespVO>> getSalaryOptionList() {
         List<HrmSalaryOptionDO> list = salaryOptionService.getSalaryOptionList();
         return success(BeanUtils.toBean(list, HrmSalaryOptionRespVO.class));
+    }
+
+    @GetMapping("/simple-list")
+    @Operation(summary = "获得薪资项精简列表", description = "只包含已启用的薪资项")
+    public CommonResult<List<HrmSalaryOptionSimpleRespVO>> getSalaryOptionSimpleList(
+            @RequestParam(value = "adjustable", required = false) Boolean adjustable) {
+        List<HrmSalaryOptionDO> list = salaryOptionService.getEnabledSalaryOptionList(adjustable);
+        return success(BeanUtils.toBean(list, HrmSalaryOptionSimpleRespVO.class));
     }
 
 }

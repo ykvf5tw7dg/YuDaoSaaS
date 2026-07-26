@@ -76,6 +76,13 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .orderByDesc(HrmEmployeeDO::getId));
     }
 
+    default List<HrmEmployeeDO> selectListByLeaderEmployeeId(Long leaderEmployeeId) {
+        return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getLeaderEmployeeId, leaderEmployeeId)
+                .orderByAsc(HrmEmployeeDO::getName)
+                .orderByDesc(HrmEmployeeDO::getId));
+    }
+
     default HrmEmployeeDO selectByUserId(Long userId) {
         return selectOne(HrmEmployeeDO::getUserId, userId);
     }
