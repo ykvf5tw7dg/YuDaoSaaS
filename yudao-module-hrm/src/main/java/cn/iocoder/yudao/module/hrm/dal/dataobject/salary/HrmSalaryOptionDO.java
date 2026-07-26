@@ -11,8 +11,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-// TODO @AI：可以内嵌到 HrmSalaryOptionTemplateDO 里么？
-// TODO @AI：需要优化下表结构
 /**
  * HRM 工资表薪资项 DO
  *
@@ -28,53 +26,65 @@ import lombok.ToString;
 @AllArgsConstructor
 public class HrmSalaryOptionDO extends BaseDO {
 
+    /**
+     * 根薪资项的父编码
+     */
+    public static final Integer ROOT_PARENT_CODE = 0;
+
+    /**
+     * 薪资项编号
+     */
     @TableId
     private Long id;
+    /**
+     * 标准薪资项目录编号（可选）
+     *
+     * 关联 {@link HrmSalaryOptionTemplateDO#getId()}
+     */
+    private Long templateId;
     /**
      * 薪资项编码
      */
     private Integer code;
-    // TODO @AI：有父编码么？
     /**
      * 父薪资项编码
+     *
+     * 关联 {@link #code}
      */
     private Integer parentCode;
     /**
      * 薪资项名称
      */
     private String name;
-    // TODO @AI：
     /**
      * 备注
      */
-    private String remarks;
+    private String remark;
     /**
-     * 是否固定项
+     * 是否系统默认项
      */
-    private Integer fixedFlag;
+    private Boolean systemFlag;
     /**
-     * 加减项类型
+     * 薪资项类型
+     *
+     * 枚举 {@link cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum}
      */
-    private Integer plusFlag;
+    private Integer type;
     /**
-     * 是否计税
+     * 是否显示
      */
-    private Integer taxFlag;
-    /**
-     * 是否展示
-     */
-    private Integer showFlag;
-    /**
-     * 是否参与计算
-     */
-    private Integer computeFlag;
+    private Boolean visible;
     /**
      * 是否启用
      */
-    private Integer openFlag;
+    private Boolean enabled;
     /**
-     * 排序
+     * 是否计税
      */
-    private Integer sort;
+    private Boolean taxEnabled;
+    /**
+     * 是否参与计算
+     */
+    private Boolean calculateEnabled;
 
 }

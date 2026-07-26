@@ -12,7 +12,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-// TODO @AI：需要优化下表结构
 /**
  * HRM 标准薪资项目录 DO
  *
@@ -29,15 +28,19 @@ import lombok.ToString;
 @AllArgsConstructor
 public class HrmSalaryOptionTemplateDO extends BaseDO {
 
+    /**
+     * 标准薪资项编号
+     */
     @TableId
     private Long id;
-
     /**
      * 薪资项编码
      */
     private Integer code;
     /**
      * 父薪资项编码
+     *
+     * 关联 {@link #code}
      */
     private Integer parentCode;
     /**
@@ -47,30 +50,28 @@ public class HrmSalaryOptionTemplateDO extends BaseDO {
     /**
      * 备注
      */
-    private String remarks;
+    private String remark;
     /**
-     * 是否固定项
+     * 是否系统默认项
      */
-    private Integer fixedFlag;
+    private Boolean systemFlag;
     /**
-     * 加减项类型
+     * 薪资项类型
+     *
+     * 枚举 {@link cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum}
      */
-    private Integer plusFlag;
+    private Integer type;
+    /**
+     * 是否显示
+     */
+    private Boolean visible;
     /**
      * 是否计税
      */
-    private Integer taxFlag;
-    /**
-     * 是否展示
-     */
-    private Integer showFlag;
+    private Boolean taxEnabled;
     /**
      * 是否参与计算
      */
-    private Integer computeFlag;
-    /**
-     * 排序
-     */
-    private Integer sort;
+    private Boolean calculateEnabled;
 
 }

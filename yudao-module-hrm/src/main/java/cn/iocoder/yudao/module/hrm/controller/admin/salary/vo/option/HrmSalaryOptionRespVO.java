@@ -4,8 +4,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-import java.util.List;
-
 @Schema(description = "管理后台 - HRM 工资表薪资项 Response VO")
 @Data
 public class HrmSalaryOptionRespVO {
@@ -43,14 +41,9 @@ public class HrmSalaryOptionRespVO {
     @Schema(description = "是否启用", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     private Boolean enabled;
 
-    @Schema(description = "排序", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
-    private Integer sort;
+    @Schema(description = "标准薪资项目录编号", example = "1024")
+    private Long templateId;
 
-    @Schema(description = "是否标准薪资项")
-    private Boolean standard;
-    @Schema(description = "子薪资项")
-
-    private List<HrmSalaryOptionRespVO> children;
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime createTime;
 

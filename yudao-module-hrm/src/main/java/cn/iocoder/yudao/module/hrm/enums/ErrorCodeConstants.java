@@ -112,7 +112,9 @@ public interface ErrorCodeConstants {
 
     // ========== 薪资项 1-050-400-003 ==========
     ErrorCode SALARY_OPTION_NOT_EXISTS = new ErrorCode(1_050_400_003, "薪资项不存在");
-    ErrorCode SALARY_OPTION_CODE_DUPLICATE = new ErrorCode(1_050_400_004, "薪资项编码已存在");
+    ErrorCode SALARY_OPTION_CATEGORY_INVALID = new ErrorCode(1_050_400_028, "薪资项分类不存在或不可用");
+    ErrorCode SALARY_OPTION_STANDARD_CANNOT_MODIFY =
+            new ErrorCode(1_050_400_029, "标准薪资项不允许修改或删除");
 
     // ========== 薪资计税规则 1-050-400-005 ==========
     ErrorCode SALARY_TAX_RULE_NOT_EXISTS = new ErrorCode(1_050_400_005, "计税规则不存在");
@@ -202,9 +204,11 @@ public interface ErrorCodeConstants {
     // ========== 绩效流程 1-050-600-008 ==========
     ErrorCode PERFORMANCE_STAGE_ACTION_INVALID = new ErrorCode(1_050_600_008, "当前绩效阶段不允许执行该操作");
     ErrorCode PERFORMANCE_PROCESS_RUNNING_CANNOT_MODIFY =
-            new ErrorCode(1_050_600_009, "绩效审批进行中，不能修改当前记录");
+            new ErrorCode(1_050_600_009, "绩效流程处理中，不能修改当前记录");
     ErrorCode PERFORMANCE_PROCESS_CONFIG_INVALID =
             new ErrorCode(1_050_600_024, "绩效流程配置不合法");
+    ErrorCode PERFORMANCE_STAGE_NO_PERMISSION =
+            new ErrorCode(1_050_600_025, "当前用户不是该绩效阶段的处理人");
 
     // ========== 绩效评分阶段 1-050-600-011 ==========
     ErrorCode PERFORMANCE_REVIEW_STAGE_CONFIG_INVALID = new ErrorCode(1_050_600_011, "绩效评分流程配置不合法");

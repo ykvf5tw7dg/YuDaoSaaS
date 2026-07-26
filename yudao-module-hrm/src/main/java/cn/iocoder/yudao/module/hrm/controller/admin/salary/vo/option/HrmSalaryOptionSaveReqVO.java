@@ -10,9 +10,6 @@ import lombok.Data;
 @Data
 public class HrmSalaryOptionSaveReqVO {
 
-    @Schema(description = "薪资项编号", example = "1024")
-    private Long id;
-
     @Schema(description = "父薪资项编码", requiredMode = Schema.RequiredMode.REQUIRED, example = "10")
     @NotNull(message = "薪资项分类不能为空")
     private Integer parentCode;

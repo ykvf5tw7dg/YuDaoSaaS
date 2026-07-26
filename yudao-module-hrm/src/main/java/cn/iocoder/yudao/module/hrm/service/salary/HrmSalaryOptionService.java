@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 
 import java.util.List;
@@ -19,13 +20,6 @@ public interface HrmSalaryOptionService {
      * @return 薪资项编号
      */
     Long createSalaryOption(HrmSalaryOptionSaveReqVO createReqVO);
-
-    /**
-     * 更新自定义薪资项
-     *
-     * @param updateReqVO 更新信息
-     */
-    void updateSalaryOption(HrmSalaryOptionSaveReqVO updateReqVO);
 
     /**
      * 更新薪资项启用状态
@@ -51,24 +45,29 @@ public interface HrmSalaryOptionService {
     void deleteSalaryOption(Long id);
 
     /**
+     * 同步标准薪资项
+     */
+    void syncSalaryOption();
+
+    /**
      * 获得已启用的薪资项列表
      *
      * @return 薪资项列表
      */
-    List<HrmSalaryOptionDO> getSalaryOptionList();
+    List<HrmSalaryOptionDO> getEnabledSalaryOptionList();
 
     /**
      * 获得用于工资表展示的薪资项树
      *
      * @return 薪资项树
      */
-    List<HrmSalaryOptionTreeNode> getSalaryOptionTree();
+    List<HrmSalaryOptionNodeRespVO> getSalaryOptionTree();
 
     /**
-     * 获得完整薪资项目录树
+     * 获得薪资项列表
      *
-     * @return 薪资项目录树
+     * @return 薪资项列表
      */
-    List<HrmSalaryOptionTreeNode> getSalaryOptionCatalogTree();
+    List<HrmSalaryOptionDO> getSalaryOptionList();
 
 }

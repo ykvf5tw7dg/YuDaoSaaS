@@ -175,8 +175,12 @@ public interface LogRecordConstants {
     String HRM_SALARY_OPTION_TYPE = "HRM 薪资项";
     String HRM_SALARY_OPTION_CREATE_SUB_TYPE = "创建薪资项";
     String HRM_SALARY_OPTION_CREATE_SUCCESS = "创建了薪资项【{{#salaryOption.name}}】";
-    String HRM_SALARY_OPTION_UPDATE_SUB_TYPE = "更新薪资项";
-    String HRM_SALARY_OPTION_UPDATE_SUCCESS = "更新了薪资项【{{#salaryOption.name}}】: {_DIFF{#updateReqVO}}";
+    String HRM_SALARY_OPTION_UPDATE_ENABLED_SUB_TYPE = "更新薪资项启用状态";
+    String HRM_SALARY_OPTION_UPDATE_ENABLED_SUCCESS =
+            "将薪资项【{{#salaryOption.name}}】设置为【{{#enabled ? '启用' : '停用'}}】";
+    String HRM_SALARY_OPTION_UPDATE_VISIBLE_SUB_TYPE = "更新薪资项显示状态";
+    String HRM_SALARY_OPTION_UPDATE_VISIBLE_SUCCESS =
+            "将薪资项【{{#salaryOption.name}}】设置为【{{#visible ? '显示' : '隐藏'}}】";
     String HRM_SALARY_OPTION_DELETE_SUB_TYPE = "删除薪资项";
     String HRM_SALARY_OPTION_DELETE_SUCCESS = "删除了薪资项【{{#salaryOption.name}}】";
 

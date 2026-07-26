@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOp
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateEnabledReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateVisibleReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryOptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,14 +44,6 @@ public class HrmSalaryOptionController {
         return success(salaryOptionService.createSalaryOption(reqVO));
     }
 
-    @PutMapping("/update")
-    @Operation(summary = "修改薪资项")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:update')")
-    public CommonResult<Boolean> updateSalaryOption(@Valid @RequestBody HrmSalaryOptionSaveReqVO reqVO) {
-        salaryOptionService.updateSalaryOption(reqVO);
-        return success(true);
-    }
-
     @PutMapping("/update-enabled")
     @Operation(summary = "更新薪资项启用状态")
     @PreAuthorize("@ss.hasPermission('hrm:salary-option:update')")
@@ -78,20 +71,20 @@ public class HrmSalaryOptionController {
         return success(true);
     }
 
-    // TODO @AI：getSalaryOptionCatalogTree 和 getSalaryOptionSimpleList 合并，就返回一个 List 结构，是不是就可以了？
-    @GetMapping("/catalog-tree")
-    @Operation(summary = "获得标准薪资项目录和企业薪资项树")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:query')")
-    public CommonResult<List<HrmSalaryOptionRespVO>> getSalaryOptionCatalogTree() {
-        return success(BeanUtils.toBean(salaryOptionService.getSalaryOptionCatalogTree(),
-                HrmSalaryOptionRespVO.class));
+    @PutMapping("/sync")
+    @Operation(summary = "同步标准薪资项")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-option:update')")
+    public CommonResult<Boolean> syncSalaryOption() {
+        salaryOptionService.syncSalaryOption();
+        return success(true);
     }
 
-    @GetMapping("/simple-list")
-    @Operation(summary = "获得薪资项精简列表")
+    @GetMapping("/list")
+    @Operation(summary = "获得薪资项列表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-option:query')")
-    public CommonResult<List<HrmSalaryOptionRespVO>> getSalaryOptionSimpleList() {
-        return success(BeanUtils.toBean(salaryOptionService.getSalaryOptionList(), HrmSalaryOptionRespVO.class));
+    public CommonResult<List<HrmSalaryOptionRespVO>> getSalaryOptionList() {
+        List<HrmSalaryOptionDO> list = salaryOptionService.getSalaryOptionList();
+        return success(BeanUtils.toBean(list, HrmSalaryOptionRespVO.class));
     }
 
 }

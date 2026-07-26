@@ -30,7 +30,7 @@ public interface DictTypeConstants {
     String HRM_SALARY_CHANGE_RECORD_STATUS = "hrm_salary_change_record_status"; // 定薪调薪记录状态
     String HRM_SALARY_MONTH_STATUS = "hrm_salary_month_status"; // 月度工资表状态
     String HRM_SALARY_TAX_TYPE = "hrm_salary_tax_type"; // 计税类型
-    String HRM_SALARY_OPTION_PLUS_TYPE = "hrm_salary_option_plus_type"; // 薪资项加减类型
+    String HRM_SALARY_OPTION_TYPE = "hrm_salary_option_type"; // 薪资项类型
     String HRM_SALARY_SLIP_READ_STATUS = "hrm_salary_slip_read_status"; // 工资条阅读状态
     String HRM_SALARY_YES_NO = "hrm_salary_yes_no"; // 薪资是否
     String HRM_INSURANCE_SCHEME_TYPE = "hrm_insurance_scheme_type"; // 社保方案类型
