@@ -8,19 +8,23 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * HRM 员工绩效处理状态枚举
+ * HRM 员工绩效考核阶段状态枚举
  *
  * @author 芋道源码
  */
 @Getter
 @AllArgsConstructor
-public enum HrmPerformanceEmployeeProcessStatusEnum implements ArrayValuable<Integer> {
+public enum HrmPerformanceAssessmentStageStatusEnum implements ArrayValuable<Integer> {
 
-    PROCESSING(1, "进行中"),
-    FINISHED(2, "已完成");
+    NOT_PROCESSED(0, "未处理"),
+    PROCESSED(1, "已处理"),
+    PENDING(2, "待处理"),
+    REJECTED(3, "已驳回"),
+    PROCESSING(4, "处理中"),
+    APPEALED(5, "已申诉");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
-            .map(HrmPerformanceEmployeeProcessStatusEnum::getStatus).toArray(Integer[]::new);
+            .map(HrmPerformanceAssessmentStageStatusEnum::getStatus).toArray(Integer[]::new);
 
     /**
      * 状态
@@ -36,7 +40,7 @@ public enum HrmPerformanceEmployeeProcessStatusEnum implements ArrayValuable<Int
         return ARRAYS;
     }
 
-    public static HrmPerformanceEmployeeProcessStatusEnum valueOf(Integer status) {
+    public static HrmPerformanceAssessmentStageStatusEnum valueOf(Integer status) {
         return ArrayUtil.firstMatch(item -> item.getStatus().equals(status), values());
     }
 

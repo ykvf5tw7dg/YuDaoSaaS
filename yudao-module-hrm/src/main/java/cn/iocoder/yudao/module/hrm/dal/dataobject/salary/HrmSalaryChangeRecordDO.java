@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -47,25 +47,25 @@ public class HrmSalaryChangeRecordDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO @AI：简化为 type？
+    // TODO DONE @AI：保留 recordType，避免与薪资项 type、员工 type 等字段混淆。
+    // TODO @AI：还是 type 更干净哈。
     /**
      * 记录类型
      *
      * 枚举 {@link HrmSalaryChangeRecordTypeEnum}
      */
     private Integer recordType;
-    // TODO @AI：简化为 reason？
+    // TODO @AI：reason 更好点。
     /**
      * 调整原因
      *
      * 枚举 {@link HrmSalaryChangeReasonEnum}
      */
     private Integer changeReason;
-    // TODO @A;LocalDateTime？
     /**
      * 生效日期
      */
-    private LocalDate effectDate;
+    private LocalDateTime effectDate;
     /**
      * 调整前正式薪资
      */

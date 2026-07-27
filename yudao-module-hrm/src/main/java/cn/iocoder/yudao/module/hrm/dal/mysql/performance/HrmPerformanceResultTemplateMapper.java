@@ -24,7 +24,7 @@ public interface HrmPerformanceResultTemplateMapper extends BaseMapperX<HrmPerfo
 
     default List<HrmPerformanceResultTemplateDO> selectListByStatus(Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceResultTemplateDO>()
-                .eq(HrmPerformanceResultTemplateDO::getStatus, status)
+                .eqIfPresent(HrmPerformanceResultTemplateDO::getStatus, status)
                 .orderByDesc(HrmPerformanceResultTemplateDO::getId));
     }
 

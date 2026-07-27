@@ -214,8 +214,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .likeIfPresent(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
                 .eqIfPresent(HrmEmployeeDO::getChannelId, reqVO.getChannelId())
                 .eqIfPresent(HrmEmployeeDO::getType, reqVO.getType());
-        appendDateRange(query, HrmEmployeeDO::getEntryDate, reqVO.getEntryDate());
-        appendDateRange(query, HrmEmployeeDO::getRegularDate, reqVO.getRegularDate());
+        appendTimeRange(query, HrmEmployeeDO::getEntryDate, reqVO.getEntryDate());
+        appendTimeRange(query, HrmEmployeeDO::getRegularDate, reqVO.getRegularDate());
         query.ltIfPresent(HrmEmployeeDO::getEntryDate, ArrayUtils.get(reqVO.getActiveTime(), 1));
         LocalDateTime activeBeginTime = ArrayUtils.get(reqVO.getActiveTime(), 0);
         if (activeBeginTime != null) {
@@ -229,7 +229,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return query;
     }
 
-    private void appendDateRange(MPJLambdaWrapperX<HrmEmployeeDO> query,
+    // TODO @AI：一般是数组把？不用考虑这么搞呀。
+    private void appendTimeRange(MPJLambdaWrapperX<HrmEmployeeDO> query,
                                  SFunction<HrmEmployeeDO, LocalDateTime> column,
                                  LocalDateTime[] dateRange) {
         if (dateRange == null || dateRange.length == 0) {

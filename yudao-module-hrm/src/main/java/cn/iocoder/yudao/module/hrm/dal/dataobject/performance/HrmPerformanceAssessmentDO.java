@@ -1,12 +1,11 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.performance;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
-import cn.iocoder.yudao.framework.mybatis.core.type.LongListTypeHandler;
 import cn.iocoder.yudao.framework.mybatis.core.type.StringListTypeHandler;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAppealStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceConfirmationResultEnum;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceEmployeeProcessStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentProcessStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceResultAuditStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
@@ -66,7 +65,7 @@ public class HrmPerformanceAssessmentDO extends BaseDO {
     /**
      * 流程处理状态
      *
-     * 枚举 {@link HrmPerformanceEmployeeProcessStatusEnum}
+     * 枚举 {@link HrmPerformanceAssessmentProcessStatusEnum}
      */
     private Integer processStatus;
     /**
@@ -135,13 +134,9 @@ public class HrmPerformanceAssessmentDO extends BaseDO {
      * 结果审核意见
      */
     private String resultAuditReason;
-    /**
-     * 结果审核退回的员工运行阶段编号列表
-     *
-     * 关联 {@link HrmPerformanceAssessmentStageDO#getId()}
-     */
-    @TableField(typeHandler = LongListTypeHandler.class)
-    private List<Long> resultAuditStageIds;
+
+    // TODO DONE @AI：申诉记录存在独立状态更新、阶段关联和历史查询需求，拆分为独立 DO。
+
     /**
      * 申诉原因
      */
@@ -169,7 +164,6 @@ public class HrmPerformanceAssessmentDO extends BaseDO {
      * 申诉处理意见
      */
     private String appealComment;
-    // TODO DONE @AI：申诉记录存在独立状态更新、阶段关联和历史查询需求，拆分为独立 DO。
     /**
      * 归档时间
      */

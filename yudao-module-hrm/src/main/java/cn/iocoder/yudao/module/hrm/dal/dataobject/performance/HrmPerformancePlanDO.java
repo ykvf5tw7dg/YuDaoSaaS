@@ -42,7 +42,11 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * HRM 绩效考核计划 DO
@@ -252,7 +256,7 @@ public class HrmPerformancePlanDO extends BaseDO {
          * 枚举 {@link HrmEmployeeTypeEnum}
          */
         @InEnum(value = HrmEmployeeTypeEnum.class, message = "聘用形式必须是 {value}")
-        private Integer employType;
+        private Integer employeeType;
         /**
          * 员工状态列表
          *

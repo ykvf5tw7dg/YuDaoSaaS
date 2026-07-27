@@ -91,7 +91,8 @@ public class HrmSalarySlipTemplateDO extends BaseDO {
          * 是否隐藏
          */
         private Boolean hidden;
-        // TODO @AI：内嵌后，还需要 sort 么？
+        // TODO DONE @AI：保留 sort，模板节点需要独立于薪资项主数据维护稳定的同级展示顺序。
+        // TODO @AI：sort 是不是数组已经排序了？或者这个字段来源哪里？
         /**
          * 排序
          */

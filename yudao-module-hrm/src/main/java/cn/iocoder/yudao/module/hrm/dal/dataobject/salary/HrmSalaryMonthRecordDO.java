@@ -16,7 +16,6 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -56,16 +55,14 @@ public class HrmSalaryMonthRecordDO extends BaseDO {
      * 员工人数
      */
     private Integer employeeCount;
-    // TODO @AI：LocalDateTime？
     /**
      * 计薪开始日期
      */
-    private LocalDate startDate;
-    // TODO @AI：LocalDateTime？看看 salary 还有其他哪里，需要对齐下的；
+    private LocalDateTime startDate;
     /**
      * 计薪结束日期
      */
-    private LocalDate endDate;
+    private LocalDateTime endDate;
     /**
      * 应发工资
      */

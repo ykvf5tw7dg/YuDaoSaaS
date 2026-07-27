@@ -122,7 +122,8 @@ public class HrmSalarySlipDO extends BaseDO {
          * 说明
          */
         private String remark;
-        // TODO @AI：内嵌后，还需要 sort 么？
+        // TODO DONE @AI：是不是使用 id 排序就好了？或者数组已经有排序了。。。
+        // TODO @AI：sort 是不是数组已经排序了？或者这个字段来源哪里？
         /**
          * 排序
          */

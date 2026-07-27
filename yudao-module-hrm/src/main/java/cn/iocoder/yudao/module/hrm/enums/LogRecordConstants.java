@@ -209,11 +209,11 @@ public interface LogRecordConstants {
 
     String HRM_SALARY_SLIP_TYPE = "HRM 工资条";
     String HRM_SALARY_SLIP_SEND_SUB_TYPE = "发放工资条";
-    String HRM_SALARY_SLIP_SEND_SUCCESS = "发放了【{{#salarySlipRecord.year}}】年"
-            + "【{{#salarySlipRecord.month}}】月工资条，共【{{#salarySlipRecord.payNum}}】人";
+    String HRM_SALARY_SLIP_SEND_SUCCESS = "发放了【{{#salarySlipSendRecord.year}}】年"
+            + "【{{#salarySlipSendRecord.month}}】月工资条，共【{{#salarySlipSendRecord.sendEmployeeCount}}】人";
     String HRM_SALARY_SLIP_DELETE_SUB_TYPE = "删除工资条发放记录";
-    String HRM_SALARY_SLIP_DELETE_SUCCESS = "删除了【{{#salarySlipRecord.year}}】年"
-            + "【{{#salarySlipRecord.month}}】月工资条发放记录";
+    String HRM_SALARY_SLIP_DELETE_SUCCESS = "删除了【{{#salarySlipSendRecord.year}}】年"
+            + "【{{#salarySlipSendRecord.month}}】月工资条发放记录";
 
     // ======================= HRM_PERFORMANCE 绩效考核 =======================
 

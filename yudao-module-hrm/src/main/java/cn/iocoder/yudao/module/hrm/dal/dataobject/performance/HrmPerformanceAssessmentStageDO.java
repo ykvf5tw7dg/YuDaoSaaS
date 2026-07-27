@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.dal.dataobject.performance;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceEmployeeStageStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceRaterTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceReviewScoringTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceReviewVisibleContentEnum;
@@ -100,7 +100,7 @@ public class HrmPerformanceAssessmentStageDO extends BaseDO {
     /**
      * 阶段处理状态
      *
-     * 枚举 {@link HrmPerformanceEmployeeStageStatusEnum}
+     * 枚举 {@link HrmPerformanceAssessmentStageStatusEnum}
      */
     private Integer status;
     /**

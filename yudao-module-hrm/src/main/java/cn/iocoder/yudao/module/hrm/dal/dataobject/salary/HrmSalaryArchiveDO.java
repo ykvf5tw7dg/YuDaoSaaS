@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -52,11 +52,10 @@ public class HrmSalaryArchiveDO extends BaseDO {
      * 枚举 {@link HrmSalaryChangeReasonEnum}
      */
     private Integer changeReason;
-    // TODO @AI：LocalDateTime 噢；
     /**
      * 生效日期
      */
-    private LocalDate effectDate;
+    private LocalDateTime effectDate;
     /**
      * 薪资档案变更类型
      *

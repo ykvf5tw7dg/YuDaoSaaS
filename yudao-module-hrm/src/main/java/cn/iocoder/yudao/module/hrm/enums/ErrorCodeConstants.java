@@ -196,9 +196,11 @@ public interface ErrorCodeConstants {
     ErrorCode PERFORMANCE_PLAN_NAME_DUPLICATE = new ErrorCode(1_050_600_005, "绩效计划名称已存在");
     ErrorCode PERFORMANCE_PLAN_STARTED_CANNOT_MODIFY =
             new ErrorCode(1_050_600_014, "绩效计划启动后不能修改计划配置或参评员工");
+    ErrorCode PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE =
+            new ErrorCode(1_050_600_025, "当前状态的绩效计划不允许删除");
 
-    // ========== 绩效参评员工 1-050-600-006 ==========
-    ErrorCode PERFORMANCE_PLAN_EMPLOYEE_NOT_EXISTS = new ErrorCode(1_050_600_006, "绩效参评员工不存在");
+    // ========== 员工绩效考核 1-050-600-006 ==========
+    ErrorCode PERFORMANCE_ASSESSMENT_NOT_EXISTS = new ErrorCode(1_050_600_006, "员工绩效考核不存在");
     ErrorCode PERFORMANCE_DATA_ILLEGAL = new ErrorCode(1_050_600_007, "绩效数据不合法");
 
     // ========== 绩效流程 1-050-600-008 ==========
