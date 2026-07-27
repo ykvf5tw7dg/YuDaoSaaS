@@ -1,16 +1,21 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
-import cn.idev.excel.FastExcelFactory;
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.framework.common.util.http.HttpUtils;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryInitializationRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -27,7 +32,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +42,8 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
 @Tag(name = "管理后台 - HRM 月度工资表")
@@ -45,6 +54,8 @@ public class HrmSalaryMonthRecordController {
 
     @Resource
     private HrmSalaryMonthRecordService salaryMonthRecordService;
+    @Resource
+    private HrmAttendanceStatisticsService attendanceStatisticsService;
 
     @PostMapping("/create-next")
     @Operation(summary = "创建下月工资表")
@@ -64,7 +75,14 @@ public class HrmSalaryMonthRecordController {
 
     @PostMapping(value = "/compute-import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "带导入文件核算工资表")
-    // TODO @AI：Params 参数注解
+    @Parameters({
+            @Parameter(name = "id", description = "工资表编号", required = true, example = "1024"),
+            @Parameter(name = "syncInsuranceData", description = "是否同步社保数据", example = "true"),
+            @Parameter(name = "syncAttendanceData", description = "是否同步考勤数据", example = "false"),
+            @Parameter(name = "attendanceFile", description = "考勤数据文件"),
+            @Parameter(name = "additionalDeductionFile", description = "专项附加扣除数据文件"),
+            @Parameter(name = "cumulativeTaxFile", description = "上月个税累计数据文件")
+    })
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<Boolean> computeMonthRecordWithImport(
@@ -76,9 +94,78 @@ public class HrmSalaryMonthRecordController {
             @RequestParam(value = "cumulativeTaxFile", required = false) MultipartFile cumulativeTaxFile)
             throws IOException {
         salaryMonthRecordService.computeMonthRecord(id, syncInsuranceData, syncAttendanceData,
-                readImportRows(attendanceFile),
-                readImportRows(additionalDeductionFile), readImportRows(cumulativeTaxFile));
+                ExcelUtils.read(attendanceFile),
+                ExcelUtils.read(additionalDeductionFile),
+                ExcelUtils.read(cumulativeTaxFile));
         return success(true);
+    }
+
+    @GetMapping("/get-attendance-import-template")
+    @Operation(summary = "获得工资表考勤导入模板")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @ApiAccessLog(operateType = EXPORT)
+    public void getAttendanceImportTemplate(
+            @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
+            HttpServletResponse response) throws IOException {
+        List<HrmEmployeeDO> employees = salaryMonthRecordService.getPayrollImportEmployeeList(monthRecordId);
+        List<List<Object>> data;
+        if (monthRecordId == null) {
+            data = buildImportTemplateData(employees, 8);
+        } else {
+            HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.validateMonthRecordExists(monthRecordId);
+            Map<Long, HrmAttendanceMonthRecordRespVO> attendanceMap = convertMap(
+                    attendanceStatisticsService.getAttendanceMonthRecordList(monthRecord.getYear(),
+                            monthRecord.getMonth(), convertList(employees, HrmEmployeeDO::getId)),
+                    HrmAttendanceMonthRecordRespVO::getEmployeeId);
+            data = convertList(employees, employee -> {
+                List<Object> row = buildImportEmployeeRow(employee);
+                HrmAttendanceMonthRecordRespVO attendance = attendanceMap.get(employee.getId());
+                row.add(BigDecimal.ZERO);
+                row.add(attendance == null ? BigDecimal.ZERO : attendance.getLateDeductAmount());
+                row.add(attendance == null ? BigDecimal.ZERO : attendance.getEarlyDeductAmount());
+                row.add(attendance == null ? BigDecimal.ZERO : attendance.getAbsenteeismDeductAmount());
+                row.add(BigDecimal.ZERO);
+                row.add(attendance == null ? BigDecimal.ZERO : attendance.getMisscardDeductAmount());
+                row.add(BigDecimal.ZERO);
+                row.add(attendance == null ? BigDecimal.ZERO : attendance.getActualWorkDays());
+                return row;
+            });
+        }
+        // TODO @AI：head 要不搞成一个变量？这样看起来清晰点；
+        ExcelUtils.write(response, "月度工资考勤导入模板.xls", "月度工资",
+                buildImportHead(Arrays.asList("加班工资", "迟到扣款", "早退扣款", "旷工扣款", "假期扣款",
+                        "缺卡扣款", "综合扣款", "实际计薪天数")),
+                data);
+    }
+
+    @GetMapping("/get-cumulative-tax-import-template")
+    @Operation(summary = "获得工资表上月个税累计导入模板")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @ApiAccessLog(operateType = EXPORT)
+    public void getCumulativeTaxImportTemplate(
+            @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
+            HttpServletResponse response) throws IOException {
+        // TODO @AI：head 要不搞成一个变量？这样看起来清晰点；
+        // TODO @AI：salaryMonthRecordService.getPayrollImportEmployeeList(monthRecordId), 4) 搞成一个变量？
+        ExcelUtils.write(response, "月度工资上月个税累计导入模板.xls", "月度工资",
+                buildImportHead(Arrays.asList("累计收入额（截至上月）", "累计减除费用（截至上月）",
+                        "累计专项扣除（截至上月）", "累计已预缴税额")),
+                buildImportTemplateData(salaryMonthRecordService.getPayrollImportEmployeeList(monthRecordId), 4));
+    }
+
+    @GetMapping("/get-additional-deduction-import-template")
+    @Operation(summary = "获得工资表专项附加扣除导入模板")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @ApiAccessLog(operateType = EXPORT)
+    public void getAdditionalDeductionImportTemplate(
+            @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
+            HttpServletResponse response) throws IOException {
+        // TODO @AI：head 要不搞成一个变量？这样看起来清晰点；
+        // TODO @AI：salaryMonthRecordService.getPayrollImportEmployeeList(monthRecordId), 4) 搞成一个变量？
+        ExcelUtils.write(response, "月度工资专项附加扣除导入模板.xls", "月度工资",
+                buildImportHead(Arrays.asList("累计子女教育", "累计住房租金", "累计住房贷款利息",
+                        "累计赡养老人", "累计继续教育")),
+                buildImportTemplateData(salaryMonthRecordService.getPayrollImportEmployeeList(monthRecordId), 5));
     }
 
     @PostMapping("/submit-approval")
@@ -111,6 +198,7 @@ public class HrmSalaryMonthRecordController {
     @Operation(summary = "获得月度工资表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
     public CommonResult<HrmSalaryMonthRecordRespVO> getMonthRecord(@RequestParam("id") Long id) {
+        // TODO @AI：这个可以分多次读取，然后 controller 拼接么？
         return success(salaryMonthRecordService.getMonthRecord(id));
     }
 
@@ -118,6 +206,7 @@ public class HrmSalaryMonthRecordController {
     @Operation(summary = "获得最近月度工资表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
     public CommonResult<HrmSalaryMonthRecordRespVO> getLastMonthRecord() {
+        // TODO @AI：这个可以分多次读取，然后 controller 拼接么？
         return success(salaryMonthRecordService.getLastMonthRecord());
     }
 
@@ -126,49 +215,8 @@ public class HrmSalaryMonthRecordController {
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
     public CommonResult<HrmSalaryPayrollReadinessRespVO> getPayrollReadiness(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId) {
+        // TODO @AI：这个可以分多次读取，然后 controller 拼接么？
         return success(salaryMonthRecordService.getPayrollReadiness(monthRecordId));
-    }
-
-    // TODO @AI：删除掉哈；
-    @GetMapping("/initialization")
-    @Operation(summary = "获得薪资初始化状态")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
-    public CommonResult<HrmSalaryInitializationRespVO> getInitialization() {
-        return success(salaryMonthRecordService.getInitialization());
-    }
-
-    @GetMapping("/get-attendance-import-template")
-    @Operation(summary = "获得工资表考勤导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
-    @ApiAccessLog(operateType = EXPORT)
-    public void getAttendanceImportTemplate(
-            @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
-            HttpServletResponse response) throws IOException {
-        writeImportTemplate(response, "月度工资考勤导入模板.xls", salaryMonthRecordService.getAttendanceImportHead(),
-                salaryMonthRecordService.getAttendanceImportTemplateData(monthRecordId));
-    }
-
-    // TODO @AI：几个模板方法，和上面的导入在附近，好维护点。
-    @GetMapping("/get-cumulative-tax-import-template")
-    @Operation(summary = "获得工资表上月个税累计导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
-    @ApiAccessLog(operateType = EXPORT)
-    public void getCumulativeTaxImportTemplate(
-            @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
-            HttpServletResponse response) throws IOException {
-        writeImportTemplate(response, "月度工资上月个税累计导入模板.xls", salaryMonthRecordService.getCumulativeTaxImportHead(),
-                salaryMonthRecordService.getCumulativeTaxImportTemplateData(monthRecordId));
-    }
-
-    @GetMapping("/get-additional-deduction-import-template")
-    @Operation(summary = "获得工资表专项附加扣除导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
-    @ApiAccessLog(operateType = EXPORT)
-    public void getAdditionalDeductionImportTemplate(
-            @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
-            HttpServletResponse response) throws IOException {
-        writeImportTemplate(response, "月度工资专项附加扣除导入模板.xls", salaryMonthRecordService.getAdditionalDeductionImportHead(),
-                salaryMonthRecordService.getAdditionalDeductionImportTemplateData(monthRecordId));
     }
 
     @GetMapping("/option-summary")
@@ -176,32 +224,31 @@ public class HrmSalaryMonthRecordController {
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
     public CommonResult<List<HrmSalaryOptionValueVO>> getMonthOptionSummary(
             @RequestParam("monthRecordId") Long monthRecordId) {
-        return success(salaryMonthRecordService.getMonthOptionSummary(monthRecordId));
+        // TODO @AI：salaryMonthRecordService.getMonthOptionSummary(monthRecordId)；抽个变量出来，更干净；
+        return success(BeanUtils.toBean(salaryMonthRecordService.getMonthOptionSummary(monthRecordId),
+                HrmSalaryOptionValueVO.class));
     }
 
-    // TODO @AI：ExcelUtils 看看有没可以复用的；如果不行，看看是不是封装下？
-    private void writeImportTemplate(HttpServletResponse response, String filename, List<List<String>> head,
-                                     List<List<Object>> data) throws IOException {
-        FastExcelFactory.write(response.getOutputStream())
-                .autoCloseStream(false)
-                .head(head)
-                .sheet("月度工资")
-                .doWrite(data);
-        response.addHeader("Content-Disposition", "attachment;filename=" + HttpUtils.encodeUtf8(filename));
-        response.setContentType("application/vnd.ms-excel;charset=UTF-8");
+    // ==================== Excel 导入导出 ====================
+
+    private List<List<String>> buildImportHead(List<String> businessHeaders) {
+        List<String> headers = Arrays.asList("员工名称", "岗位", "工号", "部门编号");
+        return convertList(CollUtil.union(headers, businessHeaders), Collections::singletonList);
     }
 
-    // TODO @AI：ExcelUtils 看看有没可以复用的；如果不行，看看是不是封装下？
-    private List<Map<Integer, String>> readImportRows(MultipartFile file) throws IOException {
-        if (file == null || file.isEmpty()) {
-            return Collections.emptyList();
-        }
-        try (InputStream inputStream = file.getInputStream()) {
-            return FastExcelFactory.read(inputStream)
-                    .headRowNumber(1)
-                    .sheet()
-                    .doReadSync();
-        }
+    private List<List<Object>> buildImportTemplateData(List<HrmEmployeeDO> employees, int blankColumnSize) {
+        return convertList(employees, employee -> {
+            List<Object> row = buildImportEmployeeRow(employee);
+            for (int i = 0; i < blankColumnSize; i++) {
+                row.add("");
+            }
+            return row;
+        });
+    }
+
+    // TODO @AI：一次性，要不就不抽了？直接放到 buildImportTemplateData 里？
+    private List<Object> buildImportEmployeeRow(HrmEmployeeDO employee) {
+        return new ArrayList<>(Arrays.asList(employee.getName(), employee.getPostName(), employee.getJobNumber(), employee.getDeptId()));
     }
 
 }

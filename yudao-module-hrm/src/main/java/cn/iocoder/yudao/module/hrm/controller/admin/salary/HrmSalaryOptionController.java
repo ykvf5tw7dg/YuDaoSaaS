@@ -92,7 +92,7 @@ public class HrmSalaryOptionController {
     @Operation(summary = "获得薪资项精简列表", description = "只包含已启用的薪资项")
     public CommonResult<List<HrmSalaryOptionSimpleRespVO>> getSalaryOptionSimpleList(
             @RequestParam(value = "adjustable", required = false) Boolean adjustable) {
-        List<HrmSalaryOptionDO> list = salaryOptionService.getEnabledSalaryOptionList(adjustable);
+        List<HrmSalaryOptionDO> list = salaryOptionService.getSalaryOptionList(adjustable);
         return success(BeanUtils.toBean(list, HrmSalaryOptionSimpleRespVO.class));
     }
 

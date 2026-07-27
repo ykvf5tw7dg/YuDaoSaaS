@@ -41,6 +41,7 @@ public interface HrmAttendanceStatisticsService {
      */
     List<HrmAttendanceMonthRecordRespVO> getAttendanceMonthRecordList(HrmAttendanceMonthRecordPageReqVO reqVO);
 
+    // TODO @AI：是不是可以 default 处一个 getAttendanceMonthRecordMap 噢？这样，一些需要使用 HrmAttendanceMonthRecordRespVO maop 的地方，可以复用啦；
     /**
      * 获得指定员工的月度考勤汇总列表
      *

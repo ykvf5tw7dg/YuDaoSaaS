@@ -3,17 +3,16 @@ package cn.iocoder.yudao.module.hrm.service.salary;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryInitializationRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 
 import java.util.List;
 import java.util.Map;
 
-// TODO DONE @AI：Service 接口及方法 JavaDoc 已对齐 System、社保模块风格。
 /**
  * HRM 月度工资 Service 接口
  *
@@ -129,60 +128,12 @@ public interface HrmSalaryMonthRecordService {
     HrmSalaryPayrollReadinessRespVO getPayrollReadiness(Long monthRecordId);
 
     /**
-     * 获得工资表初始化状态
-     *
-     * @return 工资表初始化状态
-     */
-    HrmSalaryInitializationRespVO getInitialization();
-
-    /**
-     * 获得考勤导入表头
-     *
-     * @return 导入表头
-     */
-    List<List<String>> getAttendanceImportHead();
-
-    /**
-     * 获得考勤导入模板数据
+     * 获得工资导入员工列表
      *
      * @param monthRecordId 月度工资表编号
-     * @return 导入模板数据
+     * @return 员工列表
      */
-    List<List<Object>> getAttendanceImportTemplateData(Long monthRecordId);
-
-    // TODO @AI：看看是不是放在 controller？
-    /**
-     * 获得累计个税导入表头
-     *
-     * @return 导入表头
-     */
-    List<List<String>> getCumulativeTaxImportHead();
-
-    // TODO @AI：看看是不是放在 controller？
-    /**
-     * 获得累计个税导入模板数据
-     *
-     * @param monthRecordId 月度工资表编号
-     * @return 导入模板数据
-     */
-    List<List<Object>> getCumulativeTaxImportTemplateData(Long monthRecordId);
-
-    // TODO @AI：看看是不是放在 controller？
-    /**
-     * 获得专项附加扣除导入表头
-     *
-     * @return 导入表头
-     */
-    List<List<String>> getAdditionalDeductionImportHead();
-
-    // TODO @AI：看看是不是放在 controller？
-    /**
-     * 获得专项附加扣除导入模板数据
-     *
-     * @param monthRecordId 月度工资表编号
-     * @return 导入模板数据
-     */
-    List<List<Object>> getAdditionalDeductionImportTemplateData(Long monthRecordId);
+    List<HrmEmployeeDO> getPayrollImportEmployeeList(Long monthRecordId);
 
     /**
      * 获得月度工资项汇总
@@ -190,7 +141,7 @@ public interface HrmSalaryMonthRecordService {
      * @param monthRecordId 月度工资表编号
      * @return 工资项汇总
      */
-    List<HrmSalaryOptionValueVO> getMonthOptionSummary(Long monthRecordId);
+    List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(Long monthRecordId);
 
     /**
      * 获得历史工资表分页
@@ -215,7 +166,7 @@ public interface HrmSalaryMonthRecordService {
      * @param monthRecordId 月度工资表编号
      * @return 工资项汇总
      */
-    List<HrmSalaryOptionValueVO> getHistoryMonthOptionSummary(Long monthRecordId);
+    List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getHistoryMonthOptionSummary(Long monthRecordId);
 
     /**
      * 获得指定状态的月度工资表列表

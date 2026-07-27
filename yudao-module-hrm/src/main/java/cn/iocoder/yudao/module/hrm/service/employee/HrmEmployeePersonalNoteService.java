@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.home.HrmPortalHomeNoteCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.personalnote.HrmEmployeePersonalNoteCreateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeePersonalNoteDO;
 import jakarta.validation.Valid;
 
@@ -21,7 +21,7 @@ public interface HrmEmployeePersonalNoteService {
      * @param reqVO 个人备忘信息
      * @return 个人备忘编号
      */
-    Long createPersonalNote(Long employeeId, @Valid HrmPortalHomeNoteCreateReqVO reqVO);
+    Long createPersonalNote(Long employeeId, @Valid HrmEmployeePersonalNoteCreateReqVO reqVO);
 
     /**
      * 删除员工个人备忘

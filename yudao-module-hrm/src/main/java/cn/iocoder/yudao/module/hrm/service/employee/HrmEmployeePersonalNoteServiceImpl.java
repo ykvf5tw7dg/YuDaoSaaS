@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.home.HrmPortalHomeNoteCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.personalnote.HrmEmployeePersonalNoteCreateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeePersonalNoteDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeePersonalNoteMapper;
 import jakarta.annotation.Resource;
@@ -11,7 +11,6 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_PERSONAL_NOTE_NOT_EXISTS;
@@ -31,7 +30,7 @@ public class HrmEmployeePersonalNoteServiceImpl implements HrmEmployeePersonalNo
     private HrmEmployeeService employeeService;
 
     @Override
-    public Long createPersonalNote(Long employeeId, HrmPortalHomeNoteCreateReqVO reqVO) {
+    public Long createPersonalNote(Long employeeId, HrmEmployeePersonalNoteCreateReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(employeeId);
 

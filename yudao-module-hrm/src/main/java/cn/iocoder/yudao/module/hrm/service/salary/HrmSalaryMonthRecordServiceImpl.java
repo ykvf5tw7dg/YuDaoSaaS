@@ -12,11 +12,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryInitializationRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessEmployeeVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
@@ -177,6 +175,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @Resource
     private AdminUserApi adminUserApi;
 
+    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_CREATE_SUB_TYPE,
@@ -209,6 +208,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return monthRecord.getId();
     }
 
+    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_CREATE_SUB_TYPE,
@@ -241,6 +241,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return createMonthRecord(reqVO);
     }
 
+    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_COMPUTE_SUB_TYPE,
@@ -250,6 +251,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     }
 
+    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void computeMonthRecord(Long id, List<Map<Integer, String>> attendanceRows,
@@ -258,6 +260,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         computeMonthRecord(id, false, false, attendanceRows, additionalDeductionRows, cumulativeTaxRows);
     }
 
+    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_COMPUTE_SUB_TYPE,
@@ -506,9 +509,9 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         List<HrmEmployeeDO> payrollCandidates = validEmployees.stream()
                 .filter(employee -> salaryGroupMap.containsKey(employee.getId()))
                 .collect(Collectors.toList());
-        List<HrmSalaryPayrollReadinessEmployeeVO> noSalaryGroupEmployees = validEmployees.stream()
+        List<HrmSalaryPayrollReadinessRespVO.Employee> noSalaryGroupEmployees = validEmployees.stream()
                 .filter(employee -> !salaryGroupMap.containsKey(employee.getId()))
-                .map(this::buildPayrollReadinessEmployeeVO)
+                .map(this::buildPayrollReadinessEmployeeRespVO)
                 .collect(Collectors.toList());
         Set<Long> candidateIds = payrollCandidates.stream()
                 .map(HrmEmployeeDO::getId)
@@ -525,9 +528,9 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                         .filter(Objects::nonNull)
                         .collect(Collectors.toCollection(HashSet::new));
 
-        List<HrmSalaryPayrollReadinessEmployeeVO> noSalaryEmployees = payrollCandidates.stream()
+        List<HrmSalaryPayrollReadinessRespVO.Employee> noSalaryEmployees = payrollCandidates.stream()
                 .filter(employee -> employee.getId() != null && !salaryArchiveEmployeeIds.contains(employee.getId()))
-                .map(this::buildPayrollReadinessEmployeeVO)
+                .map(this::buildPayrollReadinessEmployeeRespVO)
                 .collect(Collectors.toList());
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
                 .getChangeRecordListByEmployeeIdsAndEffectTimeBetween(payrollEmployeeIds,
@@ -555,75 +558,37 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     }
 
     @Override
-    public HrmSalaryInitializationRespVO getInitialization() {
-        HrmSalaryConfigDO salaryConfig = salaryConfigService.getSalaryConfig();
-        boolean salaryConfigConfigured = salaryConfig != null
-                && salaryConfig.getCycleStartDay() != null
-                && salaryConfig.getCycleEndDay() != null
-                && salaryConfig.getStartYear() != null
-                && salaryConfig.getStartMonth() != null;
-        boolean salaryOptionConfigured = CollUtil.isNotEmpty(salaryOptionService.getSalaryOptionList(false));
-        boolean salaryTaxRuleConfigured = CollUtil.isNotEmpty(salaryTaxRuleService.getSalaryTaxRuleList());
-        boolean salaryGroupConfigured = CollUtil.isNotEmpty(salaryGroupService.getSalaryGroupList());
-        HrmSalaryInitializationRespVO respVO = new HrmSalaryInitializationRespVO();
-        respVO.setSalaryConfigConfigured(salaryConfigConfigured);
-        respVO.setSalaryOptionConfigured(salaryOptionConfigured);
-        respVO.setSalaryTaxRuleConfigured(salaryTaxRuleConfigured);
-        respVO.setSalaryGroupConfigured(salaryGroupConfigured);
-        respVO.setCompleted(salaryConfigConfigured && salaryOptionConfigured && salaryTaxRuleConfigured
-                && salaryGroupConfigured);
-        return respVO;
-    }
-
-    @Override
-    public List<List<String>> getAttendanceImportHead() {
-        return buildImportHead(Arrays.asList("加班工资", "迟到扣款", "早退扣款", "旷工扣款", "假期扣款",
-                "缺卡扣款", "综合扣款", "实际计薪天数"));
-    }
-
-    @Override
-    public List<List<Object>> getAttendanceImportTemplateData(Long monthRecordId) {
-        if (monthRecordId == null) {
-            return buildImportTemplateData(null, 8);
+    public List<HrmEmployeeDO> getPayrollImportEmployeeList(Long monthRecordId) {
+        if (monthRecordId != null) {
+            HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(monthRecordId);
+            List<HrmSalaryMonthEmployeeRecordDO> empRecords = monthEmployeeRecordService
+                    .getMonthEmployeeRecordListByMonthRecordId(monthRecordId);
+            if (CollUtil.isNotEmpty(empRecords)) {
+                Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(empRecords.stream()
+                        .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId).collect(Collectors.toSet()));
+                return empRecords.stream().map(record -> employeeMap.get(record.getEmployeeId()))
+                        .filter(Objects::nonNull).collect(Collectors.toList());
+            }
+            List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
+            Map<Long, HrmSalaryGroupDO> salaryGroupMap =
+                    salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
+            return payrollEmployees.stream().filter(employee -> salaryGroupMap.containsKey(employee.getId()))
+                    .collect(Collectors.toList());
         }
-        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(monthRecordId);
-        List<PayrollImportEmployee> employees = getPayrollImportEmployees(monthRecordId);
-        List<Long> employeeIds = employees.stream().map(PayrollImportEmployee::getEmployeeId)
-                .collect(Collectors.toList());
-        Map<Long, HrmAttendanceMonthRecordRespVO> attendanceMap = attendanceStatisticsService
-                .getAttendanceMonthRecordList(monthRecord.getYear(), monthRecord.getMonth(), employeeIds)
-                .stream()
-                .collect(Collectors.toMap(HrmAttendanceMonthRecordRespVO::getEmployeeId, Function.identity()));
-        return employees.stream()
-                .map(employee -> buildAttendanceImportTemplateRow(employee,
-                        attendanceMap.get(employee.getEmployeeId())))
+        HrmSalaryMonthRecordDO lastRecord = monthRecordMapper.selectLast();
+        if (lastRecord == null) {
+            return Collections.emptyList();
+        }
+        List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(lastRecord);
+        Map<Long, HrmSalaryGroupDO> salaryGroupMap =
+                salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
+        return payrollEmployees.stream().filter(employee -> salaryGroupMap.containsKey(employee.getId()))
                 .collect(Collectors.toList());
     }
 
+    // TODO DONE @AI：Service 负责工资项汇总，Controller 负责将领域值转换为 Response VO。
     @Override
-    public List<List<String>> getCumulativeTaxImportHead() {
-        return buildImportHead(Arrays.asList("累计收入额（截至上月）", "累计减除费用（截至上月）",
-                "累计专项扣除（截至上月）", "累计已预缴税额"));
-    }
-
-    @Override
-    public List<List<Object>> getCumulativeTaxImportTemplateData(Long monthRecordId) {
-        return buildImportTemplateData(monthRecordId, 4);
-    }
-
-    @Override
-    public List<List<String>> getAdditionalDeductionImportHead() {
-        return buildImportHead(Arrays.asList("累计子女教育", "累计住房租金", "累计住房贷款利息",
-                "累计赡养老人", "累计继续教育"));
-    }
-
-    @Override
-    public List<List<Object>> getAdditionalDeductionImportTemplateData(Long monthRecordId) {
-        return buildImportTemplateData(monthRecordId, 5);
-    }
-
-    @Override
-    public List<HrmSalaryOptionValueVO> getMonthOptionSummary(Long monthRecordId) {
+    public List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(Long monthRecordId) {
         return getMonthOptionSummary(
                 monthEmployeeRecordService.getMonthEmployeeRecordListByMonthRecordId(monthRecordId));
     }
@@ -647,7 +612,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     }
 
     @Override
-    public List<HrmSalaryOptionValueVO> getHistoryMonthOptionSummary(Long monthRecordId) {
+    public List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getHistoryMonthOptionSummary(Long monthRecordId) {
         validateHistoryMonthRecord(monthRecordId);
         return getMonthOptionSummary(monthRecordId);
     }
@@ -704,7 +669,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         List<HrmSalaryMonthEmployeeRecordDO> empRecords = monthEmployeeRecordService
                 .getMonthEmployeeRecordListByMonthRecordId(monthRecord.getId());
         Map<Integer, BigDecimal> optionSummary = getMonthOptionSummary(empRecords).stream()
-                .collect(Collectors.toMap(HrmSalaryOptionValueVO::getCode,
+                .collect(Collectors.toMap(HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode,
                         option -> nvl(option.getValue()), BigDecimal::add));
         monthRecord.setEmployeeCount(empRecords.size());
         monthRecord.setExpectedPaySalary(empRecords.stream().map(HrmSalaryMonthEmployeeRecordDO::getExpectedPaySalary)
@@ -729,104 +694,20 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 .collect(Collectors.toList());
     }
 
-    private List<HrmSalaryOptionValueVO> getMonthOptionSummary(
+    private List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(
             List<HrmSalaryMonthEmployeeRecordDO> empRecords) {
-        Map<Integer, HrmSalaryOptionValueVO> summaryMap = new HashMap<>();
+        Map<Integer, HrmSalaryMonthEmployeeRecordDO.OptionValue> summaryMap = new HashMap<>();
         for (HrmSalaryMonthEmployeeRecordDO empRecord : empRecords) {
             for (HrmSalaryMonthEmployeeRecordDO.OptionValue optionValue : CollUtil.emptyIfNull(empRecord.getOptionValues())) {
-                HrmSalaryOptionValueVO summary = summaryMap.computeIfAbsent(optionValue.getCode(), code -> {
-                    HrmSalaryOptionValueVO item = new HrmSalaryOptionValueVO();
-                    item.setCode(code);
-                    item.setName(optionValue.getName());
-                    item.setValue(BigDecimal.ZERO);
-                    return item;
-                });
+                HrmSalaryMonthEmployeeRecordDO.OptionValue summary = summaryMap.computeIfAbsent(
+                        optionValue.getCode(), code -> HrmSalaryMonthEmployeeRecordDO.OptionValue.builder()
+                                .code(code).name(optionValue.getName()).value(BigDecimal.ZERO).build());
                 summary.setValue(summary.getValue().add(nvl(optionValue.getValue())));
             }
         }
         return summaryMap.values().stream()
-                .sorted(Comparator.comparing(HrmSalaryOptionValueVO::getCode))
+                .sorted(Comparator.comparing(HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode))
                 .collect(Collectors.toList());
-    }
-
-    private List<List<String>> buildImportHead(List<String> businessHeaders) {
-        List<List<String>> head = new ArrayList<>();
-        Arrays.asList("员工名称", "岗位", "工号", "部门编号").forEach(name -> head.add(Arrays.asList(name)));
-        businessHeaders.forEach(name -> head.add(Arrays.asList(name)));
-        return head;
-    }
-
-    private List<List<Object>> buildImportTemplateData(Long monthRecordId, int blankColumnSize) {
-        return getPayrollImportEmployees(monthRecordId).stream()
-                .map(employee -> {
-                    List<Object> row = new ArrayList<>();
-                    row.add(employee.getEmployeeName());
-                    row.add(employee.getPostName());
-                    row.add(employee.getJobNumber());
-                    row.add(employee.getDeptId());
-                    for (int i = 0; i < blankColumnSize; i++) {
-                        row.add("");
-                    }
-                    return row;
-                })
-                .collect(Collectors.toList());
-    }
-
-    private List<Object> buildAttendanceImportTemplateRow(PayrollImportEmployee employee,
-                                                           HrmAttendanceMonthRecordRespVO attendance) {
-        List<Object> row = new ArrayList<>();
-        row.add(employee.getEmployeeName());
-        row.add(employee.getPostName());
-        row.add(employee.getJobNumber());
-        row.add(employee.getDeptId());
-        row.add(BigDecimal.ZERO);
-        row.add(attendance == null ? BigDecimal.ZERO : attendance.getLateDeductAmount());
-        row.add(attendance == null ? BigDecimal.ZERO : attendance.getEarlyDeductAmount());
-        row.add(attendance == null ? BigDecimal.ZERO : attendance.getAbsenteeismDeductAmount());
-        row.add(BigDecimal.ZERO);
-        row.add(attendance == null ? BigDecimal.ZERO : attendance.getMisscardDeductAmount());
-        row.add(BigDecimal.ZERO);
-        row.add(attendance == null ? BigDecimal.ZERO : attendance.getActualWorkDays());
-        return row;
-    }
-
-    private List<PayrollImportEmployee> getPayrollImportEmployees(Long monthRecordId) {
-        if (monthRecordId != null) {
-            HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(monthRecordId);
-            List<HrmSalaryMonthEmployeeRecordDO> empRecords = monthEmployeeRecordService
-                    .getMonthEmployeeRecordListByMonthRecordId(monthRecordId);
-            if (!empRecords.isEmpty()) {
-                Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(empRecords.stream()
-                        .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId).collect(Collectors.toSet()));
-                return empRecords.stream()
-                        .map(record -> employeeMap.get(record.getEmployeeId()))
-                        .filter(Objects::nonNull)
-                        .map(this::buildPayrollImportEmployee)
-                        .collect(Collectors.toList());
-            }
-            List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
-            Map<Long, HrmSalaryGroupDO> salaryGroupMap =
-                    salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
-            return payrollEmployees.stream()
-                    .filter(employee -> salaryGroupMap.containsKey(employee.getId()))
-                    .map(this::buildPayrollImportEmployee).collect(Collectors.toList());
-        }
-        HrmSalaryMonthRecordDO lastRecord = monthRecordMapper.selectLast();
-        if (lastRecord == null) {
-            return Collections.emptyList();
-        }
-        List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(lastRecord);
-        Map<Long, HrmSalaryGroupDO> salaryGroupMap =
-                salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
-        return payrollEmployees.stream()
-                .filter(employee -> salaryGroupMap.containsKey(employee.getId()))
-                .map(this::buildPayrollImportEmployee)
-                .collect(Collectors.toList());
-    }
-
-    private PayrollImportEmployee buildPayrollImportEmployee(HrmEmployeeDO employee) {
-        return new PayrollImportEmployee(employee.getId(), employee.getName(), employee.getJobNumber(),
-                employee.getDeptId(), employee.getPostName());
     }
 
     private List<HrmEmployeeDO> getPayrollEmployeeList(HrmSalaryMonthRecordDO monthRecord) {
@@ -1370,8 +1251,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return respVO;
     }
 
-    private HrmSalaryPayrollReadinessEmployeeVO buildPayrollReadinessEmployeeVO(HrmEmployeeDO employee) {
-        HrmSalaryPayrollReadinessEmployeeVO respVO = new HrmSalaryPayrollReadinessEmployeeVO();
+    private HrmSalaryPayrollReadinessRespVO.Employee buildPayrollReadinessEmployeeRespVO(HrmEmployeeDO employee) {
+        HrmSalaryPayrollReadinessRespVO.Employee respVO = new HrmSalaryPayrollReadinessRespVO.Employee();
         respVO.setEmployeeId(employee.getId());
         respVO.setEmployeeName(employee.getName());
         respVO.setJobNumber(employee.getJobNumber());
@@ -1439,18 +1320,6 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
 
     private static BigDecimal nvl(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
-    }
-
-    @Getter
-    @AllArgsConstructor
-    private static class PayrollImportEmployee {
-
-        private final Long employeeId;
-        private final String employeeName;
-        private final String jobNumber;
-        private final Long deptId;
-        private final String postName;
-
     }
 
     @Getter
