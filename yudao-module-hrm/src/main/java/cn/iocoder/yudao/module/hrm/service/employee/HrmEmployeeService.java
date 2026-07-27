@@ -12,10 +12,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.employee.HrmPortalEmployeeUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
@@ -263,6 +263,14 @@ public interface HrmEmployeeService {
     List<HrmEmployeeDO> getEmployeeListByDeptIds(Collection<Long> deptIds);
 
     /**
+     * 获得指定直属上级的员工列表
+     *
+     * @param leaderEmployeeId 直属上级员工编号
+     * @return 员工列表
+     */
+    List<HrmEmployeeDO> getEmployeeListByLeaderEmployeeId(Long leaderEmployeeId);
+
+    /**
      * 获得员工档案 Map
      *
      * @param ids 员工档案编号集合
@@ -305,12 +313,15 @@ public interface HrmEmployeeService {
      */
     Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO);
 
+    // TODO @AI：这里要分段，说明下 =================== 个人操作 ============================= （=== 多少个，自己决策）
+    // TODO @AI：BySelf；包括相关的方法，也挪下来；ServiceImpl 也是；
+
     /**
      * 更新当前用户自己的员工档案：仅更新员工档案设置允许员工本人维护的字段
      *
      * @param userId 系统用户编号
      * @param updateReqVO 员工档案信息
      */
-    void updateEmployeeProfile(Long userId, @Valid HrmEmployeeProfileUpdateReqVO updateReqVO);
+    void updateEmployeeByUserId(Long userId, @Valid HrmPortalEmployeeUpdateReqVO updateReqVO);
 
 }

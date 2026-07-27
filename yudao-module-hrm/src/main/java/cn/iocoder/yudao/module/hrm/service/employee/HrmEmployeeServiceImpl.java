@@ -22,10 +22,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeProfileUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.employee.HrmPortalEmployeeUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity.HrmEmployeeSocialSecuritySaveReqVO;
@@ -545,7 +545,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_PROFILE_UPDATE_SUB_TYPE,
             bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_PROFILE_UPDATE_SUCCESS)
-    public void updateEmployeeProfile(Long userId, HrmEmployeeProfileUpdateReqVO updateReqVO) {
+    public void updateEmployeeByUserId(Long userId, HrmPortalEmployeeUpdateReqVO updateReqVO) {
         // 1. 校验员工档案和可编辑字段
         HrmEmployeeDO employee = validateEmployeeByUserId(userId);
         Set<String> editableFields = employeeFieldConfigService.getEditableArchiveFieldNames();
@@ -607,7 +607,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
-                BeanUtils.toBean(employee, HrmEmployeeProfileUpdateReqVO.class));
+                BeanUtils.toBean(employee, HrmPortalEmployeeUpdateReqVO.class));
     }
 
     @Override
@@ -723,6 +723,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             return Collections.emptyList();
         }
         return employeeMapper.selectListByDeptIds(deptIds);
+    }
+
+    @Override
+    public List<HrmEmployeeDO> getEmployeeListByLeaderEmployeeId(Long leaderEmployeeId) {
+        return employeeMapper.selectListByLeaderEmployeeId(leaderEmployeeId);
     }
 
     @Override
