@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.hrm.enums.performance;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
-import cn.iocoder.yudao.module.bpm.enums.definition.BpmUserTaskTimeoutHandlerTypeEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -17,8 +16,8 @@ import java.util.Arrays;
 @AllArgsConstructor
 public enum HrmPerformanceAppealTimeoutActionEnum implements ArrayValuable<Integer> {
 
-    REJECT(1, "自动拒绝", BpmUserTaskTimeoutHandlerTypeEnum.REJECT.getType()),
-    APPROVE(2, "自动通过", BpmUserTaskTimeoutHandlerTypeEnum.APPROVE.getType());
+    REJECT(1, "自动拒绝"),
+    APPROVE(2, "自动通过");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmPerformanceAppealTimeoutActionEnum::getAction).toArray(Integer[]::new);
@@ -31,11 +30,6 @@ public enum HrmPerformanceAppealTimeoutActionEnum implements ArrayValuable<Integ
      * 名称
      */
     private final String name;
-    /**
-     * BPM 超时处理类型
-     */
-    private final Integer bpmTimeoutHandlerType;
-
     @Override
     public Integer[] array() {
         return ARRAYS;

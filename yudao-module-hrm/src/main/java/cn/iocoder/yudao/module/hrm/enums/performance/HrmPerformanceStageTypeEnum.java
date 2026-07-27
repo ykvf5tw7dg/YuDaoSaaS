@@ -8,26 +8,31 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * HRM 绩效考核周期类型枚举
+ * HRM 绩效阶段类型枚举
  *
  * @author 芋道源码
  */
 @Getter
 @AllArgsConstructor
-public enum HrmPerformanceAppraisalCycleTypeEnum implements ArrayValuable<Integer> {
+public enum HrmPerformanceStageTypeEnum implements ArrayValuable<Integer> {
 
-    MONTH(1, "月度"),
-    QUARTER(2, "季度"),
-    FIRST_HALF_YEAR(3, "上半年"),
-    SECOND_HALF_YEAR(4, "下半年"),
-    YEAR(5, "全年"),
-    OTHER(6, "其他");
+    NOT_STARTED(0, "未开始"),
+    FILL_QUOTA(1, "员工填写"),
+    TARGET_CONFIRM(2, "目标确认"),
+    SELF_SCORE(3, "自评"),
+    OTHER_SCORE(4, "他人评分"),
+    RESULT_AUDIT(5, "结果审核"),
+    RESULT_CONFIRM(6, "结果确认"),
+    APPEAL_CONFIRM(7, "申诉确认"),
+    ARCHIVED(8, "归档"),
+    EXECUTING(9, "执行中"),
+    END(10, "结束");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
-            .map(HrmPerformanceAppraisalCycleTypeEnum::getType).toArray(Integer[]::new);
+            .map(HrmPerformanceStageTypeEnum::getType).toArray(Integer[]::new);
 
     /**
-     * 类型
+     * 状态
      */
     private final Integer type;
     /**
@@ -40,7 +45,7 @@ public enum HrmPerformanceAppraisalCycleTypeEnum implements ArrayValuable<Intege
         return ARRAYS;
     }
 
-    public static HrmPerformanceAppraisalCycleTypeEnum valueOf(Integer type) {
+    public static HrmPerformanceStageTypeEnum valueOf(Integer type) {
         return ArrayUtil.firstMatch(item -> item.getType().equals(type), values());
     }
 

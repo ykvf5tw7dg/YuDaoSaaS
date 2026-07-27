@@ -43,6 +43,9 @@ import java.util.List;
 @AllArgsConstructor
 public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
 
+    /**
+     * 绩效考核模板编号
+     */
     @TableId
     private Long id;
 
@@ -54,14 +57,16 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
      * 模板说明
      */
     private String illustrate;
-    // TODO DONE @AI：计分方式关联 HrmPerformanceScoreCalculationEnum。
     /**
-     * 计分方式，枚举 {@link HrmPerformanceScoreCalculationEnum}
+     * 计分方式
+     *
+     * 枚举 {@link HrmPerformanceScoreCalculationEnum}
      */
     private Integer scoreCalculation;
-    // TODO DONE @AI：分数上限类型关联 HrmPerformanceUpperLimitTypeEnum。
     /**
-     * 分数上限类型，枚举 {@link HrmPerformanceUpperLimitTypeEnum}
+     * 分数上限类型
+     *
+     * 枚举 {@link HrmPerformanceUpperLimitTypeEnum}
      */
     private Integer upperLimitType;
     /**
@@ -103,10 +108,14 @@ public class HrmPerformanceAssessmentTemplateDO extends BaseDO {
         private String name;
         /**
          * 计分方式
+         *
+         * 枚举 {@link HrmPerformanceScoreCalculationEnum}
          */
         private Integer scoreCalculation;
         /**
          * 分数上限类型
+         *
+         * 枚举 {@link HrmPerformanceUpperLimitTypeEnum}
          */
         private Integer upperLimitType;
         /**

@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.performance;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -13,6 +14,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -38,6 +40,9 @@ import java.util.List;
 @AllArgsConstructor
 public class HrmPerformanceResultTemplateDO extends BaseDO {
 
+    /**
+     * 绩效结果模板编号
+     */
     @TableId
     private Long id;
     /**
@@ -45,15 +50,16 @@ public class HrmPerformanceResultTemplateDO extends BaseDO {
      */
     private String name;
     /**
+     * 状态
+     *
+     * 枚举 {@link CommonStatusEnum}
+     */
+    private Integer status;
+    /**
      * 结果等级配置
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<Level> levels;
-    /**
-     * 状态
-     */
-    // TODO @AI：枚举
-    private Integer status;
 
     /**
      * 绩效结果等级
@@ -68,6 +74,7 @@ public class HrmPerformanceResultTemplateDO extends BaseDO {
          * 等级名称
          */
         @NotBlank(message = "等级名称不能为空")
+        @Size(max = 255, message = "等级名称不能超过 255 个字符")
         private String name;
         /**
          * 最低分数
