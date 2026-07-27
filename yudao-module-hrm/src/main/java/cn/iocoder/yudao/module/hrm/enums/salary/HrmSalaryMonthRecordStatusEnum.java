@@ -23,7 +23,13 @@ public enum HrmSalaryMonthRecordStatusEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalaryMonthRecordStatusEnum::getStatus).toArray(Integer[]::new);
 
+    /**
+     * 状态
+     */
     private final Integer status;
+    /**
+     * 名称
+     */
     private final String name;
 
     @Override

@@ -22,7 +22,13 @@ public enum HrmSalarySlipReadStatusEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalarySlipReadStatusEnum::getStatus).toArray(Integer[]::new);
 
+    /**
+     * 状态
+     */
     private final Integer status;
+    /**
+     * 名称
+     */
     private final String name;
 
     @Override

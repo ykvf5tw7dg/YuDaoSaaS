@@ -23,7 +23,13 @@ public enum HrmSalarySocialSecurityMonthTypeEnum implements ArrayValuable<Intege
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalarySocialSecurityMonthTypeEnum::getType).toArray(Integer[]::new);
 
+    /**
+     * 类型
+     */
     private final Integer type;
+    /**
+     * 名称
+     */
     private final String name;
 
     @Override

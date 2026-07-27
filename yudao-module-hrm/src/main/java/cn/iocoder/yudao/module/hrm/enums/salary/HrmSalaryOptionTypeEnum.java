@@ -23,7 +23,13 @@ public enum HrmSalaryOptionTypeEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalaryOptionTypeEnum::getType).toArray(Integer[]::new);
 
+    /**
+     * 类型
+     */
     private final Integer type;
+    /**
+     * 名称
+     */
     private final String name;
 
     @Override

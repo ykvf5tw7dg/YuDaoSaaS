@@ -8,22 +8,27 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * HRM 薪资档案变更类型枚举
+ * HRM 工资条模板项类型枚举
  *
  * @author 芋道源码
  */
 @Getter
 @AllArgsConstructor
-public enum HrmSalaryArchivesChangeTypeEnum implements ArrayValuable<Integer> {
+public enum HrmSalarySlipTemplateOptionTypeEnum implements ArrayValuable<Integer> {
 
-    UNSET(0, "未定薪"),
-    SET(1, "已定薪"),
-    ADJUSTED(2, "已调薪");
+    CATEGORY(1, "分类"),
+    ITEM(2, "薪资项");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
-            .map(HrmSalaryArchivesChangeTypeEnum::getType).toArray(Integer[]::new);
+            .map(HrmSalarySlipTemplateOptionTypeEnum::getType).toArray(Integer[]::new);
 
+    /**
+     * 类型
+     */
     private final Integer type;
+    /**
+     * 名称
+     */
     private final String name;
 
     @Override
@@ -31,7 +36,7 @@ public enum HrmSalaryArchivesChangeTypeEnum implements ArrayValuable<Integer> {
         return ARRAYS;
     }
 
-    public static HrmSalaryArchivesChangeTypeEnum valueOf(Integer type) {
+    public static HrmSalarySlipTemplateOptionTypeEnum valueOf(Integer type) {
         return ArrayUtil.firstMatch(item -> item.getType().equals(type), values());
     }
 

@@ -60,7 +60,13 @@ public enum HrmSalaryOptionCodeEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalaryOptionCodeEnum::getCode).toArray(Integer[]::new);
 
+    /**
+     * 编码
+     */
     private final Integer code;
+    /**
+     * 名称
+     */
     private final String name;
 
     @Override

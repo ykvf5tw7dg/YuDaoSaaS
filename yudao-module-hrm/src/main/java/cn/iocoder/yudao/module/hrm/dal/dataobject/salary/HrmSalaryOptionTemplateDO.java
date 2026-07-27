@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.dal.dataobject.salary;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.framework.tenant.core.aop.TenantIgnore;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -58,7 +59,7 @@ public class HrmSalaryOptionTemplateDO extends BaseDO {
     /**
      * 薪资项类型
      *
-     * 枚举 {@link cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum}
+     * 枚举 {@link HrmSalaryOptionTypeEnum}
      */
     private Integer type;
     /**
