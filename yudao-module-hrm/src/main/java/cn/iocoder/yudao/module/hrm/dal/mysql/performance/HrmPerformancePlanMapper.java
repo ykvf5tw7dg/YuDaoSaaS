@@ -17,7 +17,6 @@ import java.util.Map;
 @Mapper
 public interface HrmPerformancePlanMapper extends BaseMapperX<HrmPerformancePlanDO> {
 
-    // TODO @AI：LamadaQueryWrapperX？
     default PageResult<HrmPerformancePlanDO> selectPage(HrmPerformancePlanPageReqVO reqVO) {
         return selectPage(reqVO, buildQueryWrapper(reqVO)
                 .eqIfPresent("status", reqVO.getStatus())
@@ -42,7 +41,7 @@ public interface HrmPerformancePlanMapper extends BaseMapperX<HrmPerformancePlan
                 .orderByDesc(HrmPerformancePlanDO::getId));
     }
 
-    // TODO @AI：是不是使用 updateById 方法就可以了？为什么要单独写一个方法？
+    @SuppressWarnings("UnusedReturnValue")
     default int updateStageTypeAndOperationTypeById(Long id, Integer stageType, Integer operationType) {
         return update(new LambdaUpdateWrapper<HrmPerformancePlanDO>()
                 .set(HrmPerformancePlanDO::getStageType, stageType)
@@ -50,7 +49,7 @@ public interface HrmPerformancePlanMapper extends BaseMapperX<HrmPerformancePlan
                 .eq(HrmPerformancePlanDO::getId, id));
     }
 
-    private QueryWrapperX<HrmPerformancePlanDO> buildQueryWrapper(HrmPerformancePlanPageReqVO reqVO) {
+    static QueryWrapperX<HrmPerformancePlanDO> buildQueryWrapper(HrmPerformancePlanPageReqVO reqVO) {
         return new QueryWrapperX<HrmPerformancePlanDO>()
                 .likeIfPresent("name", reqVO.getName())
                 .eqIfPresent("stage_type", reqVO.getStageType());

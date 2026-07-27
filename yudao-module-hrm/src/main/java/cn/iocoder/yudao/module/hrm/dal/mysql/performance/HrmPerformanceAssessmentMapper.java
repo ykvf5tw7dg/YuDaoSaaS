@@ -7,11 +7,11 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPe
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 
@@ -30,25 +30,30 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
+    // TODO @AI：select list 更合理噢？不然多一次 count
     default List<HrmPerformanceAssessmentDO> selectListByEmployeeId(Long employeeId, int limit) {
-        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+        return selectPage(new Page<>(1, limit, false),
+                new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId)
-                .orderByDesc(HrmPerformanceAssessmentDO::getId)
-                // TODO @AI：limit 有工具类的
-                .last("LIMIT " + limit));
+                .orderByDesc(HrmPerformanceAssessmentDO::getId)).getRecords();
     }
 
     default List<HrmPerformanceAssessmentDO> selectListByPlanIdsAndEmployeeIdsAndStatus(Collection<Long> planIds,
                                                                                           Collection<Long> employeeIds,
                                                                                           Integer status) {
-        // TODO @AI：这个在 service 呀。另外要使用 collutil 判断空；
-        if (planIds == null || planIds.isEmpty() || employeeIds == null || employeeIds.isEmpty()) {
-            return Collections.emptyList();
-        }
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .in(HrmPerformanceAssessmentDO::getPlanId, planIds)
                 .in(HrmPerformanceAssessmentDO::getEmployeeId, employeeIds)
                 .eqIfPresent(HrmPerformanceAssessmentDO::getStatus, status)
+                .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
+                .orderByDesc(HrmPerformanceAssessmentDO::getId));
+    }
+
+    default List<HrmPerformanceAssessmentDO> selectListByEmployeeIdsAndStatus(
+            Collection<Long> employeeIds, Integer status) {
+        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+                .in(HrmPerformanceAssessmentDO::getEmployeeId, employeeIds)
+                .eq(HrmPerformanceAssessmentDO::getStatus, status)
                 .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
@@ -83,22 +88,14 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
-    // TODO @AI：暂时没使用，是不是可以删除的
-    default Long selectCountByPlanIdAndStatus(Long planId, Integer status) {
-        return selectCount(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
-                .eq(HrmPerformanceAssessmentDO::getPlanId, planId)
-                .eq(HrmPerformanceAssessmentDO::getStatus, status));
-    }
-
-    // TODO @AI：逻辑删除哈。
+    // TODO DONE @AI：未使用的 selectCountByPlanIdAndStatus 已删除。
+    // TODO DONE @AI：参评员工支持重复移除、重新加入，物理删除用于避免
+    // uk_hrm_performance_assessment_plan_employee 的 deleted 布尔位重复冲突。
+    // TODO @AI：不要创建唯一索引。。。
     @Delete("DELETE FROM hrm_performance_assessment WHERE id = #{id}")
     int deleteByIdPhysically(Long id);
 
-    // TODO @AI：逻辑删除哈。
     default void deleteByIdsPhysically(Collection<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return;
-        }
         ids.forEach(this::deleteByIdPhysically);
     }
 

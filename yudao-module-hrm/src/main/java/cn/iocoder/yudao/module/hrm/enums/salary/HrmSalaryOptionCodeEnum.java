@@ -2,10 +2,14 @@ package cn.iocoder.yudao.module.hrm.enums.salary;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import cn.iocoder.yudao.framework.common.util.collection.SetUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
 
 /**
  * HRM 预置薪资项目编码枚举
@@ -59,6 +63,18 @@ public enum HrmSalaryOptionCodeEnum implements ArrayValuable<Integer> {
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalaryOptionCodeEnum::getCode).toArray(Integer[]::new);
+
+    // TODO @AI：加下注释
+    public static final Set<Integer> COMPUTED_CODES = Collections.unmodifiableSet(SetUtils.asSet(
+            EXPECTED_PAY.getCode(), TAXABLE.getCode(), PERSONAL_TAX.getCode(), REAL_PAY.getCode(),
+            CURRENT_CUMULATIVE_INCOME.getCode(), CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
+            CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION.getCode(),
+            CURRENT_CUMULATIVE_TAXABLE.getCode(), CURRENT_CUMULATIVE_TAX.getCode()));
+
+    // TODO @AI：加下注释
+    public static final List<Integer> LAST_MONTH_CUMULATIVE_CODES = Collections.unmodifiableList(Arrays.asList(
+            LAST_MONTH_CUMULATIVE_INCOME.getCode(), LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
+            LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), LAST_MONTH_PREPAID_TAX.getCode()));
 
     /**
      * 编码

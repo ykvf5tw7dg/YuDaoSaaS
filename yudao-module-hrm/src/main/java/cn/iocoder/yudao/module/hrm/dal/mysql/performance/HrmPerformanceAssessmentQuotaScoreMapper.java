@@ -7,7 +7,6 @@ import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 @Mapper
@@ -20,24 +19,19 @@ public interface HrmPerformanceAssessmentQuotaScoreMapper
 
     default List<HrmPerformanceAssessmentQuotaScoreDO> selectListByAssessmentStageIds(
             Collection<Long> assessmentStageIds) {
-        if (assessmentStageIds == null || assessmentStageIds.isEmpty()) {
-            return Collections.emptyList();
-        }
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentQuotaScoreDO>()
                 .in(HrmPerformanceAssessmentQuotaScoreDO::getAssessmentStageId,
                         assessmentStageIds));
     }
 
-    // TODO @AI：逻辑删除噢
+    // TODO DONE @AI：评分驳回后允许同一阶段和指标重新评分，物理删除用于避免
+    // uk_hrm_performance_assessment_quota_score_stage_quota 的 deleted 布尔位重复冲突。
+    // TODO @AI：不要创建唯一索引。。
     @Delete("DELETE FROM hrm_performance_assessment_quota_score "
             + "WHERE assessment_stage_id = #{assessmentStageId}")
     void deleteByAssessmentStageId(Long assessmentStageId);
 
     default void deleteByAssessmentStageIds(Collection<Long> assessmentStageIds) {
-        // TODO @AI：这个 service 里面处理呀；不要在 mapper 处理这个；
-        if (assessmentStageIds == null || assessmentStageIds.isEmpty()) {
-            return;
-        }
         delete(new LambdaQueryWrapperX<HrmPerformanceAssessmentQuotaScoreDO>()
                 .in(HrmPerformanceAssessmentQuotaScoreDO::getAssessmentStageId,
                         assessmentStageIds));

@@ -34,7 +34,6 @@ public class HrmInsuranceMonthRecordController {
     @Resource
     private HrmInsuranceMonthRecordService insuranceMonthRecordService;
 
-    // TODO DONE @AI：首月和次月创建接口统一使用 create-first、create-next 命名。
     @PostMapping("/create-first")
     @Operation(summary = "创建首月社保表")
     @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:create')")

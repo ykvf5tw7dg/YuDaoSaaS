@@ -1,0 +1,40 @@
+package cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee;
+
+import cn.iocoder.yudao.framework.common.pojo.PageParam;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeChangeTypeEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.util.List;
+
+@Schema(description = "管理后台 - HRM 员工工资表分页 Request VO")
+@Data
+@EqualsAndHashCode(callSuper = true)
+public class HrmSalaryMonthEmployeeRecordPageReqVO extends PageParam {
+
+    @NotNull(message = "工资表编号不能为空")
+    @Schema(description = "工资表编号")
+    private Long monthRecordId;
+
+    @Schema(description = "员工编号")
+    private Long employeeId;
+
+    @Schema(description = "员工姓名")
+    private String employeeName;
+
+    @Schema(description = "工号")
+    private String jobNumber;
+
+    @Schema(description = "部门编号")
+    private Long deptId;
+
+    @InEnum(value = HrmSalaryEmployeeChangeTypeEnum.class, message = "员工异动分类必须是 {value}")
+    @Schema(description = "员工异动类型")
+    private Integer employeeChangeType;
+
+    @Schema(description = "员工编号列表")
+    private List<Long> employeeIds;
+}

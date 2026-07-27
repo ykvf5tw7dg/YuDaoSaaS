@@ -4,7 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthEmployeeRecordPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -41,13 +41,6 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
                 .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId)
                 .inIfPresent(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, employeeIds)
                 .orderByAsc(HrmSalaryMonthEmployeeRecordDO::getEmployeeId));
-    }
-
-    // TODO @AI：貌似没用上，是不是清理掉？
-    default HrmSalaryMonthEmployeeRecordDO selectByMonthRecordIdAndEmployeeId(Long monthRecordId, Long employeeId) {
-        return selectOne(new LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO>()
-                .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId)
-                .eq(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, employeeId));
     }
 
     default HrmSalaryMonthEmployeeRecordDO selectByEmployeeIdAndYearMonth(Long employeeId, Integer year, Integer month) {

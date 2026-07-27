@@ -18,7 +18,6 @@ public interface HrmSalaryMonthRecordMapper extends BaseMapperX<HrmSalaryMonthRe
                 .eq(HrmSalaryMonthRecordDO::getMonth, month));
     }
 
-    // TODO @AI：selectLast？
     default HrmSalaryMonthRecordDO selectLast() {
         return selectOne(new LambdaQueryWrapperX<HrmSalaryMonthRecordDO>()
                 .orderByDesc(HrmSalaryMonthRecordDO::getYear)

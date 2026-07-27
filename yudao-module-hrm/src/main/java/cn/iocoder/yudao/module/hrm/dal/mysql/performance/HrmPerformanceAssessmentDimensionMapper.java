@@ -6,7 +6,6 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAsse
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -27,10 +26,6 @@ public interface HrmPerformanceAssessmentDimensionMapper
 
     default List<HrmPerformanceAssessmentDimensionDO> selectListByAssessmentIds(
             Collection<Long> assessmentIds) {
-        // TODO @AI：返回空的情况，在 service 处理呀。
-        if (assessmentIds == null || assessmentIds.isEmpty()) {
-            return Collections.emptyList();
-        }
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDimensionDO>()
                 .in(HrmPerformanceAssessmentDimensionDO::getAssessmentId, assessmentIds)
                 .orderByAsc(HrmPerformanceAssessmentDimensionDO::getAssessmentId)
@@ -43,10 +38,6 @@ public interface HrmPerformanceAssessmentDimensionMapper
     }
 
     default void deleteByAssessmentIds(Collection<Long> assessmentIds) {
-        // TODO @AI：这个在 service 处理呀。
-        if (assessmentIds == null || assessmentIds.isEmpty()) {
-            return;
-        }
         delete(new LambdaQueryWrapperX<HrmPerformanceAssessmentDimensionDO>()
                 .in(HrmPerformanceAssessmentDimensionDO::getAssessmentId, assessmentIds));
     }

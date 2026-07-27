@@ -6,7 +6,6 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAsse
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 @Mapper
@@ -21,10 +20,6 @@ public interface HrmPerformanceAssessmentQuotaMapper extends BaseMapperX<HrmPerf
 
     default List<HrmPerformanceAssessmentQuotaDO> selectListByAssessmentIds(
             Collection<Long> assessmentIds) {
-        // TODO @AI：service 里面处理呀；不要在 mapper 处理这个；
-        if (assessmentIds == null || assessmentIds.isEmpty()) {
-            return Collections.emptyList();
-        }
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentQuotaDO>()
                 .in(HrmPerformanceAssessmentQuotaDO::getAssessmentId, assessmentIds)
                 .orderByAsc(HrmPerformanceAssessmentQuotaDO::getAssessmentId)
@@ -37,10 +32,6 @@ public interface HrmPerformanceAssessmentQuotaMapper extends BaseMapperX<HrmPerf
     }
 
     default void deleteByAssessmentIds(Collection<Long> assessmentIds) {
-        // TODO @AI：service 里面处理呀；不要在 mapper 处理这个；
-        if (assessmentIds == null || assessmentIds.isEmpty()) {
-            return;
-        }
         delete(new LambdaQueryWrapperX<HrmPerformanceAssessmentQuotaDO>()
                 .in(HrmPerformanceAssessmentQuotaDO::getAssessmentId, assessmentIds));
     }
