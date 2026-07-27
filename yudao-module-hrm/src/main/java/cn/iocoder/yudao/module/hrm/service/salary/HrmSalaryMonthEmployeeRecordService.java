@@ -1,0 +1,115 @@
+package cn.iocoder.yudao.module.hrm.service.salary;
+
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthEmployeeRecordListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthEmployeeRecordPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthEmployeeRecordUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPerformanceCoefficientReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
+
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * HRM 员工月度工资 Service 接口
+ *
+ * @author 芋道源码
+ */
+public interface HrmSalaryMonthEmployeeRecordService {
+
+    /**
+     * 创建员工月度工资记录
+     *
+     * @param employeeRecords 员工月度工资记录集合
+     */
+    void createMonthEmployeeRecordList(Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords);
+
+    /**
+     * 修改员工月度工资
+     *
+     * @param reqVO 修改信息
+     */
+    void updateMonthEmployeeRecord(HrmSalaryMonthEmployeeRecordUpdateReqVO reqVO);
+
+    /**
+     * 删除指定月度工资表的员工记录
+     *
+     * @param monthRecordId 月度工资表编号
+     */
+    void deleteMonthEmployeeRecordListByMonthRecordId(Long monthRecordId);
+
+    /**
+     * 获得员工月度工资分页
+     *
+     * @param reqVO 分页查询
+     * @return 员工月度工资分页
+     */
+    PageResult<HrmSalaryMonthEmployeeRecordDO> getMonthEmployeeRecordPage(
+            HrmSalaryMonthEmployeeRecordPageReqVO reqVO);
+
+    /**
+     * 获得员工月度工资列表
+     *
+     * @param reqVO 列表查询
+     * @return 员工月度工资列表
+     */
+    List<HrmSalaryMonthEmployeeRecordDO> getMonthEmployeeRecordList(
+            HrmSalaryMonthEmployeeRecordListReqVO reqVO);
+
+    /**
+     * 获得指定月度工资表的员工记录
+     *
+     * @param monthRecordId 月度工资表编号
+     * @return 员工月度工资记录列表
+     */
+    List<HrmSalaryMonthEmployeeRecordDO> getMonthEmployeeRecordListByMonthRecordId(Long monthRecordId);
+
+    /**
+     * 获得指定员工年月的工资记录
+     *
+     * @param employeeId 员工编号
+     * @param year 年份
+     * @param month 月份
+     * @return 员工月度工资记录
+     */
+    HrmSalaryMonthEmployeeRecordDO getMonthEmployeeRecordByEmployeeIdAndYearMonth(
+            Long employeeId, Integer year, Integer month);
+
+    /**
+     * 获得员工异动分类数量
+     *
+     * @param reqVO 查询条件
+     * @return 异动类型与员工数量的映射
+     */
+    Map<Integer, Long> getMonthEmployeeChangeCount(HrmSalaryMonthEmployeeRecordPageReqVO reqVO);
+
+    /**
+     * 获得员工绩效系数 Map
+     *
+     * @param reqVO 查询条件
+     * @return 员工编号与绩效系数的映射
+     */
+    Map<Long, BigDecimal> getPerformanceCoefficientMap(HrmSalaryPerformanceCoefficientReqVO reqVO);
+
+    /**
+     * 获得指定员工的历史工资分页
+     *
+     * @param reqVO 分页查询
+     * @return 员工历史工资分页
+     */
+    PageResult<HrmSalaryMonthEmployeeRecordDO> getEmployeeSalaryHistoryPage(
+            HrmSalaryEmployeeHistoryPageReqVO reqVO);
+
+    /**
+     * 获得历史工资员工明细分页
+     *
+     * @param reqVO 分页查询
+     * @return 历史工资员工明细分页
+     */
+    PageResult<HrmSalaryMonthEmployeeRecordDO> getHistoryMonthEmployeeRecordPage(
+            HrmSalaryMonthEmployeeRecordPageReqVO reqVO);
+
+}
