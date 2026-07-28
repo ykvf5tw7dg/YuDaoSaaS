@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -79,13 +80,24 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         resultTemplateMapper.deleteById(id);
     }
 
-    // TODO @AI：参考别的模块，应该不是 for 循环去删除的哇。
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteResultTemplateList(List<Long> ids) {
-        for (Long id : ids) {
-            deleteResultTemplate(id);
+        // 1.1 校验结果模板全部存在
+        List<HrmPerformanceResultTemplateDO> templates = resultTemplateMapper.selectByIds(ids);
+        // TODO @AI：要不不判断数量把？
+        if (templates.size() != new HashSet<>(ids).size()) {
+            throw exception(PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS);
         }
+        // 1.2 校验结果模板未被绩效计划使用
+        for (HrmPerformanceResultTemplateDO template : templates) {
+            if (performancePlanService.getPlanCountByResultTemplateId(template.getId()) > 0) {
+                throw exception(PERFORMANCE_DATA_ILLEGAL);
+            }
+        }
+
+        // 2. 批量删除结果模板
+        resultTemplateMapper.deleteByIds(ids);
     }
 
     @Override

@@ -1,10 +1,10 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.NumberUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
+import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateRespVO;
@@ -29,13 +29,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
 
 @Tag(name = "管理后台 - HRM 绩效结果模板")
 @RestController
@@ -89,7 +89,10 @@ public class HrmPerformanceResultTemplateController {
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:query')")
     public CommonResult<HrmPerformanceResultTemplateRespVO> getResultTemplate(@RequestParam("id") Long id) {
-        return success(buildResultTemplateRespVO(resultTemplateService.getResultTemplate(id)));
+        // 1. 获得结果模板
+        HrmPerformanceResultTemplateDO template = resultTemplateService.getResultTemplate(id);
+        // 2. 拼接数据
+        return success(buildResultTemplateRespVO(template));
     }
 
     @GetMapping("/page")
@@ -99,6 +102,10 @@ public class HrmPerformanceResultTemplateController {
             @Validated HrmPerformanceResultTemplatePageReqVO pageReqVO) {
         PageResult<HrmPerformanceResultTemplateDO> pageResult =
                 resultTemplateService.getResultTemplatePage(pageReqVO);
+        if (CollUtil.isEmpty(pageResult.getList())) {
+            return success(PageResult.empty(pageResult.getTotal()));
+        }
+        // 2. 拼接数据
         return success(new PageResult<>(buildResultTemplateRespVOList(pageResult.getList()),
                 pageResult.getTotal()));
     }
@@ -114,23 +121,25 @@ public class HrmPerformanceResultTemplateController {
 
     // ==================== 拼接 VO ====================
 
-    // TODO @AI：改之前的代码风格更合理呀。。。你在检查下；
     private HrmPerformanceResultTemplateRespVO buildResultTemplateRespVO(
             HrmPerformanceResultTemplateDO template) {
-        return CollUtil.getFirst(buildResultTemplateRespVOList(
-                template == null ? Collections.emptyList() : Collections.singletonList(template)));
+        if (template == null) {
+            return null;
+        }
+        return CollUtil.getFirst(buildResultTemplateRespVOList(singletonList(template)));
     }
 
-    // TODO @AI：改之前的代码风格更合理呀。。。你在检查下；
-    // TODO @AI：改之前的 VO 代码凭借代码风格更合理呀。creatorIds 不用移除 呀。然后一些代码里的注释
     private List<HrmPerformanceResultTemplateRespVO> buildResultTemplateRespVOList(
             List<HrmPerformanceResultTemplateDO> templates) {
-        Set<Long> creatorIds = convertSet(templates, template -> NumberUtil.parseLong(template.getCreator()));
-        creatorIds.remove(null);
-        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
-                ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
+        if (CollUtil.isEmpty(templates)) {
+            return emptyList();
+        }
+        // 1. 获得创建人信息
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(templates, template -> NumberUtils.parseLong(template.getCreator())));
+        // 2. 拼接响应
         return BeanUtils.toBean(templates, HrmPerformanceResultTemplateRespVO.class, template ->
-                MapUtils.findAndThen(userMap, NumberUtil.parseLong(template.getCreator()),
+                MapUtils.findAndThen(userMap, NumberUtils.parseLong(template.getCreator()),
                         user -> template.setCreatorName(user.getNickname())));
     }
 

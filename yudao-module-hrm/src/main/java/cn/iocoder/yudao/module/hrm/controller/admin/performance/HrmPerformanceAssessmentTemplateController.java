@@ -1,9 +1,10 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.NumberUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplatePageReqVO;
@@ -29,13 +30,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singletonList;
 
 @Tag(name = "管理后台 - HRM 绩效考核模板")
 @RestController
@@ -89,7 +90,10 @@ public class HrmPerformanceAssessmentTemplateController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
     public CommonResult<HrmPerformanceAssessmentTemplateRespVO> getAssessmentTemplate(
             @RequestParam("id") Long id) {
-        return success(buildAssessmentTemplateRespVO(assessmentTemplateService.getAssessmentTemplate(id)));
+        // 1. 获得考核模板
+        HrmPerformanceAssessmentTemplateDO template = assessmentTemplateService.getAssessmentTemplate(id);
+        // 2. 拼接数据
+        return success(buildAssessmentTemplateRespVO(template));
     }
 
     @GetMapping("/page")
@@ -99,6 +103,10 @@ public class HrmPerformanceAssessmentTemplateController {
             @Validated HrmPerformanceAssessmentTemplatePageReqVO pageReqVO) {
         PageResult<HrmPerformanceAssessmentTemplateDO> pageResult =
                 assessmentTemplateService.getAssessmentTemplatePage(pageReqVO);
+        if (CollUtil.isEmpty(pageResult.getList())) {
+            return success(PageResult.empty(pageResult.getTotal()));
+        }
+        // 2. 拼接数据
         return success(new PageResult<>(buildAssessmentTemplateRespVOList(pageResult.getList()),
                 pageResult.getTotal()));
     }
@@ -107,28 +115,32 @@ public class HrmPerformanceAssessmentTemplateController {
     @Operation(summary = "获得绩效考核模板精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
     public CommonResult<List<HrmPerformanceAssessmentTemplateRespVO>> getAssessmentTemplateSimpleList() {
-        return success(BeanUtils.toBean(assessmentTemplateService.getEnabledAssessmentTemplateList(),
-                HrmPerformanceAssessmentTemplateRespVO.class));
+        List<HrmPerformanceAssessmentTemplateDO> templates = assessmentTemplateService
+                .getAssessmentTemplateListByStatus(CommonStatusEnum.ENABLE.getStatus());
+        return success(BeanUtils.toBean(templates, HrmPerformanceAssessmentTemplateRespVO.class));
     }
 
     // ==================== 拼接 VO ====================
 
-    // TODO @AI：改之前的 VO 代码凭借代码风格更合理呀。
     private HrmPerformanceAssessmentTemplateRespVO buildAssessmentTemplateRespVO(
             HrmPerformanceAssessmentTemplateDO template) {
-        return CollUtil.getFirst(buildAssessmentTemplateRespVOList(
-                template == null ? Collections.emptyList() : Collections.singletonList(template)));
+        if (template == null) {
+            return null;
+        }
+        return CollUtil.getFirst(buildAssessmentTemplateRespVOList(singletonList(template)));
     }
 
-    // TODO @AI：改之前的 VO 代码凭借代码风格更合理呀。creatorIds 不用移除 呀。然后一些代码里的注释
     private List<HrmPerformanceAssessmentTemplateRespVO> buildAssessmentTemplateRespVOList(
             List<HrmPerformanceAssessmentTemplateDO> templates) {
-        Set<Long> creatorIds = convertSet(templates, template -> NumberUtil.parseLong(template.getCreator()));
-        creatorIds.remove(null);
-        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
-                ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
+        if (CollUtil.isEmpty(templates)) {
+            return emptyList();
+        }
+        // 1. 获得创建人信息
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(templates, template -> NumberUtils.parseLong(template.getCreator())));
+        // 2. 拼接响应
         return BeanUtils.toBean(templates, HrmPerformanceAssessmentTemplateRespVO.class, template ->
-                MapUtils.findAndThen(userMap, NumberUtil.parseLong(template.getCreator()),
+                MapUtils.findAndThen(userMap, NumberUtils.parseLong(template.getCreator()),
                         user -> template.setCreatorName(user.getNickname())));
     }
 

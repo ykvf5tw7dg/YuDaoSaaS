@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.util.HashSet;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -88,9 +89,21 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteAssessmentTemplateList(List<Long> ids) {
-        for (Long id : ids) {
-            deleteAssessmentTemplate(id);
+        // 1.1 校验模板全部存在
+        List<HrmPerformanceAssessmentTemplateDO> templates = assessmentTemplateMapper.selectByIds(ids);
+        // TODO @AI：要不不判断数量把。。。
+        if (templates.size() != new HashSet<>(ids).size()) {
+            throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
         }
+        // 1.2 校验模板未被绩效计划使用
+        for (HrmPerformanceAssessmentTemplateDO template : templates) {
+            if (performancePlanService.getPlanCountByAssessmentTemplateId(template.getId()) > 0) {
+                throw exception(PERFORMANCE_DATA_ILLEGAL);
+            }
+        }
+
+        // 2. 批量删除考核模板
+        assessmentTemplateMapper.deleteByIds(ids);
     }
 
     @Override
@@ -105,8 +118,8 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     }
 
     @Override
-    public List<HrmPerformanceAssessmentTemplateDO> getEnabledAssessmentTemplateList() {
-        return assessmentTemplateMapper.selectListByStatus(CommonStatusEnum.ENABLE.getStatus());
+    public List<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplateListByStatus(Integer status) {
+        return assessmentTemplateMapper.selectListByStatus(status);
     }
 
     @Override
