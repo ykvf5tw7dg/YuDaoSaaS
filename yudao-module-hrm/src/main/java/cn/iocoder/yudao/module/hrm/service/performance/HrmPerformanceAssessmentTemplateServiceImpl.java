@@ -91,7 +91,6 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     public void deleteAssessmentTemplateList(List<Long> ids) {
         // 1.1 校验模板全部存在
         List<HrmPerformanceAssessmentTemplateDO> templates = assessmentTemplateMapper.selectByIds(ids);
-        // TODO @AI：要不不判断数量把。。。
         if (templates.size() != new HashSet<>(ids).size()) {
             throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
         }

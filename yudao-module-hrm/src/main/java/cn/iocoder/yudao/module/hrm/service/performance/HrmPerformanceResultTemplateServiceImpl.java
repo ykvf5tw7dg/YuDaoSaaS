@@ -85,7 +85,6 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     public void deleteResultTemplateList(List<Long> ids) {
         // 1.1 校验结果模板全部存在
         List<HrmPerformanceResultTemplateDO> templates = resultTemplateMapper.selectByIds(ids);
-        // TODO @AI：要不不判断数量把？
         if (templates.size() != new HashSet<>(ids).size()) {
             throw exception(PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS);
         }
