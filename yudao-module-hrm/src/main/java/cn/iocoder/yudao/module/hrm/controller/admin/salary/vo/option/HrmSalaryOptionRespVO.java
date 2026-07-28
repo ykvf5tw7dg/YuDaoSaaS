@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+
 @Schema(description = "管理后台 - HRM 工资表薪资项 Response VO")
 @Data
 public class HrmSalaryOptionRespVO {

@@ -16,8 +16,7 @@ import java.util.Arrays;
 @AllArgsConstructor
 public enum HrmPerformanceUpperLimitTypeEnum implements ArrayValuable<Integer> {
 
-    NONE(0, "不限制"),
-    FIXED(1, "固定分");
+    UNIFIED(1, "统一上限");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmPerformanceUpperLimitTypeEnum::getType).toArray(Integer[]::new);

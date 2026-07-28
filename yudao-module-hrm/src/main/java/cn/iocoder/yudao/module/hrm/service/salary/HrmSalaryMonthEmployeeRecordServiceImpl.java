@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employ
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryPerformanceCoefficientReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryMonthEmployeeRecordMapper;
@@ -20,6 +21,7 @@ import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeChangeRecordService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentService;
+import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformancePlanService;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -37,12 +39,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBetween;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_EMP_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum.HISTORY;
 
@@ -67,6 +72,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     private HrmEmployeeChangeRecordService employeeChangeRecordService;
     @Resource
     private HrmPerformanceAssessmentService performanceAssessmentService;
+    @Resource
+    private HrmPerformancePlanService performancePlanService;
 
     @Override
     public void createMonthEmployeeRecordList(Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords) {
@@ -78,17 +85,40 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateMonthEmployeeRecord(HrmSalaryMonthEmployeeRecordUpdateReqVO reqVO) {
-        // 1. 校验员工月度工资和工资表可编辑
-        HrmSalaryMonthEmployeeRecordDO employeeRecord = validateMonthEmployeeRecordExists(reqVO.getId());
-        monthRecordService.validateMonthRecordEditable(employeeRecord.getMonthRecordId());
+    public void updateMonthEmployeeRecordList(List<HrmSalaryMonthEmployeeRecordUpdateReqVO> reqVOs) {
+        // 1. 校验员工月度工资记录属于同一张可编辑工资表
+        if (CollUtil.isEmpty(reqVOs)) {
+            return;
+        }
+        Set<Long> employeeRecordIds = convertSet(reqVOs, HrmSalaryMonthEmployeeRecordUpdateReqVO::getId);
+        if (employeeRecordIds.size() != reqVOs.size()) {
+            throw exception(SALARY_DATA_ILLEGAL);
+        }
+        List<HrmSalaryMonthEmployeeRecordDO> employeeRecords =
+                monthEmployeeRecordMapper.selectByIds(employeeRecordIds);
+        if (employeeRecords.size() != employeeRecordIds.size()) {
+            throw exception(SALARY_MONTH_EMP_RECORD_NOT_EXISTS);
+        }
+        Set<Long> monthRecordIds = convertSet(
+                employeeRecords, HrmSalaryMonthEmployeeRecordDO::getMonthRecordId);
+        if (monthRecordIds.size() != 1) {
+            throw exception(SALARY_DATA_ILLEGAL);
+        }
+        Long monthRecordId = CollUtil.getFirst(monthRecordIds);
+        monthRecordService.validateMonthRecordEditable(monthRecordId);
 
-        // 2. 重新计算并更新员工月度工资
-        monthEmployeeRecordMapper.updateById(monthRecordService.calculateMonthEmployeeRecord(
-                employeeRecord, reqVO.getOptionValues()));
+        // 2. 重新计算并批量更新员工月度工资
+        Map<Long, HrmSalaryMonthEmployeeRecordDO> employeeRecordMap = employeeRecords.stream()
+                .collect(Collectors.toMap(HrmSalaryMonthEmployeeRecordDO::getId, Function.identity()));
+        for (HrmSalaryMonthEmployeeRecordUpdateReqVO reqVO : reqVOs) {
+            HrmSalaryMonthEmployeeRecordDO employeeRecord = employeeRecordMap.get(reqVO.getId());
+            // TODO @AI：这个是在 updateMonthEmployeeRecordList 里计算，是不是更合理哈？不应该依赖 monthRecordService 返回 一个 DO 把？
+            monthEmployeeRecordMapper.updateById(monthRecordService.calculateMonthEmployeeRecord(
+                    employeeRecord, reqVO.getOptionValues()));
+        }
 
-        // 3. 更新月度工资表汇总
-        monthRecordService.updateMonthRecordSummary(employeeRecord.getMonthRecordId());
+        // 3. 统一更新月度工资表汇总
+        monthRecordService.updateMonthRecordSummary(monthRecordId);
     }
 
     @Override
@@ -149,7 +179,6 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         Set<Long> employeeIds = resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord, false);
 
         // 2. 统计各异动分类数量
-        // TODO DONE @AI：convertMap 默认合并重复键并返回 HashMap；此处使用五参数重载保证页签顺序稳定。
         return convertMap(Arrays.asList(HrmSalaryEmployeeChangeTypeEnum.values()),
                 HrmSalaryEmployeeChangeTypeEnum::getType,
                 type -> (long) filterEmployeeIdsByChangeType(employeeIds, monthRecord, type).size(),
@@ -238,7 +267,6 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         }
 
         // 2. 按员工档案信息筛选
-        // TODO DONE @AI：字符串匹配仅使用两次，直接内联“查询条件为空即匹配”的判断。
         if (StrUtil.isNotBlank(employeeName) || StrUtil.isNotBlank(jobNumber) || deptId != null) {
             Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
             employeeIds.removeIf(candidateEmployeeId -> {
@@ -301,7 +329,6 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                 ? HrmEmployeeChangeTypeEnum.REGULAR.getType() : HrmEmployeeChangeTypeEnum.TRANSFER.getType();
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
                 .getChangeRecordListByEmployeeIdsAndEffectTimeBetween(employeeIds, beginDate, endDate);
-        // TODO DONE @AI：过滤目标异动类型，并提取发生异动的员工编号。
         return convertSet(changeRecords, HrmEmployeeChangeRecordDO::getEmployeeId,
                 record -> ObjectUtil.equal(record.getType(), employeeChangeType));
     }
@@ -311,9 +338,10 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         if (year == null || month == null || CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyMap();
         }
-        // TODO DONE @AI：绩效归档月份使用 yyyy-MM 格式查询。
+        List<HrmPerformancePlanDO> performancePlans = performancePlanService.getPlanListByPaidForMonth(
+                String.format("%d-%02d", year, month));
         return performanceAssessmentService.getArchivedEmployeeCoefficientMap(
-                String.format("%d-%02d", year, month), employeeIds);
+                convertSet(performancePlans, HrmPerformancePlanDO::getId), employeeIds);
     }
 
 }

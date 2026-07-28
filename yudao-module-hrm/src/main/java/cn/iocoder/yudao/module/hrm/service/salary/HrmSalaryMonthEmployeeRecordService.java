@@ -28,11 +28,11 @@ public interface HrmSalaryMonthEmployeeRecordService {
     void createMonthEmployeeRecordList(Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords);
 
     /**
-     * 修改员工月度工资
+     * 批量修改员工月度工资
      *
-     * @param reqVO 修改信息
+     * @param reqVOs 修改信息列表
      */
-    void updateMonthEmployeeRecord(HrmSalaryMonthEmployeeRecordUpdateReqVO reqVO);
+    void updateMonthEmployeeRecordList(List<HrmSalaryMonthEmployeeRecordUpdateReqVO> reqVOs);
 
     /**
      * 删除指定月度工资表的员工记录

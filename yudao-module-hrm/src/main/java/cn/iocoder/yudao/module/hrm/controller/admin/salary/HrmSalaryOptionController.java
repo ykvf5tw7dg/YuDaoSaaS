@@ -4,7 +4,6 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSimpleRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateEnabledReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateVisibleReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
@@ -28,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 
 @Tag(name = "管理后台 - HRM 薪资项")
 @RestController
@@ -90,10 +90,12 @@ public class HrmSalaryOptionController {
 
     @GetMapping("/simple-list")
     @Operation(summary = "获得薪资项精简列表", description = "只包含已启用的薪资项")
-    public CommonResult<List<HrmSalaryOptionSimpleRespVO>> getSalaryOptionSimpleList(
+    public CommonResult<List<HrmSalaryOptionRespVO>> getSalaryOptionSimpleList(
             @RequestParam(value = "adjustable", required = false) Boolean adjustable) {
         List<HrmSalaryOptionDO> list = salaryOptionService.getSalaryOptionList(adjustable);
-        return success(BeanUtils.toBean(list, HrmSalaryOptionSimpleRespVO.class));
+        return success(convertList(list, option -> new HrmSalaryOptionRespVO()
+                .setCode(option.getCode()).setParentCode(option.getParentCode())
+                .setName(option.getName()).setCalculateEnabled(option.getCalculateEnabled())));
     }
 
 }

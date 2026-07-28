@@ -74,7 +74,7 @@ public class HrmSalaryChangeTemplateController {
     @GetMapping("/list")
     @Operation(summary = "获得调薪模板列表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:query') "
-            + "or @ss.hasPermission('hrm:salary-archives:query')")
+            + "or @ss.hasPermission('hrm:salary-archive:query')")
     public CommonResult<List<HrmSalaryChangeTemplateRespVO>> getSalaryChangeTemplateList() {
         List<HrmSalaryChangeTemplateDO> list = salaryChangeTemplateService.getSalaryChangeTemplateList();
         return success(BeanUtils.toBean(list, HrmSalaryChangeTemplateRespVO.class));

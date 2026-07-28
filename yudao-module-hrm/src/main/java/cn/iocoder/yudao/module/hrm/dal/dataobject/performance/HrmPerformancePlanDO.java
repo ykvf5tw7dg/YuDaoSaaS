@@ -30,6 +30,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -243,13 +245,13 @@ public class HrmPerformancePlanDO extends BaseDO {
          *
          * 关联 {@link HrmEmployeeDO#getId()}
          */
-        private List<Long> employeeIds;
+        private List<@NotNull(message = "员工编号不能为空") Long> employeeIds;
         /**
          * 部门编号列表
          *
          * 关联 {@link DeptDO#getId()}
          */
-        private List<Long> deptIds;
+        private List<@NotNull(message = "部门编号不能为空") Long> deptIds;
         /**
          * 聘用形式
          *
@@ -278,6 +280,7 @@ public class HrmPerformancePlanDO extends BaseDO {
         /**
          * 评分阶段名称
          */
+        @NotBlank(message = "评分阶段名称不能为空")
         private String name;
         /**
          * 评分人
@@ -297,6 +300,7 @@ public class HrmPerformancePlanDO extends BaseDO {
          *
          * 枚举 {@link HrmPerformanceReviewScoringTypeEnum}
          */
+        @NotNull(message = "评分方式不能为空")
         @InEnum(value = HrmPerformanceReviewScoringTypeEnum.class, message = "评分方式必须是 {value}")
         private Integer scoringType;
         /**
@@ -304,15 +308,18 @@ public class HrmPerformancePlanDO extends BaseDO {
          *
          * 枚举 {@link HrmPerformanceReviewVisibleContentEnum}
          */
+        @NotNull(message = "评分内容可见范围不能为空")
         @InEnum(value = HrmPerformanceReviewVisibleContentEnum.class, message = "评分内容可见范围必须是 {value}")
         private Integer visibleContent;
         /**
          * 评语是否必填
          */
+        @NotNull(message = "评语是否必填不能为空")
         private Boolean requiredSetting;
         /**
          * 是否允许驳回
          */
+        @NotNull(message = "是否允许驳回不能为空")
         private Boolean rejectAuthority;
     }
 
@@ -336,6 +343,8 @@ public class HrmPerformancePlanDO extends BaseDO {
         /**
          * 上级或部门层级
          */
+        @Min(value = 1, message = "处理人层级不能小于 1")
+        @Max(value = 10, message = "处理人层级不能大于 10")
         private Integer level;
         /**
          * 指定处理员工编号

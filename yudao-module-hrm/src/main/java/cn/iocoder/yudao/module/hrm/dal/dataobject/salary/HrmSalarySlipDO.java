@@ -122,10 +122,10 @@ public class HrmSalarySlipDO extends BaseDO {
          * 说明
          */
         private String remark;
-        // TODO DONE @AI：工资条项没有独立编号；sort 从工资条模板复制，作为已发工资条的历史顺序快照。
-        // TODO @AI：那不是要有关联 xxx
         /**
          * 排序
+         *
+         * 来源 {@link HrmSalarySlipTemplateDO.Option#getSort()}
          */
         private Integer sort;
         /**

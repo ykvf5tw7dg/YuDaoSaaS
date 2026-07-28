@@ -7,33 +7,43 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-// TODO @AI：换行；
 @Schema(description = "管理后台 - HRM 薪资核算准备 Response VO")
 @Data
 public class HrmSalaryPayrollReadinessRespVO {
 
     @Schema(description = "工资表编号")
     private Long monthRecordId;
+
     @Schema(description = "标题")
     private String title;
+
     @Schema(description = "年份")
     private Integer year;
+
     @Schema(description = "月份")
     private Integer month;
+
     @Schema(description = "开始日期")
     private LocalDateTime startDate;
+
     @Schema(description = "结束日期")
     private LocalDateTime endDate;
+
     @Schema(description = "社保年月")
     private String socialSecurityYearMonth;
+
     @Schema(description = "计薪员工人数")
     private Long payrollEmployeeCount;
+
     @Schema(description = "已定薪员工人数")
     private Long salaryArchiveEmployeeCount;
+
     @Schema(description = "未定薪员工人数")
     private Long noSalaryEmployeeCount;
+
     @Schema(description = "未分配薪资组员工人数")
     private Long noSalaryGroupEmployeeCount;
+
     @Schema(description = "异动员工人数")
     private Long changeEmployeeCount;
 
@@ -45,25 +55,35 @@ public class HrmSalaryPayrollReadinessRespVO {
     @Schema(description = "未分配薪资组员工列表")
     private List<Employee> noSalaryGroupEmployees;
 
-    // TODO @AI：换行；
+    // TODO DONE @AI：嵌套员工字段之间已按项目 VO 风格增加空行。
     @Schema(description = "管理后台 - HRM 薪资核算准备员工 Response VO")
     @Data
     public static class Employee {
 
         @Schema(description = "员工编号")
         private Long employeeId;
+
         @Schema(description = "员工姓名")
         private String employeeName;
+
         @Schema(description = "工号")
         private String jobNumber;
+
         @Schema(description = "部门编号")
         private Long deptId;
+
+        @Schema(description = "部门名称")
+        private String deptName;
+
         @Schema(description = "职位名称")
         private String postName;
+
         @Schema(description = "入职状态")
         private Integer entryStatus;
+
         @Schema(description = "员工状态")
         private Integer status;
+
         @Schema(description = "入职时间")
         private LocalDateTime entryDate;
 

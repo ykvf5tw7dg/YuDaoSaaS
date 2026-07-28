@@ -28,6 +28,12 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
+    default List<HrmPerformanceAssessmentDO> selectListByPlanIds(Collection<Long> planIds) {
+        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+                .in(HrmPerformanceAssessmentDO::getPlanId, planIds)
+                .orderByDesc(HrmPerformanceAssessmentDO::getId));
+    }
+
     default List<HrmPerformanceAssessmentDO> selectListByEmployeeId(Long employeeId, int limit) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId)
@@ -56,17 +62,21 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
     }
 
     default PageResult<HrmPerformanceAssessmentDO> selectPage(HrmPerformanceAssessmentPageReqVO reqVO) {
-        return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+        LambdaQueryWrapperX<HrmPerformanceAssessmentDO> query = new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eqIfPresent(HrmPerformanceAssessmentDO::getPlanId, reqVO.getPlanId())
                 .eqIfPresent(HrmPerformanceAssessmentDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmPerformanceAssessmentDO::getEmployeeId, reqVO.getEmployeeIds())
                 .eqIfPresent(HrmPerformanceAssessmentDO::getStatus, reqVO.getStatus())
                 .eqIfPresent(HrmPerformanceAssessmentDO::getStageType, reqVO.getStageType())
                 .eqIfPresent(HrmPerformanceAssessmentDO::getAppealStatus, reqVO.getAppealStatus())
-                .eqIfPresent(HrmPerformanceAssessmentDO::getResultLevel, reqVO.getResultLevel())
-                .orderByDesc(HrmPerformanceAssessmentDO::getId));
+                .eqIfPresent(HrmPerformanceAssessmentDO::getResultLevel, reqVO.getResultLevel());
+        if (Boolean.TRUE.equals(reqVO.getResultLevelEmpty())) {
+            query.isNull(HrmPerformanceAssessmentDO::getResultLevel);
+        }
+        return selectPage(reqVO, query.orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
+    // TODO @AI：貌似没在用？
     default PageResult<HrmPerformanceAssessmentDO> selectArchivePage(HrmPerformanceArchivePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eqIfPresent(HrmPerformanceAssessmentDO::getPlanId, reqVO.getPlanId())
@@ -77,6 +87,8 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
+    // TODO @AI：selectListByPlanIdsAndEmployeeIdsAndStatus？
+    // TODO @AI：貌似没在用？
     default List<HrmPerformanceAssessmentDO> selectArchiveReferenceList() {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .select(HrmPerformanceAssessmentDO::getPlanId, HrmPerformanceAssessmentDO::getEmployeeId)
@@ -84,8 +96,5 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
-
-    // TODO DONE @AI：未使用的 selectCountByPlanIdAndStatus 已删除。
-    // TODO DONE @AI：已移除计划、员工和 deleted 的唯一索引，参评记录恢复使用项目标准逻辑删除。
 
 }

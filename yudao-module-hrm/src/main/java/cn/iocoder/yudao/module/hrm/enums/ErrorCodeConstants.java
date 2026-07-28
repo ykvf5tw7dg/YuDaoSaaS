@@ -136,12 +136,10 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_MONTH_RECORD_EXISTS = new ErrorCode(1_050_400_009, "该月份工资表已存在");
     ErrorCode SALARY_MONTH_EMP_RECORD_NOT_EXISTS = new ErrorCode(1_050_400_010, "员工月度工资记录不存在");
     ErrorCode SALARY_MONTH_RECORD_STATUS_INVALID = new ErrorCode(1_050_400_018, "当前工资表状态不允许执行该操作");
-    ErrorCode SALARY_MONTH_RECORD_APPROVAL_NOT_PASSED =
-            new ErrorCode(1_050_400_024, "工资表审批通过后才能执行当前操作");
-    ErrorCode SALARY_MONTH_RECORD_APPROVAL_RUNNING =
-            new ErrorCode(1_050_400_025, "工资表审批进行中，不能修改当前工资表");
-    ErrorCode SALARY_MONTH_RECORD_NOT_READY =
-            new ErrorCode(1_050_400_026, "工资表尚未核算或没有计薪人员，不能提交审批");
+    ErrorCode SALARY_MONTH_RECORD_NOT_LATEST =
+            new ErrorCode(1_050_400_024, "只能删除最新的月度工资表");
+    ErrorCode SALARY_MONTH_RECORD_CANNOT_DELETE_ONLY =
+            new ErrorCode(1_050_400_025, "至少需要保留一张月度工资表");
 
     // ========== 工资条 1-050-400-011 ==========
     ErrorCode SALARY_SLIP_TEMPLATE_NOT_EXISTS = new ErrorCode(1_050_400_011, "工资条模板不存在");

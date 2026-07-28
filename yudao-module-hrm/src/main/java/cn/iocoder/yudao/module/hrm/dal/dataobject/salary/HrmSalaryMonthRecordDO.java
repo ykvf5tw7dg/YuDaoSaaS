@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.dataobject.salary;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
-import cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -102,27 +101,6 @@ public class HrmSalaryMonthRecordDO extends BaseDO {
      * 枚举 {@link HrmSalaryMonthRecordStatusEnum}
      */
     private Integer status;
-    /**
-     * BPM 流程实例编号
-     *
-     * 关联 ProcessInstance 的 id 属性
-     */
-    private String processInstanceId;
-    /**
-     * 审批状态
-     *
-     * 枚举 {@link BpmProcessInstanceStatusEnum}
-     */
-    private Integer approvalStatus;
-    /**
-     * 审批完成时间
-     */
-    private LocalDateTime approvalTime;
-    /**
-     * 审批或取消原因
-     */
-    private String approvalReason;
-
     /**
      * 薪资项表头快照
      */

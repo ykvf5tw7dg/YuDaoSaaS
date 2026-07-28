@@ -15,10 +15,13 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthEmployeeRecordService;
+import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,13 +52,16 @@ public class HrmSalaryMonthEmployeeRecordController {
     private HrmSalaryMonthEmployeeRecordService monthEmployeeRecordService;
     @Resource
     private HrmEmployeeService employeeService;
+    @Resource
+    private DeptApi deptApi;
 
-    @PutMapping("/update")
-    @Operation(summary = "修改员工工资项")
+    @PutMapping("/update-list")
+    @Operation(summary = "批量修改员工工资项")
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:update')")
-    public CommonResult<Boolean> updateMonthEmployeeRecord(
-            @Valid @RequestBody HrmSalaryMonthEmployeeRecordUpdateReqVO reqVO) {
-        monthEmployeeRecordService.updateMonthEmployeeRecord(reqVO);
+    public CommonResult<Boolean> updateMonthEmployeeRecordList(
+            @NotEmpty(message = "员工工资记录不能为空")
+            @RequestBody List<@Valid HrmSalaryMonthEmployeeRecordUpdateReqVO> reqVOs) {
+        monthEmployeeRecordService.updateMonthEmployeeRecordList(reqVOs);
         return success(true);
     }
 
@@ -103,9 +109,12 @@ public class HrmSalaryMonthEmployeeRecordController {
             return Collections.emptyList();
         }
 
-        // 1. 批量查询员工和绩效系数
+        // 1.1 批量查询员工和部门
         Set<Long> employeeIds = convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
+                convertSet(employeeMap.values(), HrmEmployeeDO::getDeptId));
+        // 1.2 批量查询绩效系数和薪资项
         HrmSalaryMonthEmployeeRecordDO firstRecord = CollUtil.getFirst(employeeRecords);
         Map<Long, BigDecimal> coefficientMap = monthEmployeeRecordService.getPerformanceCoefficientMap(
                 new HrmSalaryPerformanceCoefficientReqVO().setYear(firstRecord.getYear())
@@ -117,9 +126,12 @@ public class HrmSalaryMonthEmployeeRecordController {
         List<HrmSalaryMonthEmployeeRecordRespVO> respVOs = BeanUtils.toBean(
                 employeeRecords, HrmSalaryMonthEmployeeRecordRespVO.class);
         for (HrmSalaryMonthEmployeeRecordRespVO respVO : respVOs) {
-            MapUtils.findAndThen(employeeMap, respVO.getEmployeeId(), employee ->
-                    respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
-                            .setDeptId(employee.getDeptId()).setPostName(employee.getPostName()));
+            MapUtils.findAndThen(employeeMap, respVO.getEmployeeId(), employee -> {
+                respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
+                        .setDeptId(employee.getDeptId()).setPostName(employee.getPostName());
+                MapUtils.findAndThen(deptMap, employee.getDeptId(),
+                        dept -> respVO.setDeptName(dept.getName()));
+            });
             respVO.setPerformanceCoefficient(coefficientMap.get(respVO.getEmployeeId()));
             MapUtils.findAndThen(employeeRecordMap, respVO.getId(), employeeRecord -> respVO.setOptionValues(
                     BeanUtils.toBean(CollUtil.emptyIfNull(employeeRecord.getOptionValues()),

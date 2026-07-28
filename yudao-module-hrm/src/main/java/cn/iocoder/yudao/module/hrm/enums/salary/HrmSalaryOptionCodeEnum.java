@@ -64,14 +64,20 @@ public enum HrmSalaryOptionCodeEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmSalaryOptionCodeEnum::getCode).toArray(Integer[]::new);
 
-    // TODO @AI：加下注释
+    // TODO DONE @AI：补充系统计算薪资项编码集合的说明。
+    /**
+     * 系统计算的薪资项编码集合
+     */
     public static final Set<Integer> COMPUTED_CODES = Collections.unmodifiableSet(SetUtils.asSet(
             EXPECTED_PAY.getCode(), TAXABLE.getCode(), PERSONAL_TAX.getCode(), REAL_PAY.getCode(),
             CURRENT_CUMULATIVE_INCOME.getCode(), CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
             CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION.getCode(),
             CURRENT_CUMULATIVE_TAXABLE.getCode(), CURRENT_CUMULATIVE_TAX.getCode()));
 
-    // TODO @AI：加下注释
+    // TODO DONE @AI：补充上月累计薪资项编码集合的说明。
+    /**
+     * 上月累计薪资项编码集合
+     */
     public static final List<Integer> LAST_MONTH_CUMULATIVE_CODES = Collections.unmodifiableList(Arrays.asList(
             LAST_MONTH_CUMULATIVE_INCOME.getCode(), LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
             LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), LAST_MONTH_PREPAID_TAX.getCode()));
