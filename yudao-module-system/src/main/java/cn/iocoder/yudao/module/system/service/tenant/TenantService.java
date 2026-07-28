@@ -158,4 +158,12 @@ public interface TenantService {
      */
     void validTenant(Long id);
 
+    /**
+     * 根据租户编码前缀查询租户列表
+     *
+     * @param tenantCodePrefix 租户编码前缀
+     * @return 租户列表
+     */
+    List<TenantDO> getTenantListByTenantCodePrefix(String tenantCodePrefix);
+
 }

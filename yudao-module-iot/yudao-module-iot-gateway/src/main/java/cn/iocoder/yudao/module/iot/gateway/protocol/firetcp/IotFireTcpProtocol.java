@@ -134,7 +134,8 @@ public class IotFireTcpProtocol implements IotProtocol {
                     getId(), properties.getPort(), serverId);
 
             // 2. 启动下行消息订阅者
-            IotFireTcpDownstreamHandler downstreamHandler = new IotFireTcpDownstreamHandler(connectionManager, frameCodec);
+            IotFireTcpDownstreamHandler downstreamHandler = new IotFireTcpDownstreamHandler(connectionManager, frameCodec,
+                    Boolean.TRUE.equals(fireTcpConfig.getMessageLogEnabled()));
             IotMessageBus messageBus = SpringUtil.getBean(IotMessageBus.class);
             this.downstreamSubscriber = new IotFireTcpDownstreamSubscriber(this, downstreamHandler, messageBus);
             this.downstreamSubscriber.start();

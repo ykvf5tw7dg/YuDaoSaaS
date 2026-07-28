@@ -38,4 +38,10 @@ public class IotFireTcpConfig {
      */
     private Integer defaultHostNo = 1;
 
+    /**
+     * 是否开启原始协议消息记录（开启后，上行/下行原始报文将写入独立日志文件，
+     * 同时在无真实设备连接时 mock 掉异常环节，使消息链路可以走通）
+     */
+    private Boolean messageLogEnabled = false;
+
 }

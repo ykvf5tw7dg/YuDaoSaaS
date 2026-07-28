@@ -344,6 +344,11 @@ public class TenantServiceImpl implements TenantService {
         handler.handle(menuIds);
     }
 
+    @Override
+    public List<TenantDO> getTenantListByTenantCodePrefix(String tenantCodePrefix) {
+        return tenantMapper.selectListByTenantCodePrefix(tenantCodePrefix);
+    }
+
     private static boolean isSystemTenant(TenantDO tenant) {
         return Objects.equals(tenant.getPackageId(), TenantDO.PACKAGE_ID_SYSTEM);
     }

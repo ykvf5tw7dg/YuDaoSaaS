@@ -34,6 +34,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.google.common.base.Objects;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -71,6 +72,9 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
 
     @Resource
     private IotDeviceMessageProducer deviceMessageProducer;
+
+    @Value("${yudao.fire.message-log-enabled:false}")
+    private Boolean fireMessageLogEnabled;
 
     @Override
     public void defineDeviceMessageStable() {
@@ -142,7 +146,14 @@ public class IotDeviceMessageServiceImpl implements IotDeviceMessageService {
         if (StrUtil.isEmpty(serverId)) {
             serverId = devicePropertyService.getDeviceServerId(device.getId());
             if (StrUtil.isEmpty(serverId)) {
-                throw exception(DEVICE_DOWNSTREAM_FAILED_SERVER_ID_NULL);
+                // 消息记录模式：无真实设备连接时，使用 mock serverId 使消息链路走通
+                if (Boolean.TRUE.equals(fireMessageLogEnabled)) {
+                    serverId = IotDeviceMessageUtils.generateServerId(8095);
+                    log.warn("[sendDeviceMessage][消息记录模式：设备无 serverId，使用 mock serverId({})，设备 ID: {}]",
+                            serverId, device.getId());
+                } else {
+                    throw exception(DEVICE_DOWNSTREAM_FAILED_SERVER_ID_NULL);
+                }
             }
         }
         deviceMessageProducer.sendDeviceMessageToGateway(serverId, message);

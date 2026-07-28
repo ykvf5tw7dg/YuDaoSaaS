@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.IotFireTcpConfig;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.IotFireTcpFrame;
+import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.log.IotFireTcpMessageLogger;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.codec.IotFireContentCodecFactory;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.codec.IotFireTcpFrameCodec;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.enums.IotFireEventTypeEnum;
@@ -97,6 +98,12 @@ public class IotFireTcpUpstreamHandler implements Handler<NetSocket> {
         IotFireTcpFrameCodec decoder = new IotFireTcpFrameCodec();
         Handler<Buffer> messageHandler = buffer -> {
             try {
+                // 记录原始 TCP 字节（开关打开时）
+                if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+                    IotFireTcpMessageLogger.logUpstream(remoteAddress,
+                            HexUtil.encodeHexStr(buffer.getBytes()).toUpperCase(),
+                            "设备发送的原始 TCP 数据（可能包含一个或多个完整协议帧）");
+                }
                 decoder.decode(buffer, frame -> processFrame(frame, socket));
             } catch (Exception e) {
                 log.error("[handle][消息处理失败，地址: {}]", remoteAddress, e);
@@ -138,6 +145,12 @@ public class IotFireTcpUpstreamHandler implements Handler<NetSocket> {
      */
     @SuppressWarnings("DuplicatedCode")
     private void handleAuth(IotFireTcpFrame frame, NetSocket socket) {
+        // 记录认证请求帧（开关打开时）
+        if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+            IotFireTcpMessageLogger.logUpstream(socket.remoteAddress().toString(),
+                    HexUtil.encodeHexStr(frameCodec.encode(frame).getBytes()).toUpperCase(),
+                    "设备认证请求：设备上报 MAC 地址和版本号，平台据此识别设备身份并注册连接");
+        }
         // 1. 校验 body 长度：MAC(6B) + 版本(1B) = 7B
         byte[] body = frame.getBody();
         if (body == null || body.length < 7) {
@@ -181,6 +194,11 @@ public class IotFireTcpUpstreamHandler implements Handler<NetSocket> {
                 .body(respBody)
                 .build();
         writeFrame(socket, ackFrame);
+        if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+            IotFireTcpMessageLogger.logDownstream(socket.remoteAddress().toString(),
+                    HexUtil.encodeHexStr(frameCodec.encode(ackFrame).getBytes()).toUpperCase(),
+                    "平台认证应答：返回当前时间戳和主机号，设备据此同步时间");
+        }
         log.info("[handleAuth][认证成功，设备 ID: {}，MAC: {}，版本: {}，地址: {}]",
                 device.getId(), macHex, version, socket.remoteAddress());
     }
@@ -200,7 +218,17 @@ public class IotFireTcpUpstreamHandler implements Handler<NetSocket> {
                 .action(ACTION_HEARTBEAT)
                 .body(new byte[0])
                 .build();
+        if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+            IotFireTcpMessageLogger.logUpstream(socket.remoteAddress().toString(),
+                    HexUtil.encodeHexStr(frameCodec.encode(frame).getBytes()).toUpperCase(),
+                    "设备心跳保活：设备定期发送以维持 TCP 连接");
+        }
         writeFrame(socket, ackFrame);
+        if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+            IotFireTcpMessageLogger.logDownstream(socket.remoteAddress().toString(),
+                    HexUtil.encodeHexStr(frameCodec.encode(ackFrame).getBytes()).toUpperCase(),
+                    "平台心跳应答：确认连接存活");
+        }
     }
 
     /**
@@ -218,6 +246,11 @@ public class IotFireTcpUpstreamHandler implements Handler<NetSocket> {
         if (info == null) {
             log.warn("[handleEvent][设备未认证，拒绝处理事件，地址: {}]", socket.remoteAddress());
             return;
+        }
+        if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+            IotFireTcpMessageLogger.logUpstream(info.getDeviceName() + "(ID:" + info.getDeviceId() + ")",
+                    HexUtil.encodeHexStr(frameCodec.encode(frame).getBytes()).toUpperCase(),
+                    "设备事件上报：设备上报火警/故障/消音/复位等事件，平台解析后写入消息总线");
         }
         // 2. 校验 body 长度：事件类型(2B) + 设备地址(2B) = 4B
         byte[] body = frame.getBody();
@@ -256,6 +289,11 @@ public class IotFireTcpUpstreamHandler implements Handler<NetSocket> {
                 .body(new byte[0])
                 .build();
         writeFrame(socket, ackFrame);
+        if (Boolean.TRUE.equals(config.getMessageLogEnabled())) {
+            IotFireTcpMessageLogger.logDownstream(info.getDeviceName() + "(ID:" + info.getDeviceId() + ")",
+                    HexUtil.encodeHexStr(frameCodec.encode(ackFrame).getBytes()).toUpperCase(),
+                    "平台事件应答：确认事件已接收");
+        }
     }
 
     /**
