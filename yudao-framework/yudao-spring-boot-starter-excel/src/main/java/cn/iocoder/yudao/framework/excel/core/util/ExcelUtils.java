@@ -10,7 +10,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Excel 工具类
@@ -67,11 +69,35 @@ public class ExcelUtils {
     }
 
     public static <T> List<T> read(MultipartFile file, Class<T> head) throws IOException {
+        if (file == null || file.isEmpty()) {
+            return Collections.emptyList();
+        }
         // 参考 https://t.zsxq.com/zM77F 帖子，增加 try 处理，兼容 windows 场景
         try (InputStream inputStream = file.getInputStream()) {
             return FastExcelFactory.read(inputStream, head, null)
                     .autoCloseStream(false) // 不要自动关闭，交给 Servlet 自己处理
                     .doReadAllSync();
+        }
+    }
+
+    /**
+     * 读取动态表头 Excel 数据
+     *
+     * @param file Excel 文件，可为空
+     * @return 按列下标存储的行数据
+     * @throws IOException 读取失败
+     */
+    public static List<Map<Integer, String>> read(MultipartFile file) throws IOException {
+        if (file == null || file.isEmpty()) {
+            return Collections.emptyList();
+        }
+        // 参考 https://t.zsxq.com/zM77F 帖子，增加 try 处理，兼容 windows 场景
+        try (InputStream inputStream = file.getInputStream()) {
+            return FastExcelFactory.read(inputStream)
+                    .autoCloseStream(false) // 不要自动关闭，交给 Servlet 自己处理
+                    .headRowNumber(1)
+                    .sheet()
+                    .doReadSync();
         }
     }
 
