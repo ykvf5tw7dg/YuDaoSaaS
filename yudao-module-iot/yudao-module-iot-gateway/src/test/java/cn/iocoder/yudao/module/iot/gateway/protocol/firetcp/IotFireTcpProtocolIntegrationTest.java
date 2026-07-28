@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit;
  *     </li>
  * </ol>
  *
- * <p>协议帧格式参考：消防边缘计算网关通信协议 V1.0.5
+ * <p>协议帧格式参考：消防边缘计算网关通信协议 V1.0.6
  *
  * @author eli
  */

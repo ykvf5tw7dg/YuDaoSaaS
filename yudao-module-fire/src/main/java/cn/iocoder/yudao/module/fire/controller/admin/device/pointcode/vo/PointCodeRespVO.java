@@ -43,7 +43,7 @@ public class PointCodeRespVO {
 
     @Schema(description = "点位描述", example = "1号楼A单元1层楼梯间")
     @ExcelProperty("点位描述")
-    private String describtion;
+    private String description;
 
     @Schema(description = "单元类型编码")
     @ExcelProperty(value = "类型", converter = DictConvert.class)

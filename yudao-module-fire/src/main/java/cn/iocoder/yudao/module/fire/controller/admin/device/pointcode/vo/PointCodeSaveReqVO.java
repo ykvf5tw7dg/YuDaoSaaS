@@ -33,7 +33,7 @@ public class PointCodeSaveReqVO {
     private String deviceCode;
 
     @Schema(description = "点位描述", example = "1号楼A单元1层楼梯间")
-    private String describtion;
+    private String description;
 
     @Schema(description = "单元类型编码")
     private Integer unitType;

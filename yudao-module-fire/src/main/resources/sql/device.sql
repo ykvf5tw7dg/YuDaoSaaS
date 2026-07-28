@@ -77,7 +77,7 @@ VALUES (
     '', '', '', 0
 );
 
--- 建表 SQL
+-- 建表 SQL（fire_device 表已废弃，现使用 iot_device 表）
 CREATE TABLE IF NOT EXISTS `fire_device` (
     `id`                  bigint       NOT NULL AUTO_INCREMENT COMMENT '编号',
     `enterprise_id`       bigint       DEFAULT NULL COMMENT '企业ID',
@@ -124,7 +124,7 @@ CREATE TABLE fire_device_pointcode (
     loop_addr   int DEFAULT 1 COMMENT '回路地址',
     point_addr  int NOT NULL COMMENT '探点地址',
     device_code varchar(50) DEFAULT '' COMMENT '点位二次码',
-    describtion varchar(100) DEFAULT '' COMMENT '点位描述',
+    description varchar(100) DEFAULT '' COMMENT '点位描述',
     unit_type   int DEFAULT NULL COMMENT '单元类型编码',
     total_thread tinyint DEFAULT 0 COMMENT '0否 1总线 99反馈',
     multi_thread tinyint DEFAULT 0 COMMENT '0否 1多线设备',
@@ -139,3 +139,46 @@ CREATE TABLE fire_device_pointcode (
     PRIMARY KEY (id),
     KEY idx_device_id (device_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='消防主机点位点码表';
+
+-- 修正 describtion 拼写为 description
+ALTER TABLE fire_device_pointcode CHANGE describtion description varchar(100) DEFAULT '' COMMENT '点位描述';
+
+-- =============================================
+-- 示例点码数据（device_id=113，即"监控室4"）
+-- 说明：multi_thread=1 的点位出现在多线盘面板
+--       total_thread=1 的点位出现在总线盘面板（可控制）
+--       total_thread=99 的点位出现在总线盘面板（仅反馈）
+--       total_thread=0 且 multi_thread=0 的点位不在面板上显示
+-- =============================================
+INSERT INTO fire_device_pointcode (tenant_id, device_id, device_addr, loop_card, loop_addr, point_addr, device_code, description, unit_type, total_thread, multi_thread, thread_status, status, creator, create_time, updater, update_time, deleted) VALUES
+-- ---- 探测器类（不在面板上显示）----
+('1', 113, 1, NULL, 1, 1,  '01010001', '点型光电感烟火灾探测器', NULL, 0, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 2,  '01010002', '点型感温火灾探测器',     NULL, 0, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 3,  '01010003', '手动火灾报警按钮',       NULL, 0, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 4,  '01010004', '消火栓按钮',             NULL, 0, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+-- ---- 总线盘可控制点位（total_thread=1, multi_thread=0）----
+('1', 113, 1, NULL, 1, 5,  '01010005', '1#南电井切非',           4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 6,  '01010006', '1#南电切非',             4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 7,  '01010007', '5#电井切非',             4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 8,  '01010008', '6#南电井切非',           4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 9,  '01010009', '7#电井切非',             4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 10, '01010010', '8#电井切非',             4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 11, '01010011', '9#电井切非',             4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 12, '01010012', '10#电井切非',            4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 13, '01010013', '首层切非',               4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 14, '01010014', '首层切非',               4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 15, '01010015', '11#电井切非',            4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 16, '01010016', '12#电井切非',            4,   1, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+-- ---- 总线盘仅反馈点位（total_thread=99, multi_thread=0）----
+('1', 113, 1, NULL, 1, 17, '01010017', '消火栓按钮',             NULL, 99, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 18, '01010018', '水流指示器',             99,  99, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 19, '01010019', '火灾显示盘',             99,  99, 0, 0, 1, '1', NOW(), '1', NOW(), 0),
+-- ---- 多线盘点位（multi_thread=1，同时也在总线盘上显示）----
+('1', 113, 1, NULL, 1, 20, '01010020', '水泵启动/水泵',           99,  1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 21, '01010021', '水泵启动/水泵',           99,  1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 22, '01010022', '地下泵房消防喷淋泵',       99,  1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 23, '01010023', '天面送风机/正压风机',       6,   1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 24, '01010024', '天面送风机/正压风机',       6,   1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 25, '01010025', '天面送风机/正压风机',       6,   1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 26, '01010026', '天面排烟风机控制柜',       6,   1, 1, 0, 1, '1', NOW(), '1', NOW(), 0),
+('1', 113, 1, NULL, 1, 27, '01010027', '天面排烟风机控制柜',       6,   1, 1, 0, 1, '1', NOW(), '1', NOW(), 0);
