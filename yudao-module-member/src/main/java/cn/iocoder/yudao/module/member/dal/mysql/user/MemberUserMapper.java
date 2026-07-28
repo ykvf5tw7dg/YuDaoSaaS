@@ -12,8 +12,6 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /**
  * 会员 User Mapper
@@ -41,9 +39,7 @@ public interface MemberUserMapper extends BaseMapperX<MemberUserDO> {
         String tagIdSql = "";
         Object[] tagIdParams = new Object[0];
         if (CollUtil.isNotEmpty(reqVO.getTagIds())) {
-            tagIdSql = IntStream.range(0, reqVO.getTagIds().size())
-                    .mapToObj(index -> MyBatisUtils.findInSetWithParamIndex("tag_ids", index))
-                    .collect(Collectors.joining(" OR "));
+            tagIdSql = MyBatisUtils.findInSet("tag_ids", reqVO.getTagIds());
             tagIdParams = reqVO.getTagIds().toArray();
         }
         // 分页查询
