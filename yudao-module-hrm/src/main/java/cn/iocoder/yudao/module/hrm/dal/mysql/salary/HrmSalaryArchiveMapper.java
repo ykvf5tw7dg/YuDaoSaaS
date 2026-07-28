@@ -17,16 +17,11 @@ public interface HrmSalaryArchiveMapper extends BaseMapperX<HrmSalaryArchiveDO> 
     }
 
     default PageResult<HrmSalaryArchiveDO> selectPage(HrmSalaryArchivePageReqVO reqVO) {
-        return selectPage(reqVO, buildQueryWrapper(reqVO));
-    }
-
-    // TODO @AI：一次性，不用抽呀；
-    private LambdaQueryWrapperX<HrmSalaryArchiveDO> buildQueryWrapper(HrmSalaryArchivePageReqVO reqVO) {
-        return new LambdaQueryWrapperX<HrmSalaryArchiveDO>()
+        return selectPage(reqVO, new LambdaQueryWrapperX<HrmSalaryArchiveDO>()
                 .eqIfPresent(HrmSalaryArchiveDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmSalaryArchiveDO::getEmployeeId, reqVO.getEmployeeIds())
                 .eqIfPresent(HrmSalaryArchiveDO::getChangeType, reqVO.getChangeType())
-                .orderByDesc(HrmSalaryArchiveDO::getId);
+                .orderByDesc(HrmSalaryArchiveDO::getId));
     }
 
     default List<HrmSalaryArchiveDO> selectListByEmployeeIds(List<Long> employeeIds) {

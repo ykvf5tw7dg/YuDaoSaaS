@@ -6,7 +6,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
@@ -25,9 +24,7 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -129,24 +126,23 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     }
 
     @Override
-    public PageResult<HrmAttendanceClockRespVO> getAttendanceClockPage(HrmAttendanceClockPageReqVO pageReqVO) {
+    public PageResult<HrmAttendanceClockDO> getAttendanceClockPage(HrmAttendanceClockPageReqVO pageReqVO) {
         Collection<Long> employeeIds = getClockEmployeeIds(pageReqVO);
         if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return PageResult.empty();
         }
         pageReqVO.setEmployeeIds(employeeIds);
-        PageResult<HrmAttendanceClockDO> pageResult = attendanceClockMapper.selectPage(pageReqVO);
-        return new PageResult<>(buildClockRespList(pageResult.getList()), pageResult.getTotal());
+        return attendanceClockMapper.selectPage(pageReqVO);
     }
 
     @Override
-    public List<HrmAttendanceClockRespVO> getAttendanceClockList(HrmAttendanceClockPageReqVO reqVO) {
+    public List<HrmAttendanceClockDO> getAttendanceClockList(HrmAttendanceClockPageReqVO reqVO) {
         Collection<Long> employeeIds = getClockEmployeeIds(reqVO);
         if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
         reqVO.setEmployeeIds(employeeIds);
-        return buildClockRespList(attendanceClockMapper.selectList(reqVO));
+        return attendanceClockMapper.selectList(reqVO);
     }
 
     private HrmAttendanceClockDO validateAttendanceClockExists(Long id) {
@@ -193,26 +189,6 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
             return HrmAttendanceClockStatusEnum.EARLY.getStatus();
         }
         return HrmAttendanceClockStatusEnum.NORMAL.getStatus();
-    }
-
-    private List<HrmAttendanceClockRespVO> buildClockRespList(List<HrmAttendanceClockDO> clockList) {
-        if (CollUtil.isEmpty(clockList)) {
-            return Collections.emptyList();
-        }
-        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
-                convertSet(clockList, HrmAttendanceClockDO::getEmployeeId));
-        clockList.sort(Comparator.comparing(HrmAttendanceClockDO::getClockTime));
-        return convertList(clockList,
-                clock -> buildClockRespVO(clock, employeeMap.get(clock.getEmployeeId())));
-    }
-
-    private HrmAttendanceClockRespVO buildClockRespVO(HrmAttendanceClockDO clock, HrmEmployeeDO employee) {
-        HrmAttendanceClockRespVO respVO = BeanUtils.toBean(clock, HrmAttendanceClockRespVO.class);
-        if (employee != null) {
-            respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
-                    .setDeptId(employee.getDeptId()).setPostName(employee.getPostName());
-        }
-        return respVO;
     }
 
     private Collection<Long> getClockEmployeeIds(HrmAttendanceClockPageReqVO reqVO) {

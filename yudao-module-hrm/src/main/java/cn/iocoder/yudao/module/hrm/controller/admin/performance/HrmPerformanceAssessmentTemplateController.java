@@ -35,9 +35,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 
 @Tag(name = "管理后台 - HRM 绩效考核模板")
 @RestController
@@ -47,7 +45,6 @@ public class HrmPerformanceAssessmentTemplateController {
 
     @Resource
     private HrmPerformanceAssessmentTemplateService assessmentTemplateService;
-
     @Resource
     private AdminUserApi adminUserApi;
 
@@ -110,39 +107,29 @@ public class HrmPerformanceAssessmentTemplateController {
     @Operation(summary = "获得绩效考核模板精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
     public CommonResult<List<HrmPerformanceAssessmentTemplateRespVO>> getAssessmentTemplateSimpleList() {
-        return success(convertList(assessmentTemplateService.getAssessmentTemplateList(), template ->
-                new HrmPerformanceAssessmentTemplateRespVO().setId(template.getId()).setName(template.getName())
-                        .setScoreCalculation(template.getScoreCalculation())
-                        .setUpperLimitType(template.getUpperLimitType())
-                        .setUpperLimitScore(template.getUpperLimitScore())));
+        return success(BeanUtils.toBean(assessmentTemplateService.getEnabledAssessmentTemplateList(),
+                HrmPerformanceAssessmentTemplateRespVO.class));
     }
 
     // ==================== 拼接 VO ====================
 
+    // TODO @AI：改之前的 VO 代码凭借代码风格更合理呀。
     private HrmPerformanceAssessmentTemplateRespVO buildAssessmentTemplateRespVO(
             HrmPerformanceAssessmentTemplateDO template) {
-        if (template == null) {
-            return null;
-        }
-        return getFirst(buildAssessmentTemplateRespVOList(Collections.singletonList(template)));
+        return CollUtil.getFirst(buildAssessmentTemplateRespVOList(
+                template == null ? Collections.emptyList() : Collections.singletonList(template)));
     }
 
+    // TODO @AI：改之前的 VO 代码凭借代码风格更合理呀。creatorIds 不用移除 呀。然后一些代码里的注释
     private List<HrmPerformanceAssessmentTemplateRespVO> buildAssessmentTemplateRespVOList(
-            List<HrmPerformanceAssessmentTemplateDO> list) {
-        if (CollUtil.isEmpty(list)) {
-            return Collections.emptyList();
-        }
-        // 1. 查询创建人
-        Set<Long> creatorIds = convertSet(list, template -> NumberUtil.parseLong(template.getCreator()));
+            List<HrmPerformanceAssessmentTemplateDO> templates) {
+        Set<Long> creatorIds = convertSet(templates, template -> NumberUtil.parseLong(template.getCreator()));
         creatorIds.remove(null);
         Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
                 ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
-
-        // 2. 拼接响应
-        return BeanUtils.toBean(list, HrmPerformanceAssessmentTemplateRespVO.class, templateVO -> {
-            MapUtils.findAndThen(userMap, NumberUtil.parseLong(templateVO.getCreator()),
-                    user -> templateVO.setCreatorName(user.getNickname()));
-        });
+        return BeanUtils.toBean(templates, HrmPerformanceAssessmentTemplateRespVO.class, template ->
+                MapUtils.findAndThen(userMap, NumberUtil.parseLong(template.getCreator()),
+                        user -> template.setCreatorName(user.getNickname())));
     }
 
 }

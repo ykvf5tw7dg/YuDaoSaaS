@@ -105,7 +105,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     }
 
     @Override
-    public List<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplateList() {
+    public List<HrmPerformanceAssessmentTemplateDO> getEnabledAssessmentTemplateList() {
         return assessmentTemplateMapper.selectListByStatus(CommonStatusEnum.ENABLE.getStatus());
     }
 
@@ -131,13 +131,13 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
      * @param template 考核模板
      */
     private void normalizeAssessmentTemplate(HrmPerformanceAssessmentTemplateDO template) {
-        template.setName(template.getName()).setIllustrate(StringUtils.trimToNull(template.getIllustrate()));
+        template.setName(template.getName().trim()).setIllustrate(StringUtils.trimToNull(template.getIllustrate()));
         int quotaCount = 0;
         for (HrmPerformanceAssessmentTemplateDO.Dimension dimension : template.getDimensions()) {
-            dimension.setName(dimension.getName()).setRemark(StringUtils.trimToNull(dimension.getRemark()))
+            dimension.setName(dimension.getName().trim()).setRemark(StringUtils.trimToNull(dimension.getRemark()))
                     .setAllowEdit(Boolean.TRUE.equals(dimension.getAllowEdit()));
             for (HrmPerformanceAssessmentTemplateDO.Quota quota : dimension.getQuotas()) {
-                quota.setName(quota.getName())
+                quota.setName(quota.getName().trim())
                         .setIllustrate(StringUtils.trimToNull(quota.getIllustrate()))
                         .setStandard(StringUtils.trimToNull(quota.getStandard()));
                 quotaCount++;

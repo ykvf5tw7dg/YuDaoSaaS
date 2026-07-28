@@ -2,7 +2,6 @@ package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
 
@@ -82,7 +81,7 @@ public interface HrmAttendanceClockService {
      * @param pageReqVO 分页查询条件
      * @return 打卡记录分页
      */
-    PageResult<HrmAttendanceClockRespVO> getAttendanceClockPage(HrmAttendanceClockPageReqVO pageReqVO);
+    PageResult<HrmAttendanceClockDO> getAttendanceClockPage(HrmAttendanceClockPageReqVO pageReqVO);
 
     /**
      * 获得打卡记录列表
@@ -90,6 +89,6 @@ public interface HrmAttendanceClockService {
      * @param reqVO 查询条件
      * @return 打卡记录列表
      */
-    List<HrmAttendanceClockRespVO> getAttendanceClockList(HrmAttendanceClockPageReqVO reqVO);
+    List<HrmAttendanceClockDO> getAttendanceClockList(HrmAttendanceClockPageReqVO reqVO);
 
 }

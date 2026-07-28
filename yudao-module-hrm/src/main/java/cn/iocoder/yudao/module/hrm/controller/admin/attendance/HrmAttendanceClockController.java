@@ -17,8 +17,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAtten
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceClockService;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceGroupService;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,8 +45,11 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -60,6 +65,8 @@ public class HrmAttendanceClockController {
     private HrmAttendanceClockService attendanceClockService;
     @Resource
     private HrmAttendanceGroupService attendanceGroupService;
+    @Resource
+    private HrmEmployeeService employeeService;
     @Resource
     private DeptApi deptApi;
 
@@ -102,7 +109,8 @@ public class HrmAttendanceClockController {
     @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:query')")
     public CommonResult<HrmAttendanceClockRespVO> getAttendanceClock(@RequestParam("id") Long id) {
         HrmAttendanceClockDO attendanceClock = attendanceClockService.getAttendanceClock(id);
-        return success(BeanUtils.toBean(attendanceClock, HrmAttendanceClockRespVO.class));
+        return success(attendanceClock == null ? null
+                : CollUtil.getFirst(buildAttendanceClockRespVOList(Collections.singletonList(attendanceClock))));
     }
 
     @GetMapping("/get-shift")
@@ -120,9 +128,8 @@ public class HrmAttendanceClockController {
     @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:query')")
     public CommonResult<PageResult<HrmAttendanceClockRespVO>> getAttendanceClockPage(
             @Validated HrmAttendanceClockPageReqVO pageReqVO) {
-        PageResult<HrmAttendanceClockRespVO> pageResult = attendanceClockService.getAttendanceClockPage(pageReqVO);
-        fillAttendanceClockDeptName(pageResult.getList());
-        return success(pageResult);
+        PageResult<HrmAttendanceClockDO> pageResult = attendanceClockService.getAttendanceClockPage(pageReqVO);
+        return success(new PageResult<>(buildAttendanceClockRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
     @GetMapping("/export-excel")
@@ -132,8 +139,8 @@ public class HrmAttendanceClockController {
     public void exportAttendanceClock(@Validated HrmAttendanceClockPageReqVO exportReqVO,
                                       HttpServletResponse response) throws IOException {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<HrmAttendanceClockRespVO> list = attendanceClockService.getAttendanceClockList(exportReqVO);
-        fillAttendanceClockDeptName(list);
+        List<HrmAttendanceClockRespVO> list = buildAttendanceClockRespVOList(
+                attendanceClockService.getAttendanceClockList(exportReqVO));
         ExcelUtils.write(response, "打卡记录.xls", "数据", HrmAttendanceClockRespVO.class, list);
     }
 
@@ -164,10 +171,24 @@ public class HrmAttendanceClockController {
                 timeRange.getStartTime(), timeRange.getEndTime(), scheduledTime));
     }
 
-    private void fillAttendanceClockDeptName(List<HrmAttendanceClockRespVO> list) {
-        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(list, HrmAttendanceClockRespVO::getDeptId));
-        list.forEach(vo ->
-                MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName())));
+    private List<HrmAttendanceClockRespVO> buildAttendanceClockRespVOList(List<HrmAttendanceClockDO> clocks) {
+        if (CollUtil.isEmpty(clocks)) {
+            return Collections.emptyList();
+        }
+        // 1. 获得员工和部门信息
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
+                convertSet(clocks, HrmAttendanceClockDO::getEmployeeId));
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(employeeMap.values(), HrmEmployeeDO::getDeptId));
+
+        // 2. 拼接响应
+        clocks.sort(Comparator.comparing(HrmAttendanceClockDO::getClockTime));
+        return BeanUtils.toBean(clocks, HrmAttendanceClockRespVO.class, respVO -> {
+            MapUtils.findAndThen(employeeMap, respVO.getEmployeeId(), employee -> {
+                respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
+                        .setDeptId(employee.getDeptId()).setPostName(employee.getPostName());
+            });
+            MapUtils.findAndThen(deptMap, respVO.getDeptId(), dept -> respVO.setDeptName(dept.getName()));
+        });
     }
 
 }

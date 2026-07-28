@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 
 import java.util.List;
@@ -52,16 +51,21 @@ public interface HrmSalaryOptionService {
     /**
      * 获得已启用的薪资项列表
      *
+     * @param adjustable 是否只查询可调薪项
      * @return 薪资项列表
      */
-    List<HrmSalaryOptionDO> getEnabledSalaryOptionList();
+    default List<HrmSalaryOptionDO> getSalaryOptionList(Boolean adjustable) {
+        return getSalaryOptionList(adjustable, null);
+    }
 
     /**
-     * 获得用于工资表展示的薪资项树
+     * 获得已启用的薪资项列表
      *
-     * @return 薪资项树
+     * @param adjustable 是否只查询可调薪项
+     * @param visible 是否只查询显示项
+     * @return 薪资项列表
      */
-    List<HrmSalaryOptionNodeRespVO> getSalaryOptionTree();
+    List<HrmSalaryOptionDO> getSalaryOptionList(Boolean adjustable, Boolean visible);
 
     /**
      * 获得薪资项列表

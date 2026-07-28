@@ -102,13 +102,13 @@ public class HrmSalaryMonthEmployeeRecordDO extends BaseDO {
         /**
          * 薪资项编码
          *
-         * 来源 {@link HrmSalaryOptionDO#getCode()}
+         * 关联 {@link HrmSalaryOptionDO#getCode()}
          */
         private Integer code;
         /**
          * 薪资项名称
          *
-         * 来源 {@link HrmSalaryOptionDO#getName()}
+         * 关联 {@link HrmSalaryOptionDO#getName()}
          */
         private String name;
         /**

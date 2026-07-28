@@ -47,21 +47,18 @@ public class HrmSalaryChangeRecordDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long employeeId;
-    // TODO DONE @AI：保留 recordType，避免与薪资项 type、员工 type 等字段混淆。
-    // TODO @AI：还是 type 更干净哈。
     /**
      * 记录类型
      *
      * 枚举 {@link HrmSalaryChangeRecordTypeEnum}
      */
-    private Integer recordType;
-    // TODO @AI：reason 更好点。
+    private Integer type;
     /**
      * 调整原因
      *
      * 枚举 {@link HrmSalaryChangeReasonEnum}
      */
-    private Integer changeReason;
+    private Integer reason;
     /**
      * 生效日期
      */
@@ -115,13 +112,13 @@ public class HrmSalaryChangeRecordDO extends BaseDO {
         /**
          * 薪资项编码
          *
-         * 来源 {@link HrmSalaryOptionDO#getCode()}
+         * 关联 {@link HrmSalaryOptionDO#getCode()}
          */
         private Integer code;
         /**
          * 薪资项名称
          *
-         * 来源 {@link HrmSalaryOptionDO#getName()}
+         * 关联 {@link HrmSalaryOptionDO#getName()}
          */
         private String name;
         /**

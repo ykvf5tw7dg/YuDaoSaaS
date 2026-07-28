@@ -61,7 +61,7 @@ public class HrmSalaryChangeTemplateDO extends BaseDO {
         /**
          * 薪资项名称快照
          *
-         * 来源 {@link HrmSalaryOptionDO#getName()}
+         * 关联 {@link HrmSalaryOptionDO#getName()}
          */
         private String name;
         /**

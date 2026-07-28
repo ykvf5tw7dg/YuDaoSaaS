@@ -2,8 +2,6 @@ package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionTemplateDO;
@@ -17,11 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
@@ -40,6 +36,9 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 @Service
 @Validated
 public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
+
+    private static final int SALARY_CHANGE_OPTION_MIN_PARENT_CODE = 10;
+    private static final int SALARY_CHANGE_OPTION_MAX_PARENT_CODE = 90;
 
     @Resource
     private HrmSalaryOptionMapper salaryOptionMapper;
@@ -154,33 +153,20 @@ public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
     }
 
     @Override
-    public List<HrmSalaryOptionDO> getEnabledSalaryOptionList() {
-        List<HrmSalaryOptionDO> options = salaryOptionMapper.selectListByEnabledAndVisible(true, null);
+    public List<HrmSalaryOptionDO> getSalaryOptionList(Boolean adjustable, Boolean visible) {
+        List<HrmSalaryOptionDO> options = salaryOptionMapper.selectListByEnabledAndVisible(true, visible);
         // 过滤所属分类已停用的薪资项
         Set<Integer> enabledCategoryCodes = convertSet(options, HrmSalaryOptionDO::getCode,
                 option -> ObjectUtil.equal(option.getParentCode(), ROOT_PARENT_CODE));
         options.removeIf(option -> ObjectUtil.notEqual(option.getParentCode(), ROOT_PARENT_CODE)
                 && !enabledCategoryCodes.contains(option.getParentCode()));
-        return options;
-    }
-
-    @Override
-    public List<HrmSalaryOptionNodeRespVO> getSalaryOptionTree() {
-        // 1. 转换薪资项，并按父编码分组
-        List<HrmSalaryOptionNodeRespVO> options = BeanUtils.toBean(
-                salaryOptionMapper.selectListByEnabledAndVisible(true, true), HrmSalaryOptionNodeRespVO.class);
-        Map<Integer, List<HrmSalaryOptionNodeRespVO>> childrenMap = options.stream()
-                .collect(Collectors.groupingBy(option -> option.getParentCode() == null
-                        ? ROOT_PARENT_CODE : option.getParentCode()));
-        List<HrmSalaryOptionNodeRespVO> roots = childrenMap.getOrDefault(ROOT_PARENT_CODE, Collections.emptyList());
-        // 2. 拼接“分类 + 薪资项”两层目录
-        for (HrmSalaryOptionNodeRespVO root : roots) {
-            List<HrmSalaryOptionNodeRespVO> children = childrenMap.getOrDefault(root.getCode(),
-                    Collections.emptyList());
-            root.setChildren(children);
-            children.forEach(child -> child.setChildren(Collections.emptyList()));
+        // 调薪场景额外只保留可调薪分类下的薪资项
+        if (Boolean.TRUE.equals(adjustable)) {
+            options.removeIf(option -> option.getParentCode() == null
+                    || option.getParentCode() < SALARY_CHANGE_OPTION_MIN_PARENT_CODE
+                    || option.getParentCode() > SALARY_CHANGE_OPTION_MAX_PARENT_CODE);
         }
-        return roots;
+        return options;
     }
 
     @Override

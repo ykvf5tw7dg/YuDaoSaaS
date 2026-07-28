@@ -141,6 +141,9 @@ public class HrmPerformancePlanDO extends BaseDO {
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private HrmPerformanceAssessmentTemplateDO.AssessmentConfig assessmentConfig;
+
+    // ==================== 3. 流程设置 ====================
+
     /**
      * 指标制定类型
      *
@@ -157,9 +160,6 @@ public class HrmPerformancePlanDO extends BaseDO {
     @Valid
     @TableField(typeHandler = JacksonTypeHandler.class)
     private HandlerStage targetConfirmationStage;
-
-    // ==================== 3. 流程设置 ====================
-
     /**
      * 评分阶段列表
      */

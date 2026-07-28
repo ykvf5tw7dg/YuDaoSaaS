@@ -99,7 +99,7 @@ public class HrmSalarySlipDO extends BaseDO {
         /**
          * 名称
          *
-         * 来源 {@link HrmSalaryOptionDO#getName()}
+         * 关联 {@link HrmSalaryOptionDO#getName()}
          */
         private String name;
         /**
@@ -111,7 +111,7 @@ public class HrmSalarySlipDO extends BaseDO {
         /**
          * 薪资项编码
          *
-         * 来源 {@link HrmSalaryOptionDO#getCode()}
+         * 关联 {@link HrmSalaryOptionDO#getCode()}
          */
         private Integer code;
         /**
@@ -122,8 +122,8 @@ public class HrmSalarySlipDO extends BaseDO {
          * 说明
          */
         private String remark;
-        // TODO DONE @AI：是不是使用 id 排序就好了？或者数组已经有排序了。。。
-        // TODO @AI：sort 是不是数组已经排序了？或者这个字段来源哪里？
+        // TODO DONE @AI：工资条项没有独立编号；sort 从工资条模板复制，作为已发工资条的历史顺序快照。
+        // TODO @AI：那不是要有关联 xxx
         /**
          * 排序
          */

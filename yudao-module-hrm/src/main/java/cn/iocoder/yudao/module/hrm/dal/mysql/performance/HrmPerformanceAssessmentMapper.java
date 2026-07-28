@@ -7,8 +7,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPe
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
@@ -30,12 +28,11 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
-    // TODO @AI：select list 更合理噢？不然多一次 count
     default List<HrmPerformanceAssessmentDO> selectListByEmployeeId(Long employeeId, int limit) {
-        return selectPage(new Page<>(1, limit, false),
-                new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId)
-                .orderByDesc(HrmPerformanceAssessmentDO::getId)).getRecords();
+                .orderByDesc(HrmPerformanceAssessmentDO::getId)
+                .last("LIMIT " + limit));
     }
 
     default List<HrmPerformanceAssessmentDO> selectListByPlanIdsAndEmployeeIdsAndStatus(Collection<Long> planIds,
@@ -89,14 +86,6 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
     }
 
     // TODO DONE @AI：未使用的 selectCountByPlanIdAndStatus 已删除。
-    // TODO DONE @AI：参评员工支持重复移除、重新加入，物理删除用于避免
-    // uk_hrm_performance_assessment_plan_employee 的 deleted 布尔位重复冲突。
-    // TODO @AI：不要创建唯一索引。。。
-    @Delete("DELETE FROM hrm_performance_assessment WHERE id = #{id}")
-    int deleteByIdPhysically(Long id);
-
-    default void deleteByIdsPhysically(Collection<Long> ids) {
-        ids.forEach(this::deleteByIdPhysically);
-    }
+    // TODO DONE @AI：已移除计划、员工和 deleted 的唯一索引，参评记录恢复使用项目标准逻辑删除。
 
 }

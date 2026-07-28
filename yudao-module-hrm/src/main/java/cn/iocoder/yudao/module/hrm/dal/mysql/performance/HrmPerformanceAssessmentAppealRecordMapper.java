@@ -5,8 +5,9 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import org.apache.ibatis.annotations.Mapper;
 
-import java.util.List;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
 @Mapper
 public interface HrmPerformanceAssessmentAppealRecordMapper
@@ -14,9 +15,15 @@ public interface HrmPerformanceAssessmentAppealRecordMapper
 
     default List<HrmPerformanceAssessmentAppealRecordDO> selectListByAssessmentIdAndStatus(
             Long assessmentId, Integer status) {
+        return selectListByAssessmentIdsAndStatus(Collections.singleton(assessmentId), status);
+    }
+
+    default List<HrmPerformanceAssessmentAppealRecordDO> selectListByAssessmentIdsAndStatus(
+            Collection<Long> assessmentIds, Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentAppealRecordDO>()
-                .eq(HrmPerformanceAssessmentAppealRecordDO::getAssessmentId, assessmentId)
+                .in(HrmPerformanceAssessmentAppealRecordDO::getAssessmentId, assessmentIds)
                 .eqIfPresent(HrmPerformanceAssessmentAppealRecordDO::getStatus, status)
+                .orderByAsc(HrmPerformanceAssessmentAppealRecordDO::getAssessmentId)
                 .orderByAsc(HrmPerformanceAssessmentAppealRecordDO::getId));
     }
 

@@ -25,7 +25,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.employee.HrmPortalEmployeeUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity.HrmEmployeeSocialSecuritySaveReqVO;
@@ -541,76 +541,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
-    @SuppressWarnings("ExtractMethodRecommender")
-    @Transactional(rollbackFor = Exception.class)
-    @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_PROFILE_UPDATE_SUB_TYPE,
-            bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_PROFILE_UPDATE_SUCCESS)
-    public void updateEmployeeByUserId(Long userId, HrmPortalEmployeeUpdateReqVO updateReqVO) {
-        // 1. 校验员工档案和可编辑字段
-        HrmEmployeeDO employee = validateEmployeeByUserId(userId);
-        Set<String> editableFields = employeeFieldConfigService.getEditableArchiveFieldNames();
-        if (CollUtil.isEmpty(editableFields)) {
-            return;
-        }
-        if (editableFields.contains(HrmEmployeeArchiveFieldEnum.MOBILE.getName())
-                && StrUtil.isNotBlank(updateReqVO.getMobile())) {
-            validateMobileUnique(employee.getId(), updateReqVO.getMobile());
-        }
-
-        // 2.1 按字段白名单构造员工档案
-        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(employee.getId())
-                .setName(editableFields.contains(HrmEmployeeArchiveFieldEnum.NAME.getName())
-                        ? updateReqVO.getName() : employee.getName())
-                .setMobile(editableFields.contains(HrmEmployeeArchiveFieldEnum.MOBILE.getName())
-                        ? updateReqVO.getMobile() : employee.getMobile())
-                .setEmail(editableFields.contains(HrmEmployeeArchiveFieldEnum.EMAIL.getName())
-                        ? updateReqVO.getEmail() : employee.getEmail())
-                .setCountry(editableFields.contains(HrmEmployeeArchiveFieldEnum.COUNTRY.getName())
-                        ? updateReqVO.getCountry() : employee.getCountry())
-                .setNation(editableFields.contains(HrmEmployeeArchiveFieldEnum.NATION.getName())
-                        ? updateReqVO.getNation() : employee.getNation())
-                .setIdType(editableFields.contains(HrmEmployeeArchiveFieldEnum.ID_TYPE.getName())
-                        ? updateReqVO.getIdType() : employee.getIdType())
-                .setIdNumber(editableFields.contains(HrmEmployeeArchiveFieldEnum.ID_NUMBER.getName())
-                        ? updateReqVO.getIdNumber() : employee.getIdNumber())
-                .setSex(editableFields.contains(HrmEmployeeArchiveFieldEnum.SEX.getName())
-                        ? updateReqVO.getSex() : employee.getSex())
-                .setNativePlace(editableFields.contains(HrmEmployeeArchiveFieldEnum.NATIVE_PLACE.getName())
-                        ? updateReqVO.getNativePlace() : employee.getNativePlace())
-                .setDateOfBirth(editableFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())
-                        ? updateReqVO.getDateOfBirth() : employee.getDateOfBirth())
-                .setBirthdayType(editableFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())
-                        ? updateReqVO.getBirthdayType() : employee.getBirthdayType())
-                .setBirthday(editableFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName())
-                        ? updateReqVO.getBirthday() : employee.getBirthday())
-                .setAddress(editableFields.contains(HrmEmployeeArchiveFieldEnum.ADDRESS.getName())
-                        ? updateReqVO.getAddress() : employee.getAddress())
-                .setHighestEducation(editableFields.contains(
-                        HrmEmployeeArchiveFieldEnum.HIGHEST_EDUCATION.getName())
-                        ? updateReqVO.getHighestEducation() : employee.getHighestEducation());
-        normalizeEmployeePersonalInfo(updateObj);
-        // 2.2 更新员工档案。出生日期、年龄和生日随证件及生日配置联动更新
-        Set<String> updateFields = new HashSet<>(editableFields);
-        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.ID_TYPE.getName())
-                || updateFields.contains(HrmEmployeeArchiveFieldEnum.ID_NUMBER.getName())) {
-            updateFields.add(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName());
-        }
-        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())) {
-            updateFields.add(HrmEmployeeArchiveFieldEnum.AGE.getName());
-            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
-        }
-        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())) {
-            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
-        }
-        employeeMapper.updateProfile(updateObj, updateFields);
-
-        // 3. 记录操作日志上下文
-        LogRecordContext.putVariable("employee", employee);
-        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
-                BeanUtils.toBean(employee, HrmPortalEmployeeUpdateReqVO.class));
-    }
-
-    @Override
     @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_DELETE_SUB_TYPE,
             bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_DELETE_SUCCESS)
     public void deleteEmployee(Long id) {
@@ -652,15 +582,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Override
     public HrmEmployeeDO getEmployeeByUserId(Long userId) {
         return employeeMapper.selectByUserId(userId);
-    }
-
-    @Override
-    public HrmEmployeeDO validateEmployeeByUserId(Long userId) {
-        HrmEmployeeDO employee = getEmployeeByUserId(userId);
-        if (employee == null) {
-            throw exception(EMPLOYEE_NOT_EXISTS);
-        }
-        return employee;
     }
 
     @Override
@@ -835,6 +756,87 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             }
         }
         return countMap;
+    }
+
+    // ==================== 员工个人操作 ====================
+
+    @Override
+    public HrmEmployeeDO validateEmployeeBySelf(Long userId) {
+        HrmEmployeeDO employee = getEmployeeByUserId(userId);
+        if (employee == null) {
+            throw exception(EMPLOYEE_NOT_EXISTS);
+        }
+        return employee;
+    }
+
+    @Override
+    @SuppressWarnings("ExtractMethodRecommender")
+    @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_PROFILE_UPDATE_SUB_TYPE,
+            bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_PROFILE_UPDATE_SUCCESS)
+    public void updateEmployeeBySelf(Long userId, HrmPortalEmployeeUpdateReqVO updateReqVO) {
+        // 1. 校验员工档案和可编辑字段
+        HrmEmployeeDO employee = validateEmployeeBySelf(userId);
+        Set<String> editableFields = employeeFieldConfigService.getEditableArchiveFieldNames();
+        if (CollUtil.isEmpty(editableFields)) {
+            return;
+        }
+        if (editableFields.contains(HrmEmployeeArchiveFieldEnum.MOBILE.getName())
+                && StrUtil.isNotBlank(updateReqVO.getMobile())) {
+            validateMobileUnique(employee.getId(), updateReqVO.getMobile());
+        }
+
+        // 2.1 按字段白名单构造员工档案
+        HrmEmployeeDO updateObj = new HrmEmployeeDO().setId(employee.getId())
+                .setName(editableFields.contains(HrmEmployeeArchiveFieldEnum.NAME.getName())
+                        ? updateReqVO.getName() : employee.getName())
+                .setMobile(editableFields.contains(HrmEmployeeArchiveFieldEnum.MOBILE.getName())
+                        ? updateReqVO.getMobile() : employee.getMobile())
+                .setEmail(editableFields.contains(HrmEmployeeArchiveFieldEnum.EMAIL.getName())
+                        ? updateReqVO.getEmail() : employee.getEmail())
+                .setCountry(editableFields.contains(HrmEmployeeArchiveFieldEnum.COUNTRY.getName())
+                        ? updateReqVO.getCountry() : employee.getCountry())
+                .setNation(editableFields.contains(HrmEmployeeArchiveFieldEnum.NATION.getName())
+                        ? updateReqVO.getNation() : employee.getNation())
+                .setIdType(editableFields.contains(HrmEmployeeArchiveFieldEnum.ID_TYPE.getName())
+                        ? updateReqVO.getIdType() : employee.getIdType())
+                .setIdNumber(editableFields.contains(HrmEmployeeArchiveFieldEnum.ID_NUMBER.getName())
+                        ? updateReqVO.getIdNumber() : employee.getIdNumber())
+                .setSex(editableFields.contains(HrmEmployeeArchiveFieldEnum.SEX.getName())
+                        ? updateReqVO.getSex() : employee.getSex())
+                .setNativePlace(editableFields.contains(HrmEmployeeArchiveFieldEnum.NATIVE_PLACE.getName())
+                        ? updateReqVO.getNativePlace() : employee.getNativePlace())
+                .setDateOfBirth(editableFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())
+                        ? updateReqVO.getDateOfBirth() : employee.getDateOfBirth())
+                .setBirthdayType(editableFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())
+                        ? updateReqVO.getBirthdayType() : employee.getBirthdayType())
+                .setBirthday(editableFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName())
+                        ? updateReqVO.getBirthday() : employee.getBirthday())
+                .setAddress(editableFields.contains(HrmEmployeeArchiveFieldEnum.ADDRESS.getName())
+                        ? updateReqVO.getAddress() : employee.getAddress())
+                .setHighestEducation(editableFields.contains(
+                        HrmEmployeeArchiveFieldEnum.HIGHEST_EDUCATION.getName())
+                        ? updateReqVO.getHighestEducation() : employee.getHighestEducation());
+        normalizeEmployeePersonalInfo(updateObj);
+        // 2.2 更新员工档案。出生日期、年龄和生日随证件及生日配置联动更新
+        Set<String> updateFields = new HashSet<>(editableFields);
+        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.ID_TYPE.getName())
+                || updateFields.contains(HrmEmployeeArchiveFieldEnum.ID_NUMBER.getName())) {
+            updateFields.add(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName());
+        }
+        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())) {
+            updateFields.add(HrmEmployeeArchiveFieldEnum.AGE.getName());
+            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
+        }
+        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())) {
+            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
+        }
+        employeeMapper.updateProfile(updateObj, updateFields);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("employee", employee);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
+                BeanUtils.toBean(employee, HrmPortalEmployeeUpdateReqVO.class));
     }
 
     private HrmEmployeeDO validateEmployeeForCreateOrUpdate(Long id, HrmEmployeeSaveReqVO reqVO) {

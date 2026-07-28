@@ -15,8 +15,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipReadStatusEnum.READ;
-
 @Mapper
 public interface HrmSalarySlipMapper extends BaseMapperX<HrmSalarySlipDO> {
 
@@ -30,21 +28,16 @@ public interface HrmSalarySlipMapper extends BaseMapperX<HrmSalarySlipDO> {
                 .orderByDesc(HrmSalarySlipDO::getId));
     }
 
-    // TODO @AI：status 是不是传递下，通过参数？
-    default Map<Long, Long> selectReadCountMapBySendRecordIds(Collection<Long> sendRecordIds) {
+    default Map<Long, Long> selectCountMapBySendRecordIdsAndReadStatus(
+            Collection<Long> sendRecordIds, Integer readStatus) {
         QueryWrapperX<HrmSalarySlipDO> query = new QueryWrapperX<>();
         query.select("send_record_id AS sendRecordId", "COUNT(id) AS count")
                 .in("send_record_id", sendRecordIds)
-                .eq("read_status", READ.getStatus())
+                .eq("read_status", readStatus)
                 .groupBy("send_record_id");
         return CollectionUtils.convertMap(selectMaps(query),
                 record -> MapUtil.getLong(record, "sendRecordId"),
                 record -> MapUtil.getLong(record, "count"));
-    }
-
-    // TODO @AI：是不是去掉哈？
-    default List<HrmSalarySlipDO> selectListBySendRecordId(Long sendRecordId) {
-        return selectList(HrmSalarySlipDO::getSendRecordId, sendRecordId);
     }
 
     default List<HrmSalarySlipDO> selectListByEmployeeId(Long employeeId) {
@@ -62,11 +55,10 @@ public interface HrmSalarySlipMapper extends BaseMapperX<HrmSalarySlipDO> {
                 .eq(HrmSalarySlipDO::getSendRecordId, sendRecordId));
     }
 
-    // TODO @AI：最好 updateObj 传递下，保证通用性；
-    default int updateReadStatusByIds(Collection<Long> ids) {
-        return update(null, new LambdaUpdateWrapper<HrmSalarySlipDO>()
-                .in(HrmSalarySlipDO::getId, ids)
-                .set(HrmSalarySlipDO::getReadStatus, READ.getStatus()));
+    // TODO DONE @AI：更新对象由调用方构造，Mapper 只负责按编号集合定位记录。
+    default int updateByIds(Collection<Long> ids, HrmSalarySlipDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<HrmSalarySlipDO>()
+                .in(HrmSalarySlipDO::getId, ids));
     }
 
 }

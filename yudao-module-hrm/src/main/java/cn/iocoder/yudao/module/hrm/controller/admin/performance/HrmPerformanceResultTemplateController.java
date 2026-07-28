@@ -36,7 +36,6 @@ import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 
 @Tag(name = "管理后台 - HRM 绩效结果模板")
 @RestController
@@ -115,28 +114,24 @@ public class HrmPerformanceResultTemplateController {
 
     // ==================== 拼接 VO ====================
 
+    // TODO @AI：改之前的代码风格更合理呀。。。你在检查下；
     private HrmPerformanceResultTemplateRespVO buildResultTemplateRespVO(
             HrmPerformanceResultTemplateDO template) {
-        if (template == null) {
-            return null;
-        }
-        return getFirst(buildResultTemplateRespVOList(Collections.singletonList(template)));
+        return CollUtil.getFirst(buildResultTemplateRespVOList(
+                template == null ? Collections.emptyList() : Collections.singletonList(template)));
     }
 
+    // TODO @AI：改之前的代码风格更合理呀。。。你在检查下；
+    // TODO @AI：改之前的 VO 代码凭借代码风格更合理呀。creatorIds 不用移除 呀。然后一些代码里的注释
     private List<HrmPerformanceResultTemplateRespVO> buildResultTemplateRespVOList(
-            List<HrmPerformanceResultTemplateDO> list) {
-        if (CollUtil.isEmpty(list)) {
-            return Collections.emptyList();
-        }
-        // 1. 查询创建人
-        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
-                convertSet(list, template -> NumberUtil.parseLong(template.getCreator())));
-
-        // 2. 拼接响应
-        return BeanUtils.toBean(list, HrmPerformanceResultTemplateRespVO.class, templateVO -> {
-            MapUtils.findAndThen(userMap, NumberUtil.parseLong(templateVO.getCreator()),
-                    user -> templateVO.setCreatorName(user.getNickname()));
-        });
+            List<HrmPerformanceResultTemplateDO> templates) {
+        Set<Long> creatorIds = convertSet(templates, template -> NumberUtil.parseLong(template.getCreator()));
+        creatorIds.remove(null);
+        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(creatorIds)
+                ? Collections.emptyMap() : adminUserApi.getUserMap(creatorIds);
+        return BeanUtils.toBean(templates, HrmPerformanceResultTemplateRespVO.class, template ->
+                MapUtils.findAndThen(userMap, NumberUtil.parseLong(template.getCreator()),
+                        user -> template.setCreatorName(user.getNickname())));
     }
 
 }

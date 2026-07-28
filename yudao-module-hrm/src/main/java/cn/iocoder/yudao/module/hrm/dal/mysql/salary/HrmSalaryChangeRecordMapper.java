@@ -5,11 +5,8 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import org.apache.ibatis.annotations.Mapper;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum.PENDING;
 
 @Mapper
 public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChangeRecordDO> {
@@ -21,30 +18,26 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
                 .orderByDesc(HrmSalaryChangeRecordDO::getId));
     }
 
-    // TODO @AI：status，参数传递
-    default Long selectPendingCountByEmployeeId(Long employeeId, Long excludeId) {
+    default Long selectCountByEmployeeIdAndStatus(Long employeeId, Integer status, Long excludeId) {
         return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getEmployeeId, employeeId)
-                .eq(HrmSalaryChangeRecordDO::getStatus, PENDING.getStatus())
+                .eq(HrmSalaryChangeRecordDO::getStatus, status)
                 .neIfPresent(HrmSalaryChangeRecordDO::getId, excludeId));
     }
 
-    // TODO @AI：status，参数传递
-    default List<HrmSalaryChangeRecordDO> selectDuePendingList(LocalDate targetDate) {
-        LocalDateTime nextDayBeginTime = targetDate.plusDays(1).atStartOfDay();
+    default List<HrmSalaryChangeRecordDO> selectListByStatusAndEffectDateBefore(
+            Integer status, LocalDateTime endTime) {
         return selectList(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
-                .eq(HrmSalaryChangeRecordDO::getStatus, PENDING.getStatus())
-                .lt(HrmSalaryChangeRecordDO::getEffectDate, nextDayBeginTime)
+                .eq(HrmSalaryChangeRecordDO::getStatus, status)
+                .lt(HrmSalaryChangeRecordDO::getEffectDate, endTime)
                 .orderByAsc(HrmSalaryChangeRecordDO::getEffectDate)
                 .orderByAsc(HrmSalaryChangeRecordDO::getId));
     }
 
-    // TODO @AI：status，参数传递
-    default Long selectDuePendingCount(LocalDate targetDate) {
-        LocalDateTime nextDayBeginTime = targetDate.plusDays(1).atStartOfDay();
+    default Long selectCountByStatusAndEffectDateBefore(Integer status, LocalDateTime endTime) {
         return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
-                .eq(HrmSalaryChangeRecordDO::getStatus, PENDING.getStatus())
-                .lt(HrmSalaryChangeRecordDO::getEffectDate, nextDayBeginTime));
+                .eq(HrmSalaryChangeRecordDO::getStatus, status)
+                .lt(HrmSalaryChangeRecordDO::getEffectDate, endTime));
     }
 
 }

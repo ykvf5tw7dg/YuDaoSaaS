@@ -9,6 +9,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 
 import java.util.List;
+import java.util.Map;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 /**
  * HRM 考勤统计 Service 接口
@@ -41,7 +44,6 @@ public interface HrmAttendanceStatisticsService {
      */
     List<HrmAttendanceMonthRecordRespVO> getAttendanceMonthRecordList(HrmAttendanceMonthRecordPageReqVO reqVO);
 
-    // TODO @AI：是不是可以 default 处一个 getAttendanceMonthRecordMap 噢？这样，一些需要使用 HrmAttendanceMonthRecordRespVO maop 的地方，可以复用啦；
     /**
      * 获得指定员工的月度考勤汇总列表
      *
@@ -52,6 +54,20 @@ public interface HrmAttendanceStatisticsService {
      */
     List<HrmAttendanceMonthRecordRespVO> getAttendanceMonthRecordList(
             Integer year, Integer month, List<Long> employeeIds);
+
+    /**
+     * 获得指定员工的月度考勤汇总 Map
+     *
+     * @param year 年份
+     * @param month 月份
+     * @param employeeIds 员工编号数组
+     * @return 员工编号与月度考勤汇总的映射
+     */
+    default Map<Long, HrmAttendanceMonthRecordRespVO> getAttendanceMonthRecordMap(
+            Integer year, Integer month, List<Long> employeeIds) {
+        return convertMap(getAttendanceMonthRecordList(year, month, employeeIds),
+                HrmAttendanceMonthRecordRespVO::getEmployeeId);
+    }
 
     /**
      * 获得员工月度打卡概况分页

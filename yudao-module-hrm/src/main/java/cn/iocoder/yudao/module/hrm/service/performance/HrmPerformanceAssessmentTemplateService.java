@@ -61,12 +61,13 @@ public interface HrmPerformanceAssessmentTemplateService {
     PageResult<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplatePage(
             HrmPerformanceAssessmentTemplatePageReqVO pageReqVO);
 
+    // TODO @AI：按照别的模块风格，应该是 getAssessmentTemplateListByStatus(status)，而不是 getEnabledAssessmentTemplateList()，因为 status 是枚举类型，可能有多个状态需要查询。
     /**
-     * 获得启用的绩效考核模板列表
+     * 获得启用的绩效考核模板精简列表
      *
      * @return 绩效考核模板列表
      */
-    List<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplateList();
+    List<HrmPerformanceAssessmentTemplateDO> getEnabledAssessmentTemplateList();
 
     /**
      * 校验绩效考核模板存在
