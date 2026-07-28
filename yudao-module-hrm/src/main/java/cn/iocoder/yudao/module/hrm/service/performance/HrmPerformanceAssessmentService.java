@@ -1,11 +1,8 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDimensionDO;
@@ -41,6 +38,14 @@ public interface HrmPerformanceAssessmentService {
      * @return 员工考核列表
      */
     List<HrmPerformanceAssessmentDO> getAssessmentListByPlanId(Long planId);
+
+    /**
+     * 获得多个绩效计划的员工考核列表
+     *
+     * @param planIds 绩效计划编号集合
+     * @return 员工考核列表
+     */
+    List<HrmPerformanceAssessmentDO> getAssessmentListByPlanIds(Collection<Long> planIds);
 
     /**
      * 校验员工绩效考核是否存在
@@ -92,15 +97,6 @@ public interface HrmPerformanceAssessmentService {
      * @return 绩效归档记录
      */
     HrmPerformanceAssessmentDO getArchiveAssessment(Long id);
-
-    /**
-     * 获得员工绩效档案分页
-     *
-     * @param reqVO 分页条件
-     * @return 员工绩效档案分页
-     */
-    PageResult<HrmEmployeeDO> getArchiveEmployeePage(
-            HrmPerformanceArchiveEmployeePageReqVO reqVO);
 
     /**
      * 获得指定员工和状态的绩效考核列表
@@ -159,11 +155,12 @@ public interface HrmPerformanceAssessmentService {
             Collection<Long> assessmentIds, Integer status);
 
     /**
-     * 获得存在归档考核记录的绩效计划编号列表
+     * 获得指定状态的员工绩效考核列表
      *
-     * @return 绩效计划编号列表
+     * @param status 考核状态
+     * @return 员工绩效考核列表
      */
-    List<Long> getArchivePlanIdList();
+    List<HrmPerformanceAssessmentDO> getAssessmentListByStatus(Integer status);
 
     /**
      * 删除绩效归档记录
@@ -180,14 +177,6 @@ public interface HrmPerformanceAssessmentService {
     void deleteArchiveRecordsByEmployeeIds(Collection<Long> employeeIds);
 
     /**
-     * 获得员工绩效系数
-     *
-     * @param assessmentId 员工绩效考核编号
-     * @return 绩效系数
-     */
-    BigDecimal getCoefficient(Long assessmentId);
-
-    /**
      * 获得指定计划和员工的已归档绩效系数
      *
      * @param planIds 绩效计划编号集合
@@ -196,14 +185,6 @@ public interface HrmPerformanceAssessmentService {
      */
     Map<Long, BigDecimal> getArchivedEmployeeCoefficientMap(
             Collection<Long> planIds, Collection<Long> employeeIds);
-
-    /**
-     * 获得未加入指定绩效计划的员工编号列表
-     *
-     * @param planId 绩效计划编号
-     * @return 员工编号列表
-     */
-    List<Long> getUnassignedEmployeeIdList(Long planId);
 
     /**
      * 添加员工绩效考核
@@ -268,12 +249,35 @@ public interface HrmPerformanceAssessmentService {
     void archiveAssessmentList(HrmPerformancePlanDO plan);
 
     /**
-     * 获得绩效计划进度
+     * 判断绩效计划是否可以开启评分
      *
-     * @param plans 绩效计划集合
-     * @return 绩效计划编号与进度的映射
+     * @param plan 绩效计划
+     * @param assessments 员工绩效考核列表
+     * @return 是否可以开启评分
      */
-    Map<Long, HrmPerformancePlanRespVO> getPlanProgressRespVOMap(
-            Collection<HrmPerformancePlanDO> plans);
+    boolean isAssessmentScoringReady(
+            HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments);
+
+    /**
+     * 判断绩效计划是否可以发起面谈
+     *
+     * @param plan 绩效计划
+     * @param assessments 员工绩效考核列表
+     * @param stages 员工绩效考核阶段列表
+     * @return 是否可以发起面谈
+     */
+    boolean isAssessmentInterviewReady(
+            HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments,
+            List<HrmPerformanceAssessmentStageDO> stages);
+
+    /**
+     * 判断绩效计划是否可以归档
+     *
+     * @param plan 绩效计划
+     * @param assessments 员工绩效考核列表
+     * @return 是否可以归档
+     */
+    boolean isAssessmentArchiveReady(
+            HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments);
 
 }
