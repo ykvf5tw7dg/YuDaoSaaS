@@ -18,10 +18,8 @@ public enum IotFireDownstreamActionEnum {
     RESET((short) 0x0001, "复位"),
     SOUND_OFF((short) 0x0002, "消音"),
     SHIELD((short) 0x0003, "屏蔽"),
-    BUS_START((short) 0x0005, "总线启动"),
-    BUS_STOP((short) 0x0006, "总线停止"),
-    MULTI_LINE_START((short) 0x0007, "多线启动"),
-    MULTI_LINE_STOP((short) 0x0008, "多线停止"),
+    BUS_MULTI_START((short) 0x0005, "总线/多线启动"),
+    BUS_MULTI_STOP((short) 0x0006, "总线/多线停止"),
     MANUAL_SET((short) 0x0009, "手动设置"),
     AUTO_SET((short) 0x000A, "自动设置"),
     DEVICE_RESTART((short) 0x000B, "设备重启");
