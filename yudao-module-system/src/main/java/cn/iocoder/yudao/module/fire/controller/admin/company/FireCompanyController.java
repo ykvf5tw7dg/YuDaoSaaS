@@ -186,6 +186,12 @@ public class FireCompanyController {
                     .filter(t -> !operatorTenantCode.equals(t.getTenantCode()))
                     .collect(Collectors.toList());
         }
+        //系统管理员，排除超级运营租户
+        if("1".equals(operatorTenantCode)){
+            subOperators = subOperators.stream()
+                    .filter(t -> !"10".equals(t.getTenantCode()))
+                    .collect(Collectors.toList());
+        }
         if (subOperators.isEmpty()) {
             return Collections.emptyList();
         }
