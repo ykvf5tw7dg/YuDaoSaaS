@@ -189,7 +189,12 @@ public class FireCompanyController {
         if (subOperators.isEmpty()) {
             return Collections.emptyList();
         }
-
+        //系统管理员，排除超级运营租户
+        if("1".equals(operatorTenantCode)){
+            subOperators = subOperators.stream()
+                    .filter(t -> !"10".equals(t.getTenantCode()))
+                    .collect(Collectors.toList());
+        }
         // 2. 查询所有企业（按运营商的 tenantCode 前缀过滤）
         LambdaQueryWrapper<CompanyDO> query = new LambdaQueryWrapper<CompanyDO>();
         query.likeRight(CompanyDO::getTenantCode, operatorTenantCode);
