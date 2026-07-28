@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 /**
  * IoT 消防 TCP 帧编解码器
  * <p>
- * 基于消防协议 V1.0.6 的帧结构实现粘包/拆包处理，使用自建字节累加状态机解析（不复用 RecordParser）。
+ * 基于消防协议 V1.0.5 的帧结构实现粘包/拆包处理，使用自建字节累加状态机解析（不复用 RecordParser）。
  * <p>
  * 帧结构：帧头(7A79,2B) [主机标识(1B,可选)] 设备动作(1B) body长度(2B大端) body(变长) 帧尾(6C,1B)
  * <p>

@@ -29,4 +29,10 @@ public class FireDeviceProperties {
      */
     private Long defaultDeviceGroupId;
 
+    /**
+     * 是否开启消防协议原始消息记录（开启后，下行消息发送时若 Redis 中无 serverId，
+     * 将使用 mock serverId 代替抛异常，使消息链路可以走通以记录原始报文）
+     */
+    private Boolean messageLogEnabled = false;
+
 }

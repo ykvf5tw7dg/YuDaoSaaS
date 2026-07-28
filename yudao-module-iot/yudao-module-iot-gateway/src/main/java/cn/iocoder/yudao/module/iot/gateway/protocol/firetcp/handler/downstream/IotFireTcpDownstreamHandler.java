@@ -1,11 +1,13 @@
 package cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.handler.downstream;
 
+import cn.hutool.core.util.HexUtil;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.mq.message.IotDeviceMessage;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.IotFireTcpFrame;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.codec.IotFireContentCodecFactory;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.codec.IotFireTcpFrameCodec;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.enums.IotFireDownstreamActionEnum;
+import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.log.IotFireTcpMessageLogger;
 import cn.iocoder.yudao.module.iot.gateway.protocol.firetcp.manager.IotFireTcpConnectionManager;
 import io.vertx.core.buffer.Buffer;
 import lombok.extern.slf4j.Slf4j;
@@ -49,10 +51,17 @@ public class IotFireTcpDownstreamHandler {
      */
     private final IotFireTcpFrameCodec frameCodec;
 
+    /**
+     * 是否开启原始协议消息记录
+     */
+    private final boolean messageLogEnabled;
+
     public IotFireTcpDownstreamHandler(IotFireTcpConnectionManager connectionManager,
-                                       IotFireTcpFrameCodec frameCodec) {
+                                       IotFireTcpFrameCodec frameCodec,
+                                       boolean messageLogEnabled) {
         this.connectionManager = connectionManager;
         this.frameCodec = frameCodec;
+        this.messageLogEnabled = messageLogEnabled;
     }
 
     /**
@@ -103,9 +112,18 @@ public class IotFireTcpDownstreamHandler {
             // 4. 取连接信息
             IotFireTcpConnectionManager.ConnectionInfo info = connectionManager.getConnectionInfoByDeviceId(message.getDeviceId());
             if (info == null) {
-                log.warn("[handle][设备离线，连接信息不存在，设备 ID: {}，消息 ID: {}]",
-                        message.getDeviceId(), message.getId());
-                return;
+                if (messageLogEnabled) {
+                    // Mock：无真实设备连接时，使用默认连接信息继续编码并记录
+                    log.info("[handle][消息记录模式：设备未连接，使用 mock 连接信息，设备 ID: {}]", message.getDeviceId());
+                    info = new IotFireTcpConnectionManager.ConnectionInfo();
+                    info.setDeviceId(message.getDeviceId());
+                    info.setHostType(null); // null 表示 OTHER 类型
+                    info.setHostId(null);
+                } else {
+                    log.warn("[handle][设备离线，连接信息不存在，设备 ID: {}，消息 ID: {}]",
+                            message.getDeviceId(), message.getId());
+                    return;
+                }
             }
 
             // 5. 编码下发内容
@@ -152,9 +170,21 @@ public class IotFireTcpDownstreamHandler {
 
             // 9. 帧编码并发送到设备
             Buffer buffer = frameCodec.encode(frame);
+            // 记录下行原始报文（开关打开时）
+            if (messageLogEnabled) {
+                String pointDesc = params.get("pointDescription") != null ? String.valueOf(params.get("pointDescription")) : "";
+                String actionLabel = pointDesc.isEmpty() ? actionEnum.getName() : pointDesc + "（" + actionEnum.getName() + "）";
+                IotFireTcpMessageLogger.logDownstream("设备ID:" + message.getDeviceId(),
+                        HexUtil.encodeHexStr(buffer.getBytes()).toUpperCase(),
+                        "平台下发控制命令：" + actionLabel + "，平台向消防主机发送控制指令，主机执行对应操作");
+            }
             boolean success = connectionManager.sendToDevice(message.getDeviceId(), buffer.getBytes());
             if (!success) {
-                throw new RuntimeException("下行消息发送失败");
+                if (messageLogEnabled) {
+                    log.info("[handle][消息记录模式：设备未连接，跳过实际发送，设备 ID: {}]", message.getDeviceId());
+                } else {
+                    throw new RuntimeException("下行消息发送失败");
+                }
             }
             // 10. 成功日志
             log.info("[handle][下行消息发送成功，设备 ID: {}，方法: {}，消息 ID: {}，动作: {}，数据长度: {} 字节]",
@@ -173,9 +203,17 @@ public class IotFireTcpDownstreamHandler {
         // 取连接信息
         IotFireTcpConnectionManager.ConnectionInfo info = connectionManager.getConnectionInfoByDeviceId(message.getDeviceId());
         if (info == null) {
-            log.warn("[handleBroadcast][设备离线，连接信息不存在，设备 ID: {}，消息 ID: {}]",
-                    message.getDeviceId(), message.getId());
-            return;
+            if (messageLogEnabled) {
+                log.info("[handleBroadcast][消息记录模式：设备未连接，使用 mock 连接信息，设备 ID: {}]", message.getDeviceId());
+                info = new IotFireTcpConnectionManager.ConnectionInfo();
+                info.setDeviceId(message.getDeviceId());
+                info.setHostType(null);
+                info.setHostId(null);
+            } else {
+                log.warn("[handleBroadcast][设备离线，连接信息不存在，设备 ID: {}，消息 ID: {}]",
+                        message.getDeviceId(), message.getId());
+                return;
+            }
         }
         // 构造广播帧
         IotFireTcpFrame frame = IotFireTcpFrame.builder()
@@ -186,9 +224,18 @@ public class IotFireTcpDownstreamHandler {
                 .build();
         // 编码并发送
         Buffer buffer = frameCodec.encode(frame);
+        if (messageLogEnabled) {
+            IotFireTcpMessageLogger.logDownstream("设备ID:" + message.getDeviceId(),
+                    HexUtil.encodeHexStr(buffer.getBytes()).toUpperCase(),
+                    "平台下发广播帧：向所有已连接设备广播 @@open## 指令");
+        }
         boolean success = connectionManager.sendToDevice(message.getDeviceId(), buffer.getBytes());
         if (!success) {
-            throw new RuntimeException("广播帧发送失败");
+            if (messageLogEnabled) {
+                log.info("[handleBroadcast][消息记录模式：设备未连接，跳过实际发送，设备 ID: {}]", message.getDeviceId());
+            } else {
+                throw new RuntimeException("广播帧发送失败");
+            }
         }
         log.info("[handleBroadcast][广播帧发送成功，设备 ID: {}，消息 ID: {}，数据长度: {} 字节]",
                 message.getDeviceId(), message.getId(), buffer.length());

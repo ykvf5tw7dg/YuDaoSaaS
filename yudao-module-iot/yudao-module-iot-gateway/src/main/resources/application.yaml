@@ -199,6 +199,7 @@ yudao:
             keep-alive-timeout-ms: 120000    # 空闲超时（毫秒），略大于90s心跳间隔
             product-key: RZqt43zQpGnnktrm  # 消防网关产品 productKey（用于 MAC→设备查找）
             default-host-no: 1              # 默认主机号（认证应答时返回）
+            message-log-enabled: true       # 是否开启原始协议消息记录（开发调试用，生产环境建议关闭）
 
 --- #################### 日志相关配置 ####################
 

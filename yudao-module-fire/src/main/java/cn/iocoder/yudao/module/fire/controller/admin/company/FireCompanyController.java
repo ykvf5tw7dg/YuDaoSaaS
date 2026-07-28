@@ -11,12 +11,10 @@ import cn.iocoder.yudao.module.fire.controller.admin.company.vo.CompanyPageReqVO
 import cn.iocoder.yudao.module.fire.controller.admin.company.vo.CompanyRespVO;
 import cn.iocoder.yudao.module.fire.controller.admin.company.vo.CompanySaveReqVO;
 import cn.iocoder.yudao.module.fire.dal.dataobject.company.CompanyDO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.company.CompanyPlaceDO;
 import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyMapper;
-import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyPlaceMapper;
 import cn.iocoder.yudao.module.fire.service.company.CompanyService;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
-import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
+import cn.iocoder.yudao.module.system.service.tenant.TenantService;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,9 +46,7 @@ public class FireCompanyController {
     @Resource
     private CompanyMapper companyMapper;
     @Resource
-    private CompanyPlaceMapper companyPlaceMapper;
-    @Resource
-    private cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper tenantMapper;
+    private TenantService tenantService;
 
     @PostMapping("/create")
     @Operation(summary = "创建企业")
@@ -135,7 +131,7 @@ public class FireCompanyController {
     public CommonResult<List<Map<String, Object>>> getCompanyTree() {
         // 获取当前租户信息
         Long currentTenantId = TenantContextHolder.getTenantId();
-        cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO currentTenant = tenantMapper.selectById(currentTenantId);
+        TenantDO currentTenant = tenantService.getTenant(currentTenantId);
 
         if (currentTenant == null) {
             return success(Collections.emptyList());
@@ -177,8 +173,8 @@ public class FireCompanyController {
      */
     private List<Map<String, Object>> buildOperatorTree(String operatorTenantCode) {
         // 1. 查询所有下级运营商（tenantCode LIKE 'operatorTenantCode%'）
-        List<cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO> subOperators =
-                tenantMapper.selectListByTenantCodePrefix(operatorTenantCode);
+        List<TenantDO> subOperators =
+                tenantService.getTenantListByTenantCodePrefix(operatorTenantCode);
 
         // 排除当前运营商自身
         if (subOperators.size() > 1) {
