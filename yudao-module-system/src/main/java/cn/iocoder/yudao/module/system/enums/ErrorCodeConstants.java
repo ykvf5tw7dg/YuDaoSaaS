@@ -168,14 +168,4 @@ public interface ErrorCodeConstants {
     // ========== 站内信发送 1-002-028-000 ==========
     ErrorCode NOTIFY_SEND_TEMPLATE_PARAM_MISS = new ErrorCode(1_002_028_000, "模板参数({})缺失");
 
-    // ========== 企业 1-002-029-000 ==========
-    ErrorCode COMPANY_NOT_EXISTS = new ErrorCode(1_002_029_000, "企业不存在");
-    ErrorCode COMPANY_NOT_OPERATOR_TENANT = new ErrorCode(1_002_029_001, "只有运营商类型的租户才能创建企业");
-    ErrorCode COMPANY_NAME_DUPLICATE = new ErrorCode(1_002_029_002, "已经存在该名字的企业");
-    ErrorCode COMPANY_TENANT_CODE_EMPTY = new ErrorCode(1_002_029_003, "当前租户未设置租户代码，无法生成企业编码");
-
-    // ========== 场所 1-002-030-000 ==========
-    ErrorCode COMPANY_PLACE_NOT_EXISTS = new ErrorCode(1_002_030_000, "场所不存在");
-    ErrorCode COMPANY_PLACE_NAME_DUPLICATE = new ErrorCode(1_002_030_001, "已经存在该名称的场所");
-
 }

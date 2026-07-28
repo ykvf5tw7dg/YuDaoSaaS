@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.module.fire.dal.dataobject.device.DeviceDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import cn.iocoder.yudao.module.fire.controller.admin.device.vo.*;
 
 /**
@@ -17,8 +18,9 @@ import cn.iocoder.yudao.module.fire.controller.admin.device.vo.*;
 @Mapper
 public interface DeviceMapper extends BaseMapperX<DeviceDO> {
 
-    default PageResult<DeviceDO> selectPage(DevicePageReqVO reqVO) {
+    default PageResult<DeviceDO> selectPage(DevicePageReqVO reqVO, String productKey) {
         return selectPage(reqVO, new LambdaQueryWrapperX<DeviceDO>()
+                .eq(DeviceDO::getProductKey, productKey) // 只查消防产品的设备
                 .eqIfPresent(DeviceDO::getEnterpriseId, reqVO.getEnterpriseId())
                 .likeIfPresent(DeviceDO::getEnterpriseName, reqVO.getEnterpriseName())
                 .eqIfPresent(DeviceDO::getPlace, reqVO.getPlace())
@@ -38,5 +40,11 @@ public interface DeviceMapper extends BaseMapperX<DeviceDO> {
                 .betweenIfPresent(DeviceDO::getCreateTime, reqVO.getCreateTime())
                 .orderByDesc(DeviceDO::getId));
     }
+
+    /**
+     * 统计消防设备各状态数量（全量，不受分页限制）
+     */
+    DeviceStatisticsRespVO selectStatistics(@Param("productKey") String productKey,
+                                            @Param("enterpriseName") String enterpriseName);
 
 }

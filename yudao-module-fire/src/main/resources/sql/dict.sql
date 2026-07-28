@@ -133,6 +133,8 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (3, 'HTTP', 'HTTP', 'fire_access_protocol', 0, 'primary', '', '超文本传输协议');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (4, 'TCP',  'TCP',  'fire_access_protocol', 0, 'primary', '', '传输控制协议');
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (5, '消防 TCP', 'fire_tcp', 'fire_access_protocol', 0, 'primary', '', '消防边缘网关 TCP 协议');
 
 -- [2026-07-09 新增] 物联网卡 ----
 -- 6. 运营商 fire_iot_card_operator
@@ -323,6 +325,12 @@ INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, 
 VALUES (1, '否', '0', 'fire_device_point_multi_thread', 0, 'info', '', '非多线设备');
 INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
 VALUES (2, '是', '1', 'fire_device_point_multi_thread', 0, 'primary', '', '多线设备');
+
+-- [2026-07-18 新增] IoT 协议类型 - 消防边缘网关 TCP 协议
+-- 说明：前端 IoT 产品表单的"协议类型"下拉框使用字典 iot_protocol_type，
+--       需在此追加 fire_tcp 字典数据，否则前端下拉框看不到该协议
+INSERT INTO `system_dict_data`(`sort`, `label`, `value`, `dict_type`, `status`, `color_type`, `css_class`, `remark`)
+VALUES (9, '消防 TCP', 'fire_tcp', 'iot_protocol_type', 0, 'primary', '', '消防边缘网关 TCP 协议');
 
 -- ============================================================================
 -- 维护说明：

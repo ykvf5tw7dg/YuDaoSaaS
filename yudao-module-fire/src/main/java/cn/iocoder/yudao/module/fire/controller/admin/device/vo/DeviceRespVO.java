@@ -122,6 +122,18 @@ public class DeviceRespVO {
     @ExcelProperty("备注")
     private String remark;
 
+    @Schema(description = "设备型号名称", example = "RT-S17-C")
+    @ExcelProperty("设备型号名称")
+    private String deviceTypeName;
+
+    @Schema(description = "设备型号编码", example = "01003001")
+    @ExcelProperty("设备型号编码")
+    private String deviceTypeCode;
+
+    @Schema(description = "设备大类名称", example = "智能预警")
+    @ExcelProperty("设备大类名称")
+    private String devicePTypeName;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @ExcelProperty("创建时间")
     private LocalDateTime createTime;

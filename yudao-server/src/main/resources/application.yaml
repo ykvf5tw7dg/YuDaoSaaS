@@ -319,6 +319,7 @@ yudao:
       - fire_companyplace
       - fire_companyplace_user
       - fire_company
+      - fire_device_model
     ignore-caches:
       - user_role_ids
       - permission_menu_ids

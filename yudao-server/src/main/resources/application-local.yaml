@@ -250,6 +250,11 @@ yudao:
   wxa-subscribe-message:
     miniprogram-state: developer # 跳转小程序类型：开发版为 “developer”；体验版为 “trial”为；正式版为 “formal”
   tencent-lbs-key: TVDBZ-TDILD-4ON4B-PFDZA-RNLKH-VVF6E # QQ 地图的密钥 https://lbs.qq.com/service/staticV2/staticGuide/staticDoc
+  # 消防模块配置
+  fire:
+    default-product-id: 25 # 消防设备关联的 IoT 产品 ID（与 iot_product 表一致）
+    default-product-key: RZqt43zQpGnnktrm # 消防设备关联的 IoT 产品 Key（与 iot-gateway fire-tcp 配置一致）
+    default-device-group-id: 19 # 消防设备默认关联的 IoT 设备分组 ID（在 IoT 模块创建设备分组后填入）
 
 justauth:
   enabled: true
