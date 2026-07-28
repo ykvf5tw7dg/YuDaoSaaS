@@ -1,12 +1,14 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryPerformanceCoefficientReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryTaxRuleDO;
 
 import java.math.BigDecimal;
 import java.util.Collection;
@@ -26,6 +28,29 @@ public interface HrmSalaryMonthEmployeeRecordService {
      * @param employeeRecords 员工月度工资记录集合
      */
     void createMonthEmployeeRecordList(Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords);
+
+    /**
+     * 批量计算员工月度工资
+     *
+     * @param employeeRecords 员工月度工资记录集合
+     * @param employeeOptionValueMap 员工薪资项 Map
+     * @param employeeTaxRuleMap 员工计税规则 Map
+     * @return 员工月度工资记录列表
+     */
+    List<HrmSalaryMonthEmployeeRecordDO> calculateMonthEmployeeRecordList(
+            List<HrmSalaryMonthEmployeeRecordDO> employeeRecords,
+            Map<Long, List<HrmSalaryOptionValueVO>> employeeOptionValueMap,
+            Map<Long, HrmSalaryTaxRuleDO> employeeTaxRuleMap);
+
+    /**
+     * 重新计算员工月度工资
+     *
+     * @param employeeRecord 员工月度工资记录
+     * @param optionValues 薪资项值
+     * @return 员工月度工资记录
+     */
+    HrmSalaryMonthEmployeeRecordDO calculateMonthEmployeeRecord(
+            HrmSalaryMonthEmployeeRecordDO employeeRecord, List<HrmSalaryOptionValueVO> optionValues);
 
     /**
      * 批量修改员工月度工资
@@ -77,6 +102,15 @@ public interface HrmSalaryMonthEmployeeRecordService {
      */
     HrmSalaryMonthEmployeeRecordDO getMonthEmployeeRecordByEmployeeIdAndYearMonth(
             Long employeeId, Integer year, Integer month);
+
+    /**
+     * 获得月度工资项汇总
+     *
+     * @param employeeRecords 员工月度工资记录列表
+     * @return 工资项汇总
+     */
+    List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(
+            List<HrmSalaryMonthEmployeeRecordDO> employeeRecords);
 
     /**
      * 获得员工异动分类数量
