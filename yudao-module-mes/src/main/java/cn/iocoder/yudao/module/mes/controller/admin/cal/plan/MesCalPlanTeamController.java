@@ -18,11 +18,13 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.MapUtils.findAndThen;
 
 @Tag(name = "管理后台 - MES 计划班组关联")
 @RestController
@@ -57,20 +59,19 @@ public class MesCalPlanTeamController {
     @PreAuthorize("@ss.hasPermission('mes:cal-plan:query')")
     public CommonResult<List<MesCalPlanTeamRespVO>> getPlanTeamListByPlan(@RequestParam("planId") Long planId) {
         List<MesCalPlanTeamDO> list = planTeamService.getPlanTeamListByPlanId(planId);
+        // TODO DONE @AI：空列表直接返回，避免执行无意义的对象转换和关联查询。
+        if (CollUtil.isEmpty(list)) {
+            return success(Collections.emptyList());
+        }
         List<MesCalPlanTeamRespVO> respList = BeanUtils.toBean(list, MesCalPlanTeamRespVO.class);
         // 拼装班组编码/名称
-        // TODO @AI：if return
-        if (CollUtil.isNotEmpty(respList)) {
-            Map<Long, MesCalTeamDO> teamMap = teamService.getTeamMap(
-                    convertList(respList, MesCalPlanTeamRespVO::getTeamId));
-            respList.forEach(resp -> {
-                // TODO @AI：findand then
-                MesCalTeamDO team = teamMap.get(resp.getTeamId());
-                if (team != null) {
-                    resp.setTeamCode(team.getCode()).setTeamName(team.getName());
-                }
-            });
-        }
+        Map<Long, MesCalTeamDO> teamMap = teamService.getTeamMap(
+                convertSet(list, MesCalPlanTeamDO::getTeamId));
+        respList.forEach(resp -> {
+            // TODO DONE @AI：使用 findAndThen 统一处理关联对象可能不存在的场景。
+            findAndThen(teamMap, resp.getTeamId(),
+                    team -> resp.setTeamCode(team.getCode()).setTeamName(team.getName()));
+        });
         return success(respList);
     }
 
