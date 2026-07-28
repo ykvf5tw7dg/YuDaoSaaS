@@ -35,6 +35,14 @@ public interface HrmPerformancePlanMapper extends BaseMapperX<HrmPerformancePlan
         return selectOne(HrmPerformancePlanDO::getName, name);
     }
 
+    default long selectCountByAssessmentTemplateId(Long assessmentTemplateId) {
+        return selectCount(HrmPerformancePlanDO::getAssessmentTemplateId, assessmentTemplateId);
+    }
+
+    default long selectCountByResultTemplateId(Long resultTemplateId) {
+        return selectCount(HrmPerformancePlanDO::getResultTemplateId, resultTemplateId);
+    }
+
     default List<HrmPerformancePlanDO> selectListByPaidForMonth(String paidForMonth) {
         return selectList(new LambdaQueryWrapperX<HrmPerformancePlanDO>()
                 .eq(HrmPerformancePlanDO::getPaidForMonth, paidForMonth)

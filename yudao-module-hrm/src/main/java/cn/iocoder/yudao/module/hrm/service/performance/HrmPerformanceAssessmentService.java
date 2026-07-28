@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
@@ -25,8 +26,29 @@ import java.util.Map;
  */
 public interface HrmPerformanceAssessmentService {
 
-    // TODO @AI：没使用，是不是可以删除噢？
+    /**
+     * 获得员工绩效考核
+     *
+     * @param id 员工绩效考核编号
+     * @return 员工绩效考核
+     */
     HrmPerformanceAssessmentDO getAssessment(Long id);
+
+    /**
+     * 获得绩效计划的员工考核列表
+     *
+     * @param planId 绩效计划编号
+     * @return 员工考核列表
+     */
+    List<HrmPerformanceAssessmentDO> getAssessmentListByPlanId(Long planId);
+
+    /**
+     * 校验员工绩效考核是否存在
+     *
+     * @param id 员工绩效考核编号
+     * @return 员工绩效考核
+     */
+    HrmPerformanceAssessmentDO validateAssessmentExists(Long id);
 
     /**
      * 获得指定员工的参评记录列表
@@ -46,11 +68,29 @@ public interface HrmPerformanceAssessmentService {
      */
     HrmPerformanceAssessmentDO validateAssessmentByEmployeeId(Long id, Long employeeId);
 
+    /**
+     * 获得员工绩效考核分页
+     *
+     * @param reqVO 分页查询
+     * @return 员工绩效考核分页
+     */
     PageResult<HrmPerformanceAssessmentDO> getAssessmentPage(
             HrmPerformanceAssessmentPageReqVO reqVO);
 
+    /**
+     * 获得绩效归档分页
+     *
+     * @param reqVO 分页查询
+     * @return 绩效归档分页
+     */
     PageResult<HrmPerformanceAssessmentDO> getArchivePage(HrmPerformanceArchivePageReqVO reqVO);
 
+    /**
+     * 获得绩效归档记录
+     *
+     * @param id 员工绩效考核编号
+     * @return 绩效归档记录
+     */
     HrmPerformanceAssessmentDO getArchiveAssessment(Long id);
 
     /**
@@ -119,12 +159,17 @@ public interface HrmPerformanceAssessmentService {
             Collection<Long> assessmentIds, Integer status);
 
     /**
-     * 获得存在归档考核记录的绩效计划列表
+     * 获得存在归档考核记录的绩效计划编号列表
      *
-     * @return 绩效计划列表
+     * @return 绩效计划编号列表
      */
-    List<HrmPerformancePlanDO> getArchivePlanList();
+    List<Long> getArchivePlanIdList();
 
+    /**
+     * 删除绩效归档记录
+     *
+     * @param ids 员工绩效考核编号集合
+     */
     void deleteArchiveRecords(Collection<Long> ids);
 
     /**
@@ -134,17 +179,101 @@ public interface HrmPerformanceAssessmentService {
      */
     void deleteArchiveRecordsByEmployeeIds(Collection<Long> employeeIds);
 
+    /**
+     * 获得员工绩效系数
+     *
+     * @param assessmentId 员工绩效考核编号
+     * @return 绩效系数
+     */
     BigDecimal getCoefficient(Long assessmentId);
 
     /**
-     * 获得指定计薪月份的已归档绩效系数
+     * 获得指定计划和员工的已归档绩效系数
      *
-     * @param paidForMonth 计薪月份
+     * @param planIds 绩效计划编号集合
      * @param employeeIds 员工编号集合
      * @return 员工编号与绩效系数的映射
      */
-    Map<Long, BigDecimal> getArchivedEmployeeCoefficientMap(String paidForMonth, Collection<Long> employeeIds);
+    Map<Long, BigDecimal> getArchivedEmployeeCoefficientMap(
+            Collection<Long> planIds, Collection<Long> employeeIds);
 
+    /**
+     * 获得未加入指定绩效计划的员工编号列表
+     *
+     * @param planId 绩效计划编号
+     * @return 员工编号列表
+     */
     List<Long> getUnassignedEmployeeIdList(Long planId);
+
+    /**
+     * 添加员工绩效考核
+     *
+     * @param plan 绩效计划
+     * @param employeeIds 员工编号集合
+     */
+    void addAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds);
+
+    /**
+     * 同步员工绩效考核
+     *
+     * @param plan 绩效计划
+     * @param employeeIds 员工编号集合
+     */
+    void syncAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds);
+
+    /**
+     * 删除指定员工的绩效考核
+     *
+     * @param planId 绩效计划编号
+     * @param employeeIds 员工编号集合
+     */
+    void deleteAssessmentList(Long planId, Collection<Long> employeeIds);
+
+    /**
+     * 删除绩效计划的全部员工考核
+     *
+     * @param planId 绩效计划编号
+     */
+    void deleteAssessmentListByPlanId(Long planId);
+
+    /**
+     * 启动绩效计划下的员工考核
+     *
+     * @param plan 绩效计划
+     * @return 初始考核阶段
+     */
+    Integer startAssessmentList(HrmPerformancePlanDO plan);
+
+    /**
+     * 开启绩效评分
+     *
+     * @param plan 绩效计划
+     * @return 当前评分阶段
+     */
+    Integer openAssessmentScoring(HrmPerformancePlanDO plan);
+
+    /**
+     * 发起绩效面谈
+     *
+     * @param plan 绩效计划
+     * @return 下一个考核阶段
+     */
+    Integer startAssessmentInterview(HrmPerformancePlanDO plan);
+
+    /**
+     * 归档绩效计划下的员工考核
+     *
+     * @param plan 绩效计划
+     */
+    void archiveAssessmentList(HrmPerformancePlanDO plan);
+
+    /**
+     * 获得绩效计划进度
+     *
+     * @param plans 绩效计划集合
+     * @return 绩效计划编号与进度的映射
+     */
+    Map<Long, HrmPerformancePlanRespVO> getPlanProgressRespVOMap(
+            Collection<HrmPerformancePlanDO> plans);
 
 }

@@ -12,15 +12,8 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.Collection;
 import java.util.List;
 
-
 @Mapper
 public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerformanceAssessmentDO> {
-
-    default HrmPerformanceAssessmentDO selectByPlanIdAndEmployeeId(Long planId, Long employeeId) {
-        return selectOne(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
-                .eq(HrmPerformanceAssessmentDO::getPlanId, planId)
-                .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId));
-    }
 
     default List<HrmPerformanceAssessmentDO> selectListByPlanId(Long planId) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
@@ -76,7 +69,8 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
         return selectPage(reqVO, query.orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
-    // TODO @AI：貌似没在用？
+    // TODO DONE @AI：归档分页有固定的归档状态和归档时间排序，保留独立的 selectArchivePage。
+    // TODO @AI：selectPageByXXX
     default PageResult<HrmPerformanceAssessmentDO> selectArchivePage(HrmPerformanceArchivePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eqIfPresent(HrmPerformanceAssessmentDO::getPlanId, reqVO.getPlanId())
@@ -87,8 +81,8 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
-    // TODO @AI：selectListByPlanIdsAndEmployeeIdsAndStatus？
-    // TODO @AI：貌似没在用？
+    // TODO DONE @AI：该查询只投影归档关联所需的计划和员工编号，方法名按业务用途命名。
+    // TODO @AI：selectListByXXX 更符合项目的风格；
     default List<HrmPerformanceAssessmentDO> selectArchiveReferenceList() {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .select(HrmPerformanceAssessmentDO::getPlanId, HrmPerformanceAssessmentDO::getEmployeeId)

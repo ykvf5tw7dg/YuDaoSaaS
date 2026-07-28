@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -8,6 +9,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
@@ -22,19 +24,29 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.performance.HrmPerformanceAssessmen
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.HrmPerformanceAssessmentQuotaMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.HrmPerformanceAssessmentQuotaScoreMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.HrmPerformanceAssessmentStageMapper;
-import cn.iocoder.yudao.module.hrm.dal.mysql.performance.HrmPerformancePlanMapper;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAppealStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentProcessStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentStageStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanOperationTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceQuotaSettingTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceResultAuditStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import jakarta.annotation.Resource;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,9 +54,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ARCHIVE_NOT_READY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_INTERVIEW_NOT_READY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_SCORING_NOT_READY;
 
 /**
  * HRM 员工绩效考核 Service 实现类
@@ -55,9 +69,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_P
 @Validated
 public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssessmentService {
 
-    // TODO @AI：只 调用对方的 service，不要 mapper；
-    @Resource
-    private HrmPerformancePlanMapper planMapper;
     @Resource
     private HrmPerformanceAssessmentMapper assessmentMapper;
     @Resource
@@ -73,6 +84,12 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Resource
     private HrmEmployeeService employeeService;
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
+    private HrmPerformanceAssessmentProcessService assessmentProcessService;
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
+    private HrmPerformanceAssessmentReviewService assessmentReviewService;
 
     @Override
     public HrmPerformanceAssessmentDO getAssessment(Long id) {
@@ -80,15 +97,28 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
+    public List<HrmPerformanceAssessmentDO> getAssessmentListByPlanId(Long planId) {
+        return assessmentMapper.selectListByPlanId(planId);
+    }
+
+    @Override
+    public HrmPerformanceAssessmentDO validateAssessmentExists(Long id) {
+        HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
+        if (assessment == null) {
+            throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
+        }
+        return assessment;
+    }
+
+    @Override
     public List<HrmPerformanceAssessmentDO> getAssessmentListByEmployeeId(Long employeeId, int limit) {
         return assessmentMapper.selectListByEmployeeId(employeeId, limit);
     }
 
-    // TODO @AI：notequals；
     @Override
     public HrmPerformanceAssessmentDO validateAssessmentByEmployeeId(Long id, Long employeeId) {
-        HrmPerformanceAssessmentDO assessment = id == null ? null : assessmentMapper.selectById(id);
-        if (assessment == null || !Objects.equals(assessment.getEmployeeId(), employeeId)) {
+        HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
+        if (assessment == null || ObjUtil.notEqual(assessment.getEmployeeId(), employeeId)) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
         }
         return assessment;
@@ -97,20 +127,14 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     @Override
     public PageResult<HrmPerformanceAssessmentDO> getAssessmentPage(
             HrmPerformanceAssessmentPageReqVO reqVO) {
-        // TODO @AI：一次性，是不是没必要抽方法，hasEmployeeFilter
-        if (hasEmployeeFilter(reqVO)) {
-            // TODO @AI：链式调用；
-            HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
-            employeeReqVO.setSearch(reqVO.getSearch());
-            employeeReqVO.setDeptId(reqVO.getDeptId());
-            employeeReqVO.setType(reqVO.getEmployeeType());
-            employeeReqVO.setStatus(reqVO.getEmployeeStatus());
-            // TODO @AI：convertList；
-            // TODO @芋艿：是否有必要，getEmployeeList 提供一个方便的传参方法，不用直接使用 HrmEmployeeListReqVO；
+        if (StringUtils.hasText(reqVO.getSearch()) || reqVO.getDeptId() != null
+                || reqVO.getEmployeeType() != null || reqVO.getEmployeeStatus() != null) {
+            HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO()
+                    .setSearch(reqVO.getSearch()).setDeptId(reqVO.getDeptId())
+                    .setType(reqVO.getEmployeeType()).setStatus(reqVO.getEmployeeStatus());
             List<Long> employeeIds = employeeService.getEmployeeList(employeeReqVO).stream()
                     .map(HrmEmployeeDO::getId).collect(Collectors.toList());
-            // TODO @AI：CollUtil isempty；
-            if (employeeIds.isEmpty()) {
+            if (CollUtil.isEmpty(employeeIds)) {
                 return PageResult.empty();
             }
             reqVO.setEmployeeIds(employeeIds);
@@ -127,8 +151,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     @Override
     public HrmPerformanceAssessmentDO getArchiveAssessment(Long id) {
         HrmPerformanceAssessmentDO assessment = validateAssessmentExists(id);
-        // TODO @AI：是不是不应该在 get 里这么校验；真的查询，应该也没问题把。
-        if (!Objects.equals(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
+        if (ObjUtil.notEqual(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
         }
         return assessment;
@@ -137,15 +160,13 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     @Override
     public PageResult<HrmEmployeeDO> getArchiveEmployeePage(
             HrmPerformanceArchiveEmployeePageReqVO reqVO) {
-        // TODO @AI：convertet；
         Set<Long> employeeIds = assessmentMapper.selectArchiveReferenceList().stream()
                 .map(HrmPerformanceAssessmentDO::getEmployeeId).collect(Collectors.toSet());
         if (CollUtil.isEmpty(employeeIds)) {
             return PageResult.empty();
         }
-        // TODO @AI：链式调用；
-        HrmEmployeePageReqVO employeeReqVO = BeanUtils.toBean(reqVO, HrmEmployeePageReqVO.class);
-        employeeReqVO.setIds(new ArrayList<>(employeeIds));
+        HrmEmployeePageReqVO employeeReqVO = BeanUtils.toBean(reqVO, HrmEmployeePageReqVO.class)
+                .setIds(new ArrayList<>(employeeIds));
         return employeeService.getEmployeePage(employeeReqVO);
     }
 
@@ -203,137 +224,372 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
         return assessmentAppealRecordMapper.selectListByAssessmentIdsAndStatus(assessmentIds, status);
     }
 
-    // TODO @AI：getXXXListByArchive 更符合我们现在的风格？
     @Override
-    public List<HrmPerformancePlanDO> getArchivePlanList() {
-        // TODO @AI：convertSet；
-        Set<Long> planIds = assessmentMapper.selectArchiveReferenceList().stream()
-                .map(HrmPerformanceAssessmentDO::getPlanId)
-                .collect(Collectors.toSet());
-        if (planIds.isEmpty()) {
-            return Collections.emptyList();
-        }
-        return planMapper.selectByIds(planIds);
+    public List<Long> getArchivePlanIdList() {
+        //  TODO @AI：是不是直接返回？list；然后 controller 去转换；然后搞个 convertLinkedSet？或者 convertDistinctList？
+        return assessmentMapper.selectArchiveReferenceList().stream()
+                .map(HrmPerformanceAssessmentDO::getPlanId).distinct().collect(Collectors.toList());
     }
 
-    // TODO @AI：deleteXXXByArchiveIds 更符合我们现在的风格？
-    // TODO @AI：方法注释；方法内注释；
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteArchiveRecords(Collection<Long> archiveIds) {
         if (CollUtil.isEmpty(archiveIds)) {
             return;
         }
-        // TODO @AI：只考虑 isEmpty，不用过度判断；
-        if (archiveIds.stream().anyMatch(Objects::isNull)) {
-            throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
-        }
+        // TODO @AI：不用 distinct；直接开始删除基就 ok 了。为空直接跳过；
+        // TODO @AI：搜索过滤下 ARCHIVED 方法；最后为 0；类似 deleteArchiveRecordsByEmployeeIds 他们的；然后 deleteAssessmentData 处理；这样 2 个方法就比较接近了。
         List<Long> ids = archiveIds.stream().distinct().collect(Collectors.toList());
         for (Long id : ids) {
             HrmPerformanceAssessmentDO assessment = validateAssessmentExists(id);
-            // TODO @AI：减少取反；
-            if (!Objects.equals(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
+            if (ObjUtil.notEqual(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
         }
+        // TODO @AI：是不是为空，return 下
 
-        // TODO @AI：convertList 把；简化下；
-        List<Long> reviewStageIds = assessmentStageMapper.selectListByAssessmentIds(ids).stream()
-                .map(HrmPerformanceAssessmentStageDO::getId)
-                .collect(Collectors.toList());
-        if (CollUtil.isNotEmpty(reviewStageIds)) {
-            assessmentQuotaScoreMapper.deleteByAssessmentStageIds(reviewStageIds);
-        }
-        assessmentAppealRecordMapper.deleteByAssessmentIds(ids);
-        assessmentStageMapper.deleteByAssessmentIds(ids);
-        assessmentQuotaMapper.deleteByAssessmentIds(ids);
-        assessmentDimensionMapper.deleteByAssessmentIds(ids);
-        ids.forEach(assessmentMapper::deleteById);
+        // TODO @AI：这里注释下
+        deleteAssessmentData(ids);
     }
 
-    // TODO @AI：deleteXXX 类似上面的想法；
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void deleteArchiveRecordsByEmployeeIds(Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
             return;
         }
+        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByEmployeeIdsAndStatus(
+                employeeIds, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
+        // TODO @AI：是不是为空，return 下
 
-        // TODO @AI：先查询噢；不要这样链式调用；
-        deleteArchiveRecords(assessmentMapper.selectListByEmployeeIdsAndStatus(employeeIds,
-                        HrmPerformancePlanStatusEnum.ARCHIVED.getStatus()).stream()
-                .map(HrmPerformanceAssessmentDO::getId).collect(Collectors.toList()));
+        // TODO @AI：这里注释下
+        // TODO @AI：convertSet 呀；
+        deleteAssessmentData(assessments.stream().map(HrmPerformanceAssessmentDO::getId)
+                .collect(Collectors.toList()));
     }
 
-    // TODO @AI：这个是不是不用抽方法？检查下，是不是已经不需要这个方法了。
+    // TODO @AI：只有单测在调用呀。
     @Override
     public BigDecimal getCoefficient(Long assessmentId) {
-        return defaultIfNull(validateAssessmentExists(assessmentId).getCoefficient(), BigDecimal.ONE);
+        return ObjUtil.defaultIfNull(validateAssessmentExists(assessmentId).getCoefficient(), BigDecimal.ONE);
     }
 
     @Override
     public Map<Long, BigDecimal> getArchivedEmployeeCoefficientMap(
-            String paidForMonth, Collection<Long> employeeIds) {
-        // TODO @AI：CollUtil isEmpty；
-        if (employeeIds == null || employeeIds.isEmpty()) {
+            Collection<Long> planIds, Collection<Long> employeeIds) {
+        if (CollUtil.isEmpty(planIds) || CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyMap();
         }
-        // TODO @AI：先查询；在 if 判空；接着 convert
-        List<Long> planIds = planMapper.selectListByPaidForMonth(paidForMonth).stream()
-                .map(HrmPerformancePlanDO::getId)
-                .collect(Collectors.toList());
-        if (planIds.isEmpty()) {
-            return Collections.emptyMap();
-        }
+        List<HrmPerformanceAssessmentDO> assessments =
+                assessmentMapper.selectListByPlanIdsAndEmployeeIdsAndStatus(
+                        planIds, employeeIds, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
         Map<Long, BigDecimal> coefficientMap = new LinkedHashMap<>();
-        // TODO @AI：先查询，然后 convert；
-        for (HrmPerformanceAssessmentDO assessment : assessmentMapper
-                .selectListByPlanIdsAndEmployeeIdsAndStatus(planIds, employeeIds, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
+        for (HrmPerformanceAssessmentDO assessment : assessments) {
             coefficientMap.putIfAbsent(assessment.getEmployeeId(),
-                    defaultIfNull(assessment.getCoefficient(), BigDecimal.ONE));
+                    ObjUtil.defaultIfNull(assessment.getCoefficient(), BigDecimal.ONE));
         }
         return coefficientMap;
     }
 
+    // TODO @AI：是不是 controller 组合出这个结果？service 只返回 selectListByPlanId 的结果就行了。
     @Override
     public List<Long> getUnassignedEmployeeIdList(Long planId) {
-        validatePlanExists(planId);
-        // TODO @AI：convertSet？
-        // TODO @AI：是不是只查询；分析的逻辑，交给 controller？简化 service 逻辑；
         Set<Long> usedEmployeeIds = assessmentMapper.selectListByPlanId(planId).stream()
-                .map(HrmPerformanceAssessmentDO::getEmployeeId)
-                .collect(Collectors.toSet());
+                .map(HrmPerformanceAssessmentDO::getEmployeeId).collect(Collectors.toSet());
+        // TODO @AI：尽量不要这样去；连续 调用，还是 抽个变量出来；getEmployeeListByIds 这个方法查询是不是更合理；或者搞个 getEmployeeMap 出来（default）下；
         return employeeService.getEmployeeList(new HrmEmployeeListReqVO()).stream()
                 .filter(employee -> !usedEmployeeIds.contains(employee.getId()))
-                .map(HrmEmployeeDO::getId)
+                .map(HrmEmployeeDO::getId).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds) {
+        if (CollUtil.isEmpty(employeeIds)) {
+            return;
+        }
+        // TODO @AI：convertSet 呀；
+        Set<Long> existingEmployeeIds = assessmentMapper.selectListByPlanId(plan.getId()).stream()
+                .map(HrmPerformanceAssessmentDO::getEmployeeId).collect(Collectors.toSet());
+        for (Long employeeId : employeeIds) {
+            if (!existingEmployeeIds.add(employeeId)) {
+                continue;
+            }
+            // TODO @AI：方法内注释
+            HrmPerformanceAssessmentDO assessment = new HrmPerformanceAssessmentDO()
+                    .setPlanId(plan.getId()).setEmployeeId(employeeId)
+                    // TODO @AI：status 不会为空吧。
+                    .setStatus(ObjUtil.defaultIfNull(plan.getStatus(), HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus()))
+                    .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
+                    // TODO @AI：getStageType 不会为空吧。类似这种过度判断的，看看还有没其他地方，可以清理下。。。
+                    .setStageType(ObjUtil.defaultIfNull(plan.getStageType(),
+                            HrmPerformanceStageTypeEnum.NOT_STARTED.getType()))
+                    .setStageSort(0).setScore(BigDecimal.ZERO).setCoefficient(BigDecimal.ONE)
+                    .setAppealStatus(HrmPerformanceAppealStatusEnum.NONE.getStatus());
+            assessmentMapper.insert(assessment);
+            // TODO @AI：方法内注释
+            if (Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
+                assessmentReviewService.ensureAssessmentQuotaList(plan, assessment);
+            }
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void syncAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds) {
+        // TODO @AI：1. 方法内注释，需要写下。
+        Set<Long> addedEmployeeIds = CollUtil.isEmpty(employeeIds)
+                ? new LinkedHashSet<>() : new LinkedHashSet<>(employeeIds);
+        List<Long> deletedAssessmentIds = new ArrayList<>();
+        for (HrmPerformanceAssessmentDO assessment : assessmentMapper.selectListByPlanId(plan.getId())) {
+            if (addedEmployeeIds.remove(assessment.getEmployeeId())) {
+                continue;
+            }
+            deletedAssessmentIds.add(assessment.getId());
+        }
+        deleteAssessmentData(deletedAssessmentIds);
+
+        // TODO @AI：2. 方法内注释，需要写下。
+        addAssessmentList(plan, addedEmployeeIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteAssessmentList(Long planId, Collection<Long> employeeIds) {
+        // TODO @AI：1. 方法内注释，需要写下。
+        if (CollUtil.isEmpty(employeeIds)) {
+            return;
+        }
+        Set<Long> employeeIdSet = new LinkedHashSet<>(employeeIds);
+        // TODO @AI：1. 方法内注释，需要写下。
+        // TODO @AI：是不是 convertList？先查询出来；然后在 convertList 搞下；
+        List<Long> assessmentIds = assessmentMapper.selectListByPlanId(planId).stream()
+                .filter(assessment -> employeeIdSet.contains(assessment.getEmployeeId()))
+                .map(HrmPerformanceAssessmentDO::getId).collect(Collectors.toList());
+
+        // TODO @AI：2. 方法内注释，需要写下。
+        deleteAssessmentData(assessmentIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteAssessmentListByPlanId(Long planId) {
+        // TODO @AI：1. 方法内注释，需要写下。
+        // TODO @AI：是不是 convertList？先查询出来；然后在 convertList 搞下；
+        List<Long> assessmentIds = assessmentMapper.selectListByPlanId(planId).stream()
+                .map(HrmPerformanceAssessmentDO::getId).collect(Collectors.toList());
+
+        // TODO @AI：2. 方法内注释，需要写下。
+        deleteAssessmentData(assessmentIds);
+    }
+
+    // TODO @AI：方法内注释；
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Integer startAssessmentList(HrmPerformancePlanDO plan) {
+        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
+        if (CollUtil.isEmpty(assessments)) {
+            throw exception(PERFORMANCE_DATA_ILLEGAL);
+        }
+        Integer initialStage = Objects.equals(plan.getQuotaSettingType(), HrmPerformanceQuotaSettingTypeEnum.EMPLOYEE.getType())
+                ? HrmPerformanceStageTypeEnum.FILL_QUOTA.getType() : HrmPerformanceStageTypeEnum.EXECUTING.getType();
+        for (HrmPerformanceAssessmentDO assessment : assessments) {
+            assessmentReviewService.ensureAssessmentQuotaList(plan, assessment);
+            assessmentProcessService.initializeAssessmentStages(plan, assessment);
+            assessment.setStatus(HrmPerformancePlanStatusEnum.RUNNING.getStatus())
+                    .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
+                    .setStageType(initialStage).setStageSort(0);
+            if (Objects.equals(initialStage, HrmPerformanceStageTypeEnum.FILL_QUOTA.getType())) {
+                assessment.setStageSort(assessmentProcessService.activateAssessmentStage(assessment,
+                        HrmPerformanceStageTypeEnum.FILL_QUOTA.getType()).getSort());
+            }
+            assessment.setTargetConfirmationResult(null).setTargetConfirmationComment(null).setTargetConfirmationTime(null);
+            assessmentMapper.updateById(assessment);
+        }
+        return initialStage;
+    }
+
+    // TODO @AI：方法内注释；
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Integer openAssessmentScoring(HrmPerformancePlanDO plan) {
+        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
+        if (!isScoringReady(plan, assessments)) {
+            throw exception(PERFORMANCE_SCORING_NOT_READY);
+        }
+        Integer planStageType = null;
+        for (HrmPerformanceAssessmentDO assessment : assessments) {
+            assessmentReviewService.ensureAssessmentQuotaList(plan, assessment);
+            assessmentProcessService.initializeAssessmentStages(plan, assessment);
+            HrmPerformanceAssessmentStageDO firstReviewStage = assessmentProcessService.activateFirstReviewStage(assessment);
+            assessment.setStatus(HrmPerformancePlanStatusEnum.RUNNING.getStatus());
+            assessmentMapper.updateById(assessment);
+            if (planStageType == null) {
+                planStageType = firstReviewStage.getType();
+            }
+        }
+        return planStageType;
+    }
+
+    // TODO @AI：方法内注释；
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Integer startAssessmentInterview(HrmPerformancePlanDO plan) {
+        // TODO @AI：方法内注释；
+        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
+        if (!isInterviewReady(plan, assessments)) {
+            throw exception(PERFORMANCE_INTERVIEW_NOT_READY);
+        }
+
+        // TODO @AI：方法内注释；
+        boolean resultConfirmationEnabled = Boolean.TRUE.equals(plan.getResultConfirmation());
+        Integer nextStage = resultConfirmationEnabled
+                ? HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType()
+                : HrmPerformanceStageTypeEnum.END.getType();
+        if (resultConfirmationEnabled) {
+            for (HrmPerformanceAssessmentDO assessment : assessments) {
+                // TODO @AI：最好 new 出来，只更新需要的字段；你看看这个类里其他地方，有没也有类问题的；
+                HrmPerformanceAssessmentStageDO assessmentStage =
+                        assessmentProcessService.activateAssessmentStage(
+                                assessment, HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
+                assessment.setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
+                        .setStageType(nextStage).setStageSort(assessmentStage.getSort());
+                assessmentMapper.updateById(assessment);
+            }
+        }
+        return nextStage;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void archiveAssessmentList(HrmPerformancePlanDO plan) {
+        // TODO @AI：方法内注释；
+        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
+        if (!isArchiveReady(plan, assessments)) {
+            throw exception(PERFORMANCE_ARCHIVE_NOT_READY);
+        }
+
+        // TODO @AI：方法内注释；
+        LocalDateTime archiveTime = LocalDateTime.now();
+        for (HrmPerformanceAssessmentDO assessment : assessments) {
+            // TODO @AI：最好 new 出来，只更新需要的字段；你看看这个类里其他地方，有没也有类问题的；
+            assessment.setStatus(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())
+                    .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus())
+                    .setStageType(HrmPerformanceStageTypeEnum.ARCHIVED.getType())
+                    .setArchiveTime(archiveTime);
+            assessmentMapper.updateById(assessment);
+        }
+    }
+
+    // TODO @AI：是不是只返回 list？然后 controller 自己拼接噢？我们在返回个 assessmentMapper.selectListByPlanIds 就好了呀。
+    @Override
+    public Map<Long, HrmPerformancePlanRespVO> getPlanProgressRespVOMap(
+            Collection<HrmPerformancePlanDO> plans) {
+        if (CollUtil.isEmpty(plans)) {
+            return Collections.emptyMap();
+        }
+        List<Long> planIds = plans.stream().map(HrmPerformancePlanDO::getId)
                 .collect(Collectors.toList());
-    }
-
-    private boolean hasEmployeeFilter(HrmPerformanceAssessmentPageReqVO reqVO) {
-        return org.springframework.util.StringUtils.hasText(reqVO.getSearch())
-                || reqVO.getDeptId() != null || reqVO.getEmployeeType() != null
-                || reqVO.getEmployeeStatus() != null;
-    }
-
-    private HrmPerformancePlanDO validatePlanExists(Long id) {
-        HrmPerformancePlanDO plan = planMapper.selectById(id);
-        if (plan == null) {
-            throw exception(PERFORMANCE_PLAN_NOT_EXISTS);
+        Map<Long, List<HrmPerformanceAssessmentDO>> assessmentMap =
+                assessmentMapper.selectListByPlanIds(planIds).stream()
+                        .collect(Collectors.groupingBy(HrmPerformanceAssessmentDO::getPlanId));
+        Map<Long, HrmPerformancePlanRespVO> progressMap = new LinkedHashMap<>();
+        for (HrmPerformancePlanDO plan : plans) {
+            progressMap.put(plan.getId(), buildPlanProgress(plan,
+                    assessmentMap.getOrDefault(plan.getId(), Collections.emptyList())));
         }
-        return plan;
+        return progressMap;
     }
 
-    private HrmPerformanceAssessmentDO validateAssessmentExists(Long id) {
-        HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
-        if (assessment == null) {
-            throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
+    private void deleteAssessmentData(Collection<Long> assessmentIds) {
+        if (CollUtil.isEmpty(assessmentIds)) {
+            return;
         }
-        return assessment;
+        // TODO @AI：convertSet 呀；
+        List<Long> stageIds = assessmentStageMapper.selectListByAssessmentIds(assessmentIds).stream()
+                .map(HrmPerformanceAssessmentStageDO::getId).collect(Collectors.toList());
+        // TODO @AI：方法内注释；
+        if (CollUtil.isNotEmpty(stageIds)) {
+            assessmentQuotaScoreMapper.deleteByAssessmentStageIds(stageIds);
+        }
+        // TODO @AI：方法内注释；
+        assessmentAppealRecordMapper.deleteByAssessmentIds(assessmentIds);
+        assessmentStageMapper.deleteByAssessmentIds(assessmentIds);
+        assessmentQuotaMapper.deleteByAssessmentIds(assessmentIds);
+        assessmentDimensionMapper.deleteByAssessmentIds(assessmentIds);
+        assessmentMapper.deleteByIds(assessmentIds);
     }
 
-    // TODO @AI：不要有这个放阿飞，全局已经有了。
-    private static <T> T defaultIfNull(T value, T defaultValue) {
-        return value == null ? defaultValue : value;
+    private boolean isScoringReady(HrmPerformancePlanDO plan,
+                                   List<HrmPerformanceAssessmentDO> assessments) {
+        return Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
+                && CollUtil.isNotEmpty(assessments)
+                // TODO @AI：是不是可以是会用 CollUtil allMatch，从而简化 CollUtil.isNotEmpty(assessments)
+                && assessments.stream().allMatch(assessment -> Objects.equals(
+                        assessment.getStageType(), HrmPerformanceStageTypeEnum.EXECUTING.getType()));
+    }
+
+    private boolean isInterviewReady(HrmPerformancePlanDO plan,
+                                     List<HrmPerformanceAssessmentDO> assessments) {
+        if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
+                || CollUtil.isEmpty(assessments)) {
+            return false;
+        }
+        if (Boolean.FALSE.equals(plan.getResultConfirmation())) {
+            return Objects.equals(plan.getOperationType(), HrmPerformancePlanOperationTypeEnum.START_INTERVIEW.getType())
+                    // TODO @AI：是不是可以是会用 CollUtil allMatch，从而简化
+                    && assessments.stream().allMatch(assessment -> Objects.equals(
+                            assessment.getStageType(), HrmPerformanceStageTypeEnum.END.getType()));
+        }
+        // TODO @AI：是不是可以是会用 CollUtil allMatch，从而简化
+        boolean resultAuditFinished = assessments.stream().allMatch(
+                assessment -> Objects.equals(assessment.getStageType(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())
+                && (Boolean.FALSE.equals(plan.getResultAudit())
+                        || Objects.equals(assessment.getResultAuditStatus(), HrmPerformanceResultAuditStatusEnum.PASS.getStatus())));
+        if (!resultAuditFinished) {
+            return false;
+        }
+        // TODO @AI：convertSet？
+        Set<Long> assessmentIds = assessments.stream().map(HrmPerformanceAssessmentDO::getId)
+                .collect(Collectors.toSet());
+        // TODO @AI：先查询 list；然后在 convert + filter？这样看起来 清晰点；
+        Set<Long> waitingAssessmentIds = assessmentStageMapper.selectListByAssessmentIds(assessmentIds).stream()
+                .filter(stage -> Objects.equals(stage.getType(),
+                        HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())
+                        && Objects.equals(stage.getStatus(),
+                        HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus()))
+                .map(HrmPerformanceAssessmentStageDO::getAssessmentId).collect(Collectors.toSet());
+        return waitingAssessmentIds.containsAll(assessmentIds);
+    }
+
+    // TODO @AI：方法名要改么？
+    private boolean isArchiveReady(HrmPerformancePlanDO plan,
+                                   List<HrmPerformanceAssessmentDO> assessments) {
+        return Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
+                && CollUtil.isNotEmpty(assessments)
+                && Objects.equals(plan.getOperationType(), HrmPerformancePlanOperationTypeEnum.ARCHIVE.getType())
+                // TODO @AI：是不是可以是会用 CollUtil allMatch，从而简化 CollUtil.isNotEmpty(assessments)
+                && assessments.stream().allMatch(assessment -> Objects.equals(
+                        assessment.getStageType(), HrmPerformanceStageTypeEnum.END.getType()));
+    }
+
+    // TODO @AI：方法名要改么？
+    // TODO @AI：一次性的，是不是不用抽方法？
+    private HrmPerformancePlanRespVO buildPlanProgress(
+            HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments) {
+        HrmPerformancePlanRespVO progress = new HrmPerformancePlanRespVO()
+                .setEmployeeCount(assessments.size())
+                .setFinishedCount((int) assessments.stream()
+                        .filter(assessment -> Objects.equals(assessment.getProcessStatus(),
+                                HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus()))
+                        .count())
+                .setStageCountMap(assessments.stream()
+                        .filter(assessment -> assessment.getStageType() != null)
+                        .collect(Collectors.groupingBy(HrmPerformanceAssessmentDO::getStageType,
+                                LinkedHashMap::new, Collectors.counting())));
+        return progress.setScoringReady(isScoringReady(plan, assessments))
+                .setInterviewReady(isInterviewReady(plan, assessments))
+                .setArchiveReady(isArchiveReady(plan, assessments));
     }
 
 }

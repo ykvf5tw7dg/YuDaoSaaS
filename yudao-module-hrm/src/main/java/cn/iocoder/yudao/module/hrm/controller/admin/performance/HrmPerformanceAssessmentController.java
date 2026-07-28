@@ -13,10 +13,13 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
+import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentProcessService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentQueryService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformancePlanService;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentProcessService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -74,13 +77,10 @@ public class HrmPerformanceAssessmentController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
     public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getAssessmentPage(
             @Validated HrmPerformanceAssessmentPageReqVO reqVO) {
-        // TODO @AI：多个查询，要分摊下；performanceAssessmentService.getAssessmentPage(reqVO) 拆分下；
-        // TODO @AI：getAssessmentRespVOPage 是不是 build 更合理哈？
-        return success(performanceAssessmentQueryService.getAssessmentRespVOPage(
-                performanceAssessmentService.getAssessmentPage(reqVO)));
+        PageResult<HrmPerformanceAssessmentDO> pageResult = performanceAssessmentService.getAssessmentPage(reqVO);
+        return success(performanceAssessmentQueryService.getAssessmentRespVOPage(pageResult));
     }
 
-    // TODO @AI：为什么返回 id 列表？感觉不够优雅。
     @GetMapping("/unassigned-employee-id-list")
     @Operation(summary = "获得未加入指定绩效计划的员工编号列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
@@ -95,10 +95,8 @@ public class HrmPerformanceAssessmentController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getAssessment(@RequestParam("id") Long id) {
         Long loginUserId = getLoginUserId();
-        // TODO @AI：多个查询，要分摊下；performanceAssessmentService.getAssessmentForProcess(reqVO) 拆分下；
-        // TODO @AI：getProcessAssessmentRespVO 是不是 build 更合理哈？
-        return success(performanceAssessmentQueryService.getProcessAssessmentRespVO(
-                performanceAssessmentProcessService.getAssessmentForProcess(loginUserId, id), loginUserId));
+        HrmPerformanceAssessmentDO assessment = performanceAssessmentProcessService.getAssessmentForProcess(loginUserId, id);
+        return success(performanceAssessmentQueryService.getProcessAssessmentRespVO(assessment, loginUserId));
     }
 
     @GetMapping("/process-record-list")
@@ -113,10 +111,8 @@ public class HrmPerformanceAssessmentController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
     public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getArchivePage(
             @Validated HrmPerformanceArchivePageReqVO reqVO) {
-        // TODO @AI：多个查询，要分摊下；performanceAssessmentService.getArchivePage(reqVO) 拆分下；
-        // TODO @AI：getAssessmentRespVOPage 是不是 build 更合理哈？
-        return success(performanceAssessmentQueryService.getAssessmentRespVOPage(
-                performanceAssessmentService.getArchivePage(reqVO)));
+        PageResult<HrmPerformanceAssessmentDO> pageResult = performanceAssessmentService.getArchivePage(reqVO);
+        return success(performanceAssessmentQueryService.getAssessmentRespVOPage(pageResult));
     }
 
     @GetMapping("/archive-employee-page")
@@ -124,18 +120,16 @@ public class HrmPerformanceAssessmentController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
     public CommonResult<PageResult<HrmPerformanceArchiveEmployeeRespVO>> getArchiveEmployeePage(
             @Validated HrmPerformanceArchiveEmployeePageReqVO reqVO) {
-        // TODO @AI：多个查询，要分摊下；performanceAssessmentService.getArchiveEmployeePage(reqVO) 拆分下；
-        // TODO @AI：getArchiveEmployeeRespVOPage 是不是 build 更合理哈？
-        return success(performanceAssessmentQueryService.getArchiveEmployeeRespVOPage(
-                performanceAssessmentService.getArchiveEmployeePage(reqVO)));
+        PageResult<HrmEmployeeDO> pageResult = performanceAssessmentService.getArchiveEmployeePage(reqVO);
+        return success(performanceAssessmentQueryService.getArchiveEmployeeRespVOPage(pageResult));
     }
 
     @GetMapping("/archive-get")
     @Operation(summary = "获得绩效归档详情")
     @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getArchiveAssessment(@RequestParam("id") Long id) {
-        return success(performanceAssessmentQueryService.getAssessmentRespVO(
-                performanceAssessmentService.getArchiveAssessment(id)));
+        HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getArchiveAssessment(id);
+        return success(performanceAssessmentQueryService.getAssessmentRespVO(assessment));
     }
 
     @GetMapping("/archive-plan-simple-list")
@@ -143,8 +137,9 @@ public class HrmPerformanceAssessmentController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
     public CommonResult<List<HrmPerformanceArchivePlanRespVO>> getArchivePlanSimpleList() {
         List<Long> planIds = performanceAssessmentService.getArchivePlanIdList();
-        //  TODO @AI：是不是查询后，只返回需要的字段噢？
-        return success(BeanUtils.toBean(performancePlanService.getPlanList(planIds), HrmPerformanceArchivePlanRespVO.class));
+        List<HrmPerformancePlanDO> plans = performancePlanService.getPlanList(planIds);
+        // TODO @AI：是不是只返回需要的字段，手动 set；
+        return success(BeanUtils.toBean(plans, HrmPerformanceArchivePlanRespVO.class));
     }
 
     @DeleteMapping("/archive-delete")

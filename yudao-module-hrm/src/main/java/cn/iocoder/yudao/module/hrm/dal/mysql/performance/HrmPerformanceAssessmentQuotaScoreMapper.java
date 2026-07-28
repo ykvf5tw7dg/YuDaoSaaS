@@ -12,10 +12,6 @@ import java.util.List;
 public interface HrmPerformanceAssessmentQuotaScoreMapper
         extends BaseMapperX<HrmPerformanceAssessmentQuotaScoreDO> {
 
-    default List<HrmPerformanceAssessmentQuotaScoreDO> selectListByAssessmentStageId(Long assessmentStageId) {
-        return selectList(HrmPerformanceAssessmentQuotaScoreDO::getAssessmentStageId, assessmentStageId);
-    }
-
     default List<HrmPerformanceAssessmentQuotaScoreDO> selectListByAssessmentStageIds(
             Collection<Long> assessmentStageIds) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentQuotaScoreDO>()
