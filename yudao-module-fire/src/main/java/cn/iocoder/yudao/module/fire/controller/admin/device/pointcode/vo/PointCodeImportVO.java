@@ -30,7 +30,7 @@ public class PointCodeImportVO {
     private String deviceCode;
 
     @ExcelProperty("点位描述")
-    private String describtion;
+    private String description;
 
     @ExcelProperty(value = "类型", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.FIRE_DEVICE_POINT_UNIT_TYPE)

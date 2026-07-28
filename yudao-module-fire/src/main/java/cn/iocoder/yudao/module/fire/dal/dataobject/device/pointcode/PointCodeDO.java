@@ -53,7 +53,7 @@ public class PointCodeDO extends BaseDO {
     /**
      * 点位描述
      */
-    private String describtion;
+    private String description;
     /**
      * 单元类型编码
      */
