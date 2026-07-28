@@ -66,6 +66,15 @@ public interface HrmInsuranceMonthRecordService {
     HrmInsuranceMonthRecordDO validateMonthRecordExists(Long id);
 
     /**
+     * 校验指定年月的月度社保表是否存在
+     *
+     * @param year 年份
+     * @param month 月份
+     * @return 月度社保表
+     */
+    HrmInsuranceMonthRecordDO validateMonthRecordExists(Integer year, Integer month);
+
+    /**
      * 校验月度社保表是否可编辑
      *
      * @param id 月度社保表编号

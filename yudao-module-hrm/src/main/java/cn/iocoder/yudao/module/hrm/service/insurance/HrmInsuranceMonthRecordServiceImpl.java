@@ -147,6 +147,15 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
     }
 
     @Override
+    public HrmInsuranceMonthRecordDO validateMonthRecordExists(Integer year, Integer month) {
+        HrmInsuranceMonthRecordDO monthRecord = monthRecordMapper.selectByYearMonth(year, month);
+        if (monthRecord == null) {
+            throw exception(INSURANCE_MONTH_RECORD_NOT_EXISTS);
+        }
+        return monthRecord;
+    }
+
+    @Override
     public HrmInsuranceMonthRecordDO validateMonthRecordEditable(Long id) {
         HrmInsuranceMonthRecordDO monthRecord = validateMonthRecordExists(id);
         if (Objects.equals(monthRecord.getStatus(), HrmInsuranceMonthStatusEnum.ARCHIVED.getStatus())) {

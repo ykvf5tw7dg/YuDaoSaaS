@@ -1,11 +1,10 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.iocoder.yudao.module.bpm.api.task.BpmProcessInstanceApi;
-import cn.iocoder.yudao.module.bpm.api.task.dto.BpmProcessInstanceCreateReqDTO;
-import cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum;
-import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
@@ -14,31 +13,25 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryO
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceMonthEmployeeRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryConfigDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryTaxRuleDO;
-import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryChangeRecordMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryMonthRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryBatchAdjustTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeChangeRecordService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceMonthEmployeeRecordService;
-import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
-import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceMonthRecordService;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -49,46 +42,38 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
+import static cn.hutool.core.util.ObjectUtil.defaultIfNull;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isAfterOrEqual;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
+import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceAdd;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_ARCHIVES_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_IMPORT_LIST_IS_EMPTY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_APPROVAL_RUNNING;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_NOT_READY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_CANNOT_DELETE_ONLY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_NOT_LATEST;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_STATUS_INVALID;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_PENDING_CHANGE_RECORD_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum.CANCELLED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum.EFFECTIVE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum.PENDING;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryArchiveChangeTypeEnum.ADJUSTED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryArchiveChangeTypeEnum.SET;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum.COMPUTED;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum.HISTORY;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum.UNCOMPUTED;
@@ -99,42 +84,23 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.C
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CONTINUING_EDUCATION_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CORPORATE_INSURANCE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CORPORATE_PROVIDENT_FUND;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_DEDUCT_EXPENSE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_INCOME;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_SPECIAL_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAXABLE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.COMPUTED_CODES;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.EARLY_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.ELDERLY_SUPPORT_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.EXPECTED_PAY;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.HOUSE_LOAN_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.HOUSE_RENT_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_CODES;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LATE_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.LEAVE_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.MISSING_CARD_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.OVERTIME_PAY;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.PERSONAL_INSURANCE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.PERSONAL_PROVIDENT_FUND;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.PERSONAL_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.REAL_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.TAXABLE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum.ADD;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum.MINUS;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordTypeEnum.SALARY_SET;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxCycleTypeEnum.DECEMBER_TO_NOVEMBER;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySocialSecurityMonthTypeEnum.PREVIOUS_MONTH;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.NONE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.REMUNERATION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.SALARY;
 
 /**
  * HRM 月度工资 Service 实现类
@@ -145,14 +111,15 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.SALA
 @Validated
 public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordService {
 
-    public static final String APPROVAL_PROCESS_KEY = "hrm_salary_month_record_approval";
+    private static final String MONTH_RECORD_TITLE_TEMPLATE = "%d年%d月工资表";
+
+    @Resource
+    private HrmSalaryMonthRecordMapper monthRecordMapper;
 
     @Resource
     private HrmSalaryOptionService salaryOptionService;
     @Resource
     private HrmSalaryConfigService salaryConfigService;
-    @Resource
-    private HrmSalaryMonthRecordMapper monthRecordMapper;
     @Resource
     private HrmEmployeeService employeeService;
     @Resource
@@ -162,6 +129,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @Resource
     private HrmInsuranceMonthEmployeeRecordService insuranceMonthEmployeeRecordService;
     @Resource
+    private HrmInsuranceMonthRecordService insuranceMonthRecordService;
+    @Resource
     private HrmSalaryMonthEmployeeRecordService monthEmployeeRecordService;
     @Resource
     private HrmSalaryArchiveService salaryArchiveService;
@@ -170,20 +139,17 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @Resource
     private HrmSalaryTaxRuleService salaryTaxRuleService;
 
-    @Resource
-    private BpmProcessInstanceApi processInstanceApi;
-    @Resource
-    private AdminUserApi adminUserApi;
-
-    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_CREATE_SUB_TYPE,
             bizNo = "{{#salaryMonthRecord.id}}", success = HRM_SALARY_MONTH_CREATE_SUCCESS)
     public Long createMonthRecord(HrmSalaryMonthRecordCreateReqVO reqVO) {
+        // 1. 校验年月唯一性
         if (monthRecordMapper.selectByYearMonth(reqVO.getYear(), reqVO.getMonth()) != null) {
             throw exception(SALARY_MONTH_RECORD_EXISTS);
         }
+
+        // 2.1 根据工资配置计算计薪周期
         YearMonth yearMonth = YearMonth.of(reqVO.getYear(), reqVO.getMonth());
         HrmSalaryConfigDO salaryConfig = salaryConfigService.getSalaryConfig();
         LocalDate defaultStartDate = resolveMonthDay(yearMonth,
@@ -192,56 +158,52 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 && salaryConfig.getCycleStartDay() > 1 ? yearMonth.plusMonths(1) : yearMonth;
         LocalDate defaultEndDate = resolveMonthDay(endYearMonth,
                 salaryConfig == null ? null : salaryConfig.getCycleEndDay(), endYearMonth.lengthOfMonth());
-        HrmSalaryMonthRecordDO monthRecord = BeanUtils.toBean(reqVO, HrmSalaryMonthRecordDO.class);
-        monthRecord.setTitle(reqVO.getTitle() == null
-                ? String.format("%d年%d月工资表", reqVO.getYear(), reqVO.getMonth()) : reqVO.getTitle());
-        monthRecord.setStartDate(reqVO.getStartDate() == null ? defaultStartDate.atStartOfDay() : reqVO.getStartDate());
-        monthRecord.setEndDate(reqVO.getEndDate() == null ? defaultEndDate.atStartOfDay() : reqVO.getEndDate());
-        monthRecord.setEmployeeCount(0);
-        monthRecord.setExpectedPaySalary(BigDecimal.ZERO);
-        monthRecord.setPersonalTax(BigDecimal.ZERO);
-        monthRecord.setRealPaySalary(BigDecimal.ZERO);
-        monthRecord.setStatus(UNCOMPUTED.getStatus());
-        monthRecord.setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionTree()));
+        // 2.2 创建月度工资表
+        HrmSalaryMonthRecordDO monthRecord = BeanUtils.toBean(reqVO, HrmSalaryMonthRecordDO.class)
+                .setTitle(reqVO.getTitle() != null ? reqVO.getTitle()
+                        : String.format(MONTH_RECORD_TITLE_TEMPLATE, reqVO.getYear(), reqVO.getMonth()))
+                .setStartDate(reqVO.getStartDate() == null ? defaultStartDate.atStartOfDay() : reqVO.getStartDate())
+                .setEndDate(reqVO.getEndDate() == null ? defaultEndDate.atStartOfDay() : reqVO.getEndDate())
+                .setEmployeeCount(0).setStatus(UNCOMPUTED.getStatus())
+                .setExpectedPaySalary(BigDecimal.ZERO).setPersonalTax(BigDecimal.ZERO).setRealPaySalary(BigDecimal.ZERO)
+                .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true)));
         monthRecordMapper.insert(monthRecord);
+
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", monthRecord);
         return monthRecord.getId();
     }
 
-    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_CREATE_SUB_TYPE,
             bizNo = "{{#salaryMonthRecord.id}}", success = HRM_SALARY_MONTH_CREATE_SUCCESS)
     public Long createNextMonthRecord() {
+        // 1. 获得最近月度工资表
         HrmSalaryMonthRecordDO lastRecord = monthRecordMapper.selectLast();
+
+        // 2.1 首次创建时，使用工资配置的开始年月
         YearMonth nextMonth;
         if (lastRecord == null) {
             HrmSalaryConfigDO salaryConfig = salaryConfigService.getSalaryConfig();
-            nextMonth = salaryConfig == null || salaryConfig.getStartYear() == null
-                    || salaryConfig.getStartMonth() == null ? YearMonth.now()
-                    : YearMonth.of(salaryConfig.getStartYear(), salaryConfig.getStartMonth());
-        } else {
-            boolean archived = Objects.equals(lastRecord.getStatus(), HISTORY.getStatus());
-            boolean approved = Objects.equals(lastRecord.getStatus(), COMPUTED.getStatus())
-                    && Objects.equals(lastRecord.getApprovalStatus(),
-                    BpmProcessInstanceStatusEnum.APPROVE.getStatus());
-            if (!archived && !approved) {
-                throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
+            if (salaryConfig == null || salaryConfig.getStartYear() == null || salaryConfig.getStartMonth() == null) {
+                throw exception(SALARY_CONFIG_NOT_EXISTS);
             }
-            if (!archived) {
-                lastRecord.setStatus(HISTORY.getStatus());
-                monthRecordMapper.updateById(lastRecord);
+            nextMonth = YearMonth.of(salaryConfig.getStartYear(), salaryConfig.getStartMonth());
+        } else {
+            // 2.2 非首次创建时，归档最近月度工资表
+            if (ObjectUtil.notEqual(lastRecord.getStatus(), HISTORY.getStatus())) {
+                monthRecordMapper.updateById(new HrmSalaryMonthRecordDO()
+                        .setId(lastRecord.getId()).setStatus(HISTORY.getStatus()));
             }
             nextMonth = YearMonth.of(lastRecord.getYear(), lastRecord.getMonth()).plusMonths(1);
         }
-        HrmSalaryMonthRecordCreateReqVO reqVO = new HrmSalaryMonthRecordCreateReqVO();
-        reqVO.setYear(nextMonth.getYear());
-        reqVO.setMonth(nextMonth.getMonthValue());
-        return createMonthRecord(reqVO);
+
+        // 3. 创建下月工资表
+        return createMonthRecord(new HrmSalaryMonthRecordCreateReqVO()
+                .setYear(nextMonth.getYear()).setMonth(nextMonth.getMonthValue()));
     }
 
-    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_COMPUTE_SUB_TYPE,
@@ -251,16 +213,15 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
     }
 
-    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void computeMonthRecord(Long id, List<Map<Integer, String>> attendanceRows,
                                    List<Map<Integer, String>> additionalDeductionRows,
                                    List<Map<Integer, String>> cumulativeTaxRows) {
-        computeMonthRecord(id, false, false, attendanceRows, additionalDeductionRows, cumulativeTaxRows);
+        computeMonthRecord(id, false, false,
+                attendanceRows, additionalDeductionRows, cumulativeTaxRows);
     }
 
-    // TODO @AI：参考 HrmInsuranceMonthRecordServiceImpl 的代码风格；（包括内部的注释）
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_COMPUTE_SUB_TYPE,
@@ -269,32 +230,31 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                                    List<Map<Integer, String>> attendanceRows,
                                    List<Map<Integer, String>> additionalDeductionRows,
                                    List<Map<Integer, String>> cumulativeTaxRows) {
-        // 1. 校验工资表并获得计薪员工、薪资组
+        // 1.1 校验工资表并应用已生效的调薪记录
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditable(id);
         salaryArchiveService.applyDueSalaryChanges(LocalDate.now());
+        // 1.2 获得计薪周期内、且已分配薪资组的员工
         List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
-        Map<Long, HrmSalaryGroupDO> salaryGroupMap =
-                salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
-        payrollEmployees = payrollEmployees.stream()
-                .filter(employee -> salaryGroupMap.containsKey(employee.getId()))
-                .collect(Collectors.toList());
+        Map<Long, HrmSalaryGroupDO> salaryGroupMap = salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
+        payrollEmployees = filterList(payrollEmployees, employee -> salaryGroupMap.containsKey(employee.getId()));
 
         // 2. 加载工资项、考勤、社保和导入数据
         List<HrmSalaryOptionDO> optionList = salaryOptionService.getSalaryOptionList(false);
-        Map<Integer, HrmSalaryOptionDO> optionMap = optionList.stream()
-                .collect(Collectors.toMap(HrmSalaryOptionDO::getCode, Function.identity(), (first, second) -> first));
+        Map<Integer, HrmSalaryOptionDO> optionMap = convertMap(optionList, HrmSalaryOptionDO::getCode);
         Map<String, AttendanceImportData> attendanceImportMap = syncAttendanceData
                 ? Collections.emptyMap() : parseAttendanceImportData(attendanceRows, optionMap);
         Map<Long, HrmAttendanceMonthRecordRespVO> attendanceMap = syncAttendanceData
-                ? attendanceStatisticsService.getAttendanceMonthRecordList(
+                ? attendanceStatisticsService.getAttendanceMonthRecordMap(
                         monthRecord.getYear(), monthRecord.getMonth(),
-                        payrollEmployees.stream().map(HrmEmployeeDO::getId).collect(Collectors.toList()))
-                        .stream().collect(Collectors.toMap(HrmAttendanceMonthRecordRespVO::getEmployeeId,
-                                Function.identity(), (first, second) -> first))
+                        convertList(payrollEmployees, HrmEmployeeDO::getId))
                 : Collections.emptyMap();
         HrmSalaryConfigDO salaryConfig = salaryConfigService.getSalaryConfig();
         YearMonth socialSecurityYearMonth = resolveSocialSecurityYearMonth(
                 YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()), salaryConfig);
+        if (syncInsuranceData) {
+            insuranceMonthRecordService.validateMonthRecordExists(
+                    socialSecurityYearMonth.getYear(), socialSecurityYearMonth.getMonthValue());
+        }
         Map<Long, HrmInsuranceMonthEmployeeRecordDO> insuranceMap = syncInsuranceData
                 ? insuranceMonthEmployeeRecordService.getNormalMonthEmployeeRecordMap(
                         socialSecurityYearMonth.getYear(), socialSecurityYearMonth.getMonthValue())
@@ -304,8 +264,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         Map<String, List<HrmSalaryOptionValueVO>> cumulativeTaxImportMap =
                 parseOptionImportData(cumulativeTaxRows, getCumulativeTaxImportColumns(), optionMap);
         Map<Long, HrmSalaryTaxRuleDO> taxRuleMap = salaryTaxRuleService.getSalaryTaxRuleMap(
-                salaryGroupMap.values().stream().map(HrmSalaryGroupDO::getTaxRuleId)
-                        .filter(Objects::nonNull).collect(Collectors.toSet()));
+                convertSet(salaryGroupMap.values(), HrmSalaryGroupDO::getTaxRuleId));
         HrmSalaryTaxRuleDO defaultTaxRule = getDefaultTaxRule();
 
         // 3. 清理旧核算结果
@@ -313,10 +272,25 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
 
         // 4. 逐个员工核算工资
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords = new ArrayList<>();
+        Map<Long, List<HrmSalaryOptionValueVO>> employeeOptionValueMap = new LinkedHashMap<>();
+        Map<Long, HrmSalaryTaxRuleDO> employeeTaxRuleMap = new LinkedHashMap<>();
         for (HrmEmployeeDO employee : payrollEmployees) {
+            // 4.1 获得本周期生效薪资；没有薪资档案时继承上月可维护薪资项
             String jobNumber = employee.getJobNumber();
             List<HrmSalaryOptionValueVO> values = salaryArchiveService.getEffectiveSalaryOptionValueList(
                     employee, monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate());
+            if (CollUtil.isEmpty(values)) {
+                YearMonth previousMonth = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).minusMonths(1);
+                HrmSalaryMonthEmployeeRecordDO previousEmployeeRecord = monthEmployeeRecordService
+                        .getMonthEmployeeRecordByEmployeeIdAndYearMonth(employee.getId(), previousMonth.getYear(), previousMonth.getMonthValue());
+                if (previousEmployeeRecord != null) {
+                    values = convertList(previousEmployeeRecord.getOptionValues(),
+                            optionValue -> new HrmSalaryOptionValueVO().setCode(optionValue.getCode()).setName(optionValue.getName()).setValue(optionValue.getValue()),
+                            optionValue -> optionMap.containsKey(optionValue.getCode()) && !COMPUTED_CODES.contains(optionValue.getCode()));
+                }
+            }
+
+            // 4.2 合并考勤、社保、专项附加扣除和累计个税数据
             AttendanceImportData attendanceData = syncAttendanceData
                     ? buildAttendanceData(attendanceMap.get(employee.getId()), optionMap)
                     : jobNumber == null ? null : attendanceImportMap.get(jobNumber);
@@ -324,152 +298,35 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 values = mergeOptionValues(values, attendanceData.getOptionValues());
             }
             if (syncInsuranceData) {
-                values = mergeOptionValues(values,
-                        buildInsuranceOptionValues(insuranceMap.get(employee.getId()), optionMap));
+                values = mergeOptionValues(values, buildInsuranceOptionValues(insuranceMap.get(employee.getId()), optionMap));
             }
             if (jobNumber != null) {
-                values = mergeOptionValues(values,
-                        additionalDeductionImportMap.getOrDefault(jobNumber, Collections.emptyList()));
-                values = mergeOptionValues(values,
-                        cumulativeTaxImportMap.getOrDefault(jobNumber, Collections.emptyList()));
+                values = mergeOptionValues(values, additionalDeductionImportMap.getOrDefault(jobNumber, Collections.emptyList()));
+                values = mergeOptionValues(values, cumulativeTaxImportMap.getOrDefault(jobNumber, Collections.emptyList()));
             }
+
+            // 4.3 构建员工月工资记录，并准备批量核算所需数据
             HrmSalaryGroupDO salaryGroup = salaryGroupMap.get(employee.getId());
-            HrmSalaryTaxRuleDO taxRule = salaryGroup.getTaxRuleId() == null
-                    ? defaultTaxRule : taxRuleMap.get(salaryGroup.getTaxRuleId());
-            if (taxRule == null) {
-                taxRule = defaultTaxRule;
-            }
-            values = fillLastMonthCumulativeValues(values, employee.getId(), monthRecord.getYear(),
-                    monthRecord.getMonth(), taxRule, optionMap);
-            SalaryComputeResult result = computeSalary(values, optionMap, taxRule);
-            BigDecimal salaryStandard = salaryGroup.getSalaryStandard() == null
-                    ? HrmSalaryGroupDO.DEFAULT_SALARY_STANDARD : salaryGroup.getSalaryStandard();
-            HrmSalaryMonthEmployeeRecordDO empRecord = HrmSalaryMonthEmployeeRecordDO.builder()
-                    .monthRecordId(id)
-                    .employeeId(employee.getId())
+            HrmSalaryTaxRuleDO taxRule = taxRuleMap.getOrDefault(salaryGroup.getTaxRuleId(), defaultTaxRule);
+            BigDecimal salaryStandard = defaultIfNull(salaryGroup.getSalaryStandard(), HrmSalaryGroupDO.DEFAULT_SALARY_STANDARD);
+            employeeRecords.add(HrmSalaryMonthEmployeeRecordDO.builder()
+                    .monthRecordId(id).employeeId(employee.getId())
                     .actualWorkDay(attendanceData == null ? salaryStandard : attendanceData.getActualWorkDay())
-                    .needWorkDay(salaryStandard)
-                    .year(monthRecord.getYear())
-                    .month(monthRecord.getMonth())
-                    .expectedPaySalary(result.getExpectedPaySalary())
-                    .taxableSalary(result.getTaxableSalary())
-                    .personalTax(result.getPersonalTax())
-                    .realPaySalary(result.getRealPaySalary())
-                    .optionValues(buildMonthOptionValues(result.getOptionValues()))
-                    .build();
-            employeeRecords.add(empRecord);
+                    .needWorkDay(salaryStandard).year(monthRecord.getYear()).month(monthRecord.getMonth()).build());
+            employeeOptionValueMap.put(employee.getId(), values);
+            employeeTaxRuleMap.put(employee.getId(), taxRule);
         }
+        employeeRecords = monthEmployeeRecordService.calculateMonthEmployeeRecordList(
+                employeeRecords, employeeOptionValueMap, employeeTaxRuleMap);
         monthEmployeeRecordService.createMonthEmployeeRecordList(employeeRecords);
 
-        // 5. 更新工资表汇总，并清理历史审批结果
-        monthRecord.setStatus(COMPUTED.getStatus());
-        monthRecord.setProcessInstanceId(null);
-        monthRecord.setApprovalStatus(null);
-        monthRecord.setApprovalTime(null);
-        monthRecord.setApprovalReason(null);
-        monthRecord.setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionTree()));
-        updateMonthRecordSummary(monthRecord);
+        // 5. 更新工资表状态、表头和汇总
+        monthRecordMapper.updateById(new HrmSalaryMonthRecordDO().setId(id).setStatus(COMPUTED.getStatus())
+                .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true))));
+        updateMonthRecordSummary(id);
+
+        // 6. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", monthRecord);
-    }
-
-    @Override
-    public HrmSalaryMonthEmployeeRecordDO calculateMonthEmployeeRecord(
-            HrmSalaryMonthEmployeeRecordDO employeeRecord, List<HrmSalaryOptionValueVO> optionValues) {
-        Map<Integer, HrmSalaryOptionDO> optionMap = salaryOptionService.getSalaryOptionList(false).stream()
-                .collect(Collectors.toMap(HrmSalaryOptionDO::getCode, Function.identity(), (first, second) -> first));
-        HrmSalaryTaxRuleDO taxRule = resolveEmployeeTaxRule(
-                employeeService.getEmployee(employeeRecord.getEmployeeId()));
-        List<HrmSalaryOptionValueVO> values = fillLastMonthCumulativeValues(
-                normalizeOptionValues(optionValues, optionMap), employeeRecord.getEmployeeId(), employeeRecord.getYear(),
-                employeeRecord.getMonth(), taxRule, optionMap);
-        SalaryComputeResult result = computeSalary(values, optionMap, taxRule);
-        return employeeRecord.setExpectedPaySalary(result.getExpectedPaySalary())
-                .setTaxableSalary(result.getTaxableSalary()).setPersonalTax(result.getPersonalTax())
-                .setRealPaySalary(result.getRealPaySalary())
-                .setOptionValues(buildMonthOptionValues(result.getOptionValues()));
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public String submitMonthRecordApproval(Long userId, Long id) {
-        // 1. 校验工资表已完成核算，且当前不在审批中
-        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
-        if (!Objects.equals(monthRecord.getStatus(), COMPUTED.getStatus())
-                || nvl(monthRecord.getExpectedPaySalary()).signum() < 0
-                || monthRecord.getEmployeeCount() == null || monthRecord.getEmployeeCount() <= 0) {
-            throw exception(SALARY_MONTH_RECORD_NOT_READY);
-        }
-        if (Objects.equals(monthRecord.getApprovalStatus(),
-                BpmProcessInstanceStatusEnum.RUNNING.getStatus())) {
-            throw exception(SALARY_MONTH_RECORD_APPROVAL_RUNNING);
-        }
-        if (Objects.equals(monthRecord.getApprovalStatus(),
-                BpmProcessInstanceStatusEnum.APPROVE.getStatus())) {
-            throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
-        }
-
-        // 2. 创建并发起工资表审批流程
-        AdminUserRespDTO operator = adminUserApi.getUser(userId);
-        Long operatorDeptId = operator == null ? null : operator.getDeptId();
-        // TODO DONE @AI：审批模型由 BPM 管理后台手动创建、修改和发布，此处仅按流程标识发起审批。
-        Map<String, Object> variables = new HashMap<>();
-        variables.put("operatorDeptId", operatorDeptId);
-        variables.put("title", monthRecord.getTitle());
-        variables.put("year", monthRecord.getYear());
-        variables.put("month", monthRecord.getMonth());
-        variables.put("employeeCount", monthRecord.getEmployeeCount());
-        variables.put("expectedPaySalary", monthRecord.getExpectedPaySalary());
-        monthRecord.setApprovalStatus(BpmProcessInstanceStatusEnum.RUNNING.getStatus());
-        monthRecord.setApprovalTime(null);
-        monthRecord.setApprovalReason(null);
-        monthRecord.setProcessInstanceId(null);
-        monthRecordMapper.updateById(monthRecord);
-        String processInstanceId = processInstanceApi.createProcessInstance(userId,
-                new BpmProcessInstanceCreateReqDTO()
-                        .setProcessDefinitionKey(APPROVAL_PROCESS_KEY)
-                        .setBusinessKey(String.valueOf(monthRecord.getId()))
-                        .setVariables(variables));
-        monthRecordMapper.updateById(new HrmSalaryMonthRecordDO().setId(monthRecord.getId())
-                .setProcessInstanceId(processInstanceId));
-        return processInstanceId;
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void cancelMonthRecordApproval(Long userId, Long id, String reason) {
-        // 1. 校验工资表处于审批中
-        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
-        if (!Objects.equals(monthRecord.getApprovalStatus(),
-                BpmProcessInstanceStatusEnum.RUNNING.getStatus())
-                || StrUtil.isBlank(monthRecord.getProcessInstanceId())) {
-            throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
-        }
-
-        // 2. 取消审批流程并更新工资表审批状态
-        processInstanceApi.cancelProcessInstanceByStartUser(
-                userId, monthRecord.getProcessInstanceId(), reason);
-        updateMonthRecordApprovalStatus(id, monthRecord.getProcessInstanceId(),
-                BpmProcessInstanceStatusEnum.CANCEL.getStatus(), reason);
-    }
-
-    @Override
-    public void updateMonthRecordApprovalStatus(
-            Long id, String processInstanceId, Integer status, String reason) {
-        if (!BpmProcessInstanceStatusEnum.isProcessEndStatus(status)) {
-            return;
-        }
-        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
-        if ((monthRecord.getProcessInstanceId() != null
-                && !Objects.equals(monthRecord.getProcessInstanceId(), processInstanceId))
-                || !Objects.equals(monthRecord.getApprovalStatus(),
-                BpmProcessInstanceStatusEnum.RUNNING.getStatus())) {
-            return;
-        }
-        monthRecord.setProcessInstanceId(processInstanceId);
-        monthRecord.setApprovalStatus(status);
-        monthRecord.setApprovalTime(LocalDateTime.now());
-        monthRecord.setApprovalReason(reason);
-        monthRecordMapper.updateById(monthRecord);
     }
 
     @Override
@@ -477,144 +334,123 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_DELETE_SUB_TYPE,
             bizNo = "{{#salaryMonthRecord.id}}", success = HRM_SALARY_MONTH_DELETE_SUCCESS)
     public void deleteMonthRecord(Long id) {
+        // 1. 校验仅删除最新工资表，并至少保留一张工资表
         HrmSalaryMonthRecordDO salaryMonthRecord = validateMonthRecordEditable(id);
+        HrmSalaryMonthRecordDO lastMonthRecord = monthRecordMapper.selectLast();
+        if (lastMonthRecord == null || ObjectUtil.notEqual(lastMonthRecord.getId(), salaryMonthRecord.getId())) {
+            throw exception(SALARY_MONTH_RECORD_NOT_LATEST);
+        }
+        if (monthRecordMapper.selectCount() <= 1) {
+            throw exception(SALARY_MONTH_RECORD_CANNOT_DELETE_ONLY);
+        }
+
+        // 2.1 删除当前月员工工资记录和工资表
         monthEmployeeRecordService.deleteMonthEmployeeRecordListByMonthRecordId(id);
         monthRecordMapper.deleteById(id);
+        // 2.2 恢复上一月工资表为已核算状态
+        HrmSalaryMonthRecordDO previousMonthRecord = monthRecordMapper.selectLast();
+        monthRecordMapper.updateById(new HrmSalaryMonthRecordDO()
+                .setId(previousMonthRecord.getId()).setStatus(COMPUTED.getStatus()));
+
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", salaryMonthRecord);
     }
 
     @Override
-    public HrmSalaryMonthRecordRespVO getMonthRecord(Long id) {
-        HrmSalaryMonthRecordDO monthRecord = monthRecordMapper.selectById(id);
-        return monthRecord == null ? null : buildMonthRecordRespVO(monthRecord);
+    public HrmSalaryMonthRecordDO getMonthRecord(Long id) {
+        return monthRecordMapper.selectById(id);
     }
 
     @Override
-    public HrmSalaryMonthRecordRespVO getLastMonthRecord() {
-        HrmSalaryMonthRecordDO monthRecord = monthRecordMapper.selectLast();
-        return monthRecord == null ? null : buildMonthRecordRespVO(monthRecord);
+    public HrmSalaryMonthRecordDO getLastMonthRecord() {
+        return monthRecordMapper.selectLast();
     }
 
     @Override
     public HrmSalaryPayrollReadinessRespVO getPayrollReadiness(Long monthRecordId) {
+        // 1. 获得月度工资表和计薪周期内的员工
         HrmSalaryMonthRecordDO monthRecord = monthRecordId == null ? monthRecordMapper.selectLast()
                 : validateMonthRecordExists(monthRecordId);
         if (monthRecord == null) {
             throw exception(SALARY_MONTH_RECORD_NOT_EXISTS);
         }
-
         List<HrmEmployeeDO> validEmployees = getPayrollEmployeeList(monthRecord);
+
+        // 2. 筛选已配置薪资组和已定薪的员工
         Map<Long, HrmSalaryGroupDO> salaryGroupMap =
                 salaryGroupService.getEmployeeSalaryGroupMap(validEmployees);
-        List<HrmEmployeeDO> payrollCandidates = validEmployees.stream()
-                .filter(employee -> salaryGroupMap.containsKey(employee.getId()))
-                .collect(Collectors.toList());
-        List<HrmSalaryPayrollReadinessRespVO.Employee> noSalaryGroupEmployees = validEmployees.stream()
-                .filter(employee -> !salaryGroupMap.containsKey(employee.getId()))
-                .map(this::buildPayrollReadinessEmployeeRespVO)
-                .collect(Collectors.toList());
-        Set<Long> candidateIds = payrollCandidates.stream()
-                .map(HrmEmployeeDO::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        Set<Long> salaryArchiveEmployeeIds = new HashSet<>(
-                salaryArchiveService.getArchiveMap(candidateIds).keySet());
+        List<HrmEmployeeDO> payrollCandidates =
+                filterList(validEmployees, employee -> salaryGroupMap.containsKey(employee.getId()));
+        List<HrmEmployeeDO> noSalaryGroupEmployees =
+                filterList(validEmployees, employee -> !salaryGroupMap.containsKey(employee.getId()));
+        Set<Long> candidateIds = convertSet(payrollCandidates, HrmEmployeeDO::getId);
+        Set<Long> salaryArchiveEmployeeIds = salaryArchiveService.getArchiveMap(candidateIds).keySet();
 
-        List<HrmSalaryMonthEmployeeRecordDO> empRecords = monthEmployeeRecordService
+        // 3. 获得实际计薪员工和工资周期内的员工异动
+        List<HrmSalaryMonthEmployeeRecordDO> employeeRecords = monthEmployeeRecordService
                 .getMonthEmployeeRecordListByMonthRecordId(monthRecord.getId());
-        Set<Long> payrollEmployeeIds = empRecords.isEmpty() ? new HashSet<>(salaryArchiveEmployeeIds)
-                : empRecords.stream()
-                        .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toCollection(HashSet::new));
-
-        List<HrmSalaryPayrollReadinessRespVO.Employee> noSalaryEmployees = payrollCandidates.stream()
-                .filter(employee -> employee.getId() != null && !salaryArchiveEmployeeIds.contains(employee.getId()))
-                .map(this::buildPayrollReadinessEmployeeRespVO)
-                .collect(Collectors.toList());
+        Set<Long> payrollEmployeeIds = CollUtil.isEmpty(employeeRecords) ? candidateIds
+                : convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
+        List<HrmEmployeeDO> noSalaryEmployees = filterList(payrollCandidates,
+                employee -> employee.getId() != null && !salaryArchiveEmployeeIds.contains(employee.getId()));
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
                 .getChangeRecordListByEmployeeIdsAndEffectTimeBetween(payrollEmployeeIds,
                         monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate());
 
-        HrmSalaryPayrollReadinessRespVO respVO = new HrmSalaryPayrollReadinessRespVO();
-        respVO.setMonthRecordId(monthRecord.getId());
-        respVO.setTitle(monthRecord.getTitle());
-        respVO.setYear(monthRecord.getYear());
-        respVO.setMonth(monthRecord.getMonth());
-        respVO.setStartDate(monthRecord.getStartDate());
-        respVO.setEndDate(monthRecord.getEndDate());
+        // 4. 构建核算准备情况
         HrmSalaryConfigDO salaryConfig = salaryConfigService.getSalaryConfig();
         YearMonth salaryYearMonth = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth());
-        respVO.setSocialSecurityYearMonth(resolveSocialSecurityYearMonth(salaryYearMonth, salaryConfig).toString());
-        respVO.setPayrollEmployeeCount((long) payrollEmployeeIds.size());
-        respVO.setSalaryArchiveEmployeeCount((long) salaryArchiveEmployeeIds.size());
-        respVO.setNoSalaryEmployeeCount((long) noSalaryEmployees.size());
-        respVO.setNoSalaryGroupEmployeeCount((long) noSalaryGroupEmployees.size());
-        respVO.setChangeEmployeeCount((long) changeRecords.size());
-        respVO.setChangeTypeCountMap(buildPayrollReadinessChangeTypeCountMap(changeRecords));
-        respVO.setNoSalaryEmployees(noSalaryEmployees);
-        respVO.setNoSalaryGroupEmployees(noSalaryGroupEmployees);
-        return respVO;
+        List<HrmSalaryPayrollReadinessRespVO.Employee> noSalaryEmployeeVOs =
+                buildPayrollReadinessEmployeeList(noSalaryEmployees);
+        List<HrmSalaryPayrollReadinessRespVO.Employee> noSalaryGroupEmployeeVOs =
+                buildPayrollReadinessEmployeeList(noSalaryGroupEmployees);
+        return new HrmSalaryPayrollReadinessRespVO()
+                .setMonthRecordId(monthRecord.getId()).setTitle(monthRecord.getTitle())
+                .setYear(monthRecord.getYear()).setMonth(monthRecord.getMonth())
+                .setStartDate(monthRecord.getStartDate()).setEndDate(monthRecord.getEndDate())
+                .setSocialSecurityYearMonth(resolveSocialSecurityYearMonth(salaryYearMonth, salaryConfig).toString())
+                .setPayrollEmployeeCount((long) payrollEmployeeIds.size())
+                .setSalaryArchiveEmployeeCount((long) salaryArchiveEmployeeIds.size())
+                .setNoSalaryEmployeeCount((long) noSalaryEmployeeVOs.size())
+                .setNoSalaryGroupEmployeeCount((long) noSalaryGroupEmployeeVOs.size())
+                .setChangeEmployeeCount((long) changeRecords.size())
+                .setChangeTypeCountMap(buildPayrollReadinessChangeTypeCountMap(changeRecords))
+                .setNoSalaryEmployees(noSalaryEmployeeVOs)
+                .setNoSalaryGroupEmployees(noSalaryGroupEmployeeVOs);
+    }
+
+    private List<HrmSalaryPayrollReadinessRespVO.Employee> buildPayrollReadinessEmployeeList(
+            List<HrmEmployeeDO> employees) {
+        return convertList(employees, employee ->
+                BeanUtils.toBean(employee, HrmSalaryPayrollReadinessRespVO.Employee.class)
+                        .setEmployeeId(employee.getId()).setEmployeeName(employee.getName()));
     }
 
     @Override
-    public List<HrmEmployeeDO> getPayrollImportEmployeeList(Long monthRecordId) {
-        if (monthRecordId != null) {
-            HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(monthRecordId);
-            List<HrmSalaryMonthEmployeeRecordDO> empRecords = monthEmployeeRecordService
-                    .getMonthEmployeeRecordListByMonthRecordId(monthRecordId);
-            if (CollUtil.isNotEmpty(empRecords)) {
-                Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(empRecords.stream()
-                        .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId).collect(Collectors.toSet()));
-                return empRecords.stream().map(record -> employeeMap.get(record.getEmployeeId()))
-                        .filter(Objects::nonNull).collect(Collectors.toList());
-            }
-            List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
-            Map<Long, HrmSalaryGroupDO> salaryGroupMap =
-                    salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
-            return payrollEmployees.stream().filter(employee -> salaryGroupMap.containsKey(employee.getId()))
-                    .collect(Collectors.toList());
-        }
-        HrmSalaryMonthRecordDO lastRecord = monthRecordMapper.selectLast();
-        if (lastRecord == null) {
-            return Collections.emptyList();
-        }
-        List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(lastRecord);
-        Map<Long, HrmSalaryGroupDO> salaryGroupMap =
-                salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
-        return payrollEmployees.stream().filter(employee -> salaryGroupMap.containsKey(employee.getId()))
-                .collect(Collectors.toList());
-    }
-
-    // TODO DONE @AI：Service 负责工资项汇总，Controller 负责将领域值转换为 Response VO。
-    @Override
-    public List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(Long monthRecordId) {
-        return getMonthOptionSummary(
-                monthEmployeeRecordService.getMonthEmployeeRecordListByMonthRecordId(monthRecordId));
+    public List<HrmEmployeeDO> getPayrollEmployeeList(HrmSalaryMonthRecordDO monthRecord) {
+        HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
+        List<HrmEmployeeDO> employees = employeeService.getEmployeeList(employeeReqVO);
+        employees = filterList(employees, employee -> (employee.getEntryDate() == null
+                        || isBeforeOrEqual(employee.getEntryDate().toLocalDate(), monthRecord.getEndDate().toLocalDate()))
+                        && (HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())
+                        || Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                        && employee.getLeaveDate() != null
+                        && isAfterOrEqual(employee.getLeaveDate().toLocalDate(), monthRecord.getStartDate().toLocalDate())));
+        employees.sort(Comparator.comparing(HrmEmployeeDO::getId));
+        return employees;
     }
 
     @Override
-    public PageResult<HrmSalaryMonthRecordRespVO> getHistoryMonthRecordPage(
+    public PageResult<HrmSalaryMonthRecordDO> getHistoryMonthRecordPage(
             HrmSalaryHistoryRecordPageReqVO reqVO) {
-        HrmSalaryMonthRecordPageReqVO pageReqVO = new HrmSalaryMonthRecordPageReqVO();
-        pageReqVO.setPageNo(reqVO.getPageNo());
-        pageReqVO.setPageSize(reqVO.getPageSize());
-        pageReqVO.setYear(reqVO.getYear());
-        pageReqVO.setStatuses(Arrays.asList(HISTORY.getStatus()));
-        PageResult<HrmSalaryMonthRecordDO> pageResult = monthRecordMapper.selectPage(pageReqVO);
-        return new PageResult<>(pageResult.getList().stream().map(this::buildMonthRecordRespVO).collect(Collectors.toList()),
-                pageResult.getTotal());
+        HrmSalaryMonthRecordPageReqVO pageReqVO = BeanUtils.toBean(reqVO, HrmSalaryMonthRecordPageReqVO.class)
+                .setStatuses(Collections.singletonList(HISTORY.getStatus()));
+        return monthRecordMapper.selectPage(pageReqVO);
     }
 
     @Override
-    public HrmSalaryMonthRecordRespVO getHistoryMonthRecord(Long id) {
-        return buildMonthRecordRespVO(validateHistoryMonthRecord(id));
-    }
-
-    @Override
-    public List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getHistoryMonthOptionSummary(Long monthRecordId) {
-        validateHistoryMonthRecord(monthRecordId);
-        return getMonthOptionSummary(monthRecordId);
+    public HrmSalaryMonthRecordDO getHistoryMonthRecord(Long id) {
+        return validateHistoryMonthRecord(id);
     }
 
     @Override
@@ -637,21 +473,13 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         if (Objects.equals(monthRecord.getStatus(), HISTORY.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }
-        if (Objects.equals(monthRecord.getApprovalStatus(),
-                BpmProcessInstanceStatusEnum.RUNNING.getStatus())) {
-            throw exception(SALARY_MONTH_RECORD_APPROVAL_RUNNING);
-        }
-        if (Objects.equals(monthRecord.getApprovalStatus(),
-                BpmProcessInstanceStatusEnum.APPROVE.getStatus())) {
-            throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
-        }
         return monthRecord;
     }
 
     @Override
     public HrmSalaryMonthRecordDO validateHistoryMonthRecord(Long id) {
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
-        if (!Objects.equals(monthRecord.getStatus(), HISTORY.getStatus())) {
+        if (ObjectUtil.notEqual(monthRecord.getStatus(), HISTORY.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }
         return monthRecord;
@@ -659,70 +487,34 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
 
     @Override
     public void updateMonthRecordSummary(Long id) {
+        // 1.1 校验工资表可编辑
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditable(id);
-        monthRecord.setProcessInstanceId(null).setApprovalStatus(null)
-                .setApprovalTime(null).setApprovalReason(null);
-        updateMonthRecordSummary(monthRecord);
-    }
-
-    private void updateMonthRecordSummary(HrmSalaryMonthRecordDO monthRecord) {
-        List<HrmSalaryMonthEmployeeRecordDO> empRecords = monthEmployeeRecordService
+        // 1.2 计算员工工资汇总
+        List<HrmSalaryMonthEmployeeRecordDO> employeeRecords = monthEmployeeRecordService
                 .getMonthEmployeeRecordListByMonthRecordId(monthRecord.getId());
-        Map<Integer, BigDecimal> optionSummary = getMonthOptionSummary(empRecords).stream()
-                .collect(Collectors.toMap(HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode,
-                        option -> nvl(option.getValue()), BigDecimal::add));
-        monthRecord.setEmployeeCount(empRecords.size());
-        monthRecord.setExpectedPaySalary(empRecords.stream().map(HrmSalaryMonthEmployeeRecordDO::getExpectedPaySalary)
-                .map(HrmSalaryMonthRecordServiceImpl::nvl).reduce(BigDecimal.ZERO, BigDecimal::add));
-        monthRecord.setPersonalInsuranceAmount(optionSummary.getOrDefault(PERSONAL_INSURANCE.getCode(), BigDecimal.ZERO));
-        monthRecord.setPersonalProvidentFundAmount(optionSummary.getOrDefault(PERSONAL_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
-        monthRecord.setPersonalTax(empRecords.stream().map(HrmSalaryMonthEmployeeRecordDO::getPersonalTax)
-                .map(HrmSalaryMonthRecordServiceImpl::nvl).reduce(BigDecimal.ZERO, BigDecimal::add));
-        monthRecord.setRealPaySalary(empRecords.stream().map(HrmSalaryMonthEmployeeRecordDO::getRealPaySalary)
-                .map(HrmSalaryMonthRecordServiceImpl::nvl).reduce(BigDecimal.ZERO, BigDecimal::add));
-        monthRecord.setCorporateInsuranceAmount(optionSummary.getOrDefault(CORPORATE_INSURANCE.getCode(), BigDecimal.ZERO));
-        monthRecord.setCorporateProvidentFundAmount(optionSummary.getOrDefault(CORPORATE_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
-        monthRecordMapper.updateById(monthRecord);
-    }
+        Map<Integer, BigDecimal> optionSummary = convertMap(
+                monthEmployeeRecordService.getMonthOptionSummary(employeeRecords),
+                HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode,
+                option -> defaultIfNull(option.getValue(), BigDecimal.ZERO));
 
-    private List<HrmSalaryMonthEmployeeRecordDO.OptionValue> buildMonthOptionValues(
-            List<HrmSalaryOptionValueVO> optionValues) {
-        return CollUtil.emptyIfNull(optionValues).stream()
-                .map(optionValue -> HrmSalaryMonthEmployeeRecordDO.OptionValue.builder()
-                        .code(optionValue.getCode()).name(optionValue.getName()).value(nvl(optionValue.getValue()))
-                        .build())
-                .collect(Collectors.toList());
-    }
-
-    private List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(
-            List<HrmSalaryMonthEmployeeRecordDO> empRecords) {
-        Map<Integer, HrmSalaryMonthEmployeeRecordDO.OptionValue> summaryMap = new HashMap<>();
-        for (HrmSalaryMonthEmployeeRecordDO empRecord : empRecords) {
-            for (HrmSalaryMonthEmployeeRecordDO.OptionValue optionValue : CollUtil.emptyIfNull(empRecord.getOptionValues())) {
-                HrmSalaryMonthEmployeeRecordDO.OptionValue summary = summaryMap.computeIfAbsent(
-                        optionValue.getCode(), code -> HrmSalaryMonthEmployeeRecordDO.OptionValue.builder()
-                                .code(code).name(optionValue.getName()).value(BigDecimal.ZERO).build());
-                summary.setValue(summary.getValue().add(nvl(optionValue.getValue())));
-            }
-        }
-        return summaryMap.values().stream()
-                .sorted(Comparator.comparing(HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode))
-                .collect(Collectors.toList());
-    }
-
-    private List<HrmEmployeeDO> getPayrollEmployeeList(HrmSalaryMonthRecordDO monthRecord) {
-        HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
-        return employeeService.getEmployeeList(employeeReqVO).stream()
-                .filter(employee -> employee.getEntryDate() == null
-                        || isBeforeOrEqual(employee.getEntryDate().toLocalDate(),
-                        monthRecord.getEndDate().toLocalDate()))
-                .filter(employee -> !Objects.equals(employee.getEntryStatus(),
-                        HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                        || employee.getLeaveDate() != null
-                        && isAfterOrEqual(employee.getLeaveDate().toLocalDate(),
-                        monthRecord.getStartDate().toLocalDate()))
-                .sorted(Comparator.comparing(HrmEmployeeDO::getId))
-                .collect(Collectors.toList());
+        // 2. 更新工资表汇总数据
+        HrmSalaryMonthRecordDO updateObj = new HrmSalaryMonthRecordDO()
+                .setId(id).setEmployeeCount(employeeRecords.size());
+        updateObj.setExpectedPaySalary(priceAdd(convertList(employeeRecords,
+                HrmSalaryMonthEmployeeRecordDO::getExpectedPaySalary).toArray(new BigDecimal[0])));
+        updateObj.setPersonalTax(priceAdd(convertList(employeeRecords,
+                HrmSalaryMonthEmployeeRecordDO::getPersonalTax).toArray(new BigDecimal[0])));
+        updateObj.setRealPaySalary(priceAdd(convertList(employeeRecords,
+                HrmSalaryMonthEmployeeRecordDO::getRealPaySalary).toArray(new BigDecimal[0])));
+        updateObj.setPersonalInsuranceAmount(
+                optionSummary.getOrDefault(PERSONAL_INSURANCE.getCode(), BigDecimal.ZERO));
+        updateObj.setPersonalProvidentFundAmount(
+                optionSummary.getOrDefault(PERSONAL_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
+        updateObj.setCorporateInsuranceAmount(
+                optionSummary.getOrDefault(CORPORATE_INSURANCE.getCode(), BigDecimal.ZERO));
+        updateObj.setCorporateProvidentFundAmount(
+                optionSummary.getOrDefault(CORPORATE_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
+        monthRecordMapper.updateById(updateObj);
     }
 
     private AttendanceImportData buildAttendanceData(
@@ -730,21 +522,22 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         if (attendance == null) {
             return null;
         }
-        List<HrmSalaryOptionValueVO> optionValues = new ArrayList<>();
-        optionValues.add(importOptionValue(OVERTIME_PAY.getCode(), optionMap, BigDecimal.ZERO));
-        optionValues.add(importOptionValue(LATE_DEDUCTION.getCode(), optionMap,
-                nvl(attendance.getLateDeductAmount())));
-        optionValues.add(importOptionValue(EARLY_DEDUCTION.getCode(), optionMap,
-                nvl(attendance.getEarlyDeductAmount())));
-        optionValues.add(importOptionValue(ABSENTEEISM_DEDUCTION.getCode(), optionMap,
-                nvl(attendance.getAbsenteeismDeductAmount())));
-        optionValues.add(importOptionValue(LEAVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO));
-        optionValues.add(importOptionValue(MISSING_CARD_DEDUCTION.getCode(), optionMap,
-                nvl(attendance.getMisscardDeductAmount())));
-        optionValues.add(importOptionValue(COMPREHENSIVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO));
-        optionValues.add(importOptionValue(ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap,
-                nvl(attendance.getAttendanceDeductAmount())));
-        return new AttendanceImportData(nvl(attendance.getActualWorkDays()), optionValues);
+        List<HrmSalaryOptionValueVO> optionValues = Arrays.asList(
+                importOptionValue(OVERTIME_PAY.getCode(), optionMap, BigDecimal.ZERO),
+                importOptionValue(LATE_DEDUCTION.getCode(), optionMap,
+                        defaultIfNull(attendance.getLateDeductAmount(), BigDecimal.ZERO)),
+                importOptionValue(EARLY_DEDUCTION.getCode(), optionMap,
+                        defaultIfNull(attendance.getEarlyDeductAmount(), BigDecimal.ZERO)),
+                importOptionValue(ABSENTEEISM_DEDUCTION.getCode(), optionMap,
+                        defaultIfNull(attendance.getAbsenteeismDeductAmount(), BigDecimal.ZERO)),
+                importOptionValue(LEAVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO),
+                importOptionValue(MISSING_CARD_DEDUCTION.getCode(), optionMap,
+                        defaultIfNull(attendance.getMisscardDeductAmount(), BigDecimal.ZERO)),
+                importOptionValue(COMPREHENSIVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO),
+                importOptionValue(ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap,
+                        defaultIfNull(attendance.getAttendanceDeductAmount(), BigDecimal.ZERO)));
+        return new AttendanceImportData(
+                defaultIfNull(attendance.getActualWorkDays(), BigDecimal.ZERO), optionValues);
     }
 
     private List<HrmSalaryOptionValueVO> buildInsuranceOptionValues(
@@ -758,25 +551,28 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         }
         return Arrays.asList(
                 importOptionValue(PERSONAL_INSURANCE.getCode(), optionMap,
-                        nvl(insurance.getPersonalInsuranceAmount())),
+                        defaultIfNull(insurance.getPersonalInsuranceAmount(), BigDecimal.ZERO)),
                 importOptionValue(PERSONAL_PROVIDENT_FUND.getCode(), optionMap,
-                        nvl(insurance.getPersonalProvidentFundAmount())),
+                        defaultIfNull(insurance.getPersonalProvidentFundAmount(), BigDecimal.ZERO)),
                 importOptionValue(CORPORATE_INSURANCE.getCode(), optionMap,
-                        nvl(insurance.getCorporateInsuranceAmount())),
+                        defaultIfNull(insurance.getCorporateInsuranceAmount(), BigDecimal.ZERO)),
                 importOptionValue(CORPORATE_PROVIDENT_FUND.getCode(), optionMap,
-                        nvl(insurance.getCorporateProvidentFundAmount())));
+                        defaultIfNull(insurance.getCorporateProvidentFundAmount(), BigDecimal.ZERO)));
     }
 
     private Map<String, AttendanceImportData> parseAttendanceImportData(List<Map<Integer, String>> rows,
                                                                         Map<Integer, HrmSalaryOptionDO> optionMap) {
-        if (rows == null || rows.isEmpty()) {
+        // 1. 无导入数据时直接返回
+        if (CollUtil.isEmpty(rows)) {
             return Collections.emptyMap();
         }
+
+        // 2. 按工号解析考勤金额和实际出勤天数
         List<ImportColumn> columns = getAttendanceImportColumns();
         Map<String, AttendanceImportData> dataMap = new HashMap<>();
         for (Map<Integer, String> row : rows) {
             String jobNumber = getCell(row, 2);
-            if (isBlank(jobNumber)) {
+            if (StrUtil.isBlank(jobNumber)) {
                 continue;
             }
             List<HrmSalaryOptionValueVO> values = new ArrayList<>();
@@ -784,7 +580,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             for (ImportColumn column : columns) {
                 BigDecimal amount = parseAmount(getCell(row, column.getIndex()), BigDecimal.ZERO);
                 values.add(importOptionValue(column.getCode(), optionMap, amount));
-                if (column.getCode() != OVERTIME_PAY.getCode()) {
+                if (ObjectUtil.notEqual(column.getCode(), OVERTIME_PAY.getCode())) {
                     attendanceDeductionTotal = attendanceDeductionTotal.add(amount);
                 }
             }
@@ -794,15 +590,19 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return dataMap;
     }
 
+    // TODO @AI：方法注释
     private Map<String, List<HrmSalaryOptionValueVO>> parseOptionImportData(
             List<Map<Integer, String>> rows, List<ImportColumn> columns, Map<Integer, HrmSalaryOptionDO> optionMap) {
-        if (rows == null || rows.isEmpty()) {
+        // 1. 无导入数据时直接返回
+        if (CollUtil.isEmpty(rows)) {
             return Collections.emptyMap();
         }
+
+        // 2. 按工号解析各导入列对应的薪资项金额
         Map<String, List<HrmSalaryOptionValueVO>> dataMap = new HashMap<>();
         for (Map<Integer, String> row : rows) {
             String jobNumber = getCell(row, 2);
-            if (isBlank(jobNumber)) {
+            if (StrUtil.isBlank(jobNumber)) {
                 continue;
             }
             List<HrmSalaryOptionValueVO> values = new ArrayList<>();
@@ -847,74 +647,17 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     }
 
     private HrmSalaryOptionValueVO importOptionValue(Integer code, Map<Integer, HrmSalaryOptionDO> optionMap,
-                                                             BigDecimal amount) {
+                                                      BigDecimal amount) {
         HrmSalaryOptionDO option = optionMap.get(code);
-        HrmSalaryOptionValueVO value = new HrmSalaryOptionValueVO();
-        value.setCode(code);
-        value.setName(option == null ? getImportOptionName(code) : option.getName());
-        value.setValue(amount);
-        return value;
-    }
-
-    private String getImportOptionName(Integer code) {
-        if (Objects.equals(code, OVERTIME_PAY.getCode())) {
-            return "加班工资";
-        }
-        if (Objects.equals(code, LATE_DEDUCTION.getCode())) {
-            return "迟到扣款";
-        }
-        if (Objects.equals(code, EARLY_DEDUCTION.getCode())) {
-            return "早退扣款";
-        }
-        if (Objects.equals(code, ABSENTEEISM_DEDUCTION.getCode())) {
-            return "旷工扣款";
-        }
-        if (Objects.equals(code, LEAVE_DEDUCTION.getCode())) {
-            return "假期扣款";
-        }
-        if (Objects.equals(code, MISSING_CARD_DEDUCTION.getCode())) {
-            return "缺卡扣款";
-        }
-        if (Objects.equals(code, COMPREHENSIVE_DEDUCTION.getCode())) {
-            return "综合扣款";
-        }
-        if (Objects.equals(code, ATTENDANCE_DEDUCTION_TOTAL.getCode())) {
-            return "考勤扣款合计";
-        }
-        if (Objects.equals(code, LAST_MONTH_CUMULATIVE_INCOME.getCode())) {
-            return "累计收入额（截至上月）";
-        }
-        if (Objects.equals(code, LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode())) {
-            return "累计减除费用（截至上月）";
-        }
-        if (Objects.equals(code, LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode())) {
-            return "累计专项扣除（截至上月）";
-        }
-        if (Objects.equals(code, LAST_MONTH_PREPAID_TAX.getCode())) {
-            return "累计已预缴税额";
-        }
-        if (Objects.equals(code, CHILD_EDUCATION_DEDUCTION.getCode())) {
-            return "累计子女教育";
-        }
-        if (Objects.equals(code, HOUSE_RENT_DEDUCTION.getCode())) {
-            return "累计住房租金";
-        }
-        if (Objects.equals(code, HOUSE_LOAN_DEDUCTION.getCode())) {
-            return "累计住房贷款利息";
-        }
-        if (Objects.equals(code, ELDERLY_SUPPORT_DEDUCTION.getCode())) {
-            return "累计赡养老人";
-        }
-        if (Objects.equals(code, CONTINUING_EDUCATION_DEDUCTION.getCode())) {
-            return "累计继续教育";
-        }
-        return "薪资项" + code;
+        HrmSalaryOptionCodeEnum optionCode = HrmSalaryOptionCodeEnum.valueOf(code);
+        String name = option != null ? option.getName() : optionCode != null ? optionCode.getName() : "薪资项" + code;
+        return new HrmSalaryOptionValueVO().setCode(code).setName(name).setValue(amount);
     }
 
     private List<HrmSalaryOptionValueVO> mergeOptionValues(
             List<HrmSalaryOptionValueVO> baseValues,
             List<HrmSalaryOptionValueVO> importValues) {
-        if (importValues == null || importValues.isEmpty()) {
+        if (CollUtil.isEmpty(importValues)) {
             return baseValues;
         }
         Map<Integer, HrmSalaryOptionValueVO> valueMap = new LinkedHashMap<>();
@@ -931,337 +674,29 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return new ArrayList<>(valueMap.values());
     }
 
-    private SalaryComputeResult computeSalary(List<HrmSalaryOptionValueVO> sourceValues,
-                                              Map<Integer, HrmSalaryOptionDO> optionMap,
-                                              HrmSalaryTaxRuleDO taxRule) {
-        List<HrmSalaryOptionValueVO> values = normalizeComputeSourceValues(sourceValues);
-        SalaryBaseAmounts baseAmounts = calculateSalaryBaseAmounts(values, optionMap);
-        BigDecimal expected = baseAmounts.getExpectedPaySalary();
-        BigDecimal taxable;
-        BigDecimal personalTax;
-        if (taxRule == null || Boolean.FALSE.equals(taxRule.getTaxEnabled())
-                || Objects.equals(taxRule.getType(), NONE.getType())) {
-            taxable = BigDecimal.ZERO;
-            personalTax = BigDecimal.ZERO;
-        } else if (Objects.equals(taxRule.getType(), REMUNERATION.getType())) {
-            taxable = calculateRemunerationTaxable(expected);
-            personalTax = calculateRemunerationTax(taxable, taxRule.getDecimalScale());
-        } else {
-            BigDecimal threshold = nvl(taxRule.getThreshold());
-            taxable = baseAmounts.getTaxableBeforeThreshold().subtract(threshold).max(BigDecimal.ZERO);
-            personalTax = appendCumulativeSalaryTaxValues(values, optionMap, baseAmounts, threshold,
-                    taxRule.getDecimalScale());
-        }
-        BigDecimal realPay = expected.subtract(baseAmounts.getCurrentSpecialDeduction()).subtract(personalTax);
-        appendComputedValue(values, EXPECTED_PAY.getCode(), "应发工资", expected);
-        appendComputedValue(values, TAXABLE.getCode(), "应税工资", taxable);
-        appendComputedValue(values, PERSONAL_TAX.getCode(), "个人所得税", personalTax);
-        appendComputedValue(values, REAL_PAY.getCode(), "实发工资", realPay);
-        return new SalaryComputeResult(expected, taxable, personalTax, realPay, values);
-    }
-
-    private SalaryBaseAmounts calculateSalaryBaseAmounts(List<HrmSalaryOptionValueVO> values,
-                                                         Map<Integer, HrmSalaryOptionDO> optionMap) {
-        BigDecimal expected = BigDecimal.ZERO;
-        BigDecimal taxableBeforeThreshold = BigDecimal.ZERO;
-        BigDecimal currentSpecialDeduction = BigDecimal.ZERO;
-        for (HrmSalaryOptionValueVO value : values) {
-            HrmSalaryOptionDO option = optionMap.get(value.getCode());
-            if (option == null || !Boolean.TRUE.equals(option.getCalculateEnabled())) {
-                continue;
-            }
-            BigDecimal amount = nvl(value.getValue());
-            if (Objects.equals(option.getParentCode(), 100)
-                    && Objects.equals(option.getType(), MINUS.getType())) {
-                currentSpecialDeduction = currentSpecialDeduction.add(amount.max(BigDecimal.ZERO));
-                continue;
-            }
-            int sign = Objects.equals(option.getType(), MINUS.getType()) ? -1 : 1;
-            BigDecimal signedAmount = amount.multiply(BigDecimal.valueOf(sign));
-            expected = expected.add(signedAmount);
-            if (Boolean.TRUE.equals(option.getTaxEnabled())) {
-                taxableBeforeThreshold = taxableBeforeThreshold.add(signedAmount);
-            }
-        }
-        taxableBeforeThreshold = taxableBeforeThreshold.subtract(currentSpecialDeduction);
-        return new SalaryBaseAmounts(expected, taxableBeforeThreshold, currentSpecialDeduction);
-    }
-
-    private List<HrmSalaryOptionValueVO> normalizeComputeSourceValues(
-            List<HrmSalaryOptionValueVO> sourceValues) {
-        Map<Integer, HrmSalaryOptionValueVO> valueMap = new LinkedHashMap<>();
-        for (HrmSalaryOptionValueVO sourceValue : sourceValues) {
-            if (sourceValue.getCode() == null || COMPUTED_CODES.contains(sourceValue.getCode())) {
-                continue;
-            }
-            valueMap.put(sourceValue.getCode(), sourceValue);
-        }
-        return new ArrayList<>(valueMap.values());
-    }
-
-    private BigDecimal appendCumulativeSalaryTaxValues(List<HrmSalaryOptionValueVO> values,
-                                                       Map<Integer, HrmSalaryOptionDO> optionMap,
-                                                       SalaryBaseAmounts baseAmounts, BigDecimal threshold,
-                                                       Integer decimalScale) {
-        BigDecimal cumulativeIncome = getOptionValue(values, LAST_MONTH_CUMULATIVE_INCOME.getCode())
-                .add(baseAmounts.getExpectedPaySalary());
-        BigDecimal cumulativeDeductExpense = getOptionValue(values, LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode())
-                .add(threshold);
-        BigDecimal cumulativeSpecialDeduction = getOptionValue(values, LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode())
-                .add(baseAmounts.getCurrentSpecialDeduction());
-        BigDecimal cumulativeAdditionalDeduction = calculateCumulativeAdditionalDeduction(values, optionMap);
-        BigDecimal cumulativeTaxable = cumulativeIncome.subtract(cumulativeDeductExpense)
-                .subtract(cumulativeSpecialDeduction).subtract(cumulativeAdditionalDeduction).max(BigDecimal.ZERO);
-        BigDecimal cumulativeTax = calculateCumulativeSalaryTax(cumulativeTaxable, decimalScale);
-        BigDecimal personalTax = cumulativeTax.subtract(
-                getOptionValue(values, LAST_MONTH_PREPAID_TAX.getCode())).max(BigDecimal.ZERO);
-
-        appendComputedValue(values, CURRENT_CUMULATIVE_INCOME.getCode(), "累计收入额", cumulativeIncome);
-        appendComputedValue(values, CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(), "累计减除费用", cumulativeDeductExpense);
-        appendComputedValue(values, CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), "累计专项扣除", cumulativeSpecialDeduction);
-        appendComputedValue(values, CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION.getCode(),
-                "累计专项附加扣除", cumulativeAdditionalDeduction);
-        appendComputedValue(values, CURRENT_CUMULATIVE_TAXABLE.getCode(), "累计应纳税所得额", cumulativeTaxable);
-        appendComputedValue(values, CURRENT_CUMULATIVE_TAX.getCode(), "累计应纳税额", cumulativeTax);
-        return personalTax.setScale(decimalScale == null ? 2 : decimalScale, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal calculateCumulativeAdditionalDeduction(List<HrmSalaryOptionValueVO> values,
-                                                               Map<Integer, HrmSalaryOptionDO> optionMap) {
-        return values.stream()
-                .filter(value -> {
-                    HrmSalaryOptionDO option = optionMap.get(value.getCode());
-                    return option != null && Objects.equals(option.getParentCode(), 260);
-                })
-                .map(value -> nvl(value.getValue()).max(BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    private BigDecimal getOptionValue(List<HrmSalaryOptionValueVO> values, Integer code) {
-        return values.stream().filter(value -> Objects.equals(value.getCode(), code)).findFirst()
-                .map(HrmSalaryOptionValueVO::getValue).map(HrmSalaryMonthRecordServiceImpl::nvl)
-                .orElse(BigDecimal.ZERO).max(BigDecimal.ZERO);
-    }
-
-    private void appendComputedValue(List<HrmSalaryOptionValueVO> values, Integer code, String name, BigDecimal value) {
-        values.removeIf(item -> Objects.equals(item.getCode(), code));
-        HrmSalaryOptionValueVO optionValue = new HrmSalaryOptionValueVO();
-        optionValue.setCode(code);
-        optionValue.setName(name);
-        optionValue.setValue(priceScale(value));
-        values.add(optionValue);
-    }
-
-    private BigDecimal calculateCumulativeSalaryTax(BigDecimal taxable, Integer decimalScale) {
-        BigDecimal tax;
-        if (taxable.compareTo(BigDecimal.valueOf(36000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.03));
-        } else if (taxable.compareTo(BigDecimal.valueOf(144000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.10)).subtract(BigDecimal.valueOf(2520));
-        } else if (taxable.compareTo(BigDecimal.valueOf(300000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.20)).subtract(BigDecimal.valueOf(16920));
-        } else if (taxable.compareTo(BigDecimal.valueOf(420000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.25)).subtract(BigDecimal.valueOf(31920));
-        } else if (taxable.compareTo(BigDecimal.valueOf(660000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.30)).subtract(BigDecimal.valueOf(52920));
-        } else if (taxable.compareTo(BigDecimal.valueOf(960000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.35)).subtract(BigDecimal.valueOf(85920));
-        } else {
-            tax = taxable.multiply(BigDecimal.valueOf(0.45)).subtract(BigDecimal.valueOf(181920));
-        }
-        return tax.max(BigDecimal.ZERO).setScale(decimalScale == null ? 2 : decimalScale, RoundingMode.HALF_UP);
-    }
-
-    private BigDecimal calculateRemunerationTaxable(BigDecimal expected) {
-        if (expected.compareTo(BigDecimal.valueOf(4000)) <= 0) {
-            return expected.subtract(BigDecimal.valueOf(800)).max(BigDecimal.ZERO);
-        }
-        return expected.multiply(BigDecimal.valueOf(0.8)).max(BigDecimal.ZERO);
-    }
-
-    private BigDecimal calculateRemunerationTax(BigDecimal taxable, Integer decimalScale) {
-        BigDecimal tax;
-        if (taxable.compareTo(BigDecimal.valueOf(20000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.20));
-        } else if (taxable.compareTo(BigDecimal.valueOf(50000)) <= 0) {
-            tax = taxable.multiply(BigDecimal.valueOf(0.30)).subtract(BigDecimal.valueOf(2000));
-        } else {
-            tax = taxable.multiply(BigDecimal.valueOf(0.40)).subtract(BigDecimal.valueOf(7000));
-        }
-        return tax.max(BigDecimal.ZERO).setScale(decimalScale == null ? 2 : decimalScale, RoundingMode.HALF_UP);
-    }
-
     private String getCell(Map<Integer, String> row, int index) {
-        Object value = row == null ? null : row.get(index);
-        return value == null ? "" : String.valueOf(value).trim();
+        return MapUtil.getStr(row, index, StrUtil.EMPTY);
     }
 
-    private boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
-
+    // TODO @AI：parseFirstBigDecimal？
     private BigDecimal parseAmount(String value, BigDecimal defaultValue) {
-        if (isBlank(value)) {
-            return defaultValue == null ? BigDecimal.ZERO : defaultValue;
+        if (StrUtil.isBlank(value)) {
+            return defaultIfNull(defaultValue, BigDecimal.ZERO);
         }
-        try {
-            BigDecimal amount = new BigDecimal(value.replace(",", ""));
-            if (amount.abs().compareTo(BigDecimal.valueOf(9999999.99)) > 0) {
-                throw new IllegalArgumentException("工资数据格式不正确");
-            }
-            return priceScale(amount);
-        } catch (NumberFormatException ex) {
+        String normalizedValue = StrUtil.removeAll(value, ",");
+        if (!NumberUtil.isNumber(normalizedValue)) {
             throw new IllegalArgumentException("工资数据格式不正确");
         }
+        BigDecimal amount = NumberUtil.toBigDecimal(normalizedValue);
+        if (amount.abs().compareTo(BigDecimal.valueOf(9999999.99)) > 0) {
+            throw new IllegalArgumentException("工资数据格式不正确");
+        }
+        return priceScale(amount);
     }
 
-    private List<HrmSalaryOptionValueVO> fillLastMonthCumulativeValues(
-            List<HrmSalaryOptionValueVO> sourceValues, Long employeeId, Integer year, Integer month,
-            HrmSalaryTaxRuleDO taxRule, Map<Integer, HrmSalaryOptionDO> optionMap) {
-        if (!isSalaryTaxRule(taxRule)) {
-            return sourceValues;
-        }
-        Set<Integer> existingCodes = sourceValues.stream().map(HrmSalaryOptionValueVO::getCode)
-                .filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<Integer, BigDecimal> lastMonthValues = getLastMonthCumulativeValues(
-                employeeId, year, month, taxRule, optionMap);
-        List<HrmSalaryOptionValueVO> missingValues = LAST_MONTH_CUMULATIVE_CODES.stream()
-                .filter(code -> !existingCodes.contains(code))
-                .map(code -> importOptionValue(code, optionMap, lastMonthValues.getOrDefault(code, BigDecimal.ZERO)))
-                .collect(Collectors.toList());
-        return mergeOptionValues(sourceValues, missingValues);
-    }
-
-    private boolean isSalaryTaxRule(HrmSalaryTaxRuleDO taxRule) {
-        return taxRule != null && !Boolean.FALSE.equals(taxRule.getTaxEnabled())
-                && (taxRule.getType() == null || Objects.equals(taxRule.getType(), SALARY.getType()));
-    }
-
-    private Map<Integer, BigDecimal> getLastMonthCumulativeValues(Long employeeId, Integer year, Integer month,
-                                                                  HrmSalaryTaxRuleDO taxRule,
-                                                                  Map<Integer, HrmSalaryOptionDO> optionMap) {
-        Map<Integer, BigDecimal> result = LAST_MONTH_CUMULATIVE_CODES.stream()
-                .collect(Collectors.toMap(Function.identity(), ignored -> BigDecimal.ZERO,
-                        (first, second) -> first, LinkedHashMap::new));
-        if (employeeId == null || year == null || month == null) {
-            return result;
-        }
-        int cycleStartMonth = Objects.equals(taxRule.getCycleType(), DECEMBER_TO_NOVEMBER.getType())
-                ? 12 : 1;
-        if (month == cycleStartMonth) {
-            return result;
-        }
-        YearMonth lastYearMonth = YearMonth.of(year, month).minusMonths(1);
-        HrmSalaryMonthEmployeeRecordDO lastRecord = monthEmployeeRecordService
-                .getMonthEmployeeRecordByEmployeeIdAndYearMonth(employeeId, lastYearMonth.getYear(),
-                        lastYearMonth.getMonthValue());
-        if (lastRecord == null) {
-            return result;
-        }
-        List<HrmSalaryOptionValueVO> lastOptionValues = BeanUtils.toBean(
-                CollUtil.emptyIfNull(lastRecord.getOptionValues()), HrmSalaryOptionValueVO.class);
-        Map<Integer, BigDecimal> lastOptionMap = lastOptionValues.stream()
-                .filter(value -> value.getCode() != null)
-                .collect(Collectors.toMap(HrmSalaryOptionValueVO::getCode,
-                        value -> nvl(value.getValue()), (first, second) -> second));
-
-        SalaryBaseAmounts lastBaseAmounts = calculateSalaryBaseAmounts(lastOptionValues, optionMap);
-        BigDecimal currentSpecialDeduction = lastBaseAmounts.getCurrentSpecialDeduction();
-        BigDecimal legacyIncome = lastOptionMap.getOrDefault(LAST_MONTH_CUMULATIVE_INCOME.getCode(), BigDecimal.ZERO)
-                .add(lastBaseAmounts.getExpectedPaySalary());
-        BigDecimal legacyDeductExpense = lastOptionMap
-                .getOrDefault(LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(), BigDecimal.ZERO)
-                .add(nvl(taxRule.getThreshold()));
-        BigDecimal legacySpecialDeduction = lastOptionMap
-                .getOrDefault(LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), BigDecimal.ZERO)
-                .add(currentSpecialDeduction);
-        BigDecimal legacyPrepaidTax = lastOptionMap
-                .getOrDefault(LAST_MONTH_PREPAID_TAX.getCode(), BigDecimal.ZERO)
-                .add(nvl(lastRecord.getPersonalTax()));
-
-        result.put(LAST_MONTH_CUMULATIVE_INCOME.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_INCOME.getCode(), legacyIncome));
-        result.put(LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(), legacyDeductExpense));
-        result.put(LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), legacySpecialDeduction));
-        result.put(LAST_MONTH_PREPAID_TAX.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_TAX.getCode(), legacyPrepaidTax));
-        return result;
-    }
-
-    private List<HrmSalaryOptionValueVO> normalizeOptionValues(
-            List<HrmSalaryOptionValueVO> options, Map<Integer, HrmSalaryOptionDO> optionMap) {
-        if (options == null) {
-            return Collections.emptyList();
-        }
-        return options.stream()
-                .filter(option -> option.getCode() != null)
-                .map(option -> {
-                    HrmSalaryOptionDO optionDO = optionMap.get(option.getCode());
-                    HrmSalaryOptionValueVO value = new HrmSalaryOptionValueVO();
-                    value.setCode(option.getCode());
-                    value.setName(option.getName() == null && optionDO != null ? optionDO.getName() : option.getName());
-                    value.setValue(nvl(option.getValue()));
-                    return value;
-                })
-                .collect(Collectors.toList());
-    }
-
-    private HrmSalaryTaxRuleDO resolveEmployeeTaxRule(HrmEmployeeDO employee) {
-        if (employee != null) {
-            HrmSalaryGroupDO salaryGroup = salaryGroupService.getEmployeeSalaryGroupMap(
-                    Collections.singletonList(employee)).get(employee.getId());
-            if (salaryGroup != null && salaryGroup.getTaxRuleId() != null) {
-                return salaryTaxRuleService.getSalaryTaxRuleMap(
-                        Collections.singleton(salaryGroup.getTaxRuleId())).get(salaryGroup.getTaxRuleId());
-            }
-        }
-        return getDefaultTaxRule();
-    }
-
+    // TODO @AI：一次性的，是不是可以直接在 salaryTaxRuleService.getSalaryTaxRuleList() 里取第一个，而不需要单独封装一个方法？
     private HrmSalaryTaxRuleDO getDefaultTaxRule() {
-        List<HrmSalaryTaxRuleDO> taxRules = salaryTaxRuleService.getSalaryTaxRuleList();
-        return taxRules.isEmpty() ? null : taxRules.get(0);
-    }
-
-    private HrmSalaryMonthRecordRespVO buildMonthRecordRespVO(HrmSalaryMonthRecordDO monthRecord) {
-        HrmSalaryMonthRecordRespVO respVO = new HrmSalaryMonthRecordRespVO();
-        respVO.setId(monthRecord.getId());
-        respVO.setTitle(monthRecord.getTitle());
-        respVO.setYear(monthRecord.getYear());
-        respVO.setMonth(monthRecord.getMonth());
-        respVO.setEmployeeCount(monthRecord.getEmployeeCount());
-        respVO.setStartDate(monthRecord.getStartDate());
-        respVO.setEndDate(monthRecord.getEndDate());
-        respVO.setExpectedPaySalary(monthRecord.getExpectedPaySalary());
-        respVO.setPersonalInsuranceAmount(monthRecord.getPersonalInsuranceAmount());
-        respVO.setPersonalProvidentFundAmount(monthRecord.getPersonalProvidentFundAmount());
-        respVO.setPersonalTax(monthRecord.getPersonalTax());
-        respVO.setRealPaySalary(monthRecord.getRealPaySalary());
-        respVO.setCorporateInsuranceAmount(monthRecord.getCorporateInsuranceAmount());
-        respVO.setCorporateProvidentFundAmount(monthRecord.getCorporateProvidentFundAmount());
-        respVO.setStatus(monthRecord.getStatus());
-        respVO.setProcessInstanceId(monthRecord.getProcessInstanceId());
-        respVO.setApprovalStatus(monthRecord.getApprovalStatus());
-        respVO.setApprovalTime(monthRecord.getApprovalTime());
-        respVO.setApprovalReason(monthRecord.getApprovalReason());
-        respVO.setCreateTime(monthRecord.getCreateTime());
-        respVO.setOptionHeaders(buildOptionHeaderRespVOList(monthRecord.getOptionHeaders()));
-        return respVO;
-    }
-
-    private HrmSalaryPayrollReadinessRespVO.Employee buildPayrollReadinessEmployeeRespVO(HrmEmployeeDO employee) {
-        HrmSalaryPayrollReadinessRespVO.Employee respVO = new HrmSalaryPayrollReadinessRespVO.Employee();
-        respVO.setEmployeeId(employee.getId());
-        respVO.setEmployeeName(employee.getName());
-        respVO.setJobNumber(employee.getJobNumber());
-        respVO.setDeptId(employee.getDeptId());
-        respVO.setPostName(employee.getPostName());
-        respVO.setEntryStatus(employee.getEntryStatus());
-        respVO.setStatus(employee.getStatus());
-        respVO.setEntryDate(employee.getEntryDate());
-        return respVO;
+        return CollUtil.getFirst(salaryTaxRuleService.getSalaryTaxRuleList());
     }
 
     private Map<Integer, Long> buildPayrollReadinessChangeTypeCountMap(List<HrmEmployeeChangeRecordDO> changeRecords) {
@@ -1298,66 +733,48 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return salaryYearMonth;
     }
 
-    private List<HrmSalaryMonthRecordDO.OptionHeader> buildOptionHeaderList(
-            List<HrmSalaryOptionNodeRespVO> options) {
-        return CollUtil.emptyIfNull(options).stream()
-                .map(option -> HrmSalaryMonthRecordDO.OptionHeader.builder()
-                        .code(option.getCode()).name(option.getName())
-                        .children(buildOptionHeaderList(option.getChildren())).build())
-                .collect(Collectors.toList());
+    private List<HrmSalaryMonthRecordDO.OptionHeader> buildOptionHeaderList(List<HrmSalaryOptionDO> options) {
+        Map<Integer, List<HrmSalaryOptionDO>> childrenMap =
+                convertMultiMap(options, HrmSalaryOptionDO::getParentCode);
+        List<HrmSalaryOptionDO> categories =
+                childrenMap.getOrDefault(ROOT_PARENT_CODE, Collections.emptyList());
+        return convertList(categories, category -> {
+            List<HrmSalaryMonthRecordDO.OptionHeader> children = convertList(
+                    childrenMap.getOrDefault(category.getCode(), Collections.emptyList()),
+                    option -> HrmSalaryMonthRecordDO.OptionHeader.builder()
+                            .code(option.getCode()).name(option.getName())
+                            .children(Collections.emptyList()).build());
+            return HrmSalaryMonthRecordDO.OptionHeader.builder()
+                    .code(category.getCode()).name(category.getName()).children(children).build();
+        });
     }
 
-    private List<HrmSalaryOptionNodeRespVO> buildOptionHeaderRespVOList(
-            List<HrmSalaryMonthRecordDO.OptionHeader> options) {
-        return CollUtil.emptyIfNull(options).stream().map(option -> {
-            HrmSalaryOptionNodeRespVO respVO = new HrmSalaryOptionNodeRespVO();
-            respVO.setCode(option.getCode());
-            respVO.setName(option.getName());
-            respVO.setChildren(buildOptionHeaderRespVOList(option.getChildren()));
-            return respVO;
-        }).collect(Collectors.toList());
-    }
-
-    private static BigDecimal nvl(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
-    }
-
+    /**
+     * 薪资导入列定义
+     */
     @Getter
     @AllArgsConstructor
+    @SuppressWarnings("ClassCanBeRecord")
     private static class ImportColumn {
 
+        // TODO @AI：变量主席
         private final int index;
+        // TODO @AI：变量主席
         private final int code;
 
     }
 
+    /**
+     * 员工考勤导入数据
+     */
     @Getter
     @AllArgsConstructor
+    @SuppressWarnings("ClassCanBeRecord")
     private static class AttendanceImportData {
 
+        // TODO @AI：变量主席
         private final BigDecimal actualWorkDay;
-        private final List<HrmSalaryOptionValueVO> optionValues;
-
-    }
-
-    @Getter
-    @AllArgsConstructor
-    private static class SalaryBaseAmounts {
-
-        private final BigDecimal expectedPaySalary;
-        private final BigDecimal taxableBeforeThreshold;
-        private final BigDecimal currentSpecialDeduction;
-
-    }
-
-    @Getter
-    @AllArgsConstructor
-    private static class SalaryComputeResult {
-
-        private final BigDecimal expectedPaySalary;
-        private final BigDecimal taxableSalary;
-        private final BigDecimal personalTax;
-        private final BigDecimal realPaySalary;
+        // TODO @AI：变量主席
         private final List<HrmSalaryOptionValueVO> optionValues;
 
     }

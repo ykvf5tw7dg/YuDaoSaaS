@@ -1,13 +1,10 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 
 import java.util.List;
@@ -70,34 +67,6 @@ public interface HrmSalaryMonthRecordService {
                             List<Map<Integer, String>> cumulativeTaxRows);
 
     /**
-     * 提交月度工资表审批
-     *
-     * @param userId 用户编号
-     * @param id 月度工资表编号
-     * @return 流程实例编号
-     */
-    String submitMonthRecordApproval(Long userId, Long id);
-
-    /**
-     * 撤回月度工资表审批
-     *
-     * @param userId 用户编号
-     * @param id 月度工资表编号
-     * @param reason 撤回原因
-     */
-    void cancelMonthRecordApproval(Long userId, Long id, String reason);
-
-    /**
-     * 更新月度工资表审批状态
-     *
-     * @param id 月度工资表编号
-     * @param processInstanceId 流程实例编号
-     * @param status 审批状态
-     * @param reason 审批原因
-     */
-    void updateMonthRecordApprovalStatus(Long id, String processInstanceId, Integer status, String reason);
-
-    /**
      * 删除月度工资表
      *
      * @param id 月度工资表编号
@@ -110,14 +79,14 @@ public interface HrmSalaryMonthRecordService {
      * @param id 月度工资表编号
      * @return 月度工资表
      */
-    HrmSalaryMonthRecordRespVO getMonthRecord(Long id);
+    HrmSalaryMonthRecordDO getMonthRecord(Long id);
 
     /**
      * 获得最近月度工资表
      *
      * @return 最近月度工资表
      */
-    HrmSalaryMonthRecordRespVO getLastMonthRecord();
+    HrmSalaryMonthRecordDO getLastMonthRecord();
 
     /**
      * 获得工资核算准备情况
@@ -128,20 +97,12 @@ public interface HrmSalaryMonthRecordService {
     HrmSalaryPayrollReadinessRespVO getPayrollReadiness(Long monthRecordId);
 
     /**
-     * 获得工资导入员工列表
+     * 获得计薪员工列表
      *
-     * @param monthRecordId 月度工资表编号
+     * @param monthRecord 月度工资表
      * @return 员工列表
      */
-    List<HrmEmployeeDO> getPayrollImportEmployeeList(Long monthRecordId);
-
-    /**
-     * 获得月度工资项汇总
-     *
-     * @param monthRecordId 月度工资表编号
-     * @return 工资项汇总
-     */
-    List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getMonthOptionSummary(Long monthRecordId);
+    List<HrmEmployeeDO> getPayrollEmployeeList(HrmSalaryMonthRecordDO monthRecord);
 
     /**
      * 获得历史工资表分页
@@ -149,7 +110,7 @@ public interface HrmSalaryMonthRecordService {
      * @param reqVO 分页查询
      * @return 历史工资表分页
      */
-    PageResult<HrmSalaryMonthRecordRespVO> getHistoryMonthRecordPage(
+    PageResult<HrmSalaryMonthRecordDO> getHistoryMonthRecordPage(
             HrmSalaryHistoryRecordPageReqVO reqVO);
 
     /**
@@ -158,15 +119,7 @@ public interface HrmSalaryMonthRecordService {
      * @param id 月度工资表编号
      * @return 历史工资表
      */
-    HrmSalaryMonthRecordRespVO getHistoryMonthRecord(Long id);
-
-    /**
-     * 获得历史工资项汇总
-     *
-     * @param monthRecordId 月度工资表编号
-     * @return 工资项汇总
-     */
-    List<HrmSalaryMonthEmployeeRecordDO.OptionValue> getHistoryMonthOptionSummary(Long monthRecordId);
+    HrmSalaryMonthRecordDO getHistoryMonthRecord(Long id);
 
     /**
      * 获得指定状态的月度工资表列表
@@ -199,16 +152,6 @@ public interface HrmSalaryMonthRecordService {
      * @return 月度工资表
      */
     HrmSalaryMonthRecordDO validateHistoryMonthRecord(Long id);
-
-    /**
-     * 重新计算员工月度工资
-     *
-     * @param employeeRecord 员工月度工资记录
-     * @param optionValues 薪资项值
-     * @return 员工月度工资记录
-     */
-    HrmSalaryMonthEmployeeRecordDO calculateMonthEmployeeRecord(
-            HrmSalaryMonthEmployeeRecordDO employeeRecord, List<HrmSalaryOptionValueVO> optionValues);
 
     /**
      * 更新月度工资表汇总
