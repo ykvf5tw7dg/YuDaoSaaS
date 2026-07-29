@@ -2,8 +2,8 @@ package cn.iocoder.yudao.module.hrm.dal.dataobject.salary;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryArchiveChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeReasonEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -21,19 +21,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * HRM 薪资档案 DO
+ * HRM 员工薪资信息 DO
  *
  * @author 芋道源码
  */
-@TableName(value = "hrm_salary_archive", autoResultMap = true)
-@KeySequence("hrm_salary_archive_seq")
+@TableName(value = "hrm_salary_employee_info", autoResultMap = true)
+@KeySequence("hrm_salary_employee_info_seq")
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class HrmSalaryArchiveDO extends BaseDO {
+public class HrmSalaryEmployeeInfoDO extends BaseDO {
 
     /**
      * 编号
@@ -57,9 +57,9 @@ public class HrmSalaryArchiveDO extends BaseDO {
      */
     private LocalDateTime effectDate;
     /**
-     * 薪资档案变更类型
+     * 薪资信息变更类型
      *
-     * 枚举 {@link HrmSalaryArchiveChangeTypeEnum}
+     * 枚举 {@link HrmSalaryEmployeeInfoChangeTypeEnum}
      */
     private Integer changeType;
     /**
@@ -77,14 +77,14 @@ public class HrmSalaryArchiveDO extends BaseDO {
     /**
      * 正式薪资项
      *
-     * 薪资项随员工薪资档案整体维护
+     * 薪资项随员工薪资信息整体维护
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<SalaryOption> salaryOptions;
     /**
      * 试用期薪资项
      *
-     * 薪资项随员工薪资档案整体维护
+     * 薪资项随员工薪资信息整体维护
      */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<SalaryOption> probationSalaryOptions;

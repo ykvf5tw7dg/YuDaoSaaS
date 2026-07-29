@@ -121,8 +121,8 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_TAX_RULE_NAME_DUPLICATE = new ErrorCode(1_050_400_023, "计税规则名称已存在");
     ErrorCode SALARY_TAX_RULE_USED = new ErrorCode(1_050_400_027, "计税规则已被薪资组使用，不能删除");
 
-    // ========== 薪资档案 1-050-400-006 ==========
-    ErrorCode SALARY_ARCHIVES_NOT_EXISTS = new ErrorCode(1_050_400_006, "薪资档案不存在");
+    // ========== 员工薪资信息 1-050-400-006 ==========
+    ErrorCode SALARY_EMPLOYEE_INFO_NOT_EXISTS = new ErrorCode(1_050_400_006, "员工薪资信息不存在");
     ErrorCode SALARY_DATA_ILLEGAL = new ErrorCode(1_050_400_014, "薪资数据不合法");
     ErrorCode SALARY_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_400_015, "导入薪资档案数据不能为空");
 
@@ -154,9 +154,9 @@ public interface ErrorCodeConstants {
     ErrorCode INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE = new ErrorCode(1_050_500_012, "社保方案项目类型重复");
 
     // ========== 员工社保信息 1-050-500-003 ==========
-    ErrorCode EMPLOYEE_SOCIAL_SECURITY_NOT_EXISTS = new ErrorCode(1_050_500_003, "员工社保信息不存在");
-    ErrorCode EMPLOYEE_SOCIAL_SECURITY_EMPLOYEE_MISMATCH = new ErrorCode(1_050_500_015,
-            "员工社保信息不能变更所属员工");
+    ErrorCode INSURANCE_EMPLOYEE_INFO_NOT_EXISTS = new ErrorCode(1_050_500_003, "员工参保信息不存在");
+    ErrorCode INSURANCE_EMPLOYEE_INFO_EMPLOYEE_MISMATCH = new ErrorCode(1_050_500_015,
+            "员工参保信息不能变更所属员工");
     ErrorCode INSURANCE_EMP_STATUS_ILLEGAL = new ErrorCode(1_050_500_018, "员工参保状态不合法");
 
     // ========== 月度社保表 1-050-500-004 ==========

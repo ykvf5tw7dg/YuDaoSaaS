@@ -24,7 +24,10 @@ public class HrmEmployeePageReqVO extends SortablePageParam {
     @Schema(description = "员工编号列表", example = "1,2")
     private List<Long> ids;
 
-    @Schema(description = "员工姓名或工号，模糊匹配", example = "张三")
+    @Schema(hidden = true)
+    private List<Long> excludeIds;
+
+    @Schema(description = "员工姓名、工号或手机号，模糊匹配", example = "张三")
     private String search;
 
     @Schema(description = "员工姓名，模糊匹配", example = "张")
@@ -78,7 +81,6 @@ public class HrmEmployeePageReqVO extends SortablePageParam {
     @InEnum(value = HrmEmployeeStatusTabEnum.class, message = "员工状态分类必须是 {value}")
     private Integer statusCategory;
 
-    // TODO DONE @AI：在职区间内部过滤统一使用时间范围数组。
     @Schema(hidden = true)
     private LocalDateTime[] activeTime;
 

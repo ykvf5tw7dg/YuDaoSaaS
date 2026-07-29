@@ -201,9 +201,8 @@ public class HrmRecruitCandidateController {
         // 1.1 招聘职位、部门和招聘渠道信息
         Map<Long, HrmRecruitPostDO> recruitPostMap = recruitPostService.getRecruitPostMap(
                 convertSet(list, HrmRecruitCandidateDO::getPostId));
-        Set<Long> deptIds = convertSet(recruitPostMap.values(), HrmRecruitPostDO::getDeptId);
-        Map<Long, DeptRespDTO> deptMap = CollUtil.isEmpty(deptIds)
-                ? Collections.emptyMap() : deptApi.getDeptMap(deptIds);
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
+                convertSet(recruitPostMap.values(), HrmRecruitPostDO::getDeptId));
         Map<Long, HrmRecruitChannelDO> recruitChannelMap = recruitChannelService.getRecruitChannelMap(
                 convertSet(list, HrmRecruitCandidateDO::getChannelId));
         // 1.2 当前面试和员工信息

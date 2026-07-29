@@ -6,7 +6,6 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
@@ -25,6 +24,20 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .in(HrmPerformanceAssessmentDO::getPlanId, planIds)
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
+    }
+
+    default List<HrmPerformanceAssessmentDO> selectListByStatus(Integer status) {
+        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+                .eq(HrmPerformanceAssessmentDO::getStatus, status)
+                .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
+                .orderByDesc(HrmPerformanceAssessmentDO::getId));
+    }
+
+    default List<HrmPerformanceAssessmentDO> selectListByIdsAndStatus(
+            Collection<Long> ids, Integer status) {
+        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
+                .in(HrmPerformanceAssessmentDO::getId, ids)
+                .eq(HrmPerformanceAssessmentDO::getStatus, status));
     }
 
     default List<HrmPerformanceAssessmentDO> selectListByEmployeeId(Long employeeId, int limit) {
@@ -69,24 +82,13 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
         return selectPage(reqVO, query.orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
-    // TODO DONE @AI：归档分页有固定的归档状态和归档时间排序，保留独立的 selectArchivePage。
-    // TODO @AI：selectPageByXXX
-    default PageResult<HrmPerformanceAssessmentDO> selectArchivePage(HrmPerformanceArchivePageReqVO reqVO) {
+    default PageResult<HrmPerformanceAssessmentDO> selectPageByStatus(
+            HrmPerformanceArchivePageReqVO reqVO, Integer status) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .eqIfPresent(HrmPerformanceAssessmentDO::getPlanId, reqVO.getPlanId())
                 .eqIfPresent(HrmPerformanceAssessmentDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmPerformanceAssessmentDO::getEmployeeId, reqVO.getEmployeeIds())
-                .eq(HrmPerformanceAssessmentDO::getStatus, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())
-                .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
-                .orderByDesc(HrmPerformanceAssessmentDO::getId));
-    }
-
-    // TODO DONE @AI：该查询只投影归档关联所需的计划和员工编号，方法名按业务用途命名。
-    // TODO @AI：selectListByXXX 更符合项目的风格；
-    default List<HrmPerformanceAssessmentDO> selectArchiveReferenceList() {
-        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
-                .select(HrmPerformanceAssessmentDO::getPlanId, HrmPerformanceAssessmentDO::getEmployeeId)
-                .eq(HrmPerformanceAssessmentDO::getStatus, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())
+                .eq(HrmPerformanceAssessmentDO::getStatus, status)
                 .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }

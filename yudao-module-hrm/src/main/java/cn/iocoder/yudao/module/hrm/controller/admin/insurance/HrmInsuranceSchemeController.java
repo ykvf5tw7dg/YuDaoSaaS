@@ -10,7 +10,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.scheme.HrmInsur
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeProjectDO;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceSchemeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -48,7 +48,7 @@ public class HrmInsuranceSchemeController {
     @Resource
     private HrmInsuranceSchemeService insuranceSchemeService;
     @Resource
-    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
 
     @PostMapping("/create")
     @Operation(summary = "创建社保方案")
@@ -117,7 +117,7 @@ public class HrmInsuranceSchemeController {
         Map<Long, List<HrmInsuranceSchemeProjectDO>> projectMap =
                 insuranceSchemeService.getSchemeProjectListMap(schemeIds);
         Map<Long, Long> useCountMap =
-                employeeSocialSecurityService.getSocialSecurityCountMapBySchemeIds(schemeIds);
+                insuranceEmployeeInfoService.getInsuranceEmployeeInfoCountMapBySchemeIds(schemeIds);
 
         // 2. 拼接响应
         return convertList(schemes, scheme -> {

@@ -1,7 +1,7 @@
-package cn.iocoder.yudao.module.hrm.dal.dataobject.employee;
+package cn.iocoder.yudao.module.hrm.dal.dataobject.insurance;
 
 import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -15,23 +15,22 @@ import lombok.ToString;
 import java.time.LocalDateTime;
 
 /**
- * HRM 员工社保信息 DO
+ * HRM 员工参保信息 DO
  *
  * @author 芋道源码
  */
-@TableName("hrm_employee_social_security_info")
-@KeySequence("hrm_employee_social_security_info_seq")
+@TableName("hrm_insurance_employee_info")
+@KeySequence("hrm_insurance_employee_info_seq")
 @Data
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class HrmEmployeeSocialSecurityInfoDO extends BaseDO {
+public class HrmInsuranceEmployeeInfoDO extends BaseDO {
 
     @TableId
     private Long id;
-
     /**
      * 员工编号
      *

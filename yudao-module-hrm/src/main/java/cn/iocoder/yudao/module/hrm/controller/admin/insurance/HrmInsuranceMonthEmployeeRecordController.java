@@ -15,12 +15,12 @@ import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.emp
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSocialSecurityInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeDO;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceMonthEmployeeRecordService;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceSchemeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -61,7 +61,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
     @Resource
     private HrmEmployeeService employeeService;
     @Resource
-    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
     @Resource
     private HrmInsuranceSchemeService insuranceSchemeService;
 
@@ -154,8 +154,8 @@ public class HrmInsuranceMonthEmployeeRecordController {
         Map<Long, HrmInsuranceSchemeDO> schemeMap = convertMap(insuranceSchemeService.getSchemeListByIds(
                 convertSet(employeeRecords, HrmInsuranceMonthEmployeeRecordDO::getSchemeId)),
                 HrmInsuranceSchemeDO::getId);
-        Map<Long, HrmEmployeeSocialSecurityInfoDO> socialSecurityInfoMap =
-                employeeSocialSecurityService.getSocialSecurityMap(employeeIds);
+        Map<Long, HrmInsuranceEmployeeInfoDO> insuranceEmployeeInfoMap =
+                insuranceEmployeeInfoService.getInsuranceEmployeeInfoMap(employeeIds);
         Map<Long, List<HrmInsuranceMonthEmployeeRecordDO.Project>> projectMap =
                 convertMap(employeeRecords, HrmInsuranceMonthEmployeeRecordDO::getId,
                         record -> record.getProjects() == null ? Collections.emptyList() : record.getProjects());
@@ -179,9 +179,9 @@ public class HrmInsuranceMonthEmployeeRecordController {
                         .setAreaName(AreaUtils.format(scheme.getAreaId()))
                         .setHouseType(scheme.getHouseholdType()).setSchemeType(scheme.getType());
             });
-            MapUtils.findAndThen(socialSecurityInfoMap, respVO.getEmployeeId(), socialSecurityInfo -> {
-                respVO.setSocialSecurityNumber(socialSecurityInfo.getSocialSecurityNumber())
-                        .setAccumulationFundNumber(socialSecurityInfo.getAccumulationFundNumber());
+            MapUtils.findAndThen(insuranceEmployeeInfoMap, respVO.getEmployeeId(), insuranceEmployeeInfo -> {
+                respVO.setSocialSecurityNumber(insuranceEmployeeInfo.getSocialSecurityNumber())
+                        .setAccumulationFundNumber(insuranceEmployeeInfo.getAccumulationFundNumber());
             });
             List<HrmInsuranceMonthEmployeeProjectRespVO> projects = BeanUtils.toBean(
                     projectMap.getOrDefault(respVO.getId(), Collections.emptyList()),

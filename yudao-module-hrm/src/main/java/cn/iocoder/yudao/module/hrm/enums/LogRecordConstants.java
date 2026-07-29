@@ -48,10 +48,14 @@ public interface LogRecordConstants {
             + "【{{#reqVO.reason}}】";
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUB_TYPE = "保存员工工资卡";
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的工资卡";
-    String HRM_EMPLOYEE_SOCIAL_SECURITY_SAVE_SUB_TYPE = "保存员工社保资料";
-    String HRM_EMPLOYEE_SOCIAL_SECURITY_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的社保资料";
-    String HRM_EMPLOYEE_INSURANCE_SCHEME_UPDATE_SUB_TYPE = "设置员工参保方案";
-    String HRM_EMPLOYEE_INSURANCE_SCHEME_UPDATE_SUCCESS = "将员工【{{#employee.name}}】的参保方案从"
+
+    // ======================= HRM_INSURANCE_EMPLOYEE_INFO 员工参保信息 =======================
+
+    String HRM_INSURANCE_EMPLOYEE_INFO_TYPE = "HRM 员工参保信息";
+    String HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUB_TYPE = "保存员工参保信息";
+    String HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的参保信息";
+    String HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUB_TYPE = "设置员工参保方案";
+    String HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUCCESS = "将员工【{{#employee.name}}】的参保方案从"
             + "【{{#oldSchemeName}}】变更为【{{#newSchemeName}}】";
 
     // ======================= HRM_INSURANCE_SCHEME 社保方案 =======================
@@ -195,13 +199,13 @@ public interface LogRecordConstants {
     String HRM_SALARY_TAX_RULE_DELETE_SUB_TYPE = "删除薪资计税规则";
     String HRM_SALARY_TAX_RULE_DELETE_SUCCESS = "删除了薪资计税规则【{{#salaryTaxRule.name}}】";
 
-    // ======================= HRM_SALARY_ARCHIVES 薪资档案 =======================
+    // ======================= HRM_SALARY_EMPLOYEE 员工薪资 =======================
 
-    String HRM_SALARY_ARCHIVES_TYPE = "HRM 薪资档案";
-    String HRM_SALARY_ARCHIVES_SET_SUB_TYPE = "员工定薪调薪";
-    String HRM_SALARY_ARCHIVES_SET_SUCCESS = "保存了员工【{{#employee.name}}】的定薪调薪记录";
-    String HRM_SALARY_ARCHIVES_BATCH_SET_SUB_TYPE = "批量调薪";
-    String HRM_SALARY_ARCHIVES_BATCH_SET_SUCCESS =
+    String HRM_SALARY_EMPLOYEE_TYPE = "HRM 员工薪资";
+    String HRM_SALARY_EMPLOYEE_SET_SUB_TYPE = "员工定薪调薪";
+    String HRM_SALARY_EMPLOYEE_SET_SUCCESS = "保存了员工【{{#employee.name}}】的定薪调薪记录";
+    String HRM_SALARY_EMPLOYEE_BATCH_SET_SUB_TYPE = "批量调薪";
+    String HRM_SALARY_EMPLOYEE_BATCH_SET_SUCCESS =
             "批量调薪完成，成功【{{#batchResult.successEmployeeIds.size()}}】人，"
                     + "失败【{{#batchResult.failureEmployeeReasons.size()}}】人";
 

@@ -6,6 +6,8 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * HRM 绩效阶段类型枚举
@@ -31,8 +33,11 @@ public enum HrmPerformanceStageTypeEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmPerformanceStageTypeEnum::getType).toArray(Integer[]::new);
 
+    public static final List<Integer> REVIEW_TYPES = Collections.unmodifiableList(Arrays.asList(
+            SELF_SCORE.getType(), OTHER_SCORE.getType()));
+
     /**
-     * 状态
+     * 类型
      */
     private final Integer type;
     /**

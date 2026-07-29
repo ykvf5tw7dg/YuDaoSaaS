@@ -27,7 +27,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSocialSecurityInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
@@ -35,7 +35,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSalaryCardService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
@@ -87,7 +87,7 @@ public class HrmEmployeeController {
     @Resource
     private HrmRecruitChannelService recruitChannelService;
     @Resource
-    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
     @Resource
     private HrmEmployeeSalaryCardService employeeSalaryCardService;
 
@@ -307,9 +307,8 @@ public class HrmEmployeeController {
             return Collections.emptyList();
         }
         // 1.1 后台用户信息
-        Set<Long> userIds = convertSet(list, HrmEmployeeDO::getUserId);
-        Map<Long, AdminUserRespDTO> userMap = CollUtil.isEmpty(userIds)
-                ? Collections.emptyMap() : adminUserApi.getUserMap(userIds);
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(
+                convertSet(list, HrmEmployeeDO::getUserId));
         // 1.2 部门信息
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(list, HrmEmployeeDO::getDeptId));
         // 1.3 直属上级员工信息
@@ -322,8 +321,8 @@ public class HrmEmployeeController {
         Set<Long> employeeIds = convertSet(list, HrmEmployeeDO::getId);
         Map<Long, HrmEmployeeSalaryCardDO> salaryCardMap =
                 employeeSalaryCardService.getSalaryCardMap(employeeIds);
-        Map<Long, HrmEmployeeSocialSecurityInfoDO> socialSecurityMap =
-                employeeSocialSecurityService.getSocialSecurityMap(employeeIds);
+        Map<Long, HrmInsuranceEmployeeInfoDO> insuranceEmployeeInfoMap =
+                insuranceEmployeeInfoService.getInsuranceEmployeeInfoMap(employeeIds);
 
         // 2. 拼接响应
         return BeanUtils.toBean(list, HrmEmployeeRespVO.class, vo -> {
@@ -339,7 +338,7 @@ public class HrmEmployeeController {
                     .setSalaryCardAreaName(AreaUtils.format(salaryCard.getBankAreaId()))
                     .setSalaryCardBankName(salaryCard.getBankName())
                     .setSalaryCardBankBranchName(salaryCard.getBankBranchName()));
-            MapUtils.findAndThen(socialSecurityMap, vo.getId(), socialSecurity -> vo
+            MapUtils.findAndThen(insuranceEmployeeInfoMap, vo.getId(), socialSecurity -> vo
                     .setSocialSecurityNumber(socialSecurity.getSocialSecurityNumber())
                     .setAccumulationFundNumber(socialSecurity.getAccumulationFundNumber()));
         });

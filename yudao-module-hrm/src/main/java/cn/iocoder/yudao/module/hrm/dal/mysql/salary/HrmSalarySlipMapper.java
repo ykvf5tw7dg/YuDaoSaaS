@@ -11,9 +11,12 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipDO;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.time.YearMonth;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Mapper
 public interface HrmSalarySlipMapper extends BaseMapperX<HrmSalarySlipDO> {
@@ -43,6 +46,26 @@ public interface HrmSalarySlipMapper extends BaseMapperX<HrmSalarySlipDO> {
     default List<HrmSalarySlipDO> selectListByEmployeeId(Long employeeId) {
         return selectList(new LambdaQueryWrapperX<HrmSalarySlipDO>()
                 .eq(HrmSalarySlipDO::getEmployeeId, employeeId));
+    }
+
+    default List<HrmSalarySlipDO> selectListByEmployeeId(
+            Long employeeId, YearMonth startMonth, YearMonth endMonth,
+            Integer orderType, Integer order, int limit) {
+        if (limit <= 0) {
+            return Collections.emptyList();
+        }
+        QueryWrapperX<HrmSalarySlipDO> query = new QueryWrapperX<>();
+        query.eq("employee_id", employeeId)
+                .apply(startMonth != null, "(year * 100 + month) >= {0}",
+                        startMonth == null ? null : startMonth.getYear() * 100 + startMonth.getMonthValue())
+                .apply(endMonth != null, "(year * 100 + month) <= {0}",
+                        endMonth == null ? null : endMonth.getYear() * 100 + endMonth.getMonthValue());
+        boolean asc = Objects.equals(order, 2);
+        if (Objects.equals(orderType, 2)) {
+            query.orderBy(true, asc, "real_pay_salary");
+        }
+        query.orderBy(true, asc, "year", "month", "id");
+        return selectList(query.last("LIMIT " + limit));
     }
 
     default List<HrmSalarySlipDO> selectListByMonthEmployeeRecordIds(Collection<Long> monthEmployeeRecordIds) {

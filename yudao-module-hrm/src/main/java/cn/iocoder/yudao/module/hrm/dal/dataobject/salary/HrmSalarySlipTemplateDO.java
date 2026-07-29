@@ -91,13 +91,8 @@ public class HrmSalarySlipTemplateDO extends BaseDO {
          * 是否隐藏
          */
         private Boolean hidden;
-        // TODO DONE @AI：工资条项没有独立编号；sort 从工资条模板复制，作为已发工资条的历史顺序快照。
-        // TODO DONE @AI：标准薪资项的初始排序关联 HrmSalaryOptionDO，模板保存后允许独立调整。
-        // TODO @AI：没有 sort 这个？？？
         /**
          * 排序
-         *
-         * 标准薪资项默认来源 {@link HrmSalaryOptionDO#getSort()}
          */
         private Integer sort;
         /**

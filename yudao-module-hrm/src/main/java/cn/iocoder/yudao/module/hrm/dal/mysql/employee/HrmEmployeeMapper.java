@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.employee;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
@@ -214,6 +215,9 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .likeIfPresent(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
                 .eqIfPresent(HrmEmployeeDO::getChannelId, reqVO.getChannelId())
                 .eqIfPresent(HrmEmployeeDO::getType, reqVO.getType());
+        if (CollUtil.isNotEmpty(reqVO.getExcludeIds())) {
+            query.notIn(HrmEmployeeDO::getId, reqVO.getExcludeIds());
+        }
         appendTimeRange(query, HrmEmployeeDO::getEntryDate, reqVO.getEntryDate());
         appendTimeRange(query, HrmEmployeeDO::getRegularDate, reqVO.getRegularDate());
         query.ltIfPresent(HrmEmployeeDO::getEntryDate, ArrayUtils.get(reqVO.getActiveTime(), 1));
@@ -224,7 +228,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         }
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
             query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())
-                    .or().like(HrmEmployeeDO::getJobNumber, reqVO.getSearch()));
+                    .or().like(HrmEmployeeDO::getJobNumber, reqVO.getSearch())
+                    .or().like(HrmEmployeeDO::getMobile, reqVO.getSearch()));
         }
         return query;
     }
