@@ -41,7 +41,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -50,6 +49,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getSumValue;
 
 @Tag(name = "管理后台 - HRM 绩效计划")
 @RestController
@@ -159,11 +159,9 @@ public class HrmPerformancePlanController {
         List<HrmPerformanceAssessmentDO> assessments =
                 performanceAssessmentService.getAssessmentListByPlanId(planId);
         // 1.2 按考核阶段统计
-        // TODO @AI：convertMap；或者  sum 啥的；看看能不能 CollectionUtils 复用；或者在抽个小方法在这个工具类里
-        Map<Integer, Long> countMap = assessments.stream()
-                .filter(assessment -> assessment.getStageType() != null)
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentDO::getStageType,
-                        LinkedHashMap::new, Collectors.counting()));
+        Map<Integer, Long> countMap = convertMap(
+                filterList(assessments, assessment -> assessment.getStageType() != null),
+                HrmPerformanceAssessmentDO::getStageType, assessment -> 1L, Long::sum, LinkedHashMap::new);
         // 2. 转换响应
         return success(convertList(Arrays.asList(HrmPerformanceStageTypeEnum.ARRAYS),
                 stageType -> new HrmPerformancePlanStageCountRespVO()
@@ -181,11 +179,9 @@ public class HrmPerformancePlanController {
         List<HrmPerformanceAssessmentDO> assessments =
                 performanceAssessmentService.getAssessmentListByPlanId(planId);
         // 1.2 按结果等级统计
-        // TODO @AI：convertMap；或者  sum 啥的；看看能不能 CollectionUtils 复用；或者在抽个小方法在这个工具类里
-        Map<String, Long> levelCountMap = assessments.stream()
-                .filter(assessment -> StrUtil.isNotBlank(assessment.getResultLevel()))
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentDO::getResultLevel,
-                        LinkedHashMap::new, Collectors.counting()));
+        Map<String, Long> levelCountMap = convertMap(
+                filterList(assessments, assessment -> StrUtil.isNotBlank(assessment.getResultLevel())),
+                HrmPerformanceAssessmentDO::getResultLevel, assessment -> 1L, Long::sum, LinkedHashMap::new);
         // 2. 转换响应
         return success(convertList(levelCountMap.entrySet(), entry -> new HrmPerformancePlanResultLevelCountRespVO()
                 .setLevelName(entry.getKey()).setCount(entry.getValue())));
@@ -220,23 +216,20 @@ public class HrmPerformancePlanController {
             if (plan.getResultConfig() != null) {
                 respVO.setResultTemplateName(plan.getResultConfig().getName());
             }
-            // TODO @AI：这里注释下；
+            // 获得当前计划的员工考核和处理阶段，用于统计执行进度并判断后续可操作节点
             List<HrmPerformanceAssessmentDO> planAssessments =
                     assessmentMap.getOrDefault(plan.getId(), Collections.emptyList());
             List<HrmPerformanceAssessmentStageDO> planStages = convertListByFlatMap(
                     planAssessments, assessment -> stageMap.getOrDefault(
                             assessment.getId(), Collections.emptyList()).stream());
-            respVO.setEmployeeCount(planAssessments.size())
-                    // TODO @AI：CollectionUtils.getSumValue()
-                    .setFinishedCount((int) planAssessments.stream()
-                            .filter(assessment -> Objects.equals(assessment.getProcessStatus(),
-                                    HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus()))
-                            .count())
-                    // TODO @AI：CollectionUtils.getSumValue()
-                    .setStageCountMap(planAssessments.stream()
-                            .filter(assessment -> assessment.getStageType() != null)
-                            .collect(Collectors.groupingBy(HrmPerformanceAssessmentDO::getStageType,
-                                    LinkedHashMap::new, Collectors.counting())))
+            int finishedCount = getSumValue(planAssessments, assessment -> Objects.equals(
+                    assessment.getProcessStatus(),
+                    HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus()) ? 1 : 0, Integer::sum, 0);
+            Map<Integer, Long> stageCountMap = convertMap(
+                    filterList(planAssessments, assessment -> assessment.getStageType() != null),
+                    HrmPerformanceAssessmentDO::getStageType, assessment -> 1L, Long::sum, LinkedHashMap::new);
+            respVO.setEmployeeCount(planAssessments.size()).setFinishedCount(finishedCount)
+                    .setStageCountMap(stageCountMap)
                     .setScoringReady(performanceAssessmentService.isAssessmentScoringReady(plan, planAssessments))
                     .setInterviewReady(performanceAssessmentService.isAssessmentInterviewReady(plan, planAssessments, planStages))
                     .setArchiveReady(performanceAssessmentService.isAssessmentArchiveReady(plan, planAssessments));

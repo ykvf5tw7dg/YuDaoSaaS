@@ -480,20 +480,22 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                         assessment.getStageType(), HrmPerformanceStageTypeEnum.EXECUTING.getType()));
     }
 
-    // TODO @AI：方法内注释，需要写下
     @Override
     public boolean isAssessmentInterviewReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments,
             List<HrmPerformanceAssessmentStageDO> stages) {
+        // 1. 只有运行中且存在员工考核的计划，才允许发起绩效面谈
         if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 || CollUtil.isEmpty(assessments)) {
             return false;
         }
+        // 2. 未启用结果确认时，全部员工考核进入结束阶段后即可发起面谈
         if (Boolean.FALSE.equals(plan.getResultConfirmation())) {
             return Objects.equals(plan.getOperationType(), HrmPerformancePlanOperationTypeEnum.START_INTERVIEW.getType())
                     && assessments.stream().allMatch(assessment -> Objects.equals(
                             assessment.getStageType(), HrmPerformanceStageTypeEnum.END.getType()));
         }
+        // 3. 启用结果确认时，全部员工考核必须进入结果确认阶段，且启用的结果审核均已通过
         boolean resultAuditFinished = assessments.stream().allMatch(
                 assessment -> Objects.equals(assessment.getStageType(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())
                 && (Boolean.FALSE.equals(plan.getResultAudit())
@@ -501,6 +503,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
         if (!resultAuditFinished) {
             return false;
         }
+        // 4. 每个员工考核都必须存在未处理的结果确认节点，避免遗漏或重复发起面谈
         Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
         stages = filterList(stages, stage -> Objects.equals(stage.getType(),
                 HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())
