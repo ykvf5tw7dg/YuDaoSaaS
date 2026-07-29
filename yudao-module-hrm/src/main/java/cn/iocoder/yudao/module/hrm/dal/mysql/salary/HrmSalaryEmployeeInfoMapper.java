@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.salary;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -18,7 +18,7 @@ public interface HrmSalaryEmployeeInfoMapper extends BaseMapperX<HrmSalaryEmploy
         return selectOne(HrmSalaryEmployeeInfoDO::getEmployeeId, employeeId);
     }
 
-    default PageResult<HrmSalaryEmployeeInfoDO> selectPage(HrmSalaryEmployeePageReqVO reqVO) {
+    default PageResult<HrmSalaryEmployeeInfoDO> selectPage(HrmSalaryEmployeeInfoPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmSalaryEmployeeInfoDO>()
                 .eqIfPresent(HrmSalaryEmployeeInfoDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmSalaryEmployeeInfoDO::getEmployeeId, reqVO.getEmployeeIds())

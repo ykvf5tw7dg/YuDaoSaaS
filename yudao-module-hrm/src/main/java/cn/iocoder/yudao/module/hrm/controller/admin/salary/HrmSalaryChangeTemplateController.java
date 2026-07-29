@@ -2,9 +2,8 @@ package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeTemplateDO;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryChangeTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,7 +47,7 @@ public class HrmSalaryChangeTemplateController {
     @Operation(summary = "更新调薪模板")
     @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:update')")
     public CommonResult<Boolean> updateSalaryChangeTemplate(
-            @Valid @RequestBody HrmSalaryChangeTemplateUpdateReqVO updateReqVO) {
+            @Valid @RequestBody HrmSalaryChangeTemplateSaveReqVO updateReqVO) {
         salaryChangeTemplateService.updateSalaryChangeTemplate(updateReqVO);
         return success(true);
     }

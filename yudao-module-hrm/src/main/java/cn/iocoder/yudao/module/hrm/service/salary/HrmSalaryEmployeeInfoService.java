@@ -1,11 +1,11 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateListRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoImportRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
@@ -31,7 +31,7 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 分页查询
      * @return 员工分页
      */
-    PageResult<HrmEmployeeDO> getSalaryEmployeeInfoPage(HrmSalaryEmployeePageReqVO reqVO);
+    PageResult<HrmEmployeeDO> getSalaryEmployeeInfoPage(HrmSalaryEmployeeInfoPageReqVO reqVO);
 
     /**
      * 获得员工薪资信息状态数量
@@ -39,17 +39,17 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 查询条件
      * @return 状态与员工数量的映射
      */
-    Map<Integer, Long> getSalaryEmployeeInfoStatusCount(HrmSalaryEmployeePageReqVO reqVO);
+    Map<Integer, Long> getSalaryEmployeeInfoStatusCount(HrmSalaryEmployeeInfoPageReqVO reqVO);
 
     /**
-     * 保存员工薪资信息
+     * 修改员工薪资信息
      *
      * <p>首次定薪时创建当前薪资信息；立即调薪时更新当前薪资信息；延迟调薪时创建待生效记录。</p>
      *
      * @param reqVO 员工定薪或调薪信息
      * @return 定薪或调薪记录编号
      */
-    Long updateSalaryEmployeeInfo(@Valid HrmSalaryEmployeeInfoSaveReqVO reqVO);
+    Long updateSalaryEmployeeInfo(@Valid HrmSalaryEmployeeInfoUpdateReqVO reqVO);
 
     /**
      * 批量更新员工薪资信息
@@ -57,8 +57,8 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 批量调薪信息
      * @return 批量调薪结果
      */
-    HrmSalaryEmployeeInfoBatchUpdateRespVO updateSalaryEmployeeInfoList(
-            @Valid HrmSalaryEmployeeInfoBatchUpdateReqVO reqVO);
+    HrmSalaryEmployeeInfoUpdateListRespVO updateSalaryEmployeeInfoList(
+            @Valid HrmSalaryEmployeeInfoUpdateListReqVO reqVO);
 
     /**
      * 获得员工薪资信息
@@ -117,7 +117,7 @@ public interface HrmSalaryEmployeeInfoService {
      * @param rows Excel 数据行
      * @return 导入结果
      */
-    HrmSalaryImportRespVO importFixSalaryList(List<Map<Integer, String>> rows);
+    HrmSalaryEmployeeInfoImportRespVO importFixSalaryList(List<Map<Integer, String>> rows);
 
     /**
      * 导入员工调薪信息
@@ -125,7 +125,7 @@ public interface HrmSalaryEmployeeInfoService {
      * @param rows Excel 数据行
      * @return 导入结果
      */
-    HrmSalaryImportRespVO importChangeSalaryList(List<Map<Integer, String>> rows);
+    HrmSalaryEmployeeInfoImportRespVO importChangeSalaryList(List<Map<Integer, String>> rows);
 
     /**
      * 获得员工薪资导入使用的薪资项列表

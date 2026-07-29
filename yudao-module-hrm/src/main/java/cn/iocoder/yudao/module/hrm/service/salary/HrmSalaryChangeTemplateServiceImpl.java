@@ -1,9 +1,8 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeOptionVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeOptionVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeTemplateDO.Option;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
@@ -61,7 +60,7 @@ public class HrmSalaryChangeTemplateServiceImpl implements HrmSalaryChangeTempla
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateSalaryChangeTemplate(HrmSalaryChangeTemplateUpdateReqVO updateReqVO) {
+    public void updateSalaryChangeTemplate(HrmSalaryChangeTemplateSaveReqVO updateReqVO) {
         // 1.1 校验调薪模板存在
         validateSalaryChangeTemplateExists(updateReqVO.getId());
         // 1.2 校验调薪项

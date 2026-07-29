@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change.HrmSalaryChangeTemplateUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeTemplateDO;
 
 import jakarta.validation.Valid;
@@ -28,7 +27,7 @@ public interface HrmSalaryChangeTemplateService {
      *
      * @param updateReqVO 调薪模板信息
      */
-    void updateSalaryChangeTemplate(@Valid HrmSalaryChangeTemplateUpdateReqVO updateReqVO);
+    void updateSalaryChangeTemplate(@Valid HrmSalaryChangeTemplateSaveReqVO updateReqVO);
 
     /**
      * 删除调薪模板

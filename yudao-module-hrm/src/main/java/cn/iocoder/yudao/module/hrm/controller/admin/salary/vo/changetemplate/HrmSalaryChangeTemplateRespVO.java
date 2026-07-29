@@ -1,4 +1,4 @@
-package cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.change;
+package cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -6,7 +6,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// TODO @AI：changetemplate？是不是更合理？包名
+// TODO DONE @AI：调薪模板 VO 已拆分至 changetemplate 包。
 @Schema(description = "管理后台 - HRM 调薪模板 Response VO")
 @Data
 public class HrmSalaryChangeTemplateRespVO {

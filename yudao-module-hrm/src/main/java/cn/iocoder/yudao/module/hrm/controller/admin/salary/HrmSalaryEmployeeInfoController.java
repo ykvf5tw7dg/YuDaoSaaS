@@ -9,13 +9,13 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryImportRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateListRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
@@ -81,17 +81,17 @@ public class HrmSalaryEmployeeInfoController {
     @GetMapping("/page")
     @Operation(summary = "获得员工薪资信息分页")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
-    public CommonResult<PageResult<HrmSalaryEmployeeRespVO>> getSalaryEmployeeInfoPage(
-            @Validated HrmSalaryEmployeePageReqVO reqVO) {
+    public CommonResult<PageResult<HrmSalaryEmployeeInfoRespVO>> getSalaryEmployeeInfoPage(
+            @Validated HrmSalaryEmployeeInfoPageReqVO reqVO) {
         PageResult<HrmEmployeeDO> pageResult = salaryEmployeeInfoService.getSalaryEmployeeInfoPage(reqVO);
-        return success(buildSalaryEmployeeRespVOPageResult(pageResult));
+        return success(buildSalaryEmployeeInfoRespVOPageResult(pageResult));
     }
 
     @GetMapping("/status-count")
     @Operation(summary = "获得员工薪资信息状态数量")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
     public CommonResult<List<HrmEmployeeStatusCountRespVO>> getSalaryEmployeeInfoStatusCount(
-            @Validated HrmSalaryEmployeePageReqVO reqVO) {
+            @Validated HrmSalaryEmployeeInfoPageReqVO reqVO) {
         Map<Integer, Long> countMap = salaryEmployeeInfoService.getSalaryEmployeeInfoStatusCount(reqVO);
         return success(convertList(Arrays.asList(HrmEmployeeStatusTabEnum.values()),
                 status -> new HrmEmployeeStatusCountRespVO(status.getStatus(),
@@ -101,7 +101,7 @@ public class HrmSalaryEmployeeInfoController {
     @GetMapping("/get")
     @Operation(summary = "获得员工薪资信息")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
-    public CommonResult<HrmSalaryEmployeeRespVO> getSalaryEmployeeInfo(
+    public CommonResult<HrmSalaryEmployeeInfoRespVO> getSalaryEmployeeInfo(
             @RequestParam("employeeId") Long employeeId) {
         HrmEmployeeDO employee = employeeService.getEmployee(employeeId);
         if (employee == null) {
@@ -110,7 +110,7 @@ public class HrmSalaryEmployeeInfoController {
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 salaryEmployeeInfoService.getSalaryEmployeeInfoByEmployeeId(employeeId);
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(Collections.singleton(employee.getDeptId()));
-        return success(buildSalaryEmployeeRespVO(employee, salaryEmployeeInfo, deptMap));
+        return success(buildSalaryEmployeeInfoRespVO(employee, salaryEmployeeInfo, deptMap));
     }
 
     @GetMapping("/get-adjustment-min-effect-date")
@@ -124,19 +124,20 @@ public class HrmSalaryEmployeeInfoController {
         return success(YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).atDay(1));
     }
 
+    // TODO DONE @AI：修改接口统一使用 HrmSalaryEmployeeInfoUpdateReqVO。
     @PutMapping("/update")
     @Operation(summary = "修改员工薪资信息")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
     public CommonResult<Long> updateSalaryEmployeeInfo(
-            @Valid @RequestBody HrmSalaryEmployeeInfoSaveReqVO reqVO) {
+            @Valid @RequestBody HrmSalaryEmployeeInfoUpdateReqVO reqVO) {
         return success(salaryEmployeeInfoService.updateSalaryEmployeeInfo(reqVO));
     }
 
     @PutMapping("/update-list")
     @Operation(summary = "批量调薪")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
-    public CommonResult<HrmSalaryEmployeeInfoBatchUpdateRespVO> updateSalaryEmployeeInfoList(
-            @Valid @RequestBody HrmSalaryEmployeeInfoBatchUpdateReqVO reqVO) {
+    public CommonResult<HrmSalaryEmployeeInfoUpdateListRespVO> updateSalaryEmployeeInfoList(
+            @Valid @RequestBody HrmSalaryEmployeeInfoUpdateListReqVO reqVO) {
         return success(salaryEmployeeInfoService.updateSalaryEmployeeInfoList(reqVO));
     }
 
@@ -156,7 +157,7 @@ public class HrmSalaryEmployeeInfoController {
     @Parameter(name = "file", description = "Excel 文件", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:import')")
     @ApiAccessLog(operateType = IMPORT)
-    public CommonResult<HrmSalaryImportRespVO> importFixExcel(@RequestParam("file") MultipartFile file)
+    public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importFixExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
         return success(salaryEmployeeInfoService.importFixSalaryList(ExcelUtils.read(file)));
     }
@@ -177,14 +178,14 @@ public class HrmSalaryEmployeeInfoController {
     @Parameter(name = "file", description = "Excel 文件", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:import')")
     @ApiAccessLog(operateType = IMPORT)
-    public CommonResult<HrmSalaryImportRespVO> importChangeExcel(@RequestParam("file") MultipartFile file)
+    public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importChangeExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
         return success(salaryEmployeeInfoService.importChangeSalaryList(ExcelUtils.read(file)));
     }
 
     // ==================== 拼接 VO ====================
 
-    private PageResult<HrmSalaryEmployeeRespVO> buildSalaryEmployeeRespVOPageResult(
+    private PageResult<HrmSalaryEmployeeInfoRespVO> buildSalaryEmployeeInfoRespVOPageResult(
             PageResult<HrmEmployeeDO> pageResult) {
         if (CollUtil.isEmpty(pageResult.getList())) {
             return PageResult.empty(pageResult.getTotal());
@@ -197,15 +198,16 @@ public class HrmSalaryEmployeeInfoController {
                 convertSet(pageResult.getList(), HrmEmployeeDO::getDeptId));
 
         // 2. 拼接响应
-        return new PageResult<>(convertList(pageResult.getList(), employee -> buildSalaryEmployeeRespVO(
+        return new PageResult<>(convertList(pageResult.getList(), employee -> buildSalaryEmployeeInfoRespVO(
                 employee, salaryEmployeeInfoMap.get(employee.getId()), deptMap)), pageResult.getTotal());
     }
 
-    private HrmSalaryEmployeeRespVO buildSalaryEmployeeRespVO(
+    private HrmSalaryEmployeeInfoRespVO buildSalaryEmployeeInfoRespVO(
             HrmEmployeeDO employee, HrmSalaryEmployeeInfoDO salaryEmployeeInfo, Map<Long, DeptRespDTO> deptMap) {
         // 1. 拼接员工基础信息
-        HrmSalaryEmployeeRespVO respVO = salaryEmployeeInfo == null
-                ? new HrmSalaryEmployeeRespVO() : BeanUtils.toBean(salaryEmployeeInfo, HrmSalaryEmployeeRespVO.class);
+        HrmSalaryEmployeeInfoRespVO respVO = salaryEmployeeInfo == null
+                ? new HrmSalaryEmployeeInfoRespVO()
+                : BeanUtils.toBean(salaryEmployeeInfo, HrmSalaryEmployeeInfoRespVO.class);
         respVO.setEmployeeId(employee.getId()).setEmployeeName(employee.getName())
                 .setJobNumber(employee.getJobNumber()).setMobile(employee.getMobile())
                 .setDeptId(employee.getDeptId()).setPostName(employee.getPostName())
