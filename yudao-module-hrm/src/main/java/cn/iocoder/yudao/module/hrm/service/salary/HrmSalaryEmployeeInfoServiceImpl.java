@@ -97,23 +97,28 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
     @Override
     public PageResult<HrmEmployeeDO> getSalaryEmployeeInfoPage(HrmSalaryEmployeePageReqVO reqVO) {
-        // TODO DONE @AI：先转换员工查询条件，再追加薪资状态对应的员工范围。
+        // 1. 构建员工查询条件
         HrmEmployeePageReqVO employeeReqVO = buildSalaryEmployeePageReqVO(reqVO, false);
-        if (!appendSalaryEmployeeIdCondition(reqVO, employeeReqVO)) {
+        if (reqVO.getChangeType() != null
+                && ObjectUtil.notEqual(reqVO.getChangeType(), UNSET.getType())
+                && CollUtil.isEmpty(employeeReqVO.getIds())) {
             return PageResult.empty();
         }
+
+        // 2. 查询员工分页
         return employeeService.getEmployeePage(employeeReqVO);
     }
 
-    // TODO DONE @AI：状态统计方法沿用员工、招聘模块的 getXxxStatusCount 命名，不追加 Map 后缀。
     @Override
     public Map<Integer, Long> getSalaryEmployeeInfoStatusCount(HrmSalaryEmployeePageReqVO reqVO) {
         // 1. 转换员工查询条件，并忽略当前状态页签
         HrmEmployeePageReqVO employeeReqVO = buildSalaryEmployeePageReqVO(reqVO, true);
-        // TODO DONE @AI：Service 只返回实际统计 Map，缺失状态由 Controller 转换响应时补零。
-        if (!appendSalaryEmployeeIdCondition(reqVO, employeeReqVO)) {
+        if (reqVO.getChangeType() != null
+                && ObjectUtil.notEqual(reqVO.getChangeType(), UNSET.getType())
+                && CollUtil.isEmpty(employeeReqVO.getIds())) {
             return Collections.emptyMap();
         }
+
         // 2. 统计员工状态数量
         return employeeService.getEmployeeStatusCount(employeeReqVO);
     }
@@ -124,7 +129,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             bizNo = "{{#reqVO.employeeId}}", success = HRM_SALARY_EMPLOYEE_SET_SUCCESS)
     public Long saveSalaryEmployeeInfo(HrmSalaryEmployeeInfoSaveReqVO reqVO) {
         // 1. 校验员工和定薪、调薪记录
-        HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
+        HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         HrmSalaryChangeRecordDO oldRecord = validateEditableChangeRecord(reqVO);
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 getSalaryEmployeeInfoByEmployeeId(reqVO.getEmployeeId());
@@ -201,7 +206,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         for (Long employeeId : employeeIds) {
             try {
                 // 2.1 校验员工已定薪
-                HrmEmployeeDO employee = validateEmployeeExists(employeeId);
+                HrmEmployeeDO employee = employeeService.validateEmployeeExists(employeeId);
                 if (getSalaryEmployeeInfoByEmployeeId(employeeId) == null) {
                     throw exception(SALARY_EMPLOYEE_INFO_NOT_EXISTS);
                 }
@@ -448,56 +453,44 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return Objects.equals(employee.getStatus(), PROBATION.getStatus());
     }
 
+    /**
+     * 构建员工薪资分页使用的员工查询条件
+     *
+     * @param reqVO 员工薪资查询条件
+     * @param ignoreStatusCategory 是否忽略员工状态分类
+     * @return 员工查询条件
+     */
     private HrmEmployeePageReqVO buildSalaryEmployeePageReqVO(
             HrmSalaryEmployeePageReqVO reqVO, boolean ignoreStatusCategory) {
-        return BeanUtils.toBean(reqVO, HrmEmployeePageReqVO.class)
+        HrmEmployeePageReqVO employeeReqVO = BeanUtils.toBean(reqVO, HrmEmployeePageReqVO.class)
                 .setStatusCategory(ignoreStatusCategory ? null : reqVO.getStatusCategory());
-    }
-
-    /**
-     * 追加薪资状态对应的员工编号条件
-     *
-     * @param reqVO 薪资信息查询条件
-     * @param employeeReqVO 员工查询条件
-     * @return 是否存在可继续查询的员工范围
-     */
-    private boolean appendSalaryEmployeeIdCondition(
-            HrmSalaryEmployeePageReqVO reqVO, HrmEmployeePageReqVO employeeReqVO) {
-        // 1. 合并指定员工条件
         Set<Long> requestedEmployeeIds = new LinkedHashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
         if (reqVO.getEmployeeId() != null) {
             requestedEmployeeIds.add(reqVO.getEmployeeId());
         }
 
-        // 2. 未指定变更类型时，仅透传指定员工条件
+        // 1. 未指定薪资状态时，仅使用请求中的员工范围
         if (reqVO.getChangeType() == null) {
             employeeReqVO.setIds(new ArrayList<>(requestedEmployeeIds));
-            return true;
+            return employeeReqVO;
         }
 
-        // 3. 按变更类型筛选已定薪员工；未定薪使用排除条件
+        // 2. 未定薪员工使用排除条件
         List<Long> salaryEmployeeIds = salaryEmployeeInfoMapper.selectEmployeeIdListByChangeType(
                 Objects.equals(reqVO.getChangeType(), UNSET.getType()) ? null : reqVO.getChangeType());
         if (Objects.equals(reqVO.getChangeType(), UNSET.getType())) {
             employeeReqVO.setIds(new ArrayList<>(requestedEmployeeIds));
             employeeReqVO.setExcludeIds(salaryEmployeeIds);
-            return true;
+            return employeeReqVO;
         }
 
-        // 4. 求已定薪员工与指定员工范围的交集
+        // 3. 其他薪资状态使用已定薪员工与请求员工范围的交集
         Set<Long> matchedEmployeeIds = new LinkedHashSet<>(salaryEmployeeIds);
         if (CollUtil.isNotEmpty(requestedEmployeeIds)) {
             matchedEmployeeIds.retainAll(requestedEmployeeIds);
         }
-        if (CollUtil.isEmpty(matchedEmployeeIds)) {
-            return false;
-        }
         employeeReqVO.setIds(new ArrayList<>(matchedEmployeeIds));
-        return true;
-    }
-
-    private HrmEmployeeDO validateEmployeeExists(Long employeeId) {
-        return employeeService.validateEmployeeExists(employeeId);
+        return employeeReqVO;
     }
 
     /**
@@ -765,6 +758,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 }, option -> option.getCode() != null);
     }
 
+    @SuppressWarnings("DataFlowIssue")
     private BigDecimal sumOptionValues(
             List<HrmSalaryOptionValueVO> options, Map<Integer, HrmSalaryOptionDO> optionMap) {
         return options.stream()

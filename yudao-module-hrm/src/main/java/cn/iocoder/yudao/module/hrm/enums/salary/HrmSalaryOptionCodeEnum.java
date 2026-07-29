@@ -82,6 +82,13 @@ public enum HrmSalaryOptionCodeEnum implements ArrayValuable<Integer> {
             LAST_MONTH_CUMULATIVE_INCOME.getCode(), LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
             LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), LAST_MONTH_PREPAID_TAX.getCode()));
 
+    // TODO DONE @AI：集中维护员工薪资信息导入排除的系统计算目录编码，避免业务代码散落魔法数字。
+    /**
+     * 员工薪资信息导入排除的父薪资项编码集合
+     */
+    public static final Set<Integer> EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES =
+            Collections.unmodifiableSet(SetUtils.asSet(180, 190, 200, 210, 220, 230, 240, 250, 260));
+
     /**
      * 编码
      */

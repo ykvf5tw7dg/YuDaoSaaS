@@ -577,6 +577,9 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     public HrmEmployeeDO getEmployee(Long id) {
+        if (id == null) {
+            return null;
+        }
         return employeeMapper.selectById(id);
     }
 

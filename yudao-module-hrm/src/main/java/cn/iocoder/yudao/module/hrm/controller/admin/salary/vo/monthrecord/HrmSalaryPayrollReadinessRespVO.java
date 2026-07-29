@@ -36,7 +36,7 @@ public class HrmSalaryPayrollReadinessRespVO {
     private Long payrollEmployeeCount;
 
     @Schema(description = "已定薪员工人数")
-    private Long salaryArchiveEmployeeCount;
+    private Long salaryEmployeeCount;
 
     @Schema(description = "未定薪员工人数")
     private Long noSalaryEmployeeCount;
@@ -55,7 +55,6 @@ public class HrmSalaryPayrollReadinessRespVO {
     @Schema(description = "未分配薪资组员工列表")
     private List<Employee> noSalaryGroupEmployees;
 
-    // TODO DONE @AI：嵌套员工字段之间已按项目 VO 风格增加空行。
     @Schema(description = "管理后台 - HRM 薪资核算准备员工 Response VO")
     @Data
     public static class Employee {

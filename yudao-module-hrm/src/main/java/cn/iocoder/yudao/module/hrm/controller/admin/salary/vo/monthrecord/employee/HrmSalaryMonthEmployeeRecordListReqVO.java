@@ -6,6 +6,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.util.List;
+
 @Schema(description = "管理后台 - HRM 员工工资列表 Request VO")
 @Data
 public class HrmSalaryMonthEmployeeRecordListReqVO {
@@ -29,5 +31,11 @@ public class HrmSalaryMonthEmployeeRecordListReqVO {
     @InEnum(value = HrmSalaryEmployeeChangeTypeEnum.class, message = "员工异动分类必须是 {value}")
     @Schema(description = "员工异动类型")
     private Integer employeeChangeType;
+
+    @Schema(hidden = true)
+    private List<Long> employeeIds;
+
+    @Schema(hidden = true)
+    private Boolean salarySlipSent;
 
 }

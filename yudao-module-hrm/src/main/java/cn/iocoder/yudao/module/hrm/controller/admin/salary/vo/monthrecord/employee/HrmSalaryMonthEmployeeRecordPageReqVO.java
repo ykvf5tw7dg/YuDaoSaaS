@@ -37,4 +37,7 @@ public class HrmSalaryMonthEmployeeRecordPageReqVO extends PageParam {
 
     @Schema(description = "员工编号列表")
     private List<Long> employeeIds;
+
+    @Schema(hidden = true)
+    private Boolean salarySlipSent;
 }
