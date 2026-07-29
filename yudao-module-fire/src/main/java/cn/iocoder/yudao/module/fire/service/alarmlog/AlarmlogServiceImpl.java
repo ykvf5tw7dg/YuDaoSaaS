@@ -1,23 +1,19 @@
 package cn.iocoder.yudao.module.fire.service.alarmlog;
 
-import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.module.fire.service.devicecontact.DeviceContactNotifyService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import cn.iocoder.yudao.module.fire.controller.admin.alarmlog.vo.*;
 import cn.iocoder.yudao.module.fire.dal.dataobject.alarmlog.AlarmlogDO;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 
 import cn.iocoder.yudao.module.fire.dal.mysql.alarmlog.AlarmlogMapper;
-
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.module.fire.enums.ErrorCodeConstants.*;
 
 /**
@@ -27,10 +23,14 @@ import static cn.iocoder.yudao.module.fire.enums.ErrorCodeConstants.*;
  */
 @Service
 @Validated
+@Slf4j
 public class AlarmlogServiceImpl implements AlarmlogService {
 
     @Resource
     private AlarmlogMapper alarmlogMapper;
+
+    @Resource
+    private DeviceContactNotifyService deviceContactNotifyService;
 
     @Override
     public Long createAlarmlog(AlarmlogSaveReqVO createReqVO) {
@@ -38,6 +38,15 @@ public class AlarmlogServiceImpl implements AlarmlogService {
         AlarmlogDO alarmlog = BeanUtils.toBean(createReqVO, AlarmlogDO.class);
         alarmlogMapper.insert(alarmlog);
 
+        // 触发设备联系人通知（火警自动通知）
+        if (alarmlog.getDeviceId() != null) {
+            try {
+                deviceContactNotifyService.notifyByDeviceId(alarmlog.getDeviceId(),
+                        alarmlog.getDeviceName(), alarmlog.getAlarmTypeName());
+            } catch (Exception e) {
+                log.error("[createAlarmlog][触发联系人通知失败 deviceId={}]", alarmlog.getDeviceId(), e);
+            }
+        }
         // 返回
         return alarmlog.getId();
     }
@@ -82,4 +91,4 @@ public class AlarmlogServiceImpl implements AlarmlogService {
         return alarmlogMapper.selectPage(pageReqVO);
     }
 
-}
+}

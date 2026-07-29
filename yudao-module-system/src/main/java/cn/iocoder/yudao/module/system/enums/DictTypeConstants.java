@@ -23,4 +23,6 @@ public interface DictTypeConstants {
     String SMS_SEND_STATUS = "system_sms_send_status"; // 短信发送状态
     String SMS_RECEIVE_STATUS = "system_sms_receive_status"; // 短信接收状态
 
+    String VOICE_PROVIDER = "system_voice_provider"; // 语音服务商
+
 }

@@ -168,4 +168,13 @@ public interface ErrorCodeConstants {
     // ========== 站内信发送 1-002-028-000 ==========
     ErrorCode NOTIFY_SEND_TEMPLATE_PARAM_MISS = new ErrorCode(1_002_028_000, "模板参数({})缺失");
 
+    // ========== 语音渠道 1-002-031-000 ==========
+    ErrorCode VOICE_CHANNEL_NOT_EXISTS = new ErrorCode(1_002_031_000, "语音渠道不存在");
+    ErrorCode VOICE_CHANNEL_DISABLE = new ErrorCode(1_002_031_001, "语音渠道不处于开启状态，不允许选择");
+    ErrorCode VOICE_CHANNEL_HAS_CHILDREN = new ErrorCode(1_002_031_002, "无法删除，该语音渠道还有语音模板");
+
+    // ========== 语音模板 1-002-032-000 ==========
+    ErrorCode VOICE_TEMPLATE_NOT_EXISTS = new ErrorCode(1_002_032_000, "语音模板不存在");
+    ErrorCode VOICE_TEMPLATE_CODE_DUPLICATE = new ErrorCode(1_002_032_001, "已经存在编码为【{}】的语音模板");
+
 }

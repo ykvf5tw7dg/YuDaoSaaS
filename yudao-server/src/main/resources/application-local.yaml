@@ -256,7 +256,6 @@ yudao:
     default-product-key: RZqt43zQpGnnktrm # 消防设备关联的 IoT 产品 Key（与 iot-gateway fire-tcp 配置一致）
     default-device-group-id: 19 # 消防设备默认关联的 IoT 设备分组 ID（在 IoT 模块创建设备分组后填入）
     message-log-enabled: true # 是否开启消防协议原始消息记录（开发调试用，生产环境建议关闭）
-
 justauth:
   enabled: true
   type:

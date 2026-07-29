@@ -10,6 +10,8 @@ public interface ErrorCodeConstants {
     ErrorCode POINTCODE_NOT_EXISTS = new ErrorCode(1_002_000_006, "点码表记录不存在");
     ErrorCode FIRE_DEFAULT_PRODUCT_NOT_CONFIGURED = new ErrorCode(1_002_000_007, "消防设备默认产品未配置");
     ErrorCode DEVICE_MODEL_NOT_EXISTS = new ErrorCode(1_002_000_008, "设备型号不存在");
+    ErrorCode DEVICE_CONTACT_NOT_EXISTS = new ErrorCode(1_002_000_009, "设备联系人不存在");
+    ErrorCode DEVICE_CONTACT_MAX_LIMIT = new ErrorCode(1_002_000_010, "设备联系人数量已达上限（14个）");
 
 }
 
