@@ -6,7 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
@@ -190,7 +190,6 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                 .collect(Collectors.toMap(HrmSalaryMonthEmployeeRecordDO::getId, Function.identity()));
         for (HrmSalaryMonthEmployeeRecordUpdateReqVO reqVO : reqVOs) {
             HrmSalaryMonthEmployeeRecordDO employeeRecord = employeeRecordMap.get(reqVO.getId());
-            // TODO DONE @AI：员工工资的重新计算由员工月度工资 Service 自身负责。
             monthEmployeeRecordMapper.updateById(calculateMonthEmployeeRecord(employeeRecord,
                     mergeEditableOptionValues(employeeRecord.getOptionValues(), reqVO.getOptionValues(), optionMap),
                     employeeTaxRuleMap.get(employeeRecord.getEmployeeId()), optionMap));
@@ -212,14 +211,20 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         HrmSalaryMonthRecordDO monthRecord = monthRecordService
                 .validateMonthRecordExists(reqVO.getMonthRecordId());
         // 1.2 获得符合员工信息和异动条件的员工编号
-        Set<Long> employeeIds = resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord, true);
-        if (CollUtil.isEmpty(employeeIds)) {
+        Set<Long> employeeIds = reqVO.getEmployeeIds() == null
+                ? resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord, true)
+                : new HashSet<>(reqVO.getEmployeeIds());
+        if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return PageResult.empty();
         }
-        reqVO.setEmployeeIds(new ArrayList<>(employeeIds));
+        HrmSalaryMonthEmployeeRecordPageReqVO queryReqVO = BeanUtils.toBean(
+                reqVO, HrmSalaryMonthEmployeeRecordPageReqVO.class);
+        if (employeeIds != null) {
+            queryReqVO.setEmployeeIds(new ArrayList<>(employeeIds));
+        }
 
         // 2. 查询员工月度工资分页
-        return monthEmployeeRecordMapper.selectPage(reqVO);
+        return monthEmployeeRecordMapper.selectPage(queryReqVO);
     }
 
     @Override
@@ -229,13 +234,20 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         HrmSalaryMonthRecordDO monthRecord = monthRecordService
                 .validateMonthRecordExists(reqVO.getMonthRecordId());
         // 1.2 获得符合员工信息和异动条件的员工编号
-        Set<Long> employeeIds = resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord);
-        if (CollUtil.isEmpty(employeeIds)) {
+        Set<Long> employeeIds = reqVO.getEmployeeIds() == null
+                ? resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord)
+                : new HashSet<>(reqVO.getEmployeeIds());
+        if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
+        }
+        HrmSalaryMonthEmployeeRecordListReqVO queryReqVO = BeanUtils.toBean(
+                reqVO, HrmSalaryMonthEmployeeRecordListReqVO.class);
+        if (employeeIds != null) {
+            queryReqVO.setEmployeeIds(new ArrayList<>(employeeIds));
         }
 
         // 2. 查询员工月度工资列表
-        return monthEmployeeRecordMapper.selectList(reqVO.getMonthRecordId(), employeeIds);
+        return monthEmployeeRecordMapper.selectList(queryReqVO);
     }
 
     @Override
@@ -274,11 +286,16 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                 .validateMonthRecordExists(reqVO.getMonthRecordId());
         // 1.2 按其他查询条件筛选员工
         Set<Long> employeeIds = resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord, false);
+        if (employeeIds == null) {
+            employeeIds = convertSet(monthEmployeeRecordMapper.selectListByMonthRecordId(reqVO.getMonthRecordId()),
+                    HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
+        }
+        Set<Long> filteredEmployeeIds = employeeIds;
 
         // 2. 统计各异动分类数量
         return convertMap(Arrays.asList(HrmSalaryEmployeeChangeTypeEnum.values()),
                 HrmSalaryEmployeeChangeTypeEnum::getType,
-                type -> (long) filterEmployeeIdsByChangeType(employeeIds, monthRecord, type).size(),
+                type -> (long) filterEmployeeIdsByChangeType(filteredEmployeeIds, monthRecord, type).size(),
                 (first, second) -> first, LinkedHashMap::new);
     }
 
@@ -662,10 +679,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                 ? Collections.emptyList() : employeeMap.values();
         Map<Long, HrmSalaryGroupDO> salaryGroupMap = salaryGroupService.getEmployeeSalaryGroupMap(employees);
         salaryGroupMap = salaryGroupMap == null ? Collections.emptyMap() : salaryGroupMap;
-        Set<Long> taxRuleIds = convertSet(salaryGroupMap.values(), HrmSalaryGroupDO::getTaxRuleId,
-                salaryGroup -> salaryGroup.getTaxRuleId() != null);
-        Map<Long, HrmSalaryTaxRuleDO> taxRuleMap = CollUtil.isEmpty(taxRuleIds)
-                ? Collections.emptyMap() : salaryTaxRuleService.getSalaryTaxRuleMap(taxRuleIds);
+        Map<Long, HrmSalaryTaxRuleDO> taxRuleMap = salaryTaxRuleService.getSalaryTaxRuleMap(
+                convertSet(salaryGroupMap.values(), HrmSalaryGroupDO::getTaxRuleId));
         HrmSalaryTaxRuleDO defaultTaxRule = CollUtil.getFirst(
                 CollUtil.emptyIfNull(salaryTaxRuleService.getSalaryTaxRuleList()));
         Map<Long, HrmSalaryTaxRuleDO> employeeTaxRuleMap = new LinkedHashMap<>();
@@ -709,6 +724,20 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     private Set<Long> resolveMonthEmployeeRecordEmployeeIds(
             Long monthRecordId, Long employeeId, String employeeName, String jobNumber, Long deptId,
             Integer employeeChangeType, HrmSalaryMonthRecordDO monthRecord, boolean filterChangeType) {
+        // TODO @AI：这里搞个注释，会不会好点哈？
+        HrmSalaryEmployeeChangeTypeEnum changeType = HrmSalaryEmployeeChangeTypeEnum.valueOf(employeeChangeType);
+        boolean hasEmployeeFilter = employeeId != null || StrUtil.isNotBlank(employeeName)
+                || StrUtil.isNotBlank(jobNumber) || deptId != null;
+        boolean hasChangeTypeFilter = filterChangeType && changeType != null
+                && changeType != HrmSalaryEmployeeChangeTypeEnum.ALL;
+        if (!hasEmployeeFilter && !hasChangeTypeFilter) {
+            return null;
+        }
+        if (employeeId != null && StrUtil.isBlank(employeeName) && StrUtil.isBlank(jobNumber)
+                && deptId == null && !hasChangeTypeFilter) {
+            return Collections.singleton(employeeId);
+        }
+
         // 1.1 获得工资表员工编号
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords =
                 monthEmployeeRecordMapper.selectListByMonthRecordId(monthRecordId);
@@ -739,8 +768,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         if (!filterChangeType) {
             return employeeIds;
         }
-        return filterEmployeeIdsByChangeType(employeeIds, monthRecord,
-                HrmSalaryEmployeeChangeTypeEnum.valueOf(employeeChangeType));
+        return filterEmployeeIdsByChangeType(employeeIds, monthRecord, changeType);
     }
 
     /**
@@ -763,7 +791,6 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         // 2. 按员工入职、离职时间筛选
         LocalDate beginDate = monthRecord.getStartDate().toLocalDate();
         LocalDate endDate = monthRecord.getEndDate().toLocalDate();
-        // TODO DONE @AI：使用项目 ObjectUtils.equalsAny 判断入职、离职异动类型。
         if (ObjectUtils.equalsAny(changeType, HrmSalaryEmployeeChangeTypeEnum.ENTRY,
                 HrmSalaryEmployeeChangeTypeEnum.LEAVE)) {
             Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);

@@ -95,6 +95,14 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
+    public List<HrmPerformanceAssessmentDO> getAssessmentList(Collection<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyList();
+        }
+        return assessmentMapper.selectByIds(ids);
+    }
+
+    @Override
     public List<HrmPerformanceAssessmentDO> getAssessmentListByPlanId(Long planId) {
         return assessmentMapper.selectListByPlanId(planId);
     }

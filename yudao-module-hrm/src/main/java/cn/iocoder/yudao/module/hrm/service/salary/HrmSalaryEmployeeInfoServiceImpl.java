@@ -1,24 +1,27 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.NumberUtil;
+import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryBatchSetReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryBatchSetRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalarySetReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryEmployeeInfoMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryBatchAdjustTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeReasonEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
@@ -47,12 +50,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
+import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.defaultIfNull;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_EMPLOYEE_INFO_NOT_EXISTS;
@@ -67,6 +73,8 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStat
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum.PENDING;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.ADJUSTED;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.SET;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum.MINUS;
 
 /**
@@ -89,7 +97,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
     @Override
     public PageResult<HrmEmployeeDO> getSalaryEmployeeInfoPage(HrmSalaryEmployeePageReqVO reqVO) {
-        // TODO @AI：能不能参考别的模块，先解析条件，设置到 HrmEmployeePageReqVO 也 ok；然后在判断什么条件，返回空；getSalaryEmployeeInfoStatusCount 也同理。
+        // TODO DONE @AI：先转换员工查询条件，再追加薪资状态对应的员工范围。
         HrmEmployeePageReqVO employeeReqVO = buildSalaryEmployeePageReqVO(reqVO, false);
         if (!appendSalaryEmployeeIdCondition(reqVO, employeeReqVO)) {
             return PageResult.empty();
@@ -97,16 +105,16 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return employeeService.getEmployeePage(employeeReqVO);
     }
 
-    // TODO @AI：countmap？会不会更符合项目的习惯哈。
+    // TODO DONE @AI：状态统计方法沿用员工、招聘模块的 getXxxStatusCount 命名，不追加 Map 后缀。
     @Override
     public Map<Integer, Long> getSalaryEmployeeInfoStatusCount(HrmSalaryEmployeePageReqVO reqVO) {
+        // 1. 转换员工查询条件，并忽略当前状态页签
         HrmEmployeePageReqVO employeeReqVO = buildSalaryEmployeePageReqVO(reqVO, true);
-        // TODO @AI：查询不到的情况，是不是 controller 自己转换。这样它也不一定要关注 Arrays.stream(HrmEmp
+        // TODO DONE @AI：Service 只返回实际统计 Map，缺失状态由 Controller 转换响应时补零。
         if (!appendSalaryEmployeeIdCondition(reqVO, employeeReqVO)) {
-            return Arrays.stream(HrmEmployeeStatusTabEnum.values()).collect(Collectors.toMap(
-                    HrmEmployeeStatusTabEnum::getStatus, status -> 0L,
-                    (first, second) -> first, LinkedHashMap::new));
+            return Collections.emptyMap();
         }
+        // 2. 统计员工状态数量
         return employeeService.getEmployeeStatusCount(employeeReqVO);
     }
 
@@ -114,8 +122,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_EMPLOYEE_TYPE, subType = HRM_SALARY_EMPLOYEE_SET_SUB_TYPE,
             bizNo = "{{#reqVO.employeeId}}", success = HRM_SALARY_EMPLOYEE_SET_SUCCESS)
-    public Long saveSalaryEmployeeInfo(HrmSalarySetReqVO reqVO) {
-        // TODO @AI：方法内注释；1.1 1.2 1.3 这种。
+    public Long saveSalaryEmployeeInfo(HrmSalaryEmployeeInfoSaveReqVO reqVO) {
+        // 1. 校验员工和定薪、调薪记录
         HrmEmployeeDO employee = validateEmployeeExists(reqVO.getEmployeeId());
         HrmSalaryChangeRecordDO oldRecord = validateEditableChangeRecord(reqVO);
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
@@ -128,67 +136,68 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             throw exception(SALARY_PENDING_CHANGE_RECORD_EXISTS);
         }
 
-        // TODO @AI：方法内注释；
+        // 2. 标准化并计算正式、试用期薪资
         Map<Integer, HrmSalaryOptionDO> optionMap = getSalaryOptionMap();
         List<HrmSalaryOptionValueVO> salaryOptions = normalizeOptionValues(reqVO.getSalaryOptions(), optionMap);
-        List<HrmSalaryOptionValueVO> probationSalaryOptions = normalizeOptionValues(reqVO.getProbationSalaryOptions(), optionMap);
+        List<HrmSalaryOptionValueVO> probationSalaryOptions =
+                normalizeOptionValues(reqVO.getProbationSalaryOptions(), optionMap);
         if (Objects.equals(reqVO.getRecordType(), SALARY_ADJUSTMENT.getType())) {
-            salaryOptions = mergeSalaryEmployeeInfoOptionValues(reqVO.getEmployeeId(), 0, salaryOptions);
-            probationSalaryOptions = mergeSalaryEmployeeInfoOptionValues(reqVO.getEmployeeId(), 1, probationSalaryOptions);
+            salaryOptions = mergeSalaryEmployeeInfoOptionValues(reqVO.getEmployeeId(), false, salaryOptions);
+            probationSalaryOptions =
+                    mergeSalaryEmployeeInfoOptionValues(reqVO.getEmployeeId(), true, probationSalaryOptions);
         }
         BigDecimal regularSalary = sumOptionValues(salaryOptions, optionMap);
         BigDecimal probationSalary = sumOptionValues(probationSalaryOptions, optionMap);
         LocalDate today = LocalDate.now();
         LocalDateTime effectDate = reqVO.getEffectDate() == null ? today.atStartOfDay() : reqVO.getEffectDate();
         boolean pending = effectDate.toLocalDate().isAfter(today);
-        BigDecimal beforeTotal = salaryEmployeeInfo == null ? BigDecimal.ZERO : nvl(salaryEmployeeInfo.getRegularSalary());
-        BigDecimal probationBeforeTotal = salaryEmployeeInfo == null ? BigDecimal.ZERO : nvl(salaryEmployeeInfo.getProbationSalary());
+        BigDecimal beforeTotal = salaryEmployeeInfo == null ? BigDecimal.ZERO
+                : defaultIfNull(salaryEmployeeInfo.getRegularSalary(), BigDecimal.ZERO);
+        BigDecimal probationBeforeTotal = salaryEmployeeInfo == null ? BigDecimal.ZERO
+                : defaultIfNull(salaryEmployeeInfo.getProbationSalary(), BigDecimal.ZERO);
 
-        // TODO @AI：方法内注释；
+        // 3. 非待生效记录立即更新员工当前薪资
         if (!pending) {
-            saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, reqVO.getEmployeeId(), reqVO.getRecordType(), reqVO.getChangeReason(),
-                    effectDate, reqVO.getRemark(), salaryOptions, probationSalaryOptions, optionMap);
+            saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, reqVO.getEmployeeId(), reqVO.getRecordType(),
+                    reqVO.getChangeReason(), effectDate, reqVO.getRemark(), salaryOptions,
+                    probationSalaryOptions, optionMap);
         }
 
-        // TODO @AI：方法内注释；然后，想通放在一行，避免过长；
+        // 4. 创建或更新定薪、调薪记录
         HrmSalaryChangeRecordDO changeRecord = HrmSalaryChangeRecordDO.builder()
-                .id(oldRecord == null ? null : oldRecord.getId())
-                .employeeId(reqVO.getEmployeeId())
-                .type(reqVO.getRecordType())
-                .reason(reqVO.getChangeReason())
-                .effectDate(effectDate)
-                .beforeTotal(beforeTotal)
-                .afterTotal(regularSalary)
-                .probationBeforeTotal(probationBeforeTotal)
-                .probationAfterTotal(probationSalary)
+                .id(oldRecord == null ? null : oldRecord.getId()).employeeId(reqVO.getEmployeeId())
+                .type(reqVO.getRecordType()).reason(reqVO.getChangeReason()).effectDate(effectDate)
+                .beforeTotal(beforeTotal).afterTotal(regularSalary)
+                .probationBeforeTotal(probationBeforeTotal).probationAfterTotal(probationSalary)
                 .salaryOptions(buildSalaryChangeRecordOptionList(salaryOptions))
                 .probationSalaryOptions(buildSalaryChangeRecordOptionList(probationSalaryOptions))
-                .status(pending ? PENDING.getStatus() : EFFECTIVE.getStatus())
-                .remark(reqVO.getRemark())
-                .build();
-        salaryChangeRecordService.saveSalaryChangeRecord(changeRecord);
+                .status(pending ? PENDING.getStatus() : EFFECTIVE.getStatus()).remark(reqVO.getRemark()).build();
+        if (oldRecord == null) {
+            salaryChangeRecordService.createSalaryChangeRecord(changeRecord);
+        } else {
+            salaryChangeRecordService.updateSalaryChangeRecord(changeRecord);
+        }
 
-        // TODO @AI：注释；
+        // 5. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
         return changeRecord.getId();
     }
 
-    // TODO @AI：批量更新的方法，对齐下别的地方，一般是 update lit 你看看？或者 save list
     @Override
     @LogRecord(type = HRM_SALARY_EMPLOYEE_TYPE, subType = HRM_SALARY_EMPLOYEE_BATCH_SET_SUB_TYPE,
             bizNo = "{{#employeeIds.iterator().next()}}", success = HRM_SALARY_EMPLOYEE_BATCH_SET_SUCCESS)
-    public HrmSalaryBatchSetRespVO batchUpdateSalaryEmployeeInfo(HrmSalaryBatchSetReqVO reqVO) {
+    public HrmSalaryEmployeeInfoBatchUpdateRespVO batchUpdateSalaryEmployeeInfo(
+            HrmSalaryEmployeeInfoBatchUpdateReqVO reqVO) {
         // 1. 合并部门和指定员工范围
         Set<Long> employeeIds = new LinkedHashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
-        // TODO @AI：还是先读取，然后在 convert；好理解点。
-        employeeIds.addAll(employeeService.getEmployeeListByDeptIds(reqVO.getDeptIds()).stream()
-                .map(HrmEmployeeDO::getId).collect(Collectors.toList()));
+        List<HrmEmployeeDO> deptEmployees = employeeService.getEmployeeListByDeptIds(reqVO.getDeptIds());
+        employeeIds.addAll(convertList(deptEmployees, HrmEmployeeDO::getId));
         if (CollUtil.isEmpty(employeeIds)) {
             throw exception(SALARY_DATA_ILLEGAL);
         }
 
         // 2. 逐个调薪，单个员工失败不影响其他员工
-        HrmSalaryBatchSetRespVO result = new HrmSalaryBatchSetRespVO();
+        HrmSalaryEmployeeInfoBatchUpdateRespVO result = new HrmSalaryEmployeeInfoBatchUpdateRespVO();
         for (Long employeeId : employeeIds) {
             try {
                 // 2.1 校验员工已定薪
@@ -199,41 +208,50 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
                 // 2.2 根据员工当前工资计算调整后的薪资项
                 List<HrmSalaryOptionValueVO> salaryOptions = adjustSalaryOptions(
-                        employeeId, 0, reqVO.getSalaryOptions(), reqVO.getType());
+                        employeeId, false, reqVO.getSalaryOptions(), reqVO.getType());
                 List<HrmSalaryOptionValueVO> probationSalaryOptions =
                         Objects.equals(employee.getStatus(), HrmEmployeeStatusEnum.PROBATION.getStatus())
-                                ? adjustSalaryOptions(employeeId, 1, reqVO.getSalaryOptions(), reqVO.getType())
+                                ? adjustSalaryOptions(employeeId, true, reqVO.getSalaryOptions(), reqVO.getType())
                                 : Collections.emptyList();
 
                 // 2.3 创建调薪记录
-                // TODO @AILI按时调用；相同在 1 行；
-                HrmSalarySetReqVO salarySetReqVO = new HrmSalarySetReqVO();
-                salarySetReqVO.setEmployeeId(employeeId);
-                salarySetReqVO.setRecordType(SALARY_ADJUSTMENT.getType());
-                salarySetReqVO.setChangeReason(reqVO.getChangeReason());
-                salarySetReqVO.setEffectDate(reqVO.getEffectDate());
-                salarySetReqVO.setRemark(reqVO.getRemark());
-                salarySetReqVO.setSalaryOptions(salaryOptions);
-                salarySetReqVO.setProbationSalaryOptions(probationSalaryOptions);
-                getSelf().saveSalaryEmployeeInfo(salarySetReqVO);
+                HrmSalaryEmployeeInfoSaveReqVO saveReqVO = new HrmSalaryEmployeeInfoSaveReqVO()
+                        .setEmployeeId(employeeId).setRecordType(SALARY_ADJUSTMENT.getType())
+                        .setChangeReason(reqVO.getChangeReason()).setEffectDate(reqVO.getEffectDate())
+                        .setRemark(reqVO.getRemark()).setSalaryOptions(salaryOptions)
+                        .setProbationSalaryOptions(probationSalaryOptions);
+                getSelf().saveSalaryEmployeeInfo(saveReqVO);
                 result.getSuccessEmployeeIds().add(employeeId);
             } catch (ServiceException ex) {
                 result.getFailureEmployeeReasons().put(employeeId, ex.getMessage());
             }
         }
 
-        // TODO @AI：注释；
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("employeeIds", employeeIds);
         LogRecordContext.putVariable("batchResult", result);
         return result;
     }
 
+    // ==================== 导入 ====================
+
+    @Override
+    public List<HrmSalaryOptionDO> getSalaryImportOptionList() {
+        // TODO @AI：先查询；查询后，是不是 CollectionUtils filter
+        return salaryOptionService.getSalaryOptionList(false).stream()
+                .filter(option -> ObjectUtil.notEqual(option.getParentCode(), ROOT_PARENT_CODE))
+                .filter(option -> Boolean.TRUE.equals(option.getCalculateEnabled()))
+                .filter(this::isSalaryEmployeeInfoImportOption)
+                .collect(Collectors.toList());
+    }
+
     @Override
     public HrmSalaryImportRespVO importFixSalaryList(List<Map<Integer, String>> rows) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // 1. 校验导入数据并加载薪资项
         validateImportRows(rows);
         List<HrmSalaryOptionDO> options = getSalaryImportOptionList();
+
+        // 2. 逐行解析并保存定薪结果
         HrmSalaryImportRespVO respVO = buildSalaryImportRespVO();
         for (int i = 0; i < rows.size(); i++) {
             Map<Integer, String> row = rows.get(i);
@@ -241,22 +259,19 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             String key = getSalaryImportKey(jobNumber, i + 1);
             try {
                 HrmEmployeeDO employee = validateImportEmployee(jobNumber);
-                HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
-                        getSalaryEmployeeInfoByEmployeeId(employee.getId());
                 int probationStartIndex = 6;
                 int regularStartIndex = probationStartIndex + options.size();
-                HrmSalarySetReqVO reqVO = new HrmSalarySetReqVO();
-                reqVO.setEmployeeId(employee.getId());
-                reqVO.setRecordType(SALARY_SET.getType());
-                reqVO.setChangeReason(parseSalaryChangeReason(getCell(row, 5),
-                        HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason()));
-                reqVO.setEffectDate(parseImportDate(getCell(row, 4), LocalDate.now(), false).atStartOfDay());
-                reqVO.setBeforeTotal(salaryEmployeeInfo == null ? BigDecimal.ZERO : nvl(salaryEmployeeInfo.getRegularSalary()));
-                reqVO.setProbationBeforeTotal(salaryEmployeeInfo == null ? BigDecimal.ZERO : nvl(salaryEmployeeInfo.getProbationSalary()));
-                reqVO.setSalaryOptions(readOptionValues(row, regularStartIndex, options, false, Collections.emptyMap()));
-                reqVO.setProbationSalaryOptions(readOptionValues(row, probationStartIndex, options, false, Collections.emptyMap()));
-                reqVO.setRemark(getCell(row, regularStartIndex + options.size()));
-                getSelf().saveSalaryEmployeeInfo(reqVO);
+                HrmSalaryEmployeeInfoSaveReqVO saveReqVO = new HrmSalaryEmployeeInfoSaveReqVO()
+                        .setEmployeeId(employee.getId()).setRecordType(SALARY_SET.getType())
+                        .setChangeReason(parseSalaryChangeReason(getCell(row, 5),
+                                HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason()))
+                        .setEffectDate(parseImportDate(getCell(row, 4), LocalDate.now(), false).atStartOfDay())
+                        .setSalaryOptions(readOptionValues(
+                                row, regularStartIndex, options, false, Collections.emptyMap()))
+                        .setProbationSalaryOptions(readOptionValues(
+                                row, probationStartIndex, options, false, Collections.emptyMap()))
+                        .setRemark(getCell(row, regularStartIndex + options.size()));
+                getSelf().saveSalaryEmployeeInfo(saveReqVO);
                 respVO.getSuccessJobNumbers().add(key);
             } catch (Exception ex) {
                 respVO.getFailureJobNumbers().put(key, ex.getMessage());
@@ -267,11 +282,12 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
     @Override
     public HrmSalaryImportRespVO importChangeSalaryList(List<Map<Integer, String>> rows) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // 1. 校验导入数据并加载薪资项
         validateImportRows(rows);
         List<HrmSalaryOptionDO> options = getSalaryImportOptionList();
         Map<Integer, HrmSalaryOptionDO> optionMap = getSalaryOptionMap();
+
+        // 2. 逐行解析并保存调薪结果
         HrmSalaryImportRespVO respVO = buildSalaryImportRespVO();
         for (int i = 0; i < rows.size(); i++) {
             Map<Integer, String> row = rows.get(i);
@@ -286,25 +302,25 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 }
                 int probationStartIndex = 6;
                 int regularStartIndex = probationStartIndex + options.size() * 2;
-                Map<Integer, BigDecimal> probationBeforeValueMap = getSalaryEmployeeInfoOptionValueMap(employee.getId(), 1);
-                Map<Integer, BigDecimal> regularBeforeValueMap = getSalaryEmployeeInfoOptionValueMap(employee.getId(), 0);
+                Map<Integer, BigDecimal> probationBeforeValueMap =
+                        getSalaryEmployeeInfoOptionValueMap(employee.getId(), true);
+                Map<Integer, BigDecimal> regularBeforeValueMap =
+                        getSalaryEmployeeInfoOptionValueMap(employee.getId(), false);
                 List<HrmSalaryOptionValueVO> probationSalaryOptions = readOptionValues(
                         row, probationStartIndex, options, true, probationBeforeValueMap);
                 List<HrmSalaryOptionValueVO> salaryOptions = readOptionValues(
                         row, regularStartIndex, options, true, regularBeforeValueMap);
-                HrmSalarySetReqVO reqVO = new HrmSalarySetReqVO();
-                reqVO.setEmployeeId(employee.getId());
-                reqVO.setRecordType(SALARY_ADJUSTMENT.getType());
-                reqVO.setChangeReason(parseSalaryChangeReason(getCell(row, 5), null));
-                reqVO.setEffectDate(parseImportDate(getCell(row, 4), null, true).atStartOfDay());
-                reqVO.setBeforeTotal(sumOptionValues(readBeforeOptionValues(row, regularStartIndex, options,
-                        regularBeforeValueMap), optionMap));
-                reqVO.setProbationBeforeTotal(sumOptionValues(readBeforeOptionValues(row, probationStartIndex, options,
-                        probationBeforeValueMap), optionMap));
-                reqVO.setSalaryOptions(salaryOptions);
-                reqVO.setProbationSalaryOptions(probationSalaryOptions);
-                reqVO.setRemark(getCell(row, regularStartIndex + options.size() * 2));
-                getSelf().saveSalaryEmployeeInfo(reqVO);
+                HrmSalaryEmployeeInfoSaveReqVO saveReqVO = new HrmSalaryEmployeeInfoSaveReqVO()
+                        .setEmployeeId(employee.getId()).setRecordType(SALARY_ADJUSTMENT.getType())
+                        .setChangeReason(parseSalaryChangeReason(getCell(row, 5), null))
+                        .setEffectDate(parseImportDate(getCell(row, 4), null, true).atStartOfDay())
+                        .setBeforeTotal(sumOptionValues(readBeforeOptionValues(
+                                row, regularStartIndex, options, regularBeforeValueMap), optionMap))
+                        .setProbationBeforeTotal(sumOptionValues(readBeforeOptionValues(
+                                row, probationStartIndex, options, probationBeforeValueMap), optionMap))
+                        .setSalaryOptions(salaryOptions).setProbationSalaryOptions(probationSalaryOptions)
+                        .setRemark(getCell(row, regularStartIndex + options.size() * 2));
+                getSelf().saveSalaryEmployeeInfo(saveReqVO);
                 respVO.getSuccessJobNumbers().add(key);
             } catch (Exception ex) {
                 respVO.getFailureJobNumbers().put(key, ex.getMessage());
@@ -312,6 +328,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
         return respVO;
     }
+
+    // ==================== 查询 ====================
 
     @Override
     public HrmSalaryEmployeeInfoDO getSalaryEmployeeInfoByEmployeeId(Long employeeId) {
@@ -326,15 +344,19 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return salaryEmployeeInfoMapper.selectListByEmployeeIds(new ArrayList<>(employeeIds));
     }
 
+    // ==================== 内部调用 ====================
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<Long> applyDueSalaryChanges(LocalDate targetDate) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // 1. 加载薪资项配置和待生效记录
         List<Long> employeeIds = new ArrayList<>();
         Map<Integer, HrmSalaryOptionDO> optionMap = getSalaryOptionMap();
-        for (HrmSalaryChangeRecordDO changeRecord :
-                salaryChangeRecordService.getDueSalaryChangeRecordList(targetDate)) {
+        List<HrmSalaryChangeRecordDO> changeRecords =
+                salaryChangeRecordService.getDueSalaryChangeRecordList(targetDate);
+
+        // 2. 逐条更新员工当前薪资和记录状态
+        for (HrmSalaryChangeRecordDO changeRecord : changeRecords) {
             List<HrmSalaryOptionValueVO> salaryOptions = buildSalaryChangeRecordOptionValueVOList(
                     changeRecord.getSalaryOptions());
             List<HrmSalaryOptionValueVO> probationSalaryOptions =
@@ -345,33 +367,20 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                     changeRecord.getReason(), changeRecord.getEffectDate(), changeRecord.getRemark(),
                     salaryOptions, probationSalaryOptions, optionMap);
             changeRecord.setStatus(EFFECTIVE.getStatus());
-            salaryChangeRecordService.saveSalaryChangeRecord(changeRecord);
+            salaryChangeRecordService.updateSalaryChangeRecord(changeRecord);
             employeeIds.add(changeRecord.getEmployeeId());
         }
         return employeeIds;
     }
 
     @Override
-    public List<HrmSalaryOptionDO> getSalaryImportOptionList() {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
-        return salaryOptionService.getSalaryOptionList(false).stream()
-                // TODO @AI：notequals；
-                .filter(option -> !Objects.equals(option.getParentCode(), 0))
-                .filter(option -> Boolean.TRUE.equals(option.getCalculateEnabled()))
-                .filter(this::isSalaryEmployeeInfoImportOption)
-                .collect(Collectors.toList());
-    }
-
-    @Override
     public List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptionList(
             HrmEmployeeDO employee, LocalDate beginDate, LocalDate endDate) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // 1. 校验计算参数
         if (employee == null || beginDate == null || endDate == null || endDate.isBefore(beginDate)) {
             return Collections.emptyList();
         }
-        // 1. 查询员工全部未取消的定薪、调薪记录
+        // 2. 查询员工全部未取消的定薪、调薪记录
         List<HrmSalaryChangeRecordDO> changeRecords = salaryChangeRecordService
                 .getChangeRecordList(employee.getId()).stream()
                 .filter(record -> !Objects.equals(record.getStatus(), CANCELLED.getStatus()))
@@ -382,7 +391,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 getSalaryEmployeeInfoByEmployeeId(employee.getId());
 
-        // 2. 按周期内每天适用的试用期、正式工资及调薪记录进行加权
+        // 3. 按周期内每天适用的试用期、正式工资及调薪记录进行加权
         long periodDays = ChronoUnit.DAYS.between(beginDate, endDate) + 1;
         Map<Integer, HrmSalaryEmployeeInfoDO.SalaryOption> optionMap = new LinkedHashMap<>();
         Map<Integer, BigDecimal> amountMap = new LinkedHashMap<>();
@@ -393,7 +402,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                     continue;
                 }
                 optionMap.putIfAbsent(option.getCode(), option);
-                amountMap.merge(option.getCode(), nvl(option.getValue()), BigDecimal::add);
+                amountMap.merge(option.getCode(),
+                        defaultIfNull(option.getValue(), BigDecimal.ZERO), BigDecimal::add);
             }
         }
         return amountMap.entrySet().stream().map(entry -> {
@@ -409,8 +419,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     private List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptions(
             HrmEmployeeDO employee, LocalDate date, List<HrmSalaryChangeRecordDO> changeRecords,
             HrmSalaryEmployeeInfoDO salaryEmployeeInfo) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // 1. 查找指定日期前最后一条生效记录
         HrmSalaryChangeRecordDO effectiveRecord = null;
         for (HrmSalaryChangeRecordDO changeRecord : changeRecords) {
             if (changeRecord.getEffectDate() == null || changeRecord.getEffectDate().toLocalDate().isAfter(date)) {
@@ -422,6 +431,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             return convertSalaryChangeRecordOptionList(isProbation(employee, date)
                     ? effectiveRecord.getProbationSalaryOptions() : effectiveRecord.getSalaryOptions());
         }
+
+        // 2. 无历史记录时回退员工当前薪资
         if (salaryEmployeeInfo == null || salaryEmployeeInfo.getEffectDate() == null
                 || salaryEmployeeInfo.getEffectDate().toLocalDate().isAfter(date)) {
             return Collections.emptyList();
@@ -431,8 +442,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     }
 
     private boolean isProbation(HrmEmployeeDO employee, LocalDate date) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
         if (employee.getRegularDate() != null) {
             return date.isBefore(employee.getRegularDate().toLocalDate());
         }
@@ -454,24 +463,28 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
      */
     private boolean appendSalaryEmployeeIdCondition(
             HrmSalaryEmployeePageReqVO reqVO, HrmEmployeePageReqVO employeeReqVO) {
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // 1. 合并指定员工条件
         Set<Long> requestedEmployeeIds = new LinkedHashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
         if (reqVO.getEmployeeId() != null) {
             requestedEmployeeIds.add(reqVO.getEmployeeId());
         }
+
+        // 2. 未指定变更类型时，仅透传指定员工条件
         if (reqVO.getChangeType() == null) {
             employeeReqVO.setIds(new ArrayList<>(requestedEmployeeIds));
             return true;
         }
 
+        // 3. 按变更类型筛选已定薪员工；未定薪使用排除条件
         List<Long> salaryEmployeeIds = salaryEmployeeInfoMapper.selectEmployeeIdListByChangeType(
-                Objects.equals(reqVO.getChangeType(), 0) ? null : reqVO.getChangeType());
-        if (Objects.equals(reqVO.getChangeType(), 0)) {
+                Objects.equals(reqVO.getChangeType(), UNSET.getType()) ? null : reqVO.getChangeType());
+        if (Objects.equals(reqVO.getChangeType(), UNSET.getType())) {
             employeeReqVO.setIds(new ArrayList<>(requestedEmployeeIds));
             employeeReqVO.setExcludeIds(salaryEmployeeIds);
             return true;
         }
+
+        // 4. 求已定薪员工与指定员工范围的交集
         Set<Long> matchedEmployeeIds = new LinkedHashSet<>(salaryEmployeeIds);
         if (CollUtil.isNotEmpty(requestedEmployeeIds)) {
             matchedEmployeeIds.retainAll(requestedEmployeeIds);
@@ -487,14 +500,19 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return employeeService.validateEmployeeExists(employeeId);
     }
 
-    private HrmSalaryChangeRecordDO validateEditableChangeRecord(HrmSalarySetReqVO reqVO) {
+    /**
+     * 校验待编辑的定薪、调薪记录
+     *
+     * @param reqVO 薪资信息保存参数
+     * @return 原定薪、调薪记录；新增时返回 {@code null}
+     */
+    private HrmSalaryChangeRecordDO validateEditableChangeRecord(HrmSalaryEmployeeInfoSaveReqVO reqVO) {
         if (reqVO.getId() == null) {
             return null;
         }
         HrmSalaryChangeRecordDO changeRecord =
                 salaryChangeRecordService.validateSalaryChangeRecordExists(reqVO.getId());
-        // TODO @AI：方法内注释；
-        // TODO @AI：按照上面的注释，看看优化下
+        // TODO @AI：notequals
         if (Objects.equals(changeRecord.getStatus(), EFFECTIVE.getStatus())
                 || !Objects.equals(changeRecord.getEmployeeId(), reqVO.getEmployeeId())
                 || !Objects.equals(changeRecord.getType(), reqVO.getRecordType())) {
@@ -503,35 +521,49 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return changeRecord;
     }
 
-    // TODO @AI：方法内注释；
-    // TODO @AI：按照上面的注释，看看优化下
-    private void saveEffectiveSalaryEmployeeInfo(HrmSalaryEmployeeInfoDO salaryEmployeeInfo, Long employeeId, Integer recordType,
-                                                 Integer changeReason, LocalDateTime effectDate, String remark,
-                                                 List<HrmSalaryOptionValueVO> salaryOptions,
-                                                 List<HrmSalaryOptionValueVO> probationSalaryOptions,
-                                                 Map<Integer, HrmSalaryOptionDO> optionMap) {
-        boolean create = salaryEmployeeInfo == null;
-        if (create) {
+    /**
+     * 保存已生效的员工当前薪资信息
+     *
+     * @param salaryEmployeeInfo 原员工薪资信息
+     * @param employeeId 员工编号
+     * @param recordType 记录类型
+     * @param changeReason 变更原因
+     * @param effectDate 生效日期
+     * @param remark 备注
+     * @param salaryOptions 正式薪资项
+     * @param probationSalaryOptions 试用期薪资项
+     * @param optionMap 薪资项配置 Map
+     */
+    private void saveEffectiveSalaryEmployeeInfo(
+            HrmSalaryEmployeeInfoDO salaryEmployeeInfo, Long employeeId, Integer recordType,
+            Integer changeReason, LocalDateTime effectDate, String remark,
+            List<HrmSalaryOptionValueVO> salaryOptions,
+            List<HrmSalaryOptionValueVO> probationSalaryOptions,
+            Map<Integer, HrmSalaryOptionDO> optionMap) {
+        if (salaryEmployeeInfo == null) {
             salaryEmployeeInfo = HrmSalaryEmployeeInfoDO.builder().employeeId(employeeId).build();
         }
-        salaryEmployeeInfo.setChangeReason(changeReason);
-        salaryEmployeeInfo.setEffectDate(effectDate);
-        salaryEmployeeInfo.setChangeType(Objects.equals(recordType, SALARY_SET.getType()) ? SET.getType() : ADJUSTED.getType());
-        salaryEmployeeInfo.setProbationSalary(sumOptionValues(probationSalaryOptions, optionMap));
-        salaryEmployeeInfo.setRegularSalary(sumOptionValues(salaryOptions, optionMap));
-        salaryEmployeeInfo.setRemark(remark);
-        salaryEmployeeInfo.setSalaryOptions(buildSalaryOptionList(salaryOptions));
-        salaryEmployeeInfo.setProbationSalaryOptions(buildSalaryOptionList(probationSalaryOptions));
+        salaryEmployeeInfo.setChangeReason(changeReason).setEffectDate(effectDate)
+                .setChangeType(Objects.equals(recordType, SALARY_SET.getType()) ? SET.getType() : ADJUSTED.getType())
+                .setRegularSalary(sumOptionValues(salaryOptions, optionMap))
+                .setProbationSalary(sumOptionValues(probationSalaryOptions, optionMap))
+                .setRemark(remark).setSalaryOptions(buildSalaryOptionList(salaryOptions))
+                .setProbationSalaryOptions(buildSalaryOptionList(probationSalaryOptions));
         salaryEmployeeInfoMapper.insertOrUpdate(salaryEmployeeInfo);
     }
 
-    // TODO @AI：方法内注释；
-    // TODO @AI：按照上面的注释，看看优化下
+    /**
+     * 合并员工原薪资项和本次变更薪资项
+     *
+     * @param employeeId 员工编号
+     * @param probation 是否为试用期薪资
+     * @param changedOptions 本次变更薪资项
+     * @return 合并后的薪资项
+     */
     private List<HrmSalaryOptionValueVO> mergeSalaryEmployeeInfoOptionValues(
-            // TODO @AI：probationFlag 哪里传入的？是不是对应的所有相关，都要改成 Boolean？包括
-            Long employeeId, Integer probationFlag, List<HrmSalaryOptionValueVO> changedOptions) {
+            Long employeeId, boolean probation, List<HrmSalaryOptionValueVO> changedOptions) {
         Map<Integer, HrmSalaryOptionValueVO> optionMap = new LinkedHashMap<>();
-        getSalaryEmployeeOptions(employeeId, probationFlag).stream()
+        getSalaryEmployeeInfoOptionList(employeeId, probation).stream()
                 .map(this::buildSalaryOptionValueVO)
                 .forEach(option -> optionMap.put(option.getCode(), option));
         changedOptions.forEach(option -> optionMap.put(option.getCode(), option));
@@ -540,13 +572,21 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 .collect(Collectors.toList());
     }
 
-    // TODO @AI：方法内注释；
-    // TODO @AI：按照上面的注释，看看优化下
+    /**
+     * 根据批量调薪规则计算员工调整后的薪资项
+     *
+     * @param employeeId 员工编号
+     * @param probation 是否为试用期薪资
+     * @param adjustmentOptions 调整薪资项
+     * @param adjustmentType 调整类型
+     * @return 调整后的薪资项
+     */
+    @SuppressWarnings("DataFlowIssue")
     private List<HrmSalaryOptionValueVO> adjustSalaryOptions(
-            Long employeeId, Integer probationFlag, List<HrmSalaryOptionValueVO> adjustmentOptions,
+            Long employeeId, boolean probation, List<HrmSalaryOptionValueVO> adjustmentOptions,
             Integer adjustmentType) {
         Map<Integer, HrmSalaryOptionValueVO> optionMap = new LinkedHashMap<>();
-        getSalaryEmployeeOptions(employeeId, probationFlag).stream()
+        getSalaryEmployeeInfoOptionList(employeeId, probation).stream()
                 .map(this::buildSalaryOptionValueVO)
                 .forEach(option -> optionMap.put(option.getCode(), option));
         for (HrmSalaryOptionValueVO adjustmentOption : adjustmentOptions) {
@@ -554,26 +594,27 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 continue;
             }
             HrmSalaryOptionValueVO oldOption = optionMap.get(adjustmentOption.getCode());
-            BigDecimal oldValue = oldOption == null ? BigDecimal.ZERO : nvl(oldOption.getValue());
-            BigDecimal adjustmentValue = nvl(adjustmentOption.getValue());
+            BigDecimal oldValue = oldOption == null ? BigDecimal.ZERO
+                    : defaultIfNull(oldOption.getValue(), BigDecimal.ZERO);
+            BigDecimal adjustmentValue = defaultIfNull(adjustmentOption.getValue(), BigDecimal.ZERO);
             BigDecimal newValue = Objects.equals(adjustmentType,
                     HrmSalaryBatchAdjustTypeEnum.PERCENT.getType())
                     ? oldValue.add(oldValue.multiply(adjustmentValue.divide(
                             BigDecimal.valueOf(100), 2, RoundingMode.UP)))
                     : oldValue.add(adjustmentValue);
-            HrmSalaryOptionValueVO newOption = new HrmSalaryOptionValueVO();
-            newOption.setCode(adjustmentOption.getCode());
-            newOption.setName(adjustmentOption.getName() != null ? adjustmentOption.getName()
-                    : oldOption == null ? null : oldOption.getName());
-            newOption.setValue(newValue);
+            HrmSalaryOptionValueVO newOption = new HrmSalaryOptionValueVO()
+                    .setCode(adjustmentOption.getCode())
+                    .setName(adjustmentOption.getName() != null ? adjustmentOption.getName()
+                            : oldOption == null ? null : oldOption.getName())
+                    .setValue(newValue);
             optionMap.put(newOption.getCode(), newOption);
         }
         return new ArrayList<>(optionMap.values());
     }
 
-    // TODO @AI：180 190 这种，嫩不能枚举到 code enum 那；
+    // TODO @AI：一次性，是不是不用抽方法
     private boolean isSalaryEmployeeInfoImportOption(HrmSalaryOptionDO option) {
-        return !Arrays.asList(180, 190, 200, 210, 220, 230, 240, 250, 260).contains(option.getParentCode());
+        return !EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES.contains(option.getParentCode());
     }
 
     private HrmSalaryImportRespVO buildSalaryImportRespVO() {
@@ -584,14 +625,13 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     }
 
     private void validateImportRows(List<Map<Integer, String>> rows) {
-        // TODO @AI：CollUtil isempty；
-        if (rows == null || rows.isEmpty()) {
+        if (CollUtil.isEmpty(rows)) {
             throw exception(SALARY_IMPORT_LIST_IS_EMPTY);
         }
     }
 
     private HrmEmployeeDO validateImportEmployee(String jobNumber) {
-        if (isBlank(jobNumber)) {
+        if (StrUtil.isBlank(jobNumber)) {
             throw new IllegalArgumentException("请填写工号");
         }
         HrmEmployeeDO employee = employeeService.getEmployeeByJobNumber(jobNumber);
@@ -602,28 +642,22 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     }
 
     private String getSalaryImportKey(String jobNumber, int rowIndex) {
-        return isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
+        return StrUtil.isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
     }
 
-    // TODO @AI：参考下别的模块的 getCell，已经有更简化的。
+    // TODO @AI：抽到 hrmutils？或者 HrmExcelUtils？
     private String getCell(Map<Integer, String> row, int index) {
-        Object value = row == null ? null : row.get(index);
-        return value == null ? "" : String.valueOf(value).trim();
+        return StrUtil.trim(MapUtil.getStr(row, index, StrUtil.EMPTY));
     }
 
-    // TODO @AI：全局有可能的替代方法哈。
-    private boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
-
+    // TODO @AI：抽到 hrmutils？
     private LocalDate parseImportDate(String value, LocalDate defaultValue, boolean required) {
-        if (isBlank(value)) {
+        if (StrUtil.isBlank(value)) {
             if (required) {
                 throw new IllegalArgumentException("请填写生效日期");
             }
             return defaultValue;
         }
-        // TODO @AI：是不是使用 hutool 的时间解析。
         String text = value.trim();
         List<DateTimeFormatter> formatters = Arrays.asList(
                 DateTimeFormatter.ISO_LOCAL_DATE,
@@ -642,7 +676,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     }
 
     private Integer parseSalaryChangeReason(String value, Integer defaultValue) {
-        if (isBlank(value)) {
+        if (StrUtil.isBlank(value)) {
             if (defaultValue == null) {
                 throw new IllegalArgumentException("请填写调薪原因");
             }
@@ -662,11 +696,10 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return reason.getReason();
     }
 
-    // TODO @AI：convertList？
     private List<HrmSalaryOptionValueVO> readOptionValues(Map<Integer, String> row, int startIndex,
-                                                                   List<HrmSalaryOptionDO> options,
-                                                                   boolean changeImport,
-                                                                   Map<Integer, BigDecimal> defaultValueMap) {
+                                                          List<HrmSalaryOptionDO> options,
+                                                          boolean changeImport,
+                                                          Map<Integer, BigDecimal> defaultValueMap) {
         List<HrmSalaryOptionValueVO> values = new ArrayList<>();
         for (int i = 0; i < options.size(); i++) {
             HrmSalaryOptionDO option = options.get(i);
@@ -677,10 +710,9 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return values;
     }
 
-    // TODO @AI：convertList？
     private List<HrmSalaryOptionValueVO> readBeforeOptionValues(Map<Integer, String> row, int startIndex,
-                                                                         List<HrmSalaryOptionDO> options,
-                                                                         Map<Integer, BigDecimal> defaultValueMap) {
+                                                                List<HrmSalaryOptionDO> options,
+                                                                Map<Integer, BigDecimal> defaultValueMap) {
         List<HrmSalaryOptionValueVO> values = new ArrayList<>();
         for (int i = 0; i < options.size(); i++) {
             HrmSalaryOptionDO option = options.get(i);
@@ -690,37 +722,33 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return values;
     }
 
-    // TODO @AI：链式调用
     private HrmSalaryOptionValueVO optionValue(HrmSalaryOptionDO option, BigDecimal value) {
-        HrmSalaryOptionValueVO optionValue = new HrmSalaryOptionValueVO();
-        optionValue.setCode(option.getCode());
-        optionValue.setName(option.getName());
-        optionValue.setValue(value);
-        return optionValue;
+        return new HrmSalaryOptionValueVO().setCode(option.getCode())
+                .setName(option.getName()).setValue(value);
     }
 
-    // TODO @AI：全局有个 parseFirstBigDecimal？
+    // TODO DONE @AI：工资导入要求整格内容为合法金额，不使用会忽略非数字内容的 parseFirstBigDecimal。
+    // TODO @AI：抽下？
     private BigDecimal parseAmount(String value, BigDecimal defaultValue) {
-        if (isBlank(value)) {
-            return defaultValue == null ? BigDecimal.ZERO : defaultValue;
+        if (StrUtil.isBlank(value)) {
+            return defaultIfNull(defaultValue, BigDecimal.ZERO);
         }
-        try {
-            BigDecimal amount = new BigDecimal(value.replace(",", ""));
-            if (amount.abs().compareTo(BigDecimal.valueOf(9999999.99)) > 0) {
-                throw new IllegalArgumentException("工资数据格式不正确");
-            }
-            return priceScale(amount);
-        } catch (NumberFormatException ex) {
+        String normalizedValue = StrUtil.removeAll(value, ",");
+        if (!NumberUtil.isNumber(normalizedValue)) {
             throw new IllegalArgumentException("工资数据格式不正确");
         }
+        BigDecimal amount = NumberUtil.toBigDecimal(normalizedValue);
+        if (amount.abs().compareTo(BigDecimal.valueOf(9999999.99)) > 0) {
+            throw new IllegalArgumentException("工资数据格式不正确");
+        }
+        return priceScale(amount);
     }
 
-    // TODO @AI：convertMap？
-    private Map<Integer, BigDecimal> getSalaryEmployeeInfoOptionValueMap(Long employeeId, Integer probationFlag) {
-        return getSalaryEmployeeOptions(employeeId, probationFlag).stream()
-                .collect(Collectors.toMap(HrmSalaryEmployeeInfoDO.SalaryOption::getCode,
-                        option -> nvl(option.getValue()),
-                        (first, second) -> first));
+    private Map<Integer, BigDecimal> getSalaryEmployeeInfoOptionValueMap(
+            Long employeeId, boolean probation) {
+        return convertMap(getSalaryEmployeeInfoOptionList(employeeId, probation),
+                HrmSalaryEmployeeInfoDO.SalaryOption::getCode,
+                option -> defaultIfNull(option.getValue(), BigDecimal.ZERO));
     }
 
     private List<HrmSalaryOptionValueVO> normalizeOptionValues(
@@ -728,24 +756,17 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         if (options == null) {
             return Collections.emptyList();
         }
-        // TODO @AI：convertList？
-        return options.stream()
-                .filter(option -> option.getCode() != null)
-                .map(option -> {
-                    // TODO @AI：链式调用？
+        return convertList(options, option -> {
                     HrmSalaryOptionDO optionDO = optionMap.get(option.getCode());
-                    HrmSalaryOptionValueVO value = new HrmSalaryOptionValueVO();
-                    value.setCode(option.getCode());
-                    value.setName(option.getName() == null && optionDO != null ? optionDO.getName() : option.getName());
-                    value.setValue(nvl(option.getValue()));
-                    return value;
-                })
-                .collect(Collectors.toList());
+                    return new HrmSalaryOptionValueVO().setCode(option.getCode())
+                            .setName(option.getName() == null && optionDO != null
+                                    ? optionDO.getName() : option.getName())
+                            .setValue(defaultIfNull(option.getValue(), BigDecimal.ZERO));
+                }, option -> option.getCode() != null);
     }
 
     private BigDecimal sumOptionValues(
             List<HrmSalaryOptionValueVO> options, Map<Integer, HrmSalaryOptionDO> optionMap) {
-        // TODO @AI：CollectionUtils 有个 sum 方法？是不是可以简化哈？
         return options.stream()
                 .filter(option -> {
                     HrmSalaryOptionDO optionDO = optionMap.get(option.getCode());
@@ -753,83 +774,63 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 })
                 .map(option -> {
                     HrmSalaryOptionDO optionDO = optionMap.get(option.getCode());
-                    BigDecimal amount = nvl(option.getValue());
+                    BigDecimal amount = defaultIfNull(option.getValue(), BigDecimal.ZERO);
                     return Objects.equals(optionDO.getType(), MINUS.getType()) ? amount.negate() : amount;
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    // TODO @AI：convertMap？要不 getSalaryOptionMap 默认就提供了？这样调用方更简单哈。
     private Map<Integer, HrmSalaryOptionDO> getSalaryOptionMap() {
-        return salaryOptionService.getSalaryOptionList(false).stream()
-                .collect(Collectors.toMap(HrmSalaryOptionDO::getCode, Function.identity(),
-                        (first, second) -> first));
+        return convertMap(salaryOptionService.getSalaryOptionList(false), HrmSalaryOptionDO::getCode);
     }
 
-    // TODO @AI：链式调用？
     private HrmSalaryOptionValueVO buildSalaryOptionValueVO(HrmSalaryEmployeeInfoDO.SalaryOption optionDO) {
-        HrmSalaryOptionValueVO value = new HrmSalaryOptionValueVO();
-        value.setCode(optionDO.getCode());
-        value.setName(optionDO.getName());
-        value.setValue(optionDO.getValue());
-        return value;
+        return new HrmSalaryOptionValueVO().setCode(optionDO.getCode())
+                .setName(optionDO.getName()).setValue(optionDO.getValue());
     }
 
     private List<HrmSalaryEmployeeInfoDO.SalaryOption> buildSalaryOptionList(
             List<HrmSalaryOptionValueVO> options) {
-        // TODO @AI：convertList
-        return CollUtil.emptyIfNull(options).stream()
-                .map(option -> HrmSalaryEmployeeInfoDO.SalaryOption.builder()
-                        .code(option.getCode()).name(option.getName()).value(nvl(option.getValue())).build())
-                .collect(Collectors.toList());
+        return convertList(options, option -> HrmSalaryEmployeeInfoDO.SalaryOption.builder()
+                .code(option.getCode()).name(option.getName())
+                .value(defaultIfNull(option.getValue(), BigDecimal.ZERO)).build());
     }
 
     private List<HrmSalaryChangeRecordDO.SalaryOption> buildSalaryChangeRecordOptionList(
             List<HrmSalaryOptionValueVO> options) {
-        // TODO @AI：convertList
-        return CollUtil.emptyIfNull(options).stream()
-                .map(option -> HrmSalaryChangeRecordDO.SalaryOption.builder()
-                        .code(option.getCode()).name(option.getName()).value(nvl(option.getValue())).build())
-                .collect(Collectors.toList());
+        return convertList(options, option -> HrmSalaryChangeRecordDO.SalaryOption.builder()
+                .code(option.getCode()).name(option.getName())
+                .value(defaultIfNull(option.getValue(), BigDecimal.ZERO)).build());
     }
 
     private List<HrmSalaryOptionValueVO> buildSalaryChangeRecordOptionValueVOList(
             List<HrmSalaryChangeRecordDO.SalaryOption> options) {
-        // TODO @AI：convertList
-        return CollUtil.emptyIfNull(options).stream().map(option -> {
-            HrmSalaryOptionValueVO value = new HrmSalaryOptionValueVO();
-            value.setCode(option.getCode());
-            value.setName(option.getName());
-            value.setValue(option.getValue());
-            return value;
-        }).collect(Collectors.toList());
+        return convertList(options, option -> new HrmSalaryOptionValueVO().setCode(option.getCode())
+                .setName(option.getName()).setValue(option.getValue()));
     }
 
     private List<HrmSalaryEmployeeInfoDO.SalaryOption> convertSalaryChangeRecordOptionList(
             List<HrmSalaryChangeRecordDO.SalaryOption> options) {
-        // TODO @AI：convertList
-        return CollUtil.emptyIfNull(options).stream()
-                .map(option -> HrmSalaryEmployeeInfoDO.SalaryOption.builder()
-                        .code(option.getCode()).name(option.getName()).value(option.getValue()).build())
-                .collect(Collectors.toList());
+        return convertList(options, option -> HrmSalaryEmployeeInfoDO.SalaryOption.builder()
+                .code(option.getCode()).name(option.getName()).value(option.getValue()).build());
     }
 
-    // TODO @AI：方法名
-    private List<HrmSalaryEmployeeInfoDO.SalaryOption> getSalaryEmployeeOptions(
-            Long employeeId, Integer probationFlag) {
+    /**
+     * 获得员工当前薪资项列表
+     *
+     * @param employeeId 员工编号
+     * @param probation 是否为试用期薪资
+     * @return 薪资项列表
+     */
+    private List<HrmSalaryEmployeeInfoDO.SalaryOption> getSalaryEmployeeInfoOptionList(
+            Long employeeId, boolean probation) {
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 getSalaryEmployeeInfoByEmployeeId(employeeId);
         if (salaryEmployeeInfo == null) {
             return Collections.emptyList();
         }
-        // TODO @AI：方法注释？
-        return CollUtil.emptyIfNull(Objects.equals(probationFlag, 1)
+        return CollUtil.emptyIfNull(probation
                 ? salaryEmployeeInfo.getProbationSalaryOptions() : salaryEmployeeInfo.getSalaryOptions());
-    }
-
-    // TODO @AI：是不是去掉，全局有的哈。
-    private static BigDecimal nvl(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
     }
 
     /**

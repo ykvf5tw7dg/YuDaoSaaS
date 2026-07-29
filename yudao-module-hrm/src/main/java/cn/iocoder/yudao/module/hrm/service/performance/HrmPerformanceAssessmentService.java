@@ -32,6 +32,14 @@ public interface HrmPerformanceAssessmentService {
     HrmPerformanceAssessmentDO getAssessment(Long id);
 
     /**
+     * 获得员工绩效考核列表
+     *
+     * @param ids 员工绩效考核编号集合
+     * @return 员工绩效考核列表
+     */
+    List<HrmPerformanceAssessmentDO> getAssessmentList(Collection<Long> ids);
+
+    /**
      * 获得绩效计划的员工考核列表
      *
      * @param planId 绩效计划编号

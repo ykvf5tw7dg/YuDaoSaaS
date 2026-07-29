@@ -12,13 +12,21 @@ import java.util.List;
  */
 public interface HrmSalaryChangeRecordService {
 
-    // TODO @AI：是不是要搞个 createVO 噢；类似 emp 有个 record；然后应该只有 create 把？如果需要有 update 就单独搞哈。
+    // TODO DONE @AI：记录 Service 是内部领域能力，直接接收 DO；创建和更新使用独立方法表达持久化语义。
     /**
-     * 保存定薪/调薪记录
+     * 创建定薪/调薪记录
+     *
+     * @param changeRecord 定薪/调薪记录
+     * @return 记录编号
+     */
+    Long createSalaryChangeRecord(HrmSalaryChangeRecordDO changeRecord);
+
+    /**
+     * 更新定薪/调薪记录
      *
      * @param changeRecord 定薪/调薪记录
      */
-    void saveSalaryChangeRecord(HrmSalaryChangeRecordDO changeRecord);
+    void updateSalaryChangeRecord(HrmSalaryChangeRecordDO changeRecord);
 
     /**
      * 校验定薪/调薪记录是否存在
@@ -65,7 +73,7 @@ public interface HrmSalaryChangeRecordService {
      * @param targetDate 目标日期
      * @return 到期记录数量
      */
-    int getDueSalaryChangeCount(LocalDate targetDate);
+    long getDueSalaryChangeCount(LocalDate targetDate);
 
     /**
      * 获得指定日期前已到期的调薪记录列表

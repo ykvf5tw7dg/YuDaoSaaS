@@ -9,7 +9,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.archive.HrmSalaryOptionValueVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
@@ -133,7 +133,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @Resource
     private HrmSalaryMonthEmployeeRecordService monthEmployeeRecordService;
     @Resource
-    private HrmSalaryArchiveService salaryArchiveService;
+    private HrmSalaryEmployeeInfoService salaryEmployeeInfoService;
     @Resource
     private HrmSalaryGroupService salaryGroupService;
     @Resource
@@ -232,7 +232,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                                    List<Map<Integer, String>> cumulativeTaxRows) {
         // 1.1 校验工资表并应用已生效的调薪记录
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditable(id);
-        salaryArchiveService.applyDueSalaryChanges(LocalDate.now());
+        salaryEmployeeInfoService.applyDueSalaryChanges(LocalDate.now());
         // 1.2 获得计薪周期内、且已分配薪资组的员工
         List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
         Map<Long, HrmSalaryGroupDO> salaryGroupMap = salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
@@ -265,7 +265,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 parseOptionImportData(cumulativeTaxRows, getCumulativeTaxImportColumns(), optionMap);
         Map<Long, HrmSalaryTaxRuleDO> taxRuleMap = salaryTaxRuleService.getSalaryTaxRuleMap(
                 convertSet(salaryGroupMap.values(), HrmSalaryGroupDO::getTaxRuleId));
-        HrmSalaryTaxRuleDO defaultTaxRule = getDefaultTaxRule();
+        HrmSalaryTaxRuleDO defaultTaxRule = CollUtil.getFirst(salaryTaxRuleService.getSalaryTaxRuleList());
 
         // 3. 清理旧核算结果
         monthEmployeeRecordService.deleteMonthEmployeeRecordListByMonthRecordId(id);
@@ -277,8 +277,10 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         for (HrmEmployeeDO employee : payrollEmployees) {
             // 4.1 获得本周期生效薪资；没有薪资档案时继承上月可维护薪资项
             String jobNumber = employee.getJobNumber();
-            List<HrmSalaryOptionValueVO> values = salaryArchiveService.getEffectiveSalaryOptionValueList(
-                    employee, monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate());
+            List<HrmSalaryOptionValueVO> values = BeanUtils.toBean(
+                    salaryEmployeeInfoService.getEffectiveSalaryOptionList(employee,
+                            monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate()),
+                    HrmSalaryOptionValueVO.class);
             if (CollUtil.isEmpty(values)) {
                 YearMonth previousMonth = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).minusMonths(1);
                 HrmSalaryMonthEmployeeRecordDO previousEmployeeRecord = monthEmployeeRecordService
@@ -384,7 +386,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         List<HrmEmployeeDO> noSalaryGroupEmployees =
                 filterList(validEmployees, employee -> !salaryGroupMap.containsKey(employee.getId()));
         Set<Long> candidateIds = convertSet(payrollCandidates, HrmEmployeeDO::getId);
-        Set<Long> salaryArchiveEmployeeIds = salaryArchiveService.getArchiveMap(candidateIds).keySet();
+        Set<Long> salaryEmployeeIds = salaryEmployeeInfoService.getSalaryEmployeeInfoMap(candidateIds).keySet();
 
         // 3. 获得实际计薪员工和工资周期内的员工异动
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords = monthEmployeeRecordService
@@ -392,7 +394,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         Set<Long> payrollEmployeeIds = CollUtil.isEmpty(employeeRecords) ? candidateIds
                 : convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
         List<HrmEmployeeDO> noSalaryEmployees = filterList(payrollCandidates,
-                employee -> employee.getId() != null && !salaryArchiveEmployeeIds.contains(employee.getId()));
+                employee -> employee.getId() != null && !salaryEmployeeIds.contains(employee.getId()));
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
                 .getChangeRecordListByEmployeeIdsAndEffectTimeBetween(payrollEmployeeIds,
                         monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate());
@@ -410,7 +412,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 .setStartDate(monthRecord.getStartDate()).setEndDate(monthRecord.getEndDate())
                 .setSocialSecurityYearMonth(resolveSocialSecurityYearMonth(salaryYearMonth, salaryConfig).toString())
                 .setPayrollEmployeeCount((long) payrollEmployeeIds.size())
-                .setSalaryArchiveEmployeeCount((long) salaryArchiveEmployeeIds.size())
+                .setSalaryEmployeeCount((long) salaryEmployeeIds.size())
                 .setNoSalaryEmployeeCount((long) noSalaryEmployeeVOs.size())
                 .setNoSalaryGroupEmployeeCount((long) noSalaryGroupEmployeeVOs.size())
                 .setChangeEmployeeCount((long) changeRecords.size())
@@ -590,7 +592,14 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return dataMap;
     }
 
-    // TODO @AI：方法注释
+    /**
+     * 按员工工号解析导入的薪资项金额
+     *
+     * @param rows 导入行数据
+     * @param columns 导入列定义
+     * @param optionMap 薪资项 Map
+     * @return 工号与薪资项金额列表的映射
+     */
     private Map<String, List<HrmSalaryOptionValueVO>> parseOptionImportData(
             List<Map<Integer, String>> rows, List<ImportColumn> columns, Map<Integer, HrmSalaryOptionDO> optionMap) {
         // 1. 无导入数据时直接返回
@@ -678,7 +687,14 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return MapUtil.getStr(row, index, StrUtil.EMPTY);
     }
 
-    // TODO @AI：parseFirstBigDecimal？
+    // TODO @AI：是不是在 utils 抽一个 hrmutils？然后里面有 parseAmount、getCell、ImportColumn
+    /**
+     * 解析导入金额
+     *
+     * @param value 导入值
+     * @param defaultValue 空值时的默认金额
+     * @return 标准化后的金额
+     */
     private BigDecimal parseAmount(String value, BigDecimal defaultValue) {
         if (StrUtil.isBlank(value)) {
             return defaultIfNull(defaultValue, BigDecimal.ZERO);
@@ -692,11 +708,6 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             throw new IllegalArgumentException("工资数据格式不正确");
         }
         return priceScale(amount);
-    }
-
-    // TODO @AI：一次性的，是不是可以直接在 salaryTaxRuleService.getSalaryTaxRuleList() 里取第一个，而不需要单独封装一个方法？
-    private HrmSalaryTaxRuleDO getDefaultTaxRule() {
-        return CollUtil.getFirst(salaryTaxRuleService.getSalaryTaxRuleList());
     }
 
     private Map<Integer, Long> buildPayrollReadinessChangeTypeCountMap(List<HrmEmployeeChangeRecordDO> changeRecords) {
@@ -757,9 +768,13 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @SuppressWarnings("ClassCanBeRecord")
     private static class ImportColumn {
 
-        // TODO @AI：变量主席
+        /**
+         * Excel 列索引
+         */
         private final int index;
-        // TODO @AI：变量主席
+        /**
+         * 薪资项编码
+         */
         private final int code;
 
     }
@@ -772,9 +787,13 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @SuppressWarnings("ClassCanBeRecord")
     private static class AttendanceImportData {
 
-        // TODO @AI：变量主席
+        /**
+         * 实际出勤天数
+         */
         private final BigDecimal actualWorkDay;
-        // TODO @AI：变量主席
+        /**
+         * 薪资项金额列表
+         */
         private final List<HrmSalaryOptionValueVO> optionValues;
 
     }

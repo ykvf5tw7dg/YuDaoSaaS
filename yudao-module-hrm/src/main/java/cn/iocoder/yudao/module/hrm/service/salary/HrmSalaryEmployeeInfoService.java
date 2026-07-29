@@ -1,11 +1,11 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryBatchSetReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryBatchSetRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoBatchUpdateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryEmployeeInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryImportRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalarySetReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
@@ -49,7 +49,7 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 员工定薪或调薪信息
      * @return 定薪或调薪记录编号
      */
-    Long saveSalaryEmployeeInfo(@Valid HrmSalarySetReqVO reqVO);
+    Long saveSalaryEmployeeInfo(@Valid HrmSalaryEmployeeInfoSaveReqVO reqVO);
 
     /**
      * 批量更新员工薪资信息
@@ -57,23 +57,8 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 批量调薪信息
      * @return 批量调薪结果
      */
-    HrmSalaryBatchSetRespVO batchUpdateSalaryEmployeeInfo(@Valid HrmSalaryBatchSetReqVO reqVO);
-
-    /**
-     * 导入员工定薪信息
-     *
-     * @param rows Excel 数据行
-     * @return 导入结果
-     */
-    HrmSalaryImportRespVO importFixSalaryList(List<Map<Integer, String>> rows);
-
-    /**
-     * 导入员工调薪信息
-     *
-     * @param rows Excel 数据行
-     * @return 导入结果
-     */
-    HrmSalaryImportRespVO importChangeSalaryList(List<Map<Integer, String>> rows);
+    HrmSalaryEmployeeInfoBatchUpdateRespVO batchUpdateSalaryEmployeeInfo(
+            @Valid HrmSalaryEmployeeInfoBatchUpdateReqVO reqVO);
 
     /**
      * 获得员工薪资信息
@@ -101,13 +86,23 @@ public interface HrmSalaryEmployeeInfoService {
         return convertMap(getSalaryEmployeeInfoList(employeeIds), HrmSalaryEmployeeInfoDO::getEmployeeId);
     }
 
+    // ==================== 导入 ====================
+
     /**
-     * 应用指定日期前已到期的调薪记录
+     * 导入员工定薪信息
      *
-     * @param targetDate 目标日期
-     * @return 受影响的员工编号列表
+     * @param rows Excel 数据行
+     * @return 导入结果
      */
-    List<Long> applyDueSalaryChanges(LocalDate targetDate);
+    HrmSalaryImportRespVO importFixSalaryList(List<Map<Integer, String>> rows);
+
+    /**
+     * 导入员工调薪信息
+     *
+     * @param rows Excel 数据行
+     * @return 导入结果
+     */
+    HrmSalaryImportRespVO importChangeSalaryList(List<Map<Integer, String>> rows);
 
     /**
      * 获得员工薪资导入使用的薪资项列表
@@ -115,6 +110,17 @@ public interface HrmSalaryEmployeeInfoService {
      * @return 薪资项列表
      */
     List<HrmSalaryOptionDO> getSalaryImportOptionList();
+
+    // ==================== 内部调用 ====================
+    // TODO @AI：拿到【导入】前面；
+
+    /**
+     * 应用指定日期前已到期的调薪记录
+     *
+     * @param targetDate 目标日期
+     * @return 受影响的员工编号列表
+     */
+    List<Long> applyDueSalaryChanges(LocalDate targetDate);
 
     /**
      * 获得员工在工资周期内的生效工资项
@@ -128,7 +134,5 @@ public interface HrmSalaryEmployeeInfoService {
      */
     List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptionList(
             HrmEmployeeDO employee, LocalDate beginDate, LocalDate endDate);
-
-    // TODO @AI：要不要晒为把导入分成 === === ；包括实现类也是；你看看有没别的模块也有类似情况，现在写的太啰嗦了；
 
 }
