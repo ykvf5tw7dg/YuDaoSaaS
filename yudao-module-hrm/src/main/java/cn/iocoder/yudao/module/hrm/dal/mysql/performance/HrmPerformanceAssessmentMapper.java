@@ -6,8 +6,10 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 
@@ -91,6 +93,23 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .eq(HrmPerformanceAssessmentDO::getStatus, status)
                 .orderByDesc(HrmPerformanceAssessmentDO::getArchiveTime)
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateResultToClearById(Long id) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentDO>()
+                .eq(HrmPerformanceAssessmentDO::getId, id)
+                .set(HrmPerformanceAssessmentDO::getScore, null)
+                .set(HrmPerformanceAssessmentDO::getResultLevel, null)
+                .set(HrmPerformanceAssessmentDO::getCoefficient, BigDecimal.ONE));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateAppealResultToClearById(Long id) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentDO>()
+                .eq(HrmPerformanceAssessmentDO::getId, id)
+                .set(HrmPerformanceAssessmentDO::getAppealTime, null)
+                .set(HrmPerformanceAssessmentDO::getAppealComment, null));
     }
 
 }

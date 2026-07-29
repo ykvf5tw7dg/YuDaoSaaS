@@ -24,15 +24,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_EMP_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_RECORD_NOT_EXISTS;
@@ -85,12 +84,11 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
         if (Boolean.TRUE.equals(reqVO.getAll())) {
             employeeRecords = getSalarySlipSendEmployeeRecordList(reqVO);
         } else {
-            Set<Long> employeeIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
+            Set<Long> employeeIds = convertSet(reqVO.getEmployeeIds());
             employeeRecords = monthEmployeeRecordService.getMonthEmployeeRecordList(new HrmSalaryMonthEmployeeRecordListReqVO()
                             .setMonthRecordId(reqVO.getMonthRecordId()).setEmployeeIds(employeeIds));
-            // TODO @AI：convertSet
-            Set<Long> monthEmployeeIds = employeeRecords.stream()
-                    .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId).collect(Collectors.toSet());
+            Set<Long> monthEmployeeIds = convertSet(
+                    employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
             if (!monthEmployeeIds.containsAll(employeeIds) || monthEmployeeIds.size() != employeeIds.size()) {
                 throw exception(SALARY_MONTH_EMP_RECORD_NOT_EXISTS);
             }
@@ -110,7 +108,7 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
         salarySlipService.createSalarySlipList(
                 salarySlipSendRecord.getId(), employeeRecords, template);
 
-        // TODO @AI：5. 记录操作日志上下文
+        // 5. 记录操作日志上下文
         LogRecordContext.putVariable("salarySlipSendRecord", salarySlipSendRecord);
         return salarySlipSendRecord.getId();
     }
@@ -118,13 +116,16 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
     @Override
     public PageResult<HrmSalaryMonthEmployeeRecordDO> getSalarySlipSendEmployeePage(
             HrmSalarySlipSendEmployeeReqVO reqVO) {
-        // TODO @AI：注释下
+        // 1. 校验月度工资表
         monthRecordService.validateMonthRecordExists(reqVO.getMonthRecordId());
+
+        // 2. 根据员工条件筛选员工编号
         List<Long> employeeIds = getSalarySlipSendEmployeeIdList(reqVO.getSearch(), reqVO.getDeptId());
         if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return PageResult.empty();
         }
-        // TODO @AI：注释下
+
+        // 3. 查询员工月度工资记录分页
         HrmSalaryMonthEmployeeRecordPageReqVO pageReqVO = BeanUtils.toBean(reqVO, HrmSalaryMonthEmployeeRecordPageReqVO.class)
                 .setEmployeeIds(employeeIds).setSalarySlipSent(reqVO.getSent());
         return monthEmployeeRecordService.getMonthEmployeeRecordPage(pageReqVO);
@@ -158,26 +159,25 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
 
     private List<HrmSalaryMonthEmployeeRecordDO> getSalarySlipSendEmployeeRecordList(
             HrmSalarySlipSendReqVO reqVO) {
-        // TODO @AI：注释下
+        // 1. 根据员工条件筛选员工编号
         List<Long> employeeIds = getSalarySlipSendEmployeeIdList(reqVO.getSearch(), reqVO.getDeptId());
         if (employeeIds != null && CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
-        // TODO @AI：注释下
+
+        // 2. 查询符合发放条件的员工月度工资记录
         HrmSalaryMonthEmployeeRecordListReqVO listReqVO = new HrmSalaryMonthEmployeeRecordListReqVO()
                 .setMonthRecordId(reqVO.getMonthRecordId()).setEmployeeIds(employeeIds).setSalarySlipSent(reqVO.getSent());
         return monthEmployeeRecordService.getMonthEmployeeRecordList(listReqVO);
     }
 
     private List<Long> getSalarySlipSendEmployeeIdList(String search, Long deptId) {
-        // TODO @AI：注释下
         if (StrUtil.isBlank(search) && deptId == null) {
             return null;
         }
         HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO().setSearch(search).setDeptId(deptId);
-       // TODO @AI：查询好后，在去 convertList 之类的；
-        return employeeService.getEmployeeList(employeeReqVO).stream()
-                .map(HrmEmployeeDO::getId).collect(Collectors.toList());
+        List<HrmEmployeeDO> employees = employeeService.getEmployeeList(employeeReqVO);
+        return convertList(employees, HrmEmployeeDO::getId);
     }
 
     private HrmSalarySlipSendRecordDO validateSalarySlipSendRecordExists(Long id) {

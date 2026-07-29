@@ -22,6 +22,8 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MAX_CODE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MIN_CODE;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_CATEGORY_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_NOT_EXISTS;
@@ -36,9 +38,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 @Service
 @Validated
 public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
-
-    private static final int SALARY_CHANGE_OPTION_MIN_PARENT_CODE = 10;
-    private static final int SALARY_CHANGE_OPTION_MAX_PARENT_CODE = 90;
 
     @Resource
     private HrmSalaryOptionMapper salaryOptionMapper;
@@ -163,8 +162,8 @@ public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
         // 调薪场景额外只保留可调薪分类下的薪资项
         if (Boolean.TRUE.equals(adjustable)) {
             options.removeIf(option -> option.getParentCode() == null
-                    || option.getParentCode() < SALARY_CHANGE_OPTION_MIN_PARENT_CODE
-                    || option.getParentCode() > SALARY_CHANGE_OPTION_MAX_PARENT_CODE);
+                    || option.getParentCode() < ADJUSTABLE_CATEGORY_MIN_CODE
+                    || option.getParentCode() > ADJUSTABLE_CATEGORY_MAX_CODE);
         }
         return options;
     }

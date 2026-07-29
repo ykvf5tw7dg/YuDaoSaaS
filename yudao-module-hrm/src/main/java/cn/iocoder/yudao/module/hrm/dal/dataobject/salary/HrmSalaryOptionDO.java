@@ -33,6 +33,15 @@ public class HrmSalaryOptionDO extends BaseDO {
     public static final Integer ROOT_PARENT_CODE = 0;
 
     /**
+     * 可调整薪资项的最小分类编码
+     */
+    public static final Integer ADJUSTABLE_CATEGORY_MIN_CODE = 10;
+    /**
+     * 可调整薪资项的最大分类编码
+     */
+    public static final Integer ADJUSTABLE_CATEGORY_MAX_CODE = 90;
+
+    /**
      * 薪资项编号
      */
     @TableId

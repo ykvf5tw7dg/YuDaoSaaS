@@ -57,6 +57,7 @@ public class HrmPerformanceAssessmentStageDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long handlerEmployeeId;
+    // TODO DONE @AI：保留 handlerUserId。待办查询和处理权限直接面向登录账号，不能只依赖员工关联实时反查。
     /**
      * 实际处理后台用户编号
      *

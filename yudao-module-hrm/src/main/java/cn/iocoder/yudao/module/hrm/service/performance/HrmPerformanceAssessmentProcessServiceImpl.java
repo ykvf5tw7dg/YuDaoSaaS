@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.service.performance;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAppealReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceConfirmReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceHandleStageReqVO;
@@ -48,7 +47,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -59,7 +57,6 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PROCESS_CONFIG_INVALID;
@@ -89,9 +86,6 @@ import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageT
 public class HrmPerformanceAssessmentProcessServiceImpl
         implements HrmPerformanceAssessmentProcessService {
 
-    private static final String PROCESS_RECORD_SOURCE_BUSINESS = "BUSINESS";
-    private static final String PROCESS_RECORD_SOURCE_STAGE = "STAGE";
-
     @Resource
     private HrmPerformanceAssessmentMapper assessmentMapper;
     @Resource
@@ -111,12 +105,6 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     @Resource
     private DeptApi deptApi;
 
-    @Override
-    public HrmPerformanceAssessmentDO getAssessmentForProcess(Long id) {
-        // TODO @AI：get 的时候，不应该去校验哈。
-        return validateAssessmentExists(id);
-    }
-
     // ==================== 阶段管理 ====================
 
     @Override
@@ -128,12 +116,10 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         if (CollUtil.isNotEmpty(existingStages)) {
             return;
         }
-        // TODO @AI：employeeService 有存在的校验，直接复用；
-        HrmEmployeeDO employee = employeeService.getEmployee(assessment.getEmployeeId());
-        if (employee == null) {
-            throw exception(EMPLOYEE_NOT_EXISTS);
-        }
+        HrmEmployeeDO employee = employeeService.validateEmployeeExists(
+                assessment.getEmployeeId());
 
+        // 重要：收集所有阶段，统一设置阶段顺序后批量插入，避免阶段顺序不一致导致的流程异常。
         List<HrmPerformanceAssessmentStageDO> stages = new ArrayList<>();
 
         // 2. 初始化指标制定、目标确认阶段
@@ -155,7 +141,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         BigDecimal carriedWeight = BigDecimal.ZERO;
         for (ReviewStage planStage : plan.getReviewStages()) {
             ResolvedReviewer reviewer = resolveReviewer(employee, planStage.getRater());
-            // TODO @AI：这里注释下原因；
+            // 特殊：无法生成可执行任务时，将权重合并到相邻阶段，保证实际评分阶段权重合计为 100%。
             if (reviewer == null || reviewer.getUserId() == null) {
                 if (CollUtil.isEmpty(reviewStages)) {
                     carriedWeight = carriedWeight.add(planStage.getWeight());
@@ -243,117 +229,15 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         return activateStage(assessment, type, null);
     }
 
-    // ==================== 流程记录 ====================
-
-    // TODO DONE @AI：流程时间线只组合业务状态和阶段记录；操作日志属于独立审计能力，不再混入流程。
-    // TODO @AI：这个可以前端拼接么？后端只返回数据？
-    // TODO @AI：如果不合适？我们 service 查询，controller 拼接是不是也可以哈。将 service 变薄一点；
-    @Override
-    public List<HrmPerformanceAssessmentProcessRecordRespVO> getProcessRecordList(Long assessmentId) {
-        // 1. 查询员工绩效考核和运行阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(assessmentId);
-        List<HrmPerformanceAssessmentStageDO> assessmentStages =
-                assessmentStageMapper.selectListByAssessmentId(assessmentId);
-        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
-                convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getHandlerEmployeeId));
-
-        // 2. 拼接阶段记录和业务记录
-        List<HrmPerformanceAssessmentProcessRecordRespVO> records = new ArrayList<>();
-        addStageRecords(records, assessmentStages, employeeMap);
-        addBusinessRecords(records, assessment);
-        records.sort(Comparator.comparing(HrmPerformanceAssessmentProcessRecordRespVO::getOperateTime,
-                Comparator.nullsLast(Comparator.naturalOrder())));
-        return records;
-    }
-
-    /**
-     * 添加已经开始处理的绩效阶段记录
-     *
-     * @param records 流程记录列表
-     * @param assessmentStages 员工绩效考核阶段列表
-     * @param employeeMap 员工 Map
-     */
-    private void addStageRecords(
-            List<HrmPerformanceAssessmentProcessRecordRespVO> records,
-            List<HrmPerformanceAssessmentStageDO> assessmentStages,
-            Map<Long, HrmEmployeeDO> employeeMap) {
-        for (HrmPerformanceAssessmentStageDO stage : assessmentStages) {
-            if (Objects.equals(stage.getStatus(),
-                    HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus())) {
-                continue;
-            }
-            HrmPerformanceAssessmentStageStatusEnum status =
-                    HrmPerformanceAssessmentStageStatusEnum.valueOf(stage.getStatus());
-            String content = status == null ? "-" : status.getName();
-            if (stage.getScore() != null) {
-                content += "，阶段得分：" + stage.getScore();
-            }
-            if (StringUtils.hasText(stage.getComment())) {
-                content += "，意见：" + stage.getComment();
-            }
-            // TODO @AI：构建 record；然后 set 下值；不要这么连续，看不太清楚；
-            records.add(buildBusinessRecord(stage.getName(), content,
-                    getEmployeeName(employeeMap, stage.getHandlerEmployeeId()), stage.getSubmitTime())
-                    .setSource(PROCESS_RECORD_SOURCE_STAGE)
-                    .setStatus(stage.getStatus())
-                    .setOperatorUserId(stage.getHandlerUserId()));
-        }
-    }
-
-    /**
-     * 添加无法由阶段记录表达的绩效业务记录
-     *
-     * @param records 流程记录列表
-     * @param assessment 员工绩效考核
-     */
-    private void addBusinessRecords(
-            List<HrmPerformanceAssessmentProcessRecordRespVO> records,
-            HrmPerformanceAssessmentDO assessment) {
-        records.add(buildBusinessRecord(
-                "加入绩效计划", "已加入绩效考核", null, assessment.getCreateTime()));
-        if (assessment.getAppealSubmitTime() != null) {
-            records.add(buildBusinessRecord("提交绩效申诉", assessment.getAppealReason(),
-                    null, assessment.getAppealSubmitTime()));
-        }
-        if (assessment.getArchiveTime() != null) {
-            records.add(buildBusinessRecord(
-                    "绩效归档", "绩效考核已归档", null, assessment.getArchiveTime()));
-        }
-    }
-
-    /**
-     * 构建绩效业务流程记录
-     *
-     * @param title 记录标题
-     * @param content 记录内容
-     * @param operatorName 操作人名称
-     * @param operateTime 操作时间
-     * @return 绩效业务流程记录
-     */
-    private HrmPerformanceAssessmentProcessRecordRespVO buildBusinessRecord(
-            String title, String content, String operatorName, LocalDateTime operateTime) {
-        return new HrmPerformanceAssessmentProcessRecordRespVO()
-                .setTitle(title).setContent(StringUtils.hasText(content) ? content : "-")
-                .setSource(PROCESS_RECORD_SOURCE_BUSINESS)
-                .setOperatorName(operatorName).setOperateTime(operateTime);
-    }
-
-    private String getEmployeeName(Map<Long, HrmEmployeeDO> employeeMap, Long employeeId) {
-        HrmEmployeeDO employee = employeeMap.get(employeeId);
-        return employee == null ? null : employee.getName();
-    }
-
     // ==================== 流程处理 ====================
 
     // TODO DONE @AI：保留业务语义明确的公开方法，阶段类型只在内部通用查询方法中传递。
-    // TODO @AI：还是按照我说的
     @Override
     public List<HrmPerformanceAssessmentDO> getMyTargetConfirmationTaskList(Long userId) {
         return getMyTaskList(userId, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType());
     }
 
     // TODO DONE @AI：Controller 无需传递任意阶段类型，避免接口暴露超出目标确认范围的查询能力。
-    // TODO @AI：还是按照我说的
     @Override
     public HrmPerformanceAssessmentDO getTargetConfirmationTask(Long userId, Long id) {
         return getTask(userId, id, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType());
@@ -494,7 +378,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 .setStageType(HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())
                 .setStageSort(appealStage.getSort());
         assessmentMapper.updateById(updateObj);
-        assessmentMapper.clearAppealResult(assessment.getId());
+        assessmentMapper.updateAppealResultToClearById(assessment.getId());
 
         // 3. 刷新绩效计划的完成状态
         refreshPlanCompletionState(assessment.getPlanId());
@@ -674,10 +558,13 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             assessment.setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
                     .setStageType(HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())
                     .setStageSort(resultConfirmStage.getSort());
-            // TODO DONE @AI：申诉重评后直接重新激活结果确认；首次审核完成则等待发起绩效面谈。
-            // TODO @AI：那还是注释下？更清晰点？
-            return interviewStarted
-                    ? activateStage(assessment, HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(), null) : null;
+            // 申诉重评已发起过面谈，审核完成后立即重新激活结果确认阶段。
+            if (interviewStarted) {
+                return activateStage(
+                        assessment, HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(), null);
+            }
+            // 首次审核完成时保持结果确认未处理，等待管理员发起绩效面谈。
+            return null;
         }
 
         // 2. 未配置结果确认时，直接结束员工绩效考核
@@ -757,11 +644,13 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
 
         // 2. 批量清理首个选中阶段及其后续阶段的评分结果
-        // TODO @AI：这里是不是 2.1 2.1 这种，更清晰？
+        // TODO DONE @AI：按清理评分和重置阶段两个子步骤拆分。
+        // 2.1 删除重新评分阶段的指标评分
         List<HrmPerformanceAssessmentStageDO> reopenStages = filterList(completedStages,
                 stage -> stage.getSort() >= firstStage.getSort());
         List<Long> reopenStageIds = convertList(reopenStages, HrmPerformanceAssessmentStageDO::getId);
         assessmentQuotaScoreMapper.deleteByAssessmentStageIds(reopenStageIds);
+        // 2.2 将首个阶段设为待处理，后续阶段设为未处理
         assessmentStageMapper.resetByIds(Collections.singleton(firstStage.getId()),
                 HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
         List<Long> subsequentStageIds = convertList(reopenStages, HrmPerformanceAssessmentStageDO::getId,
@@ -821,7 +710,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         assessment.setScore(null).setResultLevel(null).setCoefficient(BigDecimal.ONE);
 
         // 2. 清空员工绩效考核和指标结果
-        assessmentMapper.clearResult(assessment.getId());
+        assessmentMapper.updateResultToClearById(assessment.getId());
         assessmentQuotaMapper.clearFinalScoreByAssessmentId(assessment.getId());
     }
 
@@ -927,6 +816,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
      * @param raterEmployeeId 指定评分员工编号
      * @return 实际处理人；无法解析时返回 {@code null}
      */
+    @SuppressWarnings("ReassignedVariable")
     private ResolvedReviewer resolveReviewer(
             HrmEmployeeDO employee, Integer raterType, Integer raterLevel,
             Long raterEmployeeId) {
@@ -964,7 +854,6 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 }
                 deptId = dept.getParentId();
             }
-            // TODO DONE @AI：循环内已经保证 dept 非空，此处只校验部门负责人账号。
             if (dept.getLeaderUserId() == null) {
                 return null;
             }
@@ -1263,12 +1152,21 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         return employee;
     }
 
-    // TODO @AI：注释下，字段、类名
+    // TODO DONE @AI：补充已解析评分人的类和字段说明。
+    /**
+     * 已解析的绩效处理人
+     */
     @Getter
     @AllArgsConstructor
     private static class ResolvedReviewer {
 
+        /**
+         * 员工编号
+         */
         private final Long employeeId;
+        /**
+         * 后台用户编号
+         */
         private final Long userId;
 
     }

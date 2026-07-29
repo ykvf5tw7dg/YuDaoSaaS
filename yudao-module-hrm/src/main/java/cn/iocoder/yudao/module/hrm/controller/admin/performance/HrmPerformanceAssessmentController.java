@@ -12,7 +12,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentBatchReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentProcessRecordRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
@@ -114,17 +114,18 @@ public class HrmPerformanceAssessmentController {
     @Operation(summary = "获得员工绩效考核")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getAssessment(@RequestParam("id") Long id) {
-        Long loginUserId = getLoginUserId();
-        HrmPerformanceAssessmentDO assessment = performanceAssessmentProcessService.getAssessmentForProcess(loginUserId, id);
-        return success(performanceAssessmentQueryService.getProcessAssessmentRespVO(assessment, loginUserId));
+        HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getAssessment(id);
+        return success(performanceAssessmentQueryService.getProcessAssessmentRespVO(
+                assessment, getLoginUserId()));
     }
 
     @GetMapping("/process-record-list")
     @Operation(summary = "获得绩效流程记录列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
-    public CommonResult<List<HrmPerformanceAssessmentProcessRecordRespVO>> getProcessRecordList(
+    public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getProcessRecordList(
             @RequestParam("id") Long id) {
-        return success(performanceAssessmentProcessService.getProcessRecordList(getLoginUserId(), id));
+        HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getAssessment(id);
+        return success(performanceAssessmentQueryService.getProcessRecordList(assessment));
     }
 
     @GetMapping("/archive-page")

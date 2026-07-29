@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.performance;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
@@ -76,13 +77,43 @@ public interface HrmPerformanceAssessmentStageMapper
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getId));
     }
 
-    default void deleteByAssessmentId(Long assessmentId) {
-        delete(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId);
-    }
-
     default void deleteByAssessmentIds(Collection<Long> assessmentIds) {
         delete(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
                 .in(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentIds));
+    }
+
+    // TODO @AI：要使用 update 开头哈。
+    default void resetByAssessmentIdAndType(Long assessmentId, Integer type, Integer status) {
+        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+                .eq(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId)
+                .eq(HrmPerformanceAssessmentStageDO::getType, type)
+                .set(HrmPerformanceAssessmentStageDO::getStatus, status)
+                .set(HrmPerformanceAssessmentStageDO::getComment, null)
+                .set(HrmPerformanceAssessmentStageDO::getRejectReason, null)
+                .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null)
+                .set(HrmPerformanceAssessmentStageDO::getDeadlineTime, null));
+    }
+
+    // TODO @AI：要使用 update 开头哈。
+    default void resetByIds(Collection<Long> ids, Integer status) {
+        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+                .in(HrmPerformanceAssessmentStageDO::getId, ids)
+                .set(HrmPerformanceAssessmentStageDO::getStatus, status)
+                .set(HrmPerformanceAssessmentStageDO::getScore, null)
+                .set(HrmPerformanceAssessmentStageDO::getComment, null)
+                .set(HrmPerformanceAssessmentStageDO::getRejectReason, null)
+                .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null));
+    }
+
+    // TODO @AI：要使用 update 开头哈。
+    default void resetForReject(Long id, Integer status, String rejectReason) {
+        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+                .eq(HrmPerformanceAssessmentStageDO::getId, id)
+                .set(HrmPerformanceAssessmentStageDO::getStatus, status)
+                .set(HrmPerformanceAssessmentStageDO::getScore, null)
+                .set(HrmPerformanceAssessmentStageDO::getComment, null)
+                .set(HrmPerformanceAssessmentStageDO::getRejectReason, rejectReason)
+                .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null));
     }
 
 }

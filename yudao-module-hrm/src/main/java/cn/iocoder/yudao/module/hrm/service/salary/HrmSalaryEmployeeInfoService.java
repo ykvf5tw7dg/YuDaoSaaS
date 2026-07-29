@@ -49,7 +49,7 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 员工定薪或调薪信息
      * @return 定薪或调薪记录编号
      */
-    Long saveSalaryEmployeeInfo(@Valid HrmSalaryEmployeeInfoSaveReqVO reqVO);
+    Long updateSalaryEmployeeInfo(@Valid HrmSalaryEmployeeInfoSaveReqVO reqVO);
 
     /**
      * 批量更新员工薪资信息
@@ -57,7 +57,7 @@ public interface HrmSalaryEmployeeInfoService {
      * @param reqVO 批量调薪信息
      * @return 批量调薪结果
      */
-    HrmSalaryEmployeeInfoBatchUpdateRespVO batchUpdateSalaryEmployeeInfo(
+    HrmSalaryEmployeeInfoBatchUpdateRespVO updateSalaryEmployeeInfoList(
             @Valid HrmSalaryEmployeeInfoBatchUpdateReqVO reqVO);
 
     /**
@@ -86,6 +86,29 @@ public interface HrmSalaryEmployeeInfoService {
         return convertMap(getSalaryEmployeeInfoList(employeeIds), HrmSalaryEmployeeInfoDO::getEmployeeId);
     }
 
+    // ==================== 内部调用 ====================
+
+    /**
+     * 应用指定日期前已到期的调薪记录
+     *
+     * @param targetDate 目标日期
+     * @return 受影响的员工编号列表
+     */
+    List<Long> applyDueSalaryChanges(LocalDate targetDate);
+
+    /**
+     * 获得员工在工资周期内的生效工资项
+     *
+     * <p>试用期转正或调薪在周期内生效时，按生效前后的自然日比例混合计算。</p>
+     *
+     * @param employee 员工
+     * @param beginDate 工资周期开始日期
+     * @param endDate 工资周期结束日期
+     * @return 生效工资项
+     */
+    List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptionList(
+            HrmEmployeeDO employee, LocalDate beginDate, LocalDate endDate);
+
     // ==================== 导入 ====================
 
     /**
@@ -110,29 +133,5 @@ public interface HrmSalaryEmployeeInfoService {
      * @return 薪资项列表
      */
     List<HrmSalaryOptionDO> getSalaryImportOptionList();
-
-    // ==================== 内部调用 ====================
-    // TODO @AI：拿到【导入】前面；
-
-    /**
-     * 应用指定日期前已到期的调薪记录
-     *
-     * @param targetDate 目标日期
-     * @return 受影响的员工编号列表
-     */
-    List<Long> applyDueSalaryChanges(LocalDate targetDate);
-
-    /**
-     * 获得员工在工资周期内的生效工资项
-     *
-     * <p>试用期转正或调薪在周期内生效时，按生效前后的自然日比例混合计算。</p>
-     *
-     * @param employee 员工
-     * @param beginDate 工资周期开始日期
-     * @param endDate 工资周期结束日期
-     * @return 生效工资项
-     */
-    List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptionList(
-            HrmEmployeeDO employee, LocalDate beginDate, LocalDate endDate);
 
 }

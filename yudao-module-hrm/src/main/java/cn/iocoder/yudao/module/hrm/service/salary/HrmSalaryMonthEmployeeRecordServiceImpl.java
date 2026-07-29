@@ -724,7 +724,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     private Set<Long> resolveMonthEmployeeRecordEmployeeIds(
             Long monthRecordId, Long employeeId, String employeeName, String jobNumber, Long deptId,
             Integer employeeChangeType, HrmSalaryMonthRecordDO monthRecord, boolean filterChangeType) {
-        // TODO @AI：这里搞个注释，会不会好点哈？
+        // 1. 判断是否需要按员工或异动类型筛选
         HrmSalaryEmployeeChangeTypeEnum changeType = HrmSalaryEmployeeChangeTypeEnum.valueOf(employeeChangeType);
         boolean hasEmployeeFilter = employeeId != null || StrUtil.isNotBlank(employeeName)
                 || StrUtil.isNotBlank(jobNumber) || deptId != null;
@@ -738,19 +738,19 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             return Collections.singleton(employeeId);
         }
 
-        // 1.1 获得工资表员工编号
+        // 2.1 获得工资表员工编号
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords =
                 monthEmployeeRecordMapper.selectListByMonthRecordId(monthRecordId);
         if (CollUtil.isEmpty(employeeRecords)) {
             return Collections.emptySet();
         }
         Set<Long> employeeIds = convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
-        // 1.2 按指定员工编号筛选
+        // 2.2 按指定员工编号筛选
         if (employeeId != null) {
             employeeIds.removeIf(id -> ObjectUtil.notEqual(id, employeeId));
         }
 
-        // 2. 按员工档案信息筛选
+        // 3. 按员工档案信息筛选
         if (StrUtil.isNotBlank(employeeName) || StrUtil.isNotBlank(jobNumber) || deptId != null) {
             Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
             employeeIds.removeIf(candidateEmployeeId -> {
@@ -764,7 +764,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             });
         }
 
-        // 3. 按员工异动类型筛选
+        // 4. 按员工异动类型筛选
         if (!filterChangeType) {
             return employeeIds;
         }

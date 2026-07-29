@@ -53,7 +53,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -61,6 +60,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getSumValue;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.PERCENT_100;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
@@ -151,10 +151,10 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     @Override
     public HrmPerformanceAssessmentStageDO getReviewTask(Long userId, Long id) {
-        // TODO @AI：是不是应该多个 1. 2. 这样的注释；
-        // 1. 校验评分任务
+        // 1. 校验员工绩效考核和绩效计划
         HrmPerformanceAssessmentDO assessment = validateAssessmentExists(id);
         validatePlanRunning(assessment);
+        // 2. 获得当前用户待处理的评分阶段
         return getPendingReviewStage(userId, assessment);
     }
 
@@ -195,20 +195,27 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
-        // 2. 初始化考核维度和指标
+        // 2.1 构造并批量插入考核维度
+        List<HrmPerformanceAssessmentTemplateDO.Dimension> dimensions = plan.getAssessmentConfig().getDimensions();
+        List<HrmPerformanceAssessmentDimensionDO> assessmentDimensions =
+                new ArrayList<>(dimensions.size());
+        for (int i = 0; i < dimensions.size(); i++) {
+            HrmPerformanceAssessmentTemplateDO.Dimension dimension = dimensions.get(i);
+            assessmentDimensions.add(new HrmPerformanceAssessmentDimensionDO()
+                    .setAssessmentId(assessment.getId()).setName(dimension.getName())
+                    .setQuotaType(dimension.getQuotaType()).setWeight(dimension.getWeight())
+                    .setRemark(dimension.getRemark())
+                    .setAllowEdit(Boolean.TRUE.equals(dimension.getAllowEdit())).setSort(i + 1));
+        }
+        assessmentDimensionMapper.insertBatch(assessmentDimensions);
+
+        // 2.2 构造并批量插入考核指标
         int quotaSort = 1;
         List<HrmPerformanceAssessmentQuotaDO> assessmentQuotas = new ArrayList<>();
-        List<HrmPerformanceAssessmentTemplateDO.Dimension> dimensions = plan.getAssessmentConfig().getDimensions();
         for (int i = 0; i < dimensions.size(); i++) {
             HrmPerformanceAssessmentTemplateDO.Dimension dimension = dimensions.get(i);
             HrmPerformanceAssessmentDimensionDO assessmentDimension =
-                    new HrmPerformanceAssessmentDimensionDO()
-                            .setAssessmentId(assessment.getId()).setName(dimension.getName())
-                            .setQuotaType(dimension.getQuotaType()).setWeight(dimension.getWeight())
-                            .setRemark(dimension.getRemark())
-                            .setAllowEdit(Boolean.TRUE.equals(dimension.getAllowEdit())).setSort(i + 1);
-            // TODO @AI：assessmentDimensionMapper 是不是也批量操作？
-            assessmentDimensionMapper.insert(assessmentDimension);
+                    assessmentDimensions.get(i);
             for (HrmPerformanceAssessmentTemplateDO.Quota quota : dimension.getQuotas()) {
                 assessmentQuotas.add(new HrmPerformanceAssessmentQuotaDO()
                         .setAssessmentId(assessment.getId())
@@ -249,7 +256,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 convertMap(existingQuotas, HrmPerformanceAssessmentQuotaDO::getId);
         Set<Long> presetQuotaIds = convertSet(existingQuotas, HrmPerformanceAssessmentQuotaDO::getId,
                 quota -> Boolean.TRUE.equals(quota.getPreset()));
-        // TODO @AI：这个注释下？
+        // 拆分请求中的预置指标和自定义指标，并校验请求编号不重复且属于当前考核。
         Set<Long> requestIds = new HashSet<>();
         List<HrmPortalPerformanceQuotaSaveReqVO> customRequests = new ArrayList<>();
         for (HrmPortalPerformanceQuotaSaveReqVO request : quotaList) {
@@ -296,8 +303,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 3. 批量替换自定义指标
         validateDimensionQuotaList(dimensions, finalQuotaMap);
         List<Long> oldCustomQuotaIds = convertList(existingQuotas, HrmPerformanceAssessmentQuotaDO::getId,
-                // TODO @AI：尽量不取反，通过 false 来判断？不会为空的；
-                quota -> !Boolean.TRUE.equals(quota.getPreset()));
+                quota -> Boolean.FALSE.equals(quota.getPreset()));
         if (CollUtil.isNotEmpty(oldCustomQuotaIds)) {
             assessmentQuotaMapper.deleteByIds(oldCustomQuotaIds);
         }
@@ -347,11 +353,11 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     @LogRecord(type = HRM_PERFORMANCE_TYPE, subType = HRM_PERFORMANCE_FILL_QUOTA_SUB_TYPE,
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_FILL_QUOTA_SUCCESS)
     public void fillQuota(Long userId, HrmPortalPerformanceFillQuotaReqVO reqVO) {
-        // TODO @AI：参数校验
+        // 1. 校验员工绩效考核
         HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
-        // TODO @AI：参数校验
+        // 2. 校验当前用户是被考核员工
         validateOwnAssessment(userId, assessment);
-        // TODO @AI：参数校验
+        // 3. 填写指标并推进流程
         fillQuotaInternal(assessment, reqVO);
     }
 
@@ -372,9 +378,9 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         }
         validateStage(assessment, HrmPerformanceStageTypeEnum.FILL_QUOTA.getType());
 
-        // 2. 更新绩效指标
-        // TODO @AI：2.1 2.2 这种是不是要加个注释？
+        // 2.1 替换员工提交的自定义指标
         replaceAssessmentQuotaList(plan, assessment, reqVO.getQuotaList());
+        // 2.2 完成指标填写阶段，并清空历史目标确认结果
         List<HrmPerformanceAssessmentStageDO> fillStages =
                 assessmentStageMapper.selectListByAssessmentIdAndType(
                         assessment.getId(), HrmPerformanceStageTypeEnum.FILL_QUOTA.getType());
@@ -389,8 +395,8 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         assessment.setTargetConfirmationResult(null).setTargetConfirmationComment(null).setTargetConfirmationTime(null);
 
         // 3. 进入目标确认或绩效执行阶段
-        // TODO @AI：3.1 3.2 这种是不是要加个注释？
         if (Boolean.TRUE.equals(plan.getTargetConfirmation())) {
+            // 3.1 已启用目标确认时，激活目标确认阶段
             List<HrmPerformanceAssessmentStageDO> targetStages = assessmentStageMapper.selectListByAssessmentIdAndType(
                     assessment.getId(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType());
             HrmPerformanceAssessmentStageDO targetStage = CollUtil.getFirst(targetStages);
@@ -402,6 +408,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             assessment.setStageType(HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType())
                     .setStageSort(targetStage.getSort());
         } else {
+            // 3.2 未启用目标确认时，直接进入绩效执行阶段
             assessment.setStageType(HrmPerformanceStageTypeEnum.EXECUTING.getType());
         }
         assessmentMapper.updateById(assessment);
@@ -454,7 +461,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         }
         BigDecimal stageScore = computeScore(plan, quotas, currentScoreMap);
 
-        // TODO @AI：这里是不是要注释下？
+        // 按阶段权重合并当前输入和已完成阶段得分，预估最终指标得分和考核结果。
         List<HrmPerformanceAssessmentStageDO> completedStages = filterList(reviewStages,
                 stage -> Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()));
@@ -496,8 +503,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 2. 提交当前阶段评分
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
                 assessment.getId(), REVIEW_TYPES);
-        // TODO DONE @AI：项目尚未上线，不兼容缺少阶段快照的历史考核，统一按当前评审阶段处理。
-        // TODO @AI：这个注释是？？？
+        // 评分阶段应在计划启动时完成初始化；缺失时无法继续评分。
         if (CollUtil.isEmpty(reviewStages)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
         }
@@ -544,7 +550,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         currentStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus());
         assessmentStageMapper.updateById(currentStage);
 
-        // TODO @AI：这里是不是少了一层注释；
+        // 3. 重新汇总指标得分和评语，并回退员工绩效考核的当前阶段
         refreshPartialReviewAggregates(assessment.getId(), reviewStages);
         assessment.setStageSort(previousStage.getSort()).setStageType(toPerformanceStageType(previousStage))
                 .setSelfComment(joinReviewComments(reviewStages, true))
@@ -580,6 +586,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         validateStage(assessment, toPerformanceStageType(reviewStage));
 
         // 2. 校验评分指标和评语
+        // 2.1 校验评分指标
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentQuotaMapper.selectListByAssessmentId(assessment.getId());
         if (CollUtil.isEmpty(quotas) || reqVO.getQuotaList() == null) {
@@ -596,10 +603,12 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
-        // TODO @AI：这里是不是少了注释？因为有个空行
-        String stageComment = firstNonBlank(reqVO.getComment(),
-                Objects.equals(reviewStage.getRaterType(), HrmPerformanceRaterTypeEnum.SELF.getType())
-                        ? reqVO.getSelfComment() : reqVO.getReviewerComment());
+        // 2.2 获得并校验当前评分阶段的评语
+        String roleComment = Objects.equals(
+                reviewStage.getRaterType(), HrmPerformanceRaterTypeEnum.SELF.getType())
+                ? reqVO.getSelfComment() : reqVO.getReviewerComment();
+        String stageComment = StringUtils.hasText(reqVO.getComment())
+                ? reqVO.getComment() : roleComment;
         if (Boolean.TRUE.equals(reviewStage.getRequiredSetting())
                 && !StringUtils.hasText(stageComment)) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
@@ -619,8 +628,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                     .setAssessmentStageId(reviewStage.getId()).setAssessmentQuotaId(quota.getId())
                     .setScore(quotaScore).setComment(requestQuota.getComment()));
             stageQuotaScoreMap.put(quota.getId(), quotaScore);
-
-            // TODO @AI：这里是不是少了注释？因为有个空行
+            // 同步指标实际值以及当前评分角色对应的得分。
             if (requestQuota.getActualValue() != null) {
                 quota.setActualValue(requestQuota.getActualValue());
             }
@@ -778,8 +786,8 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     private BigDecimal getRequestedReviewScore(HrmPerformanceAssessmentStageDO reviewStage,
                                                HrmPortalPerformanceQuotaSaveReqVO quota) {
         return Objects.equals(reviewStage.getRaterType(), HrmPerformanceRaterTypeEnum.SELF.getType())
-                ? firstNonNull(quota.getFinalScore(), quota.getSelfScore())
-                : firstNonNull(quota.getFinalScore(), quota.getReviewerScore());
+                ? ObjUtil.defaultIfNull(quota.getFinalScore(), quota.getSelfScore())
+                : ObjUtil.defaultIfNull(quota.getFinalScore(), quota.getReviewerScore());
     }
 
     private void validateReviewScore(BigDecimal score, BigDecimal maximumScore) {
@@ -799,16 +807,14 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     }
 
     private String joinReviewComments(List<HrmPerformanceAssessmentStageDO> reviewStages, boolean self) {
-        // TODO @AI：CollUtil filter？
-        String comment = reviewStages.stream()
-                .filter(stage -> Objects.equals(stage.getStatus(),
-                        HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()))
-                .filter(stage -> Objects.equals(stage.getRaterType(),
-                        HrmPerformanceRaterTypeEnum.SELF.getType()) == self)
-                .filter(stage -> StringUtils.hasText(stage.getComment()))
-                .map(stage -> stage.getName() + "：" + stage.getComment())
-                .collect(Collectors.joining("；"));
-        return StringUtils.hasText(comment) ? comment : null;
+        List<HrmPerformanceAssessmentStageDO> stages = filterList(reviewStages, stage ->
+                Objects.equals(stage.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
+                        && Objects.equals(stage.getRaterType(), HrmPerformanceRaterTypeEnum.SELF.getType()) == self && StringUtils.hasText(stage.getComment()));
+        if (CollUtil.isEmpty(stages)) {
+            return null;
+        }
+        return CollUtil.join(convertList(stages,
+                stage -> stage.getName() + "：" + stage.getComment()), "；");
     }
 
     private Integer toPerformanceStageType(HrmPerformanceAssessmentStageDO stage) {
@@ -819,7 +825,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     private BigDecimal computeScore(HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentQuotaDO> quotaList,
                                     Map<Long, BigDecimal> scoreMap) {
-        // TODO @AI：补充注释；
+        // 1. 查询指标所属维度，用于应用维度权重
         Map<Long, HrmPerformanceAssessmentDimensionDO> dimensionMap = Collections.emptyMap();
         if (CollUtil.isNotEmpty(quotaList)) {
             List<HrmPerformanceAssessmentDimensionDO> dimensions =
@@ -827,6 +833,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                             CollUtil.getFirst(quotaList).getAssessmentId());
             dimensionMap = convertMap(dimensions, HrmPerformanceAssessmentDimensionDO::getId);
         }
+        // 2. 按“指标得分 × 维度权重 × 指标权重”汇总总分
         BigDecimal total = BigDecimal.ZERO;
         for (HrmPerformanceAssessmentQuotaDO quota : quotaList) {
             BigDecimal score = ObjUtil.defaultIfNull(scoreMap.get(quota.getId()), BigDecimal.ZERO);
@@ -839,6 +846,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                     .divide(PERCENT_100, 4, RoundingMode.HALF_UP);
             total = total.add(weightedScore);
         }
+        // 3. 应用统一评分上限，并保留两位小数
         BigDecimal maximumScore = getMaximumScore(plan);
         if (maximumScore != null && total.compareTo(maximumScore) > 0) {
             total = maximumScore;
@@ -881,9 +889,10 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         return planService.validatePlanExists(id);
     }
 
+    @SuppressWarnings("UnusedReturnValue")
     private HrmPerformancePlanDO validatePlanRunning(HrmPerformanceAssessmentDO assessment) {
-        // TODO @AI：拆开调用噢。
-        return validatePlanRunning(validatePlanExists(assessment.getPlanId()));
+        HrmPerformancePlanDO plan = validatePlanExists(assessment.getPlanId());
+        return validatePlanRunning(plan);
     }
 
     private HrmPerformancePlanDO validatePlanRunning(HrmPerformancePlanDO plan) {
@@ -912,17 +921,14 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         for (HrmPerformanceAssessmentDimensionDO dimension : dimensions) {
             List<HrmPerformanceAssessmentQuotaDO> dimensionQuotas =
                     quotaMap.getOrDefault(dimension.getId(), Collections.emptyList());
-            // TODO @AI：CollectionUtils 有没简化这个逻辑的？
-            BigDecimal totalWeight = dimensionQuotas.stream()
-                    .map(HrmPerformanceAssessmentQuotaDO::getWeight)
-                    .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-            // TODO @AI：CollectionUtils 有没简化这个逻辑的？
-            long distinctNameCount = dimensionQuotas.stream()
-                    .map(HrmPerformanceAssessmentQuotaDO::getName)
-                    .filter(StringUtils::hasText).map(String::trim).distinct().count();
+            BigDecimal totalWeight = getSumValue(dimensionQuotas,
+                    HrmPerformanceAssessmentQuotaDO::getWeight, BigDecimal::add, BigDecimal.ZERO);
+            Set<String> quotaNames = convertSet(dimensionQuotas,
+                    quota -> StringUtils.hasText(quota.getName())
+                            ? quota.getName().trim() : null);
             if (CollUtil.isEmpty(dimensionQuotas)
                     || totalWeight.compareTo(PERCENT_100) != 0
-                    || distinctNameCount != dimensionQuotas.size()) {
+                    || quotaNames.size() != dimensionQuotas.size()) {
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
         }
@@ -945,27 +951,6 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
         }
         return assessment;
-    }
-
-    // TODO @AI：看看是不是有点过度？一般不会存在呀
-    @SafeVarargs
-    private static <T> T firstNonNull(T... values) {
-        for (T value : values) {
-            if (value != null) {
-                return value;
-            }
-        }
-        return null;
-    }
-
-    // TODO @AI：看看是不是有点过度？一般不会存在呀
-    private static String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (StringUtils.hasText(value)) {
-                return value;
-            }
-        }
-        return null;
     }
 
 }

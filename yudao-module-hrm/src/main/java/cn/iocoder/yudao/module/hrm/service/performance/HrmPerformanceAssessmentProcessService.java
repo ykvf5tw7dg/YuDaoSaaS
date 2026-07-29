@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAppealReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceConfirmReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceHandleStageReqVO;
@@ -18,14 +17,6 @@ import java.util.List;
  * @author 芋道源码
  */
 public interface HrmPerformanceAssessmentProcessService {
-
-    /**
-     * 获得用户可访问的员工绩效考核
-     *
-     * @param id 员工绩效考核编号
-     * @return 员工绩效考核
-     */
-    HrmPerformanceAssessmentDO getAssessmentForProcess(Long id);
 
     /**
      * 初始化员工绩效考核阶段
@@ -54,14 +45,6 @@ public interface HrmPerformanceAssessmentProcessService {
      */
     HrmPerformanceAssessmentStageDO activateAssessmentStage(
             HrmPerformanceAssessmentDO assessment, Integer type);
-
-    /**
-     * 获得绩效流程记录列表
-     *
-     * @param assessmentId 员工绩效考核编号
-     * @return 绩效流程记录列表
-     */
-    List<HrmPerformanceAssessmentProcessRecordRespVO> getProcessRecordList(Long assessmentId);
 
     /**
      * 获得待当前用户确认的绩效目标列表

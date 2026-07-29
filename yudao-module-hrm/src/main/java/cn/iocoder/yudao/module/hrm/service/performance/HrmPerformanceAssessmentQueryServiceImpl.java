@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentQuotaScoreRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentStageRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDimensionDO;
@@ -29,8 +30,12 @@ import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +57,9 @@ import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageT
 @Service
 public class HrmPerformanceAssessmentQueryServiceImpl
         implements HrmPerformanceAssessmentQueryService {
+
+    private static final String PROCESS_RECORD_SOURCE_BUSINESS = "BUSINESS";
+    private static final String PROCESS_RECORD_SOURCE_STAGE = "STAGE";
 
     @Resource
     private HrmPerformanceAssessmentService assessmentService;
@@ -195,9 +203,109 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
+    public List<HrmPerformanceProcessRecordRespVO> getProcessRecordList(
+            HrmPerformanceAssessmentDO assessment) {
+        if (assessment == null) {
+            return Collections.emptyList();
+        }
+        // 1. 查询流程阶段和处理员工
+        List<HrmPerformanceAssessmentStageDO> assessmentStages =
+                assessmentService.getAssessmentStageList(
+                        Collections.singleton(assessment.getId()));
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
+                convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getHandlerEmployeeId));
+
+        // 2. 拼接阶段记录和业务记录
+        List<HrmPerformanceProcessRecordRespVO> records = new ArrayList<>();
+        addStageRecords(records, assessmentStages, employeeMap);
+        addBusinessRecords(records, assessment);
+        records.sort(Comparator.comparing(HrmPerformanceProcessRecordRespVO::getOperateTime,
+                Comparator.nullsLast(Comparator.naturalOrder())));
+        return records;
+    }
+
+    @Override
     public PageResult<HrmPerformanceArchiveEmployeeRespVO> getArchiveEmployeeRespVOPage(
             PageResult<HrmEmployeeDO> pageResult) {
         return new PageResult<>(buildArchiveEmployeeRespVOList(pageResult.getList()), pageResult.getTotal());
+    }
+
+    /**
+     * 添加已经开始处理的绩效阶段记录
+     *
+     * @param records 流程记录列表
+     * @param assessmentStages 员工绩效考核阶段列表
+     * @param employeeMap 员工 Map
+     */
+    private void addStageRecords(
+            List<HrmPerformanceProcessRecordRespVO> records,
+            List<HrmPerformanceAssessmentStageDO> assessmentStages,
+            Map<Long, HrmEmployeeDO> employeeMap) {
+        for (HrmPerformanceAssessmentStageDO stage : assessmentStages) {
+            if (Objects.equals(stage.getStatus(),
+                    HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus())) {
+                continue;
+            }
+            HrmPerformanceAssessmentStageStatusEnum status =
+                    HrmPerformanceAssessmentStageStatusEnum.valueOf(stage.getStatus());
+            String content = status == null ? "-" : status.getName();
+            if (stage.getScore() != null) {
+                content += "，阶段得分：" + stage.getScore();
+            }
+            if (StringUtils.hasText(stage.getComment())) {
+                content += "，意见：" + stage.getComment();
+            }
+            HrmPerformanceProcessRecordRespVO record = buildBusinessRecord(
+                    stage.getName(), content,
+                    getEmployeeName(employeeMap, stage.getHandlerEmployeeId()),
+                    stage.getSubmitTime());
+            record.setSource(PROCESS_RECORD_SOURCE_STAGE).setStatus(stage.getStatus())
+                    .setOperatorUserId(stage.getHandlerUserId());
+            records.add(record);
+        }
+    }
+
+    /**
+     * 添加无法由阶段记录表达的绩效业务记录
+     *
+     * @param records 流程记录列表
+     * @param assessment 员工绩效考核
+     */
+    private void addBusinessRecords(
+            List<HrmPerformanceProcessRecordRespVO> records,
+            HrmPerformanceAssessmentDO assessment) {
+        records.add(buildBusinessRecord(
+                "加入绩效计划", "已加入绩效考核", null, assessment.getCreateTime()));
+        if (assessment.getAppealSubmitTime() != null) {
+            records.add(buildBusinessRecord("提交绩效申诉", assessment.getAppealReason(),
+                    null, assessment.getAppealSubmitTime()));
+        }
+        if (assessment.getArchiveTime() != null) {
+            records.add(buildBusinessRecord(
+                    "绩效归档", "绩效考核已归档", null, assessment.getArchiveTime()));
+        }
+    }
+
+    /**
+     * 构建绩效业务流程记录
+     *
+     * @param title 记录标题
+     * @param content 记录内容
+     * @param operatorName 操作人名称
+     * @param operateTime 操作时间
+     * @return 绩效业务流程记录
+     */
+    private HrmPerformanceProcessRecordRespVO buildBusinessRecord(
+            String title, String content, String operatorName, LocalDateTime operateTime) {
+        return new HrmPerformanceProcessRecordRespVO()
+                .setTitle(title).setContent(StringUtils.hasText(content) ? content : "-")
+                .setSource(PROCESS_RECORD_SOURCE_BUSINESS)
+                .setOperatorName(operatorName).setOperateTime(operateTime);
+    }
+
+    private String getEmployeeName(Map<Long, HrmEmployeeDO> employeeMap, Long employeeId) {
+        HrmEmployeeDO employee = employeeMap.get(employeeId);
+        return employee == null ? null : employee.getName();
     }
 
     private List<HrmPerformanceArchiveEmployeeRespVO> buildArchiveEmployeeRespVOList(

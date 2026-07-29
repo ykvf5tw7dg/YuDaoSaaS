@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipRemarkReqVO;
@@ -27,12 +28,13 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.anyMatch;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.SALARY_SLIP_SENT;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipReadStatusEnum.READ;
@@ -62,22 +64,22 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
                                      List<HrmSalaryMonthEmployeeRecordDO> employeeRecords,
                                      HrmSalarySlipTemplateDO template) {
         // 1. 获得员工和模板快照
-        // TODO @AI：convertSet；
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
-                employeeRecords.stream().map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId)
-                        .collect(Collectors.toSet()));
-        List<HrmSalarySlipTemplateDO.Option> templateOptions = CollUtil.emptyIfNull(template.getOptions());
+                convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId));
+        List<HrmSalarySlipTemplateDO.Option> templateOptions = template.getOptions();
 
-        // 2. 创建员工工资条并发送通知
-        // TODO @AI：批量插入；然后逐个在发送。。。
-        for (HrmSalaryMonthEmployeeRecordDO employeeRecord : employeeRecords) {
-            HrmSalarySlipDO salarySlip = HrmSalarySlipDO.builder()
+        // 2. 批量创建员工工资条
+        List<HrmSalarySlipDO> salarySlips = convertList(employeeRecords, employeeRecord ->
+                HrmSalarySlipDO.builder()
                     .sendRecordId(sendRecordId).monthEmployeeRecordId(employeeRecord.getId())
                     .employeeId(employeeRecord.getEmployeeId()).year(employeeRecord.getYear())
                     .month(employeeRecord.getMonth()).readStatus(UNREAD.getStatus())
                     .realPaySalary(employeeRecord.getRealPaySalary()).remark("")
-                    .options(buildSalarySlipOptions(employeeRecord, template, templateOptions)).build();
-            salarySlipMapper.insert(salarySlip);
+                    .options(buildSalarySlipOptions(employeeRecord, template, templateOptions)).build());
+        salarySlipMapper.insertBatch(salarySlips);
+
+        // 3. 逐个发送工资条通知
+        for (HrmSalaryMonthEmployeeRecordDO employeeRecord : employeeRecords) {
             sendSalarySlipMessage(employeeMap.get(employeeRecord.getEmployeeId()), employeeRecord);
         }
     }
@@ -122,9 +124,9 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
         if (CollUtil.isEmpty(monthEmployeeRecordIds)) {
             return Collections.emptySet();
         }
-        // TODO @AI：查询后，在进行 converSet；
-        return salarySlipMapper.selectListByMonthEmployeeRecordIds(monthEmployeeRecordIds).stream()
-                .map(HrmSalarySlipDO::getMonthEmployeeRecordId).collect(Collectors.toSet());
+        List<HrmSalarySlipDO> salarySlips =
+                salarySlipMapper.selectListByMonthEmployeeRecordIds(monthEmployeeRecordIds);
+        return convertSet(salarySlips, HrmSalarySlipDO::getMonthEmployeeRecordId);
     }
 
     @Override
@@ -133,9 +135,8 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
         // 1. 校验工资条均属于指定员工
         List<Long> distinctIds = new ArrayList<>(new LinkedHashSet<>(ids));
         List<HrmSalarySlipDO> salarySlips = salarySlipMapper.selectByIds(distinctIds);
-        // TODO @AI：CollUtil anyMatch
         if (salarySlips.size() != distinctIds.size()
-                || salarySlips.stream().anyMatch(slip -> !Objects.equals(slip.getEmployeeId(), employeeId))) {
+                || anyMatch(salarySlips, slip -> ObjectUtil.notEqual(slip.getEmployeeId(), employeeId))) {
             throw exception(SALARY_SLIP_NOT_EXISTS);
         }
 
@@ -161,8 +162,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
 
     private HrmSalarySlipDO validateSalarySlipByEmployeeId(Long id, Long employeeId) {
         HrmSalarySlipDO salarySlip = salarySlipMapper.selectById(id);
-        // TODO @AI：notequals
-        if (salarySlip == null || !Objects.equals(salarySlip.getEmployeeId(), employeeId)) {
+        if (salarySlip == null || ObjectUtil.notEqual(salarySlip.getEmployeeId(), employeeId)) {
             throw exception(SALARY_SLIP_NOT_EXISTS);
         }
         return salarySlip;
@@ -171,42 +171,37 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
     private List<HrmSalarySlipDO.Option> buildSalarySlipOptions(
             HrmSalaryMonthEmployeeRecordDO employeeRecord, HrmSalarySlipTemplateDO template,
             List<HrmSalarySlipTemplateDO.Option> templateOptions) {
-        // TODO @AI：补充下方法内的注释
-        // TODO @AI：不用套  CollUtil.emptyIfNull；
-        // TODO @AI：convertMap
-        Map<Integer, HrmSalaryMonthEmployeeRecordDO.OptionValue> valueMap = CollUtil.emptyIfNull(
-                        employeeRecord.getOptionValues()).stream()
-                .collect(Collectors.toMap(HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode, Function.identity(),
-                        (first, second) -> first));
-        List<HrmSalarySlipTemplateDO.Option> options = templateOptions;
+        // 1. 构建薪资项值 Map
+        Map<Integer, HrmSalaryMonthEmployeeRecordDO.OptionValue> valueMap = convertMap(
+                employeeRecord.getOptionValues(), HrmSalaryMonthEmployeeRecordDO.OptionValue::getCode);
+
+        // 2. 获得并排序模板项；空模板按本月薪资项生成默认明细
+        List<HrmSalarySlipTemplateDO.Option> options = convertList(templateOptions, option -> option);
         if (CollUtil.isEmpty(options)) {
-            options = valueMap.values().stream().map(value -> HrmSalarySlipTemplateDO.Option.builder()
+            options = convertList(valueMap.values(), value -> HrmSalarySlipTemplateDO.Option.builder()
                             .name(value.getName()).type(ITEM.getType()).code(value.getCode())
-                            .hidden(false).sort(value.getCode()).children(Collections.emptyList()).build())
-                    .collect(Collectors.toList());
+                            .hidden(false).sort(value.getCode()).children(Collections.emptyList()).build());
         }
-        boolean hideEmpty = template != null && Boolean.TRUE.equals(template.getHideEmpty());
+        options.sort(Comparator.comparing(item -> item.getSort() == null
+                ? Integer.MAX_VALUE : item.getSort()));
+
+        // 3. 按模板结构生成工资条项
+        boolean hideEmpty = Boolean.TRUE.equals(template.getHideEmpty());
         List<HrmSalarySlipDO.Option> salarySlipOptions = new ArrayList<>();
-        // TODO @AI：options.stream()
-        //                .sorted(Comparator.comparing(item -> item.getSort() == null
-        //                        ? Integer.MAX_VALUE : item.getSort())).collect(Collectors.toList())
-        // 提前处理掉？不要这么弄哈，看起来很乱
-        for (HrmSalarySlipTemplateDO.Option option : options.stream()
-                .sorted(Comparator.comparing(item -> item.getSort() == null
-                        ? Integer.MAX_VALUE : item.getSort())).collect(Collectors.toList())) {
+        for (HrmSalarySlipTemplateDO.Option option : options) {
             if (Boolean.TRUE.equals(option.getHidden())) {
                 continue;
             }
-            // TODO @AI：notequals；
-            if (!Objects.equals(option.getType(), CATEGORY.getType())) {
+            if (ObjectUtil.notEqual(option.getType(), CATEGORY.getType())) {
                 addSalarySlipOptionIfVisible(salarySlipOptions, option, valueMap, hideEmpty);
                 continue;
             }
             List<HrmSalarySlipDO.Option> children = new ArrayList<>();
-            // TODO @AI：同上
-            for (HrmSalarySlipTemplateDO.Option child : CollUtil.emptyIfNull(option.getChildren()).stream()
-                    .sorted(Comparator.comparing(item -> item.getSort() == null
-                            ? Integer.MAX_VALUE : item.getSort())).collect(Collectors.toList())) {
+            List<HrmSalarySlipTemplateDO.Option> templateChildren =
+                    convertList(option.getChildren(), child -> child);
+            templateChildren.sort(Comparator.comparing(item -> item.getSort() == null
+                    ? Integer.MAX_VALUE : item.getSort()));
+            for (HrmSalarySlipTemplateDO.Option child : templateChildren) {
                 addSalarySlipOptionIfVisible(children, child, valueMap, hideEmpty);
             }
             if (CollUtil.isNotEmpty(children)) {
@@ -224,11 +219,11 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
             return;
         }
         HrmSalaryMonthEmployeeRecordDO.OptionValue value = valueMap.get(templateOption.getCode());
-        if (hideEmpty && (value == null || nvl(value.getValue()).signum() == 0)) {
+        if (hideEmpty && (value == null || value.getValue().signum() == 0)) {
             return;
         }
         options.add(buildSalarySlipOption(templateOption,
-                value == null ? BigDecimal.ZERO : nvl(value.getValue()), Collections.emptyList()));
+                value == null ? BigDecimal.ZERO : value.getValue(), Collections.emptyList()));
     }
 
     private HrmSalarySlipDO.Option buildSalarySlipOption(HrmSalarySlipTemplateDO.Option option,
@@ -248,15 +243,10 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
         templateParams.put("employeeName", employee.getName());
         templateParams.put("year", employeeRecord.getYear());
         templateParams.put("month", employeeRecord.getMonth());
-        templateParams.put("realPaySalary", nvl(employeeRecord.getRealPaySalary()).toPlainString());
+        templateParams.put("realPaySalary", employeeRecord.getRealPaySalary().toPlainString());
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(employee.getUserId()).setTemplateCode(SALARY_SLIP_SENT)
                 .setTemplateParams(templateParams));
-    }
-
-    // TODO @AI：不用这种防御性编程，一般不会为空；每个业务自己保证！
-    private static BigDecimal nvl(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO : value;
     }
 
 }

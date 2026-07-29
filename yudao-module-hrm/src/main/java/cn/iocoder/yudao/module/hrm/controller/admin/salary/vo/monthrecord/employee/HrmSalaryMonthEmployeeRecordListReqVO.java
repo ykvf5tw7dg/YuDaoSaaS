@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.util.Collection;
 import java.util.List;
 
 @Schema(description = "管理后台 - HRM 员工工资列表 Request VO")
@@ -33,7 +34,7 @@ public class HrmSalaryMonthEmployeeRecordListReqVO {
     private Integer employeeChangeType;
 
     @Schema(hidden = true)
-    private List<Long> employeeIds;
+    private Collection<Long> employeeIds;
 
     @Schema(hidden = true)
     private Boolean salarySlipSent;

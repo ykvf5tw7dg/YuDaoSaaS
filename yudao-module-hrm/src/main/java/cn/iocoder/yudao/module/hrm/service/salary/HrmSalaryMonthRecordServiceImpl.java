@@ -1,8 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.map.MapUtil;
-import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -64,7 +62,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isAfterOrEqual;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceAdd;
-import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_EXISTS;
@@ -101,6 +98,8 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.P
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.PERSONAL_PROVIDENT_FUND;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySocialSecurityMonthTypeEnum.PREVIOUS_MONTH;
+import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.getCell;
+import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.parseAmount;
 
 /**
  * HRM 月度工资 Service 实现类
@@ -681,33 +680,6 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             }
         }
         return new ArrayList<>(valueMap.values());
-    }
-
-    private String getCell(Map<Integer, String> row, int index) {
-        return MapUtil.getStr(row, index, StrUtil.EMPTY);
-    }
-
-    // TODO @AI：是不是在 utils 抽一个 hrmutils？然后里面有 parseAmount、getCell、ImportColumn
-    /**
-     * 解析导入金额
-     *
-     * @param value 导入值
-     * @param defaultValue 空值时的默认金额
-     * @return 标准化后的金额
-     */
-    private BigDecimal parseAmount(String value, BigDecimal defaultValue) {
-        if (StrUtil.isBlank(value)) {
-            return defaultIfNull(defaultValue, BigDecimal.ZERO);
-        }
-        String normalizedValue = StrUtil.removeAll(value, ",");
-        if (!NumberUtil.isNumber(normalizedValue)) {
-            throw new IllegalArgumentException("工资数据格式不正确");
-        }
-        BigDecimal amount = NumberUtil.toBigDecimal(normalizedValue);
-        if (amount.abs().compareTo(BigDecimal.valueOf(9999999.99)) > 0) {
-            throw new IllegalArgumentException("工资数据格式不正确");
-        }
-        return priceScale(amount);
     }
 
     private Map<Integer, Long> buildPayrollReadinessChangeTypeCountMap(List<HrmEmployeeChangeRecordDO> changeRecords) {

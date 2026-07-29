@@ -15,12 +15,19 @@ import java.util.List;
 public interface HrmSalarySlipTemplateService {
 
     /**
-     * 保存工资条模板
+     * 创建工资条模板
      *
-     * @param reqVO 工资条模板信息
+     * @param createReqVO 工资条模板信息
      * @return 工资条模板编号
      */
-    Long saveSalarySlipTemplate(@Valid HrmSalarySlipTemplateSaveReqVO reqVO);
+    Long createSalarySlipTemplate(@Valid HrmSalarySlipTemplateSaveReqVO createReqVO);
+
+    /**
+     * 更新工资条模板
+     *
+     * @param updateReqVO 工资条模板信息
+     */
+    void updateSalarySlipTemplate(@Valid HrmSalarySlipTemplateSaveReqVO updateReqVO);
 
     /**
      * 删除工资条模板

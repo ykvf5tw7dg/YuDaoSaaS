@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipTemplateOptionVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipTemplateSaveReqVO;
@@ -20,19 +21,25 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetByFlatMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getMaxValue;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MAX_CODE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MIN_CODE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_TEMPLATE_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.BASIC_SALARY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.EXPECTED_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.PERSONAL_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.POST_SALARY;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.REAL_PAY;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.SALARY_SLIP_BASIC_CODES;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.SALARY_SLIP_DEFAULT_CODES;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateCategoryEnum.BASIC;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateCategoryEnum.DETAIL;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateOptionTypeEnum.CATEGORY;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateOptionTypeEnum.ITEM;
 
@@ -45,46 +52,47 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateOpti
 @Validated
 public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateService {
 
-    // TODO @AI：是不是哪个 enum 加下；然后这个变量要注释下；
-    private static final Integer DEFAULT_BASIC_CATEGORY_CODE = -1;
-    private static final Integer DEFAULT_DETAIL_CATEGORY_CODE = -2;
-
     @Resource
     private HrmSalarySlipTemplateMapper salarySlipTemplateMapper;
     @Resource
     private HrmSalaryOptionService salaryOptionService;
 
-    // TODO @AI：有必要拆成 create 和 update 么？
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long saveSalarySlipTemplate(HrmSalarySlipTemplateSaveReqVO reqVO) {
-        // 1. 初始化默认工资条模板
-        // TODO @AI：这个是不是参考别的模板，有个地方手动创建下。（这样逻辑干净点）
-        initializeDefaultSalarySlipTemplate();
+    public Long createSalarySlipTemplate(HrmSalarySlipTemplateSaveReqVO createReqVO) {
+        // 1. 构建工资条模板项
+        List<HrmSalarySlipTemplateDO.Option> options = buildSalarySlipTemplateOptions(createReqVO.getOptionList());
 
-        // 2. 创建或更新自定义工资条模板
-        HrmSalarySlipTemplateDO template = BeanUtils.toBean(reqVO, HrmSalarySlipTemplateDO.class);
-        template.setHideEmpty(Boolean.TRUE.equals(template.getHideEmpty()));
-        template.setDefaultStatus(false);
-        template.setOptions(buildSalarySlipTemplateOptions(reqVO.getOptionList()));
-        if (template.getId() == null) {
-            salarySlipTemplateMapper.insert(template);
-        } else {
-            HrmSalarySlipTemplateDO oldTemplate = validateSalarySlipTemplateExists(template.getId());
-            if (Boolean.TRUE.equals(oldTemplate.getDefaultStatus())) {
-                throw exception(SALARY_DATA_ILLEGAL);
-            }
-            salarySlipTemplateMapper.updateById(template);
-        }
+        // 2. 创建自定义工资条模板
+        HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
+                .setName(createReqVO.getName()).setHideEmpty(Boolean.TRUE.equals(createReqVO.getHideEmpty()))
+                .setDefaultStatus(false).setOptions(options);
+        salarySlipTemplateMapper.insert(template);
         return template.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void updateSalarySlipTemplate(HrmSalarySlipTemplateSaveReqVO updateReqVO) {
+        // 1.1 校验工资条模板存在且不是默认模板
+        HrmSalarySlipTemplateDO template = validateSalarySlipTemplateExists(updateReqVO.getId());
+        if (Boolean.TRUE.equals(template.getDefaultStatus())) {
+            throw exception(SALARY_DATA_ILLEGAL);
+        }
+        // 1.2 构建工资条模板项
+        List<HrmSalarySlipTemplateDO.Option> options = buildSalarySlipTemplateOptions(updateReqVO.getOptionList());
+
+        // 2. 更新自定义工资条模板
+        HrmSalarySlipTemplateDO updateObj = new HrmSalarySlipTemplateDO().setId(updateReqVO.getId())
+                .setName(updateReqVO.getName()).setHideEmpty(Boolean.TRUE.equals(updateReqVO.getHideEmpty()))
+                .setDefaultStatus(false).setOptions(options);
+        salarySlipTemplateMapper.updateById(updateObj);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteSalarySlipTemplate(Long id) {
-        // 1. 初始化并校验工资条模板存在且不是默认模板
-        // TODO @AI：这个是不是参考别的模板，有个地方手动创建下。（这样逻辑干净点）
-        initializeDefaultSalarySlipTemplate();
+        // 1. 校验工资条模板存在且不是默认模板
         HrmSalarySlipTemplateDO template = validateSalarySlipTemplateExists(id);
         if (Boolean.TRUE.equals(template.getDefaultStatus())) {
             throw exception(SALARY_DATA_ILLEGAL);
@@ -98,17 +106,16 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
     @Transactional(rollbackFor = Exception.class)
     public HrmSalarySlipTemplateDO getSalarySlipTemplate(Long id) {
         initializeDefaultSalarySlipTemplate();
-        // TODO @AI：先查询；然后在处理；
-        return buildDynamicSalarySlipTemplate(salarySlipTemplateMapper.selectById(id));
+        HrmSalarySlipTemplateDO template = salarySlipTemplateMapper.selectById(id);
+        return buildDynamicSalarySlipTemplate(template);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<HrmSalarySlipTemplateDO> getSalarySlipTemplateList() {
-        // TODO @AI：这个是不是参考别的模板，有个地方手动创建下。（这样逻辑干净点）
         initializeDefaultSalarySlipTemplate();
-        return salarySlipTemplateMapper.selectListByDefaultStatusDesc().stream()
-                .map(this::buildDynamicSalarySlipTemplate).collect(Collectors.toList());
+        List<HrmSalarySlipTemplateDO> templates = salarySlipTemplateMapper.selectListByDefaultStatusDesc();
+        return convertList(templates, this::buildDynamicSalarySlipTemplate);
     }
 
     @Override
@@ -119,25 +126,29 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
                 .setOptions(buildSalarySlipTemplateOptions(optionList));
     }
 
+    // ==================== 默认模板 ====================
+
+    // TODO @AI：是不是还是手动有个按钮操作下，更稳妥点哈！
     private synchronized void initializeDefaultSalarySlipTemplate() {
         if (salarySlipTemplateMapper.selectByDefaultStatus(true) != null) {
             return;
         }
-        List<Integer> defaultCodes = Arrays.asList(BASIC_SALARY.getCode(), POST_SALARY.getCode(),
-                EXPECTED_PAY.getCode(), PERSONAL_TAX.getCode(), REAL_PAY.getCode());
-        Map<Integer, HrmSalaryOptionDO> optionMap = salaryOptionService.getSalaryOptionList(false).stream()
-                .filter(option -> defaultCodes.contains(option.getCode()))
-                .collect(Collectors.toMap(HrmSalaryOptionDO::getCode, Function.identity()));
-        List<HrmSalarySlipTemplateDO.Option> templateOptions = defaultCodes.stream()
-                .map(optionMap::get).filter(Objects::nonNull)
-                .map(option -> HrmSalarySlipTemplateDO.Option.builder()
+        Map<Integer, HrmSalaryOptionDO> optionMap = convertMap(
+                filterList(salaryOptionService.getSalaryOptionList(false),
+                        option -> SALARY_SLIP_DEFAULT_CODES.contains(option.getCode())),
+                HrmSalaryOptionDO::getCode);
+        List<HrmSalarySlipTemplateDO.Option> templateOptions = convertList(SALARY_SLIP_DEFAULT_CODES, code -> {
+            HrmSalaryOptionDO option = optionMap.get(code);
+            return option == null ? null : HrmSalarySlipTemplateDO.Option.builder()
                         .name(option.getName()).type(ITEM.getType()).code(option.getCode())
                         .remark(option.getRemark()).hidden(false).sort(option.getCode())
-                        .children(Collections.emptyList()).build())
-                .collect(Collectors.toList());
+                        .children(Collections.emptyList()).build();
+        });
         salarySlipTemplateMapper.insert(new HrmSalarySlipTemplateDO().setName("默认工资条模板")
                 .setHideEmpty(false).setDefaultStatus(true).setOptions(templateOptions));
     }
+
+    // ==================== 动态补全 ====================
 
     /**
      * 动态补全工资条模板薪资项
@@ -157,32 +168,29 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
             return template;
         }
 
-        // TODO @AI：beanutils 去copy？
         List<HrmSalarySlipTemplateDO.Option> templateOptions =
                 copySalarySlipTemplateOptions(template.getOptions());
-        // TODO @AI：convertSet？
-        Set<Integer> selectedCodes = templateOptions.stream()
-                .flatMap(option -> CollUtil.emptyIfNull(option.getChildren()).stream())
-                .map(HrmSalarySlipTemplateDO.Option::getCode).collect(Collectors.toSet());
-        // TODO @AI：convertSet？
-        selectedCodes.addAll(templateOptions.stream()
-                .filter(option -> Objects.equals(option.getType(), ITEM.getType()))
-                .map(HrmSalarySlipTemplateDO.Option::getCode).collect(Collectors.toSet()));
-        // TODO @AI：先查询；然后在过滤？或者使用 CollectionUtils filter？
-        List<HrmSalaryOptionDO> missingOptions = getSalarySlipDetailOptions(salaryOptions).stream()
-                .filter(option -> !selectedCodes.contains(option.getCode())).collect(Collectors.toList());
+        Set<Integer> selectedCodes = convertSetByFlatMap(templateOptions,
+                option -> CollUtil.emptyIfNull(option.getChildren()).stream()
+                        .map(HrmSalarySlipTemplateDO.Option::getCode));
+        selectedCodes.addAll(convertSet(templateOptions, HrmSalarySlipTemplateDO.Option::getCode,
+                option -> ObjectUtil.equal(option.getType(), ITEM.getType())));
+        List<HrmSalaryOptionDO> detailOptions = getSalarySlipDetailOptions(salaryOptions);
+        List<HrmSalaryOptionDO> missingOptions = filterList(detailOptions,
+                option -> !selectedCodes.contains(option.getCode()));
         if (CollUtil.isNotEmpty(missingOptions)) {
-            // TODO @AI：convertSet？
-            Set<Integer> usedCodes = templateOptions.stream().map(HrmSalarySlipTemplateDO.Option::getCode)
-                    .collect(Collectors.toSet());
-            // TODO @AI：不要死循环。最好有个 for 最大次数；
-            int categoryCode = DEFAULT_BASIC_CATEGORY_CODE;
-            while (usedCodes.contains(categoryCode)) {
+            Set<Integer> usedCodes = convertSet(templateOptions, HrmSalarySlipTemplateDO.Option::getCode);
+            int categoryCode = BASIC.getCode();
+            for (int i = 0; i <= usedCodes.size(); i++) {
+                if (!usedCodes.contains(categoryCode)) {
+                    break;
+                }
                 categoryCode--;
             }
-            // TODO @AI：看看 CollectionUtils 里，有没合适的；
-            int categorySort = templateOptions.stream().map(HrmSalarySlipTemplateDO.Option::getSort)
-                    .filter(Objects::nonNull).max(Integer::compareTo).orElse(0) + 1;
+            Integer maxSort = getMaxValue(
+                    filterList(templateOptions, option -> option.getSort() != null),
+                    HrmSalarySlipTemplateDO.Option::getSort);
+            int categorySort = (maxSort == null ? 0 : maxSort) + 1;
             templateOptions.add(HrmSalarySlipTemplateDO.Option.builder()
                     .name("未分类科目").type(CATEGORY.getType()).code(categoryCode)
                     .hidden(false).sort(categorySort)
@@ -200,22 +208,20 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
      */
     private List<HrmSalarySlipTemplateDO.Option> buildDefaultSalarySlipTemplateOptions(
             List<HrmSalaryOptionDO> salaryOptions) {
-        // TODO @AI：代码端的注释，看起来更干净。
-        // TODO @AI：EXPECTED_PAY、PERSONAL_TAX、REAL_PAY 枚举起来，会不会好点哈？
-        Set<Integer> basicCodes = new HashSet<>(Arrays.asList(EXPECTED_PAY.getCode(), PERSONAL_TAX.getCode(), REAL_PAY.getCode()));
-        // TODO @AI：convertList 更好？
-        List<HrmSalaryOptionDO> basicOptions = CollUtil.emptyIfNull(salaryOptions).stream()
-                .filter(option -> basicCodes.contains(option.getCode()))
-                .sorted(Comparator.comparing(HrmSalaryOptionDO::getCode)).collect(Collectors.toList());
-        List<HrmSalarySlipTemplateDO.Option> options = new ArrayList<>();
-        options.add(HrmSalarySlipTemplateDO.Option.builder()
-                .name("基本项").type(CATEGORY.getType()).code(DEFAULT_BASIC_CATEGORY_CODE)
-                .hidden(false).sort(1).children(buildSalarySlipTemplateItems(basicOptions)).build());
-        options.add(HrmSalarySlipTemplateDO.Option.builder()
-                .name("明细项").type(CATEGORY.getType()).code(DEFAULT_DETAIL_CATEGORY_CODE)
-                .hidden(false).sort(2)
-                .children(buildSalarySlipTemplateItems(getSalarySlipDetailOptions(salaryOptions))).build());
-        return options;
+        // 1. 构建基本项分类
+        List<HrmSalaryOptionDO> basicOptions = filterList(salaryOptions,
+                option -> SALARY_SLIP_BASIC_CODES.contains(option.getCode()));
+        basicOptions.sort(Comparator.comparing(HrmSalaryOptionDO::getCode));
+        HrmSalarySlipTemplateDO.Option basicCategory = HrmSalarySlipTemplateDO.Option.builder()
+                .name(BASIC.getName()).type(CATEGORY.getType()).code(BASIC.getCode())
+                .hidden(false).sort(BASIC.getSort()).children(buildSalarySlipTemplateItems(basicOptions)).build();
+
+        // 2. 构建明细项分类
+        HrmSalarySlipTemplateDO.Option detailCategory = HrmSalarySlipTemplateDO.Option.builder()
+                .name(DETAIL.getName()).type(CATEGORY.getType()).code(DETAIL.getCode())
+                .hidden(false).sort(DETAIL.getSort())
+                .children(buildSalarySlipTemplateItems(getSalarySlipDetailOptions(salaryOptions))).build();
+        return Arrays.asList(basicCategory, detailCategory);
     }
 
     /**
@@ -225,12 +231,12 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
      * @return 明细薪资项
      */
     private List<HrmSalaryOptionDO> getSalarySlipDetailOptions(List<HrmSalaryOptionDO> salaryOptions) {
-        // TODO @AI：10、90 是不是要枚举起来？
-        // TODO @AI：CollectionUtils filter
-        return CollUtil.emptyIfNull(salaryOptions).stream()
-                .filter(option -> option.getParentCode() != null
-                        && option.getParentCode() >= 10 && option.getParentCode() <= 90)
-                .sorted(Comparator.comparing(HrmSalaryOptionDO::getCode)).collect(Collectors.toList());
+        List<HrmSalaryOptionDO> detailOptions = filterList(salaryOptions,
+                option -> option.getParentCode() != null
+                        && option.getParentCode() >= ADJUSTABLE_CATEGORY_MIN_CODE
+                        && option.getParentCode() <= ADJUSTABLE_CATEGORY_MAX_CODE);
+        detailOptions.sort(Comparator.comparing(HrmSalaryOptionDO::getCode));
+        return detailOptions;
     }
 
     /**
@@ -260,13 +266,11 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
      */
     private List<HrmSalarySlipTemplateDO.Option> copySalarySlipTemplateOptions(
             List<HrmSalarySlipTemplateDO.Option> options) {
-        return CollUtil.emptyIfNull(options).stream()
-                .map(option -> HrmSalarySlipTemplateDO.Option.builder()
-                        .name(option.getName()).type(option.getType()).code(option.getCode())
-                        .remark(option.getRemark()).hidden(option.getHidden()).sort(option.getSort())
-                        .children(copySalarySlipTemplateOptions(option.getChildren())).build())
-                .collect(Collectors.toList());
+        return convertList(options, option -> BeanUtils.toBean(option, HrmSalarySlipTemplateDO.Option.class,
+                copy -> copy.setChildren(copySalarySlipTemplateOptions(option.getChildren()))));
     }
+
+    // ==================== 校验 ====================
 
     private HrmSalarySlipTemplateDO validateSalarySlipTemplateExists(Long id) {
         HrmSalarySlipTemplateDO template = salarySlipTemplateMapper.selectById(id);
@@ -276,31 +280,28 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
         return template;
     }
 
-    // TODO @AI：代码段内的注释；
+    // ==================== 保存模板项 ====================
+
     private List<HrmSalarySlipTemplateDO.Option> buildSalarySlipTemplateOptions(
             List<HrmSalarySlipTemplateOptionVO> optionList) {
-        // TODO @AI：CollectionUtils
-        List<HrmSalarySlipTemplateOptionVO> sortedOptions = CollUtil.emptyIfNull(optionList).stream()
-                .sorted(Comparator.comparing(option -> option.getSort() == null
-                        ? Integer.MAX_VALUE : option.getSort()))
-                .collect(Collectors.toList());
+        List<HrmSalarySlipTemplateOptionVO> sortedOptions = convertList(optionList, option -> option);
+        sortedOptions.sort(Comparator.comparing(option -> option.getSort() == null
+                ? Integer.MAX_VALUE : option.getSort()));
 
         // 1. 校验节点并构建分类
         List<HrmSalarySlipTemplateDO.Option> options = new ArrayList<>();
         Map<Integer, HrmSalarySlipTemplateDO.Option> categoryMap = new HashMap<>();
         Set<Integer> optionCodes = new HashSet<>();
         for (HrmSalarySlipTemplateOptionVO option : sortedOptions) {
-            // TODO @AI：notequlas？
-            if ((!Objects.equals(option.getType(), CATEGORY.getType())
-                    && !Objects.equals(option.getType(), ITEM.getType()))
+            if ((ObjectUtil.notEqual(option.getType(), CATEGORY.getType())
+                    && ObjectUtil.notEqual(option.getType(), ITEM.getType()))
                     || option.getCode() == null || !optionCodes.add(option.getCode())) {
                 throw exception(SALARY_DATA_ILLEGAL);
             }
-            if (!Objects.equals(option.getType(), CATEGORY.getType())) {
+            if (ObjectUtil.notEqual(option.getType(), CATEGORY.getType())) {
                 continue;
             }
-            // TODO @AI：0 是不是全要枚举起来。
-            if (option.getParentCode() != null && !Objects.equals(option.getParentCode(), 0)) {
+            if (option.getParentCode() != null && ObjectUtil.notEqual(option.getParentCode(), ROOT_PARENT_CODE)) {
                 throw exception(SALARY_DATA_ILLEGAL);
             }
             HrmSalarySlipTemplateDO.Option category = buildSalarySlipTemplateOption(option);
@@ -310,12 +311,12 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
 
         // 2. 将薪资项放入根节点或对应分类
         for (HrmSalarySlipTemplateOptionVO option : sortedOptions) {
-            if (Objects.equals(option.getType(), CATEGORY.getType())) {
+            if (ObjectUtil.equal(option.getType(), CATEGORY.getType())) {
                 continue;
             }
             HrmSalarySlipTemplateDO.Option item = buildSalarySlipTemplateOption(option);
             HrmSalarySlipTemplateDO.Option category = categoryMap.get(option.getParentCode());
-            if (option.getParentCode() == null || Objects.equals(option.getParentCode(), 0)) {
+            if (option.getParentCode() == null || ObjectUtil.equal(option.getParentCode(), ROOT_PARENT_CODE)) {
                 options.add(item);
             } else if (category == null) {
                 throw exception(SALARY_DATA_ILLEGAL);
@@ -337,8 +338,8 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
             HrmSalarySlipTemplateOptionVO option) {
         return HrmSalarySlipTemplateDO.Option.builder()
                 .name(option.getName()).type(option.getType()).code(option.getCode()).remark(option.getRemark())
-                // TODO @AI：notequals？
-                .hidden(!Objects.equals(option.getCode(), REAL_PAY.getCode()) && Boolean.TRUE.equals(option.getHidden()))
+                .hidden(ObjectUtil.notEqual(option.getCode(), REAL_PAY.getCode())
+                        && Boolean.TRUE.equals(option.getHidden()))
                 .sort(option.getSort() == null ? option.getCode() : option.getSort())
                 .children(new ArrayList<>()).build();
     }

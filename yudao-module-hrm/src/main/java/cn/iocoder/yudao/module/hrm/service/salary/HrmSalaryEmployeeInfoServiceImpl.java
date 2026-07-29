@@ -1,8 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.map.MapUtil;
-import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
@@ -36,11 +34,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -55,8 +50,8 @@ import java.util.stream.Collectors;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
-import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.defaultIfNull;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
@@ -76,6 +71,9 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChan
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionTypeEnum.MINUS;
+import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.getCell;
+import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.parseAmount;
+import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.parseDate;
 
 /**
  * HRM 员工薪资信息 Service 实现类
@@ -127,7 +125,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_SALARY_EMPLOYEE_TYPE, subType = HRM_SALARY_EMPLOYEE_SET_SUB_TYPE,
             bizNo = "{{#reqVO.employeeId}}", success = HRM_SALARY_EMPLOYEE_SET_SUCCESS)
-    public Long saveSalaryEmployeeInfo(HrmSalaryEmployeeInfoSaveReqVO reqVO) {
+    public Long updateSalaryEmployeeInfo(HrmSalaryEmployeeInfoSaveReqVO reqVO) {
         // 1. 校验员工和定薪、调薪记录
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         HrmSalaryChangeRecordDO oldRecord = validateEditableChangeRecord(reqVO);
@@ -191,7 +189,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     @Override
     @LogRecord(type = HRM_SALARY_EMPLOYEE_TYPE, subType = HRM_SALARY_EMPLOYEE_BATCH_SET_SUB_TYPE,
             bizNo = "{{#employeeIds.iterator().next()}}", success = HRM_SALARY_EMPLOYEE_BATCH_SET_SUCCESS)
-    public HrmSalaryEmployeeInfoBatchUpdateRespVO batchUpdateSalaryEmployeeInfo(
+    public HrmSalaryEmployeeInfoBatchUpdateRespVO updateSalaryEmployeeInfoList(
             HrmSalaryEmployeeInfoBatchUpdateReqVO reqVO) {
         // 1. 合并部门和指定员工范围
         Set<Long> employeeIds = new LinkedHashSet<>(CollUtil.emptyIfNull(reqVO.getEmployeeIds()));
@@ -225,7 +223,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                         .setChangeReason(reqVO.getChangeReason()).setEffectDate(reqVO.getEffectDate())
                         .setRemark(reqVO.getRemark()).setSalaryOptions(salaryOptions)
                         .setProbationSalaryOptions(probationSalaryOptions);
-                getSelf().saveSalaryEmployeeInfo(saveReqVO);
+                getSelf().updateSalaryEmployeeInfo(saveReqVO);
                 result.getSuccessEmployeeIds().add(employeeId);
             } catch (ServiceException ex) {
                 result.getFailureEmployeeReasons().put(employeeId, ex.getMessage());
@@ -242,12 +240,10 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
     @Override
     public List<HrmSalaryOptionDO> getSalaryImportOptionList() {
-        // TODO @AI：先查询；查询后，是不是 CollectionUtils filter
-        return salaryOptionService.getSalaryOptionList(false).stream()
-                .filter(option -> ObjectUtil.notEqual(option.getParentCode(), ROOT_PARENT_CODE))
-                .filter(option -> Boolean.TRUE.equals(option.getCalculateEnabled()))
-                .filter(this::isSalaryEmployeeInfoImportOption)
-                .collect(Collectors.toList());
+        List<HrmSalaryOptionDO> options = salaryOptionService.getSalaryOptionList(false);
+        return filterList(options, option -> ObjectUtil.notEqual(option.getParentCode(), ROOT_PARENT_CODE)
+                && Boolean.TRUE.equals(option.getCalculateEnabled())
+                && !EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES.contains(option.getParentCode()));
     }
 
     @Override
@@ -270,13 +266,14 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                         .setEmployeeId(employee.getId()).setRecordType(SALARY_SET.getType())
                         .setChangeReason(parseSalaryChangeReason(getCell(row, 5),
                                 HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason()))
-                        .setEffectDate(parseImportDate(getCell(row, 4), LocalDate.now(), false).atStartOfDay())
+                        .setEffectDate(parseDate(
+                                getCell(row, 4), LocalDate.now(), false, "生效日期").atStartOfDay())
                         .setSalaryOptions(readOptionValues(
                                 row, regularStartIndex, options, false, Collections.emptyMap()))
                         .setProbationSalaryOptions(readOptionValues(
                                 row, probationStartIndex, options, false, Collections.emptyMap()))
                         .setRemark(getCell(row, regularStartIndex + options.size()));
-                getSelf().saveSalaryEmployeeInfo(saveReqVO);
+                getSelf().updateSalaryEmployeeInfo(saveReqVO);
                 respVO.getSuccessJobNumbers().add(key);
             } catch (Exception ex) {
                 respVO.getFailureJobNumbers().put(key, ex.getMessage());
@@ -318,14 +315,14 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 HrmSalaryEmployeeInfoSaveReqVO saveReqVO = new HrmSalaryEmployeeInfoSaveReqVO()
                         .setEmployeeId(employee.getId()).setRecordType(SALARY_ADJUSTMENT.getType())
                         .setChangeReason(parseSalaryChangeReason(getCell(row, 5), null))
-                        .setEffectDate(parseImportDate(getCell(row, 4), null, true).atStartOfDay())
+                        .setEffectDate(parseDate(getCell(row, 4), null, true, "生效日期").atStartOfDay())
                         .setBeforeTotal(sumOptionValues(readBeforeOptionValues(
                                 row, regularStartIndex, options, regularBeforeValueMap), optionMap))
                         .setProbationBeforeTotal(sumOptionValues(readBeforeOptionValues(
                                 row, probationStartIndex, options, probationBeforeValueMap), optionMap))
                         .setSalaryOptions(salaryOptions).setProbationSalaryOptions(probationSalaryOptions)
                         .setRemark(getCell(row, regularStartIndex + options.size() * 2));
-                getSelf().saveSalaryEmployeeInfo(saveReqVO);
+                getSelf().updateSalaryEmployeeInfo(saveReqVO);
                 respVO.getSuccessJobNumbers().add(key);
             } catch (Exception ex) {
                 respVO.getFailureJobNumbers().put(key, ex.getMessage());
@@ -505,10 +502,10 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
         HrmSalaryChangeRecordDO changeRecord =
                 salaryChangeRecordService.validateSalaryChangeRecordExists(reqVO.getId());
-        // TODO @AI：notequals
-        if (Objects.equals(changeRecord.getStatus(), EFFECTIVE.getStatus())
-                || !Objects.equals(changeRecord.getEmployeeId(), reqVO.getEmployeeId())
-                || !Objects.equals(changeRecord.getType(), reqVO.getRecordType())) {
+        // TODO DONE @AI：使用 ObjectUtil.notEqual 表达员工和记录类型不一致。
+        if (ObjectUtil.equal(changeRecord.getStatus(), EFFECTIVE.getStatus())
+                || ObjectUtil.notEqual(changeRecord.getEmployeeId(), reqVO.getEmployeeId())
+                || ObjectUtil.notEqual(changeRecord.getType(), reqVO.getRecordType())) {
             throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
         return changeRecord;
@@ -605,11 +602,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return new ArrayList<>(optionMap.values());
     }
 
-    // TODO @AI：一次性，是不是不用抽方法
-    private boolean isSalaryEmployeeInfoImportOption(HrmSalaryOptionDO option) {
-        return !EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES.contains(option.getParentCode());
-    }
-
     private HrmSalaryImportRespVO buildSalaryImportRespVO() {
         return HrmSalaryImportRespVO.builder()
                 .successJobNumbers(new ArrayList<>())
@@ -636,36 +628,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
     private String getSalaryImportKey(String jobNumber, int rowIndex) {
         return StrUtil.isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
-    }
-
-    // TODO @AI：抽到 hrmutils？或者 HrmExcelUtils？
-    private String getCell(Map<Integer, String> row, int index) {
-        return StrUtil.trim(MapUtil.getStr(row, index, StrUtil.EMPTY));
-    }
-
-    // TODO @AI：抽到 hrmutils？
-    private LocalDate parseImportDate(String value, LocalDate defaultValue, boolean required) {
-        if (StrUtil.isBlank(value)) {
-            if (required) {
-                throw new IllegalArgumentException("请填写生效日期");
-            }
-            return defaultValue;
-        }
-        String text = value.trim();
-        List<DateTimeFormatter> formatters = Arrays.asList(
-                DateTimeFormatter.ISO_LOCAL_DATE,
-                DateTimeFormatter.ofPattern("yyyy/M/d"),
-                DateTimeFormatter.ofPattern("yyyy.M.d"),
-                DateTimeFormatter.BASIC_ISO_DATE
-        );
-        for (DateTimeFormatter formatter : formatters) {
-            try {
-                return LocalDate.parse(text, formatter);
-            } catch (DateTimeParseException ignored) {
-                // 尝试下一个支持的日期格式
-            }
-        }
-        throw new IllegalArgumentException("生效日期格式不正确，请使用 2026-07-01");
     }
 
     private Integer parseSalaryChangeReason(String value, Integer defaultValue) {
@@ -718,23 +680,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     private HrmSalaryOptionValueVO optionValue(HrmSalaryOptionDO option, BigDecimal value) {
         return new HrmSalaryOptionValueVO().setCode(option.getCode())
                 .setName(option.getName()).setValue(value);
-    }
-
-    // TODO DONE @AI：工资导入要求整格内容为合法金额，不使用会忽略非数字内容的 parseFirstBigDecimal。
-    // TODO @AI：抽下？
-    private BigDecimal parseAmount(String value, BigDecimal defaultValue) {
-        if (StrUtil.isBlank(value)) {
-            return defaultIfNull(defaultValue, BigDecimal.ZERO);
-        }
-        String normalizedValue = StrUtil.removeAll(value, ",");
-        if (!NumberUtil.isNumber(normalizedValue)) {
-            throw new IllegalArgumentException("工资数据格式不正确");
-        }
-        BigDecimal amount = NumberUtil.toBigDecimal(normalizedValue);
-        if (amount.abs().compareTo(BigDecimal.valueOf(9999999.99)) > 0) {
-            throw new IllegalArgumentException("工资数据格式不正确");
-        }
-        return priceScale(amount);
     }
 
     private Map<Integer, BigDecimal> getSalaryEmployeeInfoOptionValueMap(

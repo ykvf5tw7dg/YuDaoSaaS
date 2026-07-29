@@ -74,6 +74,19 @@ public enum HrmSalaryOptionCodeEnum implements ArrayValuable<Integer> {
             CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION.getCode(),
             CURRENT_CUMULATIVE_TAXABLE.getCode(), CURRENT_CUMULATIVE_TAX.getCode()));
 
+    /**
+     * 默认工资条模板的薪资项编码
+     */
+    public static final List<Integer> SALARY_SLIP_DEFAULT_CODES = Collections.unmodifiableList(Arrays.asList(
+            BASIC_SALARY.getCode(), POST_SALARY.getCode(), EXPECTED_PAY.getCode(),
+            PERSONAL_TAX.getCode(), REAL_PAY.getCode()));
+
+    /**
+     * 默认工资条模板基本项编码
+     */
+    public static final Set<Integer> SALARY_SLIP_BASIC_CODES = Collections.unmodifiableSet(SetUtils.asSet(
+            EXPECTED_PAY.getCode(), PERSONAL_TAX.getCode(), REAL_PAY.getCode()));
+
     // TODO DONE @AI：补充上月累计薪资项编码集合的说明。
     /**
      * 上月累计薪资项编码集合
