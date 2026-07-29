@@ -144,20 +144,19 @@ public class HrmPerformanceAssessmentRespVO {
     private LocalDateTime createTime;
 
     @Schema(description = "指标维度列表")
-    private List<HrmPerformanceAssessmentDimensionRespVO> quotaDimensionList;
+    private List<HrmPerformanceAssessmentDimensionRespVO> dimensions;
 
-    // TODO @AI：List 改成 s 这种风格；quotas 类似；其他几个 assessment 呢；
     @Schema(description = "指标列表")
-    private List<HrmPerformanceAssessmentQuotaRespVO> quotaList;
+    private List<HrmPerformanceAssessmentQuotaRespVO> quotas;
 
     @Schema(description = "评分阶段列表")
-    private List<HrmPerformanceAssessmentStageRespVO> reviewStageList;
+    private List<HrmPerformanceAssessmentStageRespVO> reviewStages;
 
     @Schema(description = "当前评分阶段")
     private HrmPerformanceAssessmentStageRespVO currentReviewStage;
 
     @Schema(description = "运行阶段列表")
-    private List<HrmPerformanceAssessmentStageRespVO> stageList;
+    private List<HrmPerformanceAssessmentStageRespVO> stages;
 
     @Schema(description = "当前待处理阶段")
     private HrmPerformanceAssessmentStageRespVO currentStage;
