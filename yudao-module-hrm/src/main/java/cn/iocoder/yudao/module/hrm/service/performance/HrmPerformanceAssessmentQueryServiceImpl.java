@@ -173,10 +173,12 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                         assessmentIds, HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
         Map<Long, List<HrmPerformanceAssessmentAppealRecordDO>> appealRecordMap =
                 convertMultiMap(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getAssessmentId);
+        HrmEmployeeDO currentEmployee = employeeService.getEmployeeByUserId(userId);
+        Long currentEmployeeId = currentEmployee == null ? null : currentEmployee.getId();
         for (HrmPerformanceAssessmentRespVO respVO : result) {
             List<HrmPerformanceAssessmentAppealRecordDO> assessmentAppealRecords =
                     appealRecordMap.getOrDefault(respVO.getId(), Collections.emptyList());
-            markStageAccess(respVO, userId, assessmentAppealRecords);
+            markStageAccess(respVO, currentEmployeeId, assessmentAppealRecords);
         }
         return result;
     }
@@ -196,8 +198,10 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     public List<HrmPerformanceAssessmentRespVO> getReviewTaskRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, List<Long> stageIds, Long userId) {
         List<HrmPerformanceAssessmentRespVO> result = getAssessmentRespVOList(assessments);
+        HrmEmployeeDO currentEmployee = employeeService.getEmployeeByUserId(userId);
+        Long currentEmployeeId = currentEmployee == null ? null : currentEmployee.getId();
         for (int i = 0; i < result.size(); i++) {
-            markReviewAccess(result.get(i), userId, stageIds.get(i));
+            markReviewAccess(result.get(i), currentEmployeeId, stageIds.get(i));
         }
         return result;
     }
@@ -259,8 +263,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                     stage.getName(), content,
                     getEmployeeName(employeeMap, stage.getHandlerEmployeeId()),
                     stage.getSubmitTime());
-            record.setSource(PROCESS_RECORD_SOURCE_STAGE).setStatus(stage.getStatus())
-                    .setOperatorUserId(stage.getHandlerUserId());
+            record.setSource(PROCESS_RECORD_SOURCE_STAGE).setStatus(stage.getStatus());
             records.add(record);
         }
     }
@@ -406,17 +409,18 @@ public class HrmPerformanceAssessmentQueryServiceImpl
      * 标记员工绩效流程的当前处理权限
      *
      * @param respVO 绩效考核响应
-     * @param userId 用户编号
+     * @param employeeId 员工编号
      * @param appealRecords 待处理申诉记录
      */
-    private void markStageAccess(HrmPerformanceAssessmentRespVO respVO, Long userId,
+    private void markStageAccess(HrmPerformanceAssessmentRespVO respVO, Long employeeId,
                                  List<HrmPerformanceAssessmentAppealRecordDO> appealRecords) {
         // 1. 标记当前用户可处理的阶段
         HrmPerformanceAssessmentStageRespVO currentStage = null;
         for (HrmPerformanceAssessmentStageRespVO stage : respVO.getStages()) {
             boolean canHandle = Objects.equals(stage.getStatus(),
                     HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
-                    && Objects.equals(stage.getHandlerUserId(), userId);
+                    && employeeId != null
+                    && Objects.equals(stage.getHandlerEmployeeId(), employeeId);
             stage.setCanHandle(canHandle).setCanScore(canHandle && REVIEW_TYPES.contains(stage.getType()));
             if (canHandle) {
                 currentStage = stage;
@@ -439,16 +443,17 @@ public class HrmPerformanceAssessmentQueryServiceImpl
      * 标记评分任务权限，并按可见范围过滤评分数据
      *
      * @param respVO 绩效考核响应
-     * @param userId 用户编号
+     * @param employeeId 员工编号
      * @param stageId 评分阶段编号
      */
-    private void markReviewAccess(HrmPerformanceAssessmentRespVO respVO, Long userId, Long stageId) {
+    private void markReviewAccess(HrmPerformanceAssessmentRespVO respVO, Long employeeId, Long stageId) {
         // 1. 标记当前用户可评分的阶段
         HrmPerformanceAssessmentStageRespVO selectedStage = null;
         for (HrmPerformanceAssessmentStageRespVO stage : respVO.getReviewStages()) {
             boolean canScore = Objects.equals(stage.getStatus(),
                     HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
-                    && Objects.equals(stage.getHandlerUserId(), userId);
+                    && employeeId != null
+                    && Objects.equals(stage.getHandlerEmployeeId(), employeeId);
             stage.setCanScore(canScore);
             if (Objects.equals(stage.getId(), stageId)) {
                 selectedStage = stage;

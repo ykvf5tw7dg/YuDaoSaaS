@@ -29,20 +29,20 @@ public interface HrmPerformanceAssessmentStageMapper
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getSort));
     }
 
-    default List<HrmPerformanceAssessmentStageDO> selectListByHandlerUserIdAndTypesAndStatus(
-            Long handlerUserId, Collection<Integer> types, Integer status) {
+    default List<HrmPerformanceAssessmentStageDO> selectListByHandlerEmployeeIdAndTypesAndStatus(
+            Long handlerEmployeeId, Collection<Integer> types, Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
-                .eq(HrmPerformanceAssessmentStageDO::getHandlerUserId, handlerUserId)
+                .eq(HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, handlerEmployeeId)
                 .in(HrmPerformanceAssessmentStageDO::getType, types)
                 .eq(HrmPerformanceAssessmentStageDO::getStatus, status)
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getDeadlineTime)
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getId));
     }
 
-    default List<HrmPerformanceAssessmentStageDO> selectListByHandlerUserIdAndTypeAndStatus(
-            Long handlerUserId, Integer type, Integer status) {
+    default List<HrmPerformanceAssessmentStageDO> selectListByHandlerEmployeeIdAndTypeAndStatus(
+            Long handlerEmployeeId, Integer type, Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
-                .eq(HrmPerformanceAssessmentStageDO::getHandlerUserId, handlerUserId)
+                .eq(HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, handlerEmployeeId)
                 .eq(HrmPerformanceAssessmentStageDO::getType, type)
                 .eq(HrmPerformanceAssessmentStageDO::getStatus, status)
                 .orderByDesc(HrmPerformanceAssessmentStageDO::getSubmitTime)
@@ -82,9 +82,9 @@ public interface HrmPerformanceAssessmentStageMapper
                 .in(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentIds));
     }
 
-    // TODO @AI：要使用 update 开头哈。
-    default void resetByAssessmentIdAndType(Long assessmentId, Integer type, Integer status) {
-        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+    // TODO DONE @AI：Mapper 更新方法统一使用 update 前缀。
+    default int updateToResetByAssessmentIdAndType(Long assessmentId, Integer type, Integer status) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .eq(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId)
                 .eq(HrmPerformanceAssessmentStageDO::getType, type)
                 .set(HrmPerformanceAssessmentStageDO::getStatus, status)
@@ -94,9 +94,9 @@ public interface HrmPerformanceAssessmentStageMapper
                 .set(HrmPerformanceAssessmentStageDO::getDeadlineTime, null));
     }
 
-    // TODO @AI：要使用 update 开头哈。
-    default void resetByIds(Collection<Long> ids, Integer status) {
-        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+    // TODO DONE @AI：Mapper 更新方法统一使用 update 前缀。
+    default int updateToResetByIds(Collection<Long> ids, Integer status) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .in(HrmPerformanceAssessmentStageDO::getId, ids)
                 .set(HrmPerformanceAssessmentStageDO::getStatus, status)
                 .set(HrmPerformanceAssessmentStageDO::getScore, null)
@@ -105,9 +105,9 @@ public interface HrmPerformanceAssessmentStageMapper
                 .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null));
     }
 
-    // TODO @AI：要使用 update 开头哈。
-    default void resetForReject(Long id, Integer status, String rejectReason) {
-        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+    // TODO DONE @AI：Mapper 更新方法统一使用 update 前缀。
+    default int updateToResetForReject(Long id, Integer status, String rejectReason) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .eq(HrmPerformanceAssessmentStageDO::getId, id)
                 .set(HrmPerformanceAssessmentStageDO::getStatus, status)
                 .set(HrmPerformanceAssessmentStageDO::getScore, null)

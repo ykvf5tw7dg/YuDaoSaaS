@@ -109,9 +109,14 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     @Override
     public List<HrmPerformanceAssessmentStageDO> getMyReviewTaskList(Long userId) {
-        // 1. 查询当前用户待评分的阶段
+        // 1. 根据当前登录账号查询员工
+        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
+        if (employee == null) {
+            return Collections.emptyList();
+        }
+        // 2. 查询当前员工待评分的阶段
         List<HrmPerformanceAssessmentStageDO> pendingStages = assessmentStageMapper
-                .selectListByHandlerUserIdAndTypesAndStatus(userId, REVIEW_TYPES,
+                .selectListByHandlerEmployeeIdAndTypesAndStatus(employee.getId(), REVIEW_TYPES,
                         HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
         if (CollUtil.isEmpty(pendingStages)) {
             return Collections.emptyList();
@@ -125,7 +130,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         Map<Long, HrmPerformanceAssessmentDO> assessmentMap =
                 convertMap(assessments, HrmPerformanceAssessmentDO::getId);
 
-        // 2. 只返回运行中计划的评分任务
+        // 3. 只返回运行中计划的评分任务
         Set<Long> runningPlanIds = getRunningPlanIds(assessmentMap.values());
         return filterList(stageMap.values(), stage -> {
             HrmPerformanceAssessmentDO assessment = assessmentMap.get(stage.getAssessmentId());
@@ -135,9 +140,16 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     @Override
     public List<HrmPerformanceAssessmentStageDO> getMyCompletedReviewTaskList(Long userId) {
-        // 1. 查询当前用户已完成的评分阶段
-        List<HrmPerformanceAssessmentStageDO> completedStages = assessmentStageMapper.selectListByHandlerUserIdAndTypesAndStatus(
-                        userId, REVIEW_TYPES, HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+        // 1. 根据当前登录账号查询员工
+        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
+        if (employee == null) {
+            return Collections.emptyList();
+        }
+        // 2. 查询当前员工已完成的评分阶段
+        List<HrmPerformanceAssessmentStageDO> completedStages = assessmentStageMapper
+                .selectListByHandlerEmployeeIdAndTypesAndStatus(
+                        employee.getId(), REVIEW_TYPES,
+                        HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
         if (CollUtil.isEmpty(completedStages)) {
             return Collections.emptyList();
         }
@@ -145,7 +157,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 convertSet(completedStages, HrmPerformanceAssessmentStageDO::getAssessmentId));
         Map<Long, HrmPerformanceAssessmentDO> assessmentMap = convertMap(assessments, HrmPerformanceAssessmentDO::getId);
 
-        // 2. 拼接有效的已完成评分任务
+        // 3. 拼接有效的已完成评分任务
         return filterList(completedStages, stage -> assessmentMap.containsKey(stage.getAssessmentId()));
     }
 
@@ -167,10 +179,12 @@ public class HrmPerformanceAssessmentReviewServiceImpl
      */
     private HrmPerformanceAssessmentStageDO getPendingReviewStage(
             Long userId, HrmPerformanceAssessmentDO assessment) {
+        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
         List<HrmPerformanceAssessmentStageDO> stages = assessmentStageMapper
                 .selectListByAssessmentIdAndTypes(assessment.getId(), REVIEW_TYPES);
         HrmPerformanceAssessmentStageDO stage = CollUtil.findOne(stages,
-                item -> Objects.equals(item.getHandlerUserId(), userId)
+                item -> employee != null
+                        && Objects.equals(item.getHandlerEmployeeId(), employee.getId())
                         && Objects.equals(item.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
         if (stage == null) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
@@ -429,7 +443,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         if (currentStage == null) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
         }
-        if (ObjUtil.notEqual(currentStage.getHandlerUserId(), userId)) {
+        if (!isStageHandler(userId, currentStage)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
         validateStage(assessment, toPerformanceStageType(currentStage));
@@ -526,7 +540,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         if (currentStage == null) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
         }
-        if (ObjUtil.notEqual(currentStage.getHandlerUserId(), userId)) {
+        if (!isStageHandler(userId, currentStage)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
         validateStage(assessment, toPerformanceStageType(currentStage));
@@ -545,7 +559,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         assessmentQuotaScoreMapper.deleteByAssessmentStageId(previousStage.getId());
         previousStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
                 .setScore(null).setComment(null).setRejectReason(reqVO.getReason()).setSubmitTime(null);
-        assessmentStageMapper.resetForReject(previousStage.getId(),
+        assessmentStageMapper.updateToResetForReject(previousStage.getId(),
                 HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus(), reqVO.getReason());
         currentStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus());
         assessmentStageMapper.updateById(currentStage);
@@ -580,7 +594,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         if (reviewStage == null) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
         }
-        if (ObjUtil.notEqual(reviewStage.getHandlerUserId(), userId)) {
+        if (!isStageHandler(userId, reviewStage)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
         validateStage(assessment, toPerformanceStageType(reviewStage));
@@ -693,7 +707,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 2. 汇总每个指标的自评、他评和最终得分
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentQuotaMapper.selectListByAssessmentId(assessment.getId());
-        assessmentQuotaMapper.clearReviewScoreByAssessmentId(assessment.getId());
+        assessmentQuotaMapper.updateReviewScoreToNullByAssessmentId(assessment.getId());
         for (HrmPerformanceAssessmentQuotaDO quota : quotas) {
             quota.setSelfScore(null).setReviewerScore(null).setFinalScore(null);
             List<HrmPerformanceAssessmentQuotaScoreDO> quotaScores =
@@ -757,7 +771,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 convertMultiMap(completedScores, HrmPerformanceAssessmentQuotaScoreDO::getAssessmentQuotaId);
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentQuotaMapper.selectListByAssessmentId(assessmentId);
-        assessmentQuotaMapper.clearReviewScoreByAssessmentId(assessmentId);
+        assessmentQuotaMapper.updateReviewScoreToNullByAssessmentId(assessmentId);
         for (HrmPerformanceAssessmentQuotaDO quota : quotas) {
             BigDecimal selfScore = null;
             BigDecimal reviewerWeightedScore = BigDecimal.ZERO;
@@ -887,6 +901,12 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     private HrmPerformancePlanDO validatePlanExists(Long id) {
         return planService.validatePlanExists(id);
+    }
+
+    private boolean isStageHandler(Long userId, HrmPerformanceAssessmentStageDO stage) {
+        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
+        return employee != null
+                && Objects.equals(stage.getHandlerEmployeeId(), employee.getId());
     }
 
     @SuppressWarnings("UnusedReturnValue")

@@ -33,16 +33,14 @@ public interface HrmPerformanceAssessmentQuotaMapper extends BaseMapperX<HrmPerf
                 .in(HrmPerformanceAssessmentQuotaDO::getAssessmentId, assessmentIds));
     }
 
-    // TODO @AI：要使用 update 开头哈。
-    default void clearFinalScoreByAssessmentId(Long assessmentId) {
-        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentQuotaDO>()
+    default int updateFinalScoreToNullByAssessmentId(Long assessmentId) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentQuotaDO>()
                 .eq(HrmPerformanceAssessmentQuotaDO::getAssessmentId, assessmentId)
                 .set(HrmPerformanceAssessmentQuotaDO::getFinalScore, null));
     }
 
-    // TODO @AI：要使用 update 开头哈。
-    default void clearReviewScoreByAssessmentId(Long assessmentId) {
-        update(new LambdaUpdateWrapper<HrmPerformanceAssessmentQuotaDO>()
+    default int updateReviewScoreToNullByAssessmentId(Long assessmentId) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentQuotaDO>()
                 .eq(HrmPerformanceAssessmentQuotaDO::getAssessmentId, assessmentId)
                 .set(HrmPerformanceAssessmentQuotaDO::getSelfScore, null)
                 .set(HrmPerformanceAssessmentQuotaDO::getReviewerScore, null)

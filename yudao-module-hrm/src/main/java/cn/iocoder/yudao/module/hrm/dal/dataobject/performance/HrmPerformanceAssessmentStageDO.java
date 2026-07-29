@@ -7,7 +7,6 @@ import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceRaterTypeEnum
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceReviewScoringTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceReviewVisibleContentEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
-import cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO;
 import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -57,13 +56,7 @@ public class HrmPerformanceAssessmentStageDO extends BaseDO {
      * 关联 {@link HrmEmployeeDO#getId()}
      */
     private Long handlerEmployeeId;
-    // TODO DONE @AI：保留 handlerUserId。待办查询和处理权限直接面向登录账号，不能只依赖员工关联实时反查。
-    /**
-     * 实际处理后台用户编号
-     *
-     * 关联 {@link AdminUserDO#getId()}
-     */
-    private Long handlerUserId;
+    // TODO DONE @AI：删除 handlerUserId。阶段归属以员工为准，待办和权限通过员工当前绑定账号动态解析。
     /**
      * 评分人类型
      *
