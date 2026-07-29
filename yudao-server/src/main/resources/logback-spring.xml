@@ -6,9 +6,11 @@
     <property name="FILE_LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50}:%L - %msg%n"/>
 
     <!-- 控制台 Appender -->
-    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">　　　　　
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">       
         <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
             <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <!-- Windows 终端默认 GBK 编码，Java 21 默认 UTF-8，需显式指定 GBK 避免中文乱码 -->
+            <charset>GBK</charset>
         </encoder>
     </appender>
 
