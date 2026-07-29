@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAsse
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -21,11 +22,10 @@ public interface HrmPerformanceAssessmentProcessService {
     /**
      * 获得用户可访问的员工绩效考核
      *
-     * @param userId 用户编号
      * @param id 员工绩效考核编号
      * @return 员工绩效考核
      */
-    HrmPerformanceAssessmentDO getAssessmentForProcess(Long userId, Long id);
+    HrmPerformanceAssessmentDO getAssessmentForProcess(Long id);
 
     /**
      * 初始化员工绩效考核阶段
@@ -58,11 +58,10 @@ public interface HrmPerformanceAssessmentProcessService {
     /**
      * 获得绩效流程记录列表
      *
-     * @param userId 用户编号
      * @param assessmentId 员工绩效考核编号
      * @return 绩效流程记录列表
      */
-    List<HrmPerformanceAssessmentProcessRecordRespVO> getProcessRecordList(Long userId, Long assessmentId);
+    List<HrmPerformanceAssessmentProcessRecordRespVO> getProcessRecordList(Long assessmentId);
 
     /**
      * 获得待当前用户确认的绩效目标列表
@@ -173,8 +172,26 @@ public interface HrmPerformanceAssessmentProcessService {
     void handleAppeal(Long userId, HrmPortalPerformanceHandleStageReqVO reqVO);
 
     /**
-     * 处理超时的绩效申诉
+     * 刷新绩效计划的完成状态
+     *
+     * @param planId 绩效计划编号
      */
-    void processAppealTimeout();
+    void refreshPlanCompletionState(Long planId);
+
+    /**
+     * 获得超时的绩效申诉阶段列表
+     *
+     * @param deadlineTime 截止时间
+     * @return 绩效申诉阶段列表
+     */
+    List<HrmPerformanceAssessmentStageDO> getAppealTimeoutStageList(LocalDateTime deadlineTime);
+
+    /**
+     * 处理超时的绩效申诉
+     *
+     * @param stageId 绩效阶段编号
+     * @return 是否处理成功
+     */
+    boolean processAppealTimeout(Long stageId);
 
 }

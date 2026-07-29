@@ -1,0 +1,89 @@
+package cn.iocoder.yudao.module.hrm.service.performance;
+
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceFillQuotaReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceReviewRejectReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScorePreviewRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScoreReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
+
+import java.util.List;
+
+/**
+ * HRM 绩效评分 Service 接口
+ *
+ * @author 芋道源码
+ */
+public interface HrmPerformanceAssessmentReviewService {
+
+    /**
+     * 获得待当前用户评分的绩效任务列表
+     *
+     * @param userId 用户编号
+     * @return 员工绩效考核阶段列表
+     */
+    List<HrmPerformanceAssessmentStageDO> getMyReviewTaskList(Long userId);
+
+    /**
+     * 获得当前用户已完成的绩效评分任务列表
+     *
+     * @param userId 用户编号
+     * @return 员工绩效考核阶段列表
+     */
+    List<HrmPerformanceAssessmentStageDO> getMyCompletedReviewTaskList(Long userId);
+
+    /**
+     * 获得当前用户的绩效评分任务
+     *
+     * @param userId 用户编号
+     * @param id 员工绩效考核编号
+     * @return 员工绩效考核阶段
+     */
+    HrmPerformanceAssessmentStageDO getReviewTask(Long userId, Long id);
+
+    /**
+     * 确保员工绩效考核已初始化指标
+     *
+     * @param plan 绩效计划
+     * @param assessment 员工绩效考核
+     */
+    void ensureAssessmentQuotaList(
+            HrmPerformancePlanDO plan, HrmPerformanceAssessmentDO assessment);
+
+    /**
+     * 填写绩效指标
+     *
+     * @param userId 用户编号
+     * @param reqVO 指标信息
+     */
+    void fillQuota(Long userId, HrmPortalPerformanceFillQuotaReqVO reqVO);
+
+    /**
+     * 预览绩效评分结果
+     *
+     * @param userId 用户编号
+     * @param reqVO 评分信息
+     * @return 评分试算结果
+     */
+    HrmPortalPerformanceScorePreviewRespVO previewScore(Long userId, HrmPortalPerformanceScoreReqVO reqVO);
+
+    /**
+     * 提交绩效评分
+     *
+     * @param userId 用户编号
+     * @param reqVO 评分信息
+     * @return 流程处理结果
+     */
+    HrmPortalPerformanceProcessRespVO scoreAssessment(Long userId, HrmPortalPerformanceScoreReqVO reqVO);
+
+    /**
+     * 驳回绩效评分阶段
+     *
+     * @param userId 用户编号
+     * @param reqVO 驳回信息
+     */
+    void rejectReviewStage(Long userId, HrmPortalPerformanceReviewRejectReqVO reqVO);
+
+}
