@@ -3,8 +3,9 @@ package cn.iocoder.yudao.module.hrm.service.performance;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.archive.HrmPerformanceArchiveEmployeeRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentDimensionRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentQuotaRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentQuotaScoreRespVO;
@@ -29,20 +30,19 @@ import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
+import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 /**
  * HRM 员工绩效考核查询 Service 实现类
@@ -52,11 +52,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 @Service
 public class HrmPerformanceAssessmentQueryServiceImpl
         implements HrmPerformanceAssessmentQueryService {
-
-    // TODO @AI：放在 HrmPerformanceStageTypeEnum；
-    private static final List<Integer> REVIEW_STAGE_TYPES = Arrays.asList(
-            HrmPerformanceStageTypeEnum.SELF_SCORE.getType(),
-            HrmPerformanceStageTypeEnum.OTHER_SCORE.getType());
 
     @Resource
     private HrmPerformanceAssessmentService assessmentService;
@@ -70,8 +65,12 @@ public class HrmPerformanceAssessmentQueryServiceImpl
 
     @Override
     public HrmPerformanceAssessmentRespVO getAssessmentRespVO(HrmPerformanceAssessmentDO assessment) {
-        return assessment == null ? null : CollUtil.getFirst(
-                getAssessmentRespVOList(Collections.singletonList(assessment)));
+        if (assessment == null) {
+            return null;
+        }
+        List<HrmPerformanceAssessmentRespVO> respVOList =
+                getAssessmentRespVOList(Collections.singletonList(assessment));
+        return CollUtil.getFirst(respVOList);
     }
 
     @Override
@@ -94,29 +93,24 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
         List<HrmPerformanceAssessmentDimensionDO> dimensions =
                 assessmentService.getAssessmentDimensionList(assessmentIds);
-        Map<Long, List<HrmPerformanceAssessmentDimensionDO>> dimensionMap = dimensions.stream()
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentDimensionDO::getAssessmentId,
-                        LinkedHashMap::new, Collectors.toList()));
-        Map<Long, HrmPerformanceAssessmentDimensionDO> dimensionDetailMap = dimensions.stream()
-                .collect(Collectors.toMap(HrmPerformanceAssessmentDimensionDO::getId, Function.identity()));
+        Map<Long, List<HrmPerformanceAssessmentDimensionDO>> dimensionMap =
+                convertMultiMap(dimensions, HrmPerformanceAssessmentDimensionDO::getAssessmentId);
+        Map<Long, HrmPerformanceAssessmentDimensionDO> dimensionDetailMap =
+                convertMap(dimensions, HrmPerformanceAssessmentDimensionDO::getId);
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentService.getAssessmentQuotaList(assessmentIds);
-        Map<Long, List<HrmPerformanceAssessmentQuotaDO>> quotaMap = quotas.stream()
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentQuotaDO::getAssessmentId,
-                        LinkedHashMap::new, Collectors.toList()));
+        Map<Long, List<HrmPerformanceAssessmentQuotaDO>> quotaMap =
+                convertMultiMap(quotas, HrmPerformanceAssessmentQuotaDO::getAssessmentId);
         // 1.3 流程阶段和评分信息
         List<HrmPerformanceAssessmentStageDO> assessmentStages =
                 assessmentService.getAssessmentStageList(assessmentIds);
-        Map<Long, List<HrmPerformanceAssessmentStageDO>> assessmentStageMap = assessmentStages.stream()
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentStageDO::getAssessmentId,
-                        LinkedHashMap::new, Collectors.toList()));
+        Map<Long, List<HrmPerformanceAssessmentStageDO>> assessmentStageMap =
+                convertMultiMap(assessmentStages, HrmPerformanceAssessmentStageDO::getAssessmentId);
         List<HrmPerformanceAssessmentQuotaScoreDO> quotaScores =
                 assessmentService.getAssessmentQuotaScoreList(
                         convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getId));
-        // TODO @AI：convertMultimap；（其他地方也检查下；）
-        Map<Long, List<HrmPerformanceAssessmentQuotaScoreDO>> quotaScoreMap = quotaScores.stream()
-                .collect(Collectors.groupingBy(
-                        HrmPerformanceAssessmentQuotaScoreDO::getAssessmentStageId));
+        Map<Long, List<HrmPerformanceAssessmentQuotaScoreDO>> quotaScoreMap =
+                convertMultiMap(quotaScores, HrmPerformanceAssessmentQuotaScoreDO::getAssessmentStageId);
         // 1.4 员工和部门信息
         Set<Long> employeeIds = new HashSet<>(convertSet(assessments, HrmPerformanceAssessmentDO::getEmployeeId));
         employeeIds.addAll(convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getHandlerEmployeeId));
@@ -130,21 +124,16 @@ public class HrmPerformanceAssessmentQueryServiceImpl
             buildPlanInfo(respVO, planMap.get(assessment.getPlanId()));
             buildEmployeeInfo(respVO, employeeMap.get(assessment.getEmployeeId()), deptMap);
             respVO.setCanConfirmTarget(false);
-            // TODO @AI：findandthen
             respVO.setDimensions(BeanUtils.toBean(dimensionMap.getOrDefault(
                     assessment.getId(), Collections.emptyList()),
                     HrmPerformanceAssessmentDimensionRespVO.class));
             respVO.setQuotas(BeanUtils.toBean(quotaMap.getOrDefault(
                     assessment.getId(), Collections.emptyList()),
                     HrmPerformanceAssessmentQuotaRespVO.class, quotaRespVO -> {
-                        // TODO @AI：findandthen
-                        HrmPerformanceAssessmentDimensionDO dimension =
-                                dimensionDetailMap.get(quotaRespVO.getDimensionId());
-                        if (dimension != null) {
+                        MapUtils.findAndThen(dimensionDetailMap, quotaRespVO.getDimensionId(), dimension ->
                             quotaRespVO.setDimensionName(dimension.getName())
                                     .setDimensionWeight(dimension.getWeight())
-                                    .setAllowEdit(dimension.getAllowEdit());
-                        }
+                                    .setAllowEdit(dimension.getAllowEdit()));
                     }));
             buildStageInfo(respVO, assessment, assessmentStageMap.getOrDefault(
                     assessment.getId(), Collections.emptyList()), quotaScoreMap, employeeMap);
@@ -155,8 +144,12 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     @Override
     public HrmPerformanceAssessmentRespVO getProcessAssessmentRespVO(
             HrmPerformanceAssessmentDO assessment, Long userId) {
-        // TODO @AI：分成多次调用；
-        return CollUtil.getFirst(getProcessAssessmentRespVOList(Collections.singletonList(assessment), userId));
+        if (assessment == null) {
+            return null;
+        }
+        List<HrmPerformanceAssessmentRespVO> respVOList =
+                getProcessAssessmentRespVOList(Collections.singletonList(assessment), userId);
+        return CollUtil.getFirst(respVOList);
     }
 
     @Override
@@ -166,17 +159,16 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         if (CollUtil.isEmpty(result)) {
             return result;
         }
-        // TODO @AI：分成多次调用；
+        Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
         List<HrmPerformanceAssessmentAppealRecordDO> appealRecords =
                 assessmentService.getAssessmentAppealRecordList(
-                        convertSet(assessments, HrmPerformanceAssessmentDO::getId),
-                        HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
-        // TODO @AI：分成多次调用；
-        Map<Long, List<HrmPerformanceAssessmentAppealRecordDO>> appealRecordMap = appealRecords.stream()
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentAppealRecordDO::getAssessmentId));
+                        assessmentIds, HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
+        Map<Long, List<HrmPerformanceAssessmentAppealRecordDO>> appealRecordMap =
+                convertMultiMap(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getAssessmentId);
         for (HrmPerformanceAssessmentRespVO respVO : result) {
-            // TODO @AI：findandthen
-            markStageAccess(respVO, userId, appealRecordMap.getOrDefault(respVO.getId(), Collections.emptyList()));
+            List<HrmPerformanceAssessmentAppealRecordDO> assessmentAppealRecords =
+                    appealRecordMap.getOrDefault(respVO.getId(), Collections.emptyList());
+            markStageAccess(respVO, userId, assessmentAppealRecords);
         }
         return result;
     }
@@ -184,8 +176,12 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     @Override
     public HrmPerformanceAssessmentRespVO getReviewTaskRespVO(
             HrmPerformanceAssessmentDO assessment, Long stageId, Long userId) {
-        return CollUtil.getFirst(getReviewTaskRespVOList(
-                Collections.singletonList(assessment), Collections.singletonList(stageId), userId));
+        if (assessment == null) {
+            return null;
+        }
+        List<HrmPerformanceAssessmentRespVO> respVOList = getReviewTaskRespVOList(
+                Collections.singletonList(assessment), Collections.singletonList(stageId), userId);
+        return CollUtil.getFirst(respVOList);
     }
 
     @Override
@@ -214,8 +210,8 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                 assessmentService.getAssessmentListByEmployeeIdsAndStatus(
                         convertSet(employees, HrmEmployeeDO::getId),
                         HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
-        Map<Long, List<HrmPerformanceAssessmentDO>> assessmentMap = assessments.stream()
-                .collect(Collectors.groupingBy(HrmPerformanceAssessmentDO::getEmployeeId));
+        Map<Long, List<HrmPerformanceAssessmentDO>> assessmentMap =
+                convertMultiMap(assessments, HrmPerformanceAssessmentDO::getEmployeeId);
         // 1.2 绩效计划信息
         Map<Long, HrmPerformancePlanDO> planMap =
                 planService.getPlanMap(convertSet(assessments, HrmPerformanceAssessmentDO::getPlanId));
@@ -229,9 +225,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                     employee, HrmPerformanceArchiveEmployeeRespVO.class);
             respVO.setEmployeeId(employee.getId()).setEmployeeName(employee.getName())
                     .setEmployeeStatus(employee.getStatus()).setEmployeeType(employee.getType());
-            // TODO @AI：findandthen
-            DeptRespDTO dept = deptMap.get(employee.getDeptId());
-            respVO.setDeptName(dept == null ? null : dept.getName());
+            MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> respVO.setDeptName(dept.getName()));
             List<HrmPerformanceAssessmentDO> employeeAssessments = assessmentMap.getOrDefault(
                     employee.getId(), Collections.emptyList());
             respVO.setAssessmentCount((long) employeeAssessments.size());
@@ -240,9 +234,8 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                 respVO.setLatestAssessmentId(latestAssessment.getId())
                         .setLatestScore(latestAssessment.getScore())
                         .setLatestResultLevel(latestAssessment.getResultLevel());
-                // TODO @AI：findandthen（看看其他有没其他）
-                HrmPerformancePlanDO plan = planMap.get(latestAssessment.getPlanId());
-                respVO.setLatestPlanName(plan == null ? null : plan.getName());
+                MapUtils.findAndThen(planMap, latestAssessment.getPlanId(),
+                        plan -> respVO.setLatestPlanName(plan.getName()));
             }
             return respVO;
         });
@@ -264,9 +257,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
                 .setMobile(employee.getMobile()).setDeptId(employee.getDeptId())
                 .setEmployeeType(employee.getType()).setEmployeeStatus(employee.getStatus());
-        // TODO @AI：findandthen（看看其他有没其他）
-        DeptRespDTO dept = deptMap.get(employee.getDeptId());
-        respVO.setDeptName(dept == null ? null : dept.getName());
+        MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> respVO.setDeptName(dept.getName()));
     }
 
     private void buildStageInfo(HrmPerformanceAssessmentRespVO respVO,
@@ -274,34 +265,28 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                                 List<HrmPerformanceAssessmentStageDO> assessmentStages,
                                 Map<Long, List<HrmPerformanceAssessmentQuotaScoreDO>> quotaScoreMap,
                                 Map<Long, HrmEmployeeDO> employeeMap) {
-        List<HrmPerformanceAssessmentStageRespVO> stageRespVOs = new ArrayList<>(assessmentStages.size());
-        for (HrmPerformanceAssessmentStageDO assessmentStage : assessmentStages) {
+        List<HrmPerformanceAssessmentStageRespVO> stageRespVOs = convertList(assessmentStages, assessmentStage -> {
             HrmPerformanceAssessmentStageRespVO stageRespVO = BeanUtils.toBean(
                     assessmentStage, HrmPerformanceAssessmentStageRespVO.class);
-            // TODO @AI：findandthen；如果不存在，不用强行设置"用户#" + assessmentStage.getHandlerUserId()；前端自己 - 就好了；
-            HrmEmployeeDO handler = employeeMap.get(assessmentStage.getHandlerEmployeeId());
-            stageRespVO.setHandlerName(handler == null
-                    ? assessmentStage.getHandlerUserId() == null ? null
-                    : "用户#" + assessmentStage.getHandlerUserId() : handler.getName());
+            MapUtils.findAndThen(employeeMap, assessmentStage.getHandlerEmployeeId(),
+                    handler -> stageRespVO.setHandlerName(handler.getName()));
             stageRespVO.setCanHandle(false).setCanScore(false);
-            // TODO @AI：findandthen；如果不存在
             stageRespVO.setQuotaScoreList(BeanUtils.toBean(quotaScoreMap.getOrDefault(
                     assessmentStage.getId(), Collections.emptyList()),
                     HrmPerformanceAssessmentQuotaScoreRespVO.class));
-            stageRespVOs.add(stageRespVO);
-        }
+            return stageRespVO;
+        });
         respVO.setStages(stageRespVOs);
         respVO.setCurrentStage(CollUtil.findOne(stageRespVOs,
                 stage -> Objects.equals(stage.getType(), assessment.getStageType())
-                        && Objects.equals(stage.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())));
-        // TODO @AI：CollectionUtils filter
-        List<HrmPerformanceAssessmentStageRespVO> reviewStageRespVOs = stageRespVOs.stream()
-                .filter(stage -> REVIEW_STAGE_TYPES.contains(stage.getType()))
-                .collect(Collectors.toList());
+                        && Objects.equals(stage.getStatus(),
+                        HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())));
+        List<HrmPerformanceAssessmentStageRespVO> reviewStageRespVOs =
+                filterList(stageRespVOs, stage -> REVIEW_TYPES.contains(stage.getType()));
         respVO.setReviewStages(reviewStageRespVOs);
         respVO.setCurrentReviewStage(respVO.getCurrentStage() != null
-                && reviewStageRespVOs.stream().anyMatch(stage -> Objects.equals(
-                stage.getId(), respVO.getCurrentStage().getId())) ? respVO.getCurrentStage() : null);
+                && REVIEW_TYPES.contains(respVO.getCurrentStage().getType())
+                ? respVO.getCurrentStage() : null);
         HrmPerformanceAssessmentStageRespVO targetStage = CollUtil.findOne(stageRespVOs,
                 stage -> Objects.equals(stage.getType(),
                         HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType()));
@@ -309,21 +294,29 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         respVO.setCurrentHandlerName(resolveCurrentHandlerName(respVO, assessment, employeeMap));
     }
 
-    // TODO @AI：方法注释？方法内注释；
+    /**
+     * 标记员工绩效流程的当前处理权限
+     *
+     * @param respVO 绩效考核响应
+     * @param userId 用户编号
+     * @param appealRecords 待处理申诉记录
+     */
     private void markStageAccess(HrmPerformanceAssessmentRespVO respVO, Long userId,
                                  List<HrmPerformanceAssessmentAppealRecordDO> appealRecords) {
+        // 1. 标记当前用户可处理的阶段
         HrmPerformanceAssessmentStageRespVO currentStage = null;
         for (HrmPerformanceAssessmentStageRespVO stage : respVO.getStages()) {
             boolean canHandle = Objects.equals(stage.getStatus(),
                     HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
                     && Objects.equals(stage.getHandlerUserId(), userId);
-            stage.setCanHandle(canHandle).setCanScore(canHandle && REVIEW_STAGE_TYPES.contains(stage.getType()));
+            stage.setCanHandle(canHandle).setCanScore(canHandle && REVIEW_TYPES.contains(stage.getType()));
             if (canHandle) {
                 currentStage = stage;
             }
         }
+        // 2. 设置当前阶段和对应操作权限
         respVO.setCurrentStage(currentStage);
-        respVO.setCurrentReviewStage(currentStage != null && REVIEW_STAGE_TYPES.contains(currentStage.getType())
+        respVO.setCurrentReviewStage(currentStage != null && REVIEW_TYPES.contains(currentStage.getType())
                 ? currentStage : null);
         respVO.setCanConfirmTarget(currentStage != null
                 && Objects.equals(currentStage.getType(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType()));
@@ -334,8 +327,15 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         }
     }
 
-    // TODO @AI：方法注释；方法内注释；
+    /**
+     * 标记评分任务权限，并按可见范围过滤评分数据
+     *
+     * @param respVO 绩效考核响应
+     * @param userId 用户编号
+     * @param stageId 评分阶段编号
+     */
     private void markReviewAccess(HrmPerformanceAssessmentRespVO respVO, Long userId, Long stageId) {
+        // 1. 标记当前用户可评分的阶段
         HrmPerformanceAssessmentStageRespVO selectedStage = null;
         for (HrmPerformanceAssessmentStageRespVO stage : respVO.getReviewStages()) {
             boolean canScore = Objects.equals(stage.getStatus(),
@@ -347,9 +347,13 @@ public class HrmPerformanceAssessmentQueryServiceImpl
             }
         }
         respVO.setCurrentReviewStage(selectedStage);
+
+        // 2. 非全量可见时，仅保留当前阶段并隐藏其他评分结果
         if (selectedStage == null
-                || ObjUtil.notEqual(selectedStage.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
-                || Objects.equals(selectedStage.getVisibleContent(), HrmPerformanceReviewVisibleContentEnum.ALL.getContent())) {
+                || ObjUtil.notEqual(selectedStage.getStatus(),
+                HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
+                || Objects.equals(selectedStage.getVisibleContent(),
+                HrmPerformanceReviewVisibleContentEnum.ALL.getContent())) {
             return;
         }
         respVO.setReviewStages(Collections.singletonList(selectedStage));
