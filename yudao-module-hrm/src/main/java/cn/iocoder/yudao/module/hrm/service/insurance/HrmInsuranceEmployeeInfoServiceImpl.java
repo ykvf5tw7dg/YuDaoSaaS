@@ -1,0 +1,185 @@
+package cn.iocoder.yudao.module.hrm.service.insurance;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.employeeinfo.HrmInsuranceEmployeeInfoSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceEmployeeInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeDO;
+import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.HrmInsuranceEmployeeInfoMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static cn.hutool.core.util.ObjectUtil.notEqual;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_EMPLOYEE_INFO_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_EMP_STATUS_ILLEGAL;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_EMPLOYEE_INFO_TYPE;
+
+/**
+ * HRM 员工参保信息 Service 实现类
+ *
+ * @author 芋道源码
+ */
+@Service
+@Validated
+public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployeeInfoService {
+
+    @Resource
+    private HrmInsuranceEmployeeInfoMapper insuranceEmployeeInfoMapper;
+    @Resource
+    private HrmEmployeeService employeeService;
+    @Resource
+    private HrmInsuranceSchemeService insuranceSchemeService;
+
+    @Override
+    @LogRecord(type = HRM_INSURANCE_EMPLOYEE_INFO_TYPE, subType = HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUB_TYPE,
+            bizNo = "{{#reqVO.employeeId}}", success = HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUCCESS)
+    public Long saveInsuranceEmployeeInfo(HrmInsuranceEmployeeInfoSaveReqVO reqVO) {
+        // 1. 校验员工、参保信息和参保方案
+        HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        if (reqVO.getId() != null) {
+            HrmInsuranceEmployeeInfoDO employeeInfo = validateInsuranceEmployeeInfoExists(reqVO.getId());
+            if (notEqual(employeeInfo.getEmployeeId(), reqVO.getEmployeeId())) {
+                throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "参保信息");
+            }
+        }
+        if (reqVO.getSchemeId() != null) {
+            validateEmployeeEligible(employee);
+            insuranceSchemeService.validateSchemeExists(reqVO.getSchemeId());
+        }
+
+        // 2. 保存员工参保信息
+        HrmInsuranceEmployeeInfoDO employeeInfo = BeanUtils.toBean(
+                reqVO, HrmInsuranceEmployeeInfoDO.class);
+        HrmInsuranceEmployeeInfoDO dbEmployeeInfo = insuranceEmployeeInfoMapper
+                .selectByEmployeeId(reqVO.getEmployeeId());
+        if (employeeInfo.getId() == null && dbEmployeeInfo != null) {
+            employeeInfo.setId(dbEmployeeInfo.getId());
+        }
+        insuranceEmployeeInfoMapper.insertOrUpdate(employeeInfo);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("employee", employee);
+        return employeeInfo.getId();
+    }
+
+    @Override
+    public HrmInsuranceEmployeeInfoDO validateInsuranceEmployeeInfoExists(Long id) {
+        HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMapper.selectById(id);
+        if (employeeInfo == null) {
+            throw exception(INSURANCE_EMPLOYEE_INFO_NOT_EXISTS);
+        }
+        return employeeInfo;
+    }
+
+    @Override
+    public HrmInsuranceEmployeeInfoDO getInsuranceEmployeeInfoByEmployeeId(Long employeeId) {
+        return insuranceEmployeeInfoMapper.selectByEmployeeId(employeeId);
+    }
+
+    @Override
+    public List<HrmInsuranceEmployeeInfoDO> getInsuranceEmployeeInfoList() {
+        return insuranceEmployeeInfoMapper.selectList();
+    }
+
+    @Override
+    public List<HrmInsuranceEmployeeInfoDO> getInsuranceEmployeeInfoList(Collection<Long> employeeIds) {
+        if (CollUtil.isEmpty(employeeIds)) {
+            return Collections.emptyList();
+        }
+        return insuranceEmployeeInfoMapper.selectListByEmployeeIds(employeeIds);
+    }
+
+    @Override
+    public long getInsuranceEmployeeInfoCountBySchemeId(Long schemeId) {
+        return insuranceEmployeeInfoMapper.selectCount(HrmInsuranceEmployeeInfoDO::getSchemeId, schemeId);
+    }
+
+    @Override
+    public Map<Long, Long> getInsuranceEmployeeInfoCountMapBySchemeIds(Collection<Long> schemeIds) {
+        if (CollUtil.isEmpty(schemeIds)) {
+            return Collections.emptyMap();
+        }
+        return insuranceEmployeeInfoMapper.selectCountMapBySchemeIds(schemeIds);
+    }
+
+    @Override
+    @LogRecord(type = HRM_INSURANCE_EMPLOYEE_INFO_TYPE,
+            subType = HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUB_TYPE,
+            bizNo = "{{#employeeId}}", success = HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUCCESS)
+    public void updateEmployeeScheme(Long employeeId, Long schemeId) {
+        // 1. 校验员工和社保方案
+        HrmEmployeeDO employee = employeeService.validateEmployeeExists(employeeId);
+        validateEmployeeEligible(employee);
+        HrmInsuranceSchemeDO newScheme = insuranceSchemeService.validateSchemeExists(schemeId);
+
+        // 2. 创建或更新员工参保方案
+        HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMapper.selectByEmployeeId(employeeId);
+        HrmInsuranceSchemeDO oldScheme = employeeInfo == null || employeeInfo.getSchemeId() == null ? null
+                : insuranceSchemeService.getScheme(employeeInfo.getSchemeId());
+        if (employeeInfo == null) {
+            employeeInfo = HrmInsuranceEmployeeInfoDO.builder().employeeId(employeeId).schemeId(schemeId)
+                    .firstSocialSecurity(false).firstAccumulationFund(false).build();
+            insuranceEmployeeInfoMapper.insert(employeeInfo);
+        } else {
+            insuranceEmployeeInfoMapper.updateById(new HrmInsuranceEmployeeInfoDO()
+                    .setId(employeeInfo.getId()).setSchemeId(schemeId));
+        }
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("employee", employee);
+        LogRecordContext.putVariable("oldSchemeName", oldScheme == null ? "未设置" : oldScheme.getName());
+        LogRecordContext.putVariable("newSchemeName", newScheme.getName());
+    }
+
+    @Override
+    public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonthTime) {
+        // 1. 起缴月份已存在时，无需重复更新
+        HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMapper.selectByEmployeeId(employeeId);
+        if (employeeInfo != null && employeeInfo.getSocialSecurityStartMonth() != null) {
+            return;
+        }
+
+        // 2. 创建员工参保信息或回填起缴月份
+        if (employeeInfo == null) {
+            employeeInfo = HrmInsuranceEmployeeInfoDO.builder().employeeId(employeeId)
+                    .firstSocialSecurity(false).firstAccumulationFund(false)
+                    .socialSecurityStartMonth(startMonthTime).build();
+            insuranceEmployeeInfoMapper.insert(employeeInfo);
+            return;
+        }
+        insuranceEmployeeInfoMapper.updateById(new HrmInsuranceEmployeeInfoDO().setId(employeeInfo.getId())
+                .setSocialSecurityStartMonth(startMonthTime));
+    }
+
+    /**
+     * 校验员工是否可以设置参保方案
+     *
+     * @param employee 员工
+     */
+    private void validateEmployeeEligible(HrmEmployeeDO employee) {
+        if (!HrmEmployeeStatusEnum.FULL_TIME_STATUSES.contains(employee.getStatus())
+                || !HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())) {
+            throw exception(INSURANCE_EMP_STATUS_ILLEGAL);
+        }
+    }
+
+}
