@@ -8,7 +8,6 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
@@ -442,16 +441,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     }
 
     @Override
-    public PageResult<HrmSalaryMonthRecordDO> getHistoryMonthRecordPage(
-            HrmSalaryHistoryRecordPageReqVO reqVO) {
-        HrmSalaryMonthRecordPageReqVO pageReqVO = BeanUtils.toBean(reqVO, HrmSalaryMonthRecordPageReqVO.class)
-                .setStatuses(Collections.singletonList(HISTORY.getStatus()));
-        return monthRecordMapper.selectPage(pageReqVO);
-    }
-
-    @Override
-    public HrmSalaryMonthRecordDO getHistoryMonthRecord(Long id) {
-        return validateHistoryMonthRecord(id);
+    public PageResult<HrmSalaryMonthRecordDO> getMonthRecordPage(HrmSalaryMonthRecordPageReqVO reqVO) {
+        return monthRecordMapper.selectPage(reqVO);
     }
 
     @Override
@@ -472,15 +463,6 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     public HrmSalaryMonthRecordDO validateMonthRecordEditable(Long id) {
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
         if (Objects.equals(monthRecord.getStatus(), HISTORY.getStatus())) {
-            throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
-        }
-        return monthRecord;
-    }
-
-    @Override
-    public HrmSalaryMonthRecordDO validateHistoryMonthRecord(Long id) {
-        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
-        if (ObjectUtil.notEqual(monthRecord.getStatus(), HISTORY.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }
         return monthRecord;

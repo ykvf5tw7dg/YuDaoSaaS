@@ -7,7 +7,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSal
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -116,10 +115,10 @@ public interface HrmSalaryMonthRecordService {
     /**
      * 获得指定状态的月度工资表列表
      *
-     * @param statuses 状态列表
+     * @param status 状态
      * @return 月度工资表列表
      */
-    List<HrmSalaryMonthRecordDO> getMonthRecordListByStatuses(Collection<Integer> statuses);
+    List<HrmSalaryMonthRecordDO> getMonthRecordListByStatus(Integer status);
 
     /**
      * 校验月度工资表是否存在

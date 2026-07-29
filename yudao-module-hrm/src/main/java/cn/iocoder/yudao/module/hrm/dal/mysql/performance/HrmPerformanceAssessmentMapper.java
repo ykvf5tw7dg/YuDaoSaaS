@@ -1,17 +1,26 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.performance;
 
+import cn.hutool.core.map.MapUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 @Mapper
 public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerformanceAssessmentDO> {
@@ -40,13 +49,6 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
                 .in(HrmPerformanceAssessmentDO::getId, ids)
                 .eq(HrmPerformanceAssessmentDO::getStatus, status));
-    }
-
-    default List<HrmPerformanceAssessmentDO> selectListByEmployeeId(Long employeeId, int limit) {
-        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentDO>()
-                .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId)
-                .orderByDesc(HrmPerformanceAssessmentDO::getId)
-                .last("LIMIT " + limit));
     }
 
     default List<HrmPerformanceAssessmentDO> selectListByPlanIdsAndEmployeeIdsAndStatus(Collection<Long> planIds,
@@ -82,6 +84,41 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
             query.isNull(HrmPerformanceAssessmentDO::getResultLevel);
         }
         return selectPage(reqVO, query.orderByDesc(HrmPerformanceAssessmentDO::getId));
+    }
+
+    default PageResult<HrmPerformanceAssessmentDO> selectPortalPage(
+            HrmPortalPerformanceAssessmentPageReqVO reqVO, Long employeeId) {
+        MPJLambdaWrapperX<HrmPerformanceAssessmentDO> query = new MPJLambdaWrapperX<HrmPerformanceAssessmentDO>()
+                .selectAll(HrmPerformanceAssessmentDO.class)
+                .innerJoin(HrmPerformancePlanDO.class,
+                        HrmPerformancePlanDO::getId, HrmPerformanceAssessmentDO::getPlanId)
+                .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId)
+                .likeIfPresent(HrmPerformancePlanDO::getName, reqVO.getSearch())
+                .orderByDesc(HrmPerformanceAssessmentDO::getId);
+        if (Boolean.TRUE.equals(reqVO.getArchived())) {
+            query.eq(HrmPerformanceAssessmentDO::getStatus,
+                    HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
+        } else {
+            query.ne(HrmPerformanceAssessmentDO::getStatus,
+                    HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
+        }
+        return selectJoinPage(reqVO, HrmPerformanceAssessmentDO.class, query);
+    }
+
+    default Map<Integer, Long> selectCountMapByEmployeeIdAndPlanName(
+            Long employeeId, String planName) {
+        List<Map<String, Object>> result = selectJoinMaps(
+                new MPJLambdaWrapperX<HrmPerformanceAssessmentDO>()
+                        .selectAs(HrmPerformanceAssessmentDO::getStatus, "status")
+                        .selectCount(HrmPerformanceAssessmentDO::getId, "count")
+                        .innerJoin(HrmPerformancePlanDO.class,
+                                HrmPerformancePlanDO::getId, HrmPerformanceAssessmentDO::getPlanId)
+                        .eq(HrmPerformanceAssessmentDO::getEmployeeId, employeeId)
+                        .likeIfPresent(HrmPerformancePlanDO::getName, planName)
+                        .groupBy(HrmPerformanceAssessmentDO::getStatus));
+        return convertMap(result, item -> MapUtil.getInt(item, "status"),
+                item -> MapUtil.getLong(item, "count"), (first, second) -> first,
+                LinkedHashMap::new);
     }
 
     default PageResult<HrmPerformanceAssessmentDO> selectPageByStatus(

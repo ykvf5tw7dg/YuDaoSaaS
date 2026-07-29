@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordRespVO;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -72,6 +74,17 @@ public class HrmSalaryMonthEmployeeRecordController {
             @Valid HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
         PageResult<HrmSalaryMonthEmployeeRecordDO> pageResult =
                 monthEmployeeRecordService.getMonthEmployeeRecordPage(reqVO);
+        return success(new PageResult<>(buildMonthEmployeeRecordRespVOList(pageResult.getList()),
+                pageResult.getTotal()));
+    }
+
+    @GetMapping("/employee-page")
+    @Operation(summary = "获得指定员工的月度工资分页")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    public CommonResult<PageResult<HrmSalaryMonthEmployeeRecordRespVO>> getEmployeeMonthRecordPage(
+            @Valid HrmSalaryEmployeeMonthRecordPageReqVO reqVO) {
+        PageResult<HrmSalaryMonthEmployeeRecordDO> pageResult =
+                monthEmployeeRecordService.getEmployeeMonthRecordPage(reqVO);
         return success(new PageResult<>(buildMonthEmployeeRecordRespVOList(pageResult.getList()),
                 pageResult.getTotal()));
     }
@@ -116,9 +129,14 @@ public class HrmSalaryMonthEmployeeRecordController {
                 convertSet(employeeMap.values(), HrmEmployeeDO::getDeptId));
         // 1.2 批量查询绩效系数和薪资项
         HrmSalaryMonthEmployeeRecordDO firstRecord = CollUtil.getFirst(employeeRecords);
-        Map<Long, BigDecimal> coefficientMap = monthEmployeeRecordService.getPerformanceCoefficientMap(
-                new HrmSalaryPerformanceCoefficientReqVO().setYear(firstRecord.getYear())
-                        .setMonth(firstRecord.getMonth()).setEmployeeIds(new ArrayList<>(employeeIds)));
+        boolean sameMonth = employeeRecords.stream().allMatch(record ->
+                Objects.equals(record.getYear(), firstRecord.getYear())
+                        && Objects.equals(record.getMonth(), firstRecord.getMonth()));
+        Map<Long, BigDecimal> coefficientMap = sameMonth
+                ? monthEmployeeRecordService.getPerformanceCoefficientMap(
+                        new HrmSalaryPerformanceCoefficientReqVO().setYear(firstRecord.getYear())
+                                .setMonth(firstRecord.getMonth()).setEmployeeIds(new ArrayList<>(employeeIds)))
+                : Collections.emptyMap();
         Map<Long, HrmSalaryMonthEmployeeRecordDO> employeeRecordMap = convertMap(
                 employeeRecords, HrmSalaryMonthEmployeeRecordDO::getId);
 

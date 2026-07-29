@@ -130,6 +130,8 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_CHANGE_RECORD_NOT_EXISTS = new ErrorCode(1_050_400_007, "定薪调薪记录不存在");
     ErrorCode SALARY_PENDING_CHANGE_RECORD_EXISTS = new ErrorCode(1_050_400_016, "员工存在待生效的定薪调薪记录");
     ErrorCode SALARY_CHANGE_RECORD_STATUS_INVALID = new ErrorCode(1_050_400_017, "当前定薪调薪记录状态不允许执行该操作");
+    ErrorCode SALARY_CHANGE_EFFECT_DATE_INVALID =
+            new ErrorCode(1_050_400_030, "调薪生效日期不能为空，且不能早于最近工资月份");
 
     // ========== 月度工资表 1-050-400-008 ==========
     ErrorCode SALARY_MONTH_RECORD_NOT_EXISTS = new ErrorCode(1_050_400_008, "月度工资表不存在");

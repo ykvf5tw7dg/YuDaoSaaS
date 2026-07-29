@@ -7,7 +7,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordUpdateReqVO;
@@ -82,7 +82,6 @@ import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxCycleTypeEnum
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.NONE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.REMUNERATION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.SALARY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum.HISTORY;
 
 /**
  * HRM 员工月度工资 Service 实现类
@@ -305,28 +304,18 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     }
 
     @Override
-    public PageResult<HrmSalaryMonthEmployeeRecordDO> getEmployeeSalaryHistoryPage(
-            HrmSalaryEmployeeHistoryPageReqVO reqVO) {
-        // 1. 获得历史工资表编号
-        List<HrmSalaryMonthRecordDO> monthRecords = monthRecordService.getMonthRecordListByStatus(
-                HISTORY.getStatus());
+    public PageResult<HrmSalaryMonthEmployeeRecordDO> getEmployeeMonthRecordPage(
+            HrmSalaryEmployeeMonthRecordPageReqVO reqVO) {
+        // 1. 获得符合状态条件的月度工资表编号
+        List<HrmSalaryMonthRecordDO> monthRecords =
+                monthRecordService.getMonthRecordListByStatus(reqVO.getMonthRecordStatus());
         if (CollUtil.isEmpty(monthRecords)) {
             return PageResult.empty();
         }
         List<Long> monthRecordIds = convertList(monthRecords, HrmSalaryMonthRecordDO::getId);
 
-        // 2. 查询指定员工的历史工资分页
+        // 2. 查询指定员工的月度工资分页
         return monthEmployeeRecordMapper.selectPageByEmployeeId(reqVO, monthRecordIds);
-    }
-
-    @Override
-    public PageResult<HrmSalaryMonthEmployeeRecordDO> getHistoryMonthEmployeeRecordPage(
-            HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
-        // 1. 校验工资表处于历史状态
-        monthRecordService.validateHistoryMonthRecord(reqVO.getMonthRecordId());
-
-        // 2. 查询历史工资员工明细分页
-        return getMonthEmployeeRecordPage(reqVO);
     }
 
     private HrmSalaryMonthEmployeeRecordDO calculateMonthEmployeeRecord(

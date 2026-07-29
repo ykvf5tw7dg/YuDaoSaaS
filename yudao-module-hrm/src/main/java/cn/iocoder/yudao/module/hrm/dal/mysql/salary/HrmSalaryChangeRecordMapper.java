@@ -18,11 +18,25 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
                 .orderByDesc(HrmSalaryChangeRecordDO::getId));
     }
 
+    default HrmSalaryChangeRecordDO selectByEmployeeIdAndType(Long employeeId, Integer type) {
+        return selectOne(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
+                .eq(HrmSalaryChangeRecordDO::getEmployeeId, employeeId)
+                .eq(HrmSalaryChangeRecordDO::getType, type));
+    }
+
     default Long selectCountByEmployeeIdAndStatus(Long employeeId, Integer status, Long excludeId) {
         return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getEmployeeId, employeeId)
                 .eq(HrmSalaryChangeRecordDO::getStatus, status)
                 .neIfPresent(HrmSalaryChangeRecordDO::getId, excludeId));
+    }
+
+    default Long selectCountByEmployeeIdAndTypeAndStatusNot(
+            Long employeeId, Integer type, Integer status) {
+        return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
+                .eq(HrmSalaryChangeRecordDO::getEmployeeId, employeeId)
+                .eq(HrmSalaryChangeRecordDO::getType, type)
+                .ne(HrmSalaryChangeRecordDO::getStatus, status));
     }
 
     default List<HrmSalaryChangeRecordDO> selectListByStatusAndEffectDateBefore(

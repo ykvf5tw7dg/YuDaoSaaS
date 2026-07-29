@@ -1,14 +1,26 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.performance;
 
+import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentStageStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface HrmPerformanceAssessmentStageMapper
@@ -29,26 +41,6 @@ public interface HrmPerformanceAssessmentStageMapper
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getSort));
     }
 
-    default List<HrmPerformanceAssessmentStageDO> selectListByHandlerEmployeeIdAndTypesAndStatus(
-            Long handlerEmployeeId, Collection<Integer> types, Integer status) {
-        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
-                .eq(HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, handlerEmployeeId)
-                .in(HrmPerformanceAssessmentStageDO::getType, types)
-                .eq(HrmPerformanceAssessmentStageDO::getStatus, status)
-                .orderByAsc(HrmPerformanceAssessmentStageDO::getDeadlineTime)
-                .orderByAsc(HrmPerformanceAssessmentStageDO::getId));
-    }
-
-    default List<HrmPerformanceAssessmentStageDO> selectListByHandlerEmployeeIdAndTypeAndStatus(
-            Long handlerEmployeeId, Integer type, Integer status) {
-        return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
-                .eq(HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, handlerEmployeeId)
-                .eq(HrmPerformanceAssessmentStageDO::getType, type)
-                .eq(HrmPerformanceAssessmentStageDO::getStatus, status)
-                .orderByDesc(HrmPerformanceAssessmentStageDO::getSubmitTime)
-                .orderByDesc(HrmPerformanceAssessmentStageDO::getId));
-    }
-
     default List<HrmPerformanceAssessmentStageDO> selectListByAssessmentIdAndType(
             Long assessmentId, Integer type) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
@@ -56,6 +48,77 @@ public interface HrmPerformanceAssessmentStageMapper
                 .eq(HrmPerformanceAssessmentStageDO::getType, type)
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getSort)
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getId));
+    }
+
+    default PageResult<HrmPerformanceAssessmentStageDO> selectPortalTaskPage(
+            HrmPortalPerformanceTaskPageReqVO reqVO, Long handlerEmployeeId,
+            Collection<Integer> types) {
+        MPJLambdaWrapperX<HrmPerformanceAssessmentStageDO> query =
+                new MPJLambdaWrapperX<HrmPerformanceAssessmentStageDO>()
+                        .selectAll(HrmPerformanceAssessmentStageDO.class)
+                        .innerJoin(HrmPerformanceAssessmentDO.class,
+                                HrmPerformanceAssessmentDO::getId,
+                                HrmPerformanceAssessmentStageDO::getAssessmentId)
+                        .innerJoin(HrmPerformancePlanDO.class,
+                                HrmPerformancePlanDO::getId,
+                                HrmPerformanceAssessmentDO::getPlanId)
+                        .eq(HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, handlerEmployeeId)
+                        .in(HrmPerformanceAssessmentStageDO::getType, types)
+                        .eq(HrmPerformanceAssessmentStageDO::getStatus, reqVO.getStageStatus());
+        if (StrUtil.isNotBlank(reqVO.getSearch())) {
+            query.innerJoin(HrmEmployeeDO.class,
+                    HrmEmployeeDO::getId, HrmPerformanceAssessmentDO::getEmployeeId);
+            query.and(wrapper -> wrapper.like(HrmPerformancePlanDO::getName, reqVO.getSearch())
+                    .or().like(HrmEmployeeDO::getName, reqVO.getSearch())
+                    .or().like(HrmEmployeeDO::getJobNumber, reqVO.getSearch()));
+        }
+        if (HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()
+                .equals(reqVO.getStageStatus())) {
+            query.eq(HrmPerformancePlanDO::getStatus,
+                    HrmPerformancePlanStatusEnum.RUNNING.getStatus())
+                    .orderByAsc(HrmPerformanceAssessmentStageDO::getDeadlineTime);
+        } else {
+            query.orderByDesc(HrmPerformanceAssessmentStageDO::getSubmitTime);
+        }
+        query.orderByDesc(HrmPerformanceAssessmentStageDO::getId);
+        return selectJoinPage(reqVO, HrmPerformanceAssessmentStageDO.class, query);
+    }
+
+    default Map<Integer, Map<Integer, Long>> selectPortalTaskCountMap(
+            Long handlerEmployeeId, String search) {
+        MPJLambdaWrapperX<HrmPerformanceAssessmentStageDO> query =
+                new MPJLambdaWrapperX<>();
+        query.selectAs(HrmPerformanceAssessmentStageDO::getType, "type")
+                .selectAs(HrmPerformanceAssessmentStageDO::getStatus, "status")
+                .selectCount(HrmPerformanceAssessmentStageDO::getId, "count");
+        query.innerJoin(HrmPerformanceAssessmentDO.class,
+                        HrmPerformanceAssessmentDO::getId,
+                        HrmPerformanceAssessmentStageDO::getAssessmentId)
+                .innerJoin(HrmPerformancePlanDO.class,
+                        HrmPerformancePlanDO::getId,
+                        HrmPerformanceAssessmentDO::getPlanId)
+                .eq(HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, handlerEmployeeId);
+        query.and(wrapper -> wrapper
+                .ne(HrmPerformanceAssessmentStageDO::getStatus,
+                        HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
+                .or().eq(HrmPerformancePlanDO::getStatus,
+                        HrmPerformancePlanStatusEnum.RUNNING.getStatus()));
+        query.groupBy(HrmPerformanceAssessmentStageDO::getType);
+        query.groupBy(HrmPerformanceAssessmentStageDO::getStatus);
+        if (StrUtil.isNotBlank(search)) {
+            query.innerJoin(HrmEmployeeDO.class,
+                    HrmEmployeeDO::getId, HrmPerformanceAssessmentDO::getEmployeeId);
+            query.and(wrapper -> wrapper.like(HrmPerformancePlanDO::getName, search)
+                    .or().like(HrmEmployeeDO::getName, search)
+                    .or().like(HrmEmployeeDO::getJobNumber, search));
+        }
+        Map<Integer, Map<Integer, Long>> countMap = new LinkedHashMap<>();
+        for (Map<String, Object> item : selectJoinMaps(query)) {
+            countMap.computeIfAbsent(MapUtil.getInt(item, "type"),
+                    key -> new LinkedHashMap<>())
+                    .put(MapUtil.getInt(item, "status"), MapUtil.getLong(item, "count"));
+        }
+        return countMap;
     }
 
     default List<HrmPerformanceAssessmentStageDO> selectListByAssessmentIdAndTypes(
@@ -82,7 +145,7 @@ public interface HrmPerformanceAssessmentStageMapper
                 .in(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentIds));
     }
 
-    // TODO DONE @AI：Mapper 更新方法统一使用 update 前缀。
+    @SuppressWarnings("UnusedReturnValue")
     default int updateToResetByAssessmentIdAndType(Long assessmentId, Integer type, Integer status) {
         return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .eq(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId)
@@ -94,7 +157,7 @@ public interface HrmPerformanceAssessmentStageMapper
                 .set(HrmPerformanceAssessmentStageDO::getDeadlineTime, null));
     }
 
-    // TODO DONE @AI：Mapper 更新方法统一使用 update 前缀。
+    @SuppressWarnings("UnusedReturnValue")
     default int updateToResetByIds(Collection<Long> ids, Integer status) {
         return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .in(HrmPerformanceAssessmentStageDO::getId, ids)
@@ -105,7 +168,7 @@ public interface HrmPerformanceAssessmentStageMapper
                 .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null));
     }
 
-    // TODO DONE @AI：Mapper 更新方法统一使用 update 前缀。
+    @SuppressWarnings("UnusedReturnValue")
     default int updateToResetForReject(Long id, Integer status, String rejectReason) {
         return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .eq(HrmPerformanceAssessmentStageDO::getId, id)
@@ -114,6 +177,17 @@ public interface HrmPerformanceAssessmentStageMapper
                 .set(HrmPerformanceAssessmentStageDO::getComment, null)
                 .set(HrmPerformanceAssessmentStageDO::getRejectReason, rejectReason)
                 .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null));
+    }
+
+    default int updateToProcessedByAssessmentIdAndTypeAndSortGreaterThan(
+            Long assessmentId, Integer type, Integer sort, LocalDateTime submitTime) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+                .eq(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId)
+                .eq(HrmPerformanceAssessmentStageDO::getType, type)
+                .gt(HrmPerformanceAssessmentStageDO::getSort, sort)
+                .set(HrmPerformanceAssessmentStageDO::getStatus,
+                        HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
+                .set(HrmPerformanceAssessmentStageDO::getSubmitTime, submitTime));
     }
 
 }

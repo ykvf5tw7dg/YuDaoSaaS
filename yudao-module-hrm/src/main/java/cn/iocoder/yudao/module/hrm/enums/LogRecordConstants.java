@@ -219,6 +219,26 @@ public interface LogRecordConstants {
     String HRM_SALARY_SLIP_DELETE_SUCCESS = "删除了【{{#salarySlipSendRecord.year}}】年"
             + "【{{#salarySlipSendRecord.month}}】月工资条发放记录";
 
+    // ======================= HRM_PERFORMANCE_PLAN 绩效计划 =======================
+
+    String HRM_PERFORMANCE_PLAN_TYPE = "HRM 绩效计划";
+    String HRM_PERFORMANCE_PLAN_CREATE_SUB_TYPE = "创建绩效计划";
+    String HRM_PERFORMANCE_PLAN_CREATE_SUCCESS = "创建了绩效计划【{{#performancePlan.name}}】";
+    String HRM_PERFORMANCE_PLAN_UPDATE_SUB_TYPE = "更新绩效计划";
+    String HRM_PERFORMANCE_PLAN_UPDATE_SUCCESS = "更新了绩效计划【{{#performancePlan.name}}】";
+    String HRM_PERFORMANCE_PLAN_DELETE_SUB_TYPE = "删除绩效计划";
+    String HRM_PERFORMANCE_PLAN_DELETE_SUCCESS = "删除了绩效计划【{{#performancePlan.name}}】";
+    String HRM_PERFORMANCE_PLAN_START_SUB_TYPE = "启动绩效计划";
+    String HRM_PERFORMANCE_PLAN_START_SUCCESS = "启动了绩效计划【{{#performancePlan.name}}】";
+    String HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUB_TYPE = "开启绩效评分";
+    String HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUCCESS = "开启了绩效计划【{{#performancePlan.name}}】的评分";
+    String HRM_PERFORMANCE_PLAN_INTERVIEW_SUB_TYPE = "发起绩效面谈";
+    String HRM_PERFORMANCE_PLAN_INTERVIEW_SUCCESS = "发起了绩效计划【{{#performancePlan.name}}】的绩效面谈";
+    String HRM_PERFORMANCE_PLAN_ARCHIVE_SUB_TYPE = "归档绩效计划";
+    String HRM_PERFORMANCE_PLAN_ARCHIVE_SUCCESS = "归档了绩效计划【{{#performancePlan.name}}】";
+    String HRM_PERFORMANCE_PLAN_TERMINATE_SUB_TYPE = "终止绩效计划";
+    String HRM_PERFORMANCE_PLAN_TERMINATE_SUCCESS = "终止了绩效计划【{{#performancePlan.name}}】";
+
     // ======================= HRM_PERFORMANCE 绩效考核 =======================
 
     String HRM_PERFORMANCE_TYPE = "HRM 绩效考核";
@@ -237,5 +257,15 @@ public interface LogRecordConstants {
     String HRM_PERFORMANCE_CONFIRM_RESULT_SUCCESS = "确认了绩效结果";
     String HRM_PERFORMANCE_APPEAL_SUB_TYPE = "提交绩效申诉";
     String HRM_PERFORMANCE_APPEAL_SUCCESS = "提交了绩效申诉，原因：【{{#reqVO.appealReason}}】";
+    String HRM_PERFORMANCE_RESULT_AUDIT_SUB_TYPE =
+            "{{#reqVO.pass == 1 ? '通过绩效结果审核' : '驳回绩效结果审核'}}";
+    String HRM_PERFORMANCE_RESULT_AUDIT_SUCCESS =
+            "{{#reqVO.pass == 1 ? '通过了绩效结果审核' : '驳回了绩效结果审核'}}"
+                    + "{{#reqVO.comment != null && !#reqVO.comment.isEmpty() ? '，意见：【' + #reqVO.comment + '】' : ''}}";
+    String HRM_PERFORMANCE_APPEAL_HANDLE_SUB_TYPE =
+            "{{#reqVO.pass == 1 ? '通过绩效申诉' : '驳回绩效申诉'}}";
+    String HRM_PERFORMANCE_APPEAL_HANDLE_SUCCESS =
+            "{{#reqVO.pass == 1 ? '通过了绩效申诉' : '驳回了绩效申诉'}}"
+                    + "{{#reqVO.comment != null && !#reqVO.comment.isEmpty() ? '，意见：【' + #reqVO.comment + '】' : ''}}";
 
 }

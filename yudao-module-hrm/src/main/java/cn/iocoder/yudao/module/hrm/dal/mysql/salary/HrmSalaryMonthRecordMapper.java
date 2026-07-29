@@ -30,13 +30,15 @@ public interface HrmSalaryMonthRecordMapper extends BaseMapperX<HrmSalaryMonthRe
                 .eqIfPresent(HrmSalaryMonthRecordDO::getYear, reqVO.getYear())
                 .eqIfPresent(HrmSalaryMonthRecordDO::getMonth, reqVO.getMonth())
                 .eqIfPresent(HrmSalaryMonthRecordDO::getStatus, reqVO.getStatus())
-                .inIfPresent(HrmSalaryMonthRecordDO::getStatus, reqVO.getStatuses())
                 .orderByDesc(HrmSalaryMonthRecordDO::getYear)
                 .orderByDesc(HrmSalaryMonthRecordDO::getMonth));
     }
 
     default List<HrmSalaryMonthRecordDO> selectListByStatus(Integer status) {
-        return selectList(HrmSalaryMonthRecordDO::getStatus, status);
+        return selectList(new LambdaQueryWrapperX<HrmSalaryMonthRecordDO>()
+                .eqIfPresent(HrmSalaryMonthRecordDO::getStatus, status)
+                .orderByDesc(HrmSalaryMonthRecordDO::getYear)
+                .orderByDesc(HrmSalaryMonthRecordDO::getMonth));
     }
 
 }

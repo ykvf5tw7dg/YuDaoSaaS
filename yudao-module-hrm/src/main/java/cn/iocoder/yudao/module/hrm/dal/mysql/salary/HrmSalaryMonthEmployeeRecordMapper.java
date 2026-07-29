@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.salary;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
@@ -30,7 +30,7 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
     }
 
     default PageResult<HrmSalaryMonthEmployeeRecordDO> selectPageByEmployeeId(
-            HrmSalaryEmployeeHistoryPageReqVO reqVO, Collection<Long> monthRecordIds) {
+            HrmSalaryEmployeeMonthRecordPageReqVO reqVO, Collection<Long> monthRecordIds) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO>()
                 .eq(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, reqVO.getEmployeeId())
                 .in(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordIds)
@@ -78,6 +78,7 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
 
     // TODO DONE @AI：工资条允许多次发送，MPJ Join 会放大工资记录并要求 DISTINCT；EXISTS 更直接且适合分页。
     // TODO DONE @AI：MyBatis-Plus 的 LambdaQueryWrapper 支持 exists/notExists，当前实现无需改为 MPJ Join。
+    // TODO @AI：可以改么？更符合项目的规范。和习惯。
     /**
      * 构建已生成工资条的关联查询
      *

@@ -3,12 +3,14 @@ package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
@@ -209,6 +211,16 @@ public class HrmSalaryMonthRecordController {
         return success(buildMonthRecordRespVO(monthRecord));
     }
 
+    @GetMapping("/page")
+    @Operation(summary = "获得月度工资表分页")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    public CommonResult<PageResult<HrmSalaryMonthRecordRespVO>> getMonthRecordPage(
+            @Valid HrmSalaryMonthRecordPageReqVO reqVO) {
+        PageResult<HrmSalaryMonthRecordDO> pageResult = salaryMonthRecordService.getMonthRecordPage(reqVO);
+        return success(new PageResult<>(buildMonthRecordRespVOList(pageResult.getList()),
+                pageResult.getTotal()));
+    }
+
     @GetMapping("/last")
     @Operation(summary = "获得最近月度工资表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
@@ -242,6 +254,11 @@ public class HrmSalaryMonthRecordController {
     }
 
     // ==================== 拼接 VO ====================
+
+    private List<HrmSalaryMonthRecordRespVO> buildMonthRecordRespVOList(
+            List<HrmSalaryMonthRecordDO> monthRecords) {
+        return convertList(monthRecords, this::buildMonthRecordRespVO);
+    }
 
     private HrmSalaryMonthRecordRespVO buildMonthRecordRespVO(HrmSalaryMonthRecordDO monthRecord) {
         if (monthRecord == null) {
