@@ -1,0 +1,78 @@
+package cn.iocoder.yudao.module.hrm.service.salary;
+
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * HRM 定薪/调薪记录 Service 接口
+ *
+ * @author 芋道源码
+ */
+public interface HrmSalaryChangeRecordService {
+
+    // TODO @AI：是不是要搞个 createVO 噢；类似 emp 有个 record；然后应该只有 create 把？如果需要有 update 就单独搞哈。
+    /**
+     * 保存定薪/调薪记录
+     *
+     * @param changeRecord 定薪/调薪记录
+     */
+    void saveSalaryChangeRecord(HrmSalaryChangeRecordDO changeRecord);
+
+    /**
+     * 校验定薪/调薪记录是否存在
+     *
+     * @param id 记录编号
+     * @return 定薪/调薪记录
+     */
+    HrmSalaryChangeRecordDO validateSalaryChangeRecordExists(Long id);
+
+    /**
+     * 判断员工是否存在待生效的定薪/调薪记录
+     *
+     * @param employeeId 员工编号
+     * @param excludeId 排除的记录编号
+     * @return 是否存在
+     */
+    boolean hasPendingSalaryChangeRecord(Long employeeId, Long excludeId);
+
+    /**
+     * 获得员工定薪、调薪记录列表
+     *
+     * @param employeeId 员工编号
+     * @return 定薪、调薪记录列表
+     */
+    List<HrmSalaryChangeRecordDO> getChangeRecordList(Long employeeId);
+
+    /**
+     * 取消待生效的定薪/调薪记录
+     *
+     * @param id 记录编号
+     */
+    void cancelChangeRecord(Long id);
+
+    /**
+     * 删除未生效的定薪/调薪记录
+     *
+     * @param id 记录编号
+     */
+    void deleteChangeRecord(Long id);
+
+    /**
+     * 获得指定日期前已到期的调薪记录数量
+     *
+     * @param targetDate 目标日期
+     * @return 到期记录数量
+     */
+    int getDueSalaryChangeCount(LocalDate targetDate);
+
+    /**
+     * 获得指定日期前已到期的调薪记录列表
+     *
+     * @param targetDate 目标日期
+     * @return 到期记录列表
+     */
+    List<HrmSalaryChangeRecordDO> getDueSalaryChangeRecordList(LocalDate targetDate);
+
+}
