@@ -18,6 +18,14 @@ public class AlarmlogRespVO {
     @ExcelProperty("设备名称冗余")
     private String deviceName;
 
+    @Schema(description = "场所编码")
+    @ExcelProperty("场所编码")
+    private String tenantCode;
+
+    @Schema(description = "所属企业ID")
+    @ExcelProperty("所属企业ID")
+    private Long companyId;
+
     @Schema(description = "企业名称冗余")
     @ExcelProperty("企业名称冗余")
     private String companyName;
