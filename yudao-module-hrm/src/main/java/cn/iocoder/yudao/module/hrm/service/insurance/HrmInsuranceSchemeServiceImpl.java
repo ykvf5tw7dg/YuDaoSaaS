@@ -11,7 +11,7 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.HrmInsuranceSchemeProject
 import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.HrmInsuranceSchemeMapper;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceSchemeTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeSocialSecurityService;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -56,7 +56,7 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
     private HrmInsuranceSchemeProjectMapper insuranceSchemeProjectMapper;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
-    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private HrmInsuranceMonthEmployeeRecordService insuranceMonthEmployeeRecordService;
@@ -125,7 +125,7 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
     public void deleteScheme(Long id) {
         // 1. 校验社保方案及使用情况
         HrmInsuranceSchemeDO scheme = validateSchemeExists(id);
-        long usedByEmployee = employeeSocialSecurityService.getSocialSecurityCountBySchemeId(id);
+        long usedByEmployee = insuranceEmployeeInfoService.getInsuranceEmployeeInfoCountBySchemeId(id);
         long usedByMonth = insuranceMonthEmployeeRecordService.getMonthEmployeeRecordCountBySchemeId(id);
         if (usedByEmployee > 0 || usedByMonth > 0) {
             throw exception(INSURANCE_SCHEME_USED);

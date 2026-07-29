@@ -28,7 +28,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.salarycard.HrmEmployeeSalaryCardSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.socialsecurity.HrmEmployeeSocialSecuritySaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.employeeinfo.HrmInsuranceEmployeeInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidateUpdateStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
@@ -44,6 +44,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -152,7 +153,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     private HrmEmployeeSalaryCardService employeeSalaryCardService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
-    private HrmEmployeeSocialSecurityService employeeSocialSecurityService;
+    private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private HrmRecruitCandidateService recruitCandidateService;
@@ -1007,9 +1008,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (salaryCard != null) {
             ValidationUtils.validate(salaryCard);
         }
-        HrmEmployeeSocialSecuritySaveReqVO socialSecurity = buildImportedSocialSecurity(0L, importEmployee);
-        if (socialSecurity != null) {
-            ValidationUtils.validate(socialSecurity);
+        HrmInsuranceEmployeeInfoSaveReqVO insuranceEmployeeInfo =
+                buildImportedInsuranceEmployeeInfo(0L, importEmployee);
+        if (insuranceEmployeeInfo != null) {
+            ValidationUtils.validate(insuranceEmployeeInfo);
         }
     }
 
@@ -1024,9 +1026,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (salaryCard != null) {
             employeeSalaryCardService.saveSalaryCard(salaryCard);
         }
-        HrmEmployeeSocialSecuritySaveReqVO socialSecurity = buildImportedSocialSecurity(employeeId, importEmployee);
-        if (socialSecurity != null) {
-            employeeSocialSecurityService.saveSocialSecurity(socialSecurity);
+        HrmInsuranceEmployeeInfoSaveReqVO insuranceEmployeeInfo =
+                buildImportedInsuranceEmployeeInfo(employeeId, importEmployee);
+        if (insuranceEmployeeInfo != null) {
+            insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(insuranceEmployeeInfo);
         }
     }
 
@@ -1041,7 +1044,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setBankName(importEmployee.getBankName()).setBankBranchName(importEmployee.getBankBranchName());
     }
 
-    private HrmEmployeeSocialSecuritySaveReqVO buildImportedSocialSecurity(
+    private HrmInsuranceEmployeeInfoSaveReqVO buildImportedInsuranceEmployeeInfo(
             Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
         if (importEmployee.getFirstSocialSecurity() == null && importEmployee.getFirstAccumulationFund() == null
                 && StrUtil.isAllBlank(importEmployee.getSocialSecurityNumber(),
@@ -1049,7 +1052,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 && importEmployee.getSocialSecurityStartMonth() == null && importEmployee.getSchemeId() == null) {
             return null;
         }
-        return new HrmEmployeeSocialSecuritySaveReqVO().setEmployeeId(employeeId)
+        return new HrmInsuranceEmployeeInfoSaveReqVO().setEmployeeId(employeeId)
                 .setFirstSocialSecurity(importEmployee.getFirstSocialSecurity())
                 .setFirstAccumulationFund(importEmployee.getFirstAccumulationFund())
                 .setSocialSecurityNumber(importEmployee.getSocialSecurityNumber())
