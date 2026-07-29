@@ -23,9 +23,6 @@ public class HrmPerformanceAssessmentStageRespVO {
     @Schema(description = "处理员工编号")
     private Long handlerEmployeeId;
 
-    @Schema(description = "处理用户编号")
-    private Long handlerUserId;
-
     @Schema(description = "处理人姓名")
     private String handlerName;
 
