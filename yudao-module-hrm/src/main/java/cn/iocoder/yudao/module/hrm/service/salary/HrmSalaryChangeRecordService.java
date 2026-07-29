@@ -12,13 +12,13 @@ import java.util.List;
  */
 public interface HrmSalaryChangeRecordService {
 
-    // TODO DONE @AI：记录 Service 是内部领域能力，直接接收 DO；创建和更新使用独立方法表达持久化语义。
     /**
      * 创建定薪/调薪记录
      *
      * @param changeRecord 定薪/调薪记录
      * @return 记录编号
      */
+    @SuppressWarnings("UnusedReturnValue")
     Long createSalaryChangeRecord(HrmSalaryChangeRecordDO changeRecord);
 
     /**
@@ -44,6 +44,22 @@ public interface HrmSalaryChangeRecordService {
      * @return 是否存在
      */
     boolean hasPendingSalaryChangeRecord(Long employeeId, Long excludeId);
+
+    /**
+     * 判断员工是否存在未取消的调薪记录
+     *
+     * @param employeeId 员工编号
+     * @return 是否存在
+     */
+    boolean hasUncancelledSalaryAdjustmentRecord(Long employeeId);
+
+    /**
+     * 获得员工定薪记录
+     *
+     * @param employeeId 员工编号
+     * @return 定薪记录
+     */
+    HrmSalaryChangeRecordDO getSalarySetRecordByEmployeeId(Long employeeId);
 
     /**
      * 获得员工定薪、调薪记录列表

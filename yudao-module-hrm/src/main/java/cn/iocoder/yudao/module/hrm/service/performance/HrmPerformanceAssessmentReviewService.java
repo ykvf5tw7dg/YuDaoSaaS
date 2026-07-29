@@ -1,15 +1,15 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceFillQuotaReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceReviewRejectReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScorePreviewRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScoreReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
-
-import java.util.List;
 
 /**
  * HRM 绩效评分 Service 接口
@@ -19,20 +19,14 @@ import java.util.List;
 public interface HrmPerformanceAssessmentReviewService {
 
     /**
-     * 获得待当前用户评分的绩效任务列表
+     * 获得当前用户的绩效评分任务分页
      *
      * @param userId 用户编号
-     * @return 员工绩效考核阶段列表
+     * @param reqVO 分页查询
+     * @return 员工绩效考核阶段分页
      */
-    List<HrmPerformanceAssessmentStageDO> getMyReviewTaskList(Long userId);
-
-    /**
-     * 获得当前用户已完成的绩效评分任务列表
-     *
-     * @param userId 用户编号
-     * @return 员工绩效考核阶段列表
-     */
-    List<HrmPerformanceAssessmentStageDO> getMyCompletedReviewTaskList(Long userId);
+    PageResult<HrmPerformanceAssessmentStageDO> getMyReviewTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
 
     /**
      * 获得当前用户的绩效评分任务

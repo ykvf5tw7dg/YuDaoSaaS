@@ -1,15 +1,18 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAppealReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceConfirmReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceHandleStageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * HRM 绩效流程 Service 接口
@@ -47,12 +50,14 @@ public interface HrmPerformanceAssessmentProcessService {
             HrmPerformanceAssessmentDO assessment, Integer type);
 
     /**
-     * 获得待当前用户确认的绩效目标列表
+     * 获得当前用户的绩效目标确认任务分页
      *
      * @param userId 用户编号
-     * @return 员工绩效考核列表
+     * @param reqVO 分页查询
+     * @return 绩效考核阶段分页
      */
-    List<HrmPerformanceAssessmentDO> getMyTargetConfirmationTaskList(Long userId);
+    PageResult<HrmPerformanceAssessmentStageDO> getMyTargetConfirmationTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
 
     /**
      * 获得待当前用户确认的绩效目标
@@ -64,12 +69,14 @@ public interface HrmPerformanceAssessmentProcessService {
     HrmPerformanceAssessmentDO getTargetConfirmationTask(Long userId, Long id);
 
     /**
-     * 获得待当前用户审核的绩效结果列表
+     * 获得当前用户的绩效结果审核任务分页
      *
      * @param userId 用户编号
-     * @return 员工绩效考核列表
+     * @param reqVO 分页查询
+     * @return 绩效考核阶段分页
      */
-    List<HrmPerformanceAssessmentDO> getMyResultAuditTaskList(Long userId);
+    PageResult<HrmPerformanceAssessmentStageDO> getMyResultAuditTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
 
     /**
      * 获得待当前用户审核的绩效结果
@@ -81,20 +88,53 @@ public interface HrmPerformanceAssessmentProcessService {
     HrmPerformanceAssessmentDO getResultAuditTask(Long userId, Long id);
 
     /**
-     * 获得待当前用户确认的绩效结果列表
+     * 获得当前用户的绩效结果确认任务分页
      *
      * @param userId 用户编号
-     * @return 员工绩效考核列表
+     * @param reqVO 分页查询
+     * @return 绩效考核阶段分页
      */
-    List<HrmPerformanceAssessmentDO> getMyResultConfirmationTaskList(Long userId);
+    PageResult<HrmPerformanceAssessmentStageDO> getMyResultConfirmationTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
 
     /**
-     * 获得待当前用户处理的绩效申诉列表
+     * 获得当前用户的绩效申诉处理任务分页
      *
      * @param userId 用户编号
-     * @return 员工绩效考核列表
+     * @param reqVO 分页查询
+     * @return 绩效考核阶段分页
      */
-    List<HrmPerformanceAssessmentDO> getMyAppealTaskList(Long userId);
+    PageResult<HrmPerformanceAssessmentStageDO> getMyAppealTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
+
+    /**
+     * 获得当前用户各类绩效任务数量
+     *
+     * @param userId 用户编号
+     * @param search 绩效计划名称、员工姓名或工号
+     * @return 阶段类型、处理状态与数量的映射
+     */
+    Map<Integer, Map<Integer, Long>> getMyTaskCountMap(Long userId, String search);
+
+    /**
+     * 校验当前用户可查看指定绩效任务阶段
+     *
+     * @param userId 用户编号
+     * @param assessmentId 员工绩效考核编号
+     * @param stageId 绩效考核阶段编号
+     * @return 绩效考核阶段
+     */
+    HrmPerformanceAssessmentStageDO validateTaskStage(
+            Long userId, Long assessmentId, Long stageId);
+
+    /**
+     * 通知待处理绩效阶段的处理人
+     *
+     * @param assessment 员工绩效考核
+     * @param stage 待处理阶段
+     */
+    void notifyPendingStage(
+            HrmPerformanceAssessmentDO assessment, HrmPerformanceAssessmentStageDO stage);
 
     /**
      * 获得待当前用户处理的绩效申诉

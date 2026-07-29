@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceRaterTypeEnum
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,23 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_P
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STARTED_CANNOT_MODIFY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_ARCHIVE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_ARCHIVE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_CREATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_CREATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_DELETE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_DELETE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_INTERVIEW_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_INTERVIEW_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_START_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_START_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_TERMINATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_TERMINATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_UPDATE_SUCCESS;
 
 /**
  * HRM 绩效计划 Service 实现类
@@ -73,6 +92,8 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_CREATE_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_CREATE_SUCCESS)
     public Long createPlan(HrmPerformancePlanSaveReqVO reqVO) {
         // 1. 校验计划配置
         validateNameUnique(null, reqVO.getName());
@@ -93,11 +114,16 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
         // 3. 创建员工绩效考核
         performanceAssessmentService.addAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
         return plan.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_UPDATE_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_UPDATE_SUCCESS)
     public void updatePlan(HrmPerformancePlanSaveReqVO reqVO) {
         // 1. 校验计划配置
         HrmPerformancePlanDO oldPlan = validatePlanEditable(reqVO.getId());
@@ -126,10 +152,15 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
         // 3. 同步员工绩效考核
         performanceAssessmentService.syncAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_DELETE_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_DELETE_SUCCESS)
     public void deletePlan(Long id) {
         // 1. 校验计划可以删除
         HrmPerformancePlanDO plan = validatePlanExists(id);
@@ -144,6 +175,9 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 2. 删除员工绩效考核和计划
         performanceAssessmentService.deleteAssessmentListByPlanId(id);
         performancePlanMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override
@@ -197,6 +231,8 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_START_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_START_SUCCESS)
     public void startPlan(Long id) {
         // 1. 校验计划并补齐参评员工
         HrmPerformancePlanDO plan = validatePlanEditable(id);
@@ -211,10 +247,15 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         performancePlanMapper.updateStageTypeAndOperationTypeById(id, initialStage,
                 Objects.equals(initialStage, HrmPerformanceStageTypeEnum.EXECUTING.getType())
                         ? HrmPerformancePlanOperationTypeEnum.START_SCORING.getType() : null);
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUCCESS)
     public void openScoring(Long id) {
         // 1. 开启员工绩效评分
         HrmPerformancePlanDO plan = validatePlanExists(id);
@@ -222,10 +263,15 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
         // 2. 更新计划阶段
         performancePlanMapper.updateStageTypeAndOperationTypeById(id, stageType, null);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_INTERVIEW_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_INTERVIEW_SUCCESS)
     public void startInterview(Long id) {
         // 1. 发起员工绩效面谈
         HrmPerformancePlanDO plan = validatePlanExists(id);
@@ -235,10 +281,15 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         performancePlanMapper.updateStageTypeAndOperationTypeById(id, nextStage,
                 Boolean.TRUE.equals(plan.getResultConfirmation())
                         ? null : HrmPerformancePlanOperationTypeEnum.ARCHIVE.getType());
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_ARCHIVE_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_ARCHIVE_SUCCESS)
     public void archivePlan(Long id) {
         // 1. 归档员工绩效考核
         HrmPerformancePlanDO plan = validatePlanExists(id);
@@ -250,10 +301,15 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
                 .setStageType(HrmPerformanceStageTypeEnum.ARCHIVED.getType()));
         performancePlanMapper.updateStageTypeAndOperationTypeById(
                 id, HrmPerformanceStageTypeEnum.ARCHIVED.getType(), null);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_TERMINATE_SUB_TYPE,
+            bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_TERMINATE_SUCCESS)
     public void terminatePlan(Long id) {
         // 1. 校验计划运行中
         HrmPerformancePlanDO plan = validatePlanExists(id);
@@ -265,6 +321,9 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 2. 删除员工绩效考核和计划
         performanceAssessmentService.deleteAssessmentListByPlanId(id);
         performancePlanMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("performancePlan", plan);
     }
 
     @Override

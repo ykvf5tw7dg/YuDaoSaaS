@@ -184,24 +184,39 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
-    public HrmPerformanceAssessmentRespVO getReviewTaskRespVO(
+    public HrmPerformanceAssessmentRespVO getTaskRespVO(
             HrmPerformanceAssessmentDO assessment, Long stageId, Long userId) {
         if (assessment == null) {
             return null;
         }
-        List<HrmPerformanceAssessmentRespVO> respVOList = getReviewTaskRespVOList(
+        List<HrmPerformanceAssessmentRespVO> respVOList = getTaskRespVOList(
                 Collections.singletonList(assessment), Collections.singletonList(stageId), userId);
         return CollUtil.getFirst(respVOList);
     }
 
     @Override
-    public List<HrmPerformanceAssessmentRespVO> getReviewTaskRespVOList(
+    public List<HrmPerformanceAssessmentRespVO> getTaskRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, List<Long> stageIds, Long userId) {
         List<HrmPerformanceAssessmentRespVO> result = getAssessmentRespVOList(assessments);
+        if (CollUtil.isEmpty(result)) {
+            return result;
+        }
+        Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
+        List<HrmPerformanceAssessmentAppealRecordDO> appealRecords =
+                assessmentService.getAssessmentAppealRecordList(
+                        assessmentIds, HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
+        Map<Long, List<HrmPerformanceAssessmentAppealRecordDO>> appealRecordMap =
+                convertMultiMap(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getAssessmentId);
         HrmEmployeeDO currentEmployee = employeeService.getEmployeeByUserId(userId);
         Long currentEmployeeId = currentEmployee == null ? null : currentEmployee.getId();
         for (int i = 0; i < result.size(); i++) {
-            markReviewAccess(result.get(i), currentEmployeeId, stageIds.get(i));
+            HrmPerformanceAssessmentRespVO respVO = result.get(i);
+            HrmPerformanceAssessmentStageRespVO selectedStage = markTaskStageAccess(
+                    respVO, currentEmployeeId, stageIds.get(i),
+                    appealRecordMap.getOrDefault(respVO.getId(), Collections.emptyList()));
+            if (selectedStage != null && REVIEW_TYPES.contains(selectedStage.getType())) {
+                filterReviewVisibility(respVO, selectedStage);
+            }
         }
         return result;
     }
@@ -440,30 +455,49 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     /**
-     * 标记评分任务权限，并按可见范围过滤评分数据
+     * 标记指定绩效任务的处理权限
      *
      * @param respVO 绩效考核响应
      * @param employeeId 员工编号
-     * @param stageId 评分阶段编号
+     * @param stageId 任务阶段编号
+     * @param appealRecords 待处理申诉记录
+     * @return 指定的任务阶段
      */
-    private void markReviewAccess(HrmPerformanceAssessmentRespVO respVO, Long employeeId, Long stageId) {
-        // 1. 标记当前用户可评分的阶段
+    private HrmPerformanceAssessmentStageRespVO markTaskStageAccess(
+            HrmPerformanceAssessmentRespVO respVO, Long employeeId, Long stageId,
+            List<HrmPerformanceAssessmentAppealRecordDO> appealRecords) {
+        // TODO @AI：方法内注释
         HrmPerformanceAssessmentStageRespVO selectedStage = null;
-        for (HrmPerformanceAssessmentStageRespVO stage : respVO.getReviewStages()) {
-            boolean canScore = Objects.equals(stage.getStatus(),
+        for (HrmPerformanceAssessmentStageRespVO stage : respVO.getStages()) {
+            boolean canHandle = Objects.equals(stage.getStatus(),
                     HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
                     && employeeId != null
                     && Objects.equals(stage.getHandlerEmployeeId(), employeeId);
-            stage.setCanScore(canScore);
+            stage.setCanHandle(canHandle).setCanScore(canHandle && REVIEW_TYPES.contains(stage.getType()));
             if (Objects.equals(stage.getId(), stageId)) {
                 selectedStage = stage;
             }
         }
-        respVO.setCurrentReviewStage(selectedStage);
+        respVO.setCurrentStage(selectedStage);
+        // TODO @AI：方法内注释
+        respVO.setCurrentReviewStage(selectedStage != null && REVIEW_TYPES.contains(selectedStage.getType()) ? selectedStage : null);
+        respVO.setCanConfirmTarget(selectedStage != null && Boolean.TRUE.equals(selectedStage.getCanHandle())
+                && Objects.equals(selectedStage.getType(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType()));
+        if (selectedStage != null && Objects.equals(selectedStage.getType(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())) {
+            respVO.setAppealReviewStageIds(convertList(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getStageId));
+        }
+        return selectedStage;
+    }
 
-        // 2. 非全量可见时，仅保留当前阶段并隐藏其他评分结果
-        if (selectedStage == null
-                || ObjUtil.notEqual(selectedStage.getStatus(),
+    /**
+     * 根据评分阶段的可见范围过滤其他评分结果
+     *
+     * @param respVO 绩效考核响应
+     * @param selectedStage 评分阶段
+     */
+    private void filterReviewVisibility(HrmPerformanceAssessmentRespVO respVO,
+                                        HrmPerformanceAssessmentStageRespVO selectedStage) {
+        if (ObjUtil.notEqual(selectedStage.getStatus(),
                 HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
                 || Objects.equals(selectedStage.getVisibleContent(),
                 HrmPerformanceReviewVisibleContentEnum.ALL.getContent())) {

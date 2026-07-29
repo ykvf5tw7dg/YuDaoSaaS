@@ -1,12 +1,13 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryHistoryRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -105,29 +106,20 @@ public interface HrmSalaryMonthRecordService {
     List<HrmEmployeeDO> getPayrollEmployeeList(HrmSalaryMonthRecordDO monthRecord);
 
     /**
-     * 获得历史工资表分页
+     * 获得月度工资表分页
      *
      * @param reqVO 分页查询
-     * @return 历史工资表分页
+     * @return 月度工资表分页
      */
-    PageResult<HrmSalaryMonthRecordDO> getHistoryMonthRecordPage(
-            HrmSalaryHistoryRecordPageReqVO reqVO);
-
-    /**
-     * 获得历史工资表
-     *
-     * @param id 月度工资表编号
-     * @return 历史工资表
-     */
-    HrmSalaryMonthRecordDO getHistoryMonthRecord(Long id);
+    PageResult<HrmSalaryMonthRecordDO> getMonthRecordPage(HrmSalaryMonthRecordPageReqVO reqVO);
 
     /**
      * 获得指定状态的月度工资表列表
      *
-     * @param status 状态
+     * @param statuses 状态列表
      * @return 月度工资表列表
      */
-    List<HrmSalaryMonthRecordDO> getMonthRecordListByStatus(Integer status);
+    List<HrmSalaryMonthRecordDO> getMonthRecordListByStatuses(Collection<Integer> statuses);
 
     /**
      * 校验月度工资表是否存在
@@ -144,14 +136,6 @@ public interface HrmSalaryMonthRecordService {
      * @return 月度工资表
      */
     HrmSalaryMonthRecordDO validateMonthRecordEditable(Long id);
-
-    /**
-     * 校验月度工资表是否为历史工资
-     *
-     * @param id 月度工资表编号
-     * @return 月度工资表
-     */
-    HrmSalaryMonthRecordDO validateHistoryMonthRecord(Long id);
 
     /**
      * 更新月度工资表汇总

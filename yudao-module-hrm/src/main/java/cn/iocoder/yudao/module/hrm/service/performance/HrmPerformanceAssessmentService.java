@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.performance;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDimensionDO;
@@ -64,15 +65,6 @@ public interface HrmPerformanceAssessmentService {
     HrmPerformanceAssessmentDO validateAssessmentExists(Long id);
 
     /**
-     * 获得指定员工的参评记录列表
-     *
-     * @param employeeId 员工编号
-     * @param limit 最大数量
-     * @return 参评记录列表
-     */
-    List<HrmPerformanceAssessmentDO> getAssessmentListByEmployeeId(Long employeeId, int limit);
-
-    /**
      * 校验参评记录属于指定员工
      *
      * @param id 参评记录编号
@@ -89,6 +81,26 @@ public interface HrmPerformanceAssessmentService {
      */
     PageResult<HrmPerformanceAssessmentDO> getAssessmentPage(
             HrmPerformanceAssessmentPageReqVO reqVO);
+
+    /**
+     * 获得员工自己的绩效考核分页
+     *
+     * @param reqVO 分页查询
+     * @param employeeId 员工编号
+     * @return 员工绩效考核分页
+     */
+    PageResult<HrmPerformanceAssessmentDO> getPortalAssessmentPage(
+            HrmPortalPerformanceAssessmentPageReqVO reqVO, Long employeeId);
+
+    /**
+     * 获得员工自己的绩效考核状态数量
+     *
+     * @param employeeId 员工编号
+     * @param planName 绩效计划名称
+     * @return 考核状态与数量的映射
+     */
+    Map<Integer, Long> getAssessmentStatusCountMapByEmployeeId(
+            Long employeeId, String planName);
 
     /**
      * 获得绩效归档分页

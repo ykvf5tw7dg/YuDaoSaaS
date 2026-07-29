@@ -63,25 +63,25 @@ public interface HrmPerformanceAssessmentQueryService {
             List<HrmPerformanceAssessmentDO> assessments, Long userId);
 
     /**
-     * 获得绩效评分任务响应
+     * 获得绩效任务响应
      *
      * @param assessment 员工绩效考核
-     * @param stageId 评分阶段编号
+     * @param stageId 任务阶段编号
      * @param userId 用户编号
      * @return 员工绩效考核响应
      */
-    HrmPerformanceAssessmentRespVO getReviewTaskRespVO(
+    HrmPerformanceAssessmentRespVO getTaskRespVO(
             HrmPerformanceAssessmentDO assessment, Long stageId, Long userId);
 
     /**
-     * 获得绩效评分任务响应列表
+     * 获得绩效任务响应列表
      *
      * @param assessments 员工绩效考核列表
-     * @param stageIds 评分阶段编号列表
+     * @param stageIds 任务阶段编号列表
      * @param userId 用户编号
      * @return 员工绩效考核响应列表
      */
-    List<HrmPerformanceAssessmentRespVO> getReviewTaskRespVOList(
+    List<HrmPerformanceAssessmentRespVO> getTaskRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, List<Long> stageIds, Long userId);
 
     /**

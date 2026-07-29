@@ -17,6 +17,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalary
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryEmployeeInfoMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
@@ -26,6 +27,7 @@ import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -34,6 +36,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -55,6 +58,7 @@ import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isB
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.defaultIfNull;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_EFFECT_DATE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_EMPLOYEE_INFO_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_IMPORT_LIST_IS_EMPTY;
@@ -90,6 +94,9 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     private HrmSalaryEmployeeInfoMapper salaryEmployeeInfoMapper;
     @Resource
     private HrmSalaryChangeRecordService salaryChangeRecordService;
+    @Resource
+    @Lazy // 延迟加载
+    private HrmSalaryMonthRecordService salaryMonthRecordService;
     @Resource
     private HrmEmployeeService employeeService;
 
@@ -131,12 +138,22 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         HrmSalaryChangeRecordDO oldRecord = validateEditableChangeRecord(reqVO);
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 getSalaryEmployeeInfoByEmployeeId(reqVO.getEmployeeId());
-        if (Objects.equals(reqVO.getRecordType(), SALARY_ADJUSTMENT.getType()) && salaryEmployeeInfo == null) {
+        boolean salarySet = Objects.equals(reqVO.getRecordType(), SALARY_SET.getType());
+        if (salarySet && oldRecord == null) {
+            oldRecord = salaryChangeRecordService.getSalarySetRecordByEmployeeId(reqVO.getEmployeeId());
+        }
+        if (!salarySet && salaryEmployeeInfo == null) {
             throw exception(SALARY_EMPLOYEE_INFO_NOT_EXISTS);
+        }
+        if (salarySet && salaryChangeRecordService.hasUncancelledSalaryAdjustmentRecord(reqVO.getEmployeeId())) {
+            throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
         if (salaryChangeRecordService.hasPendingSalaryChangeRecord(
                 reqVO.getEmployeeId(), reqVO.getId())) {
             throw exception(SALARY_PENDING_CHANGE_RECORD_EXISTS);
+        }
+        if (!salarySet) {
+            validateSalaryAdjustmentEffectDate(reqVO.getEffectDate());
         }
 
         // 2. 标准化并计算正式、试用期薪资
@@ -152,24 +169,26 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         BigDecimal regularSalary = sumOptionValues(salaryOptions, optionMap);
         BigDecimal probationSalary = sumOptionValues(probationSalaryOptions, optionMap);
         LocalDate today = LocalDate.now();
-        LocalDateTime effectDate = reqVO.getEffectDate() == null ? today.atStartOfDay() : reqVO.getEffectDate();
-        boolean pending = effectDate.toLocalDate().isAfter(today);
-        BigDecimal beforeTotal = salaryEmployeeInfo == null ? BigDecimal.ZERO
+        Integer changeReason = salarySet
+                ? HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason() : reqVO.getChangeReason();
+        LocalDateTime effectDate = salarySet ? today.atStartOfDay() : reqVO.getEffectDate();
+        boolean pending = !salarySet && effectDate.toLocalDate().isAfter(today);
+        BigDecimal beforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
                 : defaultIfNull(salaryEmployeeInfo.getRegularSalary(), BigDecimal.ZERO);
-        BigDecimal probationBeforeTotal = salaryEmployeeInfo == null ? BigDecimal.ZERO
+        BigDecimal probationBeforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
                 : defaultIfNull(salaryEmployeeInfo.getProbationSalary(), BigDecimal.ZERO);
 
         // 3. 非待生效记录立即更新员工当前薪资
         if (!pending) {
             saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, reqVO.getEmployeeId(), reqVO.getRecordType(),
-                    reqVO.getChangeReason(), effectDate, reqVO.getRemark(), salaryOptions,
+                    changeReason, effectDate, reqVO.getRemark(), salaryOptions,
                     probationSalaryOptions, optionMap);
         }
 
         // 4. 创建或更新定薪、调薪记录
         HrmSalaryChangeRecordDO changeRecord = HrmSalaryChangeRecordDO.builder()
                 .id(oldRecord == null ? null : oldRecord.getId()).employeeId(reqVO.getEmployeeId())
-                .type(reqVO.getRecordType()).reason(reqVO.getChangeReason()).effectDate(effectDate)
+                .type(reqVO.getRecordType()).reason(changeReason).effectDate(effectDate)
                 .beforeTotal(beforeTotal).afterTotal(regularSalary)
                 .probationBeforeTotal(probationBeforeTotal).probationAfterTotal(probationSalary)
                 .salaryOptions(buildSalaryChangeRecordOptionList(salaryOptions))
@@ -260,14 +279,10 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             String key = getSalaryImportKey(jobNumber, i + 1);
             try {
                 HrmEmployeeDO employee = validateImportEmployee(jobNumber);
-                int probationStartIndex = 6;
+                int probationStartIndex = 4;
                 int regularStartIndex = probationStartIndex + options.size();
                 HrmSalaryEmployeeInfoSaveReqVO saveReqVO = new HrmSalaryEmployeeInfoSaveReqVO()
                         .setEmployeeId(employee.getId()).setRecordType(SALARY_SET.getType())
-                        .setChangeReason(parseSalaryChangeReason(getCell(row, 5),
-                                HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason()))
-                        .setEffectDate(parseDate(
-                                getCell(row, 4), LocalDate.now(), false, "生效日期").atStartOfDay())
                         .setSalaryOptions(readOptionValues(
                                 row, regularStartIndex, options, false, Collections.emptyMap()))
                         .setProbationSalaryOptions(readOptionValues(
@@ -404,8 +419,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                     continue;
                 }
                 optionMap.putIfAbsent(option.getCode(), option);
-                amountMap.merge(option.getCode(),
-                        defaultIfNull(option.getValue(), BigDecimal.ZERO), BigDecimal::add);
+                amountMap.merge(option.getCode(), defaultIfNull(option.getValue(), BigDecimal.ZERO), BigDecimal::add);
             }
         }
         return amountMap.entrySet().stream().map(entry -> {
@@ -502,13 +516,35 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
         HrmSalaryChangeRecordDO changeRecord =
                 salaryChangeRecordService.validateSalaryChangeRecordExists(reqVO.getId());
-        // TODO DONE @AI：使用 ObjectUtil.notEqual 表达员工和记录类型不一致。
-        if (ObjectUtil.equal(changeRecord.getStatus(), EFFECTIVE.getStatus())
-                || ObjectUtil.notEqual(changeRecord.getEmployeeId(), reqVO.getEmployeeId())
+        if (ObjectUtil.notEqual(changeRecord.getEmployeeId(), reqVO.getEmployeeId())
                 || ObjectUtil.notEqual(changeRecord.getType(), reqVO.getRecordType())) {
             throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
+        if (ObjectUtil.equal(changeRecord.getType(), SALARY_ADJUSTMENT.getType())
+                && ObjectUtil.equal(changeRecord.getStatus(), EFFECTIVE.getStatus())) {
+            throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
+        }
         return changeRecord;
+    }
+
+    /**
+     * 校验调薪生效日期
+     *
+     * @param effectDate 生效日期
+     */
+    private void validateSalaryAdjustmentEffectDate(LocalDateTime effectDate) {
+        if (effectDate == null) {
+            throw exception(SALARY_CHANGE_EFFECT_DATE_INVALID);
+        }
+        HrmSalaryMonthRecordDO lastMonthRecord = salaryMonthRecordService.getLastMonthRecord();
+        if (lastMonthRecord == null || lastMonthRecord.getYear() == null || lastMonthRecord.getMonth() == null) {
+            return;
+        }
+        LocalDate latestSalaryMonthBeginDate = YearMonth.of(
+                lastMonthRecord.getYear(), lastMonthRecord.getMonth()).atDay(1);
+        if (effectDate.toLocalDate().isBefore(latestSalaryMonthBeginDate)) {
+            throw exception(SALARY_CHANGE_EFFECT_DATE_INVALID);
+        }
     }
 
     /**
@@ -630,6 +666,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return StrUtil.isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
     }
 
+    // TODO @AI：要不抽到 HrmExcelUtils 能少点事一点！
     private Integer parseSalaryChangeReason(String value, Integer defaultValue) {
         if (StrUtil.isBlank(value)) {
             if (defaultValue == null) {

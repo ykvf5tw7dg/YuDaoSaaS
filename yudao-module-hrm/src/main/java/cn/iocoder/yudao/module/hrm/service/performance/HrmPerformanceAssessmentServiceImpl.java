@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
@@ -125,11 +126,6 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDO> getAssessmentListByEmployeeId(Long employeeId, int limit) {
-        return assessmentMapper.selectListByEmployeeId(employeeId, limit);
-    }
-
-    @Override
     public HrmPerformanceAssessmentDO validateAssessmentByEmployeeId(Long id, Long employeeId) {
         HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
         if (assessment == null || ObjUtil.notEqual(assessment.getEmployeeId(), employeeId)) {
@@ -154,6 +150,18 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
             reqVO.setEmployeeIds(employeeIds);
         }
         return assessmentMapper.selectPage(reqVO);
+    }
+
+    @Override
+    public PageResult<HrmPerformanceAssessmentDO> getPortalAssessmentPage(
+            HrmPortalPerformanceAssessmentPageReqVO reqVO, Long employeeId) {
+        return assessmentMapper.selectPortalPage(reqVO, employeeId);
+    }
+
+    @Override
+    public Map<Integer, Long> getAssessmentStatusCountMapByEmployeeId(
+            Long employeeId, String planName) {
+        return assessmentMapper.selectCountMapByEmployeeIdAndPlanName(employeeId, planName);
     }
 
     @Override

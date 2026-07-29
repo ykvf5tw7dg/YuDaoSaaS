@@ -6,6 +6,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.List;
 
+// TODO @AI：changetemplate？是不是更合理？包名
 @Schema(description = "管理后台 - HRM 调薪模板 Response VO")
 @Data
 public class HrmSalaryChangeTemplateRespVO {

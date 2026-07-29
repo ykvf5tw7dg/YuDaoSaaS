@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.performance;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceFillQuotaReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
@@ -9,6 +10,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPor
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceReviewRejectReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScorePreviewRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScoreReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDimensionDO;
@@ -108,57 +110,16 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     private HrmPerformancePlanService planService;
 
     @Override
-    public List<HrmPerformanceAssessmentStageDO> getMyReviewTaskList(Long userId) {
+    public PageResult<HrmPerformanceAssessmentStageDO> getMyReviewTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO) {
         // 1. 根据当前登录账号查询员工
         HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
         if (employee == null) {
-            return Collections.emptyList();
+            return PageResult.empty();
         }
-        // 2. 查询当前员工待评分的阶段
-        List<HrmPerformanceAssessmentStageDO> pendingStages = assessmentStageMapper
-                .selectListByHandlerEmployeeIdAndTypesAndStatus(employee.getId(), REVIEW_TYPES,
-                        HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
-        if (CollUtil.isEmpty(pendingStages)) {
-            return Collections.emptyList();
-        }
-        Map<Long, HrmPerformanceAssessmentStageDO> stageMap = convertMap(
-                pendingStages, HrmPerformanceAssessmentStageDO::getAssessmentId,
-                stage -> stage, (first, second) -> first, LinkedHashMap::new);
-        Set<Long> assessmentIds = convertSet(
-                pendingStages, HrmPerformanceAssessmentStageDO::getAssessmentId);
-        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectByIds(assessmentIds);
-        Map<Long, HrmPerformanceAssessmentDO> assessmentMap =
-                convertMap(assessments, HrmPerformanceAssessmentDO::getId);
-
-        // 3. 只返回运行中计划的评分任务
-        Set<Long> runningPlanIds = getRunningPlanIds(assessmentMap.values());
-        return filterList(stageMap.values(), stage -> {
-            HrmPerformanceAssessmentDO assessment = assessmentMap.get(stage.getAssessmentId());
-            return assessment != null && runningPlanIds.contains(assessment.getPlanId());
-        });
-    }
-
-    @Override
-    public List<HrmPerformanceAssessmentStageDO> getMyCompletedReviewTaskList(Long userId) {
-        // 1. 根据当前登录账号查询员工
-        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
-        if (employee == null) {
-            return Collections.emptyList();
-        }
-        // 2. 查询当前员工已完成的评分阶段
-        List<HrmPerformanceAssessmentStageDO> completedStages = assessmentStageMapper
-                .selectListByHandlerEmployeeIdAndTypesAndStatus(
-                        employee.getId(), REVIEW_TYPES,
-                        HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
-        if (CollUtil.isEmpty(completedStages)) {
-            return Collections.emptyList();
-        }
-        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectByIds(
-                convertSet(completedStages, HrmPerformanceAssessmentStageDO::getAssessmentId));
-        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = convertMap(assessments, HrmPerformanceAssessmentDO::getId);
-
-        // 3. 拼接有效的已完成评分任务
-        return filterList(completedStages, stage -> assessmentMap.containsKey(stage.getAssessmentId()));
+        // 2. 分页查询当前员工的评分阶段
+        return assessmentStageMapper.selectPortalTaskPage(
+                reqVO, employee.getId(), REVIEW_TYPES);
     }
 
     @Override
@@ -421,11 +382,15 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             assessmentStageMapper.updateById(targetStage);
             assessment.setStageType(HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType())
                     .setStageSort(targetStage.getSort());
+            // TODO @AI：方法内注释
+            assessmentProcessService.notifyPendingStage(assessment, targetStage);
         } else {
             // 3.2 未启用目标确认时，直接进入绩效执行阶段
             assessment.setStageType(HrmPerformanceStageTypeEnum.EXECUTING.getType());
         }
         assessmentMapper.updateById(assessment);
+
+        // TODO @AI：方法内注释
         assessmentProcessService.refreshPlanCompletionState(assessment.getPlanId());
     }
 
@@ -570,6 +535,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 .setSelfComment(joinReviewComments(reviewStages, true))
                 .setReviewerComment(joinReviewComments(reviewStages, false));
         assessmentMapper.updateById(assessment);
+        assessmentProcessService.notifyPendingStage(assessment, previousStage);
     }
 
     /**
@@ -674,6 +640,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             refreshPartialReviewAggregates(assessment.getId(), reviewStages);
             assessment.setStageSort(nextStage.getSort()).setStageType(toPerformanceStageType(nextStage));
             assessmentMapper.updateById(assessment);
+            assessmentProcessService.notifyPendingStage(assessment, nextStage);
             return new HrmPortalPerformanceProcessRespVO().setId(assessment.getId());
         }
         return finishReviewScoring(plan, assessment);
@@ -952,17 +919,6 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
         }
-    }
-
-    private Set<Long> getRunningPlanIds(Collection<HrmPerformanceAssessmentDO> assessments) {
-        Set<Long> planIds = convertSet(assessments, HrmPerformanceAssessmentDO::getPlanId);
-        if (CollUtil.isEmpty(planIds)) {
-            return Collections.emptySet();
-        }
-        List<HrmPerformancePlanDO> plans = planService.getPlanList(planIds);
-        return convertSet(plans, HrmPerformancePlanDO::getId,
-                plan -> Objects.equals(
-                        plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus()));
     }
 
     private HrmPerformanceAssessmentDO validateAssessmentExists(Long id) {

@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.salary;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryChangeRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordTypeEnum;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -52,6 +53,19 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     public boolean hasPendingSalaryChangeRecord(Long employeeId, Long excludeId) {
         return salaryChangeRecordMapper.selectCountByEmployeeIdAndStatus(
                 employeeId, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), excludeId) > 0;
+    }
+
+    @Override
+    public boolean hasUncancelledSalaryAdjustmentRecord(Long employeeId) {
+        return salaryChangeRecordMapper.selectCountByEmployeeIdAndTypeAndStatusNot(
+                employeeId, HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType(),
+                HrmSalaryChangeRecordStatusEnum.CANCELLED.getStatus()) > 0;
+    }
+
+    @Override
+    public HrmSalaryChangeRecordDO getSalarySetRecordByEmployeeId(Long employeeId) {
+        return salaryChangeRecordMapper.selectByEmployeeIdAndType(
+                employeeId, HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType());
     }
 
     @Override

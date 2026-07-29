@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employee.HrmSalaryOptionValueVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.history.HrmSalaryEmployeeHistoryPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordUpdateReqVO;
@@ -129,21 +129,12 @@ public interface HrmSalaryMonthEmployeeRecordService {
     Map<Long, BigDecimal> getPerformanceCoefficientMap(HrmSalaryPerformanceCoefficientReqVO reqVO);
 
     /**
-     * 获得指定员工的历史工资分页
+     * 获得指定员工的月度工资分页
      *
      * @param reqVO 分页查询
-     * @return 员工历史工资分页
+     * @return 员工月度工资分页
      */
-    PageResult<HrmSalaryMonthEmployeeRecordDO> getEmployeeSalaryHistoryPage(
-            HrmSalaryEmployeeHistoryPageReqVO reqVO);
-
-    /**
-     * 获得历史工资员工明细分页
-     *
-     * @param reqVO 分页查询
-     * @return 历史工资员工明细分页
-     */
-    PageResult<HrmSalaryMonthEmployeeRecordDO> getHistoryMonthEmployeeRecordPage(
-            HrmSalaryMonthEmployeeRecordPageReqVO reqVO);
+    PageResult<HrmSalaryMonthEmployeeRecordDO> getEmployeeMonthRecordPage(
+            HrmSalaryEmployeeMonthRecordPageReqVO reqVO);
 
 }
