@@ -101,6 +101,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         // 1. 校验请假申请属于当前员工，且处于审批中
         HrmEmployeeDO employee = validateLoginEmployee(userId);
         HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(reqVO.getId());
+        // TODO @AI：notequals；
         if (!Objects.equals(attendanceLeave.getEmployeeId(), employee.getId())) {
             throw exception(ATTENDANCE_LEAVE_NOT_EXISTS);
         }

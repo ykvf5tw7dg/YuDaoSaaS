@@ -251,8 +251,7 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_CHANGE_TEMPLATE_OPTION_INVALID =
             new ErrorCode(1_050_800_004, "调薪模板包含无效或重复的薪资项");
 
-    // ========== 员工端首页 1-050-900-001 ==========
-    ErrorCode PORTAL_HOME_DATE_RANGE_ILLEGAL = new ErrorCode(1_050_900_001, "员工端首页日期范围不合法");
-    ErrorCode HOME_CALENDAR_DATE_RANGE_ILLEGAL = new ErrorCode(1_050_900_002, "HRM 首页日期范围不合法");
+    // ========== HRM 首页 1-050-900-001 ==========
+    ErrorCode HOME_CALENDAR_DATE_RANGE_ILLEGAL = new ErrorCode(1_050_900_001, "HRM 首页日期范围不合法");
 
 }
