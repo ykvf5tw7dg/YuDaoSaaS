@@ -382,7 +382,8 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         }
         respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
                 .setMobile(employee.getMobile()).setDeptId(employee.getDeptId())
-                .setEmployeeType(employee.getType()).setEmployeeStatus(employee.getStatus());
+                .setPostName(employee.getPostName()).setEmployeeType(employee.getType())
+                .setEmployeeStatus(employee.getStatus());
         MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> respVO.setDeptName(dept.getName()));
     }
 

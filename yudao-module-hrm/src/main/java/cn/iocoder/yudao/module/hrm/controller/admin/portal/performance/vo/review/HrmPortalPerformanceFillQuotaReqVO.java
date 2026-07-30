@@ -15,9 +15,8 @@ public class HrmPortalPerformanceFillQuotaReqVO {
     @Schema(description = "员工绩效考核编号")
     private Long assessmentId;
 
-    // TODO @AI：quotas；看看其他 VO 有没类似问题
     @Valid
     @Schema(description = "指标列表")
-    private List<HrmPortalPerformanceQuotaSaveReqVO> quotaList;
+    private List<HrmPortalPerformanceQuotaSaveReqVO> quotas;
 
 }

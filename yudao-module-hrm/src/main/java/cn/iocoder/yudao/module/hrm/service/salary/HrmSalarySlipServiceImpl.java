@@ -243,7 +243,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
         templateParams.put("employeeName", employee.getName());
         templateParams.put("year", employeeRecord.getYear());
         templateParams.put("month", employeeRecord.getMonth());
-        templateParams.put("realPaySalary", employeeRecord.getRealPaySalary().toPlainString());
+        templateParams.put("realSalary", employeeRecord.getRealPaySalary().toPlainString());
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(employee.getUserId()).setTemplateCode(SALARY_SLIP_SENT)
                 .setTemplateParams(templateParams));

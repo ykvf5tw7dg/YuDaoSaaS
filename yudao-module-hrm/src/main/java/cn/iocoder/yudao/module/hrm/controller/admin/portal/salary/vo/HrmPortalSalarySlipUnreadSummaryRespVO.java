@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// TODO @AI：换行
 @Schema(description = "管理后台 - HRM 员工端未读工资条概况 Response VO")
 @Data
 @NoArgsConstructor

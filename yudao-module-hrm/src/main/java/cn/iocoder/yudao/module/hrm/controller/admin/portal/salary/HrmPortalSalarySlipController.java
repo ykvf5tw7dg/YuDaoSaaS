@@ -6,7 +6,6 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipOptionRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipReadReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipUnreadSummaryRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
@@ -19,21 +18,23 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.YearMonth;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipReadStatusEnum.UNREAD;
 
 @Tag(name = "管理后台 - HRM 员工端工资条")
 @RestController
@@ -52,19 +53,18 @@ public class HrmPortalSalarySlipController {
     @Operation(summary = "获得我的未读工资条概况")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<HrmPortalSalarySlipUnreadSummaryRespVO> getUnreadSalarySlipSummary() {
+        // 1. 获得当前员工的未读工资条
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
-        // TODO @AI：是不是 CollectionUtils 去 filter？
-        List<HrmSalarySlipDO> unreadSalarySlips = salarySlipService.getSalarySlipListByEmployeeId(
-                        employee.getId(), null, null, null, null, Integer.MAX_VALUE)
-                .stream()
-                .filter(salarySlip -> Objects.equals(salarySlip.getReadStatus(), 0))
-                .collect(Collectors.toList());
-        // TODO @AI：方法注释加下？
-        HrmSalarySlipDO latestUnreadSalarySlip = CollUtil.getFirst(unreadSalarySlips);
+        // TODO DONE @AI：集合筛选统一使用 CollectionUtils.filterList。
+        List<HrmSalarySlipDO> unreadSalarySlips = filterList(
+                salarySlipService.getSalarySlipListByEmployeeId(
+                        employee.getId(), null, null, null, null, Integer.MAX_VALUE),
+                salarySlip -> UNREAD.getStatus().equals(salarySlip.getReadStatus()));
+
+        // 2. 构建未读工资条概况
         return success(new HrmPortalSalarySlipUnreadSummaryRespVO(
                 (long) unreadSalarySlips.size(),
-                // TODO @AI：buildSalarySlipReminder 里面粗粒空？
-                latestUnreadSalarySlip == null ? null : buildSalarySlipReminder(latestUnreadSalarySlip)));
+                buildSalarySlipReminder(CollUtil.getFirst(unreadSalarySlips))));
     }
 
     @GetMapping("/list")
@@ -72,61 +72,72 @@ public class HrmPortalSalarySlipController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmPortalSalarySlipRespVO>> getSalarySlipList(
             @Valid HrmPortalSalarySlipListReqVO reqVO) {
+        // 1. 获得当前员工和月份范围
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
-        // TODO @AI：方法注释加下？
-        List<HrmSalarySlipDO> list = salarySlipService.getSalarySlipListByEmployeeId(
-                employee.getId(), reqVO.getStartMonth(), reqVO.getEndMonth(),
-                reqVO.getOrderType(), reqVO.getOrder(), Integer.MAX_VALUE);
-        return success(buildSalarySlipRespVOList(list));
+        YearMonth startMonth = reqVO.getStartMonth() == null ? null : YearMonth.parse(reqVO.getStartMonth());
+        YearMonth endMonth = reqVO.getEndMonth() == null ? null : YearMonth.parse(reqVO.getEndMonth());
+
+        // 2. 查询并构建工资条列表
+        // TODO @AI：先获取；然后在 convertList；更干净一些；
+        return success(convertList(salarySlipService.getSalarySlipListByEmployeeId(
+                        employee.getId(), startMonth, endMonth,
+                        reqVO.getOrderType(), reqVO.getOrder(), Integer.MAX_VALUE),
+                this::buildSalarySlipRespVO));
     }
 
     @PutMapping("/read")
     @Operation(summary = "标记我的工资条为已读")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<Boolean> markSalarySlipRead(
-            @Valid @RequestBody HrmPortalSalarySlipReadReqVO reqVO) {
+            @RequestParam("ids") @NotEmpty(message = "工资条编号列表不能为空") List<Long> ids) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
-        salarySlipService.markSalarySlipListRead(employee.getId(), reqVO.getIds());
+        salarySlipService.markSalarySlipListRead(employee.getId(), ids);
         return success(true);
     }
 
     // ==================== 拼接 VO ====================
 
-    // TODO @AI：一次性，是不是不用搞？
-    private List<HrmPortalSalarySlipRespVO> buildSalarySlipRespVOList(
-            List<HrmSalarySlipDO> list) {
-        return convertList(list, this::buildSalarySlipRespVO);
-    }
-
+    /**
+     * 构建工资条响应
+     *
+     * @param salarySlip 工资条
+     * @return 工资条响应
+     */
     private HrmPortalSalarySlipRespVO buildSalarySlipRespVO(HrmSalarySlipDO salarySlip) {
-        HrmPortalSalarySlipRespVO respVO = BeanUtils.toBean(salarySlip, HrmPortalSalarySlipRespVO.class);
-        respVO.setOptions(buildSalarySlipOptionRespVOList(salarySlip.getOptions()));
-        return respVO;
+        return BeanUtils.toBean(salarySlip, HrmPortalSalarySlipRespVO.class)
+                .setOptions(buildSalarySlipOptionRespVOList(salarySlip.getOptions()));
     }
 
+    /**
+     * 递归构建工资条项响应列表
+     *
+     * @param options 工资条项列表
+     * @return 工资条项响应列表
+     */
     private List<HrmPortalSalarySlipOptionRespVO> buildSalarySlipOptionRespVOList(
             List<HrmSalarySlipDO.Option> options) {
-        // TODO @AI：CollUtil.emptyIfNull 多余了；
-        return convertList(CollUtil.emptyIfNull(options), option -> {
-            HrmPortalSalarySlipOptionRespVO optionVO = BeanUtils.toBean(
-                    option, HrmPortalSalarySlipOptionRespVO.class);
-            optionVO.setChildren(buildSalarySlipOptionRespVOList(option.getChildren()));
-            return optionVO;
-        });
+        return convertList(options, option -> BeanUtils.toBean(
+                option, HrmPortalSalarySlipOptionRespVO.class)
+                .setChildren(buildSalarySlipOptionRespVOList(option.getChildren())));
     }
 
-    // TODO @AI：合并成一个方法把。。。buildSalarySlipReminder。resolveSalarySlipPublisherName
+    /**
+     * 构建最新未读工资条提醒
+     *
+     * @param salarySlip 工资条
+     * @return 工资条提醒
+     */
     private String buildSalarySlipReminder(HrmSalarySlipDO salarySlip) {
-        return resolveSalarySlipPublisherName(salarySlip.getCreator()) + "更新了您"
-                + salarySlip.getMonth() + "月的工资条，前往查看";
-    }
-
-    private String resolveSalarySlipPublisherName(String creator) {
-        if (StrUtil.isBlank(creator) || !StrUtil.isNumeric(creator)) {
-            return StrUtil.blankToDefault(creator, "HR");
+        if (salarySlip == null) {
+            return null;
         }
-        AdminUserRespDTO user = adminUserApi.getUser(Long.valueOf(creator));
-        return user == null ? "HR" : user.getNickname();
+        String creator = salarySlip.getCreator();
+        String publisherName = StrUtil.blankToDefault(creator, "HR");
+        if (StrUtil.isNotBlank(creator) && StrUtil.isNumeric(creator)) {
+            AdminUserRespDTO user = adminUserApi.getUser(Long.valueOf(creator));
+            publisherName = user == null ? "HR" : user.getNickname();
+        }
+        return publisherName + "更新了您" + salarySlip.getMonth() + "月的工资条，前往查看";
     }
 
 }

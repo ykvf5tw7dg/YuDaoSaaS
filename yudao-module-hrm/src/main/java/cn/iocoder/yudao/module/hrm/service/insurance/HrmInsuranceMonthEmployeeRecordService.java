@@ -79,6 +79,7 @@ public interface HrmInsuranceMonthEmployeeRecordService {
      */
     HrmInsuranceMonthEmployeeRecordDO getMonthEmployeeRecord(Long id);
 
+    // TODO @AI：如果 limit 永远是最大值，是不是不要有这个变量了？简化掉
     /**
      * 获得指定员工的月度社保记录
      *

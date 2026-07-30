@@ -146,6 +146,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         if (monthRecordMapper.selectByYearMonth(reqVO.getYear(), reqVO.getMonth()) != null) {
             throw exception(SALARY_MONTH_RECORD_EXISTS);
         }
+        Long deletedMonthRecordId = monthRecordMapper.selectIdByYearMonthIncludeDeleted(
+                reqVO.getYear(), reqVO.getMonth());
 
         // 2.1 根据工资配置计算计薪周期
         YearMonth yearMonth = YearMonth.of(reqVO.getYear(), reqVO.getMonth());
@@ -165,7 +167,14 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 .setEmployeeCount(0).setStatus(UNCOMPUTED.getStatus())
                 .setExpectedPaySalary(BigDecimal.ZERO).setPersonalTax(BigDecimal.ZERO).setRealPaySalary(BigDecimal.ZERO)
                 .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true)));
-        monthRecordMapper.insert(monthRecord);
+        if (deletedMonthRecordId == null) {
+            monthRecordMapper.insert(monthRecord);
+        } else {
+            // 删除后允许重新创建同年月工资表，复用原编号避免与唯一索引冲突
+            monthRecord.setId(deletedMonthRecordId);
+            monthRecordMapper.restoreById(deletedMonthRecordId);
+            monthRecordMapper.updateById(monthRecord);
+        }
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", monthRecord);

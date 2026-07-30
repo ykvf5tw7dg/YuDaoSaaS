@@ -21,16 +21,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
+import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -56,56 +53,59 @@ public class HrmPortalInsuranceController {
             @RequestParam(value = "year", required = false) Integer year) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         List<HrmInsuranceMonthEmployeeRecordDO> records =
-                insuranceMonthEmployeeRecordService.getMonthEmployeeRecordListByEmployeeIdAndYear(
-                        employee.getId(), year, Integer.MAX_VALUE);
+                insuranceMonthEmployeeRecordService.getMonthEmployeeRecordListByEmployeeIdAndYear(employee.getId(), year, Integer.MAX_VALUE);
+        // 拼接 VO
         return success(buildInsuranceRecordRespVOList(records));
     }
 
     @GetMapping("/get")
     @Operation(summary = "获得我的社保记录详情")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
-    public CommonResult<HrmPortalInsuranceRecordRespVO> getInsuranceRecord(
-            @RequestParam("id") Long id) {
+    public CommonResult<HrmPortalInsuranceRecordRespVO> getInsuranceRecord(@RequestParam("id") Long id) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
-        HrmInsuranceMonthEmployeeRecordDO record =
-                insuranceMonthEmployeeRecordService.getMonthEmployeeRecord(id);
-        // TODO @AI：notequals；
-        if (record == null || !Objects.equals(record.getEmployeeId(), employee.getId())) {
+        HrmInsuranceMonthEmployeeRecordDO record = insuranceMonthEmployeeRecordService.getMonthEmployeeRecord(id);
+        if (record == null || notEqual(record.getEmployeeId(), employee.getId())) {
             throw exception(INSURANCE_MONTH_EMP_RECORD_NOT_EXISTS);
         }
+        // 拼接 VO
         return success(buildInsuranceRecordRespVO(
                 record, insuranceSchemeService.getScheme(record.getSchemeId()), true));
     }
 
     // ==================== 拼接 VO ====================
 
+    /**
+     * 构建社保记录响应列表
+     *
+     * @param records 社保记录列表
+     * @return 社保记录响应列表
+     */
     private List<HrmPortalInsuranceRecordRespVO> buildInsuranceRecordRespVOList(
             List<HrmInsuranceMonthEmployeeRecordDO> records) {
-        // TODO @AI：convertSet
-        Set<Long> schemeIds = convertSet(records, HrmInsuranceMonthEmployeeRecordDO::getSchemeId).stream()
-                .filter(Objects::nonNull).collect(Collectors.toSet());
-        // TODO @AI：是不是 getSchemeMap 搞个方法；
-        Map<Long, HrmInsuranceSchemeDO> schemeMap = convertMap(
-                insuranceSchemeService.getSchemeListByIds(schemeIds), HrmInsuranceSchemeDO::getId);
+        Map<Long, HrmInsuranceSchemeDO> schemeMap = insuranceSchemeService.getSchemeMap(
+                convertSet(records, HrmInsuranceMonthEmployeeRecordDO::getSchemeId));
         return convertList(records, record ->
                 buildInsuranceRecordRespVO(record, schemeMap.get(record.getSchemeId()), false));
     }
 
-    // TODO @AI：链式调用噢；
+    /**
+     * 构建社保记录响应
+     *
+     * @param record 社保记录
+     * @param scheme 社保方案
+     * @param includeProjects 是否返回社保项目
+     * @return 社保记录响应
+     */
     private HrmPortalInsuranceRecordRespVO buildInsuranceRecordRespVO(
             HrmInsuranceMonthEmployeeRecordDO record, HrmInsuranceSchemeDO scheme,
             boolean includeProjects) {
         HrmPortalInsuranceRecordRespVO respVO = BeanUtils.toBean(record, HrmPortalInsuranceRecordRespVO.class);
         if (scheme != null) {
-            respVO.setSchemeName(scheme.getName());
-            respVO.setSchemeType(scheme.getType());
-            respVO.setSchemeCity(AreaUtils.format(scheme.getAreaId()));
+            respVO.setSchemeName(scheme.getName()).setSchemeType(scheme.getType())
+                    .setSchemeCity(AreaUtils.format(scheme.getAreaId()));
         }
         if (includeProjects) {
-            // TODO @AI：不用处理；record.getProjects() == null？因为一般都会返回 [] 有值的；
-            respVO.setProjects(BeanUtils.toBean(
-                    record.getProjects() == null ? Collections.emptyList() : record.getProjects(),
-                    HrmPortalInsuranceProjectRespVO.class));
+            respVO.setProjects(BeanUtils.toBean(record.getProjects(), HrmPortalInsuranceProjectRespVO.class));
         }
         return respVO;
     }

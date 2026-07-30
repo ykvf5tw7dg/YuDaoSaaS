@@ -8,6 +8,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+
 /**
  * HRM 社保方案 Service 接口
  *
@@ -67,6 +69,16 @@ public interface HrmInsuranceSchemeService {
      * @return 社保方案列表
      */
     List<HrmInsuranceSchemeDO> getSchemeListByIds(Collection<Long> ids);
+
+    /**
+     * 获得指定编号的社保方案 Map
+     *
+     * @param ids 社保方案编号集合
+     * @return 社保方案 Map
+     */
+    default Map<Long, HrmInsuranceSchemeDO> getSchemeMap(Collection<Long> ids) {
+        return convertMap(getSchemeListByIds(ids), HrmInsuranceSchemeDO::getId);
+    }
 
     /**
      * 获得指定地区的社保方案列表

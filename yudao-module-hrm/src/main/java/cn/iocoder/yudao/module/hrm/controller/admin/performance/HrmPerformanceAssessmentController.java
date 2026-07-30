@@ -165,6 +165,15 @@ public class HrmPerformanceAssessmentController {
         return success(performanceAssessmentQueryService.getAssessmentRespVO(assessment));
     }
 
+    @GetMapping("/archive-process-record-list")
+    @Operation(summary = "获得绩效归档流程记录列表")
+    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
+    public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getArchiveProcessRecordList(
+            @RequestParam("id") Long id) {
+        HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getArchiveAssessment(id);
+        return success(performanceAssessmentQueryService.getProcessRecordList(assessment));
+    }
+
     @GetMapping("/archive-plan-simple-list")
     @Operation(summary = "获得绩效归档计划精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")

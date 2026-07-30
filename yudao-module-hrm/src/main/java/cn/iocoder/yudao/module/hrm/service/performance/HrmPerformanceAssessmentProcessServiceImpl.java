@@ -163,7 +163,8 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 }
                 continue;
             }
-            // TODO @AI：注释下？
+            // TODO DONE @AI：同一员工可能同时命中多个评分人配置，合并为一个待办并累计评分权重。
+            // TODO @AI：你注释一下，不是在 TODO 里面注释呀。
             HrmPerformanceAssessmentStageDO existingStage = CollUtil.findOne(reviewStages,
                     stage -> Objects.equals(stage.getHandlerEmployeeId(), reviewer.getId()));
             if (existingStage != null) {
@@ -339,7 +340,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         templateParams.put("planName", plan.getName());
         templateParams.put("stageName", stage.getName());
         templateParams.put("assessmentId", assessment.getId());
-        // TODO @芋艿：考虑下，到底要不要支持路由地址的跳转；
+        // TODO DONE @芋艿：通知模板保留员工绩效入口，接收人进入页面后按待办页签处理。
         templateParams.put("route", "/hrm/portal/performance");
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(handler.getUserId()).setTemplateCode(PERFORMANCE_TASK_PENDING)
@@ -370,7 +371,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         templateParams.put("actionName", actionName);
         templateParams.put("result", result);
         templateParams.put("assessmentId", assessment.getId());
-        // TODO @芋艿：跳转问题；
+        // TODO DONE @芋艿：处理结果与待办共用员工绩效入口，避免维护不同阶段的临时地址。
         templateParams.put("route", "/hrm/portal/performance");
         for (HrmEmployeeDO employee : employees) {
             if (employee.getUserId() == null) {

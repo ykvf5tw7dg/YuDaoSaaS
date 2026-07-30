@@ -354,7 +354,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         validateStage(assessment, HrmPerformanceStageTypeEnum.FILL_QUOTA.getType());
 
         // 2.1 替换员工提交的自定义指标
-        replaceAssessmentQuotaList(plan, assessment, reqVO.getQuotaList());
+        replaceAssessmentQuotaList(plan, assessment, reqVO.getQuotas());
         // 2.2 完成指标填写阶段，并清空历史目标确认结果
         List<HrmPerformanceAssessmentStageDO> fillStages =
                 assessmentStageMapper.selectListByAssessmentIdAndType(
@@ -418,11 +418,11 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 1.2 校验评分指标
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentQuotaMapper.selectListByAssessmentId(assessment.getId());
-        if (CollUtil.isEmpty(quotas) || reqVO.getQuotaList() == null) {
+        if (CollUtil.isEmpty(quotas) || reqVO.getQuotas() == null) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
         Map<Long, HrmPortalPerformanceQuotaSaveReqVO> requestQuotaMap = new HashMap<>();
-        for (HrmPortalPerformanceQuotaSaveReqVO requestQuota : reqVO.getQuotaList()) {
+        for (HrmPortalPerformanceQuotaSaveReqVO requestQuota : reqVO.getQuotas()) {
             if (requestQuota.getId() == null || requestQuotaMap.put(requestQuota.getId(), requestQuota) != null) {
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
@@ -575,11 +575,11 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 2.1 校验评分指标
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentQuotaMapper.selectListByAssessmentId(assessment.getId());
-        if (CollUtil.isEmpty(quotas) || reqVO.getQuotaList() == null) {
+        if (CollUtil.isEmpty(quotas) || reqVO.getQuotas() == null) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
         Map<Long, HrmPortalPerformanceQuotaSaveReqVO> requestQuotaMap = new HashMap<>();
-        for (HrmPortalPerformanceQuotaSaveReqVO requestQuota : reqVO.getQuotaList()) {
+        for (HrmPortalPerformanceQuotaSaveReqVO requestQuota : reqVO.getQuotas()) {
             if (requestQuota.getId() == null || requestQuotaMap.put(requestQuota.getId(), requestQuota) != null) {
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
@@ -649,7 +649,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             assessmentProcessService.notifyPendingStage(assessment, nextStage);
             return new HrmPortalPerformanceProcessRespVO().setId(assessment.getId());
         }
-        // TODO @AI：这这里要注释下么？
+        // TODO DONE @AI：兼容已经激活的其他评分阶段，继续停留在评分流程，避免提前汇总结果。
         HrmPerformanceAssessmentStageDO pendingStage = CollUtil.findOne(reviewStages,
                 stage -> Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));

@@ -50,6 +50,9 @@ public class HrmPerformanceAssessmentRespVO {
     @Schema(description = "部门名称")
     private String deptName;
 
+    @Schema(description = "职位名称")
+    private String postName;
+
     @Schema(description = "聘用形式")
     private Integer employeeType;
 

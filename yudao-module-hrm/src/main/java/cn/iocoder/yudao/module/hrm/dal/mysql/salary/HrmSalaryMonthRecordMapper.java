@@ -6,11 +6,32 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
 @Mapper
 public interface HrmSalaryMonthRecordMapper extends BaseMapperX<HrmSalaryMonthRecordDO> {
+
+    /**
+     * 获得月度工资表编号，包括已删除的数据
+     *
+     * @param year 年份
+     * @param month 月份
+     * @return 月度工资表编号
+     */
+    @Select("SELECT id FROM hrm_salary_month_record WHERE year = #{year} AND month = #{month} LIMIT 1")
+    Long selectIdByYearMonthIncludeDeleted(@Param("year") Integer year, @Param("month") Integer month);
+
+    /**
+     * 恢复已删除的月度工资表
+     *
+     * @param id 月度工资表编号
+     */
+    @Update("UPDATE hrm_salary_month_record SET deleted = 0 WHERE id = #{id} AND deleted = 1")
+    void restoreById(Long id);
 
     default HrmSalaryMonthRecordDO selectByYearMonth(Integer year, Integer month) {
         return selectOne(new LambdaQueryWrapperX<HrmSalaryMonthRecordDO>()

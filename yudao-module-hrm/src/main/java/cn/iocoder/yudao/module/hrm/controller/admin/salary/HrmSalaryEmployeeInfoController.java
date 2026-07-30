@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -56,11 +58,13 @@ import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
+import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_IMPORT_FILE_TYPE_INVALID;
 
 @Tag(name = "管理后台 - HRM 员工薪资信息")
 @RestController
@@ -117,14 +121,17 @@ public class HrmSalaryEmployeeInfoController {
     @Operation(summary = "获得最早调薪生效日期")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
     public CommonResult<LocalDate> getSalaryAdjustmentMinEffectDate() {
-        HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.getLastMonthRecord();
-        if (monthRecord == null || monthRecord.getYear() == null || monthRecord.getMonth() == null) {
-            return success(null);
-        }
-        return success(YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).atDay(1));
+        return success(getSalaryAdjustmentMinEffectDateValue());
     }
 
-    // TODO DONE @AI：修改接口统一使用 HrmSalaryEmployeeInfoUpdateReqVO。
+    private LocalDate getSalaryAdjustmentMinEffectDateValue() {
+        HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.getLastMonthRecord();
+        if (monthRecord == null || monthRecord.getYear() == null || monthRecord.getMonth() == null) {
+            return null;
+        }
+        return YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).atDay(1);
+    }
+
     @PutMapping("/update")
     @Operation(summary = "修改员工薪资信息")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
@@ -159,6 +166,7 @@ public class HrmSalaryEmployeeInfoController {
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importFixExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
+        validateImportFile(file);
         return success(salaryEmployeeInfoService.importFixSalaryList(ExcelUtils.read(file)));
     }
 
@@ -180,6 +188,7 @@ public class HrmSalaryEmployeeInfoController {
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importChangeExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
+        validateImportFile(file);
         return success(salaryEmployeeInfoService.importChangeSalaryList(ExcelUtils.read(file)));
     }
 
@@ -231,6 +240,14 @@ public class HrmSalaryEmployeeInfoController {
 
     // ==================== Excel 导入导出 ====================
 
+    // TODO @AI：这种就不用校验了，有点多余了。
+    private void validateImportFile(MultipartFile file) {
+        String extension = FileUtil.extName(file.getOriginalFilename());
+        if (!StrUtil.equalsAnyIgnoreCase(extension, "xls", "xlsx")) {
+            throw exception(SALARY_IMPORT_FILE_TYPE_INVALID);
+        }
+    }
+
     private List<List<String>> buildFixSalaryImportHead(List<HrmSalaryOptionDO> options) {
         List<List<String>> head = buildSalaryImportEmployeeHead();
         options.forEach(option -> head.add(Collections.singletonList("试用期-" + option.getName())));
@@ -280,11 +297,16 @@ public class HrmSalaryEmployeeInfoController {
         List<HrmEmployeeDO> employees = getActiveEmployeeList();
         Map<Long, HrmSalaryEmployeeInfoDO> salaryEmployeeInfoMap =
                 salaryEmployeeInfoService.getSalaryEmployeeInfoMap(convertSet(employees, HrmEmployeeDO::getId));
+        LocalDate effectDate = getSalaryAdjustmentMinEffectDateValue();
+        if (effectDate == null || effectDate.isBefore(LocalDate.now())) {
+            effectDate = LocalDate.now();
+        }
+        LocalDate finalEffectDate = effectDate;
         return employees.stream()
-                .limit(200)
+                .limit(200) // TODO @AI：为什么限制 200？
                 .map(employee -> {
                     HrmSalaryEmployeeInfoDO salaryEmployeeInfo = salaryEmployeeInfoMap.get(employee.getId());
-                    List<Object> row = buildSalaryImportBaseRow(employee, "转正");
+                    List<Object> row = buildSalaryImportBaseRow(employee, finalEffectDate, "转正");
                     appendChangeOptionTemplateValues(row, options,
                             buildSalaryOptionValueMap(salaryEmployeeInfo == null
                                     ? Collections.emptyList() : salaryEmployeeInfo.getProbationSalaryOptions()));
@@ -322,9 +344,9 @@ public class HrmSalaryEmployeeInfoController {
                 employee.getName(), employee.getJobNumber(), employee.getDeptId(), employee.getPostName()));
     }
 
-    private List<Object> buildSalaryImportBaseRow(HrmEmployeeDO employee, String changeReason) {
+    private List<Object> buildSalaryImportBaseRow(HrmEmployeeDO employee, LocalDate effectDate, String changeReason) {
         List<Object> row = buildSalaryImportEmployeeRow(employee);
-        row.add(LocalDate.now().toString());
+        row.add(effectDate.toString());
         row.add(changeReason);
         return row;
     }
