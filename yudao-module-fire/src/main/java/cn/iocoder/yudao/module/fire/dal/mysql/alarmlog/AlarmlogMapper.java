@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.fire.controller.admin.alarmlog.vo.*;
  *
  * @author albert
  */
+@Deprecated
 @Mapper
 public interface AlarmlogMapper extends BaseMapperX<AlarmlogDO> {
 

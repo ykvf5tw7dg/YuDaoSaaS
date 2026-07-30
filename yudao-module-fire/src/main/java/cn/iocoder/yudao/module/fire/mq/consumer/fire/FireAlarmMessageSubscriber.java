@@ -22,7 +22,11 @@ import java.util.Map;
  * <p>
  * 订阅 IoT 消息总线，监听消防网关上报的事件消息，
  * 当收到火警报警事件时自动创建 fire 模块的报警日志。
+ *
+ * @deprecated 已废弃，改用 {@link FireDeviceLogSubscriber} 将设备日志写入 TDengine。
+ *             该订阅者不再注册到消息总线，避免与新订阅者重复消费。
  */
+@Deprecated
 @Slf4j
 @Component
 public class FireAlarmMessageSubscriber implements IotMessageSubscriber<IotDeviceMessage> {
@@ -38,7 +42,8 @@ public class FireAlarmMessageSubscriber implements IotMessageSubscriber<IotDevic
 
     @PostConstruct
     public void init() {
-        messageBus.register(this);
+        // 已废弃：不再注册到消息总线，改由 FireDeviceLogSubscriber 消费并写入 TDengine
+        // messageBus.register(this);
     }
 
     @Override

@@ -12,6 +12,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
  *
  * @author albert
  */
+@Deprecated
 public interface AlarmlogService {
 
     /**

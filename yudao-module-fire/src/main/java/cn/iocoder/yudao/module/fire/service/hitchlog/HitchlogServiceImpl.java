@@ -20,6 +20,7 @@ import static cn.iocoder.yudao.module.fire.enums.ErrorCodeConstants.*;
  *
  * @author eli
  */
+@Deprecated
 @Service
 @Validated
 public class HitchlogServiceImpl implements HitchlogService {

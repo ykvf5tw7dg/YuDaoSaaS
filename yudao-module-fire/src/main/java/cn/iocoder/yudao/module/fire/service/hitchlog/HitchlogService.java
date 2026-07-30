@@ -11,6 +11,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
  *
  * @author eli
  */
+@Deprecated
 public interface HitchlogService {
 
     /**

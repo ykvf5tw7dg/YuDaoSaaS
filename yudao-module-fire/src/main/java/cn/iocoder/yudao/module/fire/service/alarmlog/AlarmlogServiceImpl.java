@@ -21,6 +21,7 @@ import static cn.iocoder.yudao.module.fire.enums.ErrorCodeConstants.*;
  *
  * @author albert
  */
+@Deprecated
 @Service
 @Validated
 @Slf4j

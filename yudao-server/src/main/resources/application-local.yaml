@@ -79,6 +79,7 @@ spring:
           password: RootWdq@lizc
           druid:
             validation-query: SELECT SERVER_STATUS() # TDengine 数据源的有效性检查 SQL
+            filters: stat,slf4j # 排除 wall 过滤器，因为 Wall 基于 MySQL 语法解析器，无法解析 TDengine SQL（如 CREATE STABLE、TAGS 等），会导致 0x2600 语法错误
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   data:
@@ -199,7 +200,7 @@ logging:
     cn.iocoder.yudao.module.ai.dal.mysql: debug
     cn.iocoder.yudao.module.im.dal.mysql: debug
     org.springframework.context.support.PostProcessorRegistrationDelegate: ERROR # TODO 芋艿：先禁用，Spring Boot 3.X 存在部分错误的 WARN 提示
-
+    druid.sql.Statement: OFF # 关闭 Druid SQL 执行日志（TDengine 子表不存在时会打印 ERROR，已由 Service 层容错处理；真正的连接池问题走 com.alibaba.druid.pool.DruidDataSource logger，不受影响）
 debug: false
 
 --- #################### 微信公众号、小程序相关配置 ####################

@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.fire.controller.admin.hitchlog.vo.*;
  *
  * @author eli
  */
+@Deprecated
 @Mapper
 public interface HitchlogMapper extends BaseMapperX<HitchlogDO> {
 

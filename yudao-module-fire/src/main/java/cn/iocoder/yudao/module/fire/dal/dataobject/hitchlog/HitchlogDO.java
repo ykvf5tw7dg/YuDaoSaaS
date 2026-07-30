@@ -11,6 +11,7 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
  *
  * @author eli
  */
+@Deprecated
 @TableName("fire_hitchlog")
 @KeySequence("fire_hitchlog_seq")
 @Data

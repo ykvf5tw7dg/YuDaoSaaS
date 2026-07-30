@@ -8,25 +8,22 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 
-import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
 import java.io.IOException;
 
-import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 
-import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
-import cn.iocoder.yudao.module.fire.controller.admin.hitchlog.vo.*;
-import cn.iocoder.yudao.module.fire.dal.dataobject.hitchlog.HitchlogDO;
-import cn.iocoder.yudao.module.fire.service.hitchlog.HitchlogService;
+import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.*;
+import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFaultLogDO;
+import cn.iocoder.yudao.module.fire.service.firelog.FireFaultLogService;
 
 @Tag(name = "管理后台 - 主机点位故障日志")
 @RestController
@@ -35,68 +32,54 @@ import cn.iocoder.yudao.module.fire.service.hitchlog.HitchlogService;
 public class HitchlogController {
 
     @Resource
-    private HitchlogService hitchlogService;
-
-    @PostMapping("/create")
-    @Operation(summary = "创建主机点位故障日志")
-    @PreAuthorize("@ss.hasPermission('fire:hitchlog:create')")
-    public CommonResult<Long> createHitchlog(@Valid @RequestBody HitchlogSaveReqVO createReqVO) {
-        return success(hitchlogService.createHitchlog(createReqVO));
-    }
-
-    @PutMapping("/update")
-    @Operation(summary = "更新主机点位故障日志")
-    @PreAuthorize("@ss.hasPermission('fire:hitchlog:update')")
-    public CommonResult<Boolean> updateHitchlog(@Valid @RequestBody HitchlogSaveReqVO updateReqVO) {
-        hitchlogService.updateHitchlog(updateReqVO);
-        return success(true);
-    }
-
-    @DeleteMapping("/delete")
-    @Operation(summary = "删除主机点位故障日志")
-    @Parameter(name = "id", description = "编号", required = true)
-    @PreAuthorize("@ss.hasPermission('fire:hitchlog:delete')")
-    public CommonResult<Boolean> deleteHitchlog(@RequestParam("id") Long id) {
-        hitchlogService.deleteHitchlog(id);
-        return success(true);
-    }
-
-    @DeleteMapping("/delete-list")
-    @Parameter(name = "ids", description = "编号", required = true)
-    @Operation(summary = "批量删除主机点位故障日志")
-    @PreAuthorize("@ss.hasPermission('fire:hitchlog:delete')")
-    public CommonResult<Boolean> deleteHitchlogList(@RequestParam("ids") List<Long> ids) {
-        hitchlogService.deleteHitchlogListByIds(ids);
-        return success(true);
-    }
-
-    @GetMapping("/get")
-    @Operation(summary = "获得主机点位故障日志")
-    @Parameter(name = "id", description = "编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('fire:hitchlog:query')")
-    public CommonResult<HitchlogRespVO> getHitchlog(@RequestParam("id") Long id) {
-        HitchlogDO hitchlog = hitchlogService.getHitchlog(id);
-        return success(BeanUtils.toBean(hitchlog, HitchlogRespVO.class));
-    }
+    private FireFaultLogService fireFaultLogService;
 
     @GetMapping("/page")
     @Operation(summary = "获得主机点位故障日志分页")
     @PreAuthorize("@ss.hasPermission('fire:hitchlog:query')")
-    public CommonResult<PageResult<HitchlogRespVO>> getHitchlogPage(@Valid HitchlogPageReqVO pageReqVO) {
-        PageResult<HitchlogDO> pageResult = hitchlogService.getHitchlogPage(pageReqVO);
-        return success(BeanUtils.toBean(pageResult, HitchlogRespVO.class));
+    public CommonResult<PageResult<FireFaultLogRespVO>> getHitchlogPage(@Valid FireFaultLogPageReqVO pageReqVO) {
+        return success(fireFaultLogService.getFaultLogPage(pageReqVO));
     }
 
     @GetMapping("/export-excel")
     @Operation(summary = "导出主机点位故障日志 Excel")
     @PreAuthorize("@ss.hasPermission('fire:hitchlog:export')")
     @ApiAccessLog(operateType = EXPORT)
-    public void exportHitchlogExcel(@Valid HitchlogPageReqVO pageReqVO,
+    public void exportHitchlogExcel(@Valid FireFaultLogPageReqVO pageReqVO,
               HttpServletResponse response) throws IOException {
-        pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<HitchlogDO> list = hitchlogService.getHitchlogPage(pageReqVO).getList();
-        ExcelUtils.write(response, "主机点位故障日志.xls", "数据", HitchlogRespVO.class,
-                        BeanUtils.toBean(list, HitchlogRespVO.class));
+        fireFaultLogService.exportFaultLogExcel(pageReqVO, response);
+    }
+
+    @PostMapping("/handle")
+    @Operation(summary = "人工处理故障")
+    @Parameter(name = "deviceId", description = "设备编号", required = true)
+    @Parameter(name = "faultTs", description = "故障时间戳", required = true)
+    @PreAuthorize("@ss.hasPermission('fire:hitchlog:handle')")
+    public CommonResult<Boolean> handleFault(@RequestParam("deviceId") Long deviceId,
+                                             @RequestParam("faultTs") Long faultTs) {
+        String operator = SecurityFrameworkUtils.getLoginUserNickname();
+        fireFaultLogService.handleFault(deviceId, faultTs, operator);
+        return success(true);
+    }
+
+    @GetMapping("/detail")
+    @Operation(summary = "获得故障详情（聚合故障的所有上报记录）")
+    @Parameter(name = "deviceId", description = "设备编号", required = true)
+    @Parameter(name = "deviceAddr", description = "控制器号", required = true)
+    @Parameter(name = "loopAddr", description = "回路号", required = true)
+    @Parameter(name = "pointAddr", description = "点位号", required = true)
+    @Parameter(name = "startTime", description = "开始时间（毫秒时间戳）")
+    @Parameter(name = "endTime", description = "结束时间（毫秒时间戳）")
+    @PreAuthorize("@ss.hasPermission('fire:hitchlog:query')")
+    public CommonResult<List<FireFaultLogDO>> getFaultDetail(
+            @RequestParam("deviceId") Long deviceId,
+            @RequestParam("deviceAddr") Integer deviceAddr,
+            @RequestParam("loopAddr") Integer loopAddr,
+            @RequestParam("pointAddr") Integer pointAddr,
+            @RequestParam(value = "startTime", required = false) Long startTime,
+            @RequestParam(value = "endTime", required = false) Long endTime) {
+        Long[] tsRange = (startTime != null && endTime != null) ? new Long[]{startTime, endTime} : null;
+        return success(fireFaultLogService.getFaultDetail(deviceId, deviceAddr, loopAddr, pointAddr, tsRange));
     }
 
 }
