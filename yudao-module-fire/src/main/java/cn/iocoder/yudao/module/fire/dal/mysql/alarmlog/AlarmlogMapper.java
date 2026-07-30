@@ -19,8 +19,6 @@ public interface AlarmlogMapper extends BaseMapperX<AlarmlogDO> {
 
     default PageResult<AlarmlogDO> selectPage(AlarmlogPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<AlarmlogDO>()
-                .eqIfPresent(AlarmlogDO::getTenantCode, reqVO.getTenantCode())
-                .eqIfPresent(AlarmlogDO::getCompanyId, reqVO.getCompanyId())
                 .likeIfPresent(AlarmlogDO::getCompanyName, reqVO.getCompanyName())
                 .eqIfPresent(AlarmlogDO::getAlarmTypeName, reqVO.getAlarmTypeName())
                 .betweenIfPresent(AlarmlogDO::getAlarmTime, reqVO.getAlarmTime())

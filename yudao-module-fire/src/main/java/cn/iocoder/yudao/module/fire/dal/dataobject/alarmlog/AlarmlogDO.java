@@ -46,14 +46,6 @@ public class AlarmlogDO extends BaseDO {
      */
     private String deviceTypeName;
     /**
-     * 场所编码
-     */
-    private String tenantCode;
-    /**
-     * 所属企业ID
-     */
-    private Long companyId;
-    /**
      * 企业名称冗余
      */
     private String companyName;

@@ -27,12 +27,6 @@ public class AlarmlogSaveReqVO {
     @Schema(description = "设备型号")
     private String deviceTypeName;
 
-    @Schema(description = "场所编码")
-    private String tenantCode;
-
-    @Schema(description = "所属企业ID")
-    private Long companyId;
-
     @Schema(description = "企业名称冗余")
     private String companyName;
 
