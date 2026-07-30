@@ -466,7 +466,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     private HrmPerformanceAssessmentStageRespVO markTaskStageAccess(
             HrmPerformanceAssessmentRespVO respVO, Long employeeId, Long stageId,
             List<HrmPerformanceAssessmentAppealRecordDO> appealRecords) {
-        // TODO @AI：方法内注释
+        // 1. 标记各阶段的处理和评分权限，并定位当前任务阶段
         HrmPerformanceAssessmentStageRespVO selectedStage = null;
         for (HrmPerformanceAssessmentStageRespVO stage : respVO.getStages()) {
             boolean canHandle = Objects.equals(stage.getStatus(),
@@ -479,12 +479,16 @@ public class HrmPerformanceAssessmentQueryServiceImpl
             }
         }
         respVO.setCurrentStage(selectedStage);
-        // TODO @AI：方法内注释
-        respVO.setCurrentReviewStage(selectedStage != null && REVIEW_TYPES.contains(selectedStage.getType()) ? selectedStage : null);
+
+        // 2. 设置评分、目标确认和申诉处理信息
+        respVO.setCurrentReviewStage(selectedStage != null
+                && REVIEW_TYPES.contains(selectedStage.getType()) ? selectedStage : null);
         respVO.setCanConfirmTarget(selectedStage != null && Boolean.TRUE.equals(selectedStage.getCanHandle())
                 && Objects.equals(selectedStage.getType(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType()));
-        if (selectedStage != null && Objects.equals(selectedStage.getType(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())) {
-            respVO.setAppealReviewStageIds(convertList(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getStageId));
+        if (selectedStage != null && Objects.equals(
+                selectedStage.getType(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())) {
+            respVO.setAppealReviewStageIds(convertList(
+                    appealRecords, HrmPerformanceAssessmentAppealRecordDO::getStageId));
         }
         return selectedStage;
     }

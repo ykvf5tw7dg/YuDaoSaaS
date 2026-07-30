@@ -171,7 +171,13 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         LocalDate today = LocalDate.now();
         Integer changeReason = salarySet
                 ? HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason() : reqVO.getChangeReason();
-        LocalDateTime effectDate = salarySet ? today.atStartOfDay() : reqVO.getEffectDate();
+        // 首次定薪是月度工资基线；编辑定薪保留原生效日期，首次未指定时从当月首日生效。
+        LocalDateTime effectDate = reqVO.getEffectDate();
+        if (salarySet && oldRecord != null && oldRecord.getEffectDate() != null) {
+            effectDate = oldRecord.getEffectDate();
+        } else if (salarySet && effectDate == null) {
+            effectDate = today.withDayOfMonth(1).atStartOfDay();
+        }
         boolean pending = !salarySet && effectDate.toLocalDate().isAfter(today);
         BigDecimal beforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
                 : defaultIfNull(salaryEmployeeInfo.getRegularSalary(), BigDecimal.ZERO);

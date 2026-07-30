@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -162,6 +163,12 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
             return Collections.emptyList();
         }
         return recruitInterviewMapper.selectListByCandidateIds(candidateIds);
+    }
+
+    @Override
+    public List<HrmRecruitInterviewDO> getRecruitInterviewListByInterviewTimeBetween(
+            LocalDateTime beginTime, LocalDateTime endTime) {
+        return recruitInterviewMapper.selectListByInterviewTimeBetween(beginTime, endTime);
     }
 
     @Override

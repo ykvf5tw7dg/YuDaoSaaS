@@ -1,9 +1,9 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipSendEmployeeReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipSendRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipSendReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendEmployeeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendRecordPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipSendRecordDO;
 import jakarta.validation.Valid;

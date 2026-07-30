@@ -41,6 +41,20 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
                 .orderByDesc(HrmRecruitCandidateDO::getId));
     }
 
+    default Long selectCountByStatusAndStatusUpdateTimeBetween(
+            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+        return selectCount(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
+                .eq(HrmRecruitCandidateDO::getStatus, status)
+                .between(HrmRecruitCandidateDO::getStatusUpdateTime, beginTime, endTime));
+    }
+
+    default Long selectCountByStatusAndEntryTimeBetween(
+            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+        return selectCount(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
+                .eq(HrmRecruitCandidateDO::getStatus, status)
+                .between(HrmRecruitCandidateDO::getEntryTime, beginTime, endTime));
+    }
+
     default Map<Integer, Long> selectCountMapByStatus(HrmRecruitCandidatePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO)
                 .selectAs(HrmRecruitCandidateDO::getStatus, "status");

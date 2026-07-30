@@ -69,6 +69,11 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     }
 
     @Override
+    public HrmSalaryChangeRecordDO getChangeRecord(Long id) {
+        return salaryChangeRecordMapper.selectById(id);
+    }
+
+    @Override
     public List<HrmSalaryChangeRecordDO> getChangeRecordList(Long employeeId) {
         return salaryChangeRecordMapper.selectListByEmployeeId(employeeId);
     }

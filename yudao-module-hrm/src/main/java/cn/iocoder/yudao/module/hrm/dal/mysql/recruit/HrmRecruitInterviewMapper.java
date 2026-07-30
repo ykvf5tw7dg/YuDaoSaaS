@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -38,6 +39,15 @@ public interface HrmRecruitInterviewMapper extends BaseMapperX<HrmRecruitIntervi
                 .orderByAsc(HrmRecruitInterviewDO::getCandidateId)
                 .orderByDesc(HrmRecruitInterviewDO::getStageNumber)
                 .orderByDesc(HrmRecruitInterviewDO::getId));
+    }
+
+    default List<HrmRecruitInterviewDO> selectListByInterviewTimeBetween(
+            LocalDateTime beginTime, LocalDateTime endTime) {
+        return selectList(new LambdaQueryWrapperX<HrmRecruitInterviewDO>()
+                .ge(HrmRecruitInterviewDO::getInterviewTime, beginTime)
+                .lt(HrmRecruitInterviewDO::getInterviewTime, endTime)
+                .orderByAsc(HrmRecruitInterviewDO::getInterviewTime)
+                .orderByAsc(HrmRecruitInterviewDO::getId));
     }
 
     @SuppressWarnings("UnusedReturnValue")

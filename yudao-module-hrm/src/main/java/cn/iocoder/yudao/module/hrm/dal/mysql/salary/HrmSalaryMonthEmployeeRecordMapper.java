@@ -76,9 +76,9 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
                 .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId));
     }
 
-    // TODO DONE @AI：工资条允许多次发送，MPJ Join 会放大工资记录并要求 DISTINCT；EXISTS 更直接且适合分页。
-    // TODO DONE @AI：MyBatis-Plus 的 LambdaQueryWrapper 支持 exists/notExists，当前实现无需改为 MPJ Join。
-    // TODO @AI：可以改么？更符合项目的规范。和习惯。
+    // TODO DONE @AI：工资条允许多次发送，MPJ Join 会放大工资记录并要求 DISTINCT；
+    // MyBatis-Plus 的 exists/notExists 更适合表达当前关联过滤。
+    // TODO @AI：按照我说的，看看有没可能 mybatis plus join 的方式，减少 sql 的硬编码，更好的兼容更多 db；
     /**
      * 构建已生成工资条的关联查询
      *

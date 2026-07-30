@@ -4,11 +4,11 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAppealReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceConfirmReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceHandleStageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceAppealReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceConfirmReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceHandleStageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceProcessRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.task.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
@@ -82,6 +82,7 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMAN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_RESULT_AUDIT_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_RESULT_AUDIT_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_TASK_PENDING;
 import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
@@ -160,6 +161,13 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                     HrmPerformanceAssessmentStageDO lastStage = CollUtil.getLast(reviewStages);
                     lastStage.setWeight(lastStage.getWeight().add(planStage.getWeight()));
                 }
+                continue;
+            }
+            // TODO @AI：注释下？
+            HrmPerformanceAssessmentStageDO existingStage = CollUtil.findOne(reviewStages,
+                    stage -> Objects.equals(stage.getHandlerEmployeeId(), reviewer.getId()));
+            if (existingStage != null) {
+                existingStage.setWeight(existingStage.getWeight().add(planStage.getWeight()));
                 continue;
             }
             HrmPerformanceAssessmentStageDO assessmentStage = BeanUtils.toBean(
@@ -339,6 +347,42 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     }
 
     @Override
+    public void notifyProcessResult(HrmPerformanceAssessmentDO assessment,
+                                    Collection<Long> employeeIds, String actionName, String result) {
+        if (CollUtil.isEmpty(employeeIds)) {
+            return;
+        }
+        // 1. 批量获得接收通知的员工和绩效计划
+        Set<Long> validEmployeeIds = convertSet(employeeIds, employeeId -> employeeId,
+                Objects::nonNull);
+        if (CollUtil.isEmpty(validEmployeeIds)) {
+            return;
+        }
+        List<HrmEmployeeDO> employees = employeeService.getEmployeeListByIds(validEmployeeIds);
+        HrmPerformancePlanDO plan = planService.getPlan(assessment.getPlanId());
+        if (CollUtil.isEmpty(employees) || plan == null) {
+            return;
+        }
+
+        // 2. 发送绩效处理结果通知
+        Map<String, Object> templateParams = new HashMap<>();
+        templateParams.put("planName", plan.getName());
+        templateParams.put("actionName", actionName);
+        templateParams.put("result", result);
+        templateParams.put("assessmentId", assessment.getId());
+        // TODO @芋艿：跳转问题；
+        templateParams.put("route", "/hrm/portal/performance");
+        for (HrmEmployeeDO employee : employees) {
+            if (employee.getUserId() == null) {
+                continue;
+            }
+            notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
+                    .setUserId(employee.getUserId()).setTemplateCode(PERFORMANCE_PROCESS_RESULT)
+                    .setTemplateParams(templateParams));
+        }
+    }
+
+    @Override
     public HrmPerformanceAssessmentDO getAppealTask(Long userId, Long id) {
         return getTask(userId, id, HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType());
     }
@@ -373,7 +417,23 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         if (pass) {
             assessment.setStageType(HrmPerformanceStageTypeEnum.EXECUTING.getType());
         } else {
-            activateStage(assessment, HrmPerformanceStageTypeEnum.FILL_QUOTA.getType(), null);
+            List<HrmPerformanceAssessmentStageDO> fillStages =
+                    assessmentStageMapper.selectListByAssessmentIdAndType(
+                            assessment.getId(), HrmPerformanceStageTypeEnum.FILL_QUOTA.getType());
+            HrmPerformanceAssessmentStageDO fillStage = CollUtil.getFirst(fillStages);
+            if (fillStage == null) {
+                throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
+            }
+            assessmentStageMapper.updateToResetByAssessmentIdAndType(
+                    assessment.getId(), HrmPerformanceStageTypeEnum.FILL_QUOTA.getType(),
+                    HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
+            fillStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
+                    .setComment(null).setRejectReason(null).setSubmitTime(null).setDeadlineTime(null);
+            assessment.setStageType(HrmPerformanceStageTypeEnum.FILL_QUOTA.getType())
+                    .setStageSort(fillStage.getSort());
+            notifyPendingStage(assessment, fillStage);
+            notifyProcessResult(assessment, Collections.singleton(assessment.getEmployeeId()),
+                    "目标确认", "已驳回，请重新填写指标");
         }
         // 2.3 保存员工绩效考核
         assessmentMapper.updateById(assessment);
@@ -402,9 +462,13 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
                 .setComment(reqVO.getComment()).setSubmitTime(now);
         assessmentStageMapper.updateById(stage);
-        // 2.2 完成绩效结束阶段
+        // 2.2 关闭不再执行的申诉确认阶段
+        assessmentStageMapper.updateToProcessedByAssessmentIdAndTypeAndSortGreaterThan(
+                assessment.getId(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType(), stage.getSort(),
+                now);
+        // 2.3 完成绩效结束阶段
         HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, now);
-        // 2.3 保存员工绩效考核的结束状态
+        // 2.4 保存员工绩效考核的结束状态
         assessment.setResultComment(reqVO.getComment()).setResultConfirmationTime(now)
                 .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.END.getType()).setStageSort(endStage.getSort());
@@ -604,7 +668,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             assessment.setResultAuditStatus(HrmPerformanceResultAuditStatusEnum.REJECT.getStatus())
                     .setResultAuditTime(now).setResultAuditReason(comment);
             clearFinalResult(assessment);
-            reopenReviewStages(assessment, reviewStageIds);
+            List<HrmPerformanceAssessmentStageDO> reopenStages =
+                    reopenReviewStages(assessment, reviewStageIds);
+            notifyProcessResult(assessment, convertSet(reopenStages,
+                            HrmPerformanceAssessmentStageDO::getHandlerEmployeeId,
+                            reviewStage -> reviewStage.getHandlerEmployeeId() != null),
+                    "结果审核", "已驳回，请重新评分");
         }
 
         // 3. 保存员工绩效考核并刷新计划状态
@@ -682,17 +751,24 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                         .setAppealTime(now).setAppealComment(comment);
                 clearFinalResult(assessment);
                 reopenReviewStages(assessment, completeAppealRecords(assessment.getId()));
+                notifyProcessResult(assessment, Collections.singleton(assessment.getEmployeeId()),
+                        "绩效申诉", "已通过，相关评分将重新处理");
             }
         } else {
             stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus())
                     .setComment(comment).setRejectReason(comment).setSubmitTime(now);
             assessmentStageMapper.updateById(stage);
+            assessmentStageMapper.updateToProcessedByAssessmentIdAndTypeAndSortGreaterThan(
+                    assessment.getId(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType(), stage.getSort(),
+                    now);
             HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, now);
             assessment.setAppealStatus(HrmPerformanceAppealStatusEnum.REJECT.getStatus())
                     .setAppealTime(now).setAppealComment(comment)
                     .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus())
                     .setStageType(HrmPerformanceStageTypeEnum.END.getType()).setStageSort(endStage.getSort());
             completeAppealRecords(assessment.getId());
+            notifyProcessResult(assessment, Collections.singleton(assessment.getEmployeeId()),
+                    "绩效申诉", "已驳回，考核流程已结束");
         }
 
         // 3. 保存员工绩效考核并刷新计划状态
@@ -701,51 +777,46 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     }
 
     /**
-     * 重新打开指定评分阶段及其后续已完成评分阶段
+     * 重新打开指定评分阶段
      *
      * @param assessment 员工绩效考核
      * @param selectedStageIds 指定评分阶段编号列表
-     * @return 是否成功打开评分阶段
+     * @return 重新打开的评分阶段列表
      */
-    @SuppressWarnings("UnusedReturnValue")
-    private boolean reopenReviewStages(HrmPerformanceAssessmentDO assessment, List<Long> selectedStageIds) {
-        // 1. 获得最早需要重新评分的已完成阶段
+    private List<HrmPerformanceAssessmentStageDO> reopenReviewStages(
+            HrmPerformanceAssessmentDO assessment, List<Long> selectedStageIds) {
+        // 1. 获得明确选择的已完成评分阶段
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
                 assessment.getId(), REVIEW_TYPES);
         List<HrmPerformanceAssessmentStageDO> completedStages = filterList(reviewStages,
                 stage -> Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()));
         Set<Long> selectedIdSet = selectedStageIds == null ? Collections.emptySet() : new HashSet<>(selectedStageIds);
-        HrmPerformanceAssessmentStageDO firstStage = CollUtil.findOne(completedStages,
+        List<HrmPerformanceAssessmentStageDO> reopenStages = filterList(completedStages,
                 stage -> selectedIdSet.contains(stage.getId()));
+        HrmPerformanceAssessmentStageDO firstStage = CollUtil.getFirst(reopenStages);
         if (firstStage == null) {
-            return false;
+            return Collections.emptyList();
         }
 
-        // 2. 批量清理首个选中阶段及其后续阶段的评分结果
+        // 2. 仅清理并重新打开选中阶段的评分结果
         // 2.1 删除重新评分阶段的指标评分
-        List<HrmPerformanceAssessmentStageDO> reopenStages = filterList(completedStages,
-                stage -> stage.getSort() >= firstStage.getSort());
         List<Long> reopenStageIds = convertList(reopenStages, HrmPerformanceAssessmentStageDO::getId);
         assessmentQuotaScoreMapper.deleteByAssessmentStageIds(reopenStageIds);
-        // 2.2 将首个阶段设为待处理，后续阶段设为未处理
-        assessmentStageMapper.updateToResetByIds(Collections.singleton(firstStage.getId()),
+        // 2.2 将所有选中阶段设为待处理
+        assessmentStageMapper.updateToResetByIds(reopenStageIds,
                 HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
-        firstStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
-        List<Long> subsequentStageIds = convertList(reopenStages, HrmPerformanceAssessmentStageDO::getId,
-                stage -> !Objects.equals(stage.getId(), firstStage.getId()));
-        if (CollUtil.isNotEmpty(subsequentStageIds)) {
-            assessmentStageMapper.updateToResetByIds(subsequentStageIds,
-                    HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus());
+        for (HrmPerformanceAssessmentStageDO reopenStage : reopenStages) {
+            reopenStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
+            notifyPendingStage(assessment, reopenStage);
         }
 
-        // 3. 重置后续流程阶段，并切换到首个重新评分阶段
+        // 3. 重置后续流程阶段，并以首个重新评分阶段作为当前阶段
         resetProcessStages(assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
         resetProcessStages(assessment.getId(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType());
         assessment.setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
                 .setStageSort(firstStage.getSort()).setStageType(firstStage.getType());
-        notifyPendingStage(assessment, firstStage);
-        return true;
+        return reopenStages;
     }
 
     /**
@@ -842,6 +913,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             HrmEmployeeDO handler = resolveReviewer(employee, handlerStages.get(i));
             if (handler == null) {
                 throw exception(PERFORMANCE_PROCESS_CONFIG_INVALID);
+            }
+            HrmPerformanceAssessmentStageDO existingStage = CollUtil.findOne(stages,
+                    stage -> Objects.equals(stage.getType(), stageType.getType())
+                            && Objects.equals(stage.getHandlerEmployeeId(), handler.getId()));
+            if (existingStage != null) {
+                continue;
             }
             String name = handlerStages.size() == 1 ? stageType.getName()
                     : stageType.getName() + "（第" + (i + 1) + "级）";

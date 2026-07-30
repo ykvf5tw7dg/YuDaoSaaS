@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipTemplateOptionVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipTemplateSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateOptionVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipTemplateDO;
 import jakarta.validation.Valid;
 

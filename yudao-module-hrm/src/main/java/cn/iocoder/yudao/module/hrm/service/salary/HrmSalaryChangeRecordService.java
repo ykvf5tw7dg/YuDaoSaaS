@@ -62,6 +62,14 @@ public interface HrmSalaryChangeRecordService {
     HrmSalaryChangeRecordDO getSalarySetRecordByEmployeeId(Long employeeId);
 
     /**
+     * 获得定薪/调薪记录
+     *
+     * @param id 记录编号
+     * @return 定薪/调薪记录
+     */
+    HrmSalaryChangeRecordDO getChangeRecord(Long id);
+
+    /**
      * 获得员工定薪、调薪记录列表
      *
      * @param employeeId 员工编号

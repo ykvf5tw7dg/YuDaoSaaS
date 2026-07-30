@@ -10,10 +10,16 @@ import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContractDO;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import org.apache.ibatis.annotations.Mapper;
@@ -51,6 +57,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     default PageResult<HrmEmployeeDO> selectPage(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
         appendStatusCategory(query, reqVO);
+        appendSurveyType(query, reqVO);
+        appendTodoType(query, reqVO);
         PageUtils.buildDefaultSortingField(reqVO, HrmEmployeeDO::getId);
         return selectPage(reqVO, query);
     }
@@ -58,6 +66,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     default List<HrmEmployeeDO> selectList(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
         appendStatusCategory(query, reqVO);
+        appendSurveyType(query, reqVO);
+        appendTodoType(query, reqVO);
         return selectList(query.orderByDesc(HrmEmployeeDO::getId));
     }
 
@@ -162,11 +172,22 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     default List<Map<String, Object>> selectCountListByStatus(HrmEmployeePageReqVO reqVO) {
-        return selectMaps(buildQueryWrapper(reqVO)
-                .selectAs(HrmEmployeeDO::getStatus, "status")
+        MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
+        appendSurveyType(query, reqVO);
+        appendTodoType(query, reqVO);
+        return selectMaps(query.selectAs(HrmEmployeeDO::getStatus, "status")
                 .selectAs(HrmEmployeeDO::getEntryStatus, "entryStatus")
-                .selectCount(HrmEmployeeDO::getId, "count")
+                .selectFunc("COUNT(DISTINCT %s)",
+                        arg -> arg.accept(HrmEmployeeDO::getId), "count")
                 .groupBy(HrmEmployeeDO::getStatus, HrmEmployeeDO::getEntryStatus));
+    }
+
+    default Long selectCountBySurveyType(Integer surveyType) {
+        HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
+        reqVO.setSurveyType(surveyType);
+        return selectCountListByStatus(reqVO).stream()
+                .mapToLong(item -> ((Number) item.get("count")).longValue())
+                .sum();
     }
 
     default List<HrmEmployeeDO> selectListByRegularDate(LocalDate regularDate) {
@@ -177,6 +198,7 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .orderByDesc(HrmEmployeeDO::getId));
     }
 
+    // TODO @AI：注释下
     private void appendStatusCategory(MPJLambdaWrapperX<HrmEmployeeDO> queryWrapper, HrmEmployeePageReqVO reqVO) {
         Integer statusCategory = reqVO.getStatusCategory();
         if (statusCategory == null) {
@@ -200,6 +222,87 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
             queryWrapper.eq(HrmEmployeeDO::getStatus, statusCategory)
                     .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES);
         }
+    }
+
+    // TODO @AI：注释下
+    private void appendTodoType(MPJLambdaWrapperX<HrmEmployeeDO> query, HrmEmployeePageReqVO reqVO) {
+        Integer todoType = reqVO.getTodoType();
+        if (todoType == null) {
+            return;
+        }
+        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
+        LocalDateTime monthBeginTime = monthStartDate.atStartOfDay();
+        LocalDateTime nextMonthBeginTime = monthStartDate.plusMonths(1).atStartOfDay();
+        if (HrmEmployeeTodoTypeEnum.PENDING_LEAVE.getType().equals(todoType)) {
+            query.ge(HrmEmployeeDO::getLeaveDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getLeaveDate, nextMonthBeginTime);
+        } else if (HrmEmployeeTodoTypeEnum.CONTRACT_EXPIRE.getType().equals(todoType)) {
+            query.innerJoin(HrmEmployeeContractDO.class, HrmEmployeeContractDO::getEmployeeId,
+                            HrmEmployeeDO::getId)
+                    .ge(HrmEmployeeContractDO::getEndTime, monthBeginTime)
+                    .lt(HrmEmployeeContractDO::getEndTime, nextMonthBeginTime)
+                    .distinct();
+        } else if (HrmEmployeeTodoTypeEnum.REGULAR.getType().equals(todoType)) {
+            query.eq(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.PROBATION.getStatus())
+                    .ge(HrmEmployeeDO::getRegularDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getRegularDate, nextMonthBeginTime);
+        } else if (HrmEmployeeTodoTypeEnum.PENDING_ENTRY.getType().equals(todoType)) {
+            query.ge(HrmEmployeeDO::getEntryDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getEntryDate, nextMonthBeginTime);
+        } else if (HrmEmployeeTodoTypeEnum.BIRTHDAY.getType().equals(todoType)) {
+            query.and(wrapper -> wrapper.and(solar -> solar
+                            .eq(HrmEmployeeDO::getBirthdayType,
+                                    HrmEmployeeBirthdayTypeEnum.SOLAR.getType())
+                            .in(HrmEmployeeDO::getBirthday, reqVO.getTodoSolarBirthdays()))
+                    .or(lunar -> lunar.eq(HrmEmployeeDO::getBirthdayType,
+                                    HrmEmployeeBirthdayTypeEnum.LUNAR.getType())
+                            .in(HrmEmployeeDO::getBirthday, reqVO.getTodoLunarBirthdays())));
+        }
+    }
+
+    // TODO @AI：注释下
+    private void appendSurveyType(MPJLambdaWrapperX<HrmEmployeeDO> query, HrmEmployeePageReqVO reqVO) {
+        Integer surveyType = reqVO.getSurveyType();
+        if (surveyType == null) {
+            return;
+        }
+        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
+        LocalDateTime monthBeginTime = monthStartDate.atStartOfDay();
+        LocalDateTime nextMonthBeginTime = monthStartDate.plusMonths(1).atStartOfDay();
+        if (HrmEmployeeSurveyTypeEnum.ENTRY.getType().equals(surveyType)) {
+            query.ne(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                    .ge(HrmEmployeeDO::getEntryDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getEntryDate, nextMonthBeginTime);
+        } else if (HrmEmployeeSurveyTypeEnum.LEAVE.getType().equals(surveyType)) {
+            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                    .ge(HrmEmployeeDO::getLeaveDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getLeaveDate, nextMonthBeginTime);
+        } else if (HrmEmployeeSurveyTypeEnum.REGULAR.getType().equals(surveyType)) {
+            appendChangeRecordSurvey(query, HrmEmployeeChangeTypeEnum.REGULAR.getType(),
+                    monthBeginTime, nextMonthBeginTime);
+        } else if (HrmEmployeeSurveyTypeEnum.TRANSFER.getType().equals(surveyType)) {
+            appendChangeRecordSurvey(query, HrmEmployeeChangeTypeEnum.TRANSFER.getType(),
+                    monthBeginTime, nextMonthBeginTime);
+        } else if (HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType().equals(surveyType)) {
+            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                    .ge(HrmEmployeeDO::getEntryDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getEntryDate, nextMonthBeginTime);
+        } else if (HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType().equals(surveyType)) {
+            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                    .ge(HrmEmployeeDO::getLeaveDate, monthBeginTime)
+                    .lt(HrmEmployeeDO::getLeaveDate, nextMonthBeginTime);
+        }
+    }
+
+    // TODO @AI：注释下
+    private void appendChangeRecordSurvey(MPJLambdaWrapperX<HrmEmployeeDO> query, Integer changeType,
+                                          LocalDateTime monthBeginTime, LocalDateTime nextMonthBeginTime) {
+        query.innerJoin(HrmEmployeeChangeRecordDO.class, HrmEmployeeChangeRecordDO::getEmployeeId,
+                        HrmEmployeeDO::getId)
+                .eq(HrmEmployeeChangeRecordDO::getType, changeType)
+                .ge(HrmEmployeeChangeRecordDO::getEffectTime, monthBeginTime)
+                .lt(HrmEmployeeChangeRecordDO::getEffectTime, nextMonthBeginTime)
+                .distinct();
     }
 
     private MPJLambdaWrapperX<HrmEmployeeDO> buildQueryWrapper(HrmEmployeePageReqVO reqVO) {

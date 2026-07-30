@@ -305,6 +305,14 @@ public interface HrmEmployeeService {
      */
     Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO);
 
+    /**
+     * 获得指定首页概况类型的员工数量
+     *
+     * @param surveyType 首页概况类型
+     * @return 员工数量
+     */
+    Long getEmployeeCountBySurveyType(Integer surveyType);
+
     // ==================== 员工个人操作 ====================
 
     // TODO @AI：这种通用的，就不用这么抽了呀。

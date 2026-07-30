@@ -35,6 +35,14 @@ public class HrmSalaryChangeRecordController {
     @Resource
     private HrmSalaryChangeRecordService salaryChangeRecordService;
 
+    @GetMapping("/get")
+    @Operation(summary = "获得定薪/调薪记录")
+    @Parameter(name = "id", description = "记录编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
+    public CommonResult<HrmSalaryChangeRecordRespVO> getChangeRecord(@RequestParam("id") Long id) {
+        return success(buildChangeRecordRespVO(salaryChangeRecordService.getChangeRecord(id)));
+    }
+
     @GetMapping("/list")
     @Operation(summary = "获得定薪/调薪记录列表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
@@ -65,6 +73,9 @@ public class HrmSalaryChangeRecordController {
     // ==================== 拼接 VO ====================
 
     private HrmSalaryChangeRecordRespVO buildChangeRecordRespVO(HrmSalaryChangeRecordDO changeRecord) {
+        if (changeRecord == null) {
+            return null;
+        }
         HrmSalaryChangeRecordRespVO respVO = BeanUtils.toBean(changeRecord, HrmSalaryChangeRecordRespVO.class);
         respVO.setRecordType(changeRecord.getType());
         respVO.setChangeReason(changeRecord.getReason());

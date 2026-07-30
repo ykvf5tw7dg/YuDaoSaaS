@@ -362,6 +362,11 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     }
 
     @Override
+    public HrmSalaryMonthRecordDO getMonthRecordByYearMonth(Integer year, Integer month) {
+        return monthRecordMapper.selectByYearMonth(year, month);
+    }
+
+    @Override
     public HrmSalaryMonthRecordDO getLastMonthRecord() {
         return monthRecordMapper.selectLast();
     }

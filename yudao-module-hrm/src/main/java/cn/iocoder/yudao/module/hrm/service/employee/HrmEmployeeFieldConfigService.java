@@ -53,6 +53,13 @@ public interface HrmEmployeeFieldConfigService {
     void saveEmployeeArchiveFieldConfig(HrmEmployeeArchiveFieldConfigSaveReqVO reqVO);
 
     /**
+     * 获得员工端可见的档案字段名
+     *
+     * @return 字段名集合
+     */
+    Set<String> getVisibleArchiveFieldNames();
+
+    /**
      * 获得允许员工编辑的档案字段名
      *
      * @return 字段名集合

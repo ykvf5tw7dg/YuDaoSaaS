@@ -1,16 +1,17 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceAppealReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceConfirmReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceHandleStageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceAppealReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceConfirmReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceHandleStageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceProcessRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.task.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -135,6 +136,17 @@ public interface HrmPerformanceAssessmentProcessService {
      */
     void notifyPendingStage(
             HrmPerformanceAssessmentDO assessment, HrmPerformanceAssessmentStageDO stage);
+
+    /**
+     * 通知绩效流程处理结果
+     *
+     * @param assessment 员工绩效考核
+     * @param employeeIds 接收通知的员工编号列表
+     * @param actionName 处理动作名称
+     * @param result 处理结果
+     */
+    void notifyProcessResult(HrmPerformanceAssessmentDO assessment,
+                             Collection<Long> employeeIds, String actionName, String result);
 
     /**
      * 获得待当前用户处理的绩效申诉

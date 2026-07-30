@@ -4,13 +4,13 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceFillQuotaReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceProcessRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceQuotaSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceReviewRejectReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScorePreviewRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceScoreReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.HrmPortalPerformanceTaskPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.review.HrmPortalPerformanceFillQuotaReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.process.HrmPortalPerformanceProcessRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.review.HrmPortalPerformanceQuotaSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.review.HrmPortalPerformanceReviewRejectReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.review.HrmPortalPerformanceScorePreviewRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.review.HrmPortalPerformanceScoreReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.vo.performance.task.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDimensionDO;
@@ -378,19 +378,22 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             if (targetStage == null) {
                 throw exception(PERFORMANCE_TARGET_CONFIRM_CONFIG_INVALID);
             }
-            targetStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
-            assessmentStageMapper.updateById(targetStage);
+            assessmentStageMapper.updateToResetByAssessmentIdAndType(
+                    assessment.getId(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType(),
+                    HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
+            targetStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
+                    .setComment(null).setRejectReason(null).setSubmitTime(null).setDeadlineTime(null);
             assessment.setStageType(HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType())
                     .setStageSort(targetStage.getSort());
-            // TODO @AI：方法内注释
+            // 3.2 通知目标确认人处理待办
             assessmentProcessService.notifyPendingStage(assessment, targetStage);
         } else {
-            // 3.2 未启用目标确认时，直接进入绩效执行阶段
+            // 3.3 未启用目标确认时，直接进入绩效执行阶段
             assessment.setStageType(HrmPerformanceStageTypeEnum.EXECUTING.getType());
         }
         assessmentMapper.updateById(assessment);
 
-        // TODO @AI：方法内注释
+        // 4. 刷新绩效计划的完成状态
         assessmentProcessService.refreshPlanCompletionState(assessment.getPlanId());
     }
 
@@ -411,7 +414,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         if (!isStageHandler(userId, currentStage)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
-        validateStage(assessment, toPerformanceStageType(currentStage));
+        validateReviewStage(assessment);
         // 1.2 校验评分指标
         List<HrmPerformanceAssessmentQuotaDO> quotas =
                 assessmentQuotaMapper.selectListByAssessmentId(assessment.getId());
@@ -508,7 +511,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         if (!isStageHandler(userId, currentStage)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
-        validateStage(assessment, toPerformanceStageType(currentStage));
+        validateReviewStage(assessment);
         if (!Boolean.TRUE.equals(currentStage.getRejectAuthority())) {
             throw exception(PERFORMANCE_REVIEW_STAGE_REJECT_INVALID);
         }
@@ -536,6 +539,9 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 .setReviewerComment(joinReviewComments(reviewStages, false));
         assessmentMapper.updateById(assessment);
         assessmentProcessService.notifyPendingStage(assessment, previousStage);
+        assessmentProcessService.notifyProcessResult(assessment,
+                Collections.singleton(previousStage.getHandlerEmployeeId()),
+                "考核评分", "已被驳回，请重新评分");
     }
 
     /**
@@ -563,7 +569,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         if (!isStageHandler(userId, reviewStage)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
-        validateStage(assessment, toPerformanceStageType(reviewStage));
+        validateReviewStage(assessment);
 
         // 2. 校验评分指标和评语
         // 2.1 校验评分指标
@@ -641,6 +647,17 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             assessment.setStageSort(nextStage.getSort()).setStageType(toPerformanceStageType(nextStage));
             assessmentMapper.updateById(assessment);
             assessmentProcessService.notifyPendingStage(assessment, nextStage);
+            return new HrmPortalPerformanceProcessRespVO().setId(assessment.getId());
+        }
+        // TODO @AI：这这里要注释下么？
+        HrmPerformanceAssessmentStageDO pendingStage = CollUtil.findOne(reviewStages,
+                stage -> Objects.equals(stage.getStatus(),
+                        HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
+        if (pendingStage != null) {
+            refreshPartialReviewAggregates(assessment.getId(), reviewStages);
+            assessment.setStageSort(pendingStage.getSort())
+                    .setStageType(toPerformanceStageType(pendingStage));
+            assessmentMapper.updateById(assessment);
             return new HrmPortalPerformanceProcessRespVO().setId(assessment.getId());
         }
         return finishReviewScoring(plan, assessment);
@@ -850,6 +867,12 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     private void validateStage(HrmPerformanceAssessmentDO assessment, Integer expectedStage) {
         if (ObjUtil.notEqual(assessment.getStageType(), expectedStage)) {
+            throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
+        }
+    }
+
+    private void validateReviewStage(HrmPerformanceAssessmentDO assessment) {
+        if (!REVIEW_TYPES.contains(assessment.getStageType())) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
         }
     }

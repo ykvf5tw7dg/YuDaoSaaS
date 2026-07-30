@@ -126,6 +126,14 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     }
 
     @Override
+    public List<HrmRecruitCandidateDO> getRecruitCandidateListByIds(Collection<Long> ids) {
+        if (CollUtil.isEmpty(ids)) {
+            return Collections.emptyList();
+        }
+        return recruitCandidateMapper.selectByIds(ids);
+    }
+
+    @Override
     public PageResult<HrmRecruitCandidateDO> getRecruitCandidatePage(HrmRecruitCandidatePageReqVO pageReqVO) {
         return recruitCandidateMapper.selectPage(pageReqVO);
     }
@@ -273,6 +281,20 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             return Collections.emptyList();
         }
         return recruitCandidateMapper.selectListByStatusesAndStatusUpdateTimeBefore(statuses, statusUpdateTime);
+    }
+
+    @Override
+    public Long getRecruitCandidateCountByStatusAndStatusUpdateTime(
+            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+        return recruitCandidateMapper.selectCountByStatusAndStatusUpdateTimeBetween(
+                status, beginTime, endTime);
+    }
+
+    @Override
+    public Long getRecruitCandidateCountByStatusAndEntryTime(
+            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+        return recruitCandidateMapper.selectCountByStatusAndEntryTimeBetween(
+                status, beginTime, endTime);
     }
 
     @Override

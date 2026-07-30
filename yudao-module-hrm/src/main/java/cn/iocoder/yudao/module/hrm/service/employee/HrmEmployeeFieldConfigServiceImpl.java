@@ -142,6 +142,12 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
     }
 
     @Override
+    public Set<String> getVisibleArchiveFieldNames() {
+        return convertSet(getEmployeeArchiveFieldConfigList(), HrmEmployeeFieldConfigRespVO::getName,
+                field -> Boolean.TRUE.equals(field.getVisible()));
+    }
+
+    @Override
     public Set<String> getEditableArchiveFieldNames() {
         return convertSet(getEmployeeArchiveFieldConfigList(), HrmEmployeeFieldConfigRespVO::getName,
                 field -> Boolean.TRUE.equals(field.getEditable()));

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.date.ChineseDate;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
@@ -43,6 +44,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeQuitTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
@@ -64,12 +66,15 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -88,6 +93,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_MOBILE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_PROFILE_FIELD_REQUIRED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_CANCEL_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_TIME_INVALID;
@@ -657,6 +663,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     public PageResult<HrmEmployeeDO> getEmployeePage(HrmEmployeePageReqVO pageReqVO) {
+        prepareEmployeeTodoFilter(pageReqVO);
         return employeeMapper.selectPage(pageReqVO);
     }
 
@@ -730,6 +737,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     public Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO) {
+        prepareEmployeeTodoFilter(pageReqVO);
         Map<Integer, Long> countMap = new LinkedHashMap<>();
         for (HrmEmployeeStatusTabEnum statusTab : HrmEmployeeStatusTabEnum.values()) {
             countMap.put(statusTab.getStatus(), 0L);
@@ -762,6 +770,31 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         return countMap;
     }
 
+    @Override
+    public Long getEmployeeCountBySurveyType(Integer surveyType) {
+        return employeeMapper.selectCountBySurveyType(surveyType);
+    }
+
+    // TODO @AI：注释下，方法；
+    private void prepareEmployeeTodoFilter(HrmEmployeePageReqVO pageReqVO) {
+        // TODO @AI：notequals？
+        if (!HrmEmployeeTodoTypeEnum.BIRTHDAY.getType().equals(pageReqVO.getTodoType())) {
+            return;
+        }
+        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
+        LocalDate nextMonthStartDate = monthStartDate.plusMonths(1);
+        Set<String> solarBirthdays = new LinkedHashSet<>();
+        Set<String> lunarBirthdays = new LinkedHashSet<>();
+        for (LocalDate date = monthStartDate; date.isBefore(nextMonthStartDate); date = date.plusDays(1)) {
+            solarBirthdays.add(String.format("%02d%02d", date.getMonthValue(), date.getDayOfMonth()));
+            ChineseDate chineseDate = new ChineseDate(Date.from(
+                    date.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            lunarBirthdays.add(String.format("%02d%02d", chineseDate.getMonth(), chineseDate.getDay()));
+        }
+        pageReqVO.setTodoSolarBirthdays(new ArrayList<>(solarBirthdays));
+        pageReqVO.setTodoLunarBirthdays(new ArrayList<>(lunarBirthdays));
+    }
+
     // ==================== 员工个人操作 ====================
 
     @Override
@@ -784,6 +817,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         Set<String> editableFields = employeeFieldConfigService.getEditableArchiveFieldNames();
         if (CollUtil.isEmpty(editableFields)) {
             return;
+        }
+        if (editableFields.contains(HrmEmployeeArchiveFieldEnum.NAME.getName())
+                && StrUtil.isBlank(updateReqVO.getName())) {
+            throw exception(EMPLOYEE_PROFILE_FIELD_REQUIRED,
+                    HrmEmployeeArchiveFieldEnum.NAME.getTitle());
         }
         if (editableFields.contains(HrmEmployeeArchiveFieldEnum.MOBILE.getName())
                 && StrUtil.isNotBlank(updateReqVO.getMobile())) {

@@ -5,7 +5,9 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -80,6 +82,20 @@ public class HrmEmployeePageReqVO extends SortablePageParam {
     @Schema(description = "员工状态分类", example = "12")
     @InEnum(value = HrmEmployeeStatusTabEnum.class, message = "员工状态分类必须是 {value}")
     private Integer statusCategory;
+
+    @Schema(description = "首页人事概况筛选类型", example = "1")
+    @InEnum(value = HrmEmployeeSurveyTypeEnum.class, message = "首页人事概况筛选类型必须是 {value}")
+    private Integer surveyType;
+
+    @Schema(description = "首页待办筛选类型", example = "5")
+    @InEnum(value = HrmEmployeeTodoTypeEnum.class, message = "首页待办筛选类型必须是 {value}")
+    private Integer todoType;
+
+    @Schema(hidden = true)
+    private List<String> todoSolarBirthdays;
+
+    @Schema(hidden = true)
+    private List<String> todoLunarBirthdays;
 
     @Schema(hidden = true)
     private LocalDateTime[] activeTime;

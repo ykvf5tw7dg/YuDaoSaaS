@@ -55,6 +55,7 @@ public interface ErrorCodeConstants {
     // ========== 员工字段配置 1-050-100-024 ==========
     ErrorCode EMPLOYEE_FIELD_CONFIG_INVALID = new ErrorCode(1_050_100_024, "员工字段配置【{}】不合法");
     ErrorCode EMPLOYEE_FIELD_NOT_VISIBLE = new ErrorCode(1_050_100_025, "员工字段【{}】当前未显示，不能提交");
+    ErrorCode EMPLOYEE_PROFILE_FIELD_REQUIRED = new ErrorCode(1_050_100_031, "员工档案字段【{}】不能为空");
 
     // ========== 招聘职位 1-050-200-000 ==========
     ErrorCode RECRUIT_POST_NOT_EXISTS = new ErrorCode(1_050_200_000, "招聘职位不存在");
@@ -250,5 +251,6 @@ public interface ErrorCodeConstants {
 
     // ========== 员工端首页 1-050-900-001 ==========
     ErrorCode PORTAL_HOME_DATE_RANGE_ILLEGAL = new ErrorCode(1_050_900_001, "员工端首页日期范围不合法");
+    ErrorCode HOME_CALENDAR_DATE_RANGE_ILLEGAL = new ErrorCode(1_050_900_002, "HRM 首页日期范围不合法");
 
 }

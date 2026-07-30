@@ -3,8 +3,8 @@ package cn.iocoder.yudao.module.hrm.service.salary;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipTemplateOptionVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipTemplateSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateOptionVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalarySlipTemplateMapper;
@@ -128,7 +128,9 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
 
     // ==================== 默认模板 ====================
 
-    // TODO @AI：是不是还是手动有个按钮操作下，更稳妥点哈！
+    // TODO DONE @AI：默认工资条模板继续按租户懒初始化，保证新租户首次使用时自动补齐，
+    // 不增加依赖人工操作的初始化入口。
+    // TODO @AI：听我的，还是增加一个！
     private synchronized void initializeDefaultSalarySlipTemplate() {
         if (salarySlipTemplateMapper.selectByDefaultStatus(true) != null) {
             return;

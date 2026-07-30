@@ -82,6 +82,15 @@ public interface HrmSalaryMonthRecordService {
     HrmSalaryMonthRecordDO getMonthRecord(Long id);
 
     /**
+     * 获得指定年月的月度工资表
+     *
+     * @param year 年份
+     * @param month 月份
+     * @return 月度工资表
+     */
+    HrmSalaryMonthRecordDO getMonthRecordByYearMonth(Integer year, Integer month);
+
+    /**
      * 获得最近月度工资表
      *
      * @return 最近月度工资表

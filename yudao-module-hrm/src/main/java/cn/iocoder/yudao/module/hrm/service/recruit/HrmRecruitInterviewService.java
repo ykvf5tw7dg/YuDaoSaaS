@@ -4,6 +4,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecr
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +73,16 @@ public interface HrmRecruitInterviewService {
      * @return 招聘面试列表
      */
     List<HrmRecruitInterviewDO> getRecruitInterviewListByCandidateIds(Collection<Long> candidateIds);
+
+    /**
+     * 获得指定面试时间范围内的招聘面试列表
+     *
+     * @param beginTime 开始时间
+     * @param endTime 结束时间
+     * @return 招聘面试列表
+     */
+    List<HrmRecruitInterviewDO> getRecruitInterviewListByInterviewTimeBetween(
+            LocalDateTime beginTime, LocalDateTime endTime);
 
     /**
      * 删除候选人的面试记录

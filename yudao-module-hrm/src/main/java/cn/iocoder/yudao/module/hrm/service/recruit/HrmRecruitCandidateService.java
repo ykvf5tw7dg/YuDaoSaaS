@@ -53,6 +53,14 @@ public interface HrmRecruitCandidateService {
     HrmRecruitCandidateDO getRecruitCandidate(Long id);
 
     /**
+     * 获得招聘候选人列表
+     *
+     * @param ids 候选人编号集合
+     * @return 候选人列表
+     */
+    List<HrmRecruitCandidateDO> getRecruitCandidateListByIds(Collection<Long> ids);
+
+    /**
      * 获得招聘候选人分页列表
      *
      * @param pageReqVO 分页查询
@@ -137,6 +145,28 @@ public interface HrmRecruitCandidateService {
      */
     List<HrmRecruitCandidateDO> getRecruitCandidateList(Collection<Integer> statuses,
                                                         LocalDateTime statusUpdateTime);
+
+    /**
+     * 获得指定状态和状态更新时间范围的候选人数
+     *
+     * @param status 候选人状态
+     * @param beginTime 状态更新时间下限
+     * @param endTime 状态更新时间上限
+     * @return 候选人数
+     */
+    Long getRecruitCandidateCountByStatusAndStatusUpdateTime(
+            Integer status, LocalDateTime beginTime, LocalDateTime endTime);
+
+    /**
+     * 获得指定状态和入职时间范围的候选人数
+     *
+     * @param status 候选人状态
+     * @param beginTime 入职时间下限
+     * @param endTime 入职时间上限
+     * @return 候选人数
+     */
+    Long getRecruitCandidateCountByStatusAndEntryTime(
+            Integer status, LocalDateTime beginTime, LocalDateTime endTime);
 
     /**
      * 获得招聘职位的已入职候选人数
