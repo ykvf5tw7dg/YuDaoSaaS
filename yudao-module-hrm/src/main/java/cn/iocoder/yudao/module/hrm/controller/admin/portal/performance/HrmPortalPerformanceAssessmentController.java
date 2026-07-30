@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.portal.performance;
 
+import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -33,7 +34,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -132,18 +132,17 @@ public class HrmPortalPerformanceAssessmentController {
 
     private HrmPortalPerformanceTaskCountRespVO buildTaskCountRespVO(Map<Integer, Long> assessmentStatusCountMap,
                                                                      Map<Integer, Map<Integer, Long>> taskCountMap) {
-        // TODO @AI：注释
+        // 已归档的考核计入已评定，其余状态计入待评定
         long myCompletedCount = assessmentStatusCountMap.getOrDefault(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus(), 0L);
         long myPendingCount = 0L;
         for (Map.Entry<Integer, Long> entry : assessmentStatusCountMap.entrySet()) {
-            // TODO @AI：notequals
-            if (!Objects.equals(entry.getKey(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
+            if (ObjectUtil.notEqual(entry.getKey(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
                 myPendingCount += entry.getValue();
             }
         }
         Integer pendingStatus = HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus();
         Integer completedStatus = HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus();
-        // TODO @AI：注释
+        // 按流程类型和处理状态组装员工端各页签的待办、已办数量
         return new HrmPortalPerformanceTaskCountRespVO()
                 .setMyPendingCount(myPendingCount).setMyCompletedCount(myCompletedCount)
                 .setTargetPendingCount(getTaskCount(

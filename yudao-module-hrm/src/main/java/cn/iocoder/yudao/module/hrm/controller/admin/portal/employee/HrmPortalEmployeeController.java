@@ -1,10 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeSummaryRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
@@ -26,9 +24,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Set;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -56,26 +54,6 @@ public class HrmPortalEmployeeController {
         return success(employeeService.getEmployeeByUserId(getLoginUserId()) != null);
     }
 
-    // TODO @AI：summary 是不是融合到 get 里？减少下维护？
-    @GetMapping("/summary")
-    @Operation(summary = "获得我的员工概况")
-    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
-    public CommonResult<HrmPortalEmployeeSummaryRespVO> getEmployeeSummary() {
-        HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
-        // 拼接 VO
-        HrmPortalEmployeeSummaryRespVO respVO = BeanUtils.toBean(employee, HrmPortalEmployeeSummaryRespVO.class);
-        respVO.setEmployeeName(employee.getName());
-        respVO.setEntryDay(employee.getEntryDate() == null ? 0L
-                : ChronoUnit.DAYS.between(employee.getEntryDate().toLocalDate(), LocalDate.now()));
-        if (employee.getUserId() != null) {
-            AdminUserRespDTO user = adminUserApi.getUser(employee.getUserId());
-            respVO.setAvatar(user == null ? null : user.getAvatar());
-        }
-        fillEmployeeOrganization(respVO, employee.getDeptId());
-        return success(respVO);
-    }
-
-    // TODO DONE @AI：URL 使用显式的 /get，与芋道管理接口风格保持一致。
     @GetMapping("/get")
     @Operation(summary = "获得我的员工档案")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
@@ -83,6 +61,12 @@ public class HrmPortalEmployeeController {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         // 拼接 VO
         HrmPortalEmployeeRespVO respVO = BeanUtils.toBean(employee, HrmPortalEmployeeRespVO.class);
+        respVO.setEntryDay(employee.getEntryDate() == null ? 0L
+                : ChronoUnit.DAYS.between(employee.getEntryDate().toLocalDate(), LocalDate.now()));
+        if (employee.getUserId() != null) {
+            AdminUserRespDTO user = adminUserApi.getUser(employee.getUserId());
+            respVO.setAvatar(user == null ? null : user.getAvatar());
+        }
         if (employee.getDeptId() != null) {
             DeptRespDTO dept = deptApi.getDept(employee.getDeptId());
             respVO.setDeptName(dept == null ? null : dept.getName());
@@ -152,25 +136,6 @@ public class HrmPortalEmployeeController {
         if (!visibleFields.contains(HrmEmployeeArchiveFieldEnum.ADDRESS.getName())) {
             respVO.setAddress(null);
         }
-    }
-
-    private void fillEmployeeOrganization(HrmPortalEmployeeSummaryRespVO respVO, Long deptId) {
-        DeptRespDTO dept = deptId == null ? null : deptApi.getDept(deptId);
-        if (dept == null) {
-            return;
-        }
-        respVO.setDeptName(dept.getName());
-        // TODO @AI：不用公司名哈。按照项目的习惯，就 deptname 就可以了。。。这样，我可以简化下 fillEmployeeOrganization
-        DeptRespDTO rootDept = dept;
-        for (int depth = 0; rootDept.getParentId() != null
-                && rootDept.getParentId() > 0 && depth < 20; depth++) {
-            DeptRespDTO parentDept = deptApi.getDept(rootDept.getParentId());
-            if (parentDept == null) {
-                break;
-            }
-            rootDept = parentDept;
-        }
-        respVO.setCompanyName(rootDept.getName());
     }
 
 }

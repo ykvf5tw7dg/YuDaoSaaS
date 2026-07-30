@@ -33,7 +33,6 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
@@ -187,11 +186,8 @@ public class HrmPortalPerformanceProcessController {
     private PageResult<HrmPerformanceAssessmentRespVO> buildTaskRespVOPage(
             PageResult<HrmPerformanceAssessmentStageDO> pageResult, Long userId) {
         List<HrmPerformanceAssessmentStageDO> stages = pageResult.getList();
-        // TODO @AI：getAssessmentList 抽个 map 的方法，更好理解；在 service 里；
-        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = convertMap(
-                performanceAssessmentService.getAssessmentList(
-                        convertSet(stages, HrmPerformanceAssessmentStageDO::getAssessmentId)),
-                HrmPerformanceAssessmentDO::getId);
+        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = performanceAssessmentService.getAssessmentMap(
+                convertSet(stages, HrmPerformanceAssessmentStageDO::getAssessmentId));
         List<HrmPerformanceAssessmentStageDO> validStages = filterList(stages,
                 stage -> assessmentMap.containsKey(stage.getAssessmentId()));
         List<HrmPerformanceAssessmentRespVO> respVOList =

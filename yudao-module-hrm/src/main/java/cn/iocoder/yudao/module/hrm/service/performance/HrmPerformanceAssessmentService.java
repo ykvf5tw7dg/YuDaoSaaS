@@ -17,6 +17,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+
 /**
  * HRM 员工绩效考核 Service 接口
  *
@@ -39,6 +41,16 @@ public interface HrmPerformanceAssessmentService {
      * @return 员工绩效考核列表
      */
     List<HrmPerformanceAssessmentDO> getAssessmentList(Collection<Long> ids);
+
+    /**
+     * 获得员工绩效考核 Map
+     *
+     * @param ids 员工绩效考核编号集合
+     * @return 员工绩效考核 Map
+     */
+    default Map<Long, HrmPerformanceAssessmentDO> getAssessmentMap(Collection<Long> ids) {
+        return convertMap(getAssessmentList(ids), HrmPerformanceAssessmentDO::getId);
+    }
 
     /**
      * 获得绩效计划的员工考核列表

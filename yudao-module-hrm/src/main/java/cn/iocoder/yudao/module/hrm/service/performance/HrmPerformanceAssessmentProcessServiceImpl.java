@@ -163,8 +163,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 }
                 continue;
             }
-            // TODO DONE @AI：同一员工可能同时命中多个评分人配置，合并为一个待办并累计评分权重。
-            // TODO @AI：你注释一下，不是在 TODO 里面注释呀。
+            // 同一员工命中多个评分人配置时，复用已有阶段并累计评分权重
             HrmPerformanceAssessmentStageDO existingStage = CollUtil.findOne(reviewStages,
                     stage -> Objects.equals(stage.getHandlerEmployeeId(), reviewer.getId()));
             if (existingStage != null) {

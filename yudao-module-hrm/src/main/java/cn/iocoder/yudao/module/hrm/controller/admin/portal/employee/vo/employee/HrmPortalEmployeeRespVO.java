@@ -15,6 +15,9 @@ public class HrmPortalEmployeeRespVO {
     @Schema(description = "员工姓名", example = "张三")
     private String name;
 
+    @Schema(description = "员工头像")
+    private String avatar;
+
     @Schema(description = "工号", example = "HRM001")
     private String jobNumber;
 
@@ -83,6 +86,9 @@ public class HrmPortalEmployeeRespVO {
 
     @Schema(description = "入职时间")
     private LocalDateTime entryDate;
+
+    @Schema(description = "入职天数", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
+    private Long entryDay;
 
     @Schema(description = "试用期，单位月；0 表示无试用期", example = "3")
     private Integer probation;

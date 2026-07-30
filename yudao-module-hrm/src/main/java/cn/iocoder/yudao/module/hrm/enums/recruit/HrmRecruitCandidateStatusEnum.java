@@ -30,9 +30,18 @@ public enum HrmRecruitCandidateStatusEnum implements ArrayValuable<Integer> {
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmRecruitCandidateStatusEnum::getStatus).toArray(Integer[]::new);
 
+    /**
+     * 候选人列表需要展示最近一次面试信息的状态集合
+     */
     public static final Set<Integer> INTERVIEW_RELATED_STATUSES = SetUtils.asSet(
             INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus(), OFFER_SENT.getStatus(),
             PENDING_ENTRY.getStatus(), ELIMINATED.getStatus(), JOINED.getStatus());
+
+    /**
+     * HRM 首页日历允许展示面试事项的候选人状态集合
+     */
+    public static final Set<Integer> CALENDAR_STATUSES = SetUtils.asSet(
+            NEW.getStatus(), PRIMARY_PASS.getStatus(), INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus());
 
     /**
      * 状态
