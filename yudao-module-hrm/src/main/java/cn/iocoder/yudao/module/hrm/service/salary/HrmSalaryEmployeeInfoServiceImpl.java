@@ -289,6 +289,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 int regularStartIndex = probationStartIndex + options.size();
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
                         .setEmployeeId(employee.getId()).setRecordType(SALARY_SET.getType())
+                        .setChangeReason(HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason())
                         .setSalaryOptions(readOptionValues(
                                 row, regularStartIndex, options, false, Collections.emptyMap()))
                         .setProbationSalaryOptions(readOptionValues(
@@ -672,7 +673,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return StrUtil.isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
     }
 
-    // TODO DONE @AI：调薪原因包含薪资业务枚举校验，不下沉到通用 HrmExcelUtils。
     private Integer parseSalaryChangeReason(String value, Integer defaultValue) {
         if (StrUtil.isBlank(value)) {
             if (defaultValue == null) {

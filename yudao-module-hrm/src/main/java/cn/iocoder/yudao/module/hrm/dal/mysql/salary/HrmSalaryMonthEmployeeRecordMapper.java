@@ -3,10 +3,12 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.salary;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipDO;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
@@ -16,17 +18,15 @@ import java.util.List;
 public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalaryMonthEmployeeRecordDO> {
 
     default PageResult<HrmSalaryMonthEmployeeRecordDO> selectPage(HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
-        LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO> query = new LambdaQueryWrapperX<>();
-        query.eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, reqVO.getMonthRecordId())
+        MPJLambdaWrapperX<HrmSalaryMonthEmployeeRecordDO> query =
+                new MPJLambdaWrapperX<HrmSalaryMonthEmployeeRecordDO>()
+                .selectAll(HrmSalaryMonthEmployeeRecordDO.class)
+                .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, reqVO.getMonthRecordId())
                 .eqIfPresent(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, reqVO.getEmployeeIds());
         query.orderByAsc(HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
-        if (Boolean.TRUE.equals(reqVO.getSalarySlipSent())) {
-            query.exists(buildSalarySlipExistsSql());
-        } else if (Boolean.FALSE.equals(reqVO.getSalarySlipSent())) {
-            query.notExists(buildSalarySlipExistsSql());
-        }
-        return selectPage(reqVO, query);
+        appendSalarySlipSentCondition(query, reqVO.getSalarySlipSent());
+        return selectJoinPage(reqVO, HrmSalaryMonthEmployeeRecordDO.class, query);
     }
 
     default PageResult<HrmSalaryMonthEmployeeRecordDO> selectPageByEmployeeId(
@@ -51,17 +51,15 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
     }
 
     default List<HrmSalaryMonthEmployeeRecordDO> selectList(HrmSalaryMonthEmployeeRecordListReqVO reqVO) {
-        LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO> query = new LambdaQueryWrapperX<>();
-        query.eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, reqVO.getMonthRecordId())
+        MPJLambdaWrapperX<HrmSalaryMonthEmployeeRecordDO> query =
+                new MPJLambdaWrapperX<HrmSalaryMonthEmployeeRecordDO>()
+                .selectAll(HrmSalaryMonthEmployeeRecordDO.class)
+                .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, reqVO.getMonthRecordId())
                 .eqIfPresent(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, reqVO.getEmployeeId())
                 .inIfPresent(HrmSalaryMonthEmployeeRecordDO::getEmployeeId, reqVO.getEmployeeIds());
         query.orderByAsc(HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
-        if (Boolean.TRUE.equals(reqVO.getSalarySlipSent())) {
-            query.exists(buildSalarySlipExistsSql());
-        } else if (Boolean.FALSE.equals(reqVO.getSalarySlipSent())) {
-            query.notExists(buildSalarySlipExistsSql());
-        }
-        return selectList(query);
+        appendSalarySlipSentCondition(query, reqVO.getSalarySlipSent());
+        return selectJoinList(HrmSalaryMonthEmployeeRecordDO.class, query);
     }
 
     default HrmSalaryMonthEmployeeRecordDO selectByEmployeeIdAndYearMonth(Long employeeId, Integer year, Integer month) {
@@ -76,19 +74,23 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
                 .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId));
     }
 
-    // TODO DONE @AI：工资条允许多次发送，MPJ Join 会放大工资记录并要求 DISTINCT；
-    // MyBatis-Plus 的 exists/notExists 更适合表达当前关联过滤。
-    // TODO @AI：按照我说的，看看有没可能 mybatis plus join 的方式，减少 sql 的硬编码，更好的兼容更多 db；
     /**
-     * 构建已生成工资条的关联查询
+     * 拼接工资条发送状态查询条件
      *
-     * @return 工资条关联查询 SQL
+     * @param query 查询条件
+     * @param salarySlipSent 是否已发送工资条
      */
-    static String buildSalarySlipExistsSql() {
-        return "SELECT 1 FROM hrm_salary_slip salary_slip"
-                + " WHERE salary_slip.month_employee_record_id = hrm_salary_month_employee_record.id"
-                + " AND salary_slip.tenant_id = hrm_salary_month_employee_record.tenant_id"
-                + " AND salary_slip.deleted = 0";
+    private void appendSalarySlipSentCondition(
+            MPJLambdaWrapperX<HrmSalaryMonthEmployeeRecordDO> query, Boolean salarySlipSent) {
+        if (Boolean.TRUE.equals(salarySlipSent)) {
+            query.innerJoin(HrmSalarySlipDO.class, HrmSalarySlipDO::getMonthEmployeeRecordId,
+                            HrmSalaryMonthEmployeeRecordDO::getId)
+                    .distinct();
+        } else if (Boolean.FALSE.equals(salarySlipSent)) {
+            query.leftJoin(HrmSalarySlipDO.class, HrmSalarySlipDO::getMonthEmployeeRecordId,
+                            HrmSalaryMonthEmployeeRecordDO::getId)
+                    .isNull(HrmSalarySlipDO::getId);
+        }
     }
 
 }

@@ -105,6 +105,7 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public HrmSalarySlipTemplateDO getSalarySlipTemplate(Long id) {
+        // TODO @AI：这里调用就不用了把？
         initializeDefaultSalarySlipTemplate();
         HrmSalarySlipTemplateDO template = salarySlipTemplateMapper.selectById(id);
         return buildDynamicSalarySlipTemplate(template);
@@ -113,8 +114,10 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<HrmSalarySlipTemplateDO> getSalarySlipTemplateList() {
+        // TODO @AI：这里调用就不用了把？
         initializeDefaultSalarySlipTemplate();
         List<HrmSalarySlipTemplateDO> templates = salarySlipTemplateMapper.selectListByDefaultStatusDesc();
+        // TODO @AI：批量查询把？不然很乖；可以把 getSalarySlipTemplate 作为一个特例来，这样就通用了；
         return convertList(templates, this::buildDynamicSalarySlipTemplate);
     }
 
@@ -128,10 +131,10 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
 
     // ==================== 默认模板 ====================
 
-    // TODO DONE @AI：默认工资条模板继续按租户懒初始化，保证新租户首次使用时自动补齐，
-    // 不增加依赖人工操作的初始化入口。
-    // TODO @AI：听我的，还是增加一个！
-    private synchronized void initializeDefaultSalarySlipTemplate() {
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    // TODO DONE @AI：默认模板初始化作为独立 Service 能力，同时列表和详情继续懒初始化。
+    public synchronized void initializeDefaultSalarySlipTemplate() {
         if (salarySlipTemplateMapper.selectByDefaultStatus(true) != null) {
             return;
         }
@@ -161,6 +164,7 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
      * @return 补全后的工资条模板
      */
     private HrmSalarySlipTemplateDO buildDynamicSalarySlipTemplate(HrmSalarySlipTemplateDO template) {
+        // TODO @AI：方法内注释，保证更可读；
         if (template == null) {
             return null;
         }
@@ -284,6 +288,7 @@ public class HrmSalarySlipTemplateServiceImpl implements HrmSalarySlipTemplateSe
 
     // ==================== 保存模板项 ====================
 
+    // TODO @AI：这个放到 controller 里，可以么？
     private List<HrmSalarySlipTemplateDO.Option> buildSalarySlipTemplateOptions(
             List<HrmSalarySlipTemplateOptionVO> optionList) {
         List<HrmSalarySlipTemplateOptionVO> sortedOptions = convertList(optionList, option -> option);
