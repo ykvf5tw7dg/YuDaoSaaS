@@ -4,20 +4,26 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO.AssessmentConfig;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.HandlerStage;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.ResultConfig;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.ReviewStage;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.Scope;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO.Dimension;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO.Quota;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateSaveReqVO.Level;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAppealTimeoutActionEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceCycleTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanScopeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceQuotaSettingTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceRaterTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceReviewScoringTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceReviewVisibleContentEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceScoreCalculationEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceUpperLimitTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -29,6 +35,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -142,6 +149,277 @@ public class HrmPerformancePlanSaveReqVO {
 
     @Schema(description = "计薪月份")
     private String paidForMonth;
+
+    @Schema(description = "管理后台 - HRM 绩效计划考评范围")
+    @Data
+    public static class Scope {
+
+        @Schema(description = "范围类型", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "考评范围类型不能为空")
+        @InEnum(value = HrmPerformancePlanScopeTypeEnum.class, message = "考评范围类型必须是 {value}")
+        private Integer type;
+
+        @Schema(description = "员工编号列表")
+        private List<@NotNull(message = "员工编号不能为空") Long> employeeIds;
+
+        @Schema(description = "部门编号列表")
+        private List<@NotNull(message = "部门编号不能为空") Long> deptIds;
+
+        @Schema(description = "聘用形式")
+        @InEnum(value = HrmEmployeeTypeEnum.class, message = "聘用形式必须是 {value}")
+        private Integer employeeType;
+
+        @Schema(description = "员工状态列表")
+        @InEnum(value = HrmEmployeeStatusEnum.class, message = "员工状态必须是 {value}")
+        private List<Integer> employeeStatuses;
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效计划处理节点")
+    @Data
+    public static class HandlerStage {
+
+        @Schema(description = "处理人类型", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "处理人类型不能为空")
+        @InEnum(value = HrmPerformanceRaterTypeEnum.class, message = "处理人类型必须是 {value}")
+        private Integer type;
+
+        @Schema(description = "上级或部门层级")
+        @Min(value = 1, message = "处理人层级不能小于 1")
+        @Max(value = 10, message = "处理人层级不能大于 10")
+        private Integer level;
+
+        @Schema(description = "指定处理员工编号")
+        private Long employeeId;
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效计划评分阶段")
+    @Data
+    public static class ReviewStage {
+
+        @Schema(description = "评分阶段名称", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotBlank(message = "评分阶段名称不能为空")
+        private String name;
+
+        @Schema(description = "评分人", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Valid
+        @NotNull(message = "评分人不能为空")
+        private HandlerStage rater;
+
+        @Schema(description = "评分权重", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "评分权重不能为空")
+        @DecimalMin(value = "0.01", message = "评分权重必须大于 0")
+        @DecimalMax(value = "100", message = "评分权重不能大于 100")
+        private BigDecimal weight;
+
+        @Schema(description = "评分方式", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "评分方式不能为空")
+        @InEnum(value = HrmPerformanceReviewScoringTypeEnum.class, message = "评分方式必须是 {value}")
+        private Integer scoringType;
+
+        @Schema(description = "评分内容可见范围", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "评分内容可见范围不能为空")
+        @InEnum(value = HrmPerformanceReviewVisibleContentEnum.class, message = "评分内容可见范围必须是 {value}")
+        private Integer visibleContent;
+
+        @Schema(description = "评语是否必填", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "评语是否必填不能为空")
+        private Boolean requiredSetting;
+
+        @Schema(description = "是否允许驳回", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "是否允许驳回不能为空")
+        private Boolean rejectAuthority;
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效考核配置快照")
+    @Data
+    public static class AssessmentConfig {
+
+        @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotBlank(message = "模板名称不能为空")
+        private String name;
+
+        @Schema(description = "计分方式", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "计分方式不能为空")
+        @InEnum(value = HrmPerformanceScoreCalculationEnum.class, message = "计分方式必须是 {value}")
+        private Integer scoreCalculation;
+
+        @Schema(description = "分数上限类型", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "分数上限类型不能为空")
+        @InEnum(value = HrmPerformanceUpperLimitTypeEnum.class, message = "分数上限类型必须是 {value}")
+        private Integer upperLimitType;
+
+        @Schema(description = "分数上限", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "分数上限不能为空")
+        @DecimalMin(value = "0", message = "分数上限不能小于 0")
+        private BigDecimal upperLimitScore;
+
+        @Schema(description = "考核维度配置", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Valid
+        @NotEmpty(message = "至少需要一个考核维度")
+        private List<@NotNull(message = "考核维度不能为空") Dimension> dimensions;
+
+        @AssertTrue(message = "考核维度名称不能重复")
+        @JsonIgnore
+        public boolean isDimensionNamesUnique() {
+            if (CollUtil.isEmpty(dimensions)) {
+                return true;
+            }
+            Set<String> names = new HashSet<>();
+            for (Dimension dimension : dimensions) {
+                if (dimension != null && StrUtil.isNotBlank(dimension.getName())
+                        && !names.add(dimension.getName().trim())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @AssertTrue(message = "考核指标名称不能重复")
+        @JsonIgnore
+        public boolean isQuotaNamesUnique() {
+            if (CollUtil.isEmpty(dimensions)) {
+                return true;
+            }
+            Set<String> names = new HashSet<>();
+            for (Dimension dimension : dimensions) {
+                if (dimension == null || CollUtil.isEmpty(dimension.getQuotas())) {
+                    continue;
+                }
+                for (Quota quota : dimension.getQuotas()) {
+                    if (quota != null && StrUtil.isNotBlank(quota.getName())
+                            && !names.add(quota.getName().trim())) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        @AssertTrue(message = "维度权重总和必须等于 100%")
+        @JsonIgnore
+        public boolean isDimensionWeightTotalValid() {
+            if (CollUtil.isEmpty(dimensions)) {
+                return true;
+            }
+            BigDecimal totalWeight = BigDecimal.ZERO;
+            for (Dimension dimension : dimensions) {
+                if (dimension == null || dimension.getWeight() == null) {
+                    return true;
+                }
+                totalWeight = totalWeight.add(dimension.getWeight());
+            }
+            return totalWeight.compareTo(PERCENT_100) == 0;
+        }
+
+        @AssertTrue(message = "不可编辑维度的指标权重总和必须等于 100%")
+        @JsonIgnore
+        public boolean isFixedQuotaWeightTotalValid() {
+            if (CollUtil.isEmpty(dimensions)) {
+                return true;
+            }
+            for (Dimension dimension : dimensions) {
+                if (dimension == null || !Boolean.FALSE.equals(dimension.getAllowEdit())
+                        || CollUtil.isEmpty(dimension.getQuotas())) {
+                    continue;
+                }
+                BigDecimal totalWeight = BigDecimal.ZERO;
+                for (Quota quota : dimension.getQuotas()) {
+                    if (quota == null || quota.getWeight() == null) {
+                        return true;
+                    }
+                    totalWeight = totalWeight.add(quota.getWeight());
+                }
+                if (totalWeight.compareTo(PERCENT_100) != 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @AssertTrue(message = "可编辑维度的指标权重总和不能大于 100%")
+        @JsonIgnore
+        public boolean isEditableQuotaWeightTotalValid() {
+            if (CollUtil.isEmpty(dimensions)) {
+                return true;
+            }
+            for (Dimension dimension : dimensions) {
+                if (dimension == null || !Boolean.TRUE.equals(dimension.getAllowEdit())
+                        || CollUtil.isEmpty(dimension.getQuotas())) {
+                    continue;
+                }
+                BigDecimal totalWeight = BigDecimal.ZERO;
+                for (Quota quota : dimension.getQuotas()) {
+                    if (quota == null || quota.getWeight() == null) {
+                        return true;
+                    }
+                    totalWeight = totalWeight.add(quota.getWeight());
+                }
+                if (totalWeight.compareTo(PERCENT_100) > 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效结果配置快照")
+    @Data
+    public static class ResultConfig {
+
+        private static final BigDecimal MIN_SCORE = BigDecimal.ZERO;
+        private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
+        private static final BigDecimal SCORE_STEP = new BigDecimal("0.01");
+
+        @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotBlank(message = "结果模板名称不能为空")
+        private String name;
+
+        @Schema(description = "结果等级配置", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Valid
+        @NotEmpty(message = "至少需要一个结果等级")
+        private List<@NotNull(message = "结果等级不能为空") Level> levels;
+
+        @AssertTrue(message = "结果等级名称不能重复")
+        @JsonIgnore
+        public boolean isLevelNamesUnique() {
+            if (CollUtil.isEmpty(levels)) {
+                return true;
+            }
+            Set<String> names = new HashSet<>();
+            for (Level level : levels) {
+                if (level != null && StrUtil.isNotBlank(level.getName())
+                        && !names.add(level.getName().trim())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @AssertTrue(message = "结果等级分数区间必须连续覆盖 0 到 100 分")
+        @JsonIgnore
+        public boolean isScoreRangeContinuous() {
+            if (CollUtil.isEmpty(levels)) {
+                return true;
+            }
+            List<Level> sortedLevels = new ArrayList<>(levels);
+            if (sortedLevels.stream().anyMatch(level -> level == null
+                    || level.getMinScore() == null || level.getMaxScore() == null)) {
+                return true;
+            }
+            sortedLevels.sort(Comparator.comparing(Level::getMinScore));
+            if (CollUtil.getFirst(sortedLevels).getMinScore().compareTo(MIN_SCORE) != 0) {
+                return false;
+            }
+            for (int i = 1; i < sortedLevels.size(); i++) {
+                Level previous = sortedLevels.get(i - 1);
+                Level current = sortedLevels.get(i);
+                if (current.getMinScore().compareTo(previous.getMaxScore().add(SCORE_STEP)) != 0) {
+                    return false;
+                }
+            }
+            return CollUtil.getLast(sortedLevels).getMaxScore().compareTo(MAX_SCORE) == 0;
+        }
+    }
 
     // Service 只校验模板、员工和部门等数据引用。
     @AssertTrue(message = "考评范围配置不正确")

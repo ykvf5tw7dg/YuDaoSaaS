@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.trainingexperience;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -22,30 +23,39 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
     private Long employeeId;
 
     @Schema(description = "培训课程", example = "项目管理")
+    @DiffLogField(name = "培训课程")
     private String course;
 
     @Schema(description = "培训机构名称", example = "内部学院")
+    @DiffLogField(name = "培训机构名称")
     private String organizationName;
 
     @Schema(description = "培训开始时间")
+    @DiffLogField(name = "培训开始时间")
     private LocalDateTime startTime;
 
     @Schema(description = "培训结束时间")
+    @DiffLogField(name = "培训结束时间")
     private LocalDateTime endTime;
 
     @Schema(description = "培训时长", example = "16 小时")
+    @DiffLogField(name = "培训时长")
     private String duration;
 
     @Schema(description = "培训成绩", example = "优秀")
+    @DiffLogField(name = "培训成绩")
     private String result;
 
     @Schema(description = "培训证书名称", example = "PMP")
+    @DiffLogField(name = "培训证书名称")
     private String certificateName;
 
     @Schema(description = "备注")
+    @DiffLogField(name = "备注")
     private String remark;
 
     @Schema(description = "排序", example = "1")
+    @DiffLogField(name = "排序")
     private Integer sort;
 
     @AssertTrue(message = "培训经历的结束时间不能早于开始时间")

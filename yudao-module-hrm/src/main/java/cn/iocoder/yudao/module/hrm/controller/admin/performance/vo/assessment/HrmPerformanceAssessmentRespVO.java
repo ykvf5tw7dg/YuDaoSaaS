@@ -32,6 +32,9 @@ public class HrmPerformanceAssessmentRespVO {
     @Schema(description = "结束日期")
     private LocalDateTime endTime;
 
+    @Schema(description = "单项评分上限")
+    private BigDecimal upperLimitScore;
+
     @Schema(description = "员工编号")
     private Long employeeId;
 

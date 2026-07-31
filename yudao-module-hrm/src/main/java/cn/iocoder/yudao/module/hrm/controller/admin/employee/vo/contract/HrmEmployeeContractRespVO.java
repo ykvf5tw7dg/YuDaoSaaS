@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -39,7 +38,7 @@ public class HrmEmployeeContractRespVO {
     private String signCompany;
 
     @Schema(description = "合同签订日期")
-    private LocalDate signTime;
+    private LocalDateTime signTime;
 
     @Schema(description = "备注")
     private String remark;

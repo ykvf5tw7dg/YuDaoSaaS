@@ -236,15 +236,15 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
                                 Collections.singletonList(quota("跨团队协作", 100))))));
     }
 
-    private HrmPerformanceAssessmentTemplateDO.Dimension dimension(
-            String name, int weight, List<HrmPerformanceAssessmentTemplateDO.Quota> quotas) {
-        return randomPojo(HrmPerformanceAssessmentTemplateDO.Dimension.class, dimension ->
+    private HrmPerformanceAssessmentTemplateSaveReqVO.Dimension dimension(
+            String name, int weight, List<HrmPerformanceAssessmentTemplateSaveReqVO.Quota> quotas) {
+        return randomPojo(HrmPerformanceAssessmentTemplateSaveReqVO.Dimension.class, dimension ->
                 dimension.setName(name).setQuotaType(1).setWeight(BigDecimal.valueOf(weight))
                         .setRemark(null).setAllowEdit(true).setQuotas(quotas));
     }
 
-    private HrmPerformanceAssessmentTemplateDO.Quota quota(String name, int weight) {
-        return randomPojo(HrmPerformanceAssessmentTemplateDO.Quota.class, quota ->
+    private HrmPerformanceAssessmentTemplateSaveReqVO.Quota quota(String name, int weight) {
+        return randomPojo(HrmPerformanceAssessmentTemplateSaveReqVO.Quota.class, quota ->
                 quota.setName(name).setIllustrate(name + "说明").setStandard("按完成质量评分")
                         .setWeight(BigDecimal.valueOf(weight)).setScoreType(1));
     }

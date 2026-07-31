@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -29,51 +30,62 @@ public class HrmAttendanceGroupSaveReqVO {
 
     @Schema(description = "名称", example = "总部考勤组")
     @NotBlank(message = "考勤组名称不能为空")
+    @DiffLogField(name = "考勤组名称")
     private String name;
 
     @Schema(description = "是否启用 WiFi 打卡")
     @NotNull(message = "是否启用 WiFi 打卡不能为空")
+    @DiffLogField(name = "是否启用 WiFi 打卡")
     private Boolean openWifiCard;
 
     @Schema(description = "是否启用定位打卡")
     @NotNull(message = "是否启用定位打卡不能为空")
+    @DiffLogField(name = "是否启用定位打卡")
     private Boolean openPointCard;
 
     @Schema(description = "是否法定节假日休息")
     @NotNull(message = "是否法定节假日休息不能为空")
+    @DiffLogField(name = "是否法定节假日休息")
     private Boolean rest;
 
     @Schema(description = "特殊日期设置数组")
     @Valid
     @NotNull(message = "特殊日期设置不能为空")
+    @DiffLogField(name = "特殊日期设置")
     private List<HrmAttendanceGroupDO.SpecialDate> specialDates;
 
     @Schema(description = "部门范围")
     @NotNull(message = "部门范围不能为空")
+    @DiffLogField(name = "适用部门")
     private List<@NotNull(message = "部门编号不能为空") Long> deptIds;
 
     @Schema(description = "员工范围")
     @NotNull(message = "员工范围不能为空")
+    @DiffLogField(name = "适用员工")
     private List<@NotNull(message = "员工编号不能为空") Long> employeeIds;
 
     @Schema(description = "班次配置")
     @Valid
     @NotEmpty(message = "班次配置不能为空")
+    @DiffLogField(name = "班次配置")
     private List<HrmAttendanceGroupDO.Shift> shifts;
 
     @Schema(description = "打卡地点")
     @Valid
     @NotNull(message = "打卡地点不能为空")
+    @DiffLogField(name = "打卡地点")
     private List<HrmAttendanceGroupDO.Point> points;
 
     @Schema(description = "打卡 WiFi")
     @Valid
     @NotNull(message = "打卡 WiFi 不能为空")
+    @DiffLogField(name = "打卡 WiFi")
     private List<HrmAttendanceGroupDO.Wifi> wifis;
 
     @Schema(description = "扣款规则")
     @Valid
     @NotNull(message = "扣款规则不能为空")
+    @DiffLogField(name = "扣款规则")
     private HrmAttendanceGroupDO.DeductRule deductRule;
 
     @AssertTrue(message = "不同班次不能配置重复工作日")

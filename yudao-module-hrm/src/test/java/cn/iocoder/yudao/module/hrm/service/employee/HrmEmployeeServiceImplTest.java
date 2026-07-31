@@ -217,7 +217,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals("技术经理", dbEmployee.getPostName());
         assertNull(dbEmployee.getLeaderEmployeeId());
         verify(quitInfoService).deleteEmployeeQuitInfo(employee.getId());
-        verify(changeRecordService).createChangeRecord(argThat((HrmEmployeeChangeRecordCreateReqVO record) ->
+        verify(changeRecordService).createEmployeeChangeRecord(argThat((HrmEmployeeChangeRecordCreateReqVO record) ->
                 HrmEmployeeChangeTypeEnum.REHIRE.getType().equals(record.getType())
                         && employee.getDeptId().equals(record.getOldDeptId())
                         && reqVO.getDeptId().equals(record.getNewDeptId())));
@@ -249,7 +249,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
             assertEquals(10L, dbEmployee.getDeptId());
             assertEquals("开发工程师", dbEmployee.getPostName());
             return null;
-        }).when(changeRecordService).createChangeRecord(argThat(record ->
+        }).when(changeRecordService).createEmployeeChangeRecord(argThat(record ->
                 employee.getId().equals(record.getEmployeeId())));
         // 准备参数
         HrmEmployeeTransferReqVO reqVO = new HrmEmployeeTransferReqVO();
@@ -269,7 +269,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(20L, dbEmployee.getDeptId());
         assertEquals("技术经理", dbEmployee.getPostName());
-        verify(changeRecordService).createChangeRecord(argThat(record ->
+        verify(changeRecordService).createEmployeeChangeRecord(argThat(record ->
                 employee.getDeptId().equals(record.getOldDeptId())
                         && employee.getPostName().equals(record.getOldPostName())
                         && reqVO.getEffectTime().equals(record.getEffectTime())));
@@ -292,7 +292,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         assertEquals(10L, employeeMapper.selectById(employee.getId()).getDeptId());
-        verify(changeRecordService).createChangeRecord(argThat(record ->
+        verify(changeRecordService).createEmployeeChangeRecord(argThat(record ->
                 employee.getDeptId().equals(record.getOldDeptId())
                         && reqVO.getEffectTime().equals(record.getEffectTime())));
     }
@@ -397,7 +397,34 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals(planQuitTime, dbEmployee.getLeaveDate());
         verify(quitInfoService).saveEmployeeQuitInfo(argThat(quitInfo ->
                 employee.getId().equals(quitInfo.getEmployeeId())
-                        && employee.getStatus().equals(quitInfo.getOldEmployeeStatus())));
+                        && employee.getStatus().equals(quitInfo.getOldEmployeeStatus())
+                        && reqVO.getApplyQuitTime().toLocalDate().atStartOfDay()
+                                .equals(quitInfo.getApplyQuitTime())
+                        && reqVO.getSalarySettlementTime().toLocalDate().atStartOfDay()
+                                .equals(quitInfo.getSalarySettlementTime())));
+    }
+
+    @Test
+    public void testQuitEmployee_sameDayNaturalDates() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+        employeeMapper.insert(employee);
+        // 准备参数：申请、计划离职和薪资结算在同一自然日，时刻先后不影响日期校验
+        LocalDate quitDate = LocalDate.now().plusDays(10);
+        HrmEmployeeQuitReqVO reqVO = randomPojo(HrmEmployeeQuitReqVO.class,
+                o -> o.setEmployeeId(employee.getId()).setPlanQuitTime(quitDate.atTime(9, 0))
+                        .setApplyQuitTime(quitDate.atTime(18, 0))
+                        .setSalarySettlementTime(quitDate.atStartOfDay()).setType(1).setReason(1));
+
+        // 调用
+        employeeService.quitEmployee(reqVO);
+
+        // 断言
+        verify(quitInfoService).saveEmployeeQuitInfo(argThat(quitInfo ->
+                quitDate.atStartOfDay().equals(quitInfo.getApplyQuitTime())
+                        && quitDate.atStartOfDay().equals(quitInfo.getSalarySettlementTime())));
     }
 
     @Test

@@ -48,6 +48,64 @@ public interface LogRecordConstants {
             + "【{{#reqVO.reason}}】";
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUB_TYPE = "保存员工工资卡";
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的工资卡";
+    String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUB_TYPE = "新增员工教育经历";
+    String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUCCESS =
+            "新增了员工教育经历【{{#educationExperience.id}}】";
+    String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_UPDATE_SUB_TYPE = "更新员工教育经历";
+    String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_UPDATE_SUCCESS =
+            "更新了员工教育经历【{{#reqVO.id}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_DELETE_SUB_TYPE = "删除员工教育经历";
+    String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_DELETE_SUCCESS =
+            "删除了员工教育经历【{{#educationExperience.id}}】";
+    String HRM_EMPLOYEE_WORK_EXPERIENCE_CREATE_SUB_TYPE = "新增员工工作经历";
+    String HRM_EMPLOYEE_WORK_EXPERIENCE_CREATE_SUCCESS =
+            "新增了员工工作经历【{{#workExperience.id}}】";
+    String HRM_EMPLOYEE_WORK_EXPERIENCE_UPDATE_SUB_TYPE = "更新员工工作经历";
+    String HRM_EMPLOYEE_WORK_EXPERIENCE_UPDATE_SUCCESS =
+            "更新了员工工作经历【{{#reqVO.id}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_WORK_EXPERIENCE_DELETE_SUB_TYPE = "删除员工工作经历";
+    String HRM_EMPLOYEE_WORK_EXPERIENCE_DELETE_SUCCESS =
+            "删除了员工工作经历【{{#workExperience.id}}】";
+    String HRM_EMPLOYEE_TRAINING_EXPERIENCE_CREATE_SUB_TYPE = "新增员工培训经历";
+    String HRM_EMPLOYEE_TRAINING_EXPERIENCE_CREATE_SUCCESS =
+            "新增了员工培训经历【{{#trainingExperience.id}}】";
+    String HRM_EMPLOYEE_TRAINING_EXPERIENCE_UPDATE_SUB_TYPE = "更新员工培训经历";
+    String HRM_EMPLOYEE_TRAINING_EXPERIENCE_UPDATE_SUCCESS =
+            "更新了员工培训经历【{{#reqVO.id}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_TRAINING_EXPERIENCE_DELETE_SUB_TYPE = "删除员工培训经历";
+    String HRM_EMPLOYEE_TRAINING_EXPERIENCE_DELETE_SUCCESS =
+            "删除了员工培训经历【{{#trainingExperience.id}}】";
+    String HRM_EMPLOYEE_CERTIFICATE_CREATE_SUB_TYPE = "新增员工证书";
+    String HRM_EMPLOYEE_CERTIFICATE_CREATE_SUCCESS = "新增了员工证书【{{#certificate.id}}】";
+    String HRM_EMPLOYEE_CERTIFICATE_UPDATE_SUB_TYPE = "更新员工证书";
+    String HRM_EMPLOYEE_CERTIFICATE_UPDATE_SUCCESS =
+            "更新了员工证书【{{#reqVO.id}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_CERTIFICATE_DELETE_SUB_TYPE = "删除员工证书";
+    String HRM_EMPLOYEE_CERTIFICATE_DELETE_SUCCESS = "删除了员工证书【{{#certificate.id}}】";
+    String HRM_EMPLOYEE_CONTACT_CREATE_SUB_TYPE = "新增员工联系人";
+    String HRM_EMPLOYEE_CONTACT_CREATE_SUCCESS = "新增了员工联系人【{{#contact.id}}】";
+    String HRM_EMPLOYEE_CONTACT_UPDATE_SUB_TYPE = "更新员工联系人";
+    String HRM_EMPLOYEE_CONTACT_UPDATE_SUCCESS =
+            "更新了员工联系人【{{#reqVO.id}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_CONTACT_DELETE_SUB_TYPE = "删除员工联系人";
+    String HRM_EMPLOYEE_CONTACT_DELETE_SUCCESS = "删除了员工联系人【{{#contact.id}}】";
+    String HRM_EMPLOYEE_CONTRACT_CREATE_SUB_TYPE = "新增员工合同";
+    String HRM_EMPLOYEE_CONTRACT_CREATE_SUCCESS = "新增了员工合同【{{#contract.id}}】";
+    String HRM_EMPLOYEE_CONTRACT_UPDATE_SUB_TYPE = "更新员工合同";
+    String HRM_EMPLOYEE_CONTRACT_UPDATE_SUCCESS =
+            "更新了员工合同【{{#reqVO.id}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_CONTRACT_DELETE_SUB_TYPE = "删除员工合同";
+    String HRM_EMPLOYEE_CONTRACT_DELETE_SUCCESS = "删除了员工合同【{{#contract.id}}】";
+
+    // ======================= HRM_EMPLOYEE_CONFIG 员工字段配置 =======================
+
+    String HRM_EMPLOYEE_CONFIG_TYPE = "HRM 员工字段配置";
+    String HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUB_TYPE = "更新新建员工字段配置";
+    String HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUCCESS =
+            "更新了【{{#configGroupName}}】: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUB_TYPE = "更新员工档案字段配置";
+    String HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUCCESS =
+            "更新了员工档案字段配置: {_DIFF{#reqVO}}";
 
     // ======================= HRM_INSURANCE_EMPLOYEE_INFO 员工参保信息 =======================
 
@@ -88,6 +146,17 @@ public interface LogRecordConstants {
     String HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUCCESS = "停止了月度社保表【{{#monthRecord.title}}】中的"
             + "【{{#ids.size()}}】名员工参保";
 
+    // ======================= HRM_ATTENDANCE_GROUP 考勤组 =======================
+
+    String HRM_ATTENDANCE_GROUP_TYPE = "HRM 考勤组";
+    String HRM_ATTENDANCE_GROUP_CREATE_SUB_TYPE = "创建考勤组";
+    String HRM_ATTENDANCE_GROUP_CREATE_SUCCESS = "创建了考勤组【{{#attendanceGroup.name}}】";
+    String HRM_ATTENDANCE_GROUP_UPDATE_SUB_TYPE = "更新考勤组";
+    String HRM_ATTENDANCE_GROUP_UPDATE_SUCCESS =
+            "更新了考勤组【{{#updateReqVO.name}}】: {_DIFF{#updateReqVO}}";
+    String HRM_ATTENDANCE_GROUP_DELETE_SUB_TYPE = "删除考勤组";
+    String HRM_ATTENDANCE_GROUP_DELETE_SUCCESS = "删除了考勤组【{{#attendanceGroup.name}}】";
+
     // ======================= HRM_RECRUIT_POST 招聘职位 =======================
 
     String HRM_RECRUIT_POST_TYPE = "HRM 招聘职位";
@@ -114,6 +183,13 @@ public interface LogRecordConstants {
     String HRM_RECRUIT_CHANNEL_DELETE_SUB_TYPE = "删除招聘渠道";
     String HRM_RECRUIT_CHANNEL_DELETE_SUCCESS = "删除了招聘渠道【{{#recruitChannel.name}}】，并将关联员工和候选人"
             + "转移至【{{#transferRecruitChannel.name}}】";
+
+    // ======================= HRM_RECRUIT_CONFIG 招聘设置 =======================
+
+    String HRM_RECRUIT_CONFIG_TYPE = "HRM 招聘设置";
+    String HRM_RECRUIT_ELIMINATE_REASON_UPDATE_SUB_TYPE = "更新招聘淘汰原因";
+    String HRM_RECRUIT_ELIMINATE_REASON_UPDATE_SUCCESS =
+            "更新了招聘淘汰原因: {_DIFF{#saveReqVO}}";
 
     // ======================= HRM_RECRUIT_CANDIDATE 招聘候选人 =======================
 
@@ -163,6 +239,16 @@ public interface LogRecordConstants {
     String HRM_SALARY_MONTH_COMPUTE_SUCCESS = "核算了月度工资表【{{#salaryMonthRecord.title}}】";
     String HRM_SALARY_MONTH_DELETE_SUB_TYPE = "删除月度工资表";
     String HRM_SALARY_MONTH_DELETE_SUCCESS = "删除了月度工资表【{{#salaryMonthRecord.title}}】";
+    String HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUB_TYPE = "在线修改员工月度工资";
+    String HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUCCESS =
+            "在线修改了月度工资表【{{#salaryMonthRecord.title}}】，影响【{{#employeeCount}}】名员工，"
+                    + "员工编号【{{#employeeScope}}】，变更薪资项【{{#changedOptionSummary}}】";
+
+    // ======================= HRM_SALARY_CONFIG 计薪配置 =======================
+
+    String HRM_SALARY_CONFIG_TYPE = "HRM 计薪配置";
+    String HRM_SALARY_CONFIG_UPDATE_SUB_TYPE = "更新计薪配置";
+    String HRM_SALARY_CONFIG_UPDATE_SUCCESS = "更新了计薪配置: {_DIFF{#updateReqVO}}";
 
     // ======================= HRM_SALARY_GROUP 薪资组 =======================
 

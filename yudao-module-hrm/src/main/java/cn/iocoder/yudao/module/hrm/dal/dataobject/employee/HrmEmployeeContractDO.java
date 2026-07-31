@@ -15,7 +15,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -80,7 +79,7 @@ public class HrmEmployeeContractDO extends BaseDO {
     /**
      * 合同签订日期
      */
-    private LocalDate signTime;
+    private LocalDateTime signTime;
     /**
      * 备注
      */

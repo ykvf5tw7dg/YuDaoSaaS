@@ -51,7 +51,7 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
                     o.setType(1).setStatus(1).setExpireRemind(true);
                     o.setStartTime(LocalDateTime.of(2026, 1, 1, 9, 0))
                             .setEndTime(LocalDateTime.of(2027, 1, 1, 18, 0))
-                            .setSignTime(LocalDate.of(2025, 12, 20));
+                            .setSignTime(LocalDateTime.of(2025, 12, 20, 15, 30));
                 });
 
         // 调用
@@ -59,7 +59,9 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         assertNotNull(id);
-        assertPojoEquals(reqVO, contractMapper.selectById(id), "id");
+        HrmEmployeeContractDO contract = contractMapper.selectById(id);
+        assertPojoEquals(reqVO, contract, "id", "signTime");
+        assertEquals(reqVO.getSignTime().toLocalDate().atStartOfDay(), contract.getSignTime());
         verify(employeeService).validateEmployeeExists(employeeId);
     }
 
@@ -76,7 +78,7 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
                     o.setType(2).setStatus(2).setExpireRemind(false);
                     o.setStartTime(LocalDateTime.of(2026, 1, 1, 9, 0))
                             .setEndTime(LocalDateTime.of(2027, 1, 1, 18, 0))
-                            .setSignTime(LocalDate.of(2025, 12, 25));
+                            .setSignTime(LocalDateTime.of(2025, 12, 25, 18, 0));
                 });
 
         // 调用
@@ -84,9 +86,10 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         HrmEmployeeContractDO contract = contractMapper.selectById(dbRecord.getId());
-        assertPojoEquals(reqVO, contract, "employeeId", "term");
+        assertPojoEquals(reqVO, contract, "employeeId", "term", "signTime");
         assertEquals(dbRecord.getEmployeeId(), contract.getEmployeeId());
         assertNull(contract.getTerm());
+        assertEquals(reqVO.getSignTime().toLocalDate().atStartOfDay(), contract.getSignTime());
     }
 
     @Test

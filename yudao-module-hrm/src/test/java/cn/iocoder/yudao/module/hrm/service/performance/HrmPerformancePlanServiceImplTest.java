@@ -1,10 +1,13 @@
 package cn.iocoder.yudao.module.hrm.service.performance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentBatchReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.HandlerStage;
@@ -39,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
@@ -83,7 +87,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         CollUtil.getFirst(reqVO.getAssessmentConfig().getDimensions()).setName("计划专用业绩");
 
         // 调用
-        Long planId = planService.createPlan(reqVO);
+        Long planId = planService.createPerformancePlan(reqVO);
 
         // 断言
         HrmPerformancePlanDO plan = planMapper.selectById(planId);
@@ -106,14 +110,14 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         when(employeeService.getEmployeeList(any())).thenReturn(Collections.emptyList());
         // 准备参数
         HrmPerformancePlanSaveReqVO reqVO = buildPlanSaveReqVO("考评范围交集为空", 200L);
-        Scope employmentScope = new Scope()
+        HrmPerformancePlanSaveReqVO.Scope employmentScope = new HrmPerformancePlanSaveReqVO.Scope()
                 .setType(HrmPerformancePlanScopeTypeEnum.EMPLOYMENT.getType())
                 .setEmployeeType(HrmEmployeeTypeEnum.FORMAL.getType())
                 .setEmployeeStatuses(Collections.singletonList(HrmEmployeeStatusEnum.REGULAR.getStatus()));
         reqVO.setScopes(Arrays.asList(CollUtil.getFirst(reqVO.getScopes()), employmentScope));
 
         // 调用
-        Long planId = planService.createPlan(reqVO);
+        Long planId = planService.createPerformancePlan(reqVO);
 
         // 断言
         verify(assessmentService).addAssessmentList(argThat(actualPlan ->
@@ -209,7 +213,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 .setPlanId(plan.getId()).setEmployeeIds(Collections.singletonList(201L));
 
         // 调用
-        planService.addAssessments(reqVO);
+        planService.addPerformancePlanEmployees(reqVO);
 
         // 断言
         verify(employeeService).validateEmployeeListExists(reqVO.getEmployeeIds());
@@ -228,7 +232,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 .setPlanId(plan.getId()).setEmployeeIds(Collections.singletonList(200L));
 
         // 调用
-        planService.removeAssessments(reqVO);
+        planService.removePerformancePlanEmployees(reqVO);
 
         // 断言
         HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
@@ -249,7 +253,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 .setPlanId(plan.getId()).setEmployeeIds(Collections.emptyList());
 
         // 调用
-        planService.removeAssessments(reqVO);
+        planService.removePerformancePlanEmployees(reqVO);
 
         // 断言
         verify(assessmentService, never()).deleteAssessmentList(
@@ -288,7 +292,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 .thenReturn(HrmPerformanceStageTypeEnum.SELF_SCORE.getType());
 
         // 调用
-        planService.openScoring(plan.getId());
+        planService.openPerformancePlanScoring(plan.getId());
 
         // 断言
         HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
@@ -415,14 +419,15 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         HrmPerformanceResultTemplateDO resultTemplate = buildResultTemplate();
         when(resultTemplateService.validateResultTemplateExists(resultTemplate.getId()))
                 .thenReturn(resultTemplate);
-        Scope scope = new Scope().setType(HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType())
+        HrmPerformancePlanSaveReqVO.Scope scope = new HrmPerformancePlanSaveReqVO.Scope()
+                .setType(HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType())
                 .setEmployeeIds(Arrays.asList(employeeIds));
         HrmPerformancePlanSaveReqVO reqVO = new HrmPerformancePlanSaveReqVO();
         reqVO.setName(name);
         reqVO.setAssessmentTemplateId(template.getId());
-        reqVO.setAssessmentConfig(buildAssessmentTemplateConfig());
+        reqVO.setAssessmentConfig(buildAssessmentTemplateSaveConfig());
         reqVO.setResultTemplateId(resultTemplate.getId());
-        reqVO.setResultConfig(buildResultConfig(resultTemplate.getName()));
+        reqVO.setResultConfig(buildResultSaveConfig(resultTemplate.getName()));
         reqVO.setResultAuditStages(Collections.singletonList(buildHandlerStage()));
         reqVO.setAppealStages(Collections.singletonList(buildHandlerStage()));
         reqVO.setAppealTimeoutDays(2);
@@ -448,7 +453,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         reqVO.setCycleType(HrmPerformanceCycleTypeEnum.MONTH.getType());
         reqVO.setQuotaSettingType(HrmPerformanceQuotaSettingTypeEnum.SYSTEM.getType());
         reqVO.setTargetConfirmation(false);
-        reqVO.setReviewStages(buildReviewStages());
+        reqVO.setReviewStages(buildReviewSaveStages());
         reqVO.setResultAudit(true);
         reqVO.setResultConfirmation(true);
         reqVO.setSyncToSalary(false);
@@ -467,6 +472,31 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         ReviewStage superiorStage = new ReviewStage();
         superiorStage.setName("直属上级评分");
         superiorStage.setRater(new HandlerStage()
+                .setType(HrmPerformanceRaterTypeEnum.SUPERIOR.getType()).setLevel(1));
+        superiorStage.setWeight(BigDecimal.valueOf(70));
+        superiorStage.setScoringType(HrmPerformanceReviewScoringTypeEnum.QUOTA.getType());
+        superiorStage.setVisibleContent(HrmPerformanceReviewVisibleContentEnum.ALL.getContent());
+        superiorStage.setRequiredSetting(true);
+        superiorStage.setRejectAuthority(true);
+        return Arrays.asList(selfStage, superiorStage);
+    }
+
+    private static List<HrmPerformancePlanSaveReqVO.ReviewStage> buildReviewSaveStages() {
+        HrmPerformancePlanSaveReqVO.ReviewStage selfStage =
+                new HrmPerformancePlanSaveReqVO.ReviewStage();
+        selfStage.setName("员工自评");
+        selfStage.setRater(new HrmPerformancePlanSaveReqVO.HandlerStage()
+                .setType(HrmPerformanceRaterTypeEnum.SELF.getType()));
+        selfStage.setWeight(BigDecimal.valueOf(30));
+        selfStage.setScoringType(HrmPerformanceReviewScoringTypeEnum.QUOTA.getType());
+        selfStage.setVisibleContent(HrmPerformanceReviewVisibleContentEnum.ALL.getContent());
+        selfStage.setRequiredSetting(false);
+        selfStage.setRejectAuthority(false);
+
+        HrmPerformancePlanSaveReqVO.ReviewStage superiorStage =
+                new HrmPerformancePlanSaveReqVO.ReviewStage();
+        superiorStage.setName("直属上级评分");
+        superiorStage.setRater(new HrmPerformancePlanSaveReqVO.HandlerStage()
                 .setType(HrmPerformanceRaterTypeEnum.SUPERIOR.getType()).setLevel(1));
         superiorStage.setWeight(BigDecimal.valueOf(70));
         superiorStage.setScoringType(HrmPerformanceReviewScoringTypeEnum.QUOTA.getType());
@@ -501,6 +531,17 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 .dimensions(Collections.singletonList(dimension)).build();
     }
 
+    private static HrmPerformancePlanSaveReqVO.AssessmentConfig buildAssessmentTemplateSaveConfig() {
+        HrmPerformanceAssessmentTemplateDO.AssessmentConfig config = buildAssessmentTemplateConfig();
+        HrmPerformancePlanSaveReqVO.AssessmentConfig saveConfig = BeanUtils.toBean(
+                config, HrmPerformancePlanSaveReqVO.AssessmentConfig.class);
+        saveConfig.setDimensions(convertList(config.getDimensions(), dimension ->
+                BeanUtils.toBean(dimension, HrmPerformanceAssessmentTemplateSaveReqVO.Dimension.class)
+                        .setQuotas(BeanUtils.toBean(dimension.getQuotas(),
+                                HrmPerformanceAssessmentTemplateSaveReqVO.Quota.class))));
+        return saveConfig;
+    }
+
     private static HrmPerformanceResultTemplateDO buildResultTemplate() {
         return HrmPerformanceResultTemplateDO.builder().id(200L).name("季度结果模板")
                 .levels(buildResultLevels()).build();
@@ -510,9 +551,18 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         return ResultConfig.builder().name(name).levels(buildResultLevels()).build();
     }
 
-    private static HandlerStage buildHandlerStage() {
-        return HandlerStage.builder().type(HrmPerformanceRaterTypeEnum.SUPERIOR.getType())
-                .level(1).build();
+    private static HrmPerformancePlanSaveReqVO.ResultConfig buildResultSaveConfig(String name) {
+        HrmPerformancePlanSaveReqVO.ResultConfig resultConfig =
+                new HrmPerformancePlanSaveReqVO.ResultConfig();
+        resultConfig.setName(name);
+        resultConfig.setLevels(BeanUtils.toBean(
+                buildResultLevels(), HrmPerformanceResultTemplateSaveReqVO.Level.class));
+        return resultConfig;
+    }
+
+    private static HrmPerformancePlanSaveReqVO.HandlerStage buildHandlerStage() {
+        return new HrmPerformancePlanSaveReqVO.HandlerStage()
+                .setType(HrmPerformanceRaterTypeEnum.SUPERIOR.getType()).setLevel(1);
     }
 
     private static List<Level> buildResultLevels() {

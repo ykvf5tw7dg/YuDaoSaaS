@@ -200,6 +200,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         HrmSalaryEmployeeInfoUpdateReqVO reqVO =
                 buildAdjustmentReqVO(employee.getId(), LocalDate.now());
+        reqVO.setEffectDate(LocalDate.now().atTime(15, 30));
 
         // 调用
         salaryEmployeeInfoService.updateSalaryEmployeeInfo(reqVO);
@@ -213,6 +214,8 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
                 ArgumentCaptor.forClass(HrmSalaryChangeRecordDO.class);
         verify(salaryChangeRecordService).createSalaryChangeRecord(recordCaptor.capture());
         assertEquals(EFFECTIVE.getStatus(), recordCaptor.getValue().getStatus());
+        assertEquals(LocalDate.now().atStartOfDay(), recordCaptor.getValue().getEffectDate());
+        assertEquals(LocalDate.now().atStartOfDay(), salaryEmployeeInfo.getEffectDate());
     }
 
     @Test

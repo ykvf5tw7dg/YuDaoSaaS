@@ -3,14 +3,15 @@ package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmentte
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO.Dimension;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO.Quota;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceQuotaScoreTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceQuotaTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceScoreCalculationEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceUpperLimitTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -159,6 +160,65 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
             }
         }
         return true;
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效考核模板维度")
+    @Data
+    public static class Dimension {
+
+        @Schema(description = "维度名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "工作业绩")
+        @NotBlank(message = "维度名称不能为空")
+        private String name;
+
+        @Schema(description = "指标类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        @NotNull(message = "指标类型不能为空")
+        @InEnum(value = HrmPerformanceQuotaTypeEnum.class, message = "指标类型必须是 {value}")
+        private Integer quotaType;
+
+        @Schema(description = "维度权重", requiredMode = Schema.RequiredMode.REQUIRED, example = "60")
+        @NotNull(message = "维度权重不能为空")
+        @DecimalMin(value = "0", message = "维度权重不能小于 0")
+        @DecimalMax(value = "100", message = "维度权重不能大于 100")
+        private BigDecimal weight;
+
+        @Schema(description = "备注", example = "核心业绩指标")
+        private String remark;
+
+        @Schema(description = "是否允许员工编辑", requiredMode = Schema.RequiredMode.REQUIRED)
+        @NotNull(message = "是否允许员工编辑不能为空")
+        private Boolean allowEdit;
+
+        @Schema(description = "考核指标列表", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Valid
+        @NotEmpty(message = "每个考核维度至少需要一个指标")
+        private List<@NotNull(message = "考核指标不能为空") Quota> quotas;
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效考核模板指标")
+    @Data
+    public static class Quota {
+
+        @Schema(description = "指标名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "销售目标达成率")
+        @NotBlank(message = "指标名称不能为空")
+        private String name;
+
+        @Schema(description = "指标说明", example = "按季度销售目标计算")
+        private String illustrate;
+
+        @Schema(description = "评分标准", requiredMode = Schema.RequiredMode.REQUIRED, example = "完成率达到 100% 得满分")
+        @NotBlank(message = "评分标准不能为空")
+        private String standard;
+
+        @Schema(description = "指标权重", requiredMode = Schema.RequiredMode.REQUIRED, example = "50")
+        @NotNull(message = "指标权重不能为空")
+        @DecimalMin(value = "0", message = "指标权重不能小于 0")
+        @DecimalMax(value = "100", message = "指标权重不能大于 100")
+        private BigDecimal weight;
+
+        @Schema(description = "评分类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+        @NotNull(message = "评分类型不能为空")
+        @InEnum(value = HrmPerformanceQuotaScoreTypeEnum.class, message = "评分类型必须是 {value}")
+        private Integer scoreType;
     }
 
 }

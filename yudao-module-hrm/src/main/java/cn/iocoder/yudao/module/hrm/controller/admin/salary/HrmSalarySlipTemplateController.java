@@ -43,14 +43,15 @@ public class HrmSalarySlipTemplateController {
     @PostMapping("/create")
     @Operation(summary = "创建工资条模板")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:update')")
-    public CommonResult<Long> createSlipTemplate(@Valid @RequestBody HrmSalarySlipTemplateSaveReqVO createReqVO) {
+    public CommonResult<Long> createSalarySlipTemplate(
+            @Valid @RequestBody HrmSalarySlipTemplateSaveReqVO createReqVO) {
         return success(salarySlipTemplateService.createSalarySlipTemplate(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新工资条模板")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:update')")
-    public CommonResult<Boolean> updateSlipTemplate(
+    public CommonResult<Boolean> updateSalarySlipTemplate(
             @Valid @RequestBody HrmSalarySlipTemplateSaveReqVO updateReqVO) {
         salarySlipTemplateService.updateSalarySlipTemplate(updateReqVO);
         return success(true);
@@ -60,7 +61,7 @@ public class HrmSalarySlipTemplateController {
     @Operation(summary = "删除工资条模板")
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:delete')")
-    public CommonResult<Boolean> deleteSlipTemplate(@RequestParam("id") Long id) {
+    public CommonResult<Boolean> deleteSalarySlipTemplate(@RequestParam("id") Long id) {
         salarySlipTemplateService.deleteSalarySlipTemplate(id);
         return success(true);
     }
@@ -68,7 +69,7 @@ public class HrmSalarySlipTemplateController {
     @GetMapping("/get")
     @Operation(summary = "获得工资条模板")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
-    public CommonResult<HrmSalarySlipTemplateRespVO> getSlipTemplate(@RequestParam("id") Long id) {
+    public CommonResult<HrmSalarySlipTemplateRespVO> getSalarySlipTemplate(@RequestParam("id") Long id) {
         return success(buildSalarySlipTemplateRespVO(
                 salarySlipTemplateService.getSalarySlipTemplate(id)));
     }
@@ -76,7 +77,7 @@ public class HrmSalarySlipTemplateController {
     @GetMapping("/list")
     @Operation(summary = "获得工资条模板列表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
-    public CommonResult<List<HrmSalarySlipTemplateRespVO>> getSlipTemplateList() {
+    public CommonResult<List<HrmSalarySlipTemplateRespVO>> getSalarySlipTemplateList() {
         return success(convertList(salarySlipTemplateService.getSalarySlipTemplateList(),
                 this::buildSalarySlipTemplateRespVO));
     }

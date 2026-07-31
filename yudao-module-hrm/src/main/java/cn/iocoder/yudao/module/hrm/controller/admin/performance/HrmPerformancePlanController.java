@@ -65,8 +65,9 @@ public class HrmPerformancePlanController {
     @PostMapping("/create")
     @Operation(summary = "创建绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:create')")
-    public CommonResult<Long> createPlan(@Valid @RequestBody HrmPerformancePlanSaveReqVO reqVO) {
-        return success(performancePlanService.createPlan(reqVO));
+    public CommonResult<Long> createPerformancePlan(
+            @Valid @RequestBody HrmPerformancePlanSaveReqVO reqVO) {
+        return success(performancePlanService.createPerformancePlan(reqVO));
     }
 
     @PutMapping("/update")
@@ -113,8 +114,8 @@ public class HrmPerformancePlanController {
     @PostMapping("/open-scoring")
     @Operation(summary = "开启绩效评分")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> openScoring(@RequestParam("id") Long id) {
-        performancePlanService.openScoring(id);
+    public CommonResult<Boolean> openPerformancePlanScoring(@RequestParam("id") Long id) {
+        performancePlanService.openPerformancePlanScoring(id);
         return success(true);
     }
 

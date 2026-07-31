@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.workexperience;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -22,30 +23,39 @@ public class HrmEmployeeWorkExperienceSaveReqVO {
     private Long employeeId;
 
     @Schema(description = "工作单位", example = "示例科技")
+    @DiffLogField(name = "工作单位")
     private String workUnit;
 
     @Schema(description = "职务", example = "开发工程师")
+    @DiffLogField(name = "职务")
     private String postName;
 
     @Schema(description = "工作开始时间")
+    @DiffLogField(name = "工作开始时间")
     private LocalDateTime startTime;
 
     @Schema(description = "工作结束时间")
+    @DiffLogField(name = "工作结束时间")
     private LocalDateTime endTime;
 
     @Schema(description = "离职原因")
+    @DiffLogField(name = "离职原因")
     private String reason;
 
     @Schema(description = "证明人")
+    @DiffLogField(name = "证明人")
     private String witnessName;
 
     @Schema(description = "证明人手机号")
+    @DiffLogField(name = "证明人手机号")
     private String witnessPhone;
 
     @Schema(description = "工作备注")
+    @DiffLogField(name = "工作备注")
     private String remark;
 
     @Schema(description = "排序", example = "1")
+    @DiffLogField(name = "排序")
     private Integer sort;
 
     @AssertTrue(message = "工作经历的结束时间不能早于开始时间")

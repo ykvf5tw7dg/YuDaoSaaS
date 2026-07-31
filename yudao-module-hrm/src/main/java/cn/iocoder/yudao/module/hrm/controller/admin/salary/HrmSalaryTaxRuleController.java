@@ -43,14 +43,14 @@ public class HrmSalaryTaxRuleController {
     @PostMapping("/create")
     @Operation(summary = "创建计税规则")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:create')")
-    public CommonResult<Long> createTaxRule(@Valid @RequestBody HrmSalaryTaxRuleSaveReqVO reqVO) {
+    public CommonResult<Long> createSalaryTaxRule(@Valid @RequestBody HrmSalaryTaxRuleSaveReqVO reqVO) {
         return success(salaryTaxRuleService.createSalaryTaxRule(reqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "修改计税规则")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:update')")
-    public CommonResult<Boolean> updateTaxRule(@Valid @RequestBody HrmSalaryTaxRuleSaveReqVO reqVO) {
+    public CommonResult<Boolean> updateSalaryTaxRule(@Valid @RequestBody HrmSalaryTaxRuleSaveReqVO reqVO) {
         salaryTaxRuleService.updateSalaryTaxRule(reqVO);
         return success(true);
     }
@@ -59,7 +59,7 @@ public class HrmSalaryTaxRuleController {
     @Operation(summary = "删除计税规则")
     @Parameter(name = "id", description = "计税规则编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:delete')")
-    public CommonResult<Boolean> deleteTaxRule(@RequestParam("id") Long id) {
+    public CommonResult<Boolean> deleteSalaryTaxRule(@RequestParam("id") Long id) {
         salaryTaxRuleService.deleteSalaryTaxRule(id);
         return success(true);
     }
@@ -68,7 +68,7 @@ public class HrmSalaryTaxRuleController {
     @Operation(summary = "获得计税规则")
     @Parameter(name = "id", description = "计税规则编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:query')")
-    public CommonResult<HrmSalaryTaxRuleRespVO> getTaxRule(@RequestParam("id") Long id) {
+    public CommonResult<HrmSalaryTaxRuleRespVO> getSalaryTaxRule(@RequestParam("id") Long id) {
         return success(BeanUtils.toBean(salaryTaxRuleService.getSalaryTaxRule(id),
                 HrmSalaryTaxRuleRespVO.class));
     }
@@ -76,7 +76,7 @@ public class HrmSalaryTaxRuleController {
     @GetMapping("/list")
     @Operation(summary = "获得计税规则列表")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:query')")
-    public CommonResult<List<HrmSalaryTaxRuleRespVO>> getTaxRuleList() {
+    public CommonResult<List<HrmSalaryTaxRuleRespVO>> getSalaryTaxRuleList() {
         // 1. 获得计税规则及其使用数量
         List<HrmSalaryTaxRuleDO> taxRules = salaryTaxRuleService.getSalaryTaxRuleList();
         Map<Long, Long> usedGroupCountMap = salaryGroupService.getSalaryGroupCountMapByTaxRuleIds(

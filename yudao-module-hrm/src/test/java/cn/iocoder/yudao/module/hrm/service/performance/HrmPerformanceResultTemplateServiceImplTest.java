@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.hrm.service.performance;
 
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateSaveReqVO;
@@ -56,7 +57,7 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
         // 断言
         HrmPerformanceResultTemplateDO template = resultTemplateMapper.selectById(templateId);
         assertEquals("默认等级模板", template.getName());
-        assertEquals(createReqVO.getLevels(), template.getLevels());
+        assertEquals(BeanUtils.toBean(createReqVO.getLevels(), Level.class), template.getLevels());
         assertEquals(CommonStatusEnum.ENABLE.getStatus(), template.getStatus());
     }
 
@@ -87,8 +88,8 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
                 randomResultTemplateSaveReqVO(template.getName());
         updateReqVO.setId(template.getId());
         updateReqVO.setLevels(Arrays.asList(
-                randomLevel("A", 80, 100, 1.2),
-                randomLevel("B", 0, 79.99, 0.8)));
+                randomSaveLevel("A", 80, 100, 1.2),
+                randomSaveLevel("B", 0, 79.99, 0.8)));
 
         // 调用
         resultTemplateService.updateResultTemplate(updateReqVO);
@@ -96,7 +97,7 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
         // 断言
         HrmPerformanceResultTemplateDO updateTemplate = resultTemplateMapper.selectById(template.getId());
         assertEquals(updateReqVO.getName(), updateTemplate.getName());
-        assertEquals(updateReqVO.getLevels(), updateTemplate.getLevels());
+        assertEquals(BeanUtils.toBean(updateReqVO.getLevels(), Level.class), updateTemplate.getLevels());
         assertEquals(CommonStatusEnum.ENABLE.getStatus(), updateTemplate.getStatus());
     }
 
@@ -270,9 +271,9 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
     private HrmPerformanceResultTemplateSaveReqVO randomResultTemplateSaveReqVO(String name) {
         return randomPojo(HrmPerformanceResultTemplateSaveReqVO.class, reqVO -> reqVO.setId(null)
                 .setName(name).setLevels(Arrays.asList(
-                        randomLevel("A", 90, 100, 1.2),
-                        randomLevel("B", 80, 89.99, 1.1),
-                        randomLevel("C", 0, 79.99, 0.8))));
+                        randomSaveLevel("A", 90, 100, 1.2),
+                        randomSaveLevel("B", 80, 89.99, 1.1),
+                        randomSaveLevel("C", 0, 79.99, 0.8))));
     }
 
     private HrmPerformanceResultTemplateDO randomResultTemplateDO(String name, Integer status) {
@@ -285,6 +286,13 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
 
     private Level randomLevel(String name, double minScore, double maxScore, double coefficient) {
         return randomPojo(Level.class, level -> level.setName(name)
+                .setMinScore(BigDecimal.valueOf(minScore)).setMaxScore(BigDecimal.valueOf(maxScore))
+                .setCoefficient(BigDecimal.valueOf(coefficient)));
+    }
+
+    private HrmPerformanceResultTemplateSaveReqVO.Level randomSaveLevel(
+            String name, double minScore, double maxScore, double coefficient) {
+        return randomPojo(HrmPerformanceResultTemplateSaveReqVO.Level.class, level -> level.setName(name)
                 .setMinScore(BigDecimal.valueOf(minScore)).setMaxScore(BigDecimal.valueOf(maxScore))
                 .setCoefficient(BigDecimal.valueOf(coefficient)));
     }

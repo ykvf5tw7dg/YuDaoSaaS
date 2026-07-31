@@ -49,14 +49,15 @@ public class HrmEmployeeQuitReqVO {
     @AssertTrue(message = "申请离职时间不能晚于计划离职时间")
     @JsonIgnore
     public boolean isApplyQuitTimeValid() {
-        return applyQuitTime == null || planQuitTime == null || isBeforeOrEqual(applyQuitTime, planQuitTime);
+        return applyQuitTime == null || planQuitTime == null
+                || isBeforeOrEqual(applyQuitTime.toLocalDate(), planQuitTime.toLocalDate());
     }
 
     @AssertTrue(message = "薪资结算时间不能早于计划离职时间")
     @JsonIgnore
     public boolean isSalarySettlementTimeValid() {
         return salarySettlementTime == null || planQuitTime == null
-                || isAfterOrEqual(salarySettlementTime, planQuitTime);
+                || isAfterOrEqual(salarySettlementTime.toLocalDate(), planQuitTime.toLocalDate());
     }
 
     @AssertTrue(message = "离职原因与离职类型不匹配")

@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -11,7 +12,6 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -29,48 +29,60 @@ public class HrmEmployeeContractSaveReqVO {
     private Long employeeId;
 
     @Schema(description = "合同编号", example = "HT-2026-001")
+    @DiffLogField(name = "合同编号")
     private String no;
 
     @Schema(description = "合同类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "合同类型不能为空")
     @InEnum(value = HrmEmployeeContractTypeEnum.class, message = "合同类型必须是 {value}")
+    @DiffLogField(name = "合同类型")
     private Integer type;
 
     @Schema(description = "合同开始时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "合同开始时间不能为空")
+    @DiffLogField(name = "合同开始时间")
     private LocalDateTime startTime;
 
     @Schema(description = "合同结束时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "合同结束时间不能为空")
+    @DiffLogField(name = "合同结束时间")
     private LocalDateTime endTime;
 
     @Schema(description = "期限，单位：年", example = "3")
     @Min(value = 1, message = "合同期限不能小于 1 年")
     @Max(value = 10, message = "合同期限不能超过 10 年")
+    @DiffLogField(name = "合同期限")
     private Integer term;
 
     @Schema(description = "合同状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "合同状态不能为空")
     @InEnum(value = HrmEmployeeContractStatusEnum.class, message = "合同状态必须是 {value}")
+    @DiffLogField(name = "合同状态")
     private Integer status;
 
     @Schema(description = "签约公司")
+    @DiffLogField(name = "签约公司")
     private String signCompany;
 
     @Schema(description = "合同签订日期", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "合同签订日期不能为空")
-    private LocalDate signTime;
+    @DiffLogField(name = "合同签订日期")
+    private LocalDateTime signTime;
 
     @Schema(description = "备注")
+    @DiffLogField(name = "备注")
     private String remark;
 
     @Schema(description = "是否到期提醒", example = "true")
+    @DiffLogField(name = "是否到期提醒")
     private Boolean expireRemind;
 
     @Schema(description = "附件地址数组")
+    @DiffLogField(name = "附件")
     private List<String> fileUrls;
 
     @Schema(description = "排序", example = "1")
+    @DiffLogField(name = "排序")
     private Integer sort;
 
     @AssertTrue(message = "合同结束时间不能早于开始时间")

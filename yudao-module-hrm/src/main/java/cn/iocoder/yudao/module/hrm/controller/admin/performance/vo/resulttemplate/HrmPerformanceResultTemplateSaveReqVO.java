@@ -2,11 +2,13 @@ package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttempla
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceResultTemplateDO.Level;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -86,6 +88,42 @@ public class HrmPerformanceResultTemplateSaveReqVO {
             }
         }
         return CollUtil.getLast(sortedLevels).getMaxScore().compareTo(MAX_SCORE) == 0;
+    }
+
+    @Schema(description = "管理后台 - HRM 绩效结果模板等级")
+    @Data
+    public static class Level {
+
+        @Schema(description = "等级名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "A")
+        @NotBlank(message = "等级名称不能为空")
+        @Size(max = 255, message = "等级名称不能超过 255 个字符")
+        private String name;
+
+        @Schema(description = "最低分数", requiredMode = Schema.RequiredMode.REQUIRED, example = "90")
+        @NotNull(message = "最低分数不能为空")
+        @DecimalMin(value = "0", message = "最低分数不能小于 0")
+        @DecimalMax(value = "100", message = "最低分数不能大于 100")
+        @Digits(integer = 3, fraction = 2, message = "最低分数最多保留两位小数")
+        private BigDecimal minScore;
+
+        @Schema(description = "最高分数", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
+        @NotNull(message = "最高分数不能为空")
+        @DecimalMin(value = "0", message = "最高分数不能小于 0")
+        @DecimalMax(value = "100", message = "最高分数不能大于 100")
+        @Digits(integer = 3, fraction = 2, message = "最高分数最多保留两位小数")
+        private BigDecimal maxScore;
+
+        @Schema(description = "绩效系数", requiredMode = Schema.RequiredMode.REQUIRED, example = "1.2")
+        @NotNull(message = "绩效系数不能为空")
+        @DecimalMin(value = "0", message = "绩效系数不能小于 0")
+        @Digits(integer = 8, fraction = 2, message = "绩效系数最多保留两位小数")
+        private BigDecimal coefficient;
+
+        @AssertTrue(message = "最低分数不能大于最高分数")
+        @JsonIgnore
+        public boolean isScoreRangeValid() {
+            return minScore == null || maxScore == null || minScore.compareTo(maxScore) <= 0;
+        }
     }
 
 }

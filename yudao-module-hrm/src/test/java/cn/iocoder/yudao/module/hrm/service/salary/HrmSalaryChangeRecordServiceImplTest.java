@@ -134,7 +134,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用
-        salaryChangeRecordService.cancelChangeRecord(changeRecord.getId());
+        salaryChangeRecordService.cancelSalaryChangeRecord(changeRecord.getId());
 
         // 断言
         assertEquals(CANCELLED.getStatus(),
@@ -149,7 +149,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用
-        salaryChangeRecordService.deleteChangeRecord(changeRecord.getId());
+        salaryChangeRecordService.deleteSalaryChangeRecord(changeRecord.getId());
 
         // 断言
         assertNull(salaryChangeRecordMapper.selectById(changeRecord.getId()));
@@ -163,7 +163,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用，并断言异常
-        assertServiceException(() -> salaryChangeRecordService.deleteChangeRecord(changeRecord.getId()),
+        assertServiceException(() -> salaryChangeRecordService.deleteSalaryChangeRecord(changeRecord.getId()),
                 SALARY_CHANGE_RECORD_STATUS_INVALID);
     }
 
@@ -175,7 +175,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用，并断言异常
-        assertServiceException(() -> salaryChangeRecordService.cancelChangeRecord(changeRecord.getId()),
+        assertServiceException(() -> salaryChangeRecordService.cancelSalaryChangeRecord(changeRecord.getId()),
                 SALARY_CHANGE_RECORD_STATUS_INVALID);
     }
 

@@ -57,9 +57,9 @@ public class HrmSalarySlipController {
     @GetMapping("/page")
     @Operation(summary = "获得工资条分页")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
-    public CommonResult<PageResult<HrmSalarySlipRespVO>> getSlipPage(@Validated HrmSalarySlipPageReqVO reqVO) {
+    public CommonResult<PageResult<HrmSalarySlipRespVO>> getSalarySlipPage(
+            @Validated HrmSalarySlipPageReqVO reqVO) {
         // 1. 根据员工展示条件获得员工编号
-        // TODO DONE @AI：员工名称和部门属于跨聚合展示条件，由 Controller 转换为员工编号后查询工资条。
         if (StrUtil.isNotBlank(reqVO.getSearch()) || reqVO.getDeptId() != null) {
             HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
             employeeReqVO.setSearch(reqVO.getSearch());
@@ -83,14 +83,15 @@ public class HrmSalarySlipController {
     @GetMapping("/get")
     @Operation(summary = "获得工资条")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
-    public CommonResult<HrmSalarySlipRespVO> getSlip(@RequestParam("id") Long id) {
+    public CommonResult<HrmSalarySlipRespVO> getSalarySlip(@RequestParam("id") Long id) {
         return success(buildSalarySlipRespVO(salarySlipService.getSalarySlip(id)));
     }
 
     @PutMapping("/remark")
     @Operation(summary = "修改工资条备注")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:update')")
-    public CommonResult<Boolean> updateSlipRemark(@Valid @RequestBody HrmSalarySlipRemarkReqVO reqVO) {
+    public CommonResult<Boolean> updateSalarySlipRemark(
+            @Valid @RequestBody HrmSalarySlipRemarkReqVO reqVO) {
         salarySlipService.updateSalarySlipRemark(reqVO);
         return success(true);
     }

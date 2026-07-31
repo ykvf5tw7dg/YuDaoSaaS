@@ -178,7 +178,7 @@ public class HrmAttendanceStatisticsController {
         if (dailyOverview == null) {
             return "";
         }
-        return CollUtil.emptyIfNull(dailyOverview.getOverviews()).stream()
+        return dailyOverview.getOverviews().stream()
                 .map(item -> StrUtil.isNotEmpty(item.getText()) ? item.getText()
                         : String.format("%s %s %s", item.getType(), item.getTime(), item.getStatus()))
                 .collect(Collectors.joining("；"));

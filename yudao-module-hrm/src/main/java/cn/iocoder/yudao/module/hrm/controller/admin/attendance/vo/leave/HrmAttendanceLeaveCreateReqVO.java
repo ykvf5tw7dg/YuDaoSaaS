@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
@@ -44,6 +45,7 @@ public class HrmAttendanceLeaveCreateReqVO {
     private String remark;
 
     @AssertTrue(message = "请假结束时间必须晚于请假开始时间")
+    @JsonIgnore
     @Schema(hidden = true)
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || endTime.isAfter(startTime);

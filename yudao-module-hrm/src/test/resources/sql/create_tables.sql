@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS "hrm_employee_contract" (
     "term" int DEFAULT NULL,
     "status" tinyint DEFAULT NULL,
     "sign_company" varchar(255) DEFAULT NULL,
-    "sign_time" date DEFAULT NULL,
+    "sign_time" timestamp DEFAULT NULL,
     "remark" varchar(500) DEFAULT NULL,
     "expire_remind" boolean DEFAULT NULL,
     "sort" int DEFAULT NULL,

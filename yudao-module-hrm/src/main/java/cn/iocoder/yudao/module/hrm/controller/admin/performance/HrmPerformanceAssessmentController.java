@@ -67,18 +67,18 @@ public class HrmPerformanceAssessmentController {
     @PostMapping("/create-list")
     @Operation(summary = "添加员工绩效考核")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> createAssessmentList(
+    public CommonResult<Boolean> addPerformancePlanEmployees(
             @Valid @RequestBody HrmPerformanceAssessmentBatchReqVO reqVO) {
-        performancePlanService.addAssessments(reqVO);
+        performancePlanService.addPerformancePlanEmployees(reqVO);
         return success(true);
     }
 
     @DeleteMapping("/delete-list")
     @Operation(summary = "移除员工绩效考核")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> deleteAssessmentList(
+    public CommonResult<Boolean> removePerformancePlanEmployees(
             @Valid @RequestBody HrmPerformanceAssessmentBatchReqVO reqVO) {
-        performancePlanService.removeAssessments(reqVO);
+        performancePlanService.removePerformancePlanEmployees(reqVO);
         return success(true);
     }
 
@@ -98,10 +98,8 @@ public class HrmPerformanceAssessmentController {
             @RequestParam("planId") Long planId) {
         performancePlanService.validatePlanExists(planId);
         // 1. 查询已经参与计划的员工
-        List<HrmPerformanceAssessmentDO> assessments =
-                performanceAssessmentService.getAssessmentListByPlanId(planId);
-        Set<Long> assignedEmployeeIds = convertSet(
-                assessments, HrmPerformanceAssessmentDO::getEmployeeId);
+        List<HrmPerformanceAssessmentDO> assessments = performanceAssessmentService.getAssessmentListByPlanId(planId);
+        Set<Long> assignedEmployeeIds = convertSet(assessments, HrmPerformanceAssessmentDO::getEmployeeId);
         // 2. 筛选尚未参与计划的员工
         List<HrmEmployeeDO> employees = employeeService.getEmployeeList(new HrmEmployeeListReqVO());
         return success(convertList(employees, HrmEmployeeDO::getId,
@@ -129,9 +127,10 @@ public class HrmPerformanceAssessmentController {
     @GetMapping("/archive-page")
     @Operation(summary = "获得绩效归档分页")
     @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
-    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getArchivePage(
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceArchivePage(
             @Validated HrmPerformanceArchivePageReqVO reqVO) {
-        PageResult<HrmPerformanceAssessmentDO> pageResult = performanceAssessmentService.getArchivePage(reqVO);
+        PageResult<HrmPerformanceAssessmentDO> pageResult =
+                performanceAssessmentService.getPerformanceArchivePage(reqVO);
         return success(performanceAssessmentQueryService.getAssessmentRespVOPage(pageResult));
     }
 
