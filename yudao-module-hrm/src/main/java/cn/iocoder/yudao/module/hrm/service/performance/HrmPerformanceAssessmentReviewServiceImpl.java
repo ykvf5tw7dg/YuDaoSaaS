@@ -143,37 +143,6 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 reqVO, employee.getId(), types);
     }
 
-    @Override
-    public HrmPerformanceAssessmentStageDO getReviewTask(Long userId, Long id) {
-        // 1. 校验员工绩效考核和绩效计划
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(id);
-        validatePlanRunning(assessment);
-        // 2. 获得当前用户待处理的评分阶段
-        return getPendingReviewStage(userId, assessment);
-    }
-
-    /**
-     * 获得当前用户待处理的评分阶段
-     *
-     * @param userId 用户编号
-     * @param assessment 员工绩效考核
-     * @return 评分阶段
-     */
-    private HrmPerformanceAssessmentStageDO getPendingReviewStage(
-            Long userId, HrmPerformanceAssessmentDO assessment) {
-        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
-        List<HrmPerformanceAssessmentStageDO> stages = assessmentStageMapper
-                .selectListByAssessmentIdAndTypes(assessment.getId(), REVIEW_TYPES);
-        HrmPerformanceAssessmentStageDO stage = CollUtil.findOne(stages,
-                item -> employee != null
-                        && Objects.equals(item.getHandlerEmployeeId(), employee.getId())
-                        && Objects.equals(item.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
-        if (stage == null) {
-            throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
-        }
-        return stage;
-    }
-
     // ==================== 指标管理 ====================
 
     @Override

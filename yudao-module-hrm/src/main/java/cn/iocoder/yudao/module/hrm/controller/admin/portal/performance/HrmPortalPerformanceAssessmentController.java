@@ -8,13 +8,24 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceAssessmentRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceTaskCountRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceAppealReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceConfirmReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceHandleStageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceProcessRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.review.HrmPortalPerformanceFillQuotaReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.review.HrmPortalPerformanceReviewRejectReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.review.HrmPortalPerformanceScorePreviewRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.review.HrmPortalPerformanceScoreReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.task.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentProcessService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentQueryService;
+import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentReviewService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -24,6 +35,9 @@ import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,7 +53,7 @@ import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageT
 
 @Tag(name = "管理后台 - HRM 员工端绩效考核")
 @RestController
-@RequestMapping("/hrm/portal/performance")
+@RequestMapping("/hrm/portal/performance/assessment")
 @Validated
 public class HrmPortalPerformanceAssessmentController {
 
@@ -50,9 +64,11 @@ public class HrmPortalPerformanceAssessmentController {
     @Resource
     private HrmPerformanceAssessmentProcessService performanceAssessmentProcessService;
     @Resource
+    private HrmPerformanceAssessmentReviewService performanceAssessmentReviewService;
+    @Resource
     private HrmPerformanceAssessmentQueryService performanceAssessmentQueryService;
 
-    @GetMapping("/assessment/page")
+    @GetMapping("/page")
     @Operation(summary = "获得我的绩效分页")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<PageResult<HrmPortalPerformanceAssessmentRespVO>> getPerformanceAssessmentPage(
@@ -67,7 +83,7 @@ public class HrmPortalPerformanceAssessmentController {
     @GetMapping("/task-count")
     @Operation(summary = "获得我的绩效任务数量")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
-    public CommonResult<HrmPortalPerformanceTaskCountRespVO> getPerformanceTaskCount(
+    public CommonResult<HrmPortalPerformanceTaskCountRespVO> getPerformanceAssessmentTaskCount(
             @RequestParam(value = "search", required = false) String search) {
         Long loginUserId = getLoginUserId();
         employeeService.validateEmployeeBySelf(loginUserId);
@@ -77,7 +93,73 @@ public class HrmPortalPerformanceAssessmentController {
         return success(buildTaskCountRespVO(taskCountMap));
     }
 
-    @GetMapping("/assessment/get")
+    @GetMapping("/fill-quota-task-page")
+    @Operation(summary = "获得我的绩效指标填写任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentFillQuotaTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentReviewService.getMyFillQuotaTaskPage(loginUserId, reqVO);
+        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+    }
+
+    @GetMapping("/target-confirmation-task-page")
+    @Operation(summary = "获得我的绩效目标确认任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentTargetConfirmationTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentProcessService.getMyTargetConfirmationTaskPage(loginUserId, reqVO);
+        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+    }
+
+    @GetMapping("/review-task-page")
+    @Operation(summary = "获得我的绩效评分任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentReviewTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentReviewService.getMyReviewTaskPage(loginUserId, reqVO);
+        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+    }
+
+    @GetMapping("/result-audit-task-page")
+    @Operation(summary = "获得我的绩效结果审核任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentResultAuditTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentProcessService.getMyResultAuditTaskPage(loginUserId, reqVO);
+        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+    }
+
+    @GetMapping("/result-confirmation-task-page")
+    @Operation(summary = "获得我的绩效结果确认任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentResultConfirmationTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentProcessService.getMyResultConfirmationTaskPage(loginUserId, reqVO);
+        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+    }
+
+    @GetMapping("/appeal-task-page")
+    @Operation(summary = "获得我的绩效申诉处理任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentAppealTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentProcessService.getMyAppealTaskPage(loginUserId, reqVO);
+        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+    }
+
+    @GetMapping("/get")
     @Operation(summary = "获得我的员工绩效考核明细")
     @Parameter(name = "id", description = "员工绩效考核编号", required = true, example = "1")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
@@ -93,15 +175,99 @@ public class HrmPortalPerformanceAssessmentController {
         return success(performanceAssessmentQueryService.getProcessAssessmentRespVO(assessment, loginUserId));
     }
 
-    @GetMapping("/assessment/process-record-list")
+    @GetMapping("/process-record-list")
     @Operation(summary = "获得我的绩效流程记录")
     @Parameter(name = "id", description = "员工绩效考核编号", required = true, example = "1")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
-    public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceProcessRecordList(
+    public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceAssessmentProcessRecordList(
             @RequestParam("id") Long id,
             @RequestParam(value = "stageId", required = false) Long stageId) {
         HrmPerformanceAssessmentDO assessment = validateReadablePerformanceAssessment(getLoginUserId(), id, stageId);
         return success(performanceAssessmentQueryService.getProcessRecordList(assessment));
+    }
+
+    @PutMapping("/fill-quota")
+    @Operation(summary = "填写我的绩效指标")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<Boolean> fillPerformanceAssessmentQuota(
+            @Valid @RequestBody HrmPortalPerformanceFillQuotaReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        validateOwnPerformanceAssessment(loginUserId, reqVO.getAssessmentId());
+        performanceAssessmentReviewService.fillQuota(loginUserId, reqVO);
+        return success(true);
+    }
+
+    @PutMapping("/confirm-target")
+    @Operation(summary = "确认我的绩效目标")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<Boolean> confirmPerformanceAssessmentTarget(
+            @Valid @RequestBody HrmPortalPerformanceConfirmReqVO reqVO) {
+        performanceAssessmentProcessService.confirmTarget(getLoginUserId(), reqVO);
+        return success(true);
+    }
+
+    @PostMapping("/score-preview")
+    @Operation(summary = "试算绩效评分")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<HrmPortalPerformanceScorePreviewRespVO> previewPerformanceAssessmentScore(
+            @Valid @RequestBody HrmPortalPerformanceScoreReqVO reqVO) {
+        return success(performanceAssessmentReviewService.previewScore(getLoginUserId(), reqVO));
+    }
+
+    @PutMapping("/score")
+    @Operation(summary = "提交绩效自评或他评")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<HrmPortalPerformanceProcessRespVO> scorePerformanceAssessment(
+            @Valid @RequestBody HrmPortalPerformanceScoreReqVO reqVO) {
+        return success(performanceAssessmentReviewService.scoreAssessment(getLoginUserId(), reqVO));
+    }
+
+    @PutMapping("/reject-review-stage")
+    @Operation(summary = "驳回上一绩效评分阶段")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<Boolean> rejectPerformanceAssessmentReviewStage(
+            @Valid @RequestBody HrmPortalPerformanceReviewRejectReqVO reqVO) {
+        performanceAssessmentReviewService.rejectReviewStage(getLoginUserId(), reqVO);
+        return success(true);
+    }
+
+    @PutMapping("/handle-result-audit")
+    @Operation(summary = "处理绩效结果审核")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<Boolean> handlePerformanceAssessmentResultAudit(
+            @Valid @RequestBody HrmPortalPerformanceHandleStageReqVO reqVO) {
+        performanceAssessmentProcessService.handleResultAudit(getLoginUserId(), reqVO);
+        return success(true);
+    }
+
+    @PutMapping("/confirm-result")
+    @Operation(summary = "确认我的绩效结果")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<Boolean> confirmPerformanceAssessmentResult(
+            @Valid @RequestBody HrmPortalPerformanceConfirmReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        validateOwnPerformanceAssessment(loginUserId, reqVO.getAssessmentId());
+        performanceAssessmentProcessService.confirmResult(loginUserId, reqVO);
+        return success(true);
+    }
+
+    @PutMapping("/submit-appeal")
+    @Operation(summary = "提交我的绩效申诉")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<HrmPortalPerformanceProcessRespVO> submitPerformanceAssessmentAppeal(
+            @Valid @RequestBody HrmPortalPerformanceAppealReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        validateOwnPerformanceAssessment(loginUserId, reqVO.getAssessmentId());
+        return success(performanceAssessmentProcessService.submitAppeal(loginUserId, reqVO));
+    }
+
+    @PutMapping("/handle-appeal")
+    @Operation(summary = "处理绩效申诉")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:performance-action')")
+    public CommonResult<Boolean> handlePerformanceAssessmentAppeal(
+            @Valid @RequestBody HrmPortalPerformanceHandleStageReqVO reqVO) {
+        performanceAssessmentProcessService.handleAppeal(getLoginUserId(), reqVO);
+        return success(true);
     }
 
     private HrmPerformanceAssessmentDO validateOwnPerformanceAssessment(Long loginUserId, Long assessmentId) {

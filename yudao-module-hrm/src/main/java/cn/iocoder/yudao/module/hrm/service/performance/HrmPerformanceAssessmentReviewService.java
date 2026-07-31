@@ -39,15 +39,6 @@ public interface HrmPerformanceAssessmentReviewService {
             Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
 
     /**
-     * 获得当前用户的绩效评分任务
-     *
-     * @param userId 用户编号
-     * @param id 员工绩效考核编号
-     * @return 员工绩效考核阶段
-     */
-    HrmPerformanceAssessmentStageDO getReviewTask(Long userId, Long id);
-
-    /**
      * 确保员工绩效考核已初始化指标
      *
      * @param plan 绩效计划

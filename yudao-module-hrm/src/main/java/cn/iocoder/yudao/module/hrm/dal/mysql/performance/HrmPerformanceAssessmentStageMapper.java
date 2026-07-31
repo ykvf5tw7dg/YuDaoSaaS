@@ -6,7 +6,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.stage.HrmPortalPerformanceStagePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.task.HrmPortalPerformanceTaskPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
@@ -51,7 +51,7 @@ public interface HrmPerformanceAssessmentStageMapper
     }
 
     default PageResult<HrmPerformanceAssessmentStageDO> selectPortalTaskPage(
-            HrmPortalPerformanceStagePageReqVO reqVO, Long handlerEmployeeId,
+            HrmPortalPerformanceTaskPageReqVO reqVO, Long handlerEmployeeId,
             Collection<Integer> types) {
         MPJLambdaWrapperX<HrmPerformanceAssessmentStageDO> query =
                 new MPJLambdaWrapperX<HrmPerformanceAssessmentStageDO>()

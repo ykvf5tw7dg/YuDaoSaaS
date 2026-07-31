@@ -61,15 +61,6 @@ public interface HrmPerformanceAssessmentProcessService {
             Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
 
     /**
-     * 获得待当前用户确认的绩效目标
-     *
-     * @param userId 用户编号
-     * @param id 员工绩效考核编号
-     * @return 员工绩效考核
-     */
-    HrmPerformanceAssessmentDO getTargetConfirmationTask(Long userId, Long id);
-
-    /**
      * 获得当前用户的绩效结果审核任务分页
      *
      * @param userId 用户编号
@@ -78,15 +69,6 @@ public interface HrmPerformanceAssessmentProcessService {
      */
     PageResult<HrmPerformanceAssessmentStageDO> getMyResultAuditTaskPage(
             Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
-
-    /**
-     * 获得待当前用户审核的绩效结果
-     *
-     * @param userId 用户编号
-     * @param id 员工绩效考核编号
-     * @return 员工绩效考核
-     */
-    HrmPerformanceAssessmentDO getResultAuditTask(Long userId, Long id);
 
     /**
      * 获得当前用户的绩效结果确认任务分页
@@ -147,15 +129,6 @@ public interface HrmPerformanceAssessmentProcessService {
      */
     void notifyProcessResult(HrmPerformanceAssessmentDO assessment,
                              Collection<Long> employeeIds, String actionName, String result);
-
-    /**
-     * 获得待当前用户处理的绩效申诉
-     *
-     * @param userId 用户编号
-     * @param id 员工绩效考核编号
-     * @return 员工绩效考核
-     */
-    HrmPerformanceAssessmentDO getAppealTask(Long userId, Long id);
 
     /**
      * 确认绩效目标

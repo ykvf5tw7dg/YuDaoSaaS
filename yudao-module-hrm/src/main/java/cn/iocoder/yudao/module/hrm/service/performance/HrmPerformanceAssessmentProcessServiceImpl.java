@@ -84,13 +84,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMAN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_TASK_PENDING;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ACTION_NAME;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ASSESSMENT_ID;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.PLAN_NAME;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.RESULT;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ROUTE;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.STAGE_NAME;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateRoutes.PORTAL_PERFORMANCE_ASSESSMENT;
 import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 /**
@@ -270,20 +263,10 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     }
 
     @Override
-    public HrmPerformanceAssessmentDO getTargetConfirmationTask(Long userId, Long id) {
-        return getTask(userId, id, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType());
-    }
-
-    @Override
     public PageResult<HrmPerformanceAssessmentStageDO> getMyResultAuditTaskPage(
             Long userId, HrmPortalPerformanceTaskPageReqVO reqVO) {
         return getMyTaskPage(userId, reqVO,
                 Collections.singleton(HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType()));
-    }
-
-    @Override
-    public HrmPerformanceAssessmentDO getResultAuditTask(Long userId, Long id) {
-        return getTask(userId, id, HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
     }
 
     @Override
@@ -343,11 +326,11 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
         // 2. 发送绩效待办通知
         Map<String, Object> templateParams = new HashMap<>();
-        templateParams.put(PLAN_NAME, plan.getName());
-        templateParams.put(STAGE_NAME, stage.getName());
-        templateParams.put(ASSESSMENT_ID, assessment.getId());
+        templateParams.put("planName", plan.getName());
+        templateParams.put("stageName", stage.getName());
+        templateParams.put("assessmentId", assessment.getId());
         // TODO DONE @芋艿：通知模板保留员工绩效入口，接收人进入页面后按待办页签处理。
-        templateParams.put(ROUTE, PORTAL_PERFORMANCE_ASSESSMENT);
+        templateParams.put("route", "/hrm/portal/performance/assessment");
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(handler.getUserId()).setTemplateCode(PERFORMANCE_TASK_PENDING)
                 .setTemplateParams(templateParams));
@@ -373,12 +356,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
 
         // 2. 发送绩效处理结果通知
         Map<String, Object> templateParams = new HashMap<>();
-        templateParams.put(PLAN_NAME, plan.getName());
-        templateParams.put(ACTION_NAME, actionName);
-        templateParams.put(RESULT, result);
-        templateParams.put(ASSESSMENT_ID, assessment.getId());
+        templateParams.put("planName", plan.getName());
+        templateParams.put("actionName", actionName);
+        templateParams.put("result", result);
+        templateParams.put("assessmentId", assessment.getId());
         // TODO DONE @芋艿：处理结果与待办共用员工绩效入口，避免维护不同阶段的临时地址。
-        templateParams.put(ROUTE, PORTAL_PERFORMANCE_ASSESSMENT);
+        templateParams.put("route", "/hrm/portal/performance/assessment");
         for (HrmEmployeeDO employee : employees) {
             if (employee.getUserId() == null) {
                 continue;
@@ -387,11 +370,6 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                     .setUserId(employee.getUserId()).setTemplateCode(PERFORMANCE_PROCESS_RESULT)
                     .setTemplateParams(templateParams));
         }
-    }
-
-    @Override
-    public HrmPerformanceAssessmentDO getAppealTask(Long userId, Long id) {
-        return getTask(userId, id, HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType());
     }
 
     @Override
@@ -411,16 +389,16 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         validateConfirmValue(reqVO.getPass(), true);
 
         // 2. 更新目标确认结果
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         boolean pass = Objects.equals(reqVO.getPass(), HrmPerformanceConfirmationResultEnum.PASS.getResult());
         // 2.1 完成目标确认阶段
         stage.setStatus(pass ? HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()
                 : HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus())
-                .setComment(reqVO.getComment()).setSubmitTime(now);
+                .setComment(reqVO.getComment()).setSubmitTime(currentTime);
         assessmentStageMapper.updateById(stage);
         // 2.2 根据确认结果切换员工绩效考核阶段
         assessment.setTargetConfirmationResult(reqVO.getPass())
-                .setTargetConfirmationComment(reqVO.getComment()).setTargetConfirmationTime(now);
+                .setTargetConfirmationComment(reqVO.getComment()).setTargetConfirmationTime(currentTime);
         if (pass) {
             assessment.setStageType(HrmPerformanceStageTypeEnum.EXECUTING.getType());
         } else {
@@ -464,19 +442,19 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(), null);
 
         // 2. 完成结果确认
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         // 2.1 完成结果确认阶段
         stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
-                .setComment(reqVO.getComment()).setSubmitTime(now);
+                .setComment(reqVO.getComment()).setSubmitTime(currentTime);
         assessmentStageMapper.updateById(stage);
         // 2.2 关闭不再执行的申诉确认阶段
         assessmentStageMapper.updateToProcessedByAssessmentIdAndTypeAndSortGreaterThan(
                 assessment.getId(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType(), stage.getSort(),
-                now);
+                currentTime);
         // 2.3 完成绩效结束阶段
-        HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, now);
+        HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, currentTime);
         // 2.4 保存员工绩效考核的结束状态
-        assessment.setResultComment(reqVO.getComment()).setResultConfirmationTime(now)
+        assessment.setResultComment(reqVO.getComment()).setResultConfirmationTime(currentTime)
                 .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.END.getType()).setStageSort(endStage.getSort());
         assessmentMapper.updateById(assessment);
@@ -507,10 +485,10 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         resultConfirmStage.setStatus(HrmPerformanceAssessmentStageStatusEnum.APPEALED.getStatus());
         assessmentStageMapper.updateById(resultConfirmStage);
         // 2.2 激活首个申诉确认阶段
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         HrmPerformanceAssessmentStageDO appealStage = activateStage(assessment,
                 HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType(),
-                now.plusDays(plan.getAppealTimeoutDays()));
+                currentTime.plusDays(plan.getAppealTimeoutDays()));
         // 2.3 批量保存申诉涉及的评分阶段
         assessmentAppealRecordMapper.insertBatch(convertList(reqVO.getReviewStageIds(), reviewStageId ->
                 new HrmPerformanceAssessmentAppealRecordDO().setAssessmentId(assessment.getId())
@@ -519,7 +497,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // 2.4 使用独立更新对象保存申诉信息
         HrmPerformanceAssessmentDO updateObj = new HrmPerformanceAssessmentDO().setId(assessment.getId())
                 .setAppealReason(reqVO.getAppealReason()).setAppealFileUrls(reqVO.getAppealFileUrls())
-                .setAppealSubmitTime(now).setAppealStatus(HrmPerformanceAppealStatusEnum.PENDING.getStatus())
+                .setAppealSubmitTime(currentTime).setAppealStatus(HrmPerformanceAppealStatusEnum.PENDING.getStatus())
                 .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())
                 .setStageSort(appealStage.getSort());
@@ -537,7 +515,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // 1. 初始化结果审核阶段
         HrmPerformanceAssessmentDO assessment = validateAssessmentExists(assessmentId);
         HrmPerformancePlanDO plan = validatePlanRunning(assessment);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         resetProcessStages(assessmentId, HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
         assessment.setStatus(HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
@@ -551,8 +529,8 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             assessment.setResultAuditStatus(HrmPerformanceResultAuditStatusEnum.PENDING.getStatus());
         } else {
             assessment.setResultAuditStatus(HrmPerformanceResultAuditStatusEnum.PASS.getStatus())
-                    .setResultAuditTime(now).setResultAuditReason("无需结果审核");
-            stage = completeResultAudit(plan, assessment, now);
+                    .setResultAuditTime(currentTime).setResultAuditReason("无需结果审核");
+            stage = completeResultAudit(plan, assessment, currentTime);
         }
         assessmentMapper.updateById(assessment);
 
@@ -654,26 +632,26 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         validateConfirmValue(pass, true);
 
         // 2. 根据审核结果推进流程或退回评分阶段
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         if (Objects.equals(pass, HrmPerformanceConfirmationResultEnum.PASS.getResult())) {
             stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
-                    .setComment(comment).setSubmitTime(now);
+                    .setComment(comment).setSubmitTime(currentTime);
             assessmentStageMapper.updateById(stage);
             HrmPerformanceAssessmentStageDO nextStage = activateNextStage(assessment, stage, null);
             if (nextStage == null) {
                 assessment.setResultAuditStatus(HrmPerformanceResultAuditStatusEnum.PASS.getStatus())
-                        .setResultAuditTime(now).setResultAuditReason(comment);
-                completeResultAudit(plan, assessment, now);
+                        .setResultAuditTime(currentTime).setResultAuditReason(comment);
+                completeResultAudit(plan, assessment, currentTime);
             } else {
                 assessment.setStageSort(nextStage.getSort());
             }
         } else {
             validateReviewStageIds(assessment.getId(), reviewStageIds);
             stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus())
-                    .setComment(comment).setRejectReason(comment).setSubmitTime(now);
+                    .setComment(comment).setRejectReason(comment).setSubmitTime(currentTime);
             assessmentStageMapper.updateById(stage);
             assessment.setResultAuditStatus(HrmPerformanceResultAuditStatusEnum.REJECT.getStatus())
-                    .setResultAuditTime(now).setResultAuditReason(comment);
+                    .setResultAuditTime(currentTime).setResultAuditReason(comment);
             clearFinalResult(assessment);
             List<HrmPerformanceAssessmentStageDO> reopenStages =
                     reopenReviewStages(assessment, reviewStageIds);
@@ -693,11 +671,11 @@ public class HrmPerformanceAssessmentProcessServiceImpl
      *
      * @param plan 绩效计划
      * @param assessment 员工绩效考核
-     * @param now 完成时间
+     * @param completeTime 完成时间
      * @return 已激活的结果确认阶段；无需立即激活时返回 {@code null}
      */
     private HrmPerformanceAssessmentStageDO completeResultAudit(
-            HrmPerformancePlanDO plan, HrmPerformanceAssessmentDO assessment, LocalDateTime now) {
+            HrmPerformancePlanDO plan, HrmPerformanceAssessmentDO assessment, LocalDateTime completeTime) {
         // 1. 配置结果确认时，切换到结果确认阶段
         if (Boolean.TRUE.equals(plan.getResultConfirmation())) {
             List<HrmPerformanceAssessmentStageDO> resultConfirmStages = assessmentStageMapper
@@ -723,7 +701,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
 
         // 2. 未配置结果确认时，直接结束员工绩效考核
-        HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, now);
+        HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, completeTime);
         assessment.setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.END.getType()).setStageSort(endStage.getSort());
         return null;
@@ -744,18 +722,18 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         validateConfirmValue(pass, true);
 
         // 2. 根据确认结果继续下一级处理、重新评分或结束考核
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         if (Objects.equals(pass, HrmPerformanceConfirmationResultEnum.PASS.getResult())) {
             stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
-                    .setComment(comment).setSubmitTime(now);
+                    .setComment(comment).setSubmitTime(currentTime);
             assessmentStageMapper.updateById(stage);
             HrmPerformanceAssessmentStageDO nextStage = activateNextStage(assessment, stage,
-                    now.plusDays(plan.getAppealTimeoutDays()));
+                    currentTime.plusDays(plan.getAppealTimeoutDays()));
             if (nextStage != null) {
                 assessment.setStageSort(nextStage.getSort());
             } else {
                 assessment.setAppealStatus(HrmPerformanceAppealStatusEnum.PASS.getStatus())
-                        .setAppealTime(now).setAppealComment(comment);
+                        .setAppealTime(currentTime).setAppealComment(comment);
                 clearFinalResult(assessment);
                 reopenReviewStages(assessment, completeAppealRecords(assessment.getId()));
                 notifyProcessResult(assessment, Collections.singleton(assessment.getEmployeeId()),
@@ -763,14 +741,14 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             }
         } else {
             stage.setStatus(HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus())
-                    .setComment(comment).setRejectReason(comment).setSubmitTime(now);
+                    .setComment(comment).setRejectReason(comment).setSubmitTime(currentTime);
             assessmentStageMapper.updateById(stage);
             assessmentStageMapper.updateToProcessedByAssessmentIdAndTypeAndSortGreaterThan(
                     assessment.getId(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType(), stage.getSort(),
-                    now);
-            HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, now);
+                    currentTime);
+            HrmPerformanceAssessmentStageDO endStage = completeEndStage(assessment, currentTime);
             assessment.setAppealStatus(HrmPerformanceAppealStatusEnum.REJECT.getStatus())
-                    .setAppealTime(now).setAppealComment(comment)
+                    .setAppealTime(currentTime).setAppealComment(comment)
                     .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus())
                     .setStageType(HrmPerformanceStageTypeEnum.END.getType()).setStageSort(endStage.getSort());
             completeAppealRecords(assessment.getId());
@@ -1043,26 +1021,6 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // 2. 分页查询当前员工的阶段任务
         return assessmentStageMapper.selectPortalTaskPage(
                 reqVO, employee.getId(), types);
-    }
-
-    /**
-     * 获得当前用户指定类型的待处理绩效任务
-     *
-     * @param userId 用户编号
-     * @param id 员工绩效考核编号
-     * @param type 阶段类型
-     * @return 员工绩效考核
-     */
-    private HrmPerformanceAssessmentDO getTask(Long userId, Long id, Integer type) {
-        // 1. 校验员工绩效考核及计划状态
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(id);
-        validatePlanRunning(assessment);
-        validateStageType(assessment, type);
-
-        // 2. 校验当前用户是待处理阶段的处理人
-        HrmPerformanceAssessmentStageDO stage = validatePendingStage(id, type, null);
-        validateStageHandler(userId, stage);
-        return assessment;
     }
 
     /**
