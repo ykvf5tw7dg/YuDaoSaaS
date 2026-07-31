@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.mes.dal.mysql.report.MesReportMapper">
+
+    <select id="selectWorkOrderCountGroupByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) AS count
+        FROM mes_pro_work_order
+        WHERE deleted = 0
+        GROUP BY status
+    </select>
+
+    <select id="selectFeedbackSummary" resultType="java.util.Map">
+        SELECT IFNULL(SUM(feedback_quantity), 0)     AS feedbackQuantity,
+               IFNULL(SUM(qualified_quantity), 0)    AS qualifiedQuantity,
+               IFNULL(SUM(unqualified_quantity), 0)  AS unqualifiedQuantity
+        FROM mes_pro_feedback
+        WHERE deleted = 0
+          AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+          AND feedback_time >= #{beginTime}
+          <if test="endTime != null">
+              AND feedback_time &lt; #{endTime}
+          </if>
+    </select>
+
+    <select id="selectMachineryCountGroupByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) AS count
+        FROM mes_dv_machinery
+        WHERE deleted = 0
+        GROUP BY status
+    </select>
+
+    <select id="selectAndonActiveCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM mes_pro_andon_record
+        WHERE deleted = 0
+          AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProAndonStatusEnum@ACTIVE.status}
+    </select>
+
+    <select id="selectRepairActiveCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM mes_dv_repair
+        WHERE deleted = 0
+          AND status IN (${@cn.iocoder.yudao.module.mes.enums.dv.MesDvRepairStatusEnum@PREPARE.status},
+                        ${@cn.iocoder.yudao.module.mes.enums.dv.MesDvRepairStatusEnum@CONFIRMED.status},
+                        ${@cn.iocoder.yudao.module.mes.enums.dv.MesDvRepairStatusEnum@APPROVING.status})
+    </select>
+
+    <select id="selectDailyFeedbackTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(feedback_time, '%Y-%m-%d')    AS date,
+               IFNULL(SUM(feedback_quantity), 0)         AS quantity,
+               IFNULL(SUM(qualified_quantity), 0)        AS qualifiedQuantity,
+               IFNULL(SUM(unqualified_quantity), 0)      AS unqualifiedQuantity
+        FROM mes_pro_feedback
+        WHERE deleted = 0
+          AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+          AND feedback_time >= #{beginTime}
+          <if test="endTime != null">
+              AND feedback_time &lt; #{endTime}
+          </if>
+        GROUP BY DATE_FORMAT(feedback_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+    <select id="selectDailyQualityTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(feedback_time, '%Y-%m-%d')    AS date,
+               IFNULL(SUM(qualified_quantity), 0)        AS qualifiedQuantity,
+               IFNULL(SUM(unqualified_quantity), 0)      AS unqualifiedQuantity,
+               IFNULL(SUM(feedback_quantity), 0)         AS totalQuantity
+        FROM mes_pro_feedback
+        WHERE deleted = 0
+          AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+          AND feedback_time >= #{beginTime}
+          AND feedback_time &lt; #{endTime}
+        GROUP BY DATE_FORMAT(feedback_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+    <select id="selectFeedbackTotalQuantity" resultType="java.util.Map">
+        SELECT IFNULL(SUM(feedback_quantity), 0)     AS totalQuantity,
+               IFNULL(SUM(qualified_quantity), 0)    AS qualifiedQuantity,
+               IFNULL(SUM(unqualified_quantity), 0)  AS unqualifiedQuantity
+        FROM mes_pro_feedback
+        WHERE deleted = 0
+          AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+          AND feedback_time >= #{beginTime}
+          AND feedback_time &lt; #{endTime}
+    </select>
+
+    <!-- ============ 新增：OEE 能效分析 ============ -->
+
+    <select id="selectDailyOeeTrend" resultType="java.util.Map">
+        SELECT d.date,
+               IFNULL(avail.availability, 0)        AS availability,
+               IFNULL(perf.performance, 0)          AS performance,
+               IFNULL(qual.quality, 0)              AS quality,
+               IFNULL(ROUND(avail.availability * perf.performance * qual.quality / 10000, 1), 0) AS oee
+        FROM (
+            SELECT DATE_FORMAT(dt, '%Y-%m-%d') AS date
+            FROM (
+                SELECT DATE_ADD(#{beginTime}, INTERVAL n DAY) AS dt
+                FROM (
+                    SELECT a.N + b.N * 10 AS n
+                    FROM (SELECT 0 AS N UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+                          UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a,
+                         (SELECT 0 AS N UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+                          UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b
+                ) nums
+                WHERE DATE_ADD(#{beginTime}, INTERVAL n DAY) &lt; #{endTime}
+            ) dates
+        ) d
+        LEFT JOIN (
+            SELECT DATE_FORMAT(f.feedback_time, '%Y-%m-%d') AS date,
+                   ROUND(IFNULL(AVG(CASE WHEN m.status = ${@cn.iocoder.yudao.module.mes.enums.dv.MesDvMachineryStatusEnum@PRODUCING.status} THEN 100 ELSE 0 END), 0), 1) AS availability
+            FROM mes_pro_feedback f
+            LEFT JOIN mes_pro_task t ON t.id = f.task_id AND t.deleted = 0
+            LEFT JOIN mes_md_workstation ws ON ws.id = f.workstation_id AND ws.deleted = 0
+            LEFT JOIN mes_dv_machinery m ON m.workshop_id = ws.workshop_id AND m.deleted = 0
+            WHERE f.deleted = 0 AND f.status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+              AND f.feedback_time >= #{beginTime} AND f.feedback_time &lt; #{endTime}
+            GROUP BY DATE_FORMAT(f.feedback_time, '%Y-%m-%d')
+        ) avail ON d.date = avail.date
+        LEFT JOIN (
+            SELECT DATE_FORMAT(feedback_time, '%Y-%m-%d') AS date,
+                   ROUND(IFNULL(SUM(feedback_quantity) / (COUNT(DISTINCT workstation_id) * 1000) * 100, 0), 1) AS performance
+            FROM mes_pro_feedback
+            WHERE deleted = 0 AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+              AND feedback_time >= #{beginTime} AND feedback_time &lt; #{endTime}
+            GROUP BY DATE_FORMAT(feedback_time, '%Y-%m-%d')
+        ) perf ON d.date = perf.date
+        LEFT JOIN (
+            SELECT DATE_FORMAT(feedback_time, '%Y-%m-%d') AS date,
+                   ROUND(IFNULL(SUM(qualified_quantity) / NULLIF(SUM(feedback_quantity), 0) * 100, 0), 1) AS quality
+            FROM mes_pro_feedback
+            WHERE deleted = 0 AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+              AND feedback_time >= #{beginTime} AND feedback_time &lt; #{endTime}
+            GROUP BY DATE_FORMAT(feedback_time, '%Y-%m-%d')
+        ) qual ON d.date = qual.date
+        ORDER BY d.date
+    </select>
+
+    <select id="selectAndonReasonGroupCount" resultType="java.util.Map">
+        SELECT reason AS name, COUNT(*) AS count
+        FROM mes_pro_andon_record
+        WHERE deleted = 0
+          AND create_time >= #{beginTime}
+          AND create_time &lt; #{endTime}
+        GROUP BY reason
+        ORDER BY count DESC
+    </select>
+
+    <select id="selectEquipmentOeeList" resultType="java.util.Map">
+        SELECT ws.id          AS machineryId,
+               ws.code        AS machineryCode,
+               ws.name        AS machineryName,
+               IFNULL(avail.availability, 0) AS availability,
+               IFNULL(perf.performance, 0)   AS performance,
+               IFNULL(qual.quality, 0)       AS quality,
+               ROUND(IFNULL(avail.availability * perf.performance * qual.quality / 10000, 0), 1) AS oee
+        FROM mes_md_workstation ws
+        LEFT JOIN (
+            SELECT f.workstation_id,
+                   ROUND(IFNULL(SUM(f.feedback_quantity) / (COUNT(DISTINCT DATE(f.feedback_time)) * 1000) * 100, 0), 1) AS performance
+            FROM mes_pro_feedback f
+            WHERE f.deleted = 0 AND f.status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+              AND f.feedback_time >= #{beginTime} AND f.feedback_time &lt; #{endTime}
+            GROUP BY f.workstation_id
+        ) perf ON ws.id = perf.workstation_id
+        LEFT JOIN (
+            SELECT f.workstation_id,
+                   ROUND(IFNULL(SUM(f.qualified_quantity) / NULLIF(SUM(f.feedback_quantity), 0) * 100, 0), 1) AS quality
+            FROM mes_pro_feedback f
+            WHERE f.deleted = 0 AND f.status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+              AND f.feedback_time >= #{beginTime} AND f.feedback_time &lt; #{endTime}
+            GROUP BY f.workstation_id
+        ) qual ON ws.id = qual.workstation_id
+        LEFT JOIN (
+            SELECT ws2.id AS wid,
+                   ROUND(IFNULL(AVG(CASE WHEN m.status = ${@cn.iocoder.yudao.module.mes.enums.dv.MesDvMachineryStatusEnum@PRODUCING.status} THEN 100 ELSE 0 END), 0), 1) AS availability
+            FROM mes_md_workstation ws2
+            LEFT JOIN mes_dv_machinery m ON m.workshop_id = ws2.workshop_id AND m.deleted = 0
+            WHERE ws2.deleted = 0
+            GROUP BY ws2.id
+        ) avail ON ws.id = avail.wid
+        WHERE ws.deleted = 0
+        HAVING oee > 0
+        ORDER BY oee DESC
+    </select>
+
+    <!-- ============ 新增：共担状态分布 ============ -->
+
+    <select id="selectWorkOrderStatusByWorkshop" resultType="java.util.Map">
+        SELECT ws.name     AS workshopName,
+               wo.status   AS status,
+               COUNT(*)    AS count
+        FROM mes_pro_work_order wo
+        JOIN mes_pro_task t ON t.work_order_id = wo.id AND t.deleted = 0
+        JOIN mes_md_workstation ws ON ws.id = t.workstation_id AND ws.deleted = 0
+        WHERE wo.deleted = 0
+        GROUP BY ws.name, wo.status
+        ORDER BY ws.name, wo.status
+    </select>
+
+    <select id="selectSharedWorkOrderList" resultType="java.util.Map">
+        SELECT wo.id     AS id,
+               wo.code   AS code,
+               wo.name   AS name,
+               wo.status AS status,
+               COUNT(DISTINCT t.workstation_id) AS workstationCount
+        FROM mes_pro_work_order wo
+        JOIN mes_pro_task t ON t.work_order_id = wo.id AND t.deleted = 0
+        WHERE wo.deleted = 0
+        GROUP BY wo.id, wo.code, wo.name, wo.status
+        HAVING COUNT(DISTINCT t.workstation_id) > 1
+        ORDER BY workstationCount DESC
+    </select>
+
+    <!-- ============ 新增：生产趋势详情 ============ -->
+
+    <select id="selectPlanActualDaily" resultType="java.util.Map">
+        SELECT d.date,
+               IFNULL(plan.planQuantity, 0)   AS planQuantity,
+               IFNULL(act.actualQuantity, 0)  AS actualQuantity
+        FROM (
+            SELECT DATE_FORMAT(dt, '%Y-%m-%d') AS date
+            FROM (
+                SELECT DATE_ADD(#{beginTime}, INTERVAL n DAY) AS dt
+                FROM (
+                    SELECT a.N + b.N * 10 AS n
+                    FROM (SELECT 0 AS N UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+                          UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a,
+                         (SELECT 0 AS N UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4
+                          UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b
+                ) nums
+                WHERE DATE_ADD(#{beginTime}, INTERVAL n DAY) &lt; #{endTime}
+            ) dates
+        ) d
+        LEFT JOIN (
+            SELECT DATE_FORMAT(t.start_time, '%Y-%m-%d') AS date,
+                   IFNULL(SUM(t.quantity), 0) AS planQuantity
+            FROM mes_pro_task t
+            WHERE t.deleted = 0 AND t.start_time >= #{beginTime} AND t.start_time &lt; #{endTime}
+            GROUP BY DATE_FORMAT(t.start_time, '%Y-%m-%d')
+        ) plan ON d.date = plan.date
+        LEFT JOIN (
+            SELECT DATE_FORMAT(feedback_time, '%Y-%m-%d') AS date,
+                   IFNULL(SUM(feedback_quantity), 0) AS actualQuantity
+            FROM mes_pro_feedback
+            WHERE deleted = 0 AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+              AND feedback_time >= #{beginTime} AND feedback_time &lt; #{endTime}
+            GROUP BY DATE_FORMAT(feedback_time, '%Y-%m-%d')
+        ) act ON d.date = act.date
+        ORDER BY d.date
+    </select>
+
+    <select id="selectWorkOrderGanttData" resultType="java.util.Map">
+        SELECT wo.name                 AS name,
+               wo.status               AS status,
+               DATE_FORMAT(wo.request_date, '%Y-%m-%d') AS startDate,
+               DATE_FORMAT(IFNULL(wo.finish_date, wo.cancel_date), '%Y-%m-%d') AS endDate
+        FROM mes_pro_work_order wo
+        WHERE wo.deleted = 0
+          AND wo.request_date &lt; #{endTime}
+          AND (wo.finish_date >= #{beginTime} OR wo.finish_date IS NULL)
+        ORDER BY wo.request_date
+        LIMIT 50
+    </select>
+
+    <select id="selectBottleneckProcesses" resultType="java.util.Map">
+        SELECT p.name         AS processName,
+               ws.name        AS workstationName,
+               COUNT(t.id)    AS scheduledCount,
+               SUM(CASE WHEN t.status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProTaskStatusEnum@PREPARE.status} THEN 1 ELSE 0 END) AS backlogCount,
+               ROUND(COUNT(t.id) / NULLIF((SELECT COUNT(*) FROM mes_pro_task WHERE deleted = 0) * 1.0, 0) * 100, 1) AS utilization
+        FROM mes_pro_task t
+        JOIN mes_md_workstation ws ON ws.id = t.workstation_id AND ws.deleted = 0
+        JOIN mes_pro_process p ON p.id = t.process_id AND p.deleted = 0
+        WHERE t.deleted = 0
+        GROUP BY p.name, ws.name
+        ORDER BY scheduledCount DESC
+        LIMIT 10
+    </select>
+
+    <!-- ============ 新增：质量趋势详情 ============ -->
+
+    <select id="selectDailyQualityStats" resultType="java.util.Map">
+        SELECT DATE_FORMAT(feedback_time, '%Y-%m-%d')    AS date,
+               IFNULL(SUM(qualified_quantity), 0)        AS qualifiedQuantity,
+               IFNULL(SUM(unqualified_quantity), 0)      AS unqualifiedQuantity,
+               IFNULL(SUM(feedback_quantity), 0)         AS totalQuantity
+        FROM mes_pro_feedback
+        WHERE deleted = 0
+          AND status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+          AND feedback_time >= #{beginTime}
+          AND feedback_time &lt; #{endTime}
+        GROUP BY DATE_FORMAT(feedback_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+    <select id="selectDefectGroupCount" resultType="java.util.Map">
+        SELECT name AS name, SUM(quantity) AS count
+        FROM mes_qc_defect_record
+        WHERE deleted = 0
+          AND create_time >= #{beginTime}
+          AND create_time &lt; #{endTime}
+        GROUP BY name
+        ORDER BY count DESC
+    </select>
+
+    <select id="selectDefectByWorkstation" resultType="java.util.Map">
+        SELECT ws.name    AS workstationName,
+               dr.name    AS defectType,
+               SUM(dr.quantity) AS count
+        FROM mes_qc_defect_record dr
+        JOIN mes_qc_ipqc ip ON ip.id = dr.qc_id AND ip.deleted = 0
+        JOIN mes_md_workstation ws ON ws.id = ip.workstation_id AND ws.deleted = 0
+        WHERE dr.deleted = 0
+          AND dr.create_time >= #{beginTime}
+          AND dr.create_time &lt; #{endTime}
+        GROUP BY ws.name, dr.name
+        ORDER BY ws.name, count DESC
+    </select>
+
+    <!-- ============ 新增：设备详情 ============ -->
+
+    <select id="selectAllMachineryDetail" resultType="java.util.Map">
+        SELECT m.id             AS id,
+               m.code           AS code,
+               m.name           AS name,
+               m.status         AS status,
+               w.name           AS workshopName,
+               DATEDIFF(m.last_mainten_time, NOW()) AS maintenanceDays,
+               IFNULL(wo.code, '') AS workOrderCode
+        FROM mes_dv_machinery m
+        LEFT JOIN mes_md_workshop w ON w.id = m.workshop_id AND w.deleted = 0
+        LEFT JOIN mes_pro_task t ON t.workstation_id IN (
+            SELECT ws2.id FROM mes_md_workstation ws2 WHERE ws2.workshop_id = w.id
+        ) AND t.status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProTaskStatusEnum@PREPARE.status} AND t.deleted = 0
+        LEFT JOIN mes_pro_work_order wo ON wo.id = t.work_order_id AND wo.deleted = 0
+        WHERE m.deleted = 0
+        GROUP BY m.id, m.code, m.name, m.status, w.name, m.last_mainten_time
+        ORDER BY w.name, m.code
+    </select>
+
+    <select id="selectMachineryDailyOutput" resultType="java.util.Map">
+        SELECT DATE_FORMAT(f.feedback_time, '%Y-%m-%d')    AS date,
+               IFNULL(SUM(f.feedback_quantity), 0)         AS quantity,
+               IFNULL(SUM(f.qualified_quantity), 0)        AS qualifiedQuantity,
+               IFNULL(SUM(f.unqualified_quantity), 0)      AS unqualifiedQuantity
+        FROM mes_pro_feedback f
+        JOIN mes_md_workstation ws ON ws.id = f.workstation_id AND ws.deleted = 0
+        WHERE f.deleted = 0
+          AND f.status = ${@cn.iocoder.yudao.module.mes.enums.pro.MesProFeedbackStatusEnum@FINISHED.status}
+          AND f.feedback_time >= #{beginTime}
+          AND f.feedback_time &lt; #{endTime}
+          AND ws.id IN (
+              SELECT ws2.id FROM mes_md_workstation ws2
+              JOIN mes_dv_machinery m2 ON m2.workshop_id = ws2.workshop_id AND m2.deleted = 0
+              WHERE m2.id = #{machineryId}
+          )
+        GROUP BY DATE_FORMAT(f.feedback_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+</mapper>
