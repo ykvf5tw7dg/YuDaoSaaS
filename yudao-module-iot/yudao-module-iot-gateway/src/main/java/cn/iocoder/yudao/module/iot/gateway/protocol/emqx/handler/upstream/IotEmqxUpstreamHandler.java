@@ -43,7 +43,7 @@ public class IotEmqxUpstreamHandler {
                 return;
             }
 
-            // 2.1 反序列化消息
+            // 2.1 反序列化消息（标准 IotDeviceMessage 封套，method 来自 body）
             IotDeviceMessage message = deviceMessageService.deserializeDeviceMessage(payload, productKey, deviceName);
             if (message == null) {
                 log.warn("[handle][topic({}) payload({}) 消息解码失败]", topic, new String(payload));

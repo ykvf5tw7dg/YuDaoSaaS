@@ -9,7 +9,6 @@ import cn.iocoder.yudao.module.iot.gateway.util.IotMqttTopicUtils;
 import io.vertx.mqtt.MqttEndpoint;
 import lombok.extern.slf4j.Slf4j;
 
-
 /**
  * IoT 网关 MQTT 上行消息处理器：处理业务消息（属性上报、事件上报等）
  *
@@ -58,7 +57,7 @@ public class IotMqttUpstreamHandler extends IotMqttAbstractHandler {
                 return;
             }
 
-            // 2.1 反序列化消息
+            // 2.1 反序列化消息（标准 IotDeviceMessage 封套，method 来自 body）
             IotDeviceMessage message = deviceMessageService.deserializeDeviceMessage(payload, productKey, deviceName);
             if (message == null) {
                 log.warn("[handleBusinessRequest][消息解码失败，客户端 ID: {}，主题: {}]", clientId, topic);
