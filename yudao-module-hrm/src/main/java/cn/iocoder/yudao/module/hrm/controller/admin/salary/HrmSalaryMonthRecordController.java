@@ -13,7 +13,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employ
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionNodeRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
@@ -255,6 +254,7 @@ public class HrmSalaryMonthRecordController {
 
     // ==================== 拼接 VO ====================
 
+    // TODO @AI：这种一次性，beanutils toBean 是不是就不抽方法么？其他地方也看看哈；
     private List<HrmSalaryMonthRecordRespVO> buildMonthRecordRespVOList(
             List<HrmSalaryMonthRecordDO> monthRecords) {
         return convertList(monthRecords, this::buildMonthRecordRespVO);
@@ -264,14 +264,7 @@ public class HrmSalaryMonthRecordController {
         if (monthRecord == null) {
             return null;
         }
-        return BeanUtils.toBean(monthRecord, HrmSalaryMonthRecordRespVO.class)
-                .setOptionHeaders(buildOptionHeaderRespVOList(monthRecord.getOptionHeaders()));
-    }
-
-    private List<HrmSalaryOptionNodeRespVO> buildOptionHeaderRespVOList(
-            List<HrmSalaryMonthRecordDO.OptionHeader> options) {
-        return convertList(options, option -> BeanUtils.toBean(option, HrmSalaryOptionNodeRespVO.class)
-                .setChildren(buildOptionHeaderRespVOList(option.getChildren())));
+        return BeanUtils.toBean(monthRecord, HrmSalaryMonthRecordRespVO.class);
     }
 
     private void fillPayrollReadinessEmployeeDeptName(

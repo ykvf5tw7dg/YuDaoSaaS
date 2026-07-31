@@ -5,7 +5,6 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
@@ -41,7 +40,6 @@ import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 
 @Tag(name = "管理后台 - HRM 员工月度工资")
@@ -137,9 +135,6 @@ public class HrmSalaryMonthEmployeeRecordController {
                         new HrmSalaryPerformanceCoefficientReqVO().setYear(firstRecord.getYear())
                                 .setMonth(firstRecord.getMonth()).setEmployeeIds(new ArrayList<>(employeeIds)))
                 : Collections.emptyMap();
-        Map<Long, HrmSalaryMonthEmployeeRecordDO> employeeRecordMap = convertMap(
-                employeeRecords, HrmSalaryMonthEmployeeRecordDO::getId);
-
         // 2. 拼接响应
         List<HrmSalaryMonthEmployeeRecordRespVO> respVOs = BeanUtils.toBean(
                 employeeRecords, HrmSalaryMonthEmployeeRecordRespVO.class);
@@ -151,9 +146,6 @@ public class HrmSalaryMonthEmployeeRecordController {
                         dept -> respVO.setDeptName(dept.getName()));
             });
             respVO.setPerformanceCoefficient(coefficientMap.get(respVO.getEmployeeId()));
-            MapUtils.findAndThen(employeeRecordMap, respVO.getId(), employeeRecord -> respVO.setOptionValues(
-                    BeanUtils.toBean(CollUtil.emptyIfNull(employeeRecord.getOptionValues()),
-                            HrmSalaryOptionValueVO.class)));
         }
         return respVOs;
     }

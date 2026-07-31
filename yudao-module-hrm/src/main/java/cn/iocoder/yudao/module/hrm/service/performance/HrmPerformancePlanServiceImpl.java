@@ -11,8 +11,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerfo
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.HandlerStage;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.ReviewStage;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.Scope;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceResultTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.HrmPerformancePlanMapper;
@@ -41,7 +39,6 @@ import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.notEqualsAny;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_NAME_DUPLICATE;
@@ -510,7 +507,8 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         }
     }
 
-    // TODO @AI：// TODO @AI：是不是直接 tobean 拷贝就好了？不用这么复杂？
+    // TODO DONE @AI：BeanUtils.toBean 会按目标字段泛型递归转换计划内嵌配置，无需手工逐层拷贝。
+    // TODO @AI：一次性，是不是清理掉；
     /**
      * 构建绩效计划持久化对象
      *
@@ -518,31 +516,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
      * @return 绩效计划持久化对象
      */
     private HrmPerformancePlanDO buildPerformancePlanDO(HrmPerformancePlanSaveReqVO reqVO) {
-        HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
-                .setScopes(BeanUtils.toBean(reqVO.getScopes(), HrmPerformancePlanDO.Scope.class))
-                .setTargetConfirmationStage(BeanUtils.toBean(reqVO.getTargetConfirmationStage(),
-                        HrmPerformancePlanDO.HandlerStage.class))
-                .setResultAuditStages(BeanUtils.toBean(reqVO.getResultAuditStages(),
-                        HrmPerformancePlanDO.HandlerStage.class))
-                .setAppealStages(BeanUtils.toBean(reqVO.getAppealStages(),
-                        HrmPerformancePlanDO.HandlerStage.class));
-        plan.setReviewStages(convertList(reqVO.getReviewStages(), reviewStage ->
-                BeanUtils.toBean(reviewStage, HrmPerformancePlanDO.ReviewStage.class)
-                        .setRater(BeanUtils.toBean(reviewStage.getRater(),
-                                HrmPerformancePlanDO.HandlerStage.class))));
-        HrmPerformanceAssessmentTemplateDO.AssessmentConfig assessmentConfig =
-                BeanUtils.toBean(reqVO.getAssessmentConfig(),
-                        HrmPerformanceAssessmentTemplateDO.AssessmentConfig.class);
-        assessmentConfig.setDimensions(convertList(reqVO.getAssessmentConfig().getDimensions(), dimension ->
-                BeanUtils.toBean(dimension, HrmPerformanceAssessmentTemplateDO.Dimension.class)
-                        .setQuotas(BeanUtils.toBean(dimension.getQuotas(),
-                                HrmPerformanceAssessmentTemplateDO.Quota.class))));
-        plan.setAssessmentConfig(assessmentConfig);
-        HrmPerformancePlanDO.ResultConfig resultConfig =
-                BeanUtils.toBean(reqVO.getResultConfig(), HrmPerformancePlanDO.ResultConfig.class);
-        resultConfig.setLevels(BeanUtils.toBean(reqVO.getResultConfig().getLevels(),
-                HrmPerformanceResultTemplateDO.Level.class));
-        return plan.setResultConfig(resultConfig);
+        return BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class);
     }
 
     /**

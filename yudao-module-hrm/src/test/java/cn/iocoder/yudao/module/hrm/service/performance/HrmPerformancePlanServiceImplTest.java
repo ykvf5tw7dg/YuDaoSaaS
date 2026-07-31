@@ -4,10 +4,8 @@ import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentBatchReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO.HandlerStage;
@@ -42,7 +40,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
@@ -532,14 +529,8 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
     }
 
     private static HrmPerformancePlanSaveReqVO.AssessmentConfig buildAssessmentTemplateSaveConfig() {
-        HrmPerformanceAssessmentTemplateDO.AssessmentConfig config = buildAssessmentTemplateConfig();
-        HrmPerformancePlanSaveReqVO.AssessmentConfig saveConfig = BeanUtils.toBean(
-                config, HrmPerformancePlanSaveReqVO.AssessmentConfig.class);
-        saveConfig.setDimensions(convertList(config.getDimensions(), dimension ->
-                BeanUtils.toBean(dimension, HrmPerformanceAssessmentTemplateSaveReqVO.Dimension.class)
-                        .setQuotas(BeanUtils.toBean(dimension.getQuotas(),
-                                HrmPerformanceAssessmentTemplateSaveReqVO.Quota.class))));
-        return saveConfig;
+        return BeanUtils.toBean(buildAssessmentTemplateConfig(),
+                HrmPerformancePlanSaveReqVO.AssessmentConfig.class);
     }
 
     private static HrmPerformanceResultTemplateDO buildResultTemplate() {
@@ -552,12 +543,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
     }
 
     private static HrmPerformancePlanSaveReqVO.ResultConfig buildResultSaveConfig(String name) {
-        HrmPerformancePlanSaveReqVO.ResultConfig resultConfig =
-                new HrmPerformancePlanSaveReqVO.ResultConfig();
-        resultConfig.setName(name);
-        resultConfig.setLevels(BeanUtils.toBean(
-                buildResultLevels(), HrmPerformanceResultTemplateSaveReqVO.Level.class));
-        return resultConfig;
+        return BeanUtils.toBean(buildResultConfig(name), HrmPerformancePlanSaveReqVO.ResultConfig.class);
     }
 
     private static HrmPerformancePlanSaveReqVO.HandlerStage buildHandlerStage() {

@@ -46,15 +46,15 @@ public class HrmEmployeeChangeRecordController {
     @Operation(summary = "获得员工异动记录列表")
     @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
-    public CommonResult<List<HrmEmployeeChangeRecordRespVO>> getChangeRecordList(
+    public CommonResult<List<HrmEmployeeChangeRecordRespVO>> getEmployeeChangeRecordList(
             @RequestParam("employeeId") Long employeeId) {
-        return success(buildChangeRecordRespVOList(
-                changeRecordService.getChangeRecordListByEmployeeId(employeeId)));
+        return success(buildEmployeeChangeRecordRespVOList(
+                changeRecordService.getEmployeeChangeRecordListByEmployeeId(employeeId)));
     }
 
     // ==================== 拼接 VO ====================
 
-    private List<HrmEmployeeChangeRecordRespVO> buildChangeRecordRespVOList(
+    private List<HrmEmployeeChangeRecordRespVO> buildEmployeeChangeRecordRespVOList(
             List<HrmEmployeeChangeRecordDO> changeRecords) {
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
                 convertSetByFlatMap(changeRecords, changeRecord -> Stream.of(changeRecord.getOldDeptId(), changeRecord.getNewDeptId())));

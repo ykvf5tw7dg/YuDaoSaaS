@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.insurance;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.insurance.vo.HrmPortalInsuranceProjectRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.insurance.vo.HrmPortalInsuranceRecordRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceMonthEmployeeRecordDO;
@@ -104,8 +103,9 @@ public class HrmPortalInsuranceController {
             respVO.setSchemeName(scheme.getName()).setSchemeType(scheme.getType())
                     .setSchemeCity(AreaUtils.format(scheme.getAreaId()));
         }
-        if (includeProjects) {
-            respVO.setProjects(BeanUtils.toBean(record.getProjects(), HrmPortalInsuranceProjectRespVO.class));
+        // TODO @AI：Boolean is false；
+        if (!includeProjects) {
+            respVO.setProjects(null);
         }
         return respVO;
     }

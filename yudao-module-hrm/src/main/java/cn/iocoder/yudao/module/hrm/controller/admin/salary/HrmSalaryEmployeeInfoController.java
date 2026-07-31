@@ -17,7 +17,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSa
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoImportRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
@@ -231,10 +230,6 @@ public class HrmSalaryEmployeeInfoController {
                     .setSalaryOptions(Collections.emptyList()).setProbationSalaryOptions(Collections.emptyList());
             return respVO;
         }
-        respVO.setSalaryOptions(BeanUtils.toBean(
-                CollUtil.emptyIfNull(salaryEmployeeInfo.getSalaryOptions()), HrmSalaryOptionValueVO.class));
-        respVO.setProbationSalaryOptions(BeanUtils.toBean(
-                CollUtil.emptyIfNull(salaryEmployeeInfo.getProbationSalaryOptions()), HrmSalaryOptionValueVO.class));
         return respVO;
     }
 

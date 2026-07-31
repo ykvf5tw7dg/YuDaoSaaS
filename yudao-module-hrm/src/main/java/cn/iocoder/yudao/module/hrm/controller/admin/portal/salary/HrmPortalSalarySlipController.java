@@ -5,7 +5,6 @@ import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipListReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipOptionRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.salary.vo.HrmPortalSalarySlipUnreadSummaryRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
@@ -97,6 +96,7 @@ public class HrmPortalSalarySlipController {
 
     // ==================== 拼接 VO ====================
 
+    // TODO @AI：一次性，直接调用？不用愁方法呢。
     /**
      * 构建工资条响应
      *
@@ -104,21 +104,7 @@ public class HrmPortalSalarySlipController {
      * @return 工资条响应
      */
     private HrmPortalSalarySlipRespVO buildSalarySlipRespVO(HrmSalarySlipDO salarySlip) {
-        return BeanUtils.toBean(salarySlip, HrmPortalSalarySlipRespVO.class)
-                .setOptions(buildSalarySlipOptionRespVOList(salarySlip.getOptions()));
-    }
-
-    /**
-     * 递归构建工资条项响应列表
-     *
-     * @param options 工资条项列表
-     * @return 工资条项响应列表
-     */
-    private List<HrmPortalSalarySlipOptionRespVO> buildSalarySlipOptionRespVOList(
-            List<HrmSalarySlipDO.Option> options) {
-        return convertList(options, option -> BeanUtils.toBean(
-                option, HrmPortalSalarySlipOptionRespVO.class)
-                .setChildren(buildSalarySlipOptionRespVOList(option.getChildren())));
+        return BeanUtils.toBean(salarySlip, HrmPortalSalarySlipRespVO.class);
     }
 
     /**

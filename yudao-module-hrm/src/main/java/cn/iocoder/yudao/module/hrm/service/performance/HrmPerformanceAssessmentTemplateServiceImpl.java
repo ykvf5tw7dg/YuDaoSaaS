@@ -19,7 +19,6 @@ import java.util.HashSet;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
@@ -137,7 +136,8 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         }
     }
 
-    // TODO @AI：是不是直接 tobean 拷贝就好了？不用这么复杂？
+    // TODO DONE @AI：BeanUtils.toBean 会按目标字段泛型递归转换维度和指标，无需手工逐层拷贝。
+    // TODO @AI：一次性，是不是清理掉；
     /**
      * 构建考核模板持久化对象
      *
@@ -146,13 +146,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
      */
     private HrmPerformanceAssessmentTemplateDO buildAssessmentTemplateDO(
             HrmPerformanceAssessmentTemplateSaveReqVO reqVO) {
-        HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(reqVO,
-                HrmPerformanceAssessmentTemplateDO.class);
-        template.setDimensions(convertList(reqVO.getDimensions(), dimension ->
-                BeanUtils.toBean(dimension, HrmPerformanceAssessmentTemplateDO.Dimension.class)
-                        .setQuotas(BeanUtils.toBean(dimension.getQuotas(),
-                                HrmPerformanceAssessmentTemplateDO.Quota.class))));
-        return template;
+        return BeanUtils.toBean(reqVO, HrmPerformanceAssessmentTemplateDO.class);
     }
 
     /**

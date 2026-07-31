@@ -130,7 +130,8 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         }
     }
 
-    // TODO @AI：// TODO @AI：是不是直接 tobean 拷贝就好了？不用这么复杂？
+    // TODO DONE @AI：BeanUtils.toBean 会按目标字段泛型递归转换结果等级，无需手工逐层拷贝。
+    // TODO @AI：一次性，是不是清理掉；
     /**
      * 构建结果模板持久化对象
      *
@@ -139,8 +140,7 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
      */
     private HrmPerformanceResultTemplateDO buildResultTemplateDO(
             HrmPerformanceResultTemplateSaveReqVO reqVO) {
-        return BeanUtils.toBean(reqVO, HrmPerformanceResultTemplateDO.class)
-                .setLevels(BeanUtils.toBean(reqVO.getLevels(), HrmPerformanceResultTemplateDO.Level.class));
+        return BeanUtils.toBean(reqVO, HrmPerformanceResultTemplateDO.class);
     }
 
 }

@@ -40,7 +40,7 @@ public class HrmEmployeeChangeJob implements JobHandler {
 
         // 1. 逐条应用员工异动记录
         List<HrmEmployeeChangeRecordDO> changeRecords =
-                employeeChangeRecordService.getChangeRecordListByEffectTime(targetDate);
+                employeeChangeRecordService.getEmployeeChangeRecordListByEffectTime(targetDate);
         changeRecords.forEach(changeRecord -> {
             employeeService.applyEmployeeChange(changeRecord);
             affectedEmployeeIds.add(changeRecord.getEmployeeId());

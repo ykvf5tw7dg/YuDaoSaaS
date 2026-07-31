@@ -125,11 +125,7 @@ public class HrmSalarySlipController {
                         .setPostName(employee.getPostName());
                 MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> respVO.setDeptName(dept.getName()));
             }
-            // TODO DONE @AI：工资条固定为“分类 + 工资项”两层，直接在当前响应拼接中转换。
-            respVO.setOptionList(convertList(salarySlip.getOptions(), option ->
-                    BeanUtils.toBean(option, HrmSalarySlipOptionRespVO.class)
-                            .setChildren(BeanUtils.toBean(option.getChildren(),
-                                    HrmSalarySlipOptionRespVO.class))));
+            respVO.setOptionList(BeanUtils.toBean(salarySlip.getOptions(), HrmSalarySlipOptionRespVO.class));
             return respVO;
         });
     }

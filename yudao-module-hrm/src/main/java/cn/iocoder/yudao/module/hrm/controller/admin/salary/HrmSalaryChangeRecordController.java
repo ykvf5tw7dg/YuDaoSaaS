@@ -1,10 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changerecord.HrmSalaryChangeRecordRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryChangeRecordService;
@@ -84,10 +82,6 @@ public class HrmSalaryChangeRecordController {
         HrmSalaryChangeRecordTypeEnum recordType =
                 HrmSalaryChangeRecordTypeEnum.valueOf(changeRecord.getType());
         respVO.setRecordTypeName(recordType == null ? null : recordType.getName());
-        respVO.setSalaryOptions(BeanUtils.toBean(
-                CollUtil.emptyIfNull(changeRecord.getSalaryOptions()), HrmSalaryOptionValueVO.class));
-        respVO.setProbationSalaryOptions(BeanUtils.toBean(
-                CollUtil.emptyIfNull(changeRecord.getProbationSalaryOptions()), HrmSalaryOptionValueVO.class));
         return respVO;
     }
 
