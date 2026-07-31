@@ -113,7 +113,7 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testGetClockListByEmployeeIdAndClockTimeRange() {
+    public void testGetAttendanceClockListByEmployeeIdAndClockTime() {
         // mock 数据
         Long employeeId = 30L;
         LocalDateTime beginTime = LocalDateTime.of(2026, 8, 1, 0, 0);
@@ -130,7 +130,7 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<HrmAttendanceClockDO> result = attendanceClockService
-                .getAttendanceClockListByEmployeeIdAndClockTimeRange(
+                .getAttendanceClockListByEmployeeIdAndClockTime(
                         employeeId, new LocalDateTime[]{beginTime, endTime});
 
         // 断言：开始边界包含，结束边界排除

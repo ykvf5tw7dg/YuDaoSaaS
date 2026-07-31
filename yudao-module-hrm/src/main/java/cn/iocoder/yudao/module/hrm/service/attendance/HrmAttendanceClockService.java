@@ -60,7 +60,7 @@ public interface HrmAttendanceClockService {
      * @param clockTimes 打卡时间闭区间
      * @return 打卡记录列表
      */
-    List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdAndClockTimeRange(
+    List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdAndClockTime(
             Long employeeId, LocalDateTime[] clockTimes);
 
     /**
@@ -70,7 +70,7 @@ public interface HrmAttendanceClockService {
      * @param clockTimes 打卡时间闭区间
      * @return 打卡记录列表
      */
-    List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdsAndClockTimeRange(
+    List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdsAndClockTime(
             Collection<Long> employeeIds, LocalDateTime[] clockTimes);
 
     /**

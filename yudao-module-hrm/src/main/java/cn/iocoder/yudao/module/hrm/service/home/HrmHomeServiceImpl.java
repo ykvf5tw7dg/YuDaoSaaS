@@ -375,9 +375,10 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             return;
         }
         List<HrmAttendanceClockDO> attendanceClocks = attendanceClockService
-                .getAttendanceClockListByEmployeeIdAndClockTimeRange(
-                        loginEmployee.getId(), LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
+                .getAttendanceClockListByEmployeeIdAndClockTime(loginEmployee.getId(),
+                        LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
         // TODO DONE @AI：公共集合工具未提供有序 Set 转换；此处使用 TreeSet 收集器同时完成去重和排序。
+        // TODO @AI：我们可以加一个！
         // 打卡日期按自然日期去重并升序展示
         Set<LocalDate> attendanceDates = attendanceClocks
                 .stream()

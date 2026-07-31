@@ -28,7 +28,7 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
                 .orderByDesc(HrmAttendanceClockDO::getId));
     }
 
-    default List<HrmAttendanceClockDO> selectListByEmployeeIdAndClockTimeRange(
+    default List<HrmAttendanceClockDO> selectListByEmployeeIdAndClockTime(
             Long employeeId, LocalDateTime[] clockTimes) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceClockDO>()
                 .eq(HrmAttendanceClockDO::getEmployeeId, employeeId)
@@ -36,8 +36,7 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
                 .orderByAsc(HrmAttendanceClockDO::getClockTime));
     }
 
-    // TODO @AI：一般叫 ClockTime，不用带 Range；因为通过参数可以看出来哈；（其他类似方法也是；）
-    default List<HrmAttendanceClockDO> selectListByEmployeeIdsAndClockTimeRange(
+    default List<HrmAttendanceClockDO> selectListByEmployeeIdsAndClockTime(
             Collection<Long> employeeIds, LocalDateTime[] clockTimes) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceClockDO>()
                 .inIfPresent(HrmAttendanceClockDO::getEmployeeId, employeeIds)
@@ -52,7 +51,8 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
                 .eqIfPresent(HrmAttendanceClockDO::getType, reqVO.getType())
                 .inIfPresent(HrmAttendanceClockDO::getSourceType, reqVO.getSourceTypes())
                 .likeIfPresent(HrmAttendanceClockDO::getAddress, reqVO.getAddress())
-                .betweenIfPresent(HrmAttendanceClockDO::getAttendanceTime, reqVO.getAttendanceTime())
+                .betweenIfPresent(
+                        HrmAttendanceClockDO::getAttendanceTime, reqVO.getAttendanceTime())
                 .betweenIfPresent(HrmAttendanceClockDO::getClockTime, reqVO.getClockTime());
     }
 

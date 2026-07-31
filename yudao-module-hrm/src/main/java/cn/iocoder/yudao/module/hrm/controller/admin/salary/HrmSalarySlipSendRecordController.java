@@ -139,13 +139,15 @@ public class HrmSalarySlipSendRecordController {
         Map<Long, Long> readCountMap = salarySlipService.getSalarySlipReadCountMap(
                 convertSet(slipSendRecords, HrmSalarySlipSendRecordDO::getId));
         Map<Long, AdminUserRespDTO> creatorMap = adminUserApi.getUserMap(
-                convertSet(slipSendRecords, record -> parseCreatorId(record.getCreator())));
+                convertSet(slipSendRecords, record -> NumberUtil.isNumber(record.getCreator())
+                        ? NumberUtils.parseLong(record.getCreator()) : null));
 
         // 2. 拼接响应
         return BeanUtils.toBean(slipSendRecords, HrmSalarySlipSendRecordRespVO.class, record -> {
             record.setReadCount(readCountMap.getOrDefault(record.getId(), 0L).intValue())
                     .setCreatorName(record.getCreator());
-            MapUtils.findAndThen(creatorMap, parseCreatorId(record.getCreator()),
+            MapUtils.findAndThen(creatorMap, NumberUtil.isNumber(record.getCreator())
+                            ? NumberUtils.parseLong(record.getCreator()) : null,
                     creator -> record.setCreatorName(creator.getNickname()));
         });
     }
@@ -176,18 +178,6 @@ public class HrmSalarySlipSendRecordController {
             });
             return respVO;
         });
-    }
-
-    // TODO @AI：这个去掉把；
-    /**
-     * 解析创建人编号
-     *
-     * @param creator 创建人
-     * @return 创建人编号；演示数据中的非数字创建人返回 {@code null}
-     */
-    private Long parseCreatorId(String creator) {
-        // TODO DONE @AI：使用项目 NumberUtils 解析编号，并兼容历史演示数据中的 admin 创建人。
-        return NumberUtil.isNumber(creator) ? NumberUtils.parseLong(creator) : null;
     }
 
 }

@@ -210,7 +210,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         HrmAttendanceGroupDO attendanceGroup = getMyAttendanceGroup(employeeId);
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
                 attendanceHolidayService.getAttendanceHolidayMap(
-                        LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate));
+                        LocalDateTimeUtils.getDateTimeRange(
+                                attendanceDate, attendanceDate));
         return getAttendanceGroupShiftMap(attendanceGroup,
                 Collections.singletonList(attendanceDate), holidayMap).get(attendanceDate);
     }

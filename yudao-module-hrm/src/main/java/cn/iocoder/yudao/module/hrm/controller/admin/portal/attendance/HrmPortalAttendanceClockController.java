@@ -49,7 +49,7 @@ public class HrmPortalAttendanceClockController {
         LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
                 queryMonth.getYear(), queryMonth.getMonthValue());
         // 2. 查询当前员工在所选月份的打卡记录
-        List<HrmAttendanceClockDO> list = attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeRange(
+        List<HrmAttendanceClockDO> list = attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTime(
                         employee.getId(), monthTimes);
         return success(BeanUtils.toBean(list, HrmPortalAttendanceRecordRespVO.class));
     }

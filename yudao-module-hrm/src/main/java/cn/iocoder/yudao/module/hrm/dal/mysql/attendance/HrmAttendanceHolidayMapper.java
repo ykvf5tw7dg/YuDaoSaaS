@@ -25,7 +25,7 @@ public interface HrmAttendanceHolidayMapper extends BaseMapperX<HrmAttendanceHol
         return selectOne(HrmAttendanceHolidayDO::getDate, date);
     }
 
-    default List<HrmAttendanceHolidayDO> selectListByDateBetween(LocalDateTime[] dateTimes) {
+    default List<HrmAttendanceHolidayDO> selectListByDateRange(LocalDateTime[] dateTimes) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceHolidayDO>()
                 .betweenIfPresent(HrmAttendanceHolidayDO::getDate, dateTimes)
                 .orderByAsc(HrmAttendanceHolidayDO::getDate));
