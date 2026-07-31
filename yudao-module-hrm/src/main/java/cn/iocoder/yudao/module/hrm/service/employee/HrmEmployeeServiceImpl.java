@@ -774,6 +774,22 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
+    public Map<Long, Map<Integer, Long>> getEmployeeCountByDeptAndType() {
+        // TODO @AI：先查询 employeeMapper.selectCountListByDeptIdAndType()；再转换；然后记得写 // 注释
+        Map<Long, Map<Integer, Long>> countMap = new LinkedHashMap<>();
+        for (Map<String, Object> record : employeeMapper.selectCountListByDeptIdAndType()) {
+            Long deptId = MapUtil.getLong(record, "deptId");
+            Integer type = MapUtil.getInt(record, "type");
+            Long count = MapUtil.getLong(record, "count");
+            if (deptId == null || count == null) {
+                continue;
+            }
+            countMap.computeIfAbsent(deptId, key -> new LinkedHashMap<>()).put(type, count);
+        }
+        return countMap;
+    }
+
+    @Override
     public Long getEmployeeCountBySurveyType(Integer surveyType) {
         return employeeMapper.selectCountBySurveyType(surveyType);
     }

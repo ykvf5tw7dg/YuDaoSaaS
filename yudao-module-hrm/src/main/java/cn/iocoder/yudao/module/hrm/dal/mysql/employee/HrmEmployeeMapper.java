@@ -182,6 +182,16 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .groupBy(HrmEmployeeDO::getStatus, HrmEmployeeDO::getEntryStatus));
     }
 
+    // TODO @AI：status 要传入，不要直接写死在 mapper 里。
+    default List<Map<String, Object>> selectCountListByDeptIdAndType() {
+        return selectMaps(new MPJLambdaWrapperX<HrmEmployeeDO>()
+                .selectAs(HrmEmployeeDO::getDeptId, "deptId")
+                .selectAs(HrmEmployeeDO::getType, "type")
+                .selectCount(HrmEmployeeDO::getId, "count")
+                .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES)
+                .groupBy(HrmEmployeeDO::getDeptId, HrmEmployeeDO::getType));
+    }
+
     default Long selectCountBySurveyType(Integer surveyType) {
         HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
         reqVO.setSurveyType(surveyType);

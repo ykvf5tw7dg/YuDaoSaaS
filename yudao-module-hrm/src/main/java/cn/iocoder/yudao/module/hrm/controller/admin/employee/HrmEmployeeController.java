@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeDeptStatisticsRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -291,6 +292,21 @@ public class HrmEmployeeController {
         return success(convertList(Arrays.asList(HrmEmployeeStatusTabEnum.values()),
                 status -> new HrmEmployeeStatusCountRespVO(status.getStatus(),
                         countMap.getOrDefault(status.getStatus(), 0L))));
+    }
+
+    @GetMapping("/dept-statistics")
+    @Operation(summary = "获得员工部门统计")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
+    public CommonResult<List<HrmEmployeeDeptStatisticsRespVO>> getEmployeeDeptStatistics() {
+        Map<Long, Map<Integer, Long>> countMap = employeeService.getEmployeeCountByDeptAndType();
+        return success(convertList(countMap.entrySet(), entry -> {
+            Map<Integer, Long> typeCountMap = entry.getValue();
+            // TODO @AI: 使用 CollectionUtils 去 sum ；简化下；
+            long activeCount = typeCountMap.values().stream().mapToLong(Long::longValue).sum();
+            return new HrmEmployeeDeptStatisticsRespVO(entry.getKey(), activeCount,
+                    typeCountMap.getOrDefault(HrmEmployeeTypeEnum.FORMAL.getType(), 0L),
+                    typeCountMap.getOrDefault(HrmEmployeeTypeEnum.INFORMAL.getType(), 0L));
+        }));
     }
 
     // ==================== 拼接 VO ====================
