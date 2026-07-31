@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.certificate.HrmEmployeeCertificateRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeCertificateDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeCertificateService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,10 +36,9 @@ public class HrmPortalEmployeeCertificateController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmEmployeeCertificateRespVO>> getCertificateList() {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();
-        // TODO @AI：get 和 bean 拷贝处理分开
-        return success(BeanUtils.toBean(
-                certificateService.getCertificateListByEmployeeId(employeeId),
-                HrmEmployeeCertificateRespVO.class));
+        List<HrmEmployeeCertificateDO> certificates =
+                certificateService.getCertificateListByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(certificates, HrmEmployeeCertificateRespVO.class));
     }
 
 }

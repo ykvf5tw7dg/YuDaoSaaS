@@ -37,6 +37,10 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.SALARY_SLIP_SENT;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.EMPLOYEE_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.MONTH;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.REAL_SALARY;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.YEAR;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipReadStatusEnum.READ;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipReadStatusEnum.UNREAD;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateOptionTypeEnum.CATEGORY;
@@ -110,8 +114,9 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
     @Override
     public List<HrmSalarySlipDO> getSalarySlipListByEmployeeId(
             Long employeeId, YearMonth startMonth, YearMonth endMonth,
-            Integer orderType, Integer order, int limit) {
-        return salarySlipMapper.selectListByEmployeeId(employeeId, startMonth, endMonth, orderType, order, limit);
+            Integer orderType, Integer order) {
+        return salarySlipMapper.selectListByEmployeeId(
+                employeeId, startMonth, endMonth, orderType, order);
     }
 
     @Override
@@ -240,10 +245,10 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
             return;
         }
         Map<String, Object> templateParams = new HashMap<>(4);
-        templateParams.put("employeeName", employee.getName());
-        templateParams.put("year", employeeRecord.getYear());
-        templateParams.put("month", employeeRecord.getMonth());
-        templateParams.put("realSalary", employeeRecord.getRealPaySalary().toPlainString());
+        templateParams.put(EMPLOYEE_NAME, employee.getName());
+        templateParams.put(YEAR, employeeRecord.getYear());
+        templateParams.put(MONTH, employeeRecord.getMonth());
+        templateParams.put(REAL_SALARY, employeeRecord.getRealPaySalary().toPlainString());
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(employee.getUserId()).setTemplateCode(SALARY_SLIP_SENT)
                 .setTemplateParams(templateParams));

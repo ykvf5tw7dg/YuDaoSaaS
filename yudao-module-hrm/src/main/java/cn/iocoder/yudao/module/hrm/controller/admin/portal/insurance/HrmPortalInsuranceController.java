@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.portal.insurance;
 
+import cn.hutool.core.util.BooleanUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
@@ -52,7 +53,8 @@ public class HrmPortalInsuranceController {
             @RequestParam(value = "year", required = false) Integer year) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         List<HrmInsuranceMonthEmployeeRecordDO> records =
-                insuranceMonthEmployeeRecordService.getMonthEmployeeRecordListByEmployeeIdAndYear(employee.getId(), year, Integer.MAX_VALUE);
+                insuranceMonthEmployeeRecordService.getMonthEmployeeRecordListByEmployeeIdAndYear(
+                        employee.getId(), year);
         // 拼接 VO
         return success(buildInsuranceRecordRespVOList(records));
     }
@@ -103,8 +105,7 @@ public class HrmPortalInsuranceController {
             respVO.setSchemeName(scheme.getName()).setSchemeType(scheme.getType())
                     .setSchemeCity(AreaUtils.format(scheme.getAreaId()));
         }
-        // TODO @AI：Boolean is false；
-        if (!includeProjects) {
+        if (BooleanUtil.isFalse(includeProjects)) {
             respVO.setProjects(null);
         }
         return respVO;

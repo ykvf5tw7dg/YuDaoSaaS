@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
 
 import java.util.List;
 
@@ -83,6 +84,16 @@ public interface HrmPerformanceAssessmentQueryService {
      */
     List<HrmPerformanceAssessmentRespVO> getTaskRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, List<Long> stageIds, Long userId);
+
+    /**
+     * 获得绩效任务分页响应
+     *
+     * @param pageResult 绩效阶段任务分页
+     * @param userId 用户编号
+     * @return 绩效任务分页响应
+     */
+    PageResult<HrmPerformanceAssessmentRespVO> getTaskRespVOPage(
+            PageResult<HrmPerformanceAssessmentStageDO> pageResult, Long userId);
 
     /**
      * 获得绩效流程记录列表

@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.file.HrmEmployeeFileRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.file.HrmEmployeeFileSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeFileDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeFileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -38,8 +39,8 @@ public class HrmEmployeeFileController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<List<HrmEmployeeFileRespVO>> getEmployeeFileList(
             @RequestParam("employeeId") Long employeeId) {
-        return success(BeanUtils.toBean(employeeFileService.getEmployeeFileList(employeeId),
-                HrmEmployeeFileRespVO.class));
+        List<HrmEmployeeFileDO> employeeFiles = employeeFileService.getEmployeeFileList(employeeId);
+        return success(BeanUtils.toBean(employeeFiles, HrmEmployeeFileRespVO.class));
     }
 
     @PutMapping("/save")

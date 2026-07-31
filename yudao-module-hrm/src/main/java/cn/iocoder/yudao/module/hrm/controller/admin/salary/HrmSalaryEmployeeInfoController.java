@@ -1,8 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -57,13 +55,11 @@ import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
-import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_IMPORT_FILE_TYPE_INVALID;
 
 @Tag(name = "管理后台 - HRM 员工薪资信息")
 @RestController
@@ -165,7 +161,6 @@ public class HrmSalaryEmployeeInfoController {
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importFixExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
-        validateImportFile(file);
         return success(salaryEmployeeInfoService.importFixSalaryList(ExcelUtils.read(file)));
     }
 
@@ -187,7 +182,6 @@ public class HrmSalaryEmployeeInfoController {
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importChangeExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
-        validateImportFile(file);
         return success(salaryEmployeeInfoService.importChangeSalaryList(ExcelUtils.read(file)));
     }
 
@@ -235,14 +229,6 @@ public class HrmSalaryEmployeeInfoController {
 
     // ==================== Excel 导入导出 ====================
 
-    // TODO @AI：这种就不用校验了，有点多余了。
-    private void validateImportFile(MultipartFile file) {
-        String extension = FileUtil.extName(file.getOriginalFilename());
-        if (!StrUtil.equalsAnyIgnoreCase(extension, "xls", "xlsx")) {
-            throw exception(SALARY_IMPORT_FILE_TYPE_INVALID);
-        }
-    }
-
     private List<List<String>> buildFixSalaryImportHead(List<HrmSalaryOptionDO> options) {
         List<List<String>> head = buildSalaryImportEmployeeHead();
         options.forEach(option -> head.add(Collections.singletonList("试用期-" + option.getName())));
@@ -253,8 +239,8 @@ public class HrmSalaryEmployeeInfoController {
 
     private List<List<Object>> buildFixSalaryImportTemplateData(List<HrmSalaryOptionDO> options) {
         List<HrmEmployeeDO> employees = getActiveEmployeeList();
+        // TODO @AI：convertlist？
         List<List<Object>> rows = employees.stream()
-                .limit(200)
                 .map(employee -> {
                     List<Object> row = buildSalaryImportEmployeeRow(employee);
                     options.forEach(option -> row.add(BigDecimal.ZERO));
@@ -263,6 +249,7 @@ public class HrmSalaryEmployeeInfoController {
                     return row;
                 })
                 .collect(Collectors.toList());
+        // TODO @AI：collectionUtils isempty？
         if (rows.isEmpty()) {
             List<Object> row = new ArrayList<>(Arrays.asList(
                     "张三", "HRM001", 100L, "Java 工程师"));
@@ -297,8 +284,8 @@ public class HrmSalaryEmployeeInfoController {
             effectDate = LocalDate.now();
         }
         LocalDate finalEffectDate = effectDate;
+        // TODO DONE @AI：Wukong 模板包含全部筛选员工，删除无业务依据的 200 人截断。
         return employees.stream()
-                .limit(200) // TODO @AI：为什么限制 200？
                 .map(employee -> {
                     HrmSalaryEmployeeInfoDO salaryEmployeeInfo = salaryEmployeeInfoMap.get(employee.getId());
                     List<Object> row = buildSalaryImportBaseRow(employee, finalEffectDate, "转正");

@@ -153,7 +153,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             throw exception(SALARY_PENDING_CHANGE_RECORD_EXISTS);
         }
         if (!salarySet) {
-            validateSalaryAdjustmentEffectDate(reqVO.getEffectDate());
+            validateSalaryAdjustmentEffectTime(reqVO.getEffectTime());
         }
 
         // 2. 标准化并计算正式、试用期薪资
@@ -172,15 +172,16 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         Integer changeReason = salarySet
                 ? HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason() : reqVO.getChangeReason();
         // 首次定薪是月度工资基线；编辑定薪保留原生效日期，首次未指定时从当月首日生效。
-        LocalDateTime effectDate = reqVO.getEffectDate();
-        if (salarySet && oldRecord != null && oldRecord.getEffectDate() != null) {
-            effectDate = oldRecord.getEffectDate();
-        } else if (salarySet && effectDate == null) {
-            effectDate = today.withDayOfMonth(1).atStartOfDay();
+        LocalDateTime effectTime = reqVO.getEffectTime();
+        if (salarySet && oldRecord != null && oldRecord.getEffectTime() != null) {
+            effectTime = oldRecord.getEffectTime();
+        } else if (salarySet && effectTime == null) {
+            effectTime = today.withDayOfMonth(1).atStartOfDay();
         } else if (!salarySet) {
-            effectDate = effectDate.toLocalDate().atStartOfDay();
+            effectTime = effectTime.toLocalDate().atStartOfDay();
         }
-        boolean pending = !salarySet && effectDate.toLocalDate().isAfter(today);
+        boolean pending = !salarySet && effectTime.toLocalDate().isAfter(today);
+        // TODO @AI：salaryEmployeeInfo、salaryEmployeeInfo 是不是不用判断 null ？简化掉？
         BigDecimal beforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
                 : defaultIfNull(salaryEmployeeInfo.getRegularSalary(), BigDecimal.ZERO);
         BigDecimal probationBeforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
@@ -189,14 +190,14 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 3. 非待生效记录立即更新员工当前薪资
         if (!pending) {
             saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, reqVO.getEmployeeId(), reqVO.getRecordType(),
-                    changeReason, effectDate, reqVO.getRemark(), salaryOptions,
+                    changeReason, effectTime, reqVO.getRemark(), salaryOptions,
                     probationSalaryOptions, optionMap);
         }
 
         // 4. 创建或更新定薪、调薪记录
         HrmSalaryChangeRecordDO changeRecord = HrmSalaryChangeRecordDO.builder()
                 .id(oldRecord == null ? null : oldRecord.getId()).employeeId(reqVO.getEmployeeId())
-                .type(reqVO.getRecordType()).reason(changeReason).effectDate(effectDate)
+                .type(reqVO.getRecordType()).reason(changeReason).effectTime(effectTime)
                 .beforeTotal(beforeTotal).afterTotal(regularSalary)
                 .probationBeforeTotal(probationBeforeTotal).probationAfterTotal(probationSalary)
                 .salaryOptions(buildSalaryChangeRecordOptionList(salaryOptions))
@@ -247,7 +248,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 // 2.3 创建调薪记录
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
                         .setEmployeeId(employeeId).setRecordType(SALARY_ADJUSTMENT.getType())
-                        .setChangeReason(reqVO.getChangeReason()).setEffectDate(reqVO.getEffectDate())
+                        .setChangeReason(reqVO.getChangeReason()).setEffectTime(reqVO.getEffectTime())
                         .setRemark(reqVO.getRemark()).setSalaryOptions(salaryOptions)
                         .setProbationSalaryOptions(probationSalaryOptions);
                 getSelf().updateSalaryEmployeeInfo(updateReqVO);
@@ -339,7 +340,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
                         .setEmployeeId(employee.getId()).setRecordType(SALARY_ADJUSTMENT.getType())
                         .setChangeReason(parseSalaryChangeReason(getCell(row, 5), null))
-                        .setEffectDate(parseDate(getCell(row, 4), null, true, "生效日期").atStartOfDay())
+                        .setEffectTime(parseDate(getCell(row, 4), null, true, "生效日期").atStartOfDay())
                         .setBeforeTotal(sumOptionValues(readBeforeOptionValues(
                                 row, regularStartIndex, options, regularBeforeValueMap), optionMap))
                         .setProbationBeforeTotal(sumOptionValues(readBeforeOptionValues(
@@ -390,7 +391,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                     getSalaryEmployeeInfoByEmployeeId(changeRecord.getEmployeeId());
             saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, changeRecord.getEmployeeId(), changeRecord.getType(),
-                    changeRecord.getReason(), changeRecord.getEffectDate(), changeRecord.getRemark(),
+                    changeRecord.getReason(), changeRecord.getEffectTime(), changeRecord.getRemark(),
                     salaryOptions, probationSalaryOptions, optionMap);
             changeRecord.setStatus(EFFECTIVE.getStatus());
             salaryChangeRecordService.updateSalaryChangeRecord(changeRecord);
@@ -409,8 +410,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 2. 查询员工全部未取消的定薪、调薪记录
         List<HrmSalaryChangeRecordDO> changeRecords = salaryChangeRecordService
                 .getSalaryChangeRecordList(employee.getId()).stream()
-                .filter(record -> !Objects.equals(record.getStatus(), CANCELLED.getStatus()))
-                .sorted(Comparator.comparing(HrmSalaryChangeRecordDO::getEffectDate,
+                .filter(record -> ObjectUtil.notEqual(record.getStatus(), CANCELLED.getStatus()))
+                .sorted(Comparator.comparing(HrmSalaryChangeRecordDO::getEffectTime,
                                 Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(HrmSalaryChangeRecordDO::getId))
                 .collect(Collectors.toList());
@@ -447,7 +448,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 1. 查找指定日期前最后一条生效记录
         HrmSalaryChangeRecordDO effectiveRecord = null;
         for (HrmSalaryChangeRecordDO changeRecord : changeRecords) {
-            if (changeRecord.getEffectDate() == null || changeRecord.getEffectDate().toLocalDate().isAfter(date)) {
+            if (changeRecord.getEffectTime() == null || changeRecord.getEffectTime().toLocalDate().isAfter(date)) {
                 break;
             }
             effectiveRecord = changeRecord;
@@ -458,8 +459,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
 
         // 2. 无历史记录时回退员工当前薪资
-        if (salaryEmployeeInfo == null || salaryEmployeeInfo.getEffectDate() == null
-                || salaryEmployeeInfo.getEffectDate().toLocalDate().isAfter(date)) {
+        if (salaryEmployeeInfo == null || salaryEmployeeInfo.getEffectTime() == null
+                || salaryEmployeeInfo.getEffectTime().toLocalDate().isAfter(date)) {
             return Collections.emptyList();
         }
         return CollUtil.emptyIfNull(isProbation(employee, date)
@@ -537,12 +538,12 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     }
 
     /**
-     * 校验调薪生效日期
+     * 校验调薪生效时间
      *
-     * @param effectDate 生效日期
+     * @param effectTime 生效时间
      */
-    private void validateSalaryAdjustmentEffectDate(LocalDateTime effectDate) {
-        if (effectDate == null) {
+    private void validateSalaryAdjustmentEffectTime(LocalDateTime effectTime) {
+        if (effectTime == null) {
             throw exception(SALARY_CHANGE_EFFECT_DATE_INVALID);
         }
         HrmSalaryMonthRecordDO lastMonthRecord = salaryMonthRecordService.getLastMonthRecord();
@@ -551,7 +552,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
         LocalDate latestSalaryMonthBeginDate = YearMonth.of(
                 lastMonthRecord.getYear(), lastMonthRecord.getMonth()).atDay(1);
-        if (effectDate.toLocalDate().isBefore(latestSalaryMonthBeginDate)) {
+        if (effectTime.toLocalDate().isBefore(latestSalaryMonthBeginDate)) {
             throw exception(SALARY_CHANGE_EFFECT_DATE_INVALID);
         }
     }
@@ -563,7 +564,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
      * @param employeeId 员工编号
      * @param recordType 记录类型
      * @param changeReason 变更原因
-     * @param effectDate 生效日期
+     * @param effectTime 生效时间
      * @param remark 备注
      * @param salaryOptions 正式薪资项
      * @param probationSalaryOptions 试用期薪资项
@@ -571,14 +572,14 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
      */
     private void saveEffectiveSalaryEmployeeInfo(
             HrmSalaryEmployeeInfoDO salaryEmployeeInfo, Long employeeId, Integer recordType,
-            Integer changeReason, LocalDateTime effectDate, String remark,
+            Integer changeReason, LocalDateTime effectTime, String remark,
             List<HrmSalaryOptionValueVO> salaryOptions,
             List<HrmSalaryOptionValueVO> probationSalaryOptions,
             Map<Integer, HrmSalaryOptionDO> optionMap) {
         if (salaryEmployeeInfo == null) {
             salaryEmployeeInfo = HrmSalaryEmployeeInfoDO.builder().employeeId(employeeId).build();
         }
-        salaryEmployeeInfo.setChangeReason(changeReason).setEffectDate(effectDate)
+        salaryEmployeeInfo.setChangeReason(changeReason).setEffectTime(effectTime)
                 .setChangeType(Objects.equals(recordType, SALARY_SET.getType()) ? SET.getType() : ADJUSTED.getType())
                 .setRegularSalary(sumOptionValues(salaryOptions, optionMap))
                 .setProbationSalary(sumOptionValues(probationSalaryOptions, optionMap))
@@ -675,6 +676,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return StrUtil.isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
     }
 
+    // TODO @AI：貌似 defaultvalue 没用也；
     private Integer parseSalaryChangeReason(String value, Integer defaultValue) {
         if (StrUtil.isBlank(value)) {
             if (defaultValue == null) {

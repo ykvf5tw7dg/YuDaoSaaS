@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract.HrmEmployeeContractRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract.HrmEmployeeContractSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContractDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeContractService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,8 +41,8 @@ public class HrmEmployeeContractController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<List<HrmEmployeeContractRespVO>> getContractList(
             @RequestParam("employeeId") Long employeeId) {
-        return success(BeanUtils.toBean(contractService.getContractListByEmployeeId(employeeId),
-                HrmEmployeeContractRespVO.class));
+        List<HrmEmployeeContractDO> contracts = contractService.getContractListByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(contracts, HrmEmployeeContractRespVO.class));
     }
 
     @PostMapping("/create")

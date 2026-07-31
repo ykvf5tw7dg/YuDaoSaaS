@@ -14,7 +14,7 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
     default List<HrmSalaryChangeRecordDO> selectListByEmployeeId(Long employeeId) {
         return selectList(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getEmployeeId, employeeId)
-                .orderByDesc(HrmSalaryChangeRecordDO::getEffectDate)
+                .orderByDesc(HrmSalaryChangeRecordDO::getEffectTime)
                 .orderByDesc(HrmSalaryChangeRecordDO::getId));
     }
 
@@ -39,19 +39,19 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
                 .ne(HrmSalaryChangeRecordDO::getStatus, status));
     }
 
-    default List<HrmSalaryChangeRecordDO> selectListByStatusAndEffectDateBefore(
+    default List<HrmSalaryChangeRecordDO> selectListByStatusAndEffectTimeBefore(
             Integer status, LocalDateTime endTime) {
         return selectList(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getStatus, status)
-                .lt(HrmSalaryChangeRecordDO::getEffectDate, endTime)
-                .orderByAsc(HrmSalaryChangeRecordDO::getEffectDate)
+                .lt(HrmSalaryChangeRecordDO::getEffectTime, endTime)
+                .orderByAsc(HrmSalaryChangeRecordDO::getEffectTime)
                 .orderByAsc(HrmSalaryChangeRecordDO::getId));
     }
 
-    default Long selectCountByStatusAndEffectDateBefore(Integer status, LocalDateTime endTime) {
+    default Long selectCountByStatusAndEffectTimeBefore(Integer status, LocalDateTime endTime) {
         return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getStatus, status)
-                .lt(HrmSalaryChangeRecordDO::getEffectDate, endTime));
+                .lt(HrmSalaryChangeRecordDO::getEffectTime, endTime));
     }
 
 }

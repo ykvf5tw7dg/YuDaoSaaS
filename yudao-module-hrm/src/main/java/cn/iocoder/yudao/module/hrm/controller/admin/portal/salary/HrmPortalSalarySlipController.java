@@ -57,7 +57,7 @@ public class HrmPortalSalarySlipController {
         // TODO DONE @AI：集合筛选统一使用 CollectionUtils.filterList。
         List<HrmSalarySlipDO> unreadSalarySlips = filterList(
                 salarySlipService.getSalarySlipListByEmployeeId(
-                        employee.getId(), null, null, null, null, Integer.MAX_VALUE),
+                        employee.getId(), null, null, null, null),
                 salarySlip -> UNREAD.getStatus().equals(salarySlip.getReadStatus()));
 
         // 2. 构建未读工资条概况
@@ -71,17 +71,16 @@ public class HrmPortalSalarySlipController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmPortalSalarySlipRespVO>> getSalarySlipList(
             @Valid HrmPortalSalarySlipListReqVO reqVO) {
-        // 1. 获得当前员工和月份范围
+        // 1.1 获得当前员工和月份范围
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         YearMonth startMonth = reqVO.getStartMonth() == null ? null : YearMonth.parse(reqVO.getStartMonth());
         YearMonth endMonth = reqVO.getEndMonth() == null ? null : YearMonth.parse(reqVO.getEndMonth());
+        // 1.2 查询工资条列表
+        List<HrmSalarySlipDO> salarySlips = salarySlipService.getSalarySlipListByEmployeeId(
+                employee.getId(), startMonth, endMonth, reqVO.getOrderType(), reqVO.getOrder());
 
-        // 2. 查询并构建工资条列表
-        // TODO @AI：先获取；然后在 convertList；更干净一些；
-        return success(convertList(salarySlipService.getSalarySlipListByEmployeeId(
-                        employee.getId(), startMonth, endMonth,
-                        reqVO.getOrderType(), reqVO.getOrder(), Integer.MAX_VALUE),
-                this::buildSalarySlipRespVO));
+        // 2. 构建工资条响应
+        return success(BeanUtils.toBean(salarySlips, HrmPortalSalarySlipRespVO.class));
     }
 
     @PutMapping("/read")
@@ -95,17 +94,6 @@ public class HrmPortalSalarySlipController {
     }
 
     // ==================== 拼接 VO ====================
-
-    // TODO @AI：一次性，直接调用？不用愁方法呢。
-    /**
-     * 构建工资条响应
-     *
-     * @param salarySlip 工资条
-     * @return 工资条响应
-     */
-    private HrmPortalSalarySlipRespVO buildSalarySlipRespVO(HrmSalarySlipDO salarySlip) {
-        return BeanUtils.toBean(salarySlip, HrmPortalSalarySlipRespVO.class);
-    }
 
     /**
      * 构建最新未读工资条提醒

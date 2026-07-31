@@ -43,12 +43,14 @@ public class HrmPortalAttendanceClockController {
             @RequestParam(value = "year", required = false) Integer year,
             @RequestParam(value = "month", required = false) Integer month) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
-        // TODO @AI：这里写个查询注释
+        // 1. 计算所选月份的起始时间和下一月起始时间
         YearMonth queryMonth = year == null || month == null
                 ? YearMonth.now() : YearMonth.of(year, month);
         LocalDate monthBeginDate = queryMonth.atDay(1);
         LocalDateTime monthBeginTime = monthBeginDate.atStartOfDay();
         LocalDateTime nextMonthBeginTime = monthBeginDate.plusMonths(1).atStartOfDay();
+
+        // 2. 查询当前员工在所选月份的打卡记录
         List<HrmAttendanceClockDO> list = attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
                         employee.getId(), monthBeginTime, nextMonthBeginTime);
         return success(BeanUtils.toBean(list, HrmPortalAttendanceRecordRespVO.class));

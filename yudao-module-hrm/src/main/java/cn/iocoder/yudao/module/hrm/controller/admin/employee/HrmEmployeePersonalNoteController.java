@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
-// TODO @AI：是不是不用这个接口？看着都没地方查询员工的备忘录。只有个人可以查询；
 @Tag(name = "管理后台 - HRM 员工个人备忘")
 @RestController
 @RequestMapping("/hrm/employee/personal-note")

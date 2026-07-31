@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.recruit;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.type.HrmRecruitPostTypeRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostTypeDO;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitPostTypeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,8 +32,8 @@ public class HrmRecruitPostTypeController {
     @Operation(summary = "获得招聘职位类型列表")
     @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
     public CommonResult<List<HrmRecruitPostTypeRespVO>> getRecruitPostTypeList(@RequestParam(value = "status", required = false) Integer status) {
-        return success(BeanUtils.toBean(recruitPostTypeService.getRecruitPostTypeList(status),
-                HrmRecruitPostTypeRespVO.class));
+        List<HrmRecruitPostTypeDO> postTypes = recruitPostTypeService.getRecruitPostTypeList(status);
+        return success(BeanUtils.toBean(postTypes, HrmRecruitPostTypeRespVO.class));
     }
 
 }

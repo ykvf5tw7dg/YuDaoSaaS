@@ -34,6 +34,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecr
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
@@ -46,6 +47,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
+import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
@@ -72,6 +74,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -82,9 +85,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.hutool.core.util.ObjectUtil.defaultIfNull;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.afterNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.beforeOrEqualNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
+import static cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction.formatOption;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
@@ -99,6 +104,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_TIME_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_REHIRE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_USER_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANNEL_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CANCEL_QUIT_SUB_TYPE;
@@ -690,11 +696,34 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeImportRespVO respVO = HrmEmployeeImportRespVO.builder()
                 .createJobNumbers(new ArrayList<>()).updateJobNumbers(new ArrayList<>())
                 .failureJobNumbers(new LinkedHashMap<>()).build();
+        // TODO @AI：这个解析，可以放到 function 里么？excel 自带的？；；；如果不行，可以通过 erpexcelutils 简化么？
+        List<HrmRecruitChannelDO> recruitChannels = recruitChannelService.getRecruitChannelSimpleList();
+        Map<String, Long> recruitChannelOptionIdMap = convertMap(recruitChannels,
+                HrmRecruitChannelExcelColumnSelectFunction::formatOption, HrmRecruitChannelDO::getId);
+        Map<String, List<Long>> recruitChannelNameIdMap = new HashMap<>();
+        recruitChannels.forEach(channel -> recruitChannelNameIdMap
+                .computeIfAbsent(channel.getName(), key -> new ArrayList<>()).add(channel.getId()));
         AtomicInteger index = new AtomicInteger(1);
         importEmployees.forEach(importEmployee -> {
             int currentIndex = index.getAndIncrement();
             String key = getImportKey(importEmployee, currentIndex);
             HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(importEmployee, HrmEmployeeSaveReqVO.class);
+            if (StrUtil.isNotBlank(importEmployee.getChannelName())) {
+                Long recruitChannelId = recruitChannelOptionIdMap.get(importEmployee.getChannelName());
+                List<Long> recruitChannelIds = recruitChannelNameIdMap.get(importEmployee.getChannelName());
+                if (recruitChannelId == null && CollUtil.size(recruitChannelIds) > 1) {
+                    respVO.getFailureJobNumbers().put(key, "招聘渠道名称重复，请从下拉框选择“名称（ID）”");
+                    return;
+                }
+                if (recruitChannelId == null && CollUtil.size(recruitChannelIds) == 1) {
+                    recruitChannelId = CollUtil.getFirst(recruitChannelIds);
+                }
+                if (recruitChannelId == null) {
+                    respVO.getFailureJobNumbers().put(key, RECRUIT_CHANNEL_NOT_EXISTS.getMsg());
+                    return;
+                }
+                saveReqVO.setChannelId(recruitChannelId);
+            }
             // 2.1 校验员工、工资卡和社保字段
             try {
                 ValidationUtils.validate(saveReqVO);
@@ -799,16 +828,16 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
-    public Long getEmployeeCountBySurveyType(Integer surveyType) {
-        return employeeMapper.selectCountBySurveyType(surveyType);
+    public Map<Integer, Long> getEmployeeSurveyCountMap() {
+        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
+        return employeeMapper.selectCountMapBySurveyType(
+                monthStartDate.atStartOfDay(), monthStartDate.plusMonths(1).atStartOfDay());
     }
 
-    // TODO DONE @AI：补充生日待办查询条件的准备说明。
     /**
      * 准备生日待办所需的本月公历和农历日期条件。
      */
     private void prepareEmployeeTodoFilter(HrmEmployeePageReqVO pageReqVO) {
-        // TODO DONE @AI：使用 Hutool 空值安全的不等判断。
         if (ObjUtil.notEqual(HrmEmployeeTodoTypeEnum.BIRTHDAY.getType(), pageReqVO.getTodoType())) {
             return;
         }

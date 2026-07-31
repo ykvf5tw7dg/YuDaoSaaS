@@ -35,7 +35,7 @@ public class HrmSalaryEmployeeInfoUpdateReqVO {
     private Integer changeReason;
 
     @Schema(description = "生效日期")
-    private LocalDateTime effectDate;
+    private LocalDateTime effectTime;
 
     @Schema(description = "调整前正式工资")
     private BigDecimal beforeTotal;

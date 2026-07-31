@@ -5,8 +5,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCancelReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceLeaveService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -32,19 +32,14 @@ import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUti
 public class HrmPortalAttendanceLeaveController {
 
     @Resource
-    private HrmEmployeeService employeeService;
-    @Resource
     private HrmAttendanceLeaveService attendanceLeaveService;
 
     @GetMapping("/list")
     @Operation(summary = "获得我的请假申请列表")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmAttendanceLeaveRespVO>> getAttendanceLeaveList() {
-        employeeService.validateEmployeeBySelf(getLoginUserId());
-        // TODO @AI：先有个查询，在 convert
-        return success(BeanUtils.toBean(
-                attendanceLeaveService.getMyAttendanceLeaveList(getLoginUserId()),
-                HrmAttendanceLeaveRespVO.class));
+        List<HrmAttendanceLeaveDO> list = attendanceLeaveService.getMyAttendanceLeaveList(getLoginUserId());
+        return success(BeanUtils.toBean(list, HrmAttendanceLeaveRespVO.class));
     }
 
     @PostMapping("/create")
@@ -52,7 +47,6 @@ public class HrmPortalAttendanceLeaveController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:attendance-leave')")
     public CommonResult<Long> createAttendanceLeave(
             @Valid @RequestBody HrmAttendanceLeaveCreateReqVO reqVO) {
-        employeeService.validateEmployeeBySelf(getLoginUserId());
         return success(attendanceLeaveService.createLeaveApplication(getLoginUserId(), reqVO));
     }
 
@@ -61,8 +55,7 @@ public class HrmPortalAttendanceLeaveController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:attendance-leave')")
     public CommonResult<Boolean> cancelAttendanceLeave(
             @Valid @RequestBody HrmAttendanceLeaveCancelReqVO reqVO) {
-        employeeService.validateEmployeeBySelf(getLoginUserId());
-        // TODO @AI：先有个查询，在 convert
+        // TODO DONE @AI：取消是命令操作，无需 Bean 转换；记录查询和归属校验由 Service 统一完成。
         attendanceLeaveService.cancelLeaveApplication(getLoginUserId(), reqVO);
         return success(true);
     }

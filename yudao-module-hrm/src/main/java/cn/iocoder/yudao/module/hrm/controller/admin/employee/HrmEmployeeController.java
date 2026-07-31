@@ -257,7 +257,7 @@ public class HrmEmployeeController {
                         .entryDate(LocalDateTime.of(2026, 7, 9, 9, 0))
                         .regularDate(LocalDateTime.of(2026, 10, 9, 9, 0))
                         .workCity("杭州").workAddress("西湖区").workDetailAddress("文三路")
-                        .channelId(1L).companyAgeStartDate(LocalDateTime.of(2026, 7, 9, 9, 0))
+                        .companyAgeStartDate(LocalDateTime.of(2026, 7, 9, 9, 0))
                         .bankCardNumber("622202600001").bankAreaId(330100).bankName("招商银行")
                         .bankBranchName("杭州高新支行").firstSocialSecurity(false)
                         .firstAccumulationFund(false).socialSecurityNumber("SB20260001")

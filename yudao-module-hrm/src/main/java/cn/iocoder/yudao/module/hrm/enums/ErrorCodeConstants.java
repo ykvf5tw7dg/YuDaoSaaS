@@ -126,8 +126,6 @@ public interface ErrorCodeConstants {
     ErrorCode SALARY_EMPLOYEE_INFO_NOT_EXISTS = new ErrorCode(1_050_400_006, "员工薪资信息不存在");
     ErrorCode SALARY_DATA_ILLEGAL = new ErrorCode(1_050_400_014, "薪资数据不合法");
     ErrorCode SALARY_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_400_015, "导入薪资档案数据不能为空");
-    ErrorCode SALARY_IMPORT_FILE_TYPE_INVALID =
-            new ErrorCode(1_050_400_031, "仅允许导入 xls、xlsx 格式文件");
 
     // ========== 定薪调薪记录 1-050-400-007 ==========
     ErrorCode SALARY_CHANGE_RECORD_NOT_EXISTS = new ErrorCode(1_050_400_007, "定薪调薪记录不存在");

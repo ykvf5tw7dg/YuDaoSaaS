@@ -53,7 +53,6 @@ public class HrmEmployeeFieldConfigController {
     @GetMapping("/archive-field/list")
     @Operation(summary = "获得员工档案字段配置")
     @PreAuthorize("@ss.hasPermission('hrm:employee-config:query')")
-    // TODO @AI：这个接口，是不是不用权限哈？
     public CommonResult<List<HrmEmployeeFieldConfigRespVO>> getEmployeeArchiveFieldConfigList() {
         return success(employeeFieldConfigService.getEmployeeArchiveFieldConfigList());
     }

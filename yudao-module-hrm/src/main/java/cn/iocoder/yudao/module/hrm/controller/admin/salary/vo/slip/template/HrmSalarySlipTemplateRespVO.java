@@ -23,7 +23,7 @@ public class HrmSalarySlipTemplateRespVO {
     private Boolean defaultStatus;
 
     @Schema(description = "选项列表")
-    private List<HrmSalarySlipTemplateOptionVO> optionList;
+    private List<HrmSalarySlipTemplateOptionVO> options;
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;

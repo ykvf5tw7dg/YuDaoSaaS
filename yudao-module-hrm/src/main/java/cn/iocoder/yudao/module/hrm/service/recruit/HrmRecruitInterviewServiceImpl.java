@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,9 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTER
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.RECRUIT_INTERVIEW_ARRANGED;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.CANDIDATE_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.INTERVIEW_TIME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.STAGE_NUMBER;
 
 /**
  * 招聘面试 Service 实现类
@@ -230,8 +234,7 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         reqVO.setOtherInterviewEmployeeIds(new ArrayList<>(otherEmployeeIds));
 
         // 2. 一次性校验全部面试官员工档案存在
-        // TODO @AI：是不是直接都校验，就可以了？貌似也不用按照顺序把？
-        Set<Long> employeeIds = new LinkedHashSet<>(otherEmployeeIds);
+        Set<Long> employeeIds = new HashSet<>(otherEmployeeIds);
         employeeIds.add(reqVO.getInterviewEmployeeId());
         employeeService.validateEmployeeListExists(employeeIds);
     }
@@ -258,9 +261,9 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
 
         // 2. 发送面试安排站内信
         Map<String, Object> templateParams = new HashMap<>(4);
-        templateParams.put("candidateName", recruitCandidate.getName());
-        templateParams.put("stageNumber", recruitInterview.getStageNumber());
-        templateParams.put("interviewTime", INTERVIEW_TIME_FORMATTER.format(recruitInterview.getInterviewTime()));
+        templateParams.put(CANDIDATE_NAME, recruitCandidate.getName());
+        templateParams.put(STAGE_NUMBER, recruitInterview.getStageNumber());
+        templateParams.put(INTERVIEW_TIME, INTERVIEW_TIME_FORMATTER.format(recruitInterview.getInterviewTime()));
         userIds.forEach(userId -> notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(userId).setTemplateCode(RECRUIT_INTERVIEW_ARRANGED)
                 .setTemplateParams(templateParams)));

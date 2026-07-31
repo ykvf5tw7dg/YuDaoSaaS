@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.insurance;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -65,6 +65,11 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.INSURANCE_MONTH_RECORD_CREATED;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.EMPLOYEE_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.MONTH;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ROUTE;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.YEAR;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateRoutes.PORTAL_INSURANCE;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.LEFT;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.PENDING_ENTRY;
 
@@ -292,8 +297,8 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
     @Override
     public List<HrmInsuranceMonthEmployeeRecordDO> getMonthEmployeeRecordListByEmployeeIdAndYear(
-            Long employeeId, Integer year, int limit) {
-        return monthEmployeeRecordMapper.selectListByEmployeeIdAndYear(employeeId, year, limit);
+            Long employeeId, Integer year) {
+        return monthEmployeeRecordMapper.selectListByEmployeeIdAndYear(employeeId, year);
     }
 
     @Override
@@ -355,7 +360,7 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         if (Objects.equals(employee.getEntryStatus(), PENDING_ENTRY.getStatus())) {
             return false;
         }
-        if (ObjectUtil.notEqual(employee.getEntryStatus(), LEFT.getStatus())) {
+        if (ObjUtil.notEqual(employee.getEntryStatus(), LEFT.getStatus())) {
             return true;
         }
         return employee.getLeaveDate() != null && employee.getLeaveDate().plusMonths(6).isAfter(monthEndTime);
@@ -469,14 +474,14 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
             HrmInsuranceProjectTypeEnum projectType = HrmInsuranceProjectTypeEnum.valueOf(project.getType());
             if (projectType != null && projectType.isProvidentFund()) {
                 personalProvidentFundAmount = personalProvidentFundAmount.add(
-                        ObjectUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
+                        ObjUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
                 corporateProvidentFundAmount = corporateProvidentFundAmount.add(
-                        ObjectUtil.defaultIfNull(project.getCorporateAmount(), BigDecimal.ZERO));
+                        ObjUtil.defaultIfNull(project.getCorporateAmount(), BigDecimal.ZERO));
             } else {
                 personalInsuranceAmount = personalInsuranceAmount.add(
-                        ObjectUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
+                        ObjUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
                 corporateInsuranceAmount = corporateInsuranceAmount.add(
-                        ObjectUtil.defaultIfNull(project.getCorporateAmount(), BigDecimal.ZERO));
+                        ObjUtil.defaultIfNull(project.getCorporateAmount(), BigDecimal.ZERO));
             }
         }
         employeeRecord.setPersonalInsuranceAmount(priceScale(personalInsuranceAmount))
@@ -509,11 +514,11 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
             return;
         }
         Map<String, Object> templateParams = new HashMap<>(4);
-        templateParams.put("employeeName", employee.getName());
-        templateParams.put("year", monthRecord.getYear());
-        templateParams.put("month", monthRecord.getMonth());
-        // TODO @AI：要不要加个 NotifyParams 枚举？里面作为全局的，参数是大写的。类似 ROUTE 用于跳转地址？
-        templateParams.put("route", "/hrm/portal/insurance");
+        // TODO @AI：还是这里写死，不要沟渎枚举这个哈。
+        templateParams.put(EMPLOYEE_NAME, employee.getName());
+        templateParams.put(YEAR, monthRecord.getYear());
+        templateParams.put(MONTH, monthRecord.getMonth());
+        templateParams.put(ROUTE, PORTAL_INSURANCE);
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(employee.getUserId()).setTemplateCode(INSURANCE_MONTH_RECORD_CREATED)
                 .setTemplateParams(templateParams));

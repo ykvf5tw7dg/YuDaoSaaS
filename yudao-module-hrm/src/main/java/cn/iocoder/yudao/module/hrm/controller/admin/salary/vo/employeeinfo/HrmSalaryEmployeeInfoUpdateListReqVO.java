@@ -38,7 +38,7 @@ public class HrmSalaryEmployeeInfoUpdateListReqVO {
 
     @NotNull(message = "调薪生效日期不能为空")
     @Schema(description = "生效日期")
-    private LocalDateTime effectDate;
+    private LocalDateTime effectTime;
 
     @Schema(description = "备注")
     private String remark;

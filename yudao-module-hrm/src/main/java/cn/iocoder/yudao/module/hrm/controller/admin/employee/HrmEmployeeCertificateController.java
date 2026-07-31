@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.certificate.HrmEmployeeCertificateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.certificate.HrmEmployeeCertificateSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeCertificateDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeCertificateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,8 +41,8 @@ public class HrmEmployeeCertificateController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<List<HrmEmployeeCertificateRespVO>> getCertificateList(
             @RequestParam("employeeId") Long employeeId) {
-        return success(BeanUtils.toBean(certificateService.getCertificateListByEmployeeId(employeeId),
-                HrmEmployeeCertificateRespVO.class));
+        List<HrmEmployeeCertificateDO> certificates = certificateService.getCertificateListByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(certificates, HrmEmployeeCertificateRespVO.class));
     }
 
     @PostMapping("/create")

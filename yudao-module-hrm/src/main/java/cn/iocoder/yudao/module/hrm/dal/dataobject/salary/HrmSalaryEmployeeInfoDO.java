@@ -53,9 +53,9 @@ public class HrmSalaryEmployeeInfoDO extends BaseDO {
      */
     private Integer changeReason;
     /**
-     * 生效日期
+     * 生效时间
      */
-    private LocalDateTime effectDate;
+    private LocalDateTime effectTime;
     /**
      * 薪资信息变更类型
      *

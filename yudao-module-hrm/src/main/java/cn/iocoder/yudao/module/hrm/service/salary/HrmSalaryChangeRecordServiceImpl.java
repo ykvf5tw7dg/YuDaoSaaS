@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryChangeRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum;
@@ -11,7 +12,6 @@ import org.springframework.validation.annotation.Validated;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_NOT_EXISTS;
@@ -82,7 +82,7 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     public void cancelSalaryChangeRecord(Long id) {
         // 1. 校验记录处于待生效状态
         HrmSalaryChangeRecordDO changeRecord = validateSalaryChangeRecordExists(id);
-        if (!Objects.equals(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus())) {
+        if (ObjUtil.notEqual(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus())) {
             throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
 
@@ -95,7 +95,7 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     public void deleteSalaryChangeRecord(Long id) {
         // 1. 校验已生效记录不能删除
         HrmSalaryChangeRecordDO changeRecord = validateSalaryChangeRecordExists(id);
-        if (Objects.equals(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())) {
+        if (ObjUtil.equal(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())) {
             throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
 
@@ -107,7 +107,7 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     public long getDueSalaryChangeCount(LocalDate targetDate) {
         LocalDate date = targetDate == null ? LocalDate.now() : targetDate;
         LocalDateTime nextDayBeginTime = date.plusDays(1).atStartOfDay();
-        return salaryChangeRecordMapper.selectCountByStatusAndEffectDateBefore(
+        return salaryChangeRecordMapper.selectCountByStatusAndEffectTimeBefore(
                 HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), nextDayBeginTime);
     }
 
@@ -115,7 +115,7 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     public List<HrmSalaryChangeRecordDO> getDueSalaryChangeRecordList(LocalDate targetDate) {
         LocalDate date = targetDate == null ? LocalDate.now() : targetDate;
         LocalDateTime nextDayBeginTime = date.plusDays(1).atStartOfDay();
-        return salaryChangeRecordMapper.selectListByStatusAndEffectDateBefore(
+        return salaryChangeRecordMapper.selectListByStatusAndEffectTimeBefore(
                 HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), nextDayBeginTime);
     }
 

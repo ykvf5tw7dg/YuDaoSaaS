@@ -65,8 +65,8 @@ public class HrmAttendanceHolidayController {
     @Operation(summary = "获得考勤节假日")
     @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:query')")
     public CommonResult<HrmAttendanceHolidayRespVO> getAttendanceHoliday(@RequestParam("id") Long id) {
-        return success(BeanUtils.toBean(attendanceHolidayService.getAttendanceHoliday(id),
-                HrmAttendanceHolidayRespVO.class));
+        HrmAttendanceHolidayDO holiday = attendanceHolidayService.getAttendanceHoliday(id);
+        return success(BeanUtils.toBean(holiday, HrmAttendanceHolidayRespVO.class));
     }
 
     @GetMapping("/check")
@@ -75,8 +75,8 @@ public class HrmAttendanceHolidayController {
     public CommonResult<HrmAttendanceHolidayRespVO> checkAttendanceHoliday(
             @RequestParam("day")
             @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND) LocalDateTime day) {
-        return success(BeanUtils.toBean(attendanceHolidayService.checkAttendanceHoliday(day),
-                HrmAttendanceHolidayRespVO.class));
+        HrmAttendanceHolidayDO holiday = attendanceHolidayService.checkAttendanceHoliday(day);
+        return success(BeanUtils.toBean(holiday, HrmAttendanceHolidayRespVO.class));
     }
 
     @GetMapping("/page")

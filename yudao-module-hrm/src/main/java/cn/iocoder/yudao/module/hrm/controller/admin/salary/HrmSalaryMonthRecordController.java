@@ -216,8 +216,7 @@ public class HrmSalaryMonthRecordController {
     public CommonResult<PageResult<HrmSalaryMonthRecordRespVO>> getMonthRecordPage(
             @Valid HrmSalaryMonthRecordPageReqVO reqVO) {
         PageResult<HrmSalaryMonthRecordDO> pageResult = salaryMonthRecordService.getMonthRecordPage(reqVO);
-        return success(new PageResult<>(buildMonthRecordRespVOList(pageResult.getList()),
-                pageResult.getTotal()));
+        return success(BeanUtils.toBean(pageResult, HrmSalaryMonthRecordRespVO.class));
     }
 
     @GetMapping("/last")
@@ -253,12 +252,6 @@ public class HrmSalaryMonthRecordController {
     }
 
     // ==================== 拼接 VO ====================
-
-    // TODO @AI：这种一次性，beanutils toBean 是不是就不抽方法么？其他地方也看看哈；
-    private List<HrmSalaryMonthRecordRespVO> buildMonthRecordRespVOList(
-            List<HrmSalaryMonthRecordDO> monthRecords) {
-        return convertList(monthRecords, this::buildMonthRecordRespVO);
-    }
 
     private HrmSalaryMonthRecordRespVO buildMonthRecordRespVO(HrmSalaryMonthRecordDO monthRecord) {
         if (monthRecord == null) {

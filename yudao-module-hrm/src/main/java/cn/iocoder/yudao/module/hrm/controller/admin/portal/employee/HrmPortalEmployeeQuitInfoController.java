@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeQuitInfoService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,10 +34,8 @@ public class HrmPortalEmployeeQuitInfoController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<HrmEmployeeQuitInfoRespVO> getQuitInfo() {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();
-        // TODO @AI：get 和 bean 拷贝处理分开
-        return success(BeanUtils.toBean(
-                quitInfoService.getQuitInfoByEmployeeId(employeeId),
-                HrmEmployeeQuitInfoRespVO.class));
+        HrmEmployeeQuitInfoDO quitInfo = quitInfoService.getQuitInfoByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(quitInfo, HrmEmployeeQuitInfoRespVO.class));
     }
 
 }

@@ -44,7 +44,8 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         validateResultTemplateNameUnique(null, createReqVO.getName());
 
         // 2. 创建结果模板
-        HrmPerformanceResultTemplateDO template = buildResultTemplateDO(createReqVO)
+        HrmPerformanceResultTemplateDO template = BeanUtils.toBean(
+                createReqVO, HrmPerformanceResultTemplateDO.class)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         resultTemplateMapper.insert(template);
         return template.getId();
@@ -62,7 +63,8 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         validateResultTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
         // 2. 更新结果模板
-        HrmPerformanceResultTemplateDO template = buildResultTemplateDO(updateReqVO);
+        HrmPerformanceResultTemplateDO template = BeanUtils.toBean(
+                updateReqVO, HrmPerformanceResultTemplateDO.class);
         resultTemplateMapper.updateById(template);
     }
 
@@ -128,19 +130,6 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         if (template != null && ObjectUtil.notEqual(template.getId(), id)) {
             throw exception(PERFORMANCE_RESULT_TEMPLATE_NAME_DUPLICATE);
         }
-    }
-
-    // TODO DONE @AI：BeanUtils.toBean 会按目标字段泛型递归转换结果等级，无需手工逐层拷贝。
-    // TODO @AI：一次性，是不是清理掉；
-    /**
-     * 构建结果模板持久化对象
-     *
-     * @param reqVO 结果模板保存参数
-     * @return 结果模板持久化对象
-     */
-    private HrmPerformanceResultTemplateDO buildResultTemplateDO(
-            HrmPerformanceResultTemplateSaveReqVO reqVO) {
-        return BeanUtils.toBean(reqVO, HrmPerformanceResultTemplateDO.class);
     }
 
 }

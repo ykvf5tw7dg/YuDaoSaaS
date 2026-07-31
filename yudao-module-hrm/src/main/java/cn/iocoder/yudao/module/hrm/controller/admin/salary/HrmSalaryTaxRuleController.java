@@ -69,8 +69,8 @@ public class HrmSalaryTaxRuleController {
     @Parameter(name = "id", description = "计税规则编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary-tax-rule:query')")
     public CommonResult<HrmSalaryTaxRuleRespVO> getSalaryTaxRule(@RequestParam("id") Long id) {
-        return success(BeanUtils.toBean(salaryTaxRuleService.getSalaryTaxRule(id),
-                HrmSalaryTaxRuleRespVO.class));
+        HrmSalaryTaxRuleDO taxRule = salaryTaxRuleService.getSalaryTaxRule(id);
+        return success(BeanUtils.toBean(taxRule, HrmSalaryTaxRuleRespVO.class));
     }
 
     @GetMapping("/list")

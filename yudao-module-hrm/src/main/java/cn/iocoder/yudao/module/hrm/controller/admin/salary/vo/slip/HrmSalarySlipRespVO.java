@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// TODO @AI：按照项目的习惯，是新建一个 slip/slip 包？还是平铺在外面？
 @Schema(description = "管理后台 - HRM 工资条 Response VO")
 @Data
 public class HrmSalarySlipRespVO {
@@ -57,9 +56,8 @@ public class HrmSalarySlipRespVO {
     @Schema(description = "备注")
     private String remark;
 
-    // TODO @AI：options
     @Schema(description = "选项列表")
-    private List<HrmSalarySlipOptionRespVO> optionList;
+    private List<HrmSalarySlipOptionRespVO> options;
 
     @Schema(description = "创建时间")
     private LocalDateTime createTime;

@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contact.HrmEmployeeContactRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContactDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeContactService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,10 +36,8 @@ public class HrmPortalEmployeeContactController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmEmployeeContactRespVO>> getContactList() {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();
-        // TODO @AI：get 和 bean 拷贝处理分开
-        return success(BeanUtils.toBean(
-                contactService.getContactListByEmployeeId(employeeId),
-                HrmEmployeeContactRespVO.class));
+        List<HrmEmployeeContactDO> contacts = contactService.getContactListByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(contacts, HrmEmployeeContactRespVO.class));
     }
 
 }

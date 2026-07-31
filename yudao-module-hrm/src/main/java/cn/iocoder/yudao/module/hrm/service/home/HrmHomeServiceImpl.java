@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.home;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.ChineseDate;
 import cn.hutool.core.date.DatePattern;
-import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeCalendarItemRespVO;
@@ -65,7 +65,8 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.sum;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.HOME_CALENDAR_DATE_RANGE_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.ATTENDANCE;
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.BIRTHDAY;
@@ -85,8 +86,7 @@ import static cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatu
 @Validated
 public class HrmHomeServiceImpl implements HrmHomeService {
 
-    // TODO DONE @AI：Hutool 没有独立的 HH:mm 格式化器，使用 DatePattern 工厂统一创建。
-    // TODO @AI：使用 hutool 里的，你找下。。。已经有的枚举；
+    // TODO @AI：那放到 localdateutils 里？
     private static final DateTimeFormatter INTERVIEW_TIME_FORMATTER = DatePattern.createFormatter("HH:mm");
 
     @Resource
@@ -114,10 +114,8 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     @Override
     public HrmHomeStatisticsRespVO getSummary() {
         HrmHomeStatisticsRespVO summary = new HrmHomeStatisticsRespVO();
-        // TODO DONE @AI：员工概览同时用于待办统计，避免重复查询员工数量。（单独写一行注释；写完可以把这个 TODO 删除）
         EmployeeSurvey employeeSurvey = buildEmployeeSurvey();
         summary.setEmployeeSurvey(employeeSurvey);
-        // TODO DONE @AI：首页统计按员工、招聘、薪资和待办四个业务区块组装。（单独写一行注释；写完可以把这个 TODO 删除）
         summary.setRecruitSurvey(buildRecruitSurvey());
         summary.setSalarySurvey(buildSalarySurvey());
         summary.setTodoSurvey(buildTodoSurvey(employeeSurvey));
@@ -147,32 +145,42 @@ public class HrmHomeServiceImpl implements HrmHomeService {
 
     private EmployeeSurvey buildEmployeeSurvey() {
         EmployeeSurvey survey = new EmployeeSurvey();
+        // TODO @AI：注释
         survey.setActiveCount(employeeService.getEmployeeStatusCount(new HrmEmployeePageReqVO())
                 .getOrDefault(HrmEmployeeStatusTabEnum.ACTIVE.getStatus(), 0L));
-        // TODO @AI：这种可以一次性查询，然后 set 么？简化下计算成本；
-        survey.setEntryThisMonthCount(employeeService.getEmployeeCountBySurveyType(HrmEmployeeSurveyTypeEnum.ENTRY.getType()));
-        survey.setPendingEntryThisMonthCount(employeeService.getEmployeeCountBySurveyType(HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType()));
-        survey.setLeaveThisMonthCount(employeeService.getEmployeeCountBySurveyType(HrmEmployeeSurveyTypeEnum.LEAVE.getType()));
-        survey.setPendingLeaveThisMonthCount(employeeService.getEmployeeCountBySurveyType(HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType()));
-        survey.setRegularThisMonthCount(employeeService.getEmployeeCountBySurveyType(HrmEmployeeSurveyTypeEnum.REGULAR.getType()));
-        survey.setTransferThisMonthCount(employeeService.getEmployeeCountBySurveyType(HrmEmployeeSurveyTypeEnum.TRANSFER.getType()));
+        // TODO @AI：注释
+        Map<Integer, Long> surveyCountMap = employeeService.getEmployeeSurveyCountMap();
+        survey.setEntryThisMonthCount(surveyCountMap.getOrDefault(
+                HrmEmployeeSurveyTypeEnum.ENTRY.getType(), 0L));
+        survey.setPendingEntryThisMonthCount(surveyCountMap.getOrDefault(
+                HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType(), 0L));
+        survey.setLeaveThisMonthCount(surveyCountMap.getOrDefault(
+                HrmEmployeeSurveyTypeEnum.LEAVE.getType(), 0L));
+        survey.setPendingLeaveThisMonthCount(surveyCountMap.getOrDefault(
+                HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType(), 0L));
+        survey.setRegularThisMonthCount(surveyCountMap.getOrDefault(
+                HrmEmployeeSurveyTypeEnum.REGULAR.getType(), 0L));
+        survey.setTransferThisMonthCount(surveyCountMap.getOrDefault(
+                HrmEmployeeSurveyTypeEnum.TRANSFER.getType(), 0L));
         return survey;
     }
 
     private RecruitSurvey buildRecruitSurvey() {
-        // TODO @AI：方法内注释？
+        // 1. 统计招聘中的职位和流程中的候选人
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime sixMonthAgo = now.minusMonths(6);
         RecruitSurvey survey = new RecruitSurvey();
         survey.setRecruitingPostCount(recruitPostService.getRecruitPostStatusCount(new HrmRecruitPostPageReqVO())
                 .getOrDefault(HrmRecruitPostStatusEnum.RECRUITING.getStatus(), 0L));
         Map<Integer, Long> candidateStatusCount = recruitCandidateService.getRecruitCandidateStatusCount(new HrmRecruitCandidatePageReqVO());
-        // TODO @AI：CollectionUtils sum 方法？
-        survey.setCandidateInProcessCount(candidateStatusCount.entrySet().stream()
-                .filter(entry -> !HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus().equals(entry.getKey())
-                        && !HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus().equals(entry.getKey())
-                        && !HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(entry.getKey()))
-                .mapToLong(Map.Entry::getValue).sum());
+        survey.setCandidateInProcessCount(sum(candidateStatusCount.entrySet(), entry ->
+                // TODO @AI：easy any？另外，HrmRecruitCandidateStatusEnum 搞个枚举，然后 contains 是不是更好维护哈？
+                HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus().equals(entry.getKey())
+                        || HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus().equals(entry.getKey())
+                        || HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(entry.getKey())
+                        ? 0L : entry.getValue()));
+
+        // 2. 统计近六个月待入职和已入职候选人
         survey.setPendingEntryCount(recruitCandidateService.getRecruitCandidateCountByStatusAndStatusUpdateTime(
                 HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(), sixMonthAgo, now));
         survey.setJoinedCount(recruitCandidateService.getRecruitCandidateCountByStatusAndEntryTime(
@@ -223,7 +231,7 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             totalSalary = totalSalary.add(realPaySalary);
         }
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(deptSalaryMap.keySet().stream()
-                .filter(deptId -> !Objects.equals(deptId, 0L)).collect(Collectors.toSet()));
+                .filter(deptId -> ObjUtil.notEqual(deptId, 0L)).collect(Collectors.toSet()));
 
         // 3. 计算部门薪资占比
         List<SalaryDept> deptProportions = new ArrayList<>();
@@ -282,11 +290,13 @@ public class HrmHomeServiceImpl implements HrmHomeService {
 
     private List<HrmHomeCalendarItemRespVO> getCalendarItemList(
             Long loginUserId, LocalDate startDate, LocalDate endDate) {
-        // TODO AI：方法内注释下；
+        // 1. 收集各业务域的日历事项
         List<HrmHomeCalendarItemRespVO> items = new ArrayList<>();
         addPersonalNoteItems(items, employeeService.getEmployeeByUserId(loginUserId), startDate, endDate);
         addEmployeeItems(items, startDate, endDate);
         addRecruitItems(items, startDate, endDate);
+
+        // 2. 对日历事项稳定排序
         sortCalendarItems(items);
         return items;
     }
@@ -297,10 +307,11 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         if (loginEmployee == null) {
             return;
         }
-        // TODO @AI：先查询？然后在 foreach 噢；
-        personalNoteService.getPersonalNoteList(loginEmployee.getId(),
-                        startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay())
-                .forEach(note -> items.add(buildPersonalNoteItem(note)));
+        List<HrmEmployeePersonalNoteDO> personalNotes = personalNoteService.getPersonalNoteList(
+                loginEmployee.getId(), startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
+        for (HrmEmployeePersonalNoteDO personalNote : personalNotes) {
+            items.add(buildPersonalNoteItem(personalNote));
+        }
     }
 
     private void addEmployeeItems(List<HrmHomeCalendarItemRespVO> items, LocalDate startDate, LocalDate endDate) {
@@ -318,9 +329,9 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         if (employee.getBirthday() == null) {
             return;
         }
-        // TODO @AI：for 循环，最大 i < short；不要死循环；
-        for (LocalDate birthdayDate = startDate; LocalDateTimeUtils.isBeforeOrEqual(birthdayDate, endDate);
-                birthdayDate = birthdayDate.plusDays(1)) {
+        int dateCount = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
+        for (int i = 0; i < dateCount; i++) {
+            LocalDate birthdayDate = startDate.plusDays(i);
             if (employee.getBirthday().equals(getBirthdayValue(birthdayDate, employee.getBirthdayType()))) {
                 String content = employee.getName() + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");
                 items.add(buildCalendarItem(BIRTHDAY, content, employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
@@ -354,12 +365,10 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         List<HrmRecruitInterviewDO> interviews =
                 recruitInterviewService.getRecruitInterviewListByInterviewTimeBetween(
                         startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
-        Map<Long, HrmRecruitCandidateDO> candidateMap = convertMap(
-                // TODO @AI：getRecruitCandidateListByIds 增加一个 map 方法，default 里？recruitCandidateService。这样这里简化点。
-                recruitCandidateService.getRecruitCandidateListByIds(interviews.stream()
-                        .map(HrmRecruitInterviewDO::getCandidateId).collect(Collectors.toSet())),
-                HrmRecruitCandidateDO::getId);
-        // TODO @AI：注释？
+        Map<Long, HrmRecruitCandidateDO> candidateMap = recruitCandidateService.getRecruitCandidateMap(
+                convertSet(interviews, HrmRecruitInterviewDO::getCandidateId));
+
+        // 根据候选人当前状态过滤已结束或已取消展示的历史面试
         for (HrmRecruitInterviewDO interview : interviews) {
             HrmRecruitCandidateDO candidate = candidateMap.get(interview.getCandidateId());
             if (candidate == null || !CALENDAR_STATUSES.contains(candidate.getStatus())) {
@@ -378,18 +387,19 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         if (loginEmployee == null) {
             return;
         }
-        // TODO DONE @AI：结果需要稳定排序，考勤标记日期直接收集为 TreeSet。
-        // TODO @AI：先查询；然后在 convertSet（？）可以考虑在 CollectionUtils 增加一个 convertTreeSet？
-        Set<LocalDate> attendanceDates = attendanceClockService
+        List<HrmAttendanceClockDO> attendanceClocks = attendanceClockService
                 .getAttendanceClockListByEmployeeIdAndClockTimeBetween(
                         loginEmployee.getId(), startDate.atStartOfDay(),
-                        endDate.plusDays(1).atStartOfDay())
+                        endDate.plusDays(1).atStartOfDay());
+        // TODO @AI：collectionutils 提供一个 convertTreeSet？
+        Set<LocalDate> attendanceDates = attendanceClocks
                 .stream()
                 .map(HrmAttendanceClockDO::getClockTime)
                 .filter(Objects::nonNull)
                 .map(LocalDateTime::toLocalDate)
                 .collect(Collectors.toCollection(TreeSet::new));
-        // TODO @AI：注释；
+
+        // 按去重且有序的打卡日期生成考勤事项
         attendanceDates.forEach(date -> items.add(buildCalendarItem(
                 ATTENDANCE, "考勤打卡", loginEmployee.getId(), date, date.atStartOfDay())));
     }
@@ -414,7 +424,6 @@ public class HrmHomeServiceImpl implements HrmHomeService {
      *
      * @param items 日历事项
      */
-    // TODO DONE @AI：补充日历事项排序规则说明。
     private void sortCalendarItems(List<HrmHomeCalendarItemRespVO> items) {
         items.sort(Comparator
                 .comparing(HrmHomeCalendarItemRespVO::getEventTime,

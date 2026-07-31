@@ -15,6 +15,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+
 /**
  * 招聘候选人 Service 接口
  *
@@ -59,6 +61,16 @@ public interface HrmRecruitCandidateService {
      * @return 候选人列表
      */
     List<HrmRecruitCandidateDO> getRecruitCandidateListByIds(Collection<Long> ids);
+
+    /**
+     * 获得招聘候选人 Map
+     *
+     * @param ids 候选人编号集合
+     * @return 候选人 Map
+     */
+    default Map<Long, HrmRecruitCandidateDO> getRecruitCandidateMap(Collection<Long> ids) {
+        return convertMap(getRecruitCandidateListByIds(ids), HrmRecruitCandidateDO::getId);
+    }
 
     /**
      * 获得招聘候选人分页列表

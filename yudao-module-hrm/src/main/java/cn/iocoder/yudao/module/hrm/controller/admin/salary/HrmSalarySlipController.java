@@ -125,7 +125,7 @@ public class HrmSalarySlipController {
                         .setPostName(employee.getPostName());
                 MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> respVO.setDeptName(dept.getName()));
             }
-            respVO.setOptionList(BeanUtils.toBean(salarySlip.getOptions(), HrmSalarySlipOptionRespVO.class));
+            respVO.setOptions(BeanUtils.toBean(salarySlip.getOptions(), HrmSalarySlipOptionRespVO.class));
             return respVO;
         });
     }

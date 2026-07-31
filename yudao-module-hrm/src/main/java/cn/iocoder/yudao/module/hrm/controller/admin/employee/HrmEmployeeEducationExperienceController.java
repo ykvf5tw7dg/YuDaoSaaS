@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.educationexperience.HrmEmployeeEducationExperienceRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.educationexperience.HrmEmployeeEducationExperienceSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeEducationExperienceDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeEducationExperienceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,8 +41,9 @@ public class HrmEmployeeEducationExperienceController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<List<HrmEmployeeEducationExperienceRespVO>> getEducationExperienceList(
             @RequestParam("employeeId") Long employeeId) {
-        return success(BeanUtils.toBean(educationExperienceService.getEducationExperienceListByEmployeeId(employeeId),
-                HrmEmployeeEducationExperienceRespVO.class));
+        List<HrmEmployeeEducationExperienceDO> educationExperiences =
+                educationExperienceService.getEducationExperienceListByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(educationExperiences, HrmEmployeeEducationExperienceRespVO.class));
     }
 
     @PostMapping("/create")

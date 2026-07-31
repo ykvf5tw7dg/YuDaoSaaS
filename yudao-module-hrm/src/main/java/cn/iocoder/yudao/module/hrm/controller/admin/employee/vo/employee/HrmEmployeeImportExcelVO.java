@@ -2,9 +2,12 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
 import cn.idev.excel.annotation.ExcelIgnoreUnannotated;
 import cn.idev.excel.annotation.ExcelProperty;
+import cn.iocoder.yudao.framework.excel.core.annotations.ExcelColumnSelect;
 import cn.iocoder.yudao.framework.excel.core.annotations.DictFormat;
 import cn.iocoder.yudao.framework.excel.core.convert.DictConvert;
 import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
+import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmEmployeeProbationExcelColumnSelectFunction;
+import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,16 +24,15 @@ import java.time.LocalDateTime;
 @ExcelIgnoreUnannotated
 public class HrmEmployeeImportExcelVO {
 
-    // TODO @AI：按道项目风格，是不是不用写（必填）这种。。。
-    @ExcelProperty("员工姓名（必填）")
+    @ExcelProperty("员工姓名")
     @Schema(description = "员工姓名")
     private String name;
 
-    @ExcelProperty("工号（在职必填）")
+    @ExcelProperty("工号")
     @Schema(description = "工号")
     private String jobNumber;
 
-    @ExcelProperty("手机号（必填）")
+    @ExcelProperty("手机号")
     @Schema(description = "手机号")
     private String mobile;
 
@@ -42,8 +44,9 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "民族")
     private String nation;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("证件类型（1 身份证、2 港澳通行证、3 台湾通行证、4 护照、5 其他）")
+    @ExcelProperty(value = "证件类型", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.HRM_EMPLOYEE_ID_TYPE)
+    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_ID_TYPE)
     @Schema(description = "证件类型")
     private Integer idType;
 
@@ -51,8 +54,9 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "证件号码")
     private String idNumber;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("性别（1 男、2 女）")
+    @ExcelProperty(value = "性别", converter = DictConvert.class)
+    @DictFormat(cn.iocoder.yudao.module.system.enums.DictTypeConstants.USER_SEX)
+    @ExcelColumnSelect(dictType = cn.iocoder.yudao.module.system.enums.DictTypeConstants.USER_SEX)
     @Schema(description = "性别")
     private Integer sex;
 
@@ -64,13 +68,13 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "籍贯")
     private String nativePlace;
 
-    // TODO @AI：这个是不是不用写这个。。（yyyy-MM-dd）
-    @ExcelProperty("出生时间（yyyy-MM-dd HH:mm:ss）")
+    @ExcelProperty("出生时间")
     @Schema(description = "出生时间")
     private LocalDateTime dateOfBirth;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("生日历法（1 公历、2 农历）")
+    @ExcelProperty(value = "生日历法", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.HRM_EMPLOYEE_BIRTHDAY_TYPE)
+    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_BIRTHDAY_TYPE)
     @Schema(description = "生日历法")
     private Integer birthdayType;
 
@@ -84,6 +88,7 @@ public class HrmEmployeeImportExcelVO {
 
     @ExcelProperty(value = "最高学历", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_EMPLOYEE_EDUCATION)
+    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_EDUCATION)
     @Schema(description = "最高学历")
     private Integer highestEducation;
 
@@ -103,31 +108,30 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "岗位职级")
     private String postLevel;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty(value = "入职状态（必填）", converter = DictConvert.class)
+    @ExcelProperty(value = "入职状态", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_EMPLOYEE_ENTRY_STATUS)
+    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_ENTRY_STATUS)
     @Schema(description = "入职状态")
     private Integer entryStatus;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty(value = "员工状态（非正式员工必填）", converter = DictConvert.class)
+    @ExcelProperty(value = "员工状态", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_EMPLOYEE_STATUS)
+    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_STATUS)
     @Schema(description = "员工状态")
     private Integer status;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty(value = "聘用形式（必填）", converter = DictConvert.class)
+    @ExcelProperty(value = "聘用形式", converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_EMPLOYEE_TYPE)
+    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_TYPE)
     @Schema(description = "聘用形式")
     private Integer type;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("入职时间（必填，yyyy-MM-dd HH:mm:ss）")
-    @Schema(description = "入职日期")
+    @ExcelProperty("入职时间")
+    @Schema(description = "入职时间")
     private LocalDateTime entryDate;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("试用期（月，正式员工必填，0～6）")
+    @ExcelProperty("试用期（月）")
+    @ExcelColumnSelect(functionName = HrmEmployeeProbationExcelColumnSelectFunction.NAME)
     @Schema(description = "试用期（月）")
     private Integer probation;
 
@@ -151,13 +155,12 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "工作详细地址")
     private String workDetailAddress;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("招聘渠道编号")
-    @Schema(description = "招聘渠道编号")
-    private Long channelId;
+    @ExcelProperty("招聘渠道")
+    @ExcelColumnSelect(functionName = HrmRecruitChannelExcelColumnSelectFunction.NAME)
+    @Schema(description = "招聘渠道选项，格式为名称（ID）")
+    private String channelName;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("司龄起算时间（yyyy-MM-dd HH:mm:ss）")
+    @ExcelProperty("司龄起算时间")
     @Schema(description = "司龄起算时间")
     private LocalDateTime companyAgeStartDate;
 
@@ -181,13 +184,15 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "开户支行名称")
     private String bankBranchName;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("是否首次参保（true/false）")
+    @ExcelProperty(value = "是否首次参保", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.BOOLEAN_STRING)
+    @ExcelColumnSelect(dictType = DictTypeConstants.BOOLEAN_STRING)
     @Schema(description = "是否首次参保")
     private Boolean firstSocialSecurity;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("是否首次缴纳公积金（true/false）")
+    @ExcelProperty(value = "是否首次缴纳公积金", converter = DictConvert.class)
+    @DictFormat(DictTypeConstants.BOOLEAN_STRING)
+    @ExcelColumnSelect(dictType = DictTypeConstants.BOOLEAN_STRING)
     @Schema(description = "是否首次缴纳公积金")
     private Boolean firstAccumulationFund;
 
@@ -199,8 +204,7 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "个人公积金账号")
     private String accumulationFundNumber;
 
-    // TODO @AI：按照项目风格，1、/2、/3 这个是不是应该下拉，不用写这个字噢；
-    @ExcelProperty("社保起缴月份（yyyy-MM-01 00:00:00）")
+    @ExcelProperty("社保起缴月份")
     @Schema(description = "社保起缴月份")
     private LocalDateTime socialSecurityStartMonth;
 

@@ -40,7 +40,7 @@ public class HrmSalaryChangeRecordRespVO {
 
     @ExcelProperty(value = "生效日期", index = 4)
     @Schema(description = "生效日期")
-    private LocalDateTime effectDate;
+    private LocalDateTime effectTime;
 
     @ExcelProperty(value = "调整前正式工资", index = 5)
     @Schema(description = "调整前正式工资")

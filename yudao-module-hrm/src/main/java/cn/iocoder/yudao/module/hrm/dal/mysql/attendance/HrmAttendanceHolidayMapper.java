@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.attendance;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidayPageReqVO;
@@ -11,15 +10,15 @@ import org.apache.ibatis.annotations.Mapper;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getBetweenTime;
+
 @Mapper
 public interface HrmAttendanceHolidayMapper extends BaseMapperX<HrmAttendanceHolidayDO> {
 
     default PageResult<HrmAttendanceHolidayDO> selectPage(HrmAttendanceHolidayPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmAttendanceHolidayDO>()
                 .eqIfPresent(HrmAttendanceHolidayDO::getType, reqVO.getType())
-                // TODO @AI：继续 betweenIfPresent 应该可以的呀。你看看（看看别的模块的习惯；一般是前后端的时间范围；）
-                .geIfPresent(HrmAttendanceHolidayDO::getDate, ArrayUtils.get(reqVO.getDate(), 0))
-                .ltIfPresent(HrmAttendanceHolidayDO::getDate, ArrayUtils.get(reqVO.getDate(), 1))
+                .betweenIfPresent(HrmAttendanceHolidayDO::getDate, getBetweenTime(reqVO.getDate()))
                 .orderByDesc(HrmAttendanceHolidayDO::getDate)
                 .orderByDesc(HrmAttendanceHolidayDO::getId));
     }

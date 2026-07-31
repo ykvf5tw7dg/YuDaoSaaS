@@ -222,6 +222,27 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
+    public PageResult<HrmPerformanceAssessmentRespVO> getTaskRespVOPage(
+            PageResult<HrmPerformanceAssessmentStageDO> pageResult, Long userId) {
+        List<HrmPerformanceAssessmentStageDO> stages = pageResult.getList();
+        if (CollUtil.isEmpty(stages)) {
+            return PageResult.empty(pageResult.getTotal());
+        }
+
+        // 1. 批量查询任务关联的绩效考核，并过滤已不存在的考核
+        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = assessmentService.getAssessmentMap(
+                convertSet(stages, HrmPerformanceAssessmentStageDO::getAssessmentId));
+        List<HrmPerformanceAssessmentStageDO> validStages = filterList(stages,
+                stage -> assessmentMap.containsKey(stage.getAssessmentId()));
+
+        // 2. 按任务顺序拼接可操作的绩效考核响应
+        List<HrmPerformanceAssessmentRespVO> respVOList = getTaskRespVOList(
+                convertList(validStages, stage -> assessmentMap.get(stage.getAssessmentId())),
+                convertList(validStages, HrmPerformanceAssessmentStageDO::getId), userId);
+        return new PageResult<>(respVOList, pageResult.getTotal());
+    }
+
+    @Override
     public List<HrmPerformanceProcessRecordRespVO> getProcessRecordList(
             HrmPerformanceAssessmentDO assessment) {
         if (assessment == null) {

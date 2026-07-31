@@ -310,20 +310,17 @@ public interface HrmEmployeeService {
      *
      * @return 部门编号、聘用形式与数量的映射
      */
-    // TODO DONE @AI：方法返回两层映射，名称补充 Map 语义。
     Map<Long, Map<Integer, Long>> getEmployeeCountMapByDeptAndType();
 
     /**
-     * 获得指定首页概况类型的员工数量
+     * 获得首页员工概况数量
      *
-     * @param surveyType 首页概况类型
-     * @return 员工数量
+     * @return 首页概况类型与员工数量的映射
      */
-    Long getEmployeeCountBySurveyType(Integer surveyType);
+    Map<Integer, Long> getEmployeeSurveyCountMap();
 
     // ==================== 员工个人操作 ====================
 
-    // TODO DONE @AI：当前员工端多个 Controller 复用该校验，保留 Service 级能力避免重复空值判断。
     /**
      * 校验当前用户对应的员工档案是否存在
      *

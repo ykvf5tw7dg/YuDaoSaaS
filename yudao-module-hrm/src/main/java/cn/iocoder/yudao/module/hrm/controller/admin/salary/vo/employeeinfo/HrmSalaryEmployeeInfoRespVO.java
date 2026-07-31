@@ -66,7 +66,7 @@ public class HrmSalaryEmployeeInfoRespVO {
 
     @ExcelProperty(value = "生效日期", index = 7)
     @Schema(description = "生效日期")
-    private LocalDateTime effectDate;
+    private LocalDateTime effectTime;
 
     @ExcelProperty(value = "薪资状态", index = 5, converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_SALARY_CHANGE_TYPE)

@@ -52,18 +52,13 @@ public interface HrmSalarySlipTemplateService {
     List<HrmSalarySlipTemplateDO> getSalarySlipTemplateList();
 
     /**
-     * 初始化默认工资条模板
-     */
-    void initializeDefaultSalarySlipTemplate();
-
-    /**
      * 构建工资条模板快照
      *
      * @param hideEmpty 是否隐藏空值
-     * @param optionList 工资条模板项
+     * @param options 工资条模板项
      * @return 工资条模板快照
      */
     HrmSalarySlipTemplateDO buildSalarySlipTemplateSnapshot(
-            Boolean hideEmpty, List<HrmSalarySlipTemplateOptionVO> optionList);
+            Boolean hideEmpty, List<HrmSalarySlipTemplateOptionVO> options);
 
 }

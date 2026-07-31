@@ -60,9 +60,9 @@ public class HrmSalaryChangeRecordDO extends BaseDO {
      */
     private Integer reason;
     /**
-     * 生效日期
+     * 生效时间
      */
-    private LocalDateTime effectDate;
+    private LocalDateTime effectTime;
     /**
      * 调整前正式薪资
      */

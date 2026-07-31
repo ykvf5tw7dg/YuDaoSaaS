@@ -84,6 +84,13 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMAN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_TASK_PENDING;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ACTION_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ASSESSMENT_ID;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.PLAN_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.RESULT;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ROUTE;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.STAGE_NAME;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateRoutes.PORTAL_PERFORMANCE_ASSESSMENT;
 import static cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 /**
@@ -336,11 +343,11 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
         // 2. 发送绩效待办通知
         Map<String, Object> templateParams = new HashMap<>();
-        templateParams.put("planName", plan.getName());
-        templateParams.put("stageName", stage.getName());
-        templateParams.put("assessmentId", assessment.getId());
+        templateParams.put(PLAN_NAME, plan.getName());
+        templateParams.put(STAGE_NAME, stage.getName());
+        templateParams.put(ASSESSMENT_ID, assessment.getId());
         // TODO DONE @芋艿：通知模板保留员工绩效入口，接收人进入页面后按待办页签处理。
-        templateParams.put("route", "/hrm/portal/performance/assessment");
+        templateParams.put(ROUTE, PORTAL_PERFORMANCE_ASSESSMENT);
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(handler.getUserId()).setTemplateCode(PERFORMANCE_TASK_PENDING)
                 .setTemplateParams(templateParams));
@@ -366,12 +373,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
 
         // 2. 发送绩效处理结果通知
         Map<String, Object> templateParams = new HashMap<>();
-        templateParams.put("planName", plan.getName());
-        templateParams.put("actionName", actionName);
-        templateParams.put("result", result);
-        templateParams.put("assessmentId", assessment.getId());
+        templateParams.put(PLAN_NAME, plan.getName());
+        templateParams.put(ACTION_NAME, actionName);
+        templateParams.put(RESULT, result);
+        templateParams.put(ASSESSMENT_ID, assessment.getId());
         // TODO DONE @芋艿：处理结果与待办共用员工绩效入口，避免维护不同阶段的临时地址。
-        templateParams.put("route", "/hrm/portal/performance/assessment");
+        templateParams.put(ROUTE, PORTAL_PERFORMANCE_ASSESSMENT);
         for (HrmEmployeeDO employee : employees) {
             if (employee.getUserId() == null) {
                 continue;

@@ -115,8 +115,8 @@ public class HrmPerformanceResultTemplateController {
     @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:query')")
     public CommonResult<List<HrmPerformanceResultTemplateRespVO>> getResultTemplateSimpleList(
             @RequestParam(value = "status", required = false) Integer status) {
-        return success(BeanUtils.toBean(resultTemplateService.getResultTemplateList(status),
-                HrmPerformanceResultTemplateRespVO.class));
+        List<HrmPerformanceResultTemplateDO> templates = resultTemplateService.getResultTemplateList(status);
+        return success(BeanUtils.toBean(templates, HrmPerformanceResultTemplateRespVO.class));
     }
 
     // ==================== 拼接 VO ====================

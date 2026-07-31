@@ -89,12 +89,13 @@ public class HrmSalarySlipTemplateController {
             return null;
         }
         return BeanUtils.toBean(template, HrmSalarySlipTemplateRespVO.class)
-                .setOptionList(buildSalarySlipTemplateOptionRespVOList(template.getOptions()));
+                .setOptions(buildSalarySlipTemplateOptionRespVOList(template.getOptions()));
     }
 
     private List<HrmSalarySlipTemplateOptionVO> buildSalarySlipTemplateOptionRespVOList(
             List<HrmSalarySlipTemplateDO.Option> options) {
         // TODO DONE @AI：模板固定为两层，使用 convertList 转换，并复用薪资项根节点常量。
+        // TODO @AI：是不是直接 beanutils 处理就好了？
         List<HrmSalarySlipTemplateOptionVO> result = new ArrayList<>(convertList(options,
                 option -> BeanUtils.toBean(option, HrmSalarySlipTemplateOptionVO.class)
                         .setParentCode(ROOT_PARENT_CODE)));

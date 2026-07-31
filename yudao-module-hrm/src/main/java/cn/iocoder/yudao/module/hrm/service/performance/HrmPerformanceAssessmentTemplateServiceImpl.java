@@ -46,7 +46,8 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         validateAssessmentTemplateNameUnique(null, createReqVO.getName());
 
         // 2. 创建考核模板
-        HrmPerformanceAssessmentTemplateDO template = buildAssessmentTemplateDO(createReqVO)
+        HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(
+                createReqVO, HrmPerformanceAssessmentTemplateDO.class)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         normalizeAssessmentTemplate(template);
         assessmentTemplateMapper.insert(template);
@@ -66,7 +67,8 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         validateAssessmentTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
         // 2. 更新考核模板
-        HrmPerformanceAssessmentTemplateDO template = buildAssessmentTemplateDO(updateReqVO);
+        HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(
+                updateReqVO, HrmPerformanceAssessmentTemplateDO.class);
         normalizeAssessmentTemplate(template);
         assessmentTemplateMapper.updateById(template);
     }
@@ -134,19 +136,6 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         if (template != null && ObjectUtil.notEqual(template.getId(), id)) {
             throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE);
         }
-    }
-
-    // TODO DONE @AI：BeanUtils.toBean 会按目标字段泛型递归转换维度和指标，无需手工逐层拷贝。
-    // TODO @AI：一次性，是不是清理掉；
-    /**
-     * 构建考核模板持久化对象
-     *
-     * @param reqVO 考核模板保存参数
-     * @return 考核模板持久化对象
-     */
-    private HrmPerformanceAssessmentTemplateDO buildAssessmentTemplateDO(
-            HrmPerformanceAssessmentTemplateSaveReqVO reqVO) {
-        return BeanUtils.toBean(reqVO, HrmPerformanceAssessmentTemplateDO.class);
     }
 
     /**

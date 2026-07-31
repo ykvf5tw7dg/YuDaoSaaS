@@ -77,7 +77,7 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }
         HrmSalarySlipTemplateDO template = salarySlipTemplateService.buildSalarySlipTemplateSnapshot(
-                reqVO.getHideEmpty(), reqVO.getOptionList());
+                reqVO.getHideEmpty(), reqVO.getOptions());
 
         // 2. 筛选本次发放的员工月度工资记录
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords;

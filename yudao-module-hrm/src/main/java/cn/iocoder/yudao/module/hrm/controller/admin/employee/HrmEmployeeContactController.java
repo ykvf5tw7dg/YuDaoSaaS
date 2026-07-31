@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contact.HrmEmployeeContactRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contact.HrmEmployeeContactSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContactDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeContactService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -40,8 +41,8 @@ public class HrmEmployeeContactController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<List<HrmEmployeeContactRespVO>> getContactList(
             @RequestParam("employeeId") Long employeeId) {
-        return success(BeanUtils.toBean(contactService.getContactListByEmployeeId(employeeId),
-                HrmEmployeeContactRespVO.class));
+        List<HrmEmployeeContactDO> contacts = contactService.getContactListByEmployeeId(employeeId);
+        return success(BeanUtils.toBean(contacts, HrmEmployeeContactRespVO.class));
     }
 
     @PostMapping("/create")

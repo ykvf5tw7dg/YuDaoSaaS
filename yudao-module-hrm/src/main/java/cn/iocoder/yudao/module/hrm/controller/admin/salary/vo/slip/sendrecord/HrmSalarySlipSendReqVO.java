@@ -25,7 +25,7 @@ public class HrmSalarySlipSendReqVO {
 
     @Valid
     @Schema(description = "工资条模板项列表")
-    private List<HrmSalarySlipTemplateOptionVO> optionList;
+    private List<HrmSalarySlipTemplateOptionVO> options;
 
     @Schema(description = "是否发放全部筛选结果", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
     @NotNull(message = "是否发放全部筛选结果不能为空")
@@ -45,7 +45,6 @@ public class HrmSalarySlipSendReqVO {
 
     @AssertTrue(message = "发放已选员工时，员工不能为空")
     @JsonIgnore
-    // TODO DONE @AI：校验 Getter 不属于接口字段，使用 JsonIgnore 避免被 Jackson 序列化。
     public boolean isEmployeeIdsValid() {
         return Boolean.TRUE.equals(all) || CollUtil.isNotEmpty(employeeIds);
     }

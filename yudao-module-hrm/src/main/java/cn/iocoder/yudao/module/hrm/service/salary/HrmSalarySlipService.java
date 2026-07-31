@@ -70,12 +70,11 @@ public interface HrmSalarySlipService {
      * @param endMonth 结束月份
      * @param orderType 排序字段类型
      * @param order 排序方式
-     * @param limit 最大数量
      * @return 工资条列表
      */
     List<HrmSalarySlipDO> getSalarySlipListByEmployeeId(
             Long employeeId, YearMonth startMonth, YearMonth endMonth,
-            Integer orderType, Integer order, int limit);
+            Integer orderType, Integer order);
 
     /**
      * 获得指定员工的工资条详情

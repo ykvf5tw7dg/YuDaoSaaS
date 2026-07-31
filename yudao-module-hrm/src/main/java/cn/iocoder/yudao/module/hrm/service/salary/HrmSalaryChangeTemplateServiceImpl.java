@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeOptionVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeTemplateDO;
@@ -15,7 +16,6 @@ import org.springframework.validation.annotation.Validated;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -103,7 +103,7 @@ public class HrmSalaryChangeTemplateServiceImpl implements HrmSalaryChangeTempla
     private void clearSalaryChangeTemplateDefault(Long excludeId) {
         for (HrmSalaryChangeTemplateDO template :
                 salaryChangeTemplateMapper.selectListByDefaultStatus(true)) {
-            if (excludeId == null || !Objects.equals(template.getId(), excludeId)) {
+            if (ObjUtil.notEqual(template.getId(), excludeId)) {
                 salaryChangeTemplateMapper.updateById(new HrmSalaryChangeTemplateDO()
                         .setId(template.getId()).setDefaultStatus(false));
             }

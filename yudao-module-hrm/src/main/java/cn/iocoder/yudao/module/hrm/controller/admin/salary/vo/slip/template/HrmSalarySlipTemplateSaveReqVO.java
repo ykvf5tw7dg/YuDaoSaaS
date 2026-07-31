@@ -21,9 +21,8 @@ public class HrmSalarySlipTemplateSaveReqVO {
     @Schema(description = "是否隐藏空值项")
     private Boolean hideEmpty;
 
-    // TODO @AI：options；不要使用 List 结尾；
     @Valid
     @Schema(description = "选项列表")
-    private List<HrmSalarySlipTemplateOptionVO> optionList;
+    private List<HrmSalarySlipTemplateOptionVO> options;
 
 }

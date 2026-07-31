@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.educationexperience.HrmEmployeeEducationExperienceRespVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeEducationExperienceDO;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeEducationExperienceService;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,10 +36,10 @@ public class HrmPortalEmployeeEducationExperienceController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmEmployeeEducationExperienceRespVO>> getEducationExperienceList() {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();
-        // TODO @AI：get 和 bean 拷贝处理分开
+        List<HrmEmployeeEducationExperienceDO> educationExperiences =
+                educationExperienceService.getEducationExperienceListByEmployeeId(employeeId);
         return success(BeanUtils.toBean(
-                educationExperienceService.getEducationExperienceListByEmployeeId(employeeId),
-                HrmEmployeeEducationExperienceRespVO.class));
+                educationExperiences, HrmEmployeeEducationExperienceRespVO.class));
     }
 
 }

@@ -104,7 +104,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 2. 创建绩效计划
         reqVO.getAssessmentConfig().setName(assessmentTemplate.getName());
         reqVO.getResultConfig().setName(resultTemplate.getName());
-        HrmPerformancePlanDO plan = buildPerformancePlanDO(reqVO)
+        HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
                 .setStatus(HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.NOT_STARTED.getType())
                 .setOperationType(null);
@@ -135,7 +135,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 2. 更新绩效计划，并保留内部维护的排除员工范围
         reqVO.getAssessmentConfig().setName(assessmentTemplate.getName());
         reqVO.getResultConfig().setName(resultTemplate.getName());
-        HrmPerformancePlanDO plan = buildPerformancePlanDO(reqVO)
+        HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
                 .setStatus(oldPlan.getStatus()).setStageType(oldPlan.getStageType())
                 .setOperationType(oldPlan.getOperationType());
         // 排除范围不由计划表单提交，需要从原计划合并到本次更新数据
@@ -505,18 +505,6 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         if (Objects.equals(stage.getType(), HrmPerformanceRaterTypeEnum.SPECIFIED.getType())) {
             employeeIds.add(stage.getEmployeeId());
         }
-    }
-
-    // TODO DONE @AI：BeanUtils.toBean 会按目标字段泛型递归转换计划内嵌配置，无需手工逐层拷贝。
-    // TODO @AI：一次性，是不是清理掉；
-    /**
-     * 构建绩效计划持久化对象
-     *
-     * @param reqVO 绩效计划保存参数
-     * @return 绩效计划持久化对象
-     */
-    private HrmPerformancePlanDO buildPerformancePlanDO(HrmPerformancePlanSaveReqVO reqVO) {
-        return BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class);
     }
 
     /**

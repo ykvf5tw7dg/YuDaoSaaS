@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.attendance;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -27,7 +28,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -36,7 +36,6 @@ import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnu
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_TIME_CONFLICT;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 
 /**
  * HRM 考勤请假 Service 实现类
@@ -61,7 +60,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     @Transactional(rollbackFor = Exception.class)
     public Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO) {
         // 1.1 校验当前用户已关联员工
-        HrmEmployeeDO employee = validateLoginEmployee(userId);
+        HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(userId);
         // 1.2 校验请假时间未与审批中、已通过的申请重叠
         Long conflictCount = attendanceLeaveMapper.selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
                 employee.getId(), reqVO.getStartTime(), reqVO.getEndTime(),
@@ -99,13 +98,12 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     @Transactional(rollbackFor = Exception.class)
     public void cancelLeaveApplication(Long userId, HrmAttendanceLeaveCancelReqVO reqVO) {
         // 1. 校验请假申请属于当前员工，且处于审批中
-        HrmEmployeeDO employee = validateLoginEmployee(userId);
+        HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(userId);
         HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(reqVO.getId());
-        // TODO @AI：notequals；
-        if (!Objects.equals(attendanceLeave.getEmployeeId(), employee.getId())) {
+        if (ObjUtil.notEqual(attendanceLeave.getEmployeeId(), employee.getId())) {
             throw exception(ATTENDANCE_LEAVE_NOT_EXISTS);
         }
-        if (!Objects.equals(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())
+        if (ObjUtil.notEqual(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())
                 || StrUtil.isBlank(attendanceLeave.getProcessInstanceId())) {
             throw exception(ATTENDANCE_LEAVE_STATUS_INVALID);
         }
@@ -119,7 +117,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
 
     @Override
     public List<HrmAttendanceLeaveDO> getMyAttendanceLeaveList(Long userId) {
-        return attendanceLeaveMapper.selectListByEmployeeId(validateLoginEmployee(userId).getId());
+        return attendanceLeaveMapper.selectListByEmployeeId(employeeService.validateEmployeeBySelf(userId).getId());
     }
 
     @Override
@@ -184,8 +182,8 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         }
         HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(id);
         if ((attendanceLeave.getProcessInstanceId() != null
-                && !Objects.equals(attendanceLeave.getProcessInstanceId(), processInstanceId))
-                || !Objects.equals(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())) {
+                && ObjUtil.notEqual(attendanceLeave.getProcessInstanceId(), processInstanceId))
+                || ObjUtil.notEqual(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())) {
             return;
         }
 
@@ -201,20 +199,6 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
             throw exception(ATTENDANCE_LEAVE_NOT_EXISTS);
         }
         return attendanceLeave;
-    }
-
-    /**
-     * 校验当前用户已关联员工
-     *
-     * @param userId 用户编号
-     * @return 员工
-     */
-    private HrmEmployeeDO validateLoginEmployee(Long userId) {
-        HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
-        if (employee == null) {
-            throw exception(EMPLOYEE_NOT_EXISTS);
-        }
-        return employee;
     }
 
     private Collection<Long> resolveEmployeeIds(
