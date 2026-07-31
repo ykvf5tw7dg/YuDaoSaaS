@@ -170,6 +170,8 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
         // 4. 更新月表汇总
         monthRecordService.updateMonthRecordSummary(monthRecord.getId());
+
+        // 5. 记录操作日志上下文
         LogRecordContext.putVariable("monthRecord", monthRecord);
     }
 

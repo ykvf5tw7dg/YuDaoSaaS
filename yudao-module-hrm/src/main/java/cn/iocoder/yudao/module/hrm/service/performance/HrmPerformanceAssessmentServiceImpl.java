@@ -165,7 +165,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentDO> getArchivePage(
+    public PageResult<HrmPerformanceAssessmentDO> getPerformanceArchivePage(
             HrmPerformanceArchivePageReqVO reqVO) {
         return assessmentMapper.selectPageByStatus(
                 reqVO, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());

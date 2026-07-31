@@ -289,7 +289,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         }
 
         // 4. 排序并设置打卡记录
-        List<HrmAttendanceClockDO> sortedClockList = new ArrayList<>(CollUtil.emptyIfNull(clockList));
+        List<HrmAttendanceClockDO> sortedClockList = new ArrayList<>(clockList);
         sortedClockList.sort(Comparator.comparing(HrmAttendanceClockDO::getClockTime));
         respVO.setClockList(convertList(sortedClockList, clock -> {
             HrmAttendanceClockRespVO clockRespVO = BeanUtils.toBean(clock, HrmAttendanceClockRespVO.class);
@@ -318,7 +318,6 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                                                      List<HrmAttendanceClockDO> clockList,
                                                      List<HrmAttendanceLeaveDO> leaveList,
                                                      LocalDateTime calculationTime) {
-        clockList = CollUtil.emptyIfNull(clockList);
         calculationTime = calculationTime == null ? LocalDateTime.now() : calculationTime;
         if (shift == null) {
             return AttendanceDayCalculation.rest(getActualClockCount(clockList));
@@ -352,18 +351,18 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         int uncoveredMinutes = Math.max(scheduledMinutes - leaveMinutes, 0);
         // 2.2 班次已结束且全天无打卡时，未请假时长计为旷工
         if (onDutyClock == null && offDutyClock == null
-                && (calculationTime.isAfter(shiftTimeRange.getEndTime())
-                || calculationTime.isEqual(shiftTimeRange.getEndTime())) && uncoveredMinutes > 0) {
+                && LocalDateTimeUtils.isAfterOrEqual(calculationTime, shiftTimeRange.getEndTime())
+                && uncoveredMinutes > 0) {
             absenteeismMinutes = uncoveredMinutes;
         } else {
             // 2.3 应打卡时间已到、没有对应打卡且未请假时，计为缺卡
-            if (onDutyClock == null && (calculationTime.isAfter(shiftTimeRange.getStartTime())
-                    || calculationTime.isEqual(shiftTimeRange.getStartTime()))
+            if (onDutyClock == null
+                    && LocalDateTimeUtils.isAfterOrEqual(calculationTime, shiftTimeRange.getStartTime())
                     && isAttendanceRequiredAt(validLeaveList, shiftTimeRange.getStartTime())) {
                 misscardCount++;
             }
-            if (offDutyClock == null && (calculationTime.isAfter(shiftTimeRange.getEndTime())
-                    || calculationTime.isEqual(shiftTimeRange.getEndTime()))
+            if (offDutyClock == null
+                    && LocalDateTimeUtils.isAfterOrEqual(calculationTime, shiftTimeRange.getEndTime())
                     && isAttendanceRequiredAt(validLeaveList, shiftTimeRange.getEndTime())) {
                 misscardCount++;
             }

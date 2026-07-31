@@ -408,7 +408,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         List<HrmEmployeeDO> noSalaryEmployees = filterList(payrollCandidates,
                 employee -> employee.getId() != null && !salaryEmployeeIds.contains(employee.getId()));
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
-                .getChangeRecordListByEmployeeIdsAndEffectTimeBetween(payrollEmployeeIds,
+                .getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(payrollEmployeeIds,
                         monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate());
 
         // 4. 构建核算准备情况

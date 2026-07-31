@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.home;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.ChineseDate;
 import cn.hutool.core.date.DatePattern;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeCalendarItemRespVO;
@@ -318,7 +319,7 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             return;
         }
         // TODO @AI：for 循环，最大 i < short；不要死循环；
-        for (LocalDate birthdayDate = startDate; !birthdayDate.isAfter(endDate);
+        for (LocalDate birthdayDate = startDate; LocalDateTimeUtils.isBeforeOrEqual(birthdayDate, endDate);
                 birthdayDate = birthdayDate.plusDays(1)) {
             if (employee.getBirthday().equals(getBirthdayValue(birthdayDate, employee.getBirthdayType()))) {
                 String content = employee.getName() + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");

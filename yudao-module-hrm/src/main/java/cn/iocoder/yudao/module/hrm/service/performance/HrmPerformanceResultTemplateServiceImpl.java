@@ -44,8 +44,8 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         validateResultTemplateNameUnique(null, createReqVO.getName());
 
         // 2. 创建结果模板
-        HrmPerformanceResultTemplateDO template = BeanUtils.toBean(createReqVO,
-                HrmPerformanceResultTemplateDO.class).setStatus(CommonStatusEnum.ENABLE.getStatus());
+        HrmPerformanceResultTemplateDO template = buildResultTemplateDO(createReqVO)
+                .setStatus(CommonStatusEnum.ENABLE.getStatus());
         resultTemplateMapper.insert(template);
         return template.getId();
     }
@@ -62,8 +62,7 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         validateResultTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
         // 2. 更新结果模板
-        HrmPerformanceResultTemplateDO template = BeanUtils.toBean(updateReqVO,
-                HrmPerformanceResultTemplateDO.class);
+        HrmPerformanceResultTemplateDO template = buildResultTemplateDO(updateReqVO);
         resultTemplateMapper.updateById(template);
     }
 
@@ -129,6 +128,19 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         if (template != null && ObjectUtil.notEqual(template.getId(), id)) {
             throw exception(PERFORMANCE_RESULT_TEMPLATE_NAME_DUPLICATE);
         }
+    }
+
+    // TODO @AI：// TODO @AI：是不是直接 tobean 拷贝就好了？不用这么复杂？
+    /**
+     * 构建结果模板持久化对象
+     *
+     * @param reqVO 结果模板保存参数
+     * @return 结果模板持久化对象
+     */
+    private HrmPerformanceResultTemplateDO buildResultTemplateDO(
+            HrmPerformanceResultTemplateSaveReqVO reqVO) {
+        return BeanUtils.toBean(reqVO, HrmPerformanceResultTemplateDO.class)
+                .setLevels(BeanUtils.toBean(reqVO.getLevels(), HrmPerformanceResultTemplateDO.Level.class));
     }
 
 }

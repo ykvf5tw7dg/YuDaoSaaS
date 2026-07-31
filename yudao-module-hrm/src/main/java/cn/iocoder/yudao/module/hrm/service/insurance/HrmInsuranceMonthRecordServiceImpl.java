@@ -66,6 +66,8 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
         HrmInsuranceMonthRecordDO monthRecord = createMonthRecord(reqVO);
         // 2.2 生成员工月记录并更新汇总
         computeMonthRecord(monthRecord);
+
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("monthRecord", monthRecord);
         return monthRecord.getId();
     }
@@ -92,6 +94,8 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
                 .setYear(nextMonth.getYear()).setMonth(nextMonth.getMonthValue()));
         // 3.2 生成员工月记录并更新汇总
         computeMonthRecord(monthRecord);
+
+        // 4. 记录操作日志上下文
         LogRecordContext.putVariable("monthRecord", monthRecord);
         return monthRecord.getId();
     }
@@ -119,6 +123,8 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
         monthRecordMapper.updateById(new HrmInsuranceMonthRecordDO()
                 .setId(previousMonthRecord.getId())
                 .setStatus(HrmInsuranceMonthStatusEnum.UNARCHIVED.getStatus()));
+
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("monthRecord", monthRecord);
     }
 

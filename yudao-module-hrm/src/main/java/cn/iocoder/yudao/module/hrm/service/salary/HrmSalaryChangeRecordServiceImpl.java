@@ -69,17 +69,17 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     }
 
     @Override
-    public HrmSalaryChangeRecordDO getChangeRecord(Long id) {
+    public HrmSalaryChangeRecordDO getSalaryChangeRecord(Long id) {
         return salaryChangeRecordMapper.selectById(id);
     }
 
     @Override
-    public List<HrmSalaryChangeRecordDO> getChangeRecordList(Long employeeId) {
+    public List<HrmSalaryChangeRecordDO> getSalaryChangeRecordList(Long employeeId) {
         return salaryChangeRecordMapper.selectListByEmployeeId(employeeId);
     }
 
     @Override
-    public void cancelChangeRecord(Long id) {
+    public void cancelSalaryChangeRecord(Long id) {
         // 1. 校验记录处于待生效状态
         HrmSalaryChangeRecordDO changeRecord = validateSalaryChangeRecordExists(id);
         if (!Objects.equals(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus())) {
@@ -92,7 +92,7 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     }
 
     @Override
-    public void deleteChangeRecord(Long id) {
+    public void deleteSalaryChangeRecord(Long id) {
         // 1. 校验已生效记录不能删除
         HrmSalaryChangeRecordDO changeRecord = validateSalaryChangeRecordExists(id);
         if (Objects.equals(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())) {

@@ -14,6 +14,9 @@ import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceHolidayTypeEnum
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +42,13 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_DEFAULT_CANNOT_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_GROUP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_NAME_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_CREATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_CREATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_DELETE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_DELETE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_ATTENDANCE_GROUP_UPDATE_SUCCESS;
 
 /**
  * HRM 考勤组 Service 实现类
@@ -62,6 +72,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_ATTENDANCE_GROUP_TYPE, subType = HRM_ATTENDANCE_GROUP_CREATE_SUB_TYPE,
+            bizNo = "{{#attendanceGroup.id}}", success = HRM_ATTENDANCE_GROUP_CREATE_SUCCESS)
     public Long createAttendanceGroup(HrmAttendanceGroupSaveReqVO createReqVO) {
         // 1.1 校验考勤组名称唯一
         validateAttendanceGroupNameUnique(null, createReqVO.getName());
@@ -75,14 +87,19 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
         // 3. 接管考勤组适用范围
         transferAttendanceGroupScope(group.getId(), createReqVO);
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable("attendanceGroup", group);
         return group.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_ATTENDANCE_GROUP_TYPE, subType = HRM_ATTENDANCE_GROUP_UPDATE_SUB_TYPE,
+            bizNo = "{{#updateReqVO.id}}", success = HRM_ATTENDANCE_GROUP_UPDATE_SUCCESS)
     public void updateAttendanceGroup(HrmAttendanceGroupSaveReqVO updateReqVO) {
         // 1.1 校验考勤组是否存在
-        validateAttendanceGroupExists(updateReqVO.getId());
+        HrmAttendanceGroupDO oldGroup = validateAttendanceGroupExists(updateReqVO.getId());
         // 1.2 校验考勤组名称唯一
         validateAttendanceGroupNameUnique(updateReqVO.getId(), updateReqVO.getName());
         // 1.3 校验班次、特殊日期和适用范围
@@ -94,10 +111,16 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
         // 3. 接管考勤组适用范围
         transferAttendanceGroupScope(group.getId(), updateReqVO);
+
+        // 4. 记录操作日志上下文
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
+                BeanUtils.toBean(oldGroup, HrmAttendanceGroupSaveReqVO.class));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_ATTENDANCE_GROUP_TYPE, subType = HRM_ATTENDANCE_GROUP_DELETE_SUB_TYPE,
+            bizNo = "{{#attendanceGroup.id}}", success = HRM_ATTENDANCE_GROUP_DELETE_SUCCESS)
     public void deleteAttendanceGroup(Long id) {
         // 1. 校验考勤组是否存在且不是默认考勤组
         HrmAttendanceGroupDO group = validateAttendanceGroupExists(id);
@@ -107,6 +130,9 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
         // 2. 删除考勤组
         attendanceGroupMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("attendanceGroup", group);
     }
 
     @Override

@@ -361,7 +361,7 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeChangeRecordDO changeRecord = HrmEmployeeChangeRecordDO.builder()
                 .employeeId(salaryMissingEmployee.getId())
                 .type(HrmEmployeeChangeTypeEnum.TRANSFER.getType()).build();
-        when(employeeChangeRecordService.getChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+        when(employeeChangeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
                 anyCollection(), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(Collections.singletonList(changeRecord));
 

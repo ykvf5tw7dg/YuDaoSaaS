@@ -27,6 +27,8 @@ import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeChangeRecordServi
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformancePlanService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -61,6 +63,9 @@ import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isB
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_EMP_RECORD_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_MONTH_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.COMPUTED_CODES;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_DEDUCT_EXPENSE;
@@ -158,6 +163,9 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_SALARY_MONTH_TYPE, subType = HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUB_TYPE,
+            bizNo = "{{#salaryMonthRecord.id}}", success = HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUCCESS,
+            condition = "{{#reqVOs != null && !#reqVOs.isEmpty()}}")
     public void updateMonthEmployeeRecordList(List<HrmSalaryMonthEmployeeRecordUpdateReqVO> reqVOs) {
         // 1. 校验员工月度工资记录属于同一张可编辑工资表
         if (CollUtil.isEmpty(reqVOs)) {
@@ -178,7 +186,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             throw exception(SALARY_DATA_ILLEGAL);
         }
         Long monthRecordId = CollUtil.getFirst(monthRecordIds);
-        monthRecordService.validateMonthRecordEditable(monthRecordId);
+        HrmSalaryMonthRecordDO salaryMonthRecord = monthRecordService.validateMonthRecordEditable(monthRecordId);
 
         // 2.1 批量加载工资项和员工计税规则
         Map<Integer, HrmSalaryOptionDO> optionMap = getSalaryOptionMap();
@@ -196,6 +204,34 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
 
         // 3. 统一更新月度工资表汇总
         monthRecordService.updateMonthRecordSummary(monthRecordId);
+
+        // 4. 记录操作日志上下文。只记录影响范围和薪资项名称，不记录任何薪资金额
+        List<Long> affectedEmployeeIds = employeeRecords.stream()
+                .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId).filter(Objects::nonNull)
+                .distinct().sorted().collect(Collectors.toList());
+        List<Long> displayedEmployeeIds = affectedEmployeeIds.size() > 20
+                ? affectedEmployeeIds.subList(0, 20) : affectedEmployeeIds;
+        String employeeScope = StrUtil.join("、", displayedEmployeeIds);
+        if (affectedEmployeeIds.size() > displayedEmployeeIds.size()) {
+            employeeScope += " 等 " + affectedEmployeeIds.size() + " 人";
+        }
+        List<String> changedOptionNames = reqVOs.stream()
+                .flatMap(reqVO -> CollUtil.emptyIfNull(reqVO.getOptionValues()).stream())
+                .map(HrmSalaryOptionValueVO::getCode).filter(Objects::nonNull)
+                .distinct().sorted().map(optionMap::get).filter(Objects::nonNull)
+                .map(HrmSalaryOptionDO::getName).filter(StrUtil::isNotBlank)
+                .collect(Collectors.toList());
+        List<String> displayedOptionNames = changedOptionNames.size() > 20
+                ? changedOptionNames.subList(0, 20) : changedOptionNames;
+        String changedOptionSummary = CollUtil.isEmpty(displayedOptionNames)
+                ? "未指定可编辑薪资项" : StrUtil.join("、", displayedOptionNames);
+        if (changedOptionNames.size() > displayedOptionNames.size()) {
+            changedOptionSummary += " 等 " + changedOptionNames.size() + " 项";
+        }
+        LogRecordContext.putVariable("salaryMonthRecord", salaryMonthRecord);
+        LogRecordContext.putVariable("employeeCount", affectedEmployeeIds.size());
+        LogRecordContext.putVariable("employeeScope", employeeScope);
+        LogRecordContext.putVariable("changedOptionSummary", changedOptionSummary);
     }
 
     @Override
@@ -322,7 +358,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             HrmSalaryMonthEmployeeRecordDO employeeRecord, List<HrmSalaryOptionValueVO> optionValues,
             HrmSalaryTaxRuleDO taxRule, Map<Integer, HrmSalaryOptionDO> optionMap) {
         List<HrmSalaryOptionValueVO> values = fillLastMonthCumulativeValues(
-                new ArrayList<>(CollUtil.emptyIfNull(optionValues)), employeeRecord.getEmployeeId(),
+                new ArrayList<>(optionValues), employeeRecord.getEmployeeId(),
                 employeeRecord.getYear(), employeeRecord.getMonth(), taxRule, optionMap);
         SalaryComputeResult result = computeSalary(values, optionMap, taxRule);
         return employeeRecord.setExpectedPaySalary(result.getExpectedPaySalary())
@@ -670,8 +706,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         salaryGroupMap = salaryGroupMap == null ? Collections.emptyMap() : salaryGroupMap;
         Map<Long, HrmSalaryTaxRuleDO> taxRuleMap = salaryTaxRuleService.getSalaryTaxRuleMap(
                 convertSet(salaryGroupMap.values(), HrmSalaryGroupDO::getTaxRuleId));
-        HrmSalaryTaxRuleDO defaultTaxRule = CollUtil.getFirst(
-                CollUtil.emptyIfNull(salaryTaxRuleService.getSalaryTaxRuleList()));
+        HrmSalaryTaxRuleDO defaultTaxRule = CollUtil.getFirst(salaryTaxRuleService.getSalaryTaxRuleList());
         Map<Long, HrmSalaryTaxRuleDO> employeeTaxRuleMap = new LinkedHashMap<>();
         for (Long employeeId : employeeIds) {
             HrmSalaryGroupDO salaryGroup = salaryGroupMap.get(employeeId);
@@ -799,7 +834,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         Integer employeeChangeType = changeType == HrmSalaryEmployeeChangeTypeEnum.REGULAR
                 ? HrmEmployeeChangeTypeEnum.REGULAR.getType() : HrmEmployeeChangeTypeEnum.TRANSFER.getType();
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
-                .getChangeRecordListByEmployeeIdsAndEffectTimeBetween(employeeIds, beginDate, endDate);
+                .getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(employeeIds, beginDate, endDate);
         return convertSet(changeRecords, HrmEmployeeChangeRecordDO::getEmployeeId,
                 record -> ObjectUtil.equal(record.getType(), employeeChangeType));
     }

@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
@@ -46,7 +47,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         validateAssessmentTemplateNameUnique(null, createReqVO.getName());
 
         // 2. 创建考核模板
-        HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(createReqVO, HrmPerformanceAssessmentTemplateDO.class)
+        HrmPerformanceAssessmentTemplateDO template = buildAssessmentTemplateDO(createReqVO)
                 .setStatus(CommonStatusEnum.ENABLE.getStatus());
         normalizeAssessmentTemplate(template);
         assessmentTemplateMapper.insert(template);
@@ -66,8 +67,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         validateAssessmentTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
         // 2. 更新考核模板
-        HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(updateReqVO,
-                HrmPerformanceAssessmentTemplateDO.class);
+        HrmPerformanceAssessmentTemplateDO template = buildAssessmentTemplateDO(updateReqVO);
         normalizeAssessmentTemplate(template);
         assessmentTemplateMapper.updateById(template);
     }
@@ -135,6 +135,24 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         if (template != null && ObjectUtil.notEqual(template.getId(), id)) {
             throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE);
         }
+    }
+
+    // TODO @AI：是不是直接 tobean 拷贝就好了？不用这么复杂？
+    /**
+     * 构建考核模板持久化对象
+     *
+     * @param reqVO 考核模板保存参数
+     * @return 考核模板持久化对象
+     */
+    private HrmPerformanceAssessmentTemplateDO buildAssessmentTemplateDO(
+            HrmPerformanceAssessmentTemplateSaveReqVO reqVO) {
+        HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(reqVO,
+                HrmPerformanceAssessmentTemplateDO.class);
+        template.setDimensions(convertList(reqVO.getDimensions(), dimension ->
+                BeanUtils.toBean(dimension, HrmPerformanceAssessmentTemplateDO.Dimension.class)
+                        .setQuotas(BeanUtils.toBean(dimension.getQuotas(),
+                                HrmPerformanceAssessmentTemplateDO.Quota.class))));
+        return template;
     }
 
     /**

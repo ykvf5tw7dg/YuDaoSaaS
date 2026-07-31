@@ -30,23 +30,23 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
     private HrmEmployeeChangeRecordMapper changeRecordMapper;
 
     @Override
-    public void createChangeRecord(HrmEmployeeChangeRecordCreateReqVO createReqVO) {
+    public void createEmployeeChangeRecord(HrmEmployeeChangeRecordCreateReqVO createReqVO) {
         changeRecordMapper.insert(BeanUtils.toBean(createReqVO, HrmEmployeeChangeRecordDO.class));
     }
 
     @Override
-    public List<HrmEmployeeChangeRecordDO> getChangeRecordListByEmployeeId(Long employeeId) {
+    public List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeId(Long employeeId) {
         return changeRecordMapper.selectListByEmployeeId(employeeId);
     }
 
     @Override
-    public List<HrmEmployeeChangeRecordDO> getChangeRecordListByEffectTime(LocalDate effectTime) {
+    public List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEffectTime(LocalDate effectTime) {
         return changeRecordMapper.selectListByEffectTimeAndTypeIn(effectTime, asList(
                 REGULAR.getType(), TRANSFER.getType(), PROMOTION.getType(), DEMOTION.getType(), FULL_TIME.getType()));
     }
 
     @Override
-    public List<HrmEmployeeChangeRecordDO> getChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+    public List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
             Collection<Long> employeeIds, LocalDate beginEffectTime, LocalDate endEffectTime) {
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();

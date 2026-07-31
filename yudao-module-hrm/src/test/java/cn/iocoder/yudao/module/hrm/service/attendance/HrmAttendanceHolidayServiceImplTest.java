@@ -158,10 +158,12 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
                 LocalDateTime.of(2026, 9, 30, 9, 0), 2));
         attendanceHolidayMapper.insert(randomAttendanceHoliday(
                 LocalDateTime.of(2026, 10, 3, 9, 0), 1));
+        attendanceHolidayMapper.insert(randomAttendanceHoliday(
+                LocalDateTime.of(2026, 10, 8, 0, 0), 2));
         // 准备参数
         HrmAttendanceHolidayPageReqVO reqVO = new HrmAttendanceHolidayPageReqVO();
         reqVO.setDate(new LocalDateTime[]{LocalDateTime.of(2026, 10, 1, 0, 0),
-                LocalDateTime.of(2026, 10, 7, 23, 59, 59)});
+                LocalDateTime.of(2026, 10, 8, 0, 0)});
         reqVO.setType(2);
 
         // 调用

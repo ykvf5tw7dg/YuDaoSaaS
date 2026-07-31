@@ -4,6 +4,9 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.educationexperience.HrmEmployeeEducationExperienceSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeEducationExperienceDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeEducationExperienceMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +17,7 @@ import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 
 /**
  * HRM 员工教育经历 Service 实现类
@@ -30,6 +34,8 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
     private HrmEmployeeService employeeService;
 
     @Override
+    @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUB_TYPE,
+            bizNo = "{{#reqVO.employeeId}}", success = HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUCCESS)
     public Long createEducationExperience(HrmEmployeeEducationExperienceSaveReqVO reqVO) {
         // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
@@ -38,10 +44,15 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
         HrmEmployeeEducationExperienceDO educationExperience = BeanUtils.toBean(
                 reqVO, HrmEmployeeEducationExperienceDO.class);
         educationExperienceMapper.insert(educationExperience);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("educationExperience", educationExperience);
         return educationExperience.getId();
     }
 
     @Override
+    @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_EDUCATION_EXPERIENCE_UPDATE_SUB_TYPE,
+            bizNo = "{{#reqVO.employeeId}}", success = HRM_EMPLOYEE_EDUCATION_EXPERIENCE_UPDATE_SUCCESS)
     public void updateEducationExperience(HrmEmployeeEducationExperienceSaveReqVO reqVO) {
         // 1. 校验员工和教育经历
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
@@ -51,17 +62,26 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
         }
 
         // 2. 更新教育经历
-        reqVO.setEmployeeId(null);
-        educationExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeEducationExperienceDO.class));
+        educationExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeEducationExperienceDO.class)
+                .setEmployeeId(null));
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
+                BeanUtils.toBean(educationExperience, HrmEmployeeEducationExperienceSaveReqVO.class));
     }
 
     @Override
+    @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_EDUCATION_EXPERIENCE_DELETE_SUB_TYPE,
+            bizNo = "{{#educationExperience.employeeId}}", success = HRM_EMPLOYEE_EDUCATION_EXPERIENCE_DELETE_SUCCESS)
     public void deleteEducationExperience(Long id) {
         // 1. 校验员工教育经历存在
-        validateEducationExperienceExists(id);
+        HrmEmployeeEducationExperienceDO educationExperience = validateEducationExperienceExists(id);
 
         // 2. 删除员工教育经历
         educationExperienceMapper.deleteById(id);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("educationExperience", educationExperience);
     }
 
     @Override

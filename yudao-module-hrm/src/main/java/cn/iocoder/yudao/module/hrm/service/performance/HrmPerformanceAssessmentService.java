@@ -120,7 +120,7 @@ public interface HrmPerformanceAssessmentService {
      * @param reqVO 分页查询
      * @return 绩效归档分页
      */
-    PageResult<HrmPerformanceAssessmentDO> getArchivePage(HrmPerformanceArchivePageReqVO reqVO);
+    PageResult<HrmPerformanceAssessmentDO> getPerformanceArchivePage(HrmPerformanceArchivePageReqVO reqVO);
 
     /**
      * 获得绩效归档记录

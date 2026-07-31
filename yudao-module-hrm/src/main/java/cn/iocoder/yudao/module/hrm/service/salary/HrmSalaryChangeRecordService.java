@@ -67,7 +67,7 @@ public interface HrmSalaryChangeRecordService {
      * @param id 记录编号
      * @return 定薪/调薪记录
      */
-    HrmSalaryChangeRecordDO getChangeRecord(Long id);
+    HrmSalaryChangeRecordDO getSalaryChangeRecord(Long id);
 
     /**
      * 获得员工定薪、调薪记录列表
@@ -75,21 +75,21 @@ public interface HrmSalaryChangeRecordService {
      * @param employeeId 员工编号
      * @return 定薪、调薪记录列表
      */
-    List<HrmSalaryChangeRecordDO> getChangeRecordList(Long employeeId);
+    List<HrmSalaryChangeRecordDO> getSalaryChangeRecordList(Long employeeId);
 
     /**
      * 取消待生效的定薪/调薪记录
      *
      * @param id 记录编号
      */
-    void cancelChangeRecord(Long id);
+    void cancelSalaryChangeRecord(Long id);
 
     /**
      * 删除未生效的定薪/调薪记录
      *
      * @param id 记录编号
      */
-    void deleteChangeRecord(Long id);
+    void deleteSalaryChangeRecord(Long id);
 
     /**
      * 获得指定日期前已到期的调薪记录数量

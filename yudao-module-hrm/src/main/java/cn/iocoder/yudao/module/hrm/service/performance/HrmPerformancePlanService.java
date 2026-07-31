@@ -26,7 +26,7 @@ public interface HrmPerformancePlanService {
      * @param reqVO 绩效计划创建参数
      * @return 绩效计划编号
      */
-    Long createPlan(@Valid HrmPerformancePlanSaveReqVO reqVO);
+    Long createPerformancePlan(@Valid HrmPerformancePlanSaveReqVO reqVO);
 
     /**
      * 更新绩效计划
@@ -81,14 +81,14 @@ public interface HrmPerformancePlanService {
      *
      * @param reqVO 批量操作参数
      */
-    void addAssessments(HrmPerformanceAssessmentBatchReqVO reqVO);
+    void addPerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO);
 
     /**
      * 移除参评员工
      *
      * @param reqVO 批量操作参数
      */
-    void removeAssessments(HrmPerformanceAssessmentBatchReqVO reqVO);
+    void removePerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO);
 
     /**
      * 启动绩效计划
@@ -102,7 +102,7 @@ public interface HrmPerformancePlanService {
      *
      * @param id 绩效计划编号
      */
-    void openScoring(Long id);
+    void openPerformancePlanScoring(Long id);
 
     /**
      * 发起绩效面谈

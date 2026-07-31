@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeArchiveFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeCreateFieldConfigSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeFieldConfigRespVO;
@@ -14,6 +15,9 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeCreateFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.config.HrmConfigService;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +34,11 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_FIELD_CONFIG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_FIELD_NOT_VISIBLE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CONFIG_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD;
 import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD;
 import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_PENDING_FIELD;
@@ -62,6 +71,8 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_EMPLOYEE_CONFIG_TYPE, subType = HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#configType}}", success = HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUCCESS)
     public void saveEmployeeCreateFieldConfig(HrmEmployeeCreateFieldConfigSaveReqVO reqVO) {
         // 1. 校验字段配置
         Integer configType = getCreateFieldConfigType(reqVO.getEntryStatus());
@@ -71,6 +82,10 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
                 throw exception(EMPLOYEE_FIELD_CONFIG_INVALID, name);
             }
         }
+        HrmEmployeeCreateFieldConfigSaveReqVO oldConfig = new HrmEmployeeCreateFieldConfigSaveReqVO()
+                .setEntryStatus(reqVO.getEntryStatus())
+                .setFields(BeanUtils.toBean(getEmployeeCreateFieldConfigList(reqVO.getEntryStatus()),
+                        HrmEmployeeFieldConfigSaveReqVO.class));
 
         // 2. 保存字段配置
         List<String> configValues = convertList(HrmEmployeeCreateFieldEnum.values(), field -> {
@@ -81,6 +96,12 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
             return JsonUtils.toJsonString(new HrmEmployeeFieldConfigValueVO(field.getName(), visible, null));
         });
         configService.replaceConfigValueList(configType, configValues);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("configType", configType);
+        LogRecordContext.putVariable("configGroupName",
+                HrmEmployeeEntryStatusEnum.valueOf(reqVO.getEntryStatus()).getName() + "员工新建字段配置");
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, oldConfig);
     }
 
     @Override
@@ -116,6 +137,8 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
     @Override
     @SuppressWarnings("DuplicatedCode")
     @Transactional(rollbackFor = Exception.class)
+    @LogRecord(type = HRM_EMPLOYEE_CONFIG_TYPE, subType = HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#configType}}", success = HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUCCESS)
     public void saveEmployeeArchiveFieldConfig(HrmEmployeeArchiveFieldConfigSaveReqVO reqVO) {
         // 1. 校验字段配置
         Map<String, HrmEmployeeFieldConfigSaveReqVO> fieldConfigMap = validateFieldConfigList(reqVO.getFields());
@@ -124,6 +147,9 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
                 throw exception(EMPLOYEE_FIELD_CONFIG_INVALID, name);
             }
         }
+        HrmEmployeeArchiveFieldConfigSaveReqVO oldConfig = new HrmEmployeeArchiveFieldConfigSaveReqVO()
+                .setFields(BeanUtils.toBean(getEmployeeArchiveFieldConfigList(),
+                        HrmEmployeeFieldConfigSaveReqVO.class));
 
         // 2. 保存字段配置
         List<String> configValues = convertList(HrmEmployeeArchiveFieldEnum.values(), field -> {
@@ -139,6 +165,10 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
                     new HrmEmployeeFieldConfigValueVO(field.getName(), visible, editable));
         });
         configService.replaceConfigValueList(EMPLOYEE_ARCHIVE_FIELD.getType(), configValues);
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("configType", EMPLOYEE_ARCHIVE_FIELD.getType());
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, oldConfig);
     }
 
     @Override

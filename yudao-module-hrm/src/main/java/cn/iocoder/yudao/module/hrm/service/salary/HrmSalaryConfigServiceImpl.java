@@ -6,6 +6,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.config.HrmSalaryCo
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryConfigDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryConfigMapper;
+import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
+import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -15,6 +18,9 @@ import org.springframework.validation.annotation.Validated;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_CONFIG_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_CONFIG_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_CONFIG_UPDATE_SUCCESS;
 
 /**
  * HRM 计薪配置 Service 实现类
@@ -51,6 +57,8 @@ public class HrmSalaryConfigServiceImpl implements HrmSalaryConfigService {
     }
 
     @Override
+    @LogRecord(type = HRM_SALARY_CONFIG_TYPE, subType = HRM_SALARY_CONFIG_UPDATE_SUB_TYPE,
+            bizNo = "{{#salaryConfig.id}}", success = HRM_SALARY_CONFIG_UPDATE_SUCCESS)
     public void updateSalaryConfig(HrmSalaryConfigUpdateReqVO updateReqVO) {
         // 1. 校验计薪配置存在
         HrmSalaryConfigDO config = validateSalaryConfigExists();
@@ -58,6 +66,11 @@ public class HrmSalaryConfigServiceImpl implements HrmSalaryConfigService {
         // 2. 更新计薪配置
         salaryConfigMapper.updateById(new HrmSalaryConfigDO().setId(config.getId())
                 .setSocialSecurityMonthType(updateReqVO.getSocialSecurityMonthType()));
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("salaryConfig", config);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
+                BeanUtils.toBean(config, HrmSalaryConfigUpdateReqVO.class));
     }
 
     @Override

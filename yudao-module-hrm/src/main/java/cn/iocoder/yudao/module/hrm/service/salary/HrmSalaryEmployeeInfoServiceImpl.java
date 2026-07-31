@@ -177,6 +177,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             effectDate = oldRecord.getEffectDate();
         } else if (salarySet && effectDate == null) {
             effectDate = today.withDayOfMonth(1).atStartOfDay();
+        } else if (!salarySet) {
+            effectDate = effectDate.toLocalDate().atStartOfDay();
         }
         boolean pending = !salarySet && effectDate.toLocalDate().isAfter(today);
         BigDecimal beforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
@@ -406,7 +408,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
         // 2. 查询员工全部未取消的定薪、调薪记录
         List<HrmSalaryChangeRecordDO> changeRecords = salaryChangeRecordService
-                .getChangeRecordList(employee.getId()).stream()
+                .getSalaryChangeRecordList(employee.getId()).stream()
                 .filter(record -> !Objects.equals(record.getStatus(), CANCELLED.getStatus()))
                 .sorted(Comparator.comparing(HrmSalaryChangeRecordDO::getEffectDate,
                                 Comparator.nullsLast(Comparator.naturalOrder()))

@@ -192,6 +192,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             recruitCandidateService.updateRecruitCandidateStatus(new HrmRecruitCandidateUpdateStatusReqVO()
                     .setId(employee.getCandidateId()).setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus()));
         }
+
+        // 4. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
     }
 
@@ -469,6 +471,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             reqVO.setReason(null);
         }
         HrmEmployeeQuitInfoSaveReqVO quitInfo = BeanUtils.toBean(reqVO, HrmEmployeeQuitInfoSaveReqVO.class)
+                .setApplyQuitTime(reqVO.getApplyQuitTime().toLocalDate().atStartOfDay())
+                .setSalarySettlementTime(reqVO.getSalarySettlementTime().toLocalDate().atStartOfDay())
                 .setOldEmployeeStatus(employee.getStatus());
         employeeQuitInfoService.saveEmployeeQuitInfo(quitInfo);
 
@@ -1171,7 +1175,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setOldDeptId(employee.getDeptId()).setOldPostName(employee.getPostName())
                 .setOldPostLevel(employee.getPostLevel()).setOldWorkAddress(employee.getWorkAddress())
                 .setOldLeaderEmployeeId(employee.getLeaderEmployeeId());
-        employeeChangeRecordService.createChangeRecord(record);
+        employeeChangeRecordService.createEmployeeChangeRecord(record);
         return record;
     }
 

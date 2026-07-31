@@ -20,7 +20,7 @@ public interface HrmEmployeeChangeRecordService {
      *
      * @param createReqVO 异动记录
      */
-    void createChangeRecord(@Valid HrmEmployeeChangeRecordCreateReqVO createReqVO);
+    void createEmployeeChangeRecord(@Valid HrmEmployeeChangeRecordCreateReqVO createReqVO);
 
     /**
      * 获得员工的异动记录列表
@@ -28,7 +28,7 @@ public interface HrmEmployeeChangeRecordService {
      * @param employeeId 员工编号
      * @return 异动记录列表
      */
-    List<HrmEmployeeChangeRecordDO> getChangeRecordListByEmployeeId(Long employeeId);
+    List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeId(Long employeeId);
 
     /**
      * 获得指定生效日期的异动记录列表
@@ -36,7 +36,7 @@ public interface HrmEmployeeChangeRecordService {
      * @param effectTime 生效日期
      * @return 异动记录列表
      */
-    List<HrmEmployeeChangeRecordDO> getChangeRecordListByEffectTime(LocalDate effectTime);
+    List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEffectTime(LocalDate effectTime);
 
     /**
      * 获得指定员工和生效日期范围的异动记录列表
@@ -46,7 +46,7 @@ public interface HrmEmployeeChangeRecordService {
      * @param endEffectTime 结束生效日期
      * @return 异动记录列表
      */
-    List<HrmEmployeeChangeRecordDO> getChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+    List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
             Collection<Long> employeeIds, LocalDate beginEffectTime, LocalDate endEffectTime);
 
 }

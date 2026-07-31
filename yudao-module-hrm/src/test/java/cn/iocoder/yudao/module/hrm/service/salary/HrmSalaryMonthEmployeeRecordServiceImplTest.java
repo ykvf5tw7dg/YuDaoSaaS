@@ -156,7 +156,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
                         .setType(HrmEmployeeChangeTypeEnum.REGULAR.getType()),
                 new HrmEmployeeChangeRecordDO().setEmployeeId(1004L)
                         .setType(HrmEmployeeChangeTypeEnum.TRANSFER.getType()));
-        when(employeeChangeRecordService.getChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+        when(employeeChangeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
                 anyCollection(), eq(LocalDate.of(2026, 7, 1)), eq(LocalDate.of(2026, 7, 31))))
                 .thenReturn(changeRecords);
         // 准备参数

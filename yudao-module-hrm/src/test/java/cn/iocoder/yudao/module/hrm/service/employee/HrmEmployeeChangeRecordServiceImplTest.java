@@ -43,7 +43,7 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
                         .setReason(1).setEffectTime(LocalDate.now().atStartOfDay()));
 
         // 调用
-        changeRecordService.createChangeRecord(changeRecord);
+        changeRecordService.createEmployeeChangeRecord(changeRecord);
         // 断言
         HrmEmployeeChangeRecordDO dbChangeRecord = changeRecordMapper.selectListByEmployeeId(employeeId).get(0);
         assertPojoEquals(changeRecord, dbChangeRecord);
@@ -76,15 +76,15 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<HrmEmployeeChangeRecordDO> employeeRecords =
-                changeRecordService.getChangeRecordListByEmployeeId(employeeId);
+                changeRecordService.getEmployeeChangeRecordListByEmployeeId(employeeId);
         List<HrmEmployeeChangeRecordDO> rangeRecords =
-                changeRecordService.getChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+                changeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
                         Arrays.asList(employeeId, randomLongId()), beginEffectTime, beginEffectTime.plusMonths(1));
         List<HrmEmployeeChangeRecordDO> emptyRecords =
-                changeRecordService.getChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+                changeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
                         Collections.emptyList(), beginEffectTime, beginEffectTime.plusMonths(1));
         List<HrmEmployeeChangeRecordDO> effectTimeRecords =
-                changeRecordService.getChangeRecordListByEffectTime(sameEffectTime);
+                changeRecordService.getEmployeeChangeRecordListByEffectTime(sameEffectTime);
         // 断言
         assertEquals(5, employeeRecords.size());
         assertEquals(laterRecord.getId(), employeeRecords.get(0).getId());

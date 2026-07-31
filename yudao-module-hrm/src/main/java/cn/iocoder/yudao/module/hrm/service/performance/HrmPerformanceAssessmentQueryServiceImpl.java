@@ -373,6 +373,9 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         }
         respVO.setName(plan.getName()).setCycleType(plan.getCycleType()).setCycle(plan.getCycle())
                 .setStartTime(plan.getStartTime()).setEndTime(plan.getEndTime());
+        if (plan.getAssessmentConfig() != null) {
+            respVO.setUpperLimitScore(plan.getAssessmentConfig().getUpperLimitScore());
+        }
     }
 
     private void buildEmployeeInfo(HrmPerformanceAssessmentRespVO respVO, HrmEmployeeDO employee,

@@ -41,6 +41,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.notEqualsAny;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_NAME_DUPLICATE;
@@ -94,7 +95,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_CREATE_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_CREATE_SUCCESS)
-    public Long createPlan(HrmPerformancePlanSaveReqVO reqVO) {
+    public Long createPerformancePlan(HrmPerformancePlanSaveReqVO reqVO) {
         // 1. 校验计划配置
         validateNameUnique(null, reqVO.getName());
         HrmPerformanceAssessmentTemplateDO assessmentTemplate =
@@ -106,7 +107,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 2. 创建绩效计划
         reqVO.getAssessmentConfig().setName(assessmentTemplate.getName());
         reqVO.getResultConfig().setName(resultTemplate.getName());
-        HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
+        HrmPerformancePlanDO plan = buildPerformancePlanDO(reqVO)
                 .setStatus(HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.NOT_STARTED.getType())
                 .setOperationType(null);
@@ -137,7 +138,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 2. 更新绩效计划，并保留内部维护的排除员工范围
         reqVO.getAssessmentConfig().setName(assessmentTemplate.getName());
         reqVO.getResultConfig().setName(resultTemplate.getName());
-        HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
+        HrmPerformancePlanDO plan = buildPerformancePlanDO(reqVO)
                 .setStatus(oldPlan.getStatus()).setStageType(oldPlan.getStageType())
                 .setOperationType(oldPlan.getOperationType());
         // 排除范围不由计划表单提交，需要从原计划合并到本次更新数据
@@ -200,7 +201,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void addAssessments(HrmPerformanceAssessmentBatchReqVO reqVO) {
+    public void addPerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO) {
         // 1. 校验计划和员工
         HrmPerformancePlanDO plan = validatePlanEditable(reqVO.getPlanId());
         employeeService.validateEmployeeListExists(reqVO.getEmployeeIds());
@@ -214,7 +215,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void removeAssessments(HrmPerformanceAssessmentBatchReqVO reqVO) {
+    public void removePerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO) {
         // 1. 校验计划和员工
         HrmPerformancePlanDO plan = validatePlanEditable(reqVO.getPlanId());
         if (CollUtil.isEmpty(reqVO.getEmployeeIds())) {
@@ -256,7 +257,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUCCESS)
-    public void openScoring(Long id) {
+    public void openPerformancePlanScoring(Long id) {
         // 1. 开启员工绩效评分
         HrmPerformancePlanDO plan = validatePlanExists(id);
         Integer stageType = performanceAssessmentService.openAssessmentScoring(plan);
@@ -469,7 +470,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 1. 收集关联的员工和部门编号
         Set<Long> employeeIds = new LinkedHashSet<>();
         Set<Long> deptIds = new LinkedHashSet<>();
-        for (Scope scope : reqVO.getScopes()) {
+        for (HrmPerformancePlanSaveReqVO.Scope scope : reqVO.getScopes()) {
             if (ObjUtil.notEqual(scope.getType(),
                     HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType())) {
                 continue;
@@ -481,7 +482,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
                 deptIds.addAll(scope.getDeptIds());
             }
         }
-        for (ReviewStage reviewStage : reqVO.getReviewStages()) {
+        for (HrmPerformancePlanSaveReqVO.ReviewStage reviewStage : reqVO.getReviewStages()) {
             addSpecifiedEmployeeId(employeeIds, reviewStage.getRater());
         }
         if (Boolean.TRUE.equals(reqVO.getTargetConfirmation())) {
@@ -502,10 +503,46 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         }
     }
 
-    private void addSpecifiedEmployeeId(Set<Long> employeeIds, HandlerStage stage) {
+    private void addSpecifiedEmployeeId(
+            Set<Long> employeeIds, HrmPerformancePlanSaveReqVO.HandlerStage stage) {
         if (Objects.equals(stage.getType(), HrmPerformanceRaterTypeEnum.SPECIFIED.getType())) {
             employeeIds.add(stage.getEmployeeId());
         }
+    }
+
+    // TODO @AI：// TODO @AI：是不是直接 tobean 拷贝就好了？不用这么复杂？
+    /**
+     * 构建绩效计划持久化对象
+     *
+     * @param reqVO 绩效计划保存参数
+     * @return 绩效计划持久化对象
+     */
+    private HrmPerformancePlanDO buildPerformancePlanDO(HrmPerformancePlanSaveReqVO reqVO) {
+        HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
+                .setScopes(BeanUtils.toBean(reqVO.getScopes(), HrmPerformancePlanDO.Scope.class))
+                .setTargetConfirmationStage(BeanUtils.toBean(reqVO.getTargetConfirmationStage(),
+                        HrmPerformancePlanDO.HandlerStage.class))
+                .setResultAuditStages(BeanUtils.toBean(reqVO.getResultAuditStages(),
+                        HrmPerformancePlanDO.HandlerStage.class))
+                .setAppealStages(BeanUtils.toBean(reqVO.getAppealStages(),
+                        HrmPerformancePlanDO.HandlerStage.class));
+        plan.setReviewStages(convertList(reqVO.getReviewStages(), reviewStage ->
+                BeanUtils.toBean(reviewStage, HrmPerformancePlanDO.ReviewStage.class)
+                        .setRater(BeanUtils.toBean(reviewStage.getRater(),
+                                HrmPerformancePlanDO.HandlerStage.class))));
+        HrmPerformanceAssessmentTemplateDO.AssessmentConfig assessmentConfig =
+                BeanUtils.toBean(reqVO.getAssessmentConfig(),
+                        HrmPerformanceAssessmentTemplateDO.AssessmentConfig.class);
+        assessmentConfig.setDimensions(convertList(reqVO.getAssessmentConfig().getDimensions(), dimension ->
+                BeanUtils.toBean(dimension, HrmPerformanceAssessmentTemplateDO.Dimension.class)
+                        .setQuotas(BeanUtils.toBean(dimension.getQuotas(),
+                                HrmPerformanceAssessmentTemplateDO.Quota.class))));
+        plan.setAssessmentConfig(assessmentConfig);
+        HrmPerformancePlanDO.ResultConfig resultConfig =
+                BeanUtils.toBean(reqVO.getResultConfig(), HrmPerformancePlanDO.ResultConfig.class);
+        resultConfig.setLevels(BeanUtils.toBean(reqVO.getResultConfig().getLevels(),
+                HrmPerformanceResultTemplateDO.Level.class));
+        return plan.setResultConfig(resultConfig);
     }
 
     /**
