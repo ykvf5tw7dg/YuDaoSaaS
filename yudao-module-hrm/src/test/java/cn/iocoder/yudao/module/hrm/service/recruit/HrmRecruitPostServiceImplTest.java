@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPo
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.HrmRecruitPostMapper;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -28,12 +30,16 @@ import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.cloneIgn
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.*;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_POST_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_POST_TYPE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.DEPT_NOT_FOUND;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -54,11 +60,17 @@ public class HrmRecruitPostServiceImplTest extends BaseDbUnitTest {
 
     @MockitoBean
     private HrmRecruitPostTypeService recruitPostTypeService;
+    @MockitoBean
+    private HrmEmployeeService employeeService;
+    @MockitoBean
+    private DeptApi deptApi;
 
     @Test
     public void testCreateRecruitPost_success() {
         // 准备参数
-        HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO();
+        HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO(o -> o
+                .setDeptId(100L).setOwnerEmployeeId(200L)
+                .setInterviewEmployeeIds(asList(201L, 202L)));
 
         // 调用
         Long postId = recruitPostService.createRecruitPost(reqVO);
@@ -69,6 +81,9 @@ public class HrmRecruitPostServiceImplTest extends BaseDbUnitTest {
         assertPojoEquals(reqVO, recruitPost, "id", "status");
         assertEquals(HrmRecruitPostStatusEnum.RECRUITING.getStatus(), recruitPost.getStatus());
         verify(recruitPostTypeService).validateRecruitPostTypeExists(reqVO.getPostTypeId());
+        verify(deptApi).validateDeptList(singleton(reqVO.getDeptId()));
+        verify(employeeService).validateEmployeeListExists(
+                new HashSet<>(asList(reqVO.getOwnerEmployeeId(), 201L, 202L)));
     }
 
     @Test
@@ -81,6 +96,32 @@ public class HrmRecruitPostServiceImplTest extends BaseDbUnitTest {
 
         // 调用，并断言异常
         assertServiceException(() -> recruitPostService.createRecruitPost(reqVO), RECRUIT_POST_TYPE_NOT_EXISTS);
+        assertEquals(0L, recruitPostMapper.selectCount());
+    }
+
+    @Test
+    public void testCreateRecruitPost_employeeNotExists() {
+        // 准备参数
+        HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO();
+        // mock 方法
+        doThrow(exception(EMPLOYEE_NOT_EXISTS)).when(employeeService)
+                .validateEmployeeListExists(anyCollection());
+
+        // 调用，并断言异常
+        assertServiceException(() -> recruitPostService.createRecruitPost(reqVO), EMPLOYEE_NOT_EXISTS);
+        assertEquals(0L, recruitPostMapper.selectCount());
+    }
+
+    @Test
+    public void testCreateRecruitPost_deptNotExists() {
+        // 准备参数
+        HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO();
+        // mock 方法
+        doThrow(exception(DEPT_NOT_FOUND)).when(deptApi)
+                .validateDeptList(singleton(reqVO.getDeptId()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> recruitPostService.createRecruitPost(reqVO), DEPT_NOT_FOUND);
         assertEquals(0L, recruitPostMapper.selectCount());
     }
 

@@ -12,7 +12,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigConstants.CONFIG_TYPE_RECRUIT_ELIMINATE;
+import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.RECRUIT_ELIMINATE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -33,31 +33,31 @@ public class HrmConfigServiceImplTest extends BaseDbUnitTest {
     public void testReplaceConfigValueList_success() {
         // mock 数据
         hrmConfigMapper.insert(randomPojo(HrmConfigDO.class, config -> config.setId(null)
-                .setType(CONFIG_TYPE_RECRUIT_ELIMINATE).setValue("旧配置").setSort(1)));
+                .setType(RECRUIT_ELIMINATE.getType()).setValue("旧配置").setSort(1)));
 
         // 准备参数
         List<String> newValues = Arrays.asList("第二项", "第一项");
 
         // 调用
-        configService.replaceConfigValueList(CONFIG_TYPE_RECRUIT_ELIMINATE, newValues);
+        configService.replaceConfigValueList(RECRUIT_ELIMINATE.getType(), newValues);
 
         // 断言
-        assertEquals(newValues, configService.getConfigValueList(CONFIG_TYPE_RECRUIT_ELIMINATE));
-        assertEquals(1, hrmConfigMapper.selectListByType(CONFIG_TYPE_RECRUIT_ELIMINATE).get(0).getSort());
-        assertEquals(2, hrmConfigMapper.selectListByType(CONFIG_TYPE_RECRUIT_ELIMINATE).get(1).getSort());
+        assertEquals(newValues, configService.getConfigValueList(RECRUIT_ELIMINATE.getType()));
+        assertEquals(1, hrmConfigMapper.selectListByType(RECRUIT_ELIMINATE.getType()).get(0).getSort());
+        assertEquals(2, hrmConfigMapper.selectListByType(RECRUIT_ELIMINATE.getType()).get(1).getSort());
     }
 
     @Test
     public void testReplaceConfigValueList_empty() {
         // mock 数据
         hrmConfigMapper.insert(randomPojo(HrmConfigDO.class, config -> config.setId(null)
-                .setType(CONFIG_TYPE_RECRUIT_ELIMINATE).setValue("旧配置").setSort(1)));
+                .setType(RECRUIT_ELIMINATE.getType()).setValue("旧配置").setSort(1)));
 
         // 调用
-        configService.replaceConfigValueList(CONFIG_TYPE_RECRUIT_ELIMINATE, Collections.emptyList());
+        configService.replaceConfigValueList(RECRUIT_ELIMINATE.getType(), Collections.emptyList());
 
         // 断言
-        assertTrue(configService.getConfigValueList(CONFIG_TYPE_RECRUIT_ELIMINATE).isEmpty());
+        assertTrue(configService.getConfigValueList(RECRUIT_ELIMINATE.getType()).isEmpty());
     }
 
 }

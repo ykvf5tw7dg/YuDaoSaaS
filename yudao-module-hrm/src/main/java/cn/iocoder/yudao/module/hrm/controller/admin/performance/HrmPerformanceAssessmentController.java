@@ -58,8 +58,6 @@ public class HrmPerformanceAssessmentController {
     @Resource
     private HrmPerformanceAssessmentService performanceAssessmentService;
     @Resource
-    private HrmPerformanceAssessmentProcessService performanceAssessmentProcessService;
-    @Resource
     private HrmPerformanceAssessmentQueryService performanceAssessmentQueryService;
     @Resource
     private HrmPerformancePlanService performancePlanService;

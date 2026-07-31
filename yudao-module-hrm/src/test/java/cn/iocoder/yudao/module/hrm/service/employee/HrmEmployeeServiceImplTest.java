@@ -1,0 +1,1129 @@
+package cn.iocoder.yudao.module.hrm.service.employee;
+
+import cn.iocoder.yudao.framework.common.exception.ServiceException;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
+import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeUpdateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEducationEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
+import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
+import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import jakarta.annotation.Resource;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.Period;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.cloneIgnoreId;
+import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
+import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomEmail;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomMobile;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomString;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_NUMBER_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_MOBILE_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_CANCEL_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_REHIRE_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_USER_DUPLICATE;
+import static java.util.Arrays.asList;
+import static java.util.Collections.emptyList;
+import static java.util.Collections.singleton;
+import static java.util.Collections.singletonList;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * {@link HrmEmployeeServiceImpl} 的单元测试类
+ *
+ * @author 芋道源码
+ */
+@Import({HrmEmployeeServiceImpl.class, HrmEmployeeServiceImplTest.TransactionTemplateTestConfiguration.class})
+public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class TransactionTemplateTestConfiguration {
+
+        @Bean
+        TransactionTemplate transactionTemplate(PlatformTransactionManager transactionManager) {
+            return new TransactionTemplate(transactionManager);
+        }
+
+    }
+
+    @Resource
+    private HrmEmployeeServiceImpl employeeService;
+
+    @Resource
+    private HrmEmployeeMapper employeeMapper;
+
+    @MockitoBean
+    private AdminUserApi adminUserApi;
+    @MockitoBean
+    private DeptApi deptApi;
+    @MockitoBean
+    private HrmRecruitChannelService recruitChannelService;
+    @MockitoBean
+    private HrmEmployeeFieldConfigService employeeFieldConfigService;
+    @MockitoBean
+    private HrmEmployeeChangeRecordService changeRecordService;
+    @MockitoBean
+    private HrmEmployeeQuitInfoService quitInfoService;
+    @MockitoBean
+    private HrmEmployeeSalaryCardService employeeSalaryCardService;
+    @MockitoBean
+    private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
+    @MockitoBean
+    private HrmRecruitCandidateService recruitCandidateService;
+
+    @Test
+    public void testConfirmEmployeeEntry_success() {
+        // mock 数据
+        Long candidateId = randomLongId();
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                .setEntryDate(null).setCandidateId(candidateId)
+                .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
+                .setWorkAddress("杭州").setLeaderEmployeeId(11L)
+                .setRegularDate(LocalDateTime.now().plusMonths(1))
+                .setLeaveDate(LocalDateTime.now().plusYears(1)));
+        employeeMapper.insert(employee);
+        HrmEmployeeConfirmEntryReqVO confirmReqVO = BeanUtils.toBean(
+                randomEmployeeSaveReqVO(o -> o.setId(employee.getId())
+                        .setEntryDate(LocalDateTime.now().minusMinutes(1)).setCandidateId(candidateId)
+                        .setDeptId(null).setPostName(null).setPostLevel(null)
+                        .setWorkAddress(null).setLeaderEmployeeId(null)
+                        .setType(HrmEmployeeTypeEnum.INFORMAL.getType())
+                        .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus())),
+                HrmEmployeeConfirmEntryReqVO.class);
+
+        // 调用
+        employeeService.confirmEmployeeEntry(confirmReqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
+        assertEquals(LocalDate.now(), dbEmployee.getEntryDate().toLocalDate());
+        assertNull(dbEmployee.getDeptId());
+        assertNull(dbEmployee.getPostName());
+        assertNull(dbEmployee.getPostLevel());
+        assertNull(dbEmployee.getWorkAddress());
+        assertNull(dbEmployee.getLeaderEmployeeId());
+        assertNull(dbEmployee.getRegularDate());
+        assertNull(dbEmployee.getLeaveDate());
+        verify(recruitCandidateService).updateRecruitCandidateStatus(argThat(reqVO ->
+                candidateId.equals(reqVO.getId())
+                        && HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(reqVO.getStatus())));
+    }
+
+    @Test
+    public void testConfirmEmployeeEntry_statusInvalid() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO();
+        employeeMapper.insert(employee);
+        HrmEmployeeConfirmEntryReqVO reqVO = BeanUtils.toBean(
+                randomEmployeeSaveReqVO(o -> o.setId(employee.getId())), HrmEmployeeConfirmEntryReqVO.class);
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.confirmEmployeeEntry(reqVO),
+                EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID);
+    }
+
+    @Test
+    public void testRehireEmployee_success() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setLeaveDate(LocalDate.now().minusDays(1).atTime(18, 30))
+                .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
+                .setWorkAddress("杭州").setLeaderEmployeeId(11L));
+        employeeMapper.insert(employee);
+        // 准备参数
+        LocalDateTime entryTime = LocalDateTime.now().minusMinutes(1).withNano(0);
+        HrmEmployeeRehireReqVO reqVO = BeanUtils.toBean(
+                randomEmployeeSaveReqVO(), HrmEmployeeRehireReqVO.class);
+        reqVO.setEmployeeId(employee.getId()).setEntryDate(entryTime)
+                .setCompanyAgeStartDate(entryTime)
+                .setDeptId(20L).setPostName("技术经理").setPostLevel("P7")
+                .setLeaderEmployeeId(null).setWorkCity("上海").setWorkAddress("浦东新区")
+                .setWorkDetailAddress("张江路 1 号")
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType()).setStatus(null).setProbation(3);
+
+        // 调用
+        employeeService.rehireEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
+        assertEquals(entryTime, dbEmployee.getEntryDate());
+        assertEquals(entryTime, dbEmployee.getCompanyAgeStartDate());
+        assertNull(dbEmployee.getLeaveDate());
+        assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), dbEmployee.getStatus());
+        assertEquals(20L, dbEmployee.getDeptId());
+        assertEquals("技术经理", dbEmployee.getPostName());
+        assertNull(dbEmployee.getLeaderEmployeeId());
+        verify(quitInfoService).deleteEmployeeQuitInfo(employee.getId());
+        verify(changeRecordService).createChangeRecord(argThat((HrmEmployeeChangeRecordCreateReqVO record) ->
+                HrmEmployeeChangeTypeEnum.REHIRE.getType().equals(record.getType())
+                        && employee.getDeptId().equals(record.getOldDeptId())
+                        && reqVO.getDeptId().equals(record.getNewDeptId())));
+    }
+
+    @Test
+    public void testRehireEmployee_statusInvalid() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO();
+        employeeMapper.insert(employee);
+        // 准备参数
+        HrmEmployeeRehireReqVO reqVO = randomPojo(HrmEmployeeRehireReqVO.class,
+                o -> o.setEmployeeId(employee.getId()).setEntryDate(LocalDate.now().atStartOfDay())
+                        .setType(HrmEmployeeTypeEnum.FORMAL.getType()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.rehireEmployee(reqVO), EMPLOYEE_REHIRE_STATUS_INVALID);
+    }
+
+    @Test
+    public void testChangeEmployee_effectiveTransfer() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o.setDeptId(10L)
+                .setPostName("开发工程师").setPostLevel("P5")
+                .setWorkAddress("杭州").setLeaderEmployeeId(11L));
+        employeeMapper.insert(employee);
+        doAnswer(invocation -> {
+            HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+            assertEquals(10L, dbEmployee.getDeptId());
+            assertEquals("开发工程师", dbEmployee.getPostName());
+            return null;
+        }).when(changeRecordService).createChangeRecord(argThat(record ->
+                employee.getId().equals(record.getEmployeeId())));
+        // 准备参数
+        HrmEmployeeTransferReqVO reqVO = new HrmEmployeeTransferReqVO();
+        reqVO.setEmployeeId(employee.getId());
+        reqVO.setReason(1);
+        reqVO.setNewDeptId(20L);
+        reqVO.setNewPostName("技术经理");
+        reqVO.setNewPostLevel("P7");
+        reqVO.setNewWorkAddress("上海");
+        reqVO.setNewLeaderEmployeeId(null);
+        reqVO.setEffectTime(LocalDate.now().atStartOfDay());
+
+        // 调用
+        employeeService.transferEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(20L, dbEmployee.getDeptId());
+        assertEquals("技术经理", dbEmployee.getPostName());
+        verify(changeRecordService).createChangeRecord(argThat(record ->
+                employee.getDeptId().equals(record.getOldDeptId())
+                        && employee.getPostName().equals(record.getOldPostName())
+                        && reqVO.getEffectTime().equals(record.getEffectTime())));
+    }
+
+    @Test
+    public void testChangeEmployee_future() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o.setDeptId(10L));
+        employeeMapper.insert(employee);
+        // 准备参数
+        HrmEmployeeTransferReqVO reqVO = new HrmEmployeeTransferReqVO();
+        reqVO.setEmployeeId(employee.getId());
+        reqVO.setReason(1);
+        reqVO.setNewDeptId(20L);
+        reqVO.setEffectTime(LocalDate.now().plusDays(1).atStartOfDay());
+
+        // 调用
+        employeeService.transferEmployee(reqVO);
+
+        // 断言
+        assertEquals(10L, employeeMapper.selectById(employee.getId()).getDeptId());
+        verify(changeRecordService).createChangeRecord(argThat(record ->
+                employee.getDeptId().equals(record.getOldDeptId())
+                        && reqVO.getEffectTime().equals(record.getEffectTime())));
+    }
+
+    @Test
+    public void testApplyEmployeeChange_success() {
+        // mock 数据
+        LocalDateTime effectTime = LocalDate.now().atStartOfDay();
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
+                .setWorkAddress("杭州").setLeaderEmployeeId(11L));
+        employeeMapper.insert(employee);
+        HrmEmployeeChangeRecordDO changeRecord = HrmEmployeeChangeRecordDO.builder()
+                .employeeId(employee.getId()).type(HrmEmployeeChangeTypeEnum.TRANSFER.getType())
+                .newDeptId(20L).newPostName("技术经理").newPostLevel("P7")
+                .newWorkAddress("上海").newLeaderEmployeeId(21L).effectTime(effectTime).build();
+
+        // 调用
+        employeeService.applyEmployeeChange(changeRecord);
+
+        // 断言
+        HrmEmployeeDO changedEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(20L, changedEmployee.getDeptId());
+        assertEquals("技术经理", changedEmployee.getPostName());
+    }
+
+    @Test
+    public void testApplyEmployeeChange_typeInvalid() {
+        // 准备参数
+        HrmEmployeeChangeRecordDO changeRecord = HrmEmployeeChangeRecordDO.builder()
+                .employeeId(randomLongId()).type(99).build();
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.applyEmployeeChange(changeRecord),
+                EMPLOYEE_CHANGE_TYPE_INVALID, changeRecord.getType());
+    }
+
+    @Test
+    public void testApplyEmployeeRegular_success() {
+        // mock 数据
+        LocalDateTime regularTime = LocalDate.now().atTime(10, 0);
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())
+                .setRegularDate(regularTime));
+        employeeMapper.insert(employee);
+
+        // 调用
+        List<HrmEmployeeDO> regularEmployees =
+                employeeService.getEmployeeListByRegularDate(regularTime.toLocalDate());
+        employeeService.applyEmployeeRegular(employee.getId());
+
+        // 断言
+        assertEquals(1, regularEmployees.size());
+        assertEquals(employee.getId(), regularEmployees.get(0).getId());
+        assertEquals(HrmEmployeeStatusEnum.REGULAR.getStatus(),
+                employeeMapper.selectById(employee.getId()).getStatus());
+    }
+
+    @Test
+    public void testApplyEmployeeQuit_success() {
+        // mock 数据
+        LocalDate effectTime = LocalDate.now();
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setCompanyAgeStartDate(effectTime.minusYears(3).atStartOfDay()));
+        employeeMapper.insert(employee);
+        LocalDateTime planQuitTime = effectTime.atTime(18, 30);
+        HrmEmployeeQuitInfoDO quitInfo = HrmEmployeeQuitInfoDO.builder()
+                .employeeId(employee.getId()).planQuitTime(planQuitTime).build();
+
+        // 调用
+        boolean result = employeeService.applyEmployeeQuit(quitInfo);
+
+        // 断言
+        assertTrue(result);
+        HrmEmployeeDO leftEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), leftEmployee.getEntryStatus());
+        assertEquals(planQuitTime, leftEmployee.getLeaveDate());
+        assertEquals(3, leftEmployee.getCompanyAge());
+    }
+
+    @Test
+    public void testQuitEmployee_pendingLeave() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+        employeeMapper.insert(employee);
+        // 准备参数
+        LocalDateTime planQuitTime = LocalDateTime.now().plusDays(10).withNano(0);
+        HrmEmployeeQuitReqVO reqVO = randomPojo(HrmEmployeeQuitReqVO.class,
+                o -> o.setEmployeeId(employee.getId()).setPlanQuitTime(planQuitTime)
+                        .setApplyQuitTime(LocalDateTime.now().minusDays(1).withNano(0))
+                        .setSalarySettlementTime(planQuitTime).setType(1).setReason(1));
+
+        // 调用
+        employeeService.quitEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus(), dbEmployee.getEntryStatus());
+        assertEquals(planQuitTime, dbEmployee.getLeaveDate());
+        verify(quitInfoService).saveEmployeeQuitInfo(argThat(quitInfo ->
+                employee.getId().equals(quitInfo.getEmployeeId())
+                        && employee.getStatus().equals(quitInfo.getOldEmployeeStatus())));
+    }
+
+    @Test
+    public void testQuitEmployee_effective() {
+        // mock 数据
+        LocalDate companyAgeStartDate = LocalDate.now().minusYears(3);
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setCompanyAgeStartDate(companyAgeStartDate.atStartOfDay()));
+        employeeMapper.insert(employee);
+        // 准备参数
+        LocalDateTime planQuitTime = LocalDateTime.now().minusMinutes(1).withNano(0);
+        HrmEmployeeQuitReqVO reqVO = randomPojo(HrmEmployeeQuitReqVO.class,
+                o -> o.setEmployeeId(employee.getId()).setPlanQuitTime(planQuitTime)
+                        .setApplyQuitTime(planQuitTime.minusDays(7))
+                        .setSalarySettlementTime(planQuitTime).setType(1).setReason(1));
+
+        // 调用
+        employeeService.quitEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), dbEmployee.getEntryStatus());
+        assertEquals(3, dbEmployee.getCompanyAge());
+    }
+
+    @Test
+    public void testQuitEmployee_statusInvalid() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus()));
+        employeeMapper.insert(employee);
+        // 准备参数
+        HrmEmployeeQuitReqVO reqVO = randomPojo(HrmEmployeeQuitReqVO.class,
+                o -> o.setEmployeeId(employee.getId()).setPlanQuitTime(LocalDateTime.now()).setType(1).setReason(1));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.quitEmployee(reqVO), EMPLOYEE_QUIT_STATUS_INVALID);
+    }
+
+    @Test
+    public void testQuitEmployee_leftUpdate() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setCompanyAgeStartDate(LocalDate.now().minusYears(2).atStartOfDay()));
+        employeeMapper.insert(employee);
+        // 准备参数
+        LocalDateTime planQuitTime = LocalDateTime.now().minusDays(1).withNano(0);
+        HrmEmployeeQuitReqVO reqVO = randomPojo(HrmEmployeeQuitReqVO.class,
+                o -> o.setEmployeeId(employee.getId()).setPlanQuitTime(planQuitTime)
+                        .setApplyQuitTime(planQuitTime.minusDays(7))
+                        .setSalarySettlementTime(planQuitTime).setType(1).setReason(1));
+
+        // 调用
+        employeeService.quitEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), dbEmployee.getEntryStatus());
+        assertEquals(planQuitTime, dbEmployee.getLeaveDate());
+        assertEquals(1, dbEmployee.getCompanyAge());
+        verify(quitInfoService).saveEmployeeQuitInfo(argThat(quitInfo ->
+                employee.getId().equals(quitInfo.getEmployeeId())));
+    }
+
+    @Test
+    public void testCancelEmployeeQuit_success() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setLeaveDate(LocalDateTime.now().plusDays(10)));
+        employeeMapper.insert(employee);
+        HrmEmployeeCancelQuitReqVO reqVO = new HrmEmployeeCancelQuitReqVO()
+                .setEmployeeId(employee.getId()).setReason("员工撤回离职");
+
+        // 调用
+        employeeService.cancelEmployeeQuit(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
+        assertNull(dbEmployee.getLeaveDate());
+        verify(quitInfoService).validateQuitInfoByEmployeeId(employee.getId());
+        verify(quitInfoService).deleteEmployeeQuitInfo(employee.getId());
+    }
+
+    @Test
+    public void testCancelEmployeeQuit_statusInvalid() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
+        employeeMapper.insert(employee);
+        HrmEmployeeCancelQuitReqVO reqVO = new HrmEmployeeCancelQuitReqVO()
+                .setEmployeeId(employee.getId()).setReason("员工撤回离职");
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.cancelEmployeeQuit(reqVO),
+                EMPLOYEE_QUIT_CANCEL_STATUS_INVALID);
+    }
+
+    @Test
+    public void testCreateEmployee_success() {
+        // 准备参数
+        LocalDateTime entryTime = LocalDate.now().minusMonths(1).atTime(9, 0);
+        LocalDateTime dateOfBirth = LocalDate.now().minusYears(30).atTime(8, 30);
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
+                .setDateOfBirth(dateOfBirth).setEntryDate(entryTime).setCompanyAgeStartDate(null).setProbation(3));
+
+        // 调用
+        Long employeeId = employeeService.createEmployee(reqVO);
+
+        // 断言
+        assertNotNull(employeeId);
+        HrmEmployeeDO employee = employeeMapper.selectById(employeeId);
+        assertPojoEquals(reqVO, employee, "id", "age", "birthday", "status", "regularDate",
+                "companyAgeStartDate", "companyAge");
+        assertEquals(30, employee.getAge());
+        assertEquals(dateOfBirth.format(DateTimeFormatter.ofPattern("MMdd")), employee.getBirthday());
+        assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), employee.getStatus());
+        assertEquals(entryTime.plusMonths(3), employee.getRegularDate());
+        assertEquals(entryTime, employee.getCompanyAgeStartDate());
+        assertEquals(0, employee.getCompanyAge());
+    }
+
+    @Test
+    public void testCreateEmployee_validateRelations() {
+        // mock 数据
+        HrmEmployeeDO leaderEmployee = randomEmployeeDO();
+        employeeMapper.insert(leaderEmployee);
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setUserId(randomLongId())
+                .setDeptId(randomLongId()).setLeaderEmployeeId(leaderEmployee.getId())
+                .setChannelId(randomLongId()));
+
+        // 调用
+        employeeService.createEmployee(reqVO);
+
+        // 断言
+        verify(adminUserApi).validateUser(reqVO.getUserId());
+        verify(deptApi).validateDeptList(singleton(reqVO.getDeptId()));
+        verify(recruitChannelService).validateRecruitChannelExists(reqVO.getChannelId());
+    }
+
+    @Test
+    public void testUpdateEmployee_success() {
+        // mock 数据
+        HrmEmployeeDO dbEmployee = randomEmployeeDO();
+        employeeMapper.insert(dbEmployee);
+        // 准备参数
+        LocalDateTime entryTime = LocalDate.now().minusYears(2).atTime(9, 15);
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setId(dbEmployee.getId())
+                .setType(HrmEmployeeTypeEnum.INFORMAL.getType())
+                .setStatus(HrmEmployeeStatusEnum.CONSULTANT.getStatus()).setProbation(3)
+                .setEntryDate(entryTime).setCompanyAgeStartDate(entryTime));
+
+        // 调用
+        employeeService.updateEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO employee = employeeMapper.selectById(dbEmployee.getId());
+        assertPojoEquals(reqVO, employee, "age", "birthday", "entryStatus", "type", "status",
+                "probation", "regularDate", "leaveDate", "companyAge");
+        assertEquals(dbEmployee.getType(), employee.getType());
+        assertEquals(dbEmployee.getStatus(), employee.getStatus());
+        assertEquals(dbEmployee.getProbation(), employee.getProbation());
+        assertEquals(dbEmployee.getRegularDate(), employee.getRegularDate());
+        assertEquals(2, employee.getCompanyAge());
+    }
+
+    @Test
+    public void testUpdateEmployee_notExists() {
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setId(randomLongId()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.updateEmployee(reqVO), EMPLOYEE_NOT_EXISTS);
+    }
+
+    @Test
+    public void testUpdateEmployee_leaderInvalid() {
+        // mock 数据
+        HrmEmployeeDO dbEmployee = randomEmployeeDO();
+        employeeMapper.insert(dbEmployee);
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o
+                .setId(dbEmployee.getId()).setLeaderEmployeeId(dbEmployee.getId()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.updateEmployee(reqVO), EMPLOYEE_LEADER_INVALID);
+    }
+
+    @Test
+    public void testDeleteEmployee_success() {
+        // mock 数据
+        HrmEmployeeDO dbEmployee = randomEmployeeDO();
+        employeeMapper.insert(dbEmployee);
+
+        // 调用
+        employeeService.deleteEmployee(dbEmployee.getId());
+
+        // 断言
+        assertNull(employeeMapper.selectById(dbEmployee.getId()));
+    }
+
+    @Test
+    public void testDeleteEmployee_notExists() {
+        // 准备参数
+        Long id = randomLongId();
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.deleteEmployee(id), EMPLOYEE_NOT_EXISTS);
+    }
+
+    @Test
+    public void testDeleteEmployeeList_successAndDeduplicate() {
+        // mock 数据
+        HrmEmployeeDO firstEmployee = randomEmployeeDO();
+        employeeMapper.insert(firstEmployee);
+        HrmEmployeeDO secondEmployee = randomEmployeeDO();
+        employeeMapper.insert(secondEmployee);
+        HrmEmployeeDO retainedEmployee = randomEmployeeDO();
+        employeeMapper.insert(retainedEmployee);
+        // 准备参数
+        List<Long> ids = asList(firstEmployee.getId(), secondEmployee.getId(), firstEmployee.getId());
+
+        // 调用
+        employeeService.deleteEmployeeList(ids);
+
+        // 断言
+        assertNull(employeeMapper.selectById(firstEmployee.getId()));
+        assertNull(employeeMapper.selectById(secondEmployee.getId()));
+        assertNotNull(employeeMapper.selectById(retainedEmployee.getId()));
+    }
+
+    @Test
+    public void testDeleteEmployeeList_ignoreNotExists() {
+        // mock 数据
+        HrmEmployeeDO firstEmployee = randomEmployeeDO();
+        employeeMapper.insert(firstEmployee);
+        HrmEmployeeDO secondEmployee = randomEmployeeDO();
+        employeeMapper.insert(secondEmployee);
+        // 准备参数
+        List<Long> ids = asList(firstEmployee.getId(), randomLongId(), secondEmployee.getId());
+
+        // 调用
+        employeeService.deleteEmployeeList(ids);
+
+        // 断言
+        assertNull(employeeMapper.selectById(firstEmployee.getId()));
+        assertNull(employeeMapper.selectById(secondEmployee.getId()));
+    }
+
+    @Test
+    public void testCreateEmployee_jobNumberDuplicate() {
+        // mock 数据
+        HrmEmployeeDO dbEmployee = randomEmployeeDO();
+        employeeMapper.insert(dbEmployee);
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setJobNumber(dbEmployee.getJobNumber()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.createEmployee(reqVO), EMPLOYEE_JOB_NUMBER_DUPLICATE);
+    }
+
+    @Test
+    public void testCreateEmployee_mobileDuplicate() {
+        // mock 数据
+        HrmEmployeeDO dbEmployee = randomEmployeeDO();
+        employeeMapper.insert(dbEmployee);
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setMobile(dbEmployee.getMobile()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.createEmployee(reqVO), EMPLOYEE_MOBILE_DUPLICATE);
+    }
+
+    @Test
+    public void testCreateEmployee_userDuplicate() {
+        // mock 数据
+        HrmEmployeeDO dbEmployee = randomEmployeeDO(o -> o.setUserId(randomLongId()));
+        employeeMapper.insert(dbEmployee);
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setUserId(dbEmployee.getUserId()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.createEmployee(reqVO), EMPLOYEE_USER_DUPLICATE);
+    }
+
+    @Test
+    public void testUpdateEmployeeChannelByChannelId_success() {
+        // mock 数据
+        HrmEmployeeDO firstEmployee = randomEmployeeDO(o -> o.setChannelId(10L));
+        employeeMapper.insert(firstEmployee);
+        HrmEmployeeDO secondEmployee = randomEmployeeDO(o -> o.setChannelId(10L));
+        employeeMapper.insert(secondEmployee);
+        HrmEmployeeDO retainedEmployee = randomEmployeeDO(o -> o.setChannelId(30L));
+        employeeMapper.insert(retainedEmployee);
+
+        // 调用
+        employeeService.updateEmployeeChannelByChannelId(10L, 20L);
+
+        // 断言
+        assertEquals(20L, employeeMapper.selectById(firstEmployee.getId()).getChannelId());
+        assertEquals(20L, employeeMapper.selectById(secondEmployee.getId()).getChannelId());
+        assertEquals(30L, employeeMapper.selectById(retainedEmployee.getId()).getChannelId());
+    }
+
+    @Test
+    public void testGetEmployeePage() {
+        // mock 数据
+        LocalDateTime entryTime = LocalDateTime.of(2026, 1, 15, 9, 0);
+        LocalDateTime regularTime = LocalDateTime.of(2026, 4, 15, 9, 0);
+        HrmEmployeeDO dbEmployee = randomEmployeeDO(o -> o.setName("张三").setJobNumber("HRM001")
+                .setMobile("15601691300").setSex(1).setEntryDate(entryTime).setDeptId(100L)
+                .setPostName("Java 开发工程师").setRegularDate(regularTime).setWorkAddress("西湖区")
+                .setChannelId(10L)
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus()));
+        employeeMapper.insert(dbEmployee);
+        // 测试各查询条件不匹配
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setName("李四")));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setJobNumber("RD001")));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setMobile("13900000000")));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setSex(2)));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee,
+                o -> o.setEntryDate(LocalDate.of(2025, 12, 31).atStartOfDay())));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setDeptId(101L)));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setPostName("产品经理")));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee,
+                o -> o.setRegularDate(LocalDate.of(2026, 5, 1).atStartOfDay())));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setWorkAddress("滨江区")));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setChannelId(20L)));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee,
+                o -> o.setType(HrmEmployeeTypeEnum.INFORMAL.getType())));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee,
+                o -> o.setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        employeeMapper.insert(cloneIgnoreId(dbEmployee,
+                o -> o.setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())));
+        // 准备参数
+        HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
+        reqVO.setName("张");
+        reqVO.setJobNumber("HRM");
+        reqVO.setMobile("156");
+        reqVO.setSex(1);
+        reqVO.setEntryDate(new LocalDateTime[]{
+                LocalDate.of(2026, 1, 1).atStartOfDay(), LocalDate.of(2026, 2, 1).atStartOfDay()});
+        reqVO.setDeptId(100L);
+        reqVO.setPostName("Java");
+        reqVO.setRegularDate(new LocalDateTime[]{
+                LocalDate.of(2026, 4, 1).atStartOfDay(), LocalDate.of(2026, 5, 1).atStartOfDay()});
+        reqVO.setWorkAddress("西湖");
+        reqVO.setChannelId(10L);
+        reqVO.setType(HrmEmployeeTypeEnum.FORMAL.getType());
+        reqVO.setStatusCategory(HrmEmployeeStatusEnum.PROBATION.getStatus());
+
+        // 调用
+        PageResult<HrmEmployeeDO> pageResult = employeeService.getEmployeePage(reqVO);
+
+        // 断言
+        assertEquals(1L, pageResult.getTotal());
+        assertEquals(1, pageResult.getList().size());
+        assertPojoEquals(dbEmployee, pageResult.getList().get(0));
+    }
+
+    @Test
+    public void testGetEmployeeList_exportFiltersAndIds() {
+        // mock 数据
+        HrmEmployeeDO selectedEmployee = randomEmployeeDO(o -> o.setName("张三").setDeptId(100L));
+        employeeMapper.insert(selectedEmployee);
+        HrmEmployeeDO unselectedEmployee = randomEmployeeDO(o -> o.setName("张四").setDeptId(100L));
+        employeeMapper.insert(unselectedEmployee);
+        HrmEmployeeDO otherDeptEmployee = randomEmployeeDO(o -> o.setName("张五").setDeptId(200L));
+        employeeMapper.insert(otherDeptEmployee);
+        // 准备参数
+        HrmEmployeeListReqVO reqVO = new HrmEmployeeListReqVO();
+        reqVO.setName("张");
+        reqVO.setDeptId(100L);
+        reqVO.setIds(asList(selectedEmployee.getId(), otherDeptEmployee.getId()));
+
+        // 调用
+        List<HrmEmployeeDO> employees = employeeService.getEmployeeList(reqVO);
+
+        // 断言
+        assertEquals(1, employees.size());
+        assertPojoEquals(selectedEmployee, employees.get(0));
+    }
+
+    @Test
+    public void testGetEmployeeList_notLimitedByPageSize() {
+        // mock 数据
+        for (int i = 1; i <= 105; i++) {
+            int index = i;
+            employeeMapper.insert(randomEmployeeDO(o -> o.setName(String.format("员工%03d", index))
+                    .setJobNumber(String.format("LIST%03d", index)).setDeptId(100L)));
+        }
+        // 准备参数
+        HrmEmployeeListReqVO reqVO = new HrmEmployeeListReqVO();
+        reqVO.setDeptId(100L);
+
+        // 调用
+        List<HrmEmployeeDO> employees = employeeService.getEmployeeList(reqVO);
+
+        // 断言
+        assertEquals(105, employees.size());
+        assertEquals("LIST105", employees.get(0).getJobNumber());
+        assertEquals("LIST001", employees.get(104).getJobNumber());
+    }
+
+    @Test
+    public void testImportEmployeeList_createUpdateAndFailure() {
+        // mock 数据
+        HrmEmployeeDO updateEmployee = randomEmployeeDO(o -> o.setName("导入前")
+                .setJobNumber("IMPORT001").setMobile("15601691501")
+                .setRegularDate(LocalDate.now().minusMonths(1).atStartOfDay()));
+        employeeMapper.insert(updateEmployee);
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("手机号已占用")
+                .setJobNumber("IMPORT_DUP").setMobile("15601691502")));
+        // 准备参数
+        List<HrmEmployeeImportExcelVO> importEmployees = asList(
+                randomEmployeeImportExcelVO(o -> o.setName("新增员工")
+                        .setJobNumber("IMPORT002").setMobile("15601691503")
+                        .setBankCardNumber("622202600001").setBankAreaId(330100)
+                        .setBankName("招商银行").setBankBranchName("杭州高新支行")
+                        .setFirstSocialSecurity(false).setFirstAccumulationFund(false)
+                        .setSocialSecurityNumber("SB20260001")
+                        .setAccumulationFundNumber("GJJ20260001")
+                        .setSocialSecurityStartMonth(LocalDateTime.of(2026, 7, 1, 0, 0))),
+                randomEmployeeImportExcelVO(o -> o.setName("导入后")
+                        .setJobNumber("IMPORT001").setMobile("15601691501")
+                        .setType(HrmEmployeeTypeEnum.INFORMAL.getType())
+                        .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus()).setProbation(3)),
+                randomEmployeeImportExcelVO(o -> o.setName("失败员工")
+                        .setJobNumber("IMPORT003").setMobile("15601691502")));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees, true);
+
+        // 断言
+        assertEquals(singletonList("IMPORT002"), respVO.getCreateJobNumbers());
+        assertEquals(singletonList("IMPORT001"), respVO.getUpdateJobNumbers());
+        assertEquals(1, respVO.getFailureJobNumbers().size());
+        assertEquals("手机号已绑定员工档案", respVO.getFailureJobNumbers().get("IMPORT003"));
+        HrmEmployeeDO createdEmployee = employeeMapper.selectByJobNumber("IMPORT002");
+        assertNotNull(createdEmployee);
+        assertEquals("新增员工", createdEmployee.getName());
+        verify(employeeSalaryCardService).saveSalaryCard(argThat(reqVO ->
+                createdEmployee.getId().equals(reqVO.getEmployeeId())
+                        && "622202600001".equals(reqVO.getBankCardNumber())
+                        && Integer.valueOf(330100).equals(reqVO.getBankAreaId())));
+        verify(insuranceEmployeeInfoService).saveInsuranceEmployeeInfo(argThat(reqVO ->
+                createdEmployee.getId().equals(reqVO.getEmployeeId())
+                        && Boolean.FALSE.equals(reqVO.getFirstSocialSecurity())
+                        && "SB20260001".equals(reqVO.getSocialSecurityNumber())));
+        HrmEmployeeDO updatedEmployee = employeeMapper.selectByJobNumber("IMPORT001");
+        assertEquals(updateEmployee.getId(), updatedEmployee.getId());
+        assertEquals("导入后", updatedEmployee.getName());
+        assertEquals(0, updatedEmployee.getProbation());
+        assertEquals(updateEmployee.getRegularDate(), updatedEmployee.getRegularDate());
+    }
+
+    @Test
+    public void testImportEmployeeList_existsWithoutUpdate() {
+        // mock 数据
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("已存在员工")
+                .setJobNumber("IMPORT004").setMobile("15601691504")));
+        // 准备参数
+        List<HrmEmployeeImportExcelVO> importEmployees = singletonList(randomEmployeeImportExcelVO(o -> o
+                .setName("不允许更新").setJobNumber("IMPORT004").setMobile("15601691504")));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees, false);
+
+        // 断言
+        assertTrue(respVO.getCreateJobNumbers().isEmpty());
+        assertTrue(respVO.getUpdateJobNumbers().isEmpty());
+        assertEquals("员工档案已存在", respVO.getFailureJobNumbers().get("IMPORT004"));
+    }
+
+    @Test
+    public void testImportEmployeeList_resourceFailureRollback() {
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("事务回滚").setJobNumber("IMPORT005").setMobile("15601691505")
+                .setBankCardNumber("622202600005")
+                .setFirstSocialSecurity(false).setFirstAccumulationFund(false));
+        // mock 方法
+        when(insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(any()))
+                .thenThrow(new ServiceException(500, "社保保存失败"));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
+                singletonList(importEmployee), true);
+
+        // 断言
+        assertNull(employeeMapper.selectByJobNumber("IMPORT005"));
+        assertEquals("社保保存失败", respVO.getFailureJobNumbers().get("IMPORT005"));
+    }
+
+    @Test
+    public void testImportEmployeeList_empty() {
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.importEmployeeList(emptyList(), true),
+                EMPLOYEE_IMPORT_LIST_IS_EMPTY);
+    }
+
+    @Test
+    public void testGetEmployeeStatusCount() {
+        // mock 数据
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("正式员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("试用员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("实习员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("待离职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("待入职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("离职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+
+        // 调用
+        Map<Integer, Long> countMap = employeeService.getEmployeeStatusCount(new HrmEmployeePageReqVO());
+
+        // 断言
+        assertEquals(2L, countMap.get(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+        assertEquals(1L, countMap.get(HrmEmployeeStatusEnum.PROBATION.getStatus()));
+        assertEquals(1L, countMap.get(HrmEmployeeStatusEnum.INTERN.getStatus()));
+        assertEquals(4L, countMap.get(HrmEmployeeStatusTabEnum.ACTIVE.getStatus()));
+        assertEquals(3L, countMap.get(HrmEmployeeStatusTabEnum.FULL_TIME.getStatus()));
+        assertEquals(1L, countMap.get(HrmEmployeeStatusTabEnum.PENDING_ENTRY.getStatus()));
+        assertEquals(1L, countMap.get(HrmEmployeeStatusTabEnum.PENDING_LEAVE.getStatus()));
+        assertEquals(1L, countMap.get(HrmEmployeeStatusTabEnum.LEFT.getStatus()));
+    }
+
+    @Test
+    public void testGetEmployeeStatusCount_ignoreStatusCategory() {
+        // mock 数据
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("正式员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("离职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        // 准备参数
+        HrmEmployeePageReqVO countReqVO = new HrmEmployeePageReqVO();
+        countReqVO.setName("正式员工");
+        countReqVO.setStatusCategory(HrmEmployeeStatusTabEnum.LEFT.getStatus());
+
+        // 调用
+        Map<Integer, Long> filteredCountMap = employeeService.getEmployeeStatusCount(countReqVO);
+
+        // 断言
+        assertEquals(1L, filteredCountMap.get(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+        assertEquals(1L, filteredCountMap.get(HrmEmployeeStatusTabEnum.ACTIVE.getStatus()));
+        assertEquals(1L, filteredCountMap.get(HrmEmployeeStatusTabEnum.FULL_TIME.getStatus()));
+        assertEquals(0L, filteredCountMap.get(HrmEmployeeStatusTabEnum.LEFT.getStatus()));
+    }
+
+    @Test
+    public void testGetEmployeePage_statusCategory() {
+        // mock 数据
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("正式员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("试用员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("实习员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setName("待离职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())));
+        // 准备参数
+        HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
+        reqVO.setStatusCategory(HrmEmployeeStatusTabEnum.FULL_TIME.getStatus());
+
+        // 调用并断言
+        assertEquals(3L, employeeService.getEmployeePage(reqVO).getTotal());
+        reqVO.setStatusCategory(HrmEmployeeStatusEnum.INTERN.getStatus());
+        PageResult<HrmEmployeeDO> internPage = employeeService.getEmployeePage(reqVO);
+        assertEquals(1L, internPage.getTotal());
+        assertEquals("实习员工", internPage.getList().get(0).getName());
+    }
+
+    @Test
+    public void testGetEmployeeCountMapByDeptAndType() {
+        // mock 数据
+        Long firstDeptId = randomLongId();
+        Long secondDeptId = randomLongId();
+        employeeMapper.insert(randomEmployeeDO(o -> o.setDeptId(firstDeptId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setDeptId(firstDeptId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setType(HrmEmployeeTypeEnum.INFORMAL.getType())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setDeptId(firstDeptId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setType(null)));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setDeptId(firstDeptId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())));
+        employeeMapper.insert(randomEmployeeDO(o -> o.setDeptId(secondDeptId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())));
+
+        // 调用
+        Map<Long, Map<Integer, Long>> countMap = employeeService.getEmployeeCountMapByDeptAndType();
+
+        // 断言
+        assertEquals(3L, countMap.get(firstDeptId).values().stream().mapToLong(Long::longValue).sum());
+        assertEquals(1L, countMap.get(firstDeptId).get(HrmEmployeeTypeEnum.FORMAL.getType()));
+        assertEquals(1L, countMap.get(firstDeptId).get(HrmEmployeeTypeEnum.INFORMAL.getType()));
+        assertEquals(1L, countMap.get(firstDeptId).get(null));
+        assertEquals(1L, countMap.get(secondDeptId).get(HrmEmployeeTypeEnum.FORMAL.getType()));
+    }
+
+    @Test
+    public void testUpdateEmployeeBySelf_success() {
+        // mock 数据
+        Long userId = randomLongId();
+        HrmEmployeeDO dbEmployee = randomEmployeeDO(o -> o.setUserId(userId).setName("修改前")
+                .setMobile("15601691550").setEmail("before@example.com")
+                .setDateOfBirth(LocalDate.of(1990, 1, 1).atStartOfDay()).setAge(36).setBirthday("0101"));
+        employeeMapper.insert(dbEmployee);
+        // 准备参数
+        LocalDateTime dateOfBirth = LocalDate.now().minusYears(28).atTime(10, 20);
+        HrmPortalEmployeeUpdateReqVO reqVO = randomPojo(HrmPortalEmployeeUpdateReqVO.class, o -> o
+                .setName("修改后").setMobile("15601691551").setEmail("after@example.com")
+                .setDateOfBirth(dateOfBirth).setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()));
+        // mock 方法
+        when(employeeFieldConfigService.getEditableArchiveFieldNames()).thenReturn(new HashSet<>(asList(
+                HrmEmployeeArchiveFieldEnum.NAME.getName(),
+                HrmEmployeeArchiveFieldEnum.EMAIL.getName(),
+                HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())));
+
+        // 调用
+        employeeService.updateEmployeeBySelf(userId, reqVO);
+
+        // 断言
+        HrmEmployeeDO employee = employeeMapper.selectById(dbEmployee.getId());
+        assertEquals("修改后", employee.getName());
+        assertEquals("15601691550", employee.getMobile());
+        assertEquals("after@example.com", employee.getEmail());
+        assertEquals(dateOfBirth, employee.getDateOfBirth());
+        assertEquals(28, employee.getAge());
+        assertEquals(dateOfBirth.format(DateTimeFormatter.ofPattern("MMdd")), employee.getBirthday());
+    }
+
+    // ========== 随机对象 ==========
+
+    @SafeVarargs
+    private static HrmEmployeeSaveReqVO randomEmployeeSaveReqVO(Consumer<HrmEmployeeSaveReqVO>... consumers) {
+        Consumer<HrmEmployeeSaveReqVO> consumer = o -> o.setId(null).setName(randomString())
+                .setJobNumber("HRM" + randomLongId()).setUserId(null).setMobile(randomMobile())
+                .setCountry("中国").setNation("汉族").setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
+                .setIdNumber(randomString()).setSex(1).setEmail(randomEmail()).setNativePlace("浙江杭州")
+                .setDateOfBirth(LocalDate.now().minusYears(30).atStartOfDay())
+                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday(null).setAge(null)
+                .setAddress("杭州市西湖区").setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
+                .setDeptId(null).setLeaderEmployeeId(null)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())
+                .setEntryDate(LocalDate.now().minusYears(1).atStartOfDay())
+                .setProbation(0).setRegularDate(null).setLeaveDate(null)
+                .setPostName(randomString()).setPostLevel("P6").setWorkCity("杭州").setWorkAddress("西湖区")
+                .setWorkDetailAddress("文三路").setChannelId(null).setCompanyAgeStartDate(null)
+                .setCompanyAge(null).setCandidateId(null).setRemark(randomString());
+        return randomPojo(HrmEmployeeSaveReqVO.class, ArrayUtils.append(consumer, consumers));
+    }
+
+    @SafeVarargs
+    private static HrmEmployeeDO randomEmployeeDO(Consumer<HrmEmployeeDO>... consumers) {
+        Consumer<HrmEmployeeDO> consumer = o -> o.setName(randomString())
+                .setJobNumber("HRM" + randomLongId()).setUserId(null).setMobile(randomMobile())
+                .setCountry("中国").setNation("汉族").setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
+                .setIdNumber(randomString()).setSex(1).setEmail(randomEmail()).setNativePlace("浙江杭州")
+                .setDateOfBirth(LocalDate.now().minusYears(30).atStartOfDay())
+                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday("0718").setAge(30)
+                .setAddress("杭州市西湖区").setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
+                .setDeptId(null).setLeaderEmployeeId(null)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())
+                .setEntryDate(LocalDate.now().minusYears(1).atStartOfDay()).setProbation(0)
+                .setRegularDate(LocalDate.now().minusYears(1).atStartOfDay()).setLeaveDate(null)
+                .setPostName(randomString()).setPostLevel("P6").setWorkCity("杭州").setWorkAddress("西湖区")
+                .setWorkDetailAddress("文三路").setChannelId(null)
+                .setCompanyAgeStartDate(LocalDate.now().minusYears(1).atStartOfDay()).setCompanyAge(1)
+                .setCandidateId(null).setRemark(randomString()).setDeleted(false);
+        return randomPojo(HrmEmployeeDO.class, ArrayUtils.append(consumer, consumers));
+    }
+
+    @SafeVarargs
+    private static HrmEmployeeImportExcelVO randomEmployeeImportExcelVO(
+            Consumer<HrmEmployeeImportExcelVO>... consumers) {
+        Consumer<HrmEmployeeImportExcelVO> consumer = o -> o.setName(randomString())
+                .setJobNumber("IMPORT" + randomLongId()).setMobile(randomMobile())
+                .setCountry("中国").setNation("汉族").setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
+                .setIdNumber(randomString()).setSex(1).setEmail(randomEmail()).setNativePlace("浙江杭州")
+                .setDateOfBirth(LocalDate.now().minusYears(30).atStartOfDay())
+                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday("0718")
+                .setAddress("杭州市西湖区")
+                .setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
+                .setDeptId(null).setLeaderEmployeeId(null).setPostName(randomString()).setPostLevel("P6")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
+                .setType(HrmEmployeeTypeEnum.FORMAL.getType())
+                .setEntryDate(LocalDate.now().minusMonths(1).atStartOfDay()).setProbation(0)
+                .setRegularDate(null).setLeaveDate(null).setWorkCity("杭州").setWorkAddress("西湖区")
+                .setWorkDetailAddress("文三路").setChannelId(null).setCompanyAgeStartDate(null)
+                .setUserId(null).setBankCardNumber(null).setBankAreaId(null).setBankName(null)
+                .setBankBranchName(null).setFirstSocialSecurity(null).setFirstAccumulationFund(null)
+                .setSocialSecurityNumber(null).setAccumulationFundNumber(null)
+                .setSocialSecurityStartMonth(null).setSchemeId(null).setRemark(randomString());
+        return randomPojo(HrmEmployeeImportExcelVO.class, ArrayUtils.append(consumer, consumers));
+    }
+
+}

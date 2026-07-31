@@ -1,0 +1,273 @@
+package cn.iocoder.yudao.module.hrm.service.salary;
+
+import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateOptionVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipTemplateDO;
+import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalarySlipTemplateMapper;
+import jakarta.annotation.Resource;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Objects;
+
+import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
+import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.EXPECTED_PAY;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.PERSONAL_TAX;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryOptionCodeEnum.REAL_PAY;
+import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySlipTemplateOptionTypeEnum.CATEGORY;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
+/**
+ * {@link HrmSalarySlipTemplateServiceImpl} 的单元测试类
+ *
+ * @author 芋道源码
+ */
+@Import(HrmSalarySlipTemplateServiceImpl.class)
+public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
+
+    @Resource
+    private HrmSalarySlipTemplateServiceImpl salarySlipTemplateService;
+    @Resource
+    private HrmSalarySlipTemplateMapper salarySlipTemplateMapper;
+
+    @MockitoBean
+    private HrmSalaryOptionService salaryOptionService;
+
+    @Test
+    public void testCreateSalarySlipTemplate_success() {
+        // 准备参数
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(null);
+            o.setName("研发工资条");
+            o.setHideEmpty(null);
+            o.setOptionList(Collections.singletonList(createTemplateOption("基本工资", 10101, 1)));
+        });
+
+        // 调用
+        Long templateId = salarySlipTemplateService.createSalarySlipTemplate(reqVO);
+
+        // 断言
+        assertNotNull(templateId);
+        HrmSalarySlipTemplateDO template = salarySlipTemplateService.getSalarySlipTemplate(templateId);
+        assertEquals("研发工资条", template.getName());
+        assertFalse(template.getHideEmpty());
+        assertFalse(template.getDefaultStatus());
+        assertEquals(2, template.getOptions().size());
+        assertTrue(template.getOptions().stream().anyMatch(
+                option -> Objects.equals(option.getCode(), REAL_PAY.getCode())
+                        && Boolean.FALSE.equals(option.getHidden())));
+
+    }
+
+    @Test
+    public void testUpdateSalarySlipTemplate_success() {
+        // mock 数据
+        Long templateId = salarySlipTemplateService.createSalarySlipTemplate(
+                randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+                    o.setId(null).setName("研发工资条").setHideEmpty(false);
+                    o.setOptionList(Collections.singletonList(
+                            createTemplateOption("基本工资", 10101, 1)));
+                }));
+        // 准备参数
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(templateId);
+            o.setName("研发工资条（新版）");
+            o.setHideEmpty(true);
+            o.setOptionList(Collections.singletonList(
+                    createTemplateOption("应发工资", EXPECTED_PAY.getCode(), 2)));
+        });
+
+        // 调用
+        salarySlipTemplateService.updateSalarySlipTemplate(reqVO);
+
+        // 断言
+        HrmSalarySlipTemplateDO template =
+                salarySlipTemplateService.getSalarySlipTemplate(templateId);
+        assertEquals("研发工资条（新版）", template.getName());
+        assertTrue(template.getOptions().stream().anyMatch(
+                option -> Objects.equals(option.getCode(), EXPECTED_PAY.getCode())));
+        assertTrue(template.getOptions().stream().anyMatch(
+                option -> Objects.equals(option.getCode(), REAL_PAY.getCode())));
+        assertEquals(2, salarySlipTemplateService.getSalarySlipTemplateList().size());
+    }
+
+    @Test
+    public void testDeleteSalarySlipTemplate_success() {
+        // mock 数据
+        Long templateId = salarySlipTemplateService.createSalarySlipTemplate(
+                randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+                    o.setId(null).setName("研发工资条").setHideEmpty(false);
+                    o.setOptionList(Collections.singletonList(
+                            createTemplateOption("基本工资", 10101, 1)));
+                }));
+
+        // 调用
+        salarySlipTemplateService.deleteSalarySlipTemplate(templateId);
+
+        // 断言
+        assertNull(salarySlipTemplateMapper.selectById(templateId));
+    }
+
+    @Test
+    public void testDeleteSalarySlipTemplate_default() {
+        // mock 数据并初始化系统默认模板
+        Long templateId = salarySlipTemplateService.getSalarySlipTemplateList().stream()
+                .filter(template -> Boolean.TRUE.equals(template.getDefaultStatus()))
+                .findFirst().orElseThrow(AssertionError::new).getId();
+
+        // 调用，并断言异常
+        assertServiceException(() -> salarySlipTemplateService.deleteSalarySlipTemplate(templateId),
+                SALARY_DATA_ILLEGAL);
+    }
+
+    @Test
+    public void testCreateSalarySlipTemplate_category_success() {
+        // 准备参数
+        HrmSalarySlipTemplateOptionVO category = createTemplateOption("固定工资", -1, 1);
+        category.setType(CATEGORY.getType());
+        HrmSalarySlipTemplateOptionVO item = createTemplateOption("基本工资", 10101, 2);
+        item.setParentCode(category.getCode());
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(null);
+            o.setName("分类工资条");
+            o.setHideEmpty(false);
+            o.setOptionList(Arrays.asList(category, item));
+        });
+
+        // 调用
+        Long templateId = salarySlipTemplateService.createSalarySlipTemplate(reqVO);
+
+        // 断言
+        HrmSalarySlipTemplateDO template = salarySlipTemplateMapper.selectById(templateId);
+        assertEquals(2, template.getOptions().size());
+        assertEquals("固定工资", template.getOptions().get(0).getName());
+        assertEquals(1, template.getOptions().get(0).getChildren().size());
+        assertEquals("基本工资", template.getOptions().get(0).getChildren().get(0).getName());
+    }
+
+    @Test
+    public void testCreateSalarySlipTemplate_orphanItem() {
+        // 准备参数
+        HrmSalarySlipTemplateOptionVO item = createTemplateOption("基本工资", 10101, 1);
+        item.setParentCode(-1);
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(null);
+            o.setOptionList(Collections.singletonList(item));
+        });
+
+        // 调用，并断言异常
+        assertServiceException(() -> salarySlipTemplateService.createSalarySlipTemplate(reqVO),
+                SALARY_DATA_ILLEGAL);
+    }
+
+    @Test
+    public void testCreateSalarySlipTemplate_nestedCategory() {
+        // 准备参数
+        HrmSalarySlipTemplateOptionVO category = createTemplateOption("固定工资", -1, 1);
+        category.setType(CATEGORY.getType());
+        category.setParentCode(-2);
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(null);
+            o.setOptionList(Collections.singletonList(category));
+        });
+
+        // 调用，并断言异常
+        assertServiceException(() -> salarySlipTemplateService.createSalarySlipTemplate(reqVO),
+                SALARY_DATA_ILLEGAL);
+    }
+
+    @Test
+    public void testCreateSalarySlipTemplate_duplicateCode() {
+        // 准备参数
+        HrmSalarySlipTemplateOptionVO firstItem = createTemplateOption("基本工资", 10101, 1);
+        HrmSalarySlipTemplateOptionVO secondItem = createTemplateOption("重复基本工资", 10101, 2);
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(null);
+            o.setOptionList(Arrays.asList(firstItem, secondItem));
+        });
+
+        // 调用，并断言异常
+        assertServiceException(() -> salarySlipTemplateService.createSalarySlipTemplate(reqVO),
+                SALARY_DATA_ILLEGAL);
+    }
+
+    @Test
+    public void testGetSalarySlipTemplate_defaultDynamicOptions() {
+        // mock 数据
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
+                createSalaryOption(EXPECTED_PAY.getCode(), 210, "应发工资"),
+                createSalaryOption(PERSONAL_TAX.getCode(), 230, "个人所得税"),
+                createSalaryOption(REAL_PAY.getCode(), 240, "实发工资"),
+                createSalaryOption(10101, 10, "基本工资"),
+                createSalaryOption(20101, 20, "奖金")));
+
+        // 调用
+        HrmSalarySlipTemplateDO template = salarySlipTemplateService.getSalarySlipTemplateList().stream()
+                .filter(item -> Boolean.TRUE.equals(item.getDefaultStatus()))
+                .findFirst().orElseThrow(AssertionError::new);
+
+        // 断言
+        assertEquals(2, template.getOptions().size());
+        assertEquals("基本项", template.getOptions().get(0).getName());
+        assertEquals(3, template.getOptions().get(0).getChildren().size());
+        assertEquals("明细项", template.getOptions().get(1).getName());
+        assertEquals(2, template.getOptions().get(1).getChildren().size());
+    }
+
+    @Test
+    public void testGetSalarySlipTemplate_customAppendUnclassifiedOptions() {
+        // mock 数据
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
+                createSalaryOption(10101, 10, "基本工资"),
+                createSalaryOption(10102, 10, "岗位工资"),
+                createSalaryOption(REAL_PAY.getCode(), 240, "实发工资")));
+        HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
+            o.setId(null);
+            o.setName("自定义工资条");
+            o.setHideEmpty(false);
+            o.setOptionList(Collections.singletonList(createTemplateOption("基本工资", 10101, 1)));
+        });
+        Long templateId = salarySlipTemplateService.createSalarySlipTemplate(reqVO);
+
+        // 调用
+        HrmSalarySlipTemplateDO template = salarySlipTemplateService.getSalarySlipTemplate(templateId);
+
+        // 断言
+        HrmSalarySlipTemplateDO.Option unclassifiedOption = template.getOptions().stream()
+                .filter(option -> Objects.equals(option.getName(), "未分类科目"))
+                .findFirst().orElseThrow(AssertionError::new);
+        assertEquals(1, unclassifiedOption.getChildren().size());
+        assertEquals(Integer.valueOf(10102), unclassifiedOption.getChildren().get(0).getCode());
+    }
+
+    // ========== 随机对象 ==========
+
+    private HrmSalaryOptionDO createSalaryOption(Integer code, Integer parentCode, String name) {
+        return HrmSalaryOptionDO.builder().code(code).parentCode(parentCode).name(name).build();
+    }
+
+    private HrmSalarySlipTemplateOptionVO createTemplateOption(String name, Integer code, Integer sort) {
+        return randomPojo(HrmSalarySlipTemplateOptionVO.class, o -> {
+            o.setName(name);
+            o.setType(2);
+            o.setCode(code);
+            o.setRemark(null);
+            o.setParentCode(null);
+            o.setHidden(null);
+            o.setSort(sort);
+        });
+    }
+
+}
