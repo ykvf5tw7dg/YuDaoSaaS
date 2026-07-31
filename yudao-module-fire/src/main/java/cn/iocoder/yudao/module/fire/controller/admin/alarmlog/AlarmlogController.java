@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
 
-import jakarta.validation.constraints.*;
 import jakarta.validation.*;
 import jakarta.servlet.http.*;
 import java.util.*;
@@ -18,10 +17,10 @@ import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
-
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.*;
 
@@ -65,7 +64,7 @@ public class AlarmlogController {
     @DeleteMapping("/delete-list")
     @Parameter(name = "ids", description = "编号", required = true)
     @Operation(summary = "批量删除报警日志")
-                @PreAuthorize("@ss.hasPermission('fire:alarmlog:delete')")
+    @PreAuthorize("@ss.hasPermission('fire:alarmlog:delete')")
     public CommonResult<Boolean> deleteAlarmlogList(@RequestParam("ids") List<Long> ids) {
         alarmlogService.deleteAlarmlogListByIds(ids);
         return success(true);
@@ -96,9 +95,29 @@ public class AlarmlogController {
               HttpServletResponse response) throws IOException {
         pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
         List<AlarmlogDO> list = alarmlogService.getAlarmlogPage(pageReqVO).getList();
-        // 导出 Excel
         ExcelUtils.write(response, "报警日志.xls", "数据", AlarmlogRespVO.class,
                         BeanUtils.toBean(list, AlarmlogRespVO.class));
     }
 
-}
+    @PostMapping("/confirm")
+    @Operation(summary = "消警")
+    @Parameter(name = "id", description = "报警日志编号", required = true)
+    @PreAuthorize("@ss.hasPermission('fire:alarmlog:update')")
+    public CommonResult<Boolean> confirmAlarmlog(@RequestParam("id") Long id) {
+        alarmlogService.confirmAlarmlog(id);
+        return success(true);
+    }
+
+    @PostMapping("/handle")
+    @Operation(summary = "人工确认（处置）报警")
+    @PreAuthorize("@ss.hasPermission('fire:alarmlog:update')")
+    public CommonResult<Boolean> handleAlarmlog(
+            @RequestParam("id") Long id,
+            @RequestParam("confirmResult") Integer confirmResult,
+            @RequestParam(value = "remark", required = false) String remark) {
+        String operator = SecurityFrameworkUtils.getLoginUserNickname();
+        alarmlogService.handleAlarmlog(id, confirmResult, operator, remark);
+        return success(true);
+    }
+
+}

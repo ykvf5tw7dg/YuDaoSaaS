@@ -13,6 +13,9 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class AlarmlogPageReqVO extends PageParam {
 
+    @Schema(description = "设备ID", example = "1001")
+    private Long deviceId;
+
     @Schema(description = "企业名称冗余")
     private String companyName;
 

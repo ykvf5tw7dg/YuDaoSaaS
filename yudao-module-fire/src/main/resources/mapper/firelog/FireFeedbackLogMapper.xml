@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.fire.dal.tdengine.FireFeedbackLogMapper">
+
+    <!-- 创建超级表（所有标识符加反引号，兼容 TDengine 保留关键字与 Druid 语法检测） -->
+    <update id="createSTable">
+        CREATE STABLE IF NOT EXISTS `fire_feedback_log` (
+            `ts` TIMESTAMP,
+            `event_id` NCHAR(50),
+            `event_type` NCHAR(20),
+            `event_label` NCHAR(50),
+            `event_source` NCHAR(10),
+            `operator` NCHAR(50),
+            `handle_result` NCHAR(20),
+            `device_address` NCHAR(10),
+            `device_addr` INT,
+            `loop_addr` INT,
+            `point_addr` INT,
+            `device_code` NCHAR(20),
+            `feedback_content` NCHAR(512),
+            `device_name` NCHAR(100),
+            `device_sn` NCHAR(100),
+            `device_type_name` NCHAR(100),
+            `company_name` NCHAR(100),
+            `place_name` NCHAR(100),
+            `raw_hex` NCHAR(500)
+        ) TAGS (
+            `device_id` BIGINT,
+            `tenant_id` BIGINT
+        )
+    </update>
+
+    <!-- 设置数据保留策略 -->
+    <update id="alterSTableKeep">
+        ALTER STABLE `fire_feedback_log` KEEP 365d
+    </update>
+
+    <!-- 查询超级表是否存在 -->
+    <select id="showSTable" resultType="String">
+        SHOW STABLES LIKE 'fire_feedback_log'
+    </select>
+
+    <!-- 插入：USING 超级表 + TAGS 自动建子表，子表名 = fire_feedback_log_${deviceId} -->
+    <insert id="insert">
+        INSERT INTO fire_feedback_log_${deviceId} (
+            ts, event_id, event_type, event_label, event_source, operator, handle_result,
+            device_address, device_addr, loop_addr, point_addr, device_code, feedback_content,
+            device_name, device_sn, device_type_name, company_name, place_name, raw_hex
+        )
+        USING fire_feedback_log
+        TAGS (#{deviceId}, #{tenantId})
+        VALUES (
+            #{ts}, #{eventId}, #{eventType}, #{eventLabel}, #{eventSource}, #{operator}, #{handleResult},
+            #{deviceAddress}, #{deviceAddr}, #{loopAddr}, #{pointAddr}, #{deviceCode}, #{feedbackContent},
+            #{deviceName}, #{deviceSn}, #{deviceTypeName}, #{companyName}, #{placeName}, #{rawHex}
+        )
+    </insert>
+
+    <!-- 分页查询：从子表查，ORDER BY ts DESC -->
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFeedbackLogDO">
+        SELECT * FROM fire_feedback_log_${reqVO.deviceId}
+        <where>
+            <if test="reqVO.createTime != null and reqVO.createTime.length == 2">
+                AND ts &gt;= #{reqVO.createTime[0]} AND ts &lt;= #{reqVO.createTime[1]}
+            </if>
+            <if test="reqVO.eventType != null and reqVO.eventType != ''">
+                AND event_type = #{reqVO.eventType}
+            </if>
+        </where>
+        ORDER BY ts DESC
+    </select>
+
+    <!-- 按设备和时间范围查询 -->
+    <select id="selectListByDeviceIdAndTimeRange" resultType="cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFeedbackLogDO">
+        SELECT * FROM fire_feedback_log_${deviceId}
+        WHERE ts &gt;= #{startTime} AND ts &lt;= #{endTime}
+        ORDER BY ts DESC
+    </select>
+
+</mapper>

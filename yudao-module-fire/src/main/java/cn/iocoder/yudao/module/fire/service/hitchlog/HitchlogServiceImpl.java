@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import cn.iocoder.yudao.module.fire.controller.admin.hitchlog.vo.*;
 import cn.iocoder.yudao.module.fire.dal.dataobject.hitchlog.HitchlogDO;
@@ -73,6 +74,29 @@ public class HitchlogServiceImpl implements HitchlogService {
     @Override
     public PageResult<HitchlogDO> getHitchlogPage(HitchlogPageReqVO pageReqVO) {
         return hitchlogMapper.selectPage(pageReqVO);
+    }
+
+    @Override
+    public List<HitchlogAggregateRespVO> getHitchlogAggregateList(Long deviceId, LocalDateTime startTime, LocalDateTime endTime) {
+        return hitchlogMapper.selectAggregateList(deviceId, startTime, endTime);
+    }
+
+    @Override
+    public void handleHitchlog(Long id) {
+        // 校验存在
+        validateHitchlogExists(id);
+        // 人工处理：UPDATE hitch_status=1, hand_time=NOW()
+        HitchlogDO updateObj = new HitchlogDO();
+        updateObj.setId(id);
+        updateObj.setHitchStatus(1);
+        updateObj.setHandTime(LocalDateTime.now());
+        hitchlogMapper.updateById(updateObj);
+    }
+
+    @Override
+    public List<HitchlogDO> getHitchlogDetail(Long deviceId, Integer deviceAddr, Integer loopAddr,
+                                               Integer pointAddr, Integer ctrlNo) {
+        return hitchlogMapper.selectListByDeviceAndPoint(deviceId, deviceAddr, loopAddr, pointAddr, ctrlNo);
     }
 
 }
