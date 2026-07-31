@@ -4,7 +4,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract.HrmEmpl
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContractDO;
 import jakarta.validation.Valid;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -55,10 +55,9 @@ public interface HrmEmployeeContractService {
     /**
      * 获得指定月份到期合同的员工数量
      *
-     * @param monthStartDate 月份开始日期
-     * @param nextMonthStartDate 下月开始日期
+     * @param endTimes 合同结束时间范围
      * @return 员工数量
      */
-    Long getExpireEmployeeCountInMonth(LocalDate monthStartDate, LocalDate nextMonthStartDate);
+    Long getExpireEmployeeCountInMonth(LocalDateTime[] endTimes);
 
 }

@@ -4,7 +4,6 @@ import cn.iocoder.yudao.framework.mybatis.core.dataobject.BaseDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEducationEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
@@ -97,19 +96,9 @@ public class HrmEmployeeDO extends BaseDO {
      */
     private String nativePlace;
     /**
-     * 出生时间
+     * 出生日期
      */
-    private LocalDateTime dateOfBirth;
-    /**
-     * 生日历法类型，用于生日提醒
-     *
-     * 枚举 {@link HrmEmployeeBirthdayTypeEnum}
-     */
-    private Integer birthdayType;
-    /**
-     * 生日，格式：MMdd
-     */
-    private String birthday;
+    private LocalDateTime birthday;
     /**
      * 年龄
      */
@@ -161,7 +150,7 @@ public class HrmEmployeeDO extends BaseDO {
     /**
      * 入职日期
      */
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
     /**
      * 试用期，单位：月
      *
@@ -171,11 +160,11 @@ public class HrmEmployeeDO extends BaseDO {
     /**
      * 转正日期
      */
-    private LocalDateTime regularDate;
+    private LocalDateTime regularTime;
     /**
      * 离职时间
      */
-    private LocalDateTime leaveDate;
+    private LocalDateTime leaveTime;
     /**
      * 职位名称
      */
@@ -205,7 +194,7 @@ public class HrmEmployeeDO extends BaseDO {
     /**
      * 司龄开始时间
      */
-    private LocalDateTime companyAgeStartDate;
+    private LocalDateTime companyAgeStartTime;
     /**
      * 司龄，单位：年
      */

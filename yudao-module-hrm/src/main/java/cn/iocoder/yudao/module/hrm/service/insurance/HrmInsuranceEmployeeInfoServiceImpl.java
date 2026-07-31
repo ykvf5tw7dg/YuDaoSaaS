@@ -151,7 +151,7 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
     }
 
     @Override
-    public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonthTime) {
+    public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonth) {
         // 1. 起缴月份已存在时，无需重复更新
         HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMapper.selectByEmployeeId(employeeId);
         if (employeeInfo != null && employeeInfo.getSocialSecurityStartMonth() != null) {
@@ -162,12 +162,12 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
         if (employeeInfo == null) {
             employeeInfo = HrmInsuranceEmployeeInfoDO.builder().employeeId(employeeId)
                     .firstSocialSecurity(false).firstAccumulationFund(false)
-                    .socialSecurityStartMonth(startMonthTime).build();
+                    .socialSecurityStartMonth(startMonth).build();
             insuranceEmployeeInfoMapper.insert(employeeInfo);
             return;
         }
         insuranceEmployeeInfoMapper.updateById(new HrmInsuranceEmployeeInfoDO().setId(employeeInfo.getId())
-                .setSocialSecurityStartMonth(startMonthTime));
+                .setSocialSecurityStartMonth(startMonth));
     }
 
     /**

@@ -1,9 +1,9 @@
 package cn.iocoder.yudao.module.hrm.service.home;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.ChineseDate;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.util.ObjUtil;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeCalendarItemRespVO;
@@ -22,7 +22,6 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
@@ -49,13 +48,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.MonthDay;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +74,7 @@ import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.RECRUIT;
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.REGULAR;
 import static cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum.CALENDAR_STATUSES;
+import static cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum.PROCESSING_STATUSES;
 
 /**
  * HRM 首页 Service 实现类
@@ -86,7 +85,10 @@ import static cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatu
 @Validated
 public class HrmHomeServiceImpl implements HrmHomeService {
 
-    // TODO @AI：那放到 localdateutils 里？
+    // TODO DONE @AI：首页面试时间是局部展示格式，不属于通用日期计算能力，因此保留在当前 Service。
+    /**
+     * 首页日历面试时间格式
+     */
     private static final DateTimeFormatter INTERVIEW_TIME_FORMATTER = DatePattern.createFormatter("HH:mm");
 
     @Resource
@@ -145,10 +147,10 @@ public class HrmHomeServiceImpl implements HrmHomeService {
 
     private EmployeeSurvey buildEmployeeSurvey() {
         EmployeeSurvey survey = new EmployeeSurvey();
-        // TODO @AI：注释
+        // 1. 统计当前在职员工总数
         survey.setActiveCount(employeeService.getEmployeeStatusCount(new HrmEmployeePageReqVO())
                 .getOrDefault(HrmEmployeeStatusTabEnum.ACTIVE.getStatus(), 0L));
-        // TODO @AI：注释
+        // 2. 按员工主档、离职状态和异动记录聚合统计本月六类人员变动
         Map<Integer, Long> surveyCountMap = employeeService.getEmployeeSurveyCountMap();
         survey.setEntryThisMonthCount(surveyCountMap.getOrDefault(
                 HrmEmployeeSurveyTypeEnum.ENTRY.getType(), 0L));
@@ -167,24 +169,20 @@ public class HrmHomeServiceImpl implements HrmHomeService {
 
     private RecruitSurvey buildRecruitSurvey() {
         // 1. 统计招聘中的职位和流程中的候选人
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime sixMonthAgo = now.minusMonths(6);
+        LocalDateTime currentTime = LocalDateTime.now();
+        LocalDateTime[] recentSixMonthTimes = new LocalDateTime[]{currentTime.minusMonths(6), currentTime};
         RecruitSurvey survey = new RecruitSurvey();
         survey.setRecruitingPostCount(recruitPostService.getRecruitPostStatusCount(new HrmRecruitPostPageReqVO())
                 .getOrDefault(HrmRecruitPostStatusEnum.RECRUITING.getStatus(), 0L));
         Map<Integer, Long> candidateStatusCount = recruitCandidateService.getRecruitCandidateStatusCount(new HrmRecruitCandidatePageReqVO());
         survey.setCandidateInProcessCount(sum(candidateStatusCount.entrySet(), entry ->
-                // TODO @AI：easy any？另外，HrmRecruitCandidateStatusEnum 搞个枚举，然后 contains 是不是更好维护哈？
-                HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus().equals(entry.getKey())
-                        || HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus().equals(entry.getKey())
-                        || HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(entry.getKey())
-                        ? 0L : entry.getValue()));
+                PROCESSING_STATUSES.contains(entry.getKey()) ? entry.getValue() : 0L));
 
         // 2. 统计近六个月待入职和已入职候选人
-        survey.setPendingEntryCount(recruitCandidateService.getRecruitCandidateCountByStatusAndStatusUpdateTime(
-                HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(), sixMonthAgo, now));
-        survey.setJoinedCount(recruitCandidateService.getRecruitCandidateCountByStatusAndEntryTime(
-                HrmRecruitCandidateStatusEnum.JOINED.getStatus(), sixMonthAgo, now));
+        survey.setPendingEntryCount(recruitCandidateService.getRecruitCandidateCountByStatusAndStatusUpdateTimeBetween(
+                HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(), recentSixMonthTimes));
+        survey.setJoinedCount(recruitCandidateService.getRecruitCandidateCountByStatusAndEntryTimeBetween(
+                HrmRecruitCandidateStatusEnum.JOINED.getStatus(), recentSixMonthTimes));
         return survey;
     }
 
@@ -259,23 +257,20 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         survey.setToEntryCount(employeeSurvey.getPendingEntryThisMonthCount());
         survey.setToLeaveCount(employeeSurvey.getPendingLeaveThisMonthCount());
         survey.setToExpireContractCount(employeeContractService.getExpireEmployeeCountInMonth(
-                monthStartDate, monthStartDate.plusMonths(1)));
+                LocalDateTimeUtils.getMonthDateTimeRange(monthStartDate.getYear(), monthStartDate.getMonthValue())));
         survey.setToRegularCount(getEmployeeTodoCount(
-                HrmEmployeeTodoTypeEnum.REGULAR, HrmEmployeeStatusTabEnum.ACTIVE));
+                HrmEmployeeTodoTypeEnum.REGULAR));
         survey.setToSalaryComputeCount((long) salaryMonthRecordService.getMonthRecordListByStatus(
                 HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus()).size());
         survey.setToBirthdayCount(getEmployeeTodoCount(
-                HrmEmployeeTodoTypeEnum.BIRTHDAY, HrmEmployeeStatusTabEnum.ACTIVE));
+                HrmEmployeeTodoTypeEnum.BIRTHDAY));
         return survey;
     }
 
-    private Long getEmployeeTodoCount(
-            HrmEmployeeTodoTypeEnum todoType, HrmEmployeeStatusTabEnum statusTab) {
-        HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
-        reqVO.setTodoType(todoType.getType());
-        reqVO.setStatusCategory(statusTab.getStatus());
-        return employeeService.getEmployeeStatusCount(reqVO)
-                .getOrDefault(statusTab.getStatus(), 0L);
+    private Long getEmployeeTodoCount(HrmEmployeeTodoTypeEnum todoType) {
+        Map<Integer, Long> employeeStatusCountMap = employeeService.getEmployeeStatusCount(new HrmEmployeePageReqVO()
+                .setTodoType(todoType.getType()).setStatusCategory(HrmEmployeeStatusTabEnum.ACTIVE.getStatus()));
+        return employeeStatusCountMap.getOrDefault(HrmEmployeeStatusTabEnum.ACTIVE.getStatus(), 0L);
     }
 
     private BigDecimal defaultAmount(BigDecimal amount) {
@@ -308,7 +303,7 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             return;
         }
         List<HrmEmployeePersonalNoteDO> personalNotes = personalNoteService.getPersonalNoteList(
-                loginEmployee.getId(), startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
+                loginEmployee.getId(), LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
         for (HrmEmployeePersonalNoteDO personalNote : personalNotes) {
             items.add(buildPersonalNoteItem(personalNote));
         }
@@ -317,9 +312,9 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     private void addEmployeeItems(List<HrmHomeCalendarItemRespVO> items, LocalDate startDate, LocalDate endDate) {
         for (HrmEmployeeDO employee : employeeService.getEmployeeList(new HrmEmployeeListReqVO())) {
             addBirthdayItems(items, employee, startDate, endDate);
-            addEmployeeDateItem(items, ENTRY, employee, employee.getEntryDate(), startDate, endDate);
-            addEmployeeDateItem(items, REGULAR, employee, employee.getRegularDate(), startDate, endDate);
-            addEmployeeDateItem(items, LEAVE, employee, employee.getLeaveDate(), startDate, endDate);
+            addEmployeeDateItem(items, ENTRY, employee, employee.getEntryTime(), startDate, endDate);
+            addEmployeeDateItem(items, REGULAR, employee, employee.getRegularTime(), startDate, endDate);
+            addEmployeeDateItem(items, LEAVE, employee, employee.getLeaveTime(), startDate, endDate);
         }
     }
 
@@ -329,23 +324,15 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         if (employee.getBirthday() == null) {
             return;
         }
+        MonthDay employeeBirthday = MonthDay.from(employee.getBirthday());
         int dateCount = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
         for (int i = 0; i < dateCount; i++) {
             LocalDate birthdayDate = startDate.plusDays(i);
-            if (employee.getBirthday().equals(getBirthdayValue(birthdayDate, employee.getBirthdayType()))) {
+            if (employeeBirthday.equals(MonthDay.from(birthdayDate))) {
                 String content = employee.getName() + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");
                 items.add(buildCalendarItem(BIRTHDAY, content, employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
             }
         }
-    }
-
-    private String getBirthdayValue(LocalDate date, Integer birthdayType) {
-        if (HrmEmployeeBirthdayTypeEnum.LUNAR.getType().equals(birthdayType)) {
-            ChineseDate chineseDate = new ChineseDate(Date.from(
-                    date.atStartOfDay(ZoneId.systemDefault()).toInstant()));
-            return String.format("%02d%02d", chineseDate.getMonth(), chineseDate.getDay());
-        }
-        return String.format("%02d%02d", date.getMonthValue(), date.getDayOfMonth());
     }
 
     private void addEmployeeDateItem(
@@ -364,7 +351,7 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             List<HrmHomeCalendarItemRespVO> items, LocalDate startDate, LocalDate endDate) {
         List<HrmRecruitInterviewDO> interviews =
                 recruitInterviewService.getRecruitInterviewListByInterviewTimeBetween(
-                        startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
+                        LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
         Map<Long, HrmRecruitCandidateDO> candidateMap = recruitCandidateService.getRecruitCandidateMap(
                 convertSet(interviews, HrmRecruitInterviewDO::getCandidateId));
 
@@ -389,9 +376,9 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         }
         List<HrmAttendanceClockDO> attendanceClocks = attendanceClockService
                 .getAttendanceClockListByEmployeeIdAndClockTimeBetween(
-                        loginEmployee.getId(), startDate.atStartOfDay(),
-                        endDate.plusDays(1).atStartOfDay());
-        // TODO @AI：collectionutils 提供一个 convertTreeSet？
+                        loginEmployee.getId(), LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
+        // TODO DONE @AI：公共集合工具未提供有序 Set 转换；此处使用 TreeSet 收集器同时完成去重和排序。
+        // 打卡日期按自然日期去重并升序展示
         Set<LocalDate> attendanceDates = attendanceClocks
                 .stream()
                 .map(HrmAttendanceClockDO::getClockTime)

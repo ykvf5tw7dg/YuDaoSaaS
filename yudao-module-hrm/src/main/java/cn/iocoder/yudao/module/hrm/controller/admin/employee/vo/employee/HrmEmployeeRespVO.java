@@ -59,14 +59,8 @@ public class HrmEmployeeRespVO {
     @Schema(description = "籍贯", example = "浙江杭州")
     private String nativePlace;
 
-    @Schema(description = "出生时间")
-    private LocalDateTime dateOfBirth;
-
-    @Schema(description = "生日历法类型", example = "1")
-    private Integer birthdayType;
-
-    @Schema(description = "生日，MMDD 格式", example = "0323")
-    private String birthday;
+    @Schema(description = "出生日期")
+    private LocalDateTime birthday;
 
     @Schema(description = "年龄", example = "28")
     private Integer age;
@@ -108,18 +102,18 @@ public class HrmEmployeeRespVO {
 
     @ExcelProperty(value = "入职时间", index = 11)
     @Schema(description = "入职时间")
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
 
     @Schema(description = "试用期，单位月；0 表示无试用期", example = "3")
     private Integer probation;
 
     @ExcelProperty(value = "转正时间", index = 12)
     @Schema(description = "转正时间")
-    private LocalDateTime regularDate;
+    private LocalDateTime regularTime;
 
     @ExcelProperty(value = "离职时间", index = 13)
     @Schema(description = "离职时间")
-    private LocalDateTime leaveDate;
+    private LocalDateTime leaveTime;
 
     @ExcelProperty(value = "岗位", index = 5)
     @Schema(description = "职位名称", example = "Java 工程师")
@@ -148,7 +142,7 @@ public class HrmEmployeeRespVO {
     private String channelName;
 
     @Schema(description = "司龄开始时间")
-    private LocalDateTime companyAgeStartDate;
+    private LocalDateTime companyAgeStartTime;
 
     @Schema(description = "司龄，单位年", example = "2")
     private Integer companyAge;

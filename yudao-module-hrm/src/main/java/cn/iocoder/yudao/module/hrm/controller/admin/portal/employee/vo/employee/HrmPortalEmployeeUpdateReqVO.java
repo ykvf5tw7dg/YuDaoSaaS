@@ -4,7 +4,6 @@ import cn.hutool.core.util.IdcardUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEducationEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -50,16 +49,9 @@ public class HrmPortalEmployeeUpdateReqVO {
     @Schema(description = "籍贯", example = "浙江杭州")
     private String nativePlace;
 
-    @Schema(description = "出生时间")
-    @PastOrPresent(message = "出生时间不能晚于当前时间")
-    private LocalDateTime dateOfBirth;
-
-    @Schema(description = "生日历法类型", example = "1")
-    @InEnum(value = HrmEmployeeBirthdayTypeEnum.class, message = "生日历法类型必须是 {value}")
-    private Integer birthdayType;
-
-    @Schema(description = "生日，MMdd 格式", example = "0323")
-    private String birthday;
+    @Schema(description = "出生日期")
+    @PastOrPresent(message = "出生日期不能晚于当前时间")
+    private LocalDateTime birthday;
 
     @Schema(description = "户籍地址", example = "杭州市西湖区")
     private String address;

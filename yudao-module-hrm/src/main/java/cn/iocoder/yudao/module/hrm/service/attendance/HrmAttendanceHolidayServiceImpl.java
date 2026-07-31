@@ -55,7 +55,8 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
         validateAttendanceHolidayDateUnique(updateReqVO.getId(), date);
 
         // 2. 更新节假日配置
-        attendanceHolidayMapper.updateById(BeanUtils.toBean(updateReqVO, HrmAttendanceHolidayDO.class).setDate(date));
+        attendanceHolidayMapper.updateById(BeanUtils.toBean(updateReqVO, HrmAttendanceHolidayDO.class)
+                .setDate(date));
     }
 
     @Override
@@ -73,21 +74,19 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     }
 
     @Override
-    public HrmAttendanceHolidayDO checkAttendanceHoliday(LocalDateTime day) {
-        return attendanceHolidayMapper.selectByDate(normalizeDate(day));
+    public HrmAttendanceHolidayDO checkAttendanceHoliday(LocalDateTime date) {
+        return attendanceHolidayMapper.selectByDate(normalizeDate(date));
     }
 
     @Override
     public List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateBetween(
-            LocalDateTime beginTime, LocalDateTime endTime) {
-        return attendanceHolidayMapper.selectListByDateBetween(beginTime, endTime);
+            LocalDateTime[] dateTimes) {
+        return attendanceHolidayMapper.selectListByDateBetween(dateTimes);
     }
 
     @Override
-    public Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(
-            LocalDate beginDate, LocalDate endDate) {
-        List<HrmAttendanceHolidayDO> list = getAttendanceHolidayListByDateBetween(
-                beginDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
+    public Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(LocalDateTime[] dateTimes) {
+        List<HrmAttendanceHolidayDO> list = getAttendanceHolidayListByDateBetween(dateTimes);
         return convertMap(list, holiday -> holiday.getDate().toLocalDate());
     }
 

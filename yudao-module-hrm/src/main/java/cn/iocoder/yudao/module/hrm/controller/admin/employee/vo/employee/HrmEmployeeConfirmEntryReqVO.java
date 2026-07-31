@@ -16,7 +16,7 @@ public class HrmEmployeeConfirmEntryReqVO extends HrmEmployeeSaveReqVO {
     @AssertTrue(message = "入职时间不能晚于当前时间")
     @JsonIgnore
     public boolean isEntryDateValid() {
-        return getEntryDate() == null || beforeOrEqualNow(getEntryDate());
+        return getEntryTime() == null || beforeOrEqualNow(getEntryTime());
     }
 
 }

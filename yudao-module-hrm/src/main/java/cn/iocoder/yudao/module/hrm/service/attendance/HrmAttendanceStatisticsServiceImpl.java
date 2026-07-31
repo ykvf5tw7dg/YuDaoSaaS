@@ -85,15 +85,15 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
         // 1.2 查询打卡记录
-        List<HrmAttendanceClockDO> clockList = getEmployeeClockListForAttendanceRange(
-                employee.getId(), attendanceDate, attendanceDate);
+        List<HrmAttendanceClockDO> clockList = getEmployeeClockListForAttendanceTimes(
+                employee.getId(), LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate));
         // 1.3 查询员工班次
         HrmAttendanceGroupDO.Shift shift = getEmployeeShift(employee.getId(), attendanceDate);
         // 1.4 查询有效请假记录
         List<HrmAttendanceLeaveDO> leaveList = attendanceLeaveService
                 .getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
-                        Collections.singleton(employee.getId()), attendanceDate.atStartOfDay(),
-                        attendanceDate.plusDays(2).atStartOfDay());
+                        Collections.singleton(employee.getId()),
+                        LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate.plusDays(1)));
 
         // 2. 计算单日考勤明细
         return buildDailyDetail(employee, attendanceDate, clockList, shift, leaveList, LocalDateTime.now());
@@ -181,12 +181,12 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 getAttendanceMonthData(year, month, Collections.singletonList(employee));
 
         // 2. 拼接月度考勤详情
-        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(year, month);
-        LocalDateTime nextMonthBeginTime = LocalDateTimeUtils.getNextMonthBeginTime(year, month);
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(year, month);
         List<HrmAttendanceLeaveDO> monthLeaveList = filterList(
                 monthData.getEmployeeLeaveList(employee.getId()),
-                leave -> LocalDateTimeUtils.isOverlap(leave.getStartTime(), leave.getEndTime(),
-                        monthBeginTime, nextMonthBeginTime));
+                leave -> LocalDateTimeUtils.isClosedRangeOverlap(
+                        leave.getStartTime(), leave.getEndTime(),
+                        monthTimes[0], monthTimes[1]));
         List<HrmAttendanceLeaveRespVO> leaveList = convertList(monthLeaveList, leave ->
                 BeanUtils.toBean(leave, HrmAttendanceLeaveRespVO.class)
                         .setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())
@@ -209,7 +209,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     private HrmAttendanceGroupDO.Shift getEmployeeShift(Long employeeId, LocalDate attendanceDate) {
         HrmAttendanceGroupDO attendanceGroup = attendanceGroupService.getMyAttendanceGroup(employeeId);
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap = attendanceHolidayService
-                .getAttendanceHolidayMap(attendanceDate, attendanceDate);
+                .getAttendanceHolidayMap(LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate));
         Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap =
                 attendanceGroupService.getAttendanceGroupShiftMap(
                         attendanceGroup, Collections.singletonList(attendanceDate), holidayMap);
@@ -495,11 +495,11 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 .divide(BigDecimal.valueOf(scheduledMinutes), 2, RoundingMode.HALF_UP);
     }
 
-    private String buildAttendanceResult(LocalDate attendanceDate, LocalDateTime now, int scheduledMinutes,
+    private String buildAttendanceResult(LocalDate attendanceDate, LocalDateTime currentTime, int scheduledMinutes,
                                          int leaveMinutes, BigDecimal leaveDays, int absenteeismMinutes,
                                          BigDecimal absenteeismDays, int misscardCount, int lateMinutes,
                                          int earlyMinutes, int actualClockCount) {
-        if (attendanceDate.isAfter(now.toLocalDate())) {
+        if (attendanceDate.isAfter(currentTime.toLocalDate())) {
             return HrmAttendanceResultEnum.FUTURE.getFormat();
         }
         boolean fullLeave = scheduledMinutes > 0 && leaveMinutes >= scheduledMinutes;
@@ -591,7 +591,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         HrmAttendanceMonthRecordRespVO respVO = new HrmAttendanceMonthRecordRespVO();
         respVO.setEmployeeId(employee.getId()).setEmployeeName(employee.getName())
                 .setJobNumber(employee.getJobNumber()).setDeptId(employee.getDeptId())
-                .setPostName(employee.getPostName()).setEntryTime(employee.getEntryDate())
+                .setPostName(employee.getPostName()).setEntryTime(employee.getEntryTime())
                 .setEmployeeStatus(employee.getStatus()).setWorkCity(employee.getWorkCity());
         HrmAttendanceGroupDO attendanceGroup =
                 monthData.getEmployeeAttendanceGroup(employee.getId());
@@ -703,24 +703,25 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     private AttendanceMonthData getAttendanceMonthData(
             Integer year, Integer month, List<HrmEmployeeDO> employeeList) {
         LocalDateTime calculationTime = LocalDateTime.now();
-        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(year, month);
-        LocalDateTime nextMonthBeginTime = LocalDateTimeUtils.getNextMonthBeginTime(year, month);
-        LocalDate monthBeginDate = monthBeginTime.toLocalDate();
-        LocalDate monthEndDate = nextMonthBeginTime.toLocalDate().minusDays(1);
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(year, month);
+        LocalDate monthBeginDate = monthTimes[0].toLocalDate();
+        LocalDate monthEndDate = monthTimes[1].toLocalDate();
         List<LocalDate> attendanceDateList = LocalDateTimeUtils.getDateList(
                 monthBeginDate, monthBeginDate.lengthOfMonth());
         List<Long> employeeIds = convertList(employeeList, HrmEmployeeDO::getId);
 
         // 1. 批量查询月度考勤关联数据
         List<HrmAttendanceClockDO> clockList =
-                getEmployeeClockListForAttendanceRange(employeeIds, monthBeginDate, monthEndDate);
+                getEmployeeClockListForAttendanceTimes(employeeIds, monthTimes);
         Map<Long, HrmAttendanceGroupDO> employeeAttendanceGroupMap =
                 attendanceGroupService.getAttendanceGroupMap(employeeIds);
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
-                attendanceHolidayService.getAttendanceHolidayMap(monthBeginDate, monthEndDate);
+                attendanceHolidayService.getAttendanceHolidayMap(
+                        LocalDateTimeUtils.getDateTimeRange(monthBeginDate, monthEndDate));
         List<HrmAttendanceLeaveDO> leaveList = attendanceLeaveService
                 .getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
-                        employeeIds, monthBeginTime, nextMonthBeginTime.plusDays(1));
+                        employeeIds, LocalDateTimeUtils.getDateTimeRange(
+                                monthBeginDate, monthEndDate.plusDays(1)));
 
         // 2.1 按考勤组解析班次，同一考勤组只计算一次
         Map<Long, HrmAttendanceGroupDO> attendanceGroupMap = convertMap(
@@ -746,39 +747,37 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     }
 
     private List<HrmEmployeeDO> getAttendanceEmployeeList(HrmAttendanceMonthRecordPageReqVO reqVO) {
-        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
-        LocalDateTime nextMonthBeginTime =
-                LocalDateTimeUtils.getNextMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
+                reqVO.getYear(), reqVO.getMonth());
         HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
         employeeReqVO.setIds(reqVO.getEmployeeId() == null
                 ? null : Collections.singletonList(reqVO.getEmployeeId()));
         employeeReqVO.setSearch(reqVO.getSearch()).setDeptIds(reqVO.getDeptIds())
-                .setActiveTime(new LocalDateTime[]{monthBeginTime, nextMonthBeginTime});
+                .setActiveTime(monthTimes);
         List<HrmEmployeeDO> employeeList = employeeService.getEmployeeList(employeeReqVO);
         return employeeList;
     }
 
     private HrmEmployeePageReqVO buildEmployeePageReqVO(HrmAttendanceMonthRecordPageReqVO reqVO) {
-        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
-        LocalDateTime nextMonthBeginTime =
-                LocalDateTimeUtils.getNextMonthBeginTime(reqVO.getYear(), reqVO.getMonth());
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
+                reqVO.getYear(), reqVO.getMonth());
         HrmEmployeePageReqVO employeeReqVO = new HrmEmployeePageReqVO();
         employeeReqVO.setIds(reqVO.getEmployeeId() == null
                 ? null : Collections.singletonList(reqVO.getEmployeeId()));
         employeeReqVO.setSearch(reqVO.getSearch()).setDeptIds(reqVO.getDeptIds())
-                .setActiveTime(new LocalDateTime[]{monthBeginTime, nextMonthBeginTime});
+                .setActiveTime(monthTimes);
         employeeReqVO.setPageNo(reqVO.getPageNo()).setPageSize(reqVO.getPageSize());
         return employeeReqVO;
     }
 
     private List<HrmEmployeeDO> filterAttendanceEmployeeList(
             Integer year, Integer month, List<HrmEmployeeDO> employeeList) {
-        LocalDateTime monthBeginTime = LocalDateTimeUtils.getMonthBeginTime(year, month);
-        LocalDateTime nextMonthBeginTime = LocalDateTimeUtils.getNextMonthBeginTime(year, month);
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(year, month);
         return filterList(employeeList, employee -> employee != null
-                && employee.getEntryDate() != null && employee.getEntryDate().isBefore(nextMonthBeginTime)
-                && (employee.getLeaveDate() == null
-                || LocalDateTimeUtils.isAfterOrEqual(employee.getLeaveDate(), monthBeginTime)));
+                && employee.getEntryTime() != null
+                && LocalDateTimeUtils.isBeforeOrEqual(employee.getEntryTime(), monthTimes[1])
+                && (employee.getLeaveTime() == null
+                || LocalDateTimeUtils.isAfterOrEqual(employee.getLeaveTime(), monthTimes[0])));
     }
 
     private BigDecimal sumDays(List<AttendanceDayCalculation> dayCalculationList,
@@ -789,20 +788,25 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
-    private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceRange(Long employeeId, LocalDate beginDate,
-                                                                                LocalDate endDate) {
+    private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceTimes(
+            Long employeeId, LocalDateTime[] attendanceTimes) {
+        LocalDate beginDate = attendanceTimes[0].toLocalDate();
+        LocalDate endDate = attendanceTimes[1].toLocalDate();
         List<HrmAttendanceClockDO> clockList =
                 attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
-                        employeeId, beginDate.minusDays(1).atStartOfDay(), endDate.plusDays(2).atStartOfDay());
+                        employeeId, LocalDateTimeUtils.getDateTimeRange(
+                                beginDate.minusDays(1), endDate.plusDays(1)));
         return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
     }
 
-    private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceRange(List<Long> employeeIds,
-                                                                                LocalDate beginDate,
-                                                                                LocalDate endDate) {
+    private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceTimes(
+            List<Long> employeeIds, LocalDateTime[] attendanceTimes) {
+        LocalDate beginDate = attendanceTimes[0].toLocalDate();
+        LocalDate endDate = attendanceTimes[1].toLocalDate();
         List<HrmAttendanceClockDO> clockList =
                 attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTimeBetween(
-                        employeeIds, beginDate.minusDays(1).atStartOfDay(), endDate.plusDays(2).atStartOfDay());
+                        employeeIds, LocalDateTimeUtils.getDateTimeRange(
+                                beginDate.minusDays(1), endDate.plusDays(1)));
         return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
     }
 
@@ -828,9 +832,9 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     private boolean isScheduledWorkday(HrmEmployeeDO employee, LocalDate attendanceDate,
                                        HrmAttendanceGroupDO.Shift shift) {
         return shift != null
-                && (employee.getEntryDate() == null || LocalDateTimeUtils.isBeforeOrEqual(
-                        employee.getEntryDate().toLocalDate(), attendanceDate))
-                && (employee.getLeaveDate() == null || LocalDateTimeUtils.isAfterOrEqual(employee.getLeaveDate().toLocalDate(), attendanceDate));
+                && (employee.getEntryTime() == null || LocalDateTimeUtils.isBeforeOrEqual(
+                        employee.getEntryTime().toLocalDate(), attendanceDate))
+                && (employee.getLeaveTime() == null || LocalDateTimeUtils.isAfterOrEqual(employee.getLeaveTime().toLocalDate(), attendanceDate));
     }
 
     private int getActualClockCount(List<HrmAttendanceClockDO> clockList) {

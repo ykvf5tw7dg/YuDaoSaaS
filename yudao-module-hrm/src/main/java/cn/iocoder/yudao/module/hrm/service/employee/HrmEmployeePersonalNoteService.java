@@ -35,11 +35,10 @@ public interface HrmEmployeePersonalNoteService {
      * 获得员工指定提醒时间范围内的个人备忘
      *
      * @param employeeId 员工编号
-     * @param beginTime 开始时间
-     * @param endTime 结束时间
+     * @param reminderTimes 提醒时间双闭区间
      * @return 个人备忘列表
      */
     List<HrmEmployeePersonalNoteDO> getPersonalNoteList(
-            Long employeeId, LocalDateTime beginTime, LocalDateTime endTime);
+            Long employeeId, LocalDateTime[] reminderTimes);
 
 }

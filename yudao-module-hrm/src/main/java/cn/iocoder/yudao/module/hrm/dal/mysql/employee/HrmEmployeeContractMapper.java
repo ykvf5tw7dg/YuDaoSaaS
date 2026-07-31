@@ -23,9 +23,9 @@ public interface HrmEmployeeContractMapper extends BaseMapperX<HrmEmployeeContra
                 .orderByDesc(HrmEmployeeContractDO::getId));
     }
 
-    default Long selectCountByEndTimeBetween(LocalDateTime[] endTimeRange) {
+    default Long selectCountByEndTimeBetween(LocalDateTime[] endTimes) {
         MPJLambdaWrapperX<HrmEmployeeContractDO> query = new MPJLambdaWrapperX<>();
-        query.betweenIfPresent(HrmEmployeeContractDO::getEndTime, endTimeRange);
+        query.betweenIfPresent(HrmEmployeeContractDO::getEndTime, endTimes);
         query.selectFunc("COUNT(DISTINCT %s)",
                 arg -> arg.accept(HrmEmployeeContractDO::getEmployeeId), "count");
         List<Map<String, Object>> result = selectMaps(query);

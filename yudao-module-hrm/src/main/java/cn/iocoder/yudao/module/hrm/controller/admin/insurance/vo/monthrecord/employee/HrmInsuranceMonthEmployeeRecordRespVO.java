@@ -54,7 +54,7 @@ public class HrmInsuranceMonthEmployeeRecordRespVO {
     private Integer employeeStatus;
 
     @Schema(description = "入职时间")
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
 
     @Schema(description = "社保方案编号")
     private Long schemeId;

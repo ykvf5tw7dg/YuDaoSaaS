@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
@@ -813,8 +814,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         }
 
         // 2. 按员工入职、离职时间筛选
-        LocalDate beginDate = monthRecord.getStartDate().toLocalDate();
-        LocalDate endDate = monthRecord.getEndDate().toLocalDate();
+        LocalDate beginDate = monthRecord.getStartTime().toLocalDate();
+        LocalDate endDate = monthRecord.getEndTime().toLocalDate();
         if (ObjectUtils.equalsAny(changeType, HrmSalaryEmployeeChangeTypeEnum.ENTRY,
                 HrmSalaryEmployeeChangeTypeEnum.LEAVE)) {
             Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
@@ -824,8 +825,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                     return false;
                 }
                 LocalDate effectDate = changeType == HrmSalaryEmployeeChangeTypeEnum.ENTRY
-                        ? employee.getEntryDate() == null ? null : employee.getEntryDate().toLocalDate()
-                        : employee.getLeaveDate() == null ? null : employee.getLeaveDate().toLocalDate();
+                        ? employee.getEntryTime() == null ? null : employee.getEntryTime().toLocalDate()
+                        : employee.getLeaveTime() == null ? null : employee.getLeaveTime().toLocalDate();
                 return isBetween(beginDate, endDate, effectDate);
             });
         }
@@ -834,7 +835,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         Integer employeeChangeType = changeType == HrmSalaryEmployeeChangeTypeEnum.REGULAR
                 ? HrmEmployeeChangeTypeEnum.REGULAR.getType() : HrmEmployeeChangeTypeEnum.TRANSFER.getType();
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
-                .getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(employeeIds, beginDate, endDate);
+                .getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(employeeIds,
+                        LocalDateTimeUtils.getDateTimeRange(beginDate, endDate));
         return convertSet(changeRecords, HrmEmployeeChangeRecordDO::getEmployeeId,
                 record -> ObjectUtil.equal(record.getType(), employeeChangeType));
     }

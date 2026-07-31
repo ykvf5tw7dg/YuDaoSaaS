@@ -4,7 +4,6 @@ import cn.hutool.core.util.IdcardUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEducationEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
@@ -70,16 +69,9 @@ public class HrmEmployeeSaveReqVO {
     @Schema(description = "籍贯", example = "浙江杭州")
     private String nativePlace;
 
-    @Schema(description = "出生时间")
-    @PastOrPresent(message = "出生时间不能晚于当前时间")
-    private LocalDateTime dateOfBirth;
-
-    @Schema(description = "生日历法类型", example = "1")
-    @InEnum(value = HrmEmployeeBirthdayTypeEnum.class, message = "生日历法类型必须是 {value}")
-    private Integer birthdayType;
-
-    @Schema(description = "生日，MMDD 格式", example = "0323")
-    private String birthday;
+    @Schema(description = "出生日期")
+    @PastOrPresent(message = "出生日期不能晚于当前时间")
+    private LocalDateTime birthday;
 
     @Schema(description = "年龄", example = "28")
     private Integer age;
@@ -113,7 +105,7 @@ public class HrmEmployeeSaveReqVO {
 
     @Schema(description = "入职时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "入职时间不能为空")
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
 
     @Schema(description = "试用期，单位月；0 表示无试用期", example = "3")
     @Min(value = 0, message = "试用期不能小于 0 个月")
@@ -121,10 +113,10 @@ public class HrmEmployeeSaveReqVO {
     private Integer probation;
 
     @Schema(description = "转正时间")
-    private LocalDateTime regularDate;
+    private LocalDateTime regularTime;
 
     @Schema(description = "离职时间")
-    private LocalDateTime leaveDate;
+    private LocalDateTime leaveTime;
 
     @Schema(description = "职位名称", example = "Java 工程师")
     private String postName;
@@ -145,7 +137,7 @@ public class HrmEmployeeSaveReqVO {
     private Long channelId;
 
     @Schema(description = "司龄开始时间")
-    private LocalDateTime companyAgeStartDate;
+    private LocalDateTime companyAgeStartTime;
 
     @Schema(description = "司龄，单位年", example = "2")
     private Integer companyAge;
@@ -190,8 +182,9 @@ public class HrmEmployeeSaveReqVO {
 
     @AssertTrue(message = "司龄起算时间不能晚于入职时间")
     @JsonIgnore
-    public boolean isCompanyAgeStartDateValid() {
-        return entryDate == null || companyAgeStartDate == null || isBeforeOrEqual(companyAgeStartDate, entryDate);
+    public boolean isCompanyAgeStartTimeValid() {
+        return entryTime == null || companyAgeStartTime == null
+                || isBeforeOrEqual(companyAgeStartTime, entryTime);
     }
 
 }

@@ -162,23 +162,21 @@ public interface HrmRecruitCandidateService {
      * 获得指定状态和状态更新时间范围的候选人数
      *
      * @param status 候选人状态
-     * @param beginTime 状态更新时间下限
-     * @param endTime 状态更新时间上限
+     * @param statusUpdateTimes 状态更新时间范围
      * @return 候选人数
      */
-    Long getRecruitCandidateCountByStatusAndStatusUpdateTime(
-            Integer status, LocalDateTime beginTime, LocalDateTime endTime);
+    Long getRecruitCandidateCountByStatusAndStatusUpdateTimeBetween(
+            Integer status, LocalDateTime[] statusUpdateTimes);
 
     /**
      * 获得指定状态和入职时间范围的候选人数
      *
      * @param status 候选人状态
-     * @param beginTime 入职时间下限
-     * @param endTime 入职时间上限
+     * @param entryTimes 入职时间范围
      * @return 候选人数
      */
-    Long getRecruitCandidateCountByStatusAndEntryTime(
-            Integer status, LocalDateTime beginTime, LocalDateTime endTime);
+    Long getRecruitCandidateCountByStatusAndEntryTimeBetween(
+            Integer status, LocalDateTime[] entryTimes);
 
     /**
      * 获得招聘职位的已入职候选人数

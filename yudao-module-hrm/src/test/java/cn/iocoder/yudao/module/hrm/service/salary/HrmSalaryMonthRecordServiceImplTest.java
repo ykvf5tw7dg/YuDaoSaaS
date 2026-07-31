@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
@@ -32,6 +33,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.Collection;
@@ -113,8 +115,8 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         assertNotNull(monthRecordId);
         HrmSalaryMonthRecordDO monthRecord = monthRecordMapper.selectById(monthRecordId);
         assertEquals("2026年7月工资表", monthRecord.getTitle());
-        assertEquals(LocalDate.of(2026, 7, 1).atStartOfDay(), monthRecord.getStartDate());
-        assertEquals(LocalDate.of(2026, 7, 31).atStartOfDay(), monthRecord.getEndDate());
+        assertEquals(LocalDate.of(2026, 7, 1).atStartOfDay(), monthRecord.getStartTime());
+        assertEquals(LocalDate.of(2026, 7, 31).atStartOfDay(), monthRecord.getEndTime());
         assertEquals(UNCOMPUTED.getStatus(), monthRecord.getStatus());
         assertEquals(0, monthRecord.getEmployeeCount());
     }
@@ -135,8 +137,8 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         HrmSalaryMonthRecordDO monthRecord = monthRecordMapper.selectById(monthRecordId);
-        assertEquals(LocalDate.of(2026, 7, 26).atStartOfDay(), monthRecord.getStartDate());
-        assertEquals(LocalDate.of(2026, 8, 25).atStartOfDay(), monthRecord.getEndDate());
+        assertEquals(LocalDate.of(2026, 7, 26).atStartOfDay(), monthRecord.getStartTime());
+        assertEquals(LocalDate.of(2026, 8, 25).atStartOfDay(), monthRecord.getEndTime());
     }
 
     @Test
@@ -222,7 +224,7 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         when(salaryOptionService.getSalaryOptionList(false, true))
                 .thenReturn(Collections.singletonList(basicSalaryOption));
         when(salaryEmployeeInfoService.getEffectiveSalaryOptionList(
-                eq(employee), any(LocalDate.class), any(LocalDate.class)))
+                eq(employee), any(LocalDateTime[].class)))
                 .thenReturn(Collections.singletonList(
                         HrmSalaryEmployeeInfoDO.SalaryOption.builder()
                                 .code(10101).name("基本工资")
@@ -255,6 +257,11 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         verify(salaryEmployeeInfoService).applyDueSalaryChanges(LocalDate.now());
         verify(monthEmployeeRecordService)
                 .deleteMonthEmployeeRecordListByMonthRecordId(monthRecord.getId());
+        ArgumentCaptor<LocalDateTime[]> salaryTimesCaptor = ArgumentCaptor.forClass(LocalDateTime[].class);
+        verify(salaryEmployeeInfoService).getEffectiveSalaryOptionList(eq(employee), salaryTimesCaptor.capture());
+        LocalDateTime[] salaryTimes = salaryTimesCaptor.getValue();
+        assertTrue(LocalDateTimeUtils.isBetween(salaryTimes[0], salaryTimes[1],
+                monthRecord.getEndTime().toLocalDate().atTime(12, 0)));
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Collection<HrmSalaryMonthEmployeeRecordDO>> recordCaptor =
                 ArgumentCaptor.forClass(Collection.class);
@@ -279,10 +286,10 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus());
         HrmEmployeeDO leftBeforeCycleEmployee = buildActiveEmployee(2L, "NO-002")
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                .setLeaveDate(monthRecord.getStartDate().minusDays(1));
+                .setLeaveTime(monthRecord.getStartTime().minusDays(1));
         HrmEmployeeDO leftInCycleEmployee = buildActiveEmployee(4L, "NO-004")
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                .setLeaveDate(monthRecord.getStartDate());
+                .setLeaveTime(monthRecord.getStartTime());
         when(employeeService.getEmployeeList(any())).thenReturn(Arrays.asList(
                 activeEmployee, pendingEntryEmployee, leftBeforeCycleEmployee, leftInCycleEmployee));
 
@@ -362,7 +369,7 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
                 .employeeId(salaryMissingEmployee.getId())
                 .type(HrmEmployeeChangeTypeEnum.TRANSFER.getType()).build();
         when(employeeChangeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
-                anyCollection(), any(LocalDate.class), any(LocalDate.class)))
+                anyCollection(), any(LocalDateTime[].class)))
                 .thenReturn(Collections.singletonList(changeRecord));
 
         // 调用
@@ -375,6 +382,12 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         assertEquals(1L, result.getNoSalaryEmployeeCount());
         assertEquals(1L, result.getNoSalaryGroupEmployeeCount());
         assertEquals(1L, result.getChangeEmployeeCount());
+        ArgumentCaptor<LocalDateTime[]> effectTimesCaptor = ArgumentCaptor.forClass(LocalDateTime[].class);
+        verify(employeeChangeRecordService).getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+                anyCollection(), effectTimesCaptor.capture());
+        LocalDateTime[] effectTimes = effectTimesCaptor.getValue();
+        assertTrue(LocalDateTimeUtils.isBetween(effectTimes[0], effectTimes[1],
+                monthRecord.getEndTime().toLocalDate().atTime(12, 0)));
     }
 
     @Test
@@ -446,8 +459,8 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         return HrmSalaryMonthRecordDO.builder()
                 .title(year + "年" + month + "月工资表")
                 .year(year).month(month).employeeCount(0)
-                .startDate(yearMonth.atDay(1).atStartOfDay())
-                .endDate(yearMonth.atEndOfMonth().atStartOfDay())
+                .startTime(yearMonth.atDay(1).atStartOfDay())
+                .endTime(yearMonth.atEndOfMonth().atStartOfDay())
                 .expectedPaySalary(BigDecimal.ZERO)
                 .personalTax(BigDecimal.ZERO).realPaySalary(BigDecimal.ZERO)
                 .optionHeaders(Collections.emptyList()).status(status).build();
@@ -457,7 +470,7 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         return HrmEmployeeDO.builder().id(id).name("员工" + id).jobNumber(jobNumber)
                 .entryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                 .status(HrmEmployeeStatusEnum.REGULAR.getStatus())
-                .entryDate(LocalDate.of(2026, 1, 1).atStartOfDay()).build();
+                .entryTime(LocalDate.of(2026, 1, 1).atStartOfDay()).build();
     }
 
     private static void assertAmount(String expected, BigDecimal actual) {

@@ -12,8 +12,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getBetweenTime;
-
 @Mapper
 public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeaveDO> {
 
@@ -31,7 +29,7 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
         return new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
                 .inIfPresent(HrmAttendanceLeaveDO::getEmployeeId, reqVO.getEmployeeIds())
                 .inIfPresent(HrmAttendanceLeaveDO::getType, reqVO.getTypes())
-                .betweenIfPresent(HrmAttendanceLeaveDO::getStartTime, getBetweenTime(reqVO.getStartTime()))
+                .betweenIfPresent(HrmAttendanceLeaveDO::getStartTime, reqVO.getStartTime())
                 .eqIfPresent(HrmAttendanceLeaveDO::getApprovalStatus, reqVO.getApprovalStatus());
     }
 
@@ -52,22 +50,22 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
     }
 
     default List<HrmAttendanceLeaveDO> selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
-            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime, Integer approvalStatus) {
+            Collection<Long> employeeIds, LocalDateTime[] leaveTimes, Integer approvalStatus) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
                 .in(HrmAttendanceLeaveDO::getEmployeeId, employeeIds)
-                .lt(HrmAttendanceLeaveDO::getStartTime, endTime)
-                .gt(HrmAttendanceLeaveDO::getEndTime, beginTime)
+                .closedRangeOverlapIfPresent(HrmAttendanceLeaveDO::getStartTime,
+                        HrmAttendanceLeaveDO::getEndTime, leaveTimes)
                 .eq(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatus)
                 .orderByDesc(HrmAttendanceLeaveDO::getStartTime)
                 .orderByDesc(HrmAttendanceLeaveDO::getId));
     }
 
     default Long selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
-            Long employeeId, LocalDateTime startTime, LocalDateTime endTime, Collection<Integer> approvalStatuses) {
+            Long employeeId, LocalDateTime[] leaveTimes, Collection<Integer> approvalStatuses) {
         return selectCount(new LambdaQueryWrapperX<HrmAttendanceLeaveDO>()
                 .eq(HrmAttendanceLeaveDO::getEmployeeId, employeeId)
-                .lt(HrmAttendanceLeaveDO::getStartTime, endTime)
-                .gt(HrmAttendanceLeaveDO::getEndTime, startTime)
+                .closedRangeOverlapIfPresent(HrmAttendanceLeaveDO::getStartTime,
+                        HrmAttendanceLeaveDO::getEndTime, leaveTimes)
                 .in(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatuses));
     }
 

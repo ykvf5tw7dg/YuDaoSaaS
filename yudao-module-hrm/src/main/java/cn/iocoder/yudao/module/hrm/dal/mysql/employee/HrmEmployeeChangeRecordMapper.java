@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeReco
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -22,23 +23,19 @@ public interface HrmEmployeeChangeRecordMapper extends BaseMapperX<HrmEmployeeCh
 
     default List<HrmEmployeeChangeRecordDO> selectListByEffectTimeAndTypeIn(LocalDate effectTime,
                                                                             Collection<Integer> types) {
+        LocalDateTime[] effectTimes = LocalDateTimeUtils.getDateTimeRange(effectTime, effectTime);
         return selectList(new LambdaQueryWrapperX<HrmEmployeeChangeRecordDO>()
-                .ge(HrmEmployeeChangeRecordDO::getEffectTime, LocalDateTimeUtils.getDayBeginTime(effectTime))
-                .le(HrmEmployeeChangeRecordDO::getEffectTime, LocalDateTimeUtils.getDayEndTime(effectTime))
+                .betweenIfPresent(HrmEmployeeChangeRecordDO::getEffectTime, effectTimes)
                 .in(HrmEmployeeChangeRecordDO::getType, types)
                 .orderByAsc(HrmEmployeeChangeRecordDO::getCreateTime)
                 .orderByAsc(HrmEmployeeChangeRecordDO::getId));
     }
 
     default List<HrmEmployeeChangeRecordDO> selectListByEmployeeIdsAndEffectTimeBetween(Collection<Long> employeeIds,
-                                                                                       LocalDate beginEffectTime,
-                                                                                       LocalDate endEffectTime) {
+                                                                                       LocalDateTime[] effectTimes) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeChangeRecordDO>()
                 .in(HrmEmployeeChangeRecordDO::getEmployeeId, employeeIds)
-                .geIfPresent(HrmEmployeeChangeRecordDO::getEffectTime,
-                        LocalDateTimeUtils.getDayBeginTime(beginEffectTime))
-                .leIfPresent(HrmEmployeeChangeRecordDO::getEffectTime,
-                        LocalDateTimeUtils.getDayEndTime(endEffectTime))
+                .betweenIfPresent(HrmEmployeeChangeRecordDO::getEffectTime, effectTimes)
                 .orderByDesc(HrmEmployeeChangeRecordDO::getEffectTime)
                 .orderByDesc(HrmEmployeeChangeRecordDO::getId));
     }

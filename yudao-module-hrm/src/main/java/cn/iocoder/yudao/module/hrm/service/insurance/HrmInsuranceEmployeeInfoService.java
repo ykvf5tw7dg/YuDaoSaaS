@@ -95,8 +95,8 @@ public interface HrmInsuranceEmployeeInfoService {
      * 在员工尚未设置社保起缴月份时进行回填
      *
      * @param employeeId 员工编号
-     * @param startMonthTime 社保起缴月份
+     * @param startMonth 社保起缴月份
      */
-    void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonthTime);
+    void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonth);
 
 }

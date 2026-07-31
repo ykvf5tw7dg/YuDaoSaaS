@@ -42,9 +42,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTER
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.RECRUIT_INTERVIEW_ARRANGED;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.CANDIDATE_NAME;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.INTERVIEW_TIME;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.STAGE_NUMBER;
 
 /**
  * 招聘面试 Service 实现类
@@ -171,8 +168,8 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
 
     @Override
     public List<HrmRecruitInterviewDO> getRecruitInterviewListByInterviewTimeBetween(
-            LocalDateTime beginTime, LocalDateTime endTime) {
-        return recruitInterviewMapper.selectListByInterviewTimeBetween(beginTime, endTime);
+            LocalDateTime[] interviewTimes) {
+        return recruitInterviewMapper.selectListByInterviewTimeBetween(interviewTimes);
     }
 
     @Override
@@ -261,9 +258,9 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
 
         // 2. 发送面试安排站内信
         Map<String, Object> templateParams = new HashMap<>(4);
-        templateParams.put(CANDIDATE_NAME, recruitCandidate.getName());
-        templateParams.put(STAGE_NUMBER, recruitInterview.getStageNumber());
-        templateParams.put(INTERVIEW_TIME, INTERVIEW_TIME_FORMATTER.format(recruitInterview.getInterviewTime()));
+        templateParams.put("candidateName", recruitCandidate.getName());
+        templateParams.put("stageNumber", recruitInterview.getStageNumber());
+        templateParams.put("interviewTime", INTERVIEW_TIME_FORMATTER.format(recruitInterview.getInterviewTime()));
         userIds.forEach(userId -> notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(userId).setTemplateCode(RECRUIT_INTERVIEW_ARRANGED)
                 .setTemplateParams(templateParams)));

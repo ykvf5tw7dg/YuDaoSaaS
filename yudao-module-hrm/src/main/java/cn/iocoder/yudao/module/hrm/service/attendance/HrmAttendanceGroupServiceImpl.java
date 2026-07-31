@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.attendance;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
@@ -202,7 +203,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         LocalDate attendanceDate = attendanceTime.toLocalDate();
         HrmAttendanceGroupDO attendanceGroup = getMyAttendanceGroup(employeeId);
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
-                attendanceHolidayService.getAttendanceHolidayMap(attendanceDate, attendanceDate);
+                attendanceHolidayService.getAttendanceHolidayMap(
+                        LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate));
         return getAttendanceGroupShiftMap(attendanceGroup,
                 Collections.singletonList(attendanceDate), holidayMap).get(attendanceDate);
     }

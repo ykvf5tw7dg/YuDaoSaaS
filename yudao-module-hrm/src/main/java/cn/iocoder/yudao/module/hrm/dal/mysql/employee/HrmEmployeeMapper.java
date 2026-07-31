@@ -13,7 +13,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeContractDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
@@ -21,7 +20,6 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDate;
@@ -34,9 +32,7 @@ import java.util.Set;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.ADDRESS;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.AGE;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.BIRTHDAY;
-import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.COUNTRY;
-import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.EMAIL;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.NAME;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum.HIGHEST_EDUCATION;
@@ -119,10 +115,10 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     @SuppressWarnings("UnusedReturnValue")
-    default int updateLeaveDateById(Long id, LocalDateTime leaveDate) {
+    default int updateLeaveTimeById(Long id, LocalDateTime leaveTime) {
         return update(new LambdaUpdateWrapper<HrmEmployeeDO>()
                 .eq(HrmEmployeeDO::getId, id)
-                .set(HrmEmployeeDO::getLeaveDate, leaveDate));
+                .set(HrmEmployeeDO::getLeaveTime, leaveTime));
     }
 
     @SuppressWarnings("UnusedReturnValue")
@@ -146,8 +142,8 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .set(updateObj.getPostLevel() == null, HrmEmployeeDO::getPostLevel, null)
                 .set(updateObj.getWorkAddress() == null, HrmEmployeeDO::getWorkAddress, null)
                 .set(updateObj.getLeaderEmployeeId() == null, HrmEmployeeDO::getLeaderEmployeeId, null)
-                .set(updateObj.getRegularDate() == null, HrmEmployeeDO::getRegularDate, null)
-                .set(HrmEmployeeDO::getLeaveDate, null));
+                .set(updateObj.getRegularTime() == null, HrmEmployeeDO::getRegularTime, null)
+                .set(HrmEmployeeDO::getLeaveTime, null));
     }
 
     @SuppressWarnings("UnusedReturnValue")
@@ -162,8 +158,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .set(updateFields.contains(SEX.getName()), HrmEmployeeDO::getSex, updateObj.getSex())
                 .set(updateFields.contains(EMAIL.getName()), HrmEmployeeDO::getEmail, updateObj.getEmail())
                 .set(updateFields.contains(NATIVE_PLACE.getName()), HrmEmployeeDO::getNativePlace, updateObj.getNativePlace())
-                .set(updateFields.contains(DATE_OF_BIRTH.getName()), HrmEmployeeDO::getDateOfBirth, updateObj.getDateOfBirth())
-                .set(updateFields.contains(BIRTHDAY_TYPE.getName()), HrmEmployeeDO::getBirthdayType, updateObj.getBirthdayType())
                 .set(updateFields.contains(BIRTHDAY.getName()), HrmEmployeeDO::getBirthday, updateObj.getBirthday())
                 .set(updateFields.contains(AGE.getName()), HrmEmployeeDO::getAge, updateObj.getAge())
                 .set(updateFields.contains(ADDRESS.getName()), HrmEmployeeDO::getAddress, updateObj.getAddress())
@@ -191,23 +185,52 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .groupBy(HrmEmployeeDO::getDeptId, HrmEmployeeDO::getType));
     }
 
-    default Long selectCountBySurveyType(Integer surveyType) {
-        HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
-        reqVO.setSurveyType(surveyType);
-        return selectCountListByStatus(reqVO).stream()
-                .mapToLong(item -> ((Number) item.get("count")).longValue())
-                .sum();
+    default List<Map<String, Object>> selectCountListByEntryStatusAndEntryTimeBetween(
+            LocalDateTime[] entryTimes) {
+        MPJLambdaWrapperX<HrmEmployeeDO> query = new MPJLambdaWrapperX<>();
+        query.selectAs(HrmEmployeeDO::getEntryStatus, "entryStatus")
+                .selectCount(HrmEmployeeDO::getId, "count")
+                .isNotNull(HrmEmployeeDO::getEntryStatus);
+        query.betweenIfPresent(HrmEmployeeDO::getEntryTime, entryTimes);
+        query.groupBy(HrmEmployeeDO::getEntryStatus);
+        return selectMaps(query);
+    }
+
+    default List<Map<String, Object>> selectCountListByEntryStatusAndLeaveTimeBetween(
+            LocalDateTime[] leaveTimes) {
+        MPJLambdaWrapperX<HrmEmployeeDO> query = new MPJLambdaWrapperX<>();
+        query.selectAs(HrmEmployeeDO::getEntryStatus, "entryStatus")
+                .selectCount(HrmEmployeeDO::getId, "count")
+                .in(HrmEmployeeDO::getEntryStatus, LEFT.getStatus(), PENDING_LEAVE.getStatus());
+        query.betweenIfPresent(HrmEmployeeDO::getLeaveTime, leaveTimes);
+        query.groupBy(HrmEmployeeDO::getEntryStatus);
+        return selectMaps(query);
+    }
+
+    default List<Map<String, Object>> selectCountListByChangeTypeAndEffectTimeBetween(
+            LocalDateTime[] effectTimes) {
+        MPJLambdaWrapperX<HrmEmployeeDO> query = new MPJLambdaWrapperX<>();
+        query.selectAs(HrmEmployeeChangeRecordDO::getType, "changeType")
+                .selectFunc("COUNT(DISTINCT %s)",
+                        arg -> arg.accept(HrmEmployeeDO::getId), "count")
+                .innerJoin(HrmEmployeeChangeRecordDO.class, HrmEmployeeChangeRecordDO::getEmployeeId,
+                        HrmEmployeeDO::getId)
+                .in(HrmEmployeeChangeRecordDO::getType,
+                        HrmEmployeeChangeTypeEnum.REGULAR.getType(),
+                        HrmEmployeeChangeTypeEnum.TRANSFER.getType());
+        query.betweenIfPresent(HrmEmployeeChangeRecordDO::getEffectTime, effectTimes);
+        query.groupBy(HrmEmployeeChangeRecordDO::getType);
+        return selectMaps(query);
     }
 
     default List<HrmEmployeeDO> selectListByRegularDate(LocalDate regularDate) {
+        LocalDateTime[] dateTimes = LocalDateTimeUtils.getDateTimeRange(regularDate, regularDate);
         return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
-                .ge(HrmEmployeeDO::getRegularDate, LocalDateTimeUtils.getDayBeginTime(regularDate))
-                .le(HrmEmployeeDO::getRegularDate, LocalDateTimeUtils.getDayEndTime(regularDate))
+                .betweenIfPresent(HrmEmployeeDO::getRegularTime, dateTimes)
                 .ne(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .orderByDesc(HrmEmployeeDO::getId));
     }
 
-    // TODO DONE @AI：补充员工状态筛选规则说明。
     /**
      * 追加员工状态筛选条件。状态页签包含入职状态与员工状态的组合语义；
      * 未选择页签时，使用请求中的原始入职状态和员工状态条件。
@@ -237,7 +260,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         }
     }
 
-    // TODO DONE @AI：补充员工待办筛选规则说明。
     /**
      * 追加当月员工待办筛选条件。
      */
@@ -246,37 +268,30 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         if (todoType == null) {
             return;
         }
-        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
-        LocalDateTime monthBeginTime = monthStartDate.atStartOfDay();
-        LocalDateTime nextMonthBeginTime = monthStartDate.plusMonths(1).atStartOfDay();
+        LocalDate now = LocalDate.now();
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
+                now.getYear(), now.getMonthValue());
         if (HrmEmployeeTodoTypeEnum.PENDING_LEAVE.getType().equals(todoType)) {
-            query.ge(HrmEmployeeDO::getLeaveDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getLeaveDate, nextMonthBeginTime);
+            query.betweenIfPresent(HrmEmployeeDO::getLeaveTime, monthTimes);
         } else if (HrmEmployeeTodoTypeEnum.CONTRACT_EXPIRE.getType().equals(todoType)) {
             query.innerJoin(HrmEmployeeContractDO.class, HrmEmployeeContractDO::getEmployeeId,
-                            HrmEmployeeDO::getId)
-                    .ge(HrmEmployeeContractDO::getEndTime, monthBeginTime)
-                    .lt(HrmEmployeeContractDO::getEndTime, nextMonthBeginTime)
-                    .distinct();
+                    HrmEmployeeDO::getId).distinct();
+            query.betweenIfPresent(HrmEmployeeContractDO::getEndTime, monthTimes);
         } else if (HrmEmployeeTodoTypeEnum.REGULAR.getType().equals(todoType)) {
-            query.eq(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.PROBATION.getStatus())
-                    .ge(HrmEmployeeDO::getRegularDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getRegularDate, nextMonthBeginTime);
+            query.eq(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.PROBATION.getStatus());
+            query.betweenIfPresent(HrmEmployeeDO::getRegularTime, monthTimes);
         } else if (HrmEmployeeTodoTypeEnum.PENDING_ENTRY.getType().equals(todoType)) {
-            query.ge(HrmEmployeeDO::getEntryDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getEntryDate, nextMonthBeginTime);
+            query.betweenIfPresent(HrmEmployeeDO::getEntryTime, monthTimes);
         } else if (HrmEmployeeTodoTypeEnum.BIRTHDAY.getType().equals(todoType)) {
-            query.and(wrapper -> wrapper.and(solar -> solar
-                            .eq(HrmEmployeeDO::getBirthdayType,
-                                    HrmEmployeeBirthdayTypeEnum.SOLAR.getType())
-                            .in(HrmEmployeeDO::getBirthday, reqVO.getTodoSolarBirthdays()))
-                    .or(lunar -> lunar.eq(HrmEmployeeDO::getBirthdayType,
-                                    HrmEmployeeBirthdayTypeEnum.LUNAR.getType())
-                            .in(HrmEmployeeDO::getBirthday, reqVO.getTodoLunarBirthdays())));
+            // MySQL 和 H2 MySQL 模式均支持 MONTH，用于跨年筛选当月生日。
+            query.apply("MONTH(birthday) = {0}", now.getMonthValue());
+            if (now.getMonthValue() == 2 && !now.isLeapYear()) {
+                // 非闰年不存在 2 月 29 日，与首页日历和年龄计算保持一致。
+                query.apply("DAYOFMONTH(birthday) <> 29");
+            }
         }
     }
 
-    // TODO DONE @AI：补充首页员工概览筛选规则说明。
     /**
      * 追加当月首页员工概览筛选条件。
      */
@@ -285,46 +300,38 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         if (surveyType == null) {
             return;
         }
-        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
-        LocalDateTime monthBeginTime = monthStartDate.atStartOfDay();
-        LocalDateTime nextMonthBeginTime = monthStartDate.plusMonths(1).atStartOfDay();
+        LocalDate now = LocalDate.now();
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
+                now.getYear(), now.getMonthValue());
         if (HrmEmployeeSurveyTypeEnum.ENTRY.getType().equals(surveyType)) {
-            query.ne(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
-                    .ge(HrmEmployeeDO::getEntryDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getEntryDate, nextMonthBeginTime);
+            query.ne(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus());
+            query.betweenIfPresent(HrmEmployeeDO::getEntryTime, monthTimes);
         } else if (HrmEmployeeSurveyTypeEnum.LEAVE.getType().equals(surveyType)) {
-            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                    .ge(HrmEmployeeDO::getLeaveDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getLeaveDate, nextMonthBeginTime);
+            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.LEFT.getStatus());
+            query.betweenIfPresent(HrmEmployeeDO::getLeaveTime, monthTimes);
         } else if (HrmEmployeeSurveyTypeEnum.REGULAR.getType().equals(surveyType)) {
-            appendChangeRecordSurvey(query, HrmEmployeeChangeTypeEnum.REGULAR.getType(),
-                    monthBeginTime, nextMonthBeginTime);
+            appendChangeRecordSurvey(query, HrmEmployeeChangeTypeEnum.REGULAR.getType(), monthTimes);
         } else if (HrmEmployeeSurveyTypeEnum.TRANSFER.getType().equals(surveyType)) {
-            appendChangeRecordSurvey(query, HrmEmployeeChangeTypeEnum.TRANSFER.getType(),
-                    monthBeginTime, nextMonthBeginTime);
+            appendChangeRecordSurvey(query, HrmEmployeeChangeTypeEnum.TRANSFER.getType(), monthTimes);
         } else if (HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType().equals(surveyType)) {
-            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
-                    .ge(HrmEmployeeDO::getEntryDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getEntryDate, nextMonthBeginTime);
+            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus());
+            query.betweenIfPresent(HrmEmployeeDO::getEntryTime, monthTimes);
         } else if (HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType().equals(surveyType)) {
-            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
-                    .ge(HrmEmployeeDO::getLeaveDate, monthBeginTime)
-                    .lt(HrmEmployeeDO::getLeaveDate, nextMonthBeginTime);
+            query.eq(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus());
+            query.betweenIfPresent(HrmEmployeeDO::getLeaveTime, monthTimes);
         }
     }
 
-    // TODO DONE @AI：补充异动记录概览筛选规则说明。
     /**
      * 根据当月生效的指定异动记录筛选员工。
      */
     private void appendChangeRecordSurvey(MPJLambdaWrapperX<HrmEmployeeDO> query, Integer changeType,
-                                          LocalDateTime monthBeginTime, LocalDateTime nextMonthBeginTime) {
+                                          LocalDateTime[] monthTimes) {
         query.innerJoin(HrmEmployeeChangeRecordDO.class, HrmEmployeeChangeRecordDO::getEmployeeId,
                         HrmEmployeeDO::getId)
                 .eq(HrmEmployeeChangeRecordDO::getType, changeType)
-                .ge(HrmEmployeeChangeRecordDO::getEffectTime, monthBeginTime)
-                .lt(HrmEmployeeChangeRecordDO::getEffectTime, nextMonthBeginTime)
                 .distinct();
+        query.betweenIfPresent(HrmEmployeeChangeRecordDO::getEffectTime, monthTimes);
     }
 
     private MPJLambdaWrapperX<HrmEmployeeDO> buildQueryWrapper(HrmEmployeePageReqVO reqVO) {
@@ -343,13 +350,13 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         if (CollUtil.isNotEmpty(reqVO.getExcludeIds())) {
             query.notIn(HrmEmployeeDO::getId, reqVO.getExcludeIds());
         }
-        appendTimeRange(query, HrmEmployeeDO::getEntryDate, reqVO.getEntryDate());
-        appendTimeRange(query, HrmEmployeeDO::getRegularDate, reqVO.getRegularDate());
-        query.ltIfPresent(HrmEmployeeDO::getEntryDate, ArrayUtils.get(reqVO.getActiveTime(), 1));
+        query.betweenIfPresent(HrmEmployeeDO::getEntryTime, reqVO.getEntryTime());
+        query.betweenIfPresent(HrmEmployeeDO::getRegularTime, reqVO.getRegularTime());
+        query.leIfPresent(HrmEmployeeDO::getEntryTime, ArrayUtils.get(reqVO.getActiveTime(), 1));
         LocalDateTime activeBeginTime = ArrayUtils.get(reqVO.getActiveTime(), 0);
         if (activeBeginTime != null) {
-            query.and(wrapper -> wrapper.isNull(HrmEmployeeDO::getLeaveDate)
-                    .or().ge(HrmEmployeeDO::getLeaveDate, activeBeginTime));
+            query.and(wrapper -> wrapper.isNull(HrmEmployeeDO::getLeaveTime)
+                    .or().ge(HrmEmployeeDO::getLeaveTime, activeBeginTime));
         }
         if (StrUtil.isNotBlank(reqVO.getSearch())) {
             query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())
@@ -357,17 +364,6 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                     .or().like(HrmEmployeeDO::getMobile, reqVO.getSearch()));
         }
         return query;
-    }
-
-    // TODO DONE @AI：时间范围固定使用起止时间数组，通过 ArrayUtils 安全读取边界。
-    /**
-     * 追加左闭右开的时间范围筛选条件。
-     */
-    private void appendTimeRange(MPJLambdaWrapperX<HrmEmployeeDO> query,
-                                 SFunction<HrmEmployeeDO, LocalDateTime> column,
-                                 LocalDateTime[] dateRange) {
-        query.geIfPresent(column, ArrayUtils.get(dateRange, 0))
-                .ltIfPresent(column, ArrayUtils.get(dateRange, 1));
     }
 
 }

@@ -61,8 +61,8 @@ public class HrmPortalEmployeeController {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         // 拼接 VO
         HrmPortalEmployeeRespVO respVO = BeanUtils.toBean(employee, HrmPortalEmployeeRespVO.class);
-        respVO.setEntryDay(employee.getEntryDate() == null ? 0L
-                : ChronoUnit.DAYS.between(employee.getEntryDate().toLocalDate(), LocalDate.now()));
+        respVO.setEntryDay(employee.getEntryTime() == null ? 0L
+                : ChronoUnit.DAYS.between(employee.getEntryTime().toLocalDate(), LocalDate.now()));
         if (employee.getUserId() != null) {
             AdminUserRespDTO user = adminUserApi.getUser(employee.getUserId());
             respVO.setAvatar(user == null ? null : user.getAvatar());
@@ -111,12 +111,6 @@ public class HrmPortalEmployeeController {
         }
         if (!visibleFields.contains(HrmEmployeeArchiveFieldEnum.NATIVE_PLACE.getName())) {
             respVO.setNativePlace(null);
-        }
-        if (!visibleFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())) {
-            respVO.setDateOfBirth(null);
-        }
-        if (!visibleFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())) {
-            respVO.setBirthdayType(null);
         }
         if (!visibleFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName())) {
             respVO.setBirthday(null);

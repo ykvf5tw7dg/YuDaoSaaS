@@ -10,7 +10,6 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
@@ -92,7 +91,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType(), 1L);
         employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.REGULAR.getType(), 1L);
         when(employeeService.getEmployeeSurveyCountMap()).thenReturn(employeeSurveyCountMap);
-        when(employeeContractService.getExpireEmployeeCountInMonth(any(), any())).thenReturn(1L);
+        when(employeeContractService.getExpireEmployeeCountInMonth(any())).thenReturn(1L);
 
         // mock 招聘数据
         when(recruitPostService.getRecruitPostStatusCount(any())).thenReturn(Collections.singletonMap(
@@ -181,9 +180,9 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         LocalDate date = LocalDate.of(2026, 7, 30);
         HrmEmployeeDO loginEmployee = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("张三");
         HrmEmployeeDO birthdayEmployee = new HrmEmployeeDO().setId(2L).setName("李四")
-                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday("0730")
-                .setAge(28).setEntryDate(date.atTime(9, 0))
-                .setRegularDate(date.atTime(10, 0)).setLeaveDate(date.atTime(18, 0));
+                .setBirthday(date.minusYears(28).atStartOfDay())
+                .setAge(28).setEntryTime(date.atTime(9, 0))
+                .setRegularTime(date.atTime(10, 0)).setLeaveTime(date.atTime(18, 0));
         HrmEmployeePersonalNoteDO personalNote = HrmEmployeePersonalNoteDO.builder()
                 .id(10L).employeeId(loginEmployee.getId()).content("准备员工月报")
                 .reminderTime(date.atTime(8, 30)).build();

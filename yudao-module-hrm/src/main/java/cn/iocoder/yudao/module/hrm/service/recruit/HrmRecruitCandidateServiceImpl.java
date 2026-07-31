@@ -167,10 +167,11 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
         HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
 
         // 2. 更新候选人状态
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime currentTime = LocalDateTime.now();
         recruitCandidateMapper.updateById(new HrmRecruitCandidateDO()
-                .setId(recruitCandidate.getId()).setStatus(reqVO.getStatus()).setStatusUpdateTime(now)
-                .setEntryTime(HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(reqVO.getStatus()) ? now : null));
+                .setId(recruitCandidate.getId()).setStatus(reqVO.getStatus()).setStatusUpdateTime(currentTime)
+                .setEntryTime(HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(reqVO.getStatus())
+                        ? currentTime : null));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
@@ -266,7 +267,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
                 .setStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus().equals(employeeReqVO.getEntryStatus())
                         ? HrmRecruitCandidateStatusEnum.JOINED.getStatus()
                         : HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus())
-                .setEntryTime(reqVO.getEntryDate()).setStatusUpdateTime(LocalDateTime.now()));
+                .setEntryTime(reqVO.getEntryTime()).setStatusUpdateTime(LocalDateTime.now()));
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
@@ -284,17 +285,17 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     }
 
     @Override
-    public Long getRecruitCandidateCountByStatusAndStatusUpdateTime(
-            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+    public Long getRecruitCandidateCountByStatusAndStatusUpdateTimeBetween(
+            Integer status, LocalDateTime[] statusUpdateTimes) {
         return recruitCandidateMapper.selectCountByStatusAndStatusUpdateTimeBetween(
-                status, beginTime, endTime);
+                status, statusUpdateTimes);
     }
 
     @Override
-    public Long getRecruitCandidateCountByStatusAndEntryTime(
-            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+    public Long getRecruitCandidateCountByStatusAndEntryTimeBetween(
+            Integer status, LocalDateTime[] entryTimes) {
         return recruitCandidateMapper.selectCountByStatusAndEntryTimeBetween(
-                status, beginTime, endTime);
+                status, entryTimes);
     }
 
     @Override

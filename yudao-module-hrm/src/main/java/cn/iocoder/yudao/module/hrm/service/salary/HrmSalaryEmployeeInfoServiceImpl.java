@@ -6,6 +6,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateListReqVO;
@@ -401,8 +402,12 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
     @Override
     public List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptionList(
-            HrmEmployeeDO employee, LocalDate beginDate, LocalDate endDate) {
+            HrmEmployeeDO employee, LocalDateTime[] salaryTimes) {
         // 1. 校验计算参数
+        LocalDateTime beginTime = ArrayUtils.get(salaryTimes, 0);
+        LocalDateTime endTime = ArrayUtils.get(salaryTimes, 1);
+        LocalDate beginDate = beginTime == null ? null : beginTime.toLocalDate();
+        LocalDate endDate = endTime == null ? null : endTime.toLocalDate();
         if (employee == null || beginDate == null || endDate == null || endDate.isBefore(beginDate)) {
             return Collections.emptyList();
         }
@@ -467,8 +472,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
     }
 
     private boolean isProbation(HrmEmployeeDO employee, LocalDate date) {
-        if (employee.getRegularDate() != null) {
-            return date.isBefore(employee.getRegularDate().toLocalDate());
+        if (employee.getRegularTime() != null) {
+            return date.isBefore(employee.getRegularTime().toLocalDate());
         }
         return Objects.equals(employee.getStatus(), PROBATION.getStatus());
     }

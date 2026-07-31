@@ -12,7 +12,6 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -109,9 +108,8 @@ public class HrmEmployeeContractServiceImpl implements HrmEmployeeContractServic
     }
 
     @Override
-    public Long getExpireEmployeeCountInMonth(LocalDate monthStartDate, LocalDate nextMonthStartDate) {
-        return contractMapper.selectCountByEndTimeBetween(
-                monthStartDate.atStartOfDay(), nextMonthStartDate.atStartOfDay());
+    public Long getExpireEmployeeCountInMonth(LocalDateTime[] endTimes) {
+        return contractMapper.selectCountByEndTimeBetween(endTimes);
     }
 
     /**

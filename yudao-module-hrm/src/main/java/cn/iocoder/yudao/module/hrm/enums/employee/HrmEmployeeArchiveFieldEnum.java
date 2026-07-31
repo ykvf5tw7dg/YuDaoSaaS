@@ -20,9 +20,7 @@ public enum HrmEmployeeArchiveFieldEnum {
     ID_NUMBER("idNumber", "证件号码", "基本信息", true, true, false),
     SEX("sex", "性别", "基本信息", true, true, false),
     NATIVE_PLACE("nativePlace", "籍贯", "基本信息", true, true, false),
-    DATE_OF_BIRTH("dateOfBirth", "出生时间", "基本信息", true, true, false),
-    BIRTHDAY_TYPE("birthdayType", "生日历法", "基本信息", true, true, false),
-    BIRTHDAY("birthday", "生日", "基本信息", true, true, false),
+    BIRTHDAY("birthday", "出生日期", "基本信息", true, true, false),
     AGE("age", "年龄", "基本信息", true, false, true),
     HIGHEST_EDUCATION("highestEducation", "最高学历", "基本信息", true, true, false),
 

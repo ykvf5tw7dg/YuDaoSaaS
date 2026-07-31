@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -102,12 +103,11 @@ public interface HrmSalaryEmployeeInfoService {
      * <p>试用期转正或调薪在周期内生效时，按生效前后的自然日比例混合计算。</p>
      *
      * @param employee 员工
-     * @param beginDate 工资周期开始日期
-     * @param endDate 工资周期结束日期
+     * @param salaryTimes 工资周期双闭区间
      * @return 生效工资项
      */
     List<HrmSalaryEmployeeInfoDO.SalaryOption> getEffectiveSalaryOptionList(
-            HrmEmployeeDO employee, LocalDate beginDate, LocalDate endDate);
+            HrmEmployeeDO employee, LocalDateTime[] salaryTimes);
 
     // ==================== 导入 ====================
 

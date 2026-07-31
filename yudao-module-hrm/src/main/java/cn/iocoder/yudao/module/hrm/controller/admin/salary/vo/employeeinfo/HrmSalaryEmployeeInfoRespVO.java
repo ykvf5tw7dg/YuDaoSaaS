@@ -54,10 +54,10 @@ public class HrmSalaryEmployeeInfoRespVO {
     private Integer status;
 
     @Schema(description = "入职时间")
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
 
     @Schema(description = "转正时间")
-    private LocalDateTime regularDate;
+    private LocalDateTime regularTime;
 
     @ExcelProperty(value = "调整原因", index = 6, converter = DictConvert.class)
     @DictFormat(DictTypeConstants.HRM_SALARY_CHANGE_REASON)

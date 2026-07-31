@@ -44,14 +44,14 @@ public class HrmEmployeeListReqVO {
 
     @Schema(description = "入职日期范围")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
-    private LocalDateTime[] entryDate;
+    private LocalDateTime[] entryTime;
 
     @Schema(description = "职位名称，模糊匹配", example = "Java")
     private String postName;
 
     @Schema(description = "转正日期范围")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
-    private LocalDateTime[] regularDate;
+    private LocalDateTime[] regularTime;
 
     @Schema(description = "工作地点，模糊匹配", example = "西湖区")
     private String workAddress;

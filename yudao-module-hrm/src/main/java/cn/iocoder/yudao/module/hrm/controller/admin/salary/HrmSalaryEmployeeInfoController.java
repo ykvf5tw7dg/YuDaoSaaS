@@ -213,7 +213,7 @@ public class HrmSalaryEmployeeInfoController {
                 .setJobNumber(employee.getJobNumber()).setMobile(employee.getMobile())
                 .setDeptId(employee.getDeptId()).setPostName(employee.getPostName())
                 .setEntryStatus(employee.getEntryStatus()).setStatus(employee.getStatus())
-                .setEntryDate(employee.getEntryDate()).setRegularDate(employee.getRegularDate());
+                .setEntryTime(employee.getEntryTime()).setRegularTime(employee.getRegularTime());
         MapUtils.findAndThen(deptMap, employee.getDeptId(),
                 dept -> respVO.setDeptName(dept.getName()));
 

@@ -23,7 +23,6 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeChangeRecordMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEducationEnum;
@@ -33,6 +32,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
@@ -52,7 +52,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Period;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
@@ -143,15 +142,15 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         Long candidateId = randomLongId();
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
-                .setEntryDate(null).setCandidateId(candidateId)
+                .setEntryTime(null).setCandidateId(candidateId)
                 .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
                 .setWorkAddress("杭州").setLeaderEmployeeId(11L)
-                .setRegularDate(LocalDateTime.now().plusMonths(1))
-                .setLeaveDate(LocalDateTime.now().plusYears(1)));
+                .setRegularTime(LocalDateTime.now().plusMonths(1))
+                .setLeaveTime(LocalDateTime.now().plusYears(1)));
         employeeMapper.insert(employee);
         HrmEmployeeConfirmEntryReqVO confirmReqVO = BeanUtils.toBean(
                 randomEmployeeSaveReqVO(o -> o.setId(employee.getId())
-                        .setEntryDate(LocalDateTime.now().minusMinutes(1)).setCandidateId(candidateId)
+                        .setEntryTime(LocalDateTime.now().minusMinutes(1)).setCandidateId(candidateId)
                         .setDeptId(null).setPostName(null).setPostLevel(null)
                         .setWorkAddress(null).setLeaderEmployeeId(null)
                         .setType(HrmEmployeeTypeEnum.INFORMAL.getType())
@@ -164,14 +163,14 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
-        assertEquals(LocalDate.now(), dbEmployee.getEntryDate().toLocalDate());
+        assertEquals(LocalDate.now(), dbEmployee.getEntryTime().toLocalDate());
         assertNull(dbEmployee.getDeptId());
         assertNull(dbEmployee.getPostName());
         assertNull(dbEmployee.getPostLevel());
         assertNull(dbEmployee.getWorkAddress());
         assertNull(dbEmployee.getLeaderEmployeeId());
-        assertNull(dbEmployee.getRegularDate());
-        assertNull(dbEmployee.getLeaveDate());
+        assertNull(dbEmployee.getRegularTime());
+        assertNull(dbEmployee.getLeaveTime());
         verify(recruitCandidateService).updateRecruitCandidateStatus(argThat(reqVO ->
                 candidateId.equals(reqVO.getId())
                         && HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(reqVO.getStatus())));
@@ -195,7 +194,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                .setLeaveDate(LocalDate.now().minusDays(1).atTime(18, 30))
+                .setLeaveTime(LocalDate.now().minusDays(1).atTime(18, 30))
                 .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
                 .setWorkAddress("杭州").setLeaderEmployeeId(11L));
         employeeMapper.insert(employee);
@@ -203,8 +202,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         LocalDateTime entryTime = LocalDateTime.now().minusMinutes(1).withNano(0);
         HrmEmployeeRehireReqVO reqVO = BeanUtils.toBean(
                 randomEmployeeSaveReqVO(), HrmEmployeeRehireReqVO.class);
-        reqVO.setEmployeeId(employee.getId()).setEntryDate(entryTime)
-                .setCompanyAgeStartDate(entryTime)
+        reqVO.setEmployeeId(employee.getId()).setEntryTime(entryTime)
+                .setCompanyAgeStartTime(entryTime)
                 .setDeptId(20L).setPostName("技术经理").setPostLevel("P7")
                 .setLeaderEmployeeId(null).setWorkCity("上海").setWorkAddress("浦东新区")
                 .setWorkDetailAddress("张江路 1 号")
@@ -216,9 +215,9 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
-        assertEquals(entryTime, dbEmployee.getEntryDate());
-        assertEquals(entryTime, dbEmployee.getCompanyAgeStartDate());
-        assertNull(dbEmployee.getLeaveDate());
+        assertEquals(entryTime, dbEmployee.getEntryTime());
+        assertEquals(entryTime, dbEmployee.getCompanyAgeStartTime());
+        assertNull(dbEmployee.getLeaveTime());
         assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), dbEmployee.getStatus());
         assertEquals(20L, dbEmployee.getDeptId());
         assertEquals("技术经理", dbEmployee.getPostName());
@@ -237,7 +236,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         employeeMapper.insert(employee);
         // 准备参数
         HrmEmployeeRehireReqVO reqVO = randomPojo(HrmEmployeeRehireReqVO.class,
-                o -> o.setEmployeeId(employee.getId()).setEntryDate(LocalDate.now().atStartOfDay())
+                o -> o.setEmployeeId(employee.getId()).setEntryTime(LocalDate.now().atStartOfDay())
                         .setType(HrmEmployeeTypeEnum.FORMAL.getType()));
 
         // 调用，并断言异常
@@ -343,7 +342,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         LocalDateTime regularTime = LocalDate.now().atTime(10, 0);
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())
-                .setRegularDate(regularTime));
+                .setRegularTime(regularTime));
         employeeMapper.insert(employee);
 
         // 调用
@@ -364,7 +363,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         LocalDate effectTime = LocalDate.now();
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
-                .setCompanyAgeStartDate(effectTime.minusYears(3).atStartOfDay()));
+                .setCompanyAgeStartTime(effectTime.minusYears(3).atStartOfDay()));
         employeeMapper.insert(employee);
         LocalDateTime planQuitTime = effectTime.atTime(18, 30);
         HrmEmployeeQuitInfoDO quitInfo = HrmEmployeeQuitInfoDO.builder()
@@ -377,7 +376,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertTrue(result);
         HrmEmployeeDO leftEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), leftEmployee.getEntryStatus());
-        assertEquals(planQuitTime, leftEmployee.getLeaveDate());
+        assertEquals(planQuitTime, leftEmployee.getLeaveTime());
         assertEquals(3, leftEmployee.getCompanyAge());
     }
 
@@ -401,7 +400,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus(), dbEmployee.getEntryStatus());
-        assertEquals(planQuitTime, dbEmployee.getLeaveDate());
+        assertEquals(planQuitTime, dbEmployee.getLeaveTime());
         verify(quitInfoService).saveEmployeeQuitInfo(argThat(quitInfo ->
                 employee.getId().equals(quitInfo.getEmployeeId())
                         && employee.getStatus().equals(quitInfo.getOldEmployeeStatus())
@@ -440,7 +439,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         LocalDate companyAgeStartDate = LocalDate.now().minusYears(3);
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                .setCompanyAgeStartDate(companyAgeStartDate.atStartOfDay()));
+                .setCompanyAgeStartTime(companyAgeStartDate.atStartOfDay()));
         employeeMapper.insert(employee);
         // 准备参数
         LocalDateTime planQuitTime = LocalDateTime.now().minusMinutes(1).withNano(0);
@@ -477,7 +476,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                .setCompanyAgeStartDate(LocalDate.now().minusYears(2).atStartOfDay()));
+                .setCompanyAgeStartTime(LocalDate.now().minusYears(2).atStartOfDay()));
         employeeMapper.insert(employee);
         // 准备参数
         LocalDateTime planQuitTime = LocalDateTime.now().minusDays(1).withNano(0);
@@ -492,7 +491,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), dbEmployee.getEntryStatus());
-        assertEquals(planQuitTime, dbEmployee.getLeaveDate());
+        assertEquals(planQuitTime, dbEmployee.getLeaveTime());
         assertEquals(1, dbEmployee.getCompanyAge());
         verify(quitInfoService).saveEmployeeQuitInfo(argThat(quitInfo ->
                 employee.getId().equals(quitInfo.getEmployeeId())));
@@ -503,7 +502,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
-                .setLeaveDate(LocalDateTime.now().plusDays(10)));
+                .setLeaveTime(LocalDateTime.now().plusDays(10)));
         employeeMapper.insert(employee);
         HrmEmployeeCancelQuitReqVO reqVO = new HrmEmployeeCancelQuitReqVO()
                 .setEmployeeId(employee.getId()).setReason("员工撤回离职");
@@ -514,7 +513,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), dbEmployee.getEntryStatus());
-        assertNull(dbEmployee.getLeaveDate());
+        assertNull(dbEmployee.getLeaveTime());
         verify(quitInfoService).validateQuitInfoByEmployeeId(employee.getId());
         verify(quitInfoService).deleteEmployeeQuitInfo(employee.getId());
     }
@@ -537,9 +536,10 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     public void testCreateEmployee_success() {
         // 准备参数
         LocalDateTime entryTime = LocalDate.now().minusMonths(1).atTime(9, 0);
-        LocalDateTime dateOfBirth = LocalDate.now().minusYears(30).atTime(8, 30);
+        LocalDateTime birthday = LocalDate.now().minusYears(30).atTime(8, 30);
         HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
-                .setDateOfBirth(dateOfBirth).setEntryDate(entryTime).setCompanyAgeStartDate(null).setProbation(3));
+                .setBirthday(birthday).setEntryTime(entryTime)
+                .setCompanyAgeStartTime(null).setProbation(3));
 
         // 调用
         Long employeeId = employeeService.createEmployee(reqVO);
@@ -547,14 +547,31 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertNotNull(employeeId);
         HrmEmployeeDO employee = employeeMapper.selectById(employeeId);
-        assertPojoEquals(reqVO, employee, "id", "age", "birthday", "status", "regularDate",
-                "companyAgeStartDate", "companyAge");
+        assertPojoEquals(reqVO, employee, "id", "birthday", "age", "status", "regularTime",
+                "companyAgeStartTime", "companyAge");
         assertEquals(30, employee.getAge());
-        assertEquals(dateOfBirth.format(DateTimeFormatter.ofPattern("MMdd")), employee.getBirthday());
+        assertEquals(birthday.toLocalDate().atStartOfDay(), employee.getBirthday());
         assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), employee.getStatus());
-        assertEquals(entryTime.plusMonths(3), employee.getRegularDate());
-        assertEquals(entryTime, employee.getCompanyAgeStartDate());
+        assertEquals(entryTime.plusMonths(3), employee.getRegularTime());
+        assertEquals(entryTime, employee.getCompanyAgeStartTime());
         assertEquals(0, employee.getCompanyAge());
+    }
+
+    @Test
+    public void testCreateEmployee_idCard15Birthday() {
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o
+                .setIdType(HrmEmployeeIdTypeEnum.ID_CARD.getType())
+                .setIdNumber("130503670401001")
+                .setBirthday(LocalDateTime.of(2000, 1, 1, 12, 30)));
+
+        // 调用
+        Long employeeId = employeeService.createEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO employee = employeeMapper.selectById(employeeId);
+        assertEquals(LocalDate.of(1967, 4, 1).atStartOfDay(), employee.getBirthday());
+        assertEquals(Period.between(LocalDate.of(1967, 4, 1), LocalDate.now()).getYears(), employee.getAge());
     }
 
     @Test
@@ -586,19 +603,19 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setId(dbEmployee.getId())
                 .setType(HrmEmployeeTypeEnum.INFORMAL.getType())
                 .setStatus(HrmEmployeeStatusEnum.CONSULTANT.getStatus()).setProbation(3)
-                .setEntryDate(entryTime).setCompanyAgeStartDate(entryTime));
+                .setEntryTime(entryTime).setCompanyAgeStartTime(entryTime));
 
         // 调用
         employeeService.updateEmployee(reqVO);
 
         // 断言
         HrmEmployeeDO employee = employeeMapper.selectById(dbEmployee.getId());
-        assertPojoEquals(reqVO, employee, "age", "birthday", "entryStatus", "type", "status",
-                "probation", "regularDate", "leaveDate", "companyAge");
+        assertPojoEquals(reqVO, employee, "age", "entryStatus", "type", "status",
+                "probation", "regularTime", "leaveTime", "companyAge");
         assertEquals(dbEmployee.getType(), employee.getType());
         assertEquals(dbEmployee.getStatus(), employee.getStatus());
         assertEquals(dbEmployee.getProbation(), employee.getProbation());
-        assertEquals(dbEmployee.getRegularDate(), employee.getRegularDate());
+        assertEquals(dbEmployee.getRegularTime(), employee.getRegularTime());
         assertEquals(2, employee.getCompanyAge());
     }
 
@@ -746,8 +763,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         LocalDateTime entryTime = LocalDateTime.of(2026, 1, 15, 9, 0);
         LocalDateTime regularTime = LocalDateTime.of(2026, 4, 15, 9, 0);
         HrmEmployeeDO dbEmployee = randomEmployeeDO(o -> o.setName("张三").setJobNumber("HRM001")
-                .setMobile("15601691300").setSex(1).setEntryDate(entryTime).setDeptId(100L)
-                .setPostName("Java 开发工程师").setRegularDate(regularTime).setWorkAddress("西湖区")
+                .setMobile("15601691300").setSex(1).setEntryTime(entryTime).setDeptId(100L)
+                .setPostName("Java 开发工程师").setRegularTime(regularTime).setWorkAddress("西湖区")
                 .setChannelId(10L)
                 .setType(HrmEmployeeTypeEnum.FORMAL.getType())
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
@@ -759,11 +776,11 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setMobile("13900000000")));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setSex(2)));
         employeeMapper.insert(cloneIgnoreId(dbEmployee,
-                o -> o.setEntryDate(LocalDate.of(2025, 12, 31).atStartOfDay())));
+                o -> o.setEntryTime(LocalDate.of(2025, 12, 31).atStartOfDay())));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setDeptId(101L)));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setPostName("产品经理")));
         employeeMapper.insert(cloneIgnoreId(dbEmployee,
-                o -> o.setRegularDate(LocalDate.of(2026, 5, 2).atStartOfDay())));
+                o -> o.setRegularTime(LocalDate.of(2026, 5, 2).atStartOfDay())));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setWorkAddress("滨江区")));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setChannelId(20L)));
         employeeMapper.insert(cloneIgnoreId(dbEmployee,
@@ -778,11 +795,11 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         reqVO.setJobNumber("HRM");
         reqVO.setMobile("156");
         reqVO.setSex(1);
-        reqVO.setEntryDate(new LocalDateTime[]{
+        reqVO.setEntryTime(new LocalDateTime[]{
                 LocalDate.of(2026, 1, 1).atStartOfDay(), LocalDate.of(2026, 2, 1).atStartOfDay()});
         reqVO.setDeptId(100L);
         reqVO.setPostName("Java");
-        reqVO.setRegularDate(new LocalDateTime[]{
+        reqVO.setRegularTime(new LocalDateTime[]{
                 LocalDate.of(2026, 4, 1).atStartOfDay(), LocalDate.of(2026, 5, 1).atStartOfDay()});
         reqVO.setWorkAddress("西湖");
         reqVO.setChannelId(10L);
@@ -796,6 +813,27 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals(1L, pageResult.getTotal());
         assertEquals(1, pageResult.getList().size());
         assertPojoEquals(dbEmployee, pageResult.getList().get(0));
+    }
+
+    @Test
+    public void testGetEmployeePage_birthdayTodo() {
+        // mock 数据
+        LocalDate today = LocalDate.now();
+        HrmEmployeeDO birthdayEmployee = randomEmployeeDO(o -> o
+                .setBirthday(today.minusYears(20).atStartOfDay()));
+        employeeMapper.insert(birthdayEmployee);
+        employeeMapper.insert(randomEmployeeDO(o -> o
+                .setBirthday(today.plusMonths(1).minusYears(20).atStartOfDay())));
+        // 准备参数
+        HrmEmployeePageReqVO reqVO = new HrmEmployeePageReqVO();
+        reqVO.setTodoType(HrmEmployeeTodoTypeEnum.BIRTHDAY.getType());
+
+        // 调用
+        PageResult<HrmEmployeeDO> pageResult = employeeService.getEmployeePage(reqVO);
+
+        // 断言
+        assertEquals(1L, pageResult.getTotal());
+        assertEquals(birthdayEmployee.getId(), pageResult.getList().get(0).getId());
     }
 
     @Test
@@ -847,7 +885,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmEmployeeDO updateEmployee = randomEmployeeDO(o -> o.setName("导入前")
                 .setJobNumber("IMPORT001").setMobile("15601691501")
-                .setRegularDate(LocalDate.now().minusMonths(1).atStartOfDay()));
+                .setRegularTime(LocalDate.now().minusMonths(1).atStartOfDay()));
         employeeMapper.insert(updateEmployee);
         employeeMapper.insert(randomEmployeeDO(o -> o.setName("手机号已占用")
                 .setJobNumber("IMPORT_DUP").setMobile("15601691502")));
@@ -891,7 +929,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals(updateEmployee.getId(), updatedEmployee.getId());
         assertEquals("导入后", updatedEmployee.getName());
         assertEquals(0, updatedEmployee.getProbation());
-        assertEquals(updateEmployee.getRegularDate(), updatedEmployee.getRegularDate());
+        assertEquals(updateEmployee.getRegularTime(), updatedEmployee.getRegularTime());
     }
 
     @Test
@@ -1148,17 +1186,17 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         LocalDateTime monthBeginTime = LocalDate.now().withDayOfMonth(1).atStartOfDay();
         HrmEmployeeDO entryEmployee = randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                .setEntryDate(monthBeginTime.plusDays(1)));
+                .setEntryTime(monthBeginTime.plusDays(1)));
         employeeMapper.insert(entryEmployee);
         employeeMapper.insert(randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
-                .setEntryDate(monthBeginTime.plusDays(2))));
+                .setEntryTime(monthBeginTime.plusDays(2))));
         employeeMapper.insert(randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                .setLeaveDate(monthBeginTime.plusDays(3))));
+                .setLeaveTime(monthBeginTime.plusDays(3))));
         employeeMapper.insert(randomEmployeeDO(o -> o
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
-                .setLeaveDate(monthBeginTime.plusDays(4))));
+                .setLeaveTime(monthBeginTime.plusDays(4))));
         employeeChangeRecordMapper.insert(HrmEmployeeChangeRecordDO.builder()
                 .employeeId(entryEmployee.getId()).type(HrmEmployeeChangeTypeEnum.REGULAR.getType())
                 .effectTime(monthBeginTime.plusDays(5)).build());
@@ -1187,18 +1225,18 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         Long userId = randomLongId();
         HrmEmployeeDO dbEmployee = randomEmployeeDO(o -> o.setUserId(userId).setName("修改前")
                 .setMobile("15601691550").setEmail("before@example.com")
-                .setDateOfBirth(LocalDate.of(1990, 1, 1).atStartOfDay()).setAge(36).setBirthday("0101"));
+                .setBirthday(LocalDate.of(1990, 1, 1).atStartOfDay()).setAge(36));
         employeeMapper.insert(dbEmployee);
         // 准备参数
-        LocalDateTime dateOfBirth = LocalDate.now().minusYears(28).atTime(10, 20);
+        LocalDateTime birthday = LocalDate.now().minusYears(28).atTime(10, 20);
         HrmPortalEmployeeUpdateReqVO reqVO = randomPojo(HrmPortalEmployeeUpdateReqVO.class, o -> o
                 .setName("修改后").setMobile("15601691551").setEmail("after@example.com")
-                .setDateOfBirth(dateOfBirth).setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()));
+                .setBirthday(birthday));
         // mock 方法
         when(employeeFieldConfigService.getEditableArchiveFieldNames()).thenReturn(new HashSet<>(asList(
                 HrmEmployeeArchiveFieldEnum.NAME.getName(),
                 HrmEmployeeArchiveFieldEnum.EMAIL.getName(),
-                HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())));
+                HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName())));
 
         // 调用
         employeeService.updateEmployeeBySelf(userId, reqVO);
@@ -1208,9 +1246,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals("修改后", employee.getName());
         assertEquals("15601691550", employee.getMobile());
         assertEquals("after@example.com", employee.getEmail());
-        assertEquals(dateOfBirth, employee.getDateOfBirth());
+        assertEquals(birthday.toLocalDate().atStartOfDay(), employee.getBirthday());
         assertEquals(28, employee.getAge());
-        assertEquals(dateOfBirth.format(DateTimeFormatter.ofPattern("MMdd")), employee.getBirthday());
     }
 
     // ========== 随机对象 ==========
@@ -1221,17 +1258,16 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setJobNumber("HRM" + randomLongId()).setUserId(null).setMobile(randomMobile())
                 .setCountry("中国").setNation("汉族").setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
                 .setIdNumber(randomString()).setSex(1).setEmail(randomEmail()).setNativePlace("浙江杭州")
-                .setDateOfBirth(LocalDate.now().minusYears(30).atStartOfDay())
-                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday(null).setAge(null)
+                .setBirthday(LocalDate.now().minusYears(30).atStartOfDay()).setAge(null)
                 .setAddress("杭州市西湖区").setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
                 .setDeptId(null).setLeaderEmployeeId(null)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                 .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .setType(HrmEmployeeTypeEnum.FORMAL.getType())
-                .setEntryDate(LocalDate.now().minusYears(1).atStartOfDay())
-                .setProbation(0).setRegularDate(null).setLeaveDate(null)
+                .setEntryTime(LocalDate.now().minusYears(1).atStartOfDay())
+                .setProbation(0).setRegularTime(null).setLeaveTime(null)
                 .setPostName(randomString()).setPostLevel("P6").setWorkCity("杭州").setWorkAddress("西湖区")
-                .setWorkDetailAddress("文三路").setChannelId(null).setCompanyAgeStartDate(null)
+                .setWorkDetailAddress("文三路").setChannelId(null).setCompanyAgeStartTime(null)
                 .setCompanyAge(null).setCandidateId(null).setRemark(randomString());
         return randomPojo(HrmEmployeeSaveReqVO.class, ArrayUtils.append(consumer, consumers));
     }
@@ -1242,18 +1278,17 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setJobNumber("HRM" + randomLongId()).setUserId(null).setMobile(randomMobile())
                 .setCountry("中国").setNation("汉族").setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
                 .setIdNumber(randomString()).setSex(1).setEmail(randomEmail()).setNativePlace("浙江杭州")
-                .setDateOfBirth(LocalDate.now().minusYears(30).atStartOfDay())
-                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday("0718").setAge(30)
+                .setBirthday(LocalDate.now().minusYears(30).atStartOfDay()).setAge(30)
                 .setAddress("杭州市西湖区").setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
                 .setDeptId(null).setLeaderEmployeeId(null)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                 .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .setType(HrmEmployeeTypeEnum.FORMAL.getType())
-                .setEntryDate(LocalDate.now().minusYears(1).atStartOfDay()).setProbation(0)
-                .setRegularDate(LocalDate.now().minusYears(1).atStartOfDay()).setLeaveDate(null)
+                .setEntryTime(LocalDate.now().minusYears(1).atStartOfDay()).setProbation(0)
+                .setRegularTime(LocalDate.now().minusYears(1).atStartOfDay()).setLeaveTime(null)
                 .setPostName(randomString()).setPostLevel("P6").setWorkCity("杭州").setWorkAddress("西湖区")
                 .setWorkDetailAddress("文三路").setChannelId(null)
-                .setCompanyAgeStartDate(LocalDate.now().minusYears(1).atStartOfDay()).setCompanyAge(1)
+                .setCompanyAgeStartTime(LocalDate.now().minusYears(1).atStartOfDay()).setCompanyAge(1)
                 .setCandidateId(null).setRemark(randomString()).setDeleted(false);
         return randomPojo(HrmEmployeeDO.class, ArrayUtils.append(consumer, consumers));
     }
@@ -1265,17 +1300,16 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setJobNumber("IMPORT" + randomLongId()).setMobile(randomMobile())
                 .setCountry("中国").setNation("汉族").setIdType(HrmEmployeeIdTypeEnum.OTHER.getType())
                 .setIdNumber(randomString()).setSex(1).setEmail(randomEmail()).setNativePlace("浙江杭州")
-                .setDateOfBirth(LocalDate.now().minusYears(30).atStartOfDay())
-                .setBirthdayType(HrmEmployeeBirthdayTypeEnum.SOLAR.getType()).setBirthday("0718")
+                .setBirthday(LocalDate.now().minusYears(30).atStartOfDay())
                 .setAddress("杭州市西湖区")
                 .setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
                 .setDeptId(null).setLeaderEmployeeId(null).setPostName(randomString()).setPostLevel("P6")
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                 .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .setType(HrmEmployeeTypeEnum.FORMAL.getType())
-                .setEntryDate(LocalDate.now().minusMonths(1).atStartOfDay()).setProbation(0)
-                .setRegularDate(null).setLeaveDate(null).setWorkCity("杭州").setWorkAddress("西湖区")
-                .setWorkDetailAddress("文三路").setChannelName(null).setCompanyAgeStartDate(null)
+                .setEntryTime(LocalDate.now().minusMonths(1).atStartOfDay()).setProbation(0)
+                .setRegularTime(null).setLeaveTime(null).setWorkCity("杭州").setWorkAddress("西湖区")
+                .setWorkDetailAddress("文三路").setChannelName(null).setCompanyAgeStartTime(null)
                 .setUserId(null).setBankCardNumber(null).setBankAreaId(null).setBankName(null)
                 .setBankBranchName(null).setFirstSocialSecurity(null).setFirstAccumulationFund(null)
                 .setSocialSecurityNumber(null).setAccumulationFundNumber(null)

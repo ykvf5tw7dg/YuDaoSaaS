@@ -50,29 +50,27 @@ public interface HrmAttendanceHolidayService {
     /**
      * 检查指定日期的考勤节假日
      *
-     * @param day 日期
+     * @param date 日期
      * @return 节假日
      */
-    HrmAttendanceHolidayDO checkAttendanceHoliday(LocalDateTime day);
+    HrmAttendanceHolidayDO checkAttendanceHoliday(LocalDateTime date);
 
     /**
      * 获得日期范围内的考勤节假日列表
      *
-     * @param beginTime 开始时间
-     * @param endTime 结束时间，不包含
+     * @param dateTimes 日期时间双闭区间
      * @return 节假日列表
      */
     List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateBetween(
-            LocalDateTime beginTime, LocalDateTime endTime);
+            LocalDateTime[] dateTimes);
 
     /**
      * 获得日期范围内的考勤节假日 Map
      *
-     * @param beginDate 开始日期
-     * @param endDate 结束日期
+     * @param dateTimes 日期时间双闭区间
      * @return 节假日 Map
      */
-    Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(LocalDate beginDate, LocalDate endDate);
+    Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(LocalDateTime[] dateTimes);
 
     /**
      * 获得考勤节假日分页

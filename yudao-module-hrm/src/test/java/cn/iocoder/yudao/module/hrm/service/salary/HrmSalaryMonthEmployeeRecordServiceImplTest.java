@@ -27,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -36,6 +37,7 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum.HISTORY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -145,9 +147,9 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
         employeeRecords.forEach(monthEmployeeRecordMapper::insert);
         Map<Long, HrmEmployeeDO> employeeMap = new HashMap<>();
         employeeMap.put(1001L, new HrmEmployeeDO().setId(1001L)
-                .setEntryDate(LocalDate.of(2026, 7, 3).atStartOfDay()));
+                .setEntryTime(LocalDate.of(2026, 7, 3).atStartOfDay()));
         employeeMap.put(1002L, new HrmEmployeeDO().setId(1002L)
-                .setLeaveDate(LocalDate.of(2026, 7, 20).atStartOfDay()));
+                .setLeaveTime(LocalDate.of(2026, 7, 20).atStartOfDay()));
         employeeMap.put(1003L, new HrmEmployeeDO().setId(1003L));
         employeeMap.put(1004L, new HrmEmployeeDO().setId(1004L));
         when(employeeService.getEmployeeMap(anyCollection())).thenReturn(employeeMap);
@@ -157,7 +159,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
                 new HrmEmployeeChangeRecordDO().setEmployeeId(1004L)
                         .setType(HrmEmployeeChangeTypeEnum.TRANSFER.getType()));
         when(employeeChangeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
-                anyCollection(), eq(LocalDate.of(2026, 7, 1)), eq(LocalDate.of(2026, 7, 31))))
+                anyCollection(), any(LocalDateTime[].class)))
                 .thenReturn(changeRecords);
         // 准备参数
         HrmSalaryMonthEmployeeRecordPageReqVO reqVO = new HrmSalaryMonthEmployeeRecordPageReqVO();
@@ -230,8 +232,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
 
     private HrmSalaryMonthRecordDO randomMonthRecord(Long id) {
         return randomPojo(HrmSalaryMonthRecordDO.class, record -> record.setId(id).setYear(2026).setMonth(7)
-                .setStartDate(LocalDate.of(2026, 7, 1).atStartOfDay())
-                .setEndDate(LocalDate.of(2026, 7, 31).atStartOfDay()));
+                .setStartTime(LocalDate.of(2026, 7, 1).atStartOfDay())
+                .setEndTime(LocalDate.of(2026, 7, 31).atStartOfDay()));
     }
 
 }

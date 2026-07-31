@@ -25,10 +25,10 @@ public class HrmSalaryMonthRecordRespVO {
     private String title;
 
     @Schema(description = "开始日期")
-    private LocalDateTime startDate;
+    private LocalDateTime startTime;
 
     @Schema(description = "结束日期")
-    private LocalDateTime endDate;
+    private LocalDateTime endTime;
 
     @Schema(description = "员工数量")
     private Integer employeeCount;

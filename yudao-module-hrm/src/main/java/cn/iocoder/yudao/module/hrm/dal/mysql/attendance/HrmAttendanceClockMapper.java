@@ -29,18 +29,18 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
     }
 
     default List<HrmAttendanceClockDO> selectListByEmployeeIdAndClockTimeBetween(
-            Long employeeId, LocalDateTime[] clockTimeRange) {
+            Long employeeId, LocalDateTime[] clockTimes) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceClockDO>()
                 .eq(HrmAttendanceClockDO::getEmployeeId, employeeId)
-                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, clockTimeRange)
+                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, clockTimes)
                 .orderByAsc(HrmAttendanceClockDO::getClockTime));
     }
 
     default List<HrmAttendanceClockDO> selectListByEmployeeIdsAndClockTimeBetween(
-            Collection<Long> employeeIds, LocalDateTime[] clockTimeRange) {
+            Collection<Long> employeeIds, LocalDateTime[] clockTimes) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceClockDO>()
                 .inIfPresent(HrmAttendanceClockDO::getEmployeeId, employeeIds)
-                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, clockTimeRange)
+                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, clockTimes)
                 .orderByAsc(HrmAttendanceClockDO::getClockTime));
     }
 

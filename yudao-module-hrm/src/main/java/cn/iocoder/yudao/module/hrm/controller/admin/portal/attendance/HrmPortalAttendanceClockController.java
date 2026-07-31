@@ -46,11 +46,11 @@ public class HrmPortalAttendanceClockController {
         // 1. 计算所选月份的双闭时间范围
         YearMonth queryMonth = year == null || month == null
                 ? YearMonth.now() : YearMonth.of(year, month);
-        LocalDateTime[] monthDateTimeRange = LocalDateTimeUtils.getMonthDateTimeRange(
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
                 queryMonth.getYear(), queryMonth.getMonthValue());
         // 2. 查询当前员工在所选月份的打卡记录
         List<HrmAttendanceClockDO> list = attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
-                        employee.getId(), monthDateTimeRange);
+                        employee.getId(), monthTimes);
         return success(BeanUtils.toBean(list, HrmPortalAttendanceRecordRespVO.class));
     }
 

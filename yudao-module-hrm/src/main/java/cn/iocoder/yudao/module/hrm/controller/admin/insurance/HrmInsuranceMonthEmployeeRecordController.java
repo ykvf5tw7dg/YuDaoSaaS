@@ -170,7 +170,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
                         .setSex(employee.getSex()).setAge(employee.getAge())
                         .setDeptId(employee.getDeptId()).setPostName(employee.getPostName())
                         .setEntryStatus(employee.getEntryStatus()).setEmployeeStatus(employee.getStatus())
-                        .setEntryDate(employee.getEntryDate());
+                        .setEntryTime(employee.getEntryTime());
                 MapUtils.findAndThen(deptMap, employee.getDeptId(),
                         dept -> respVO.setDeptName(dept.getName()));
             });

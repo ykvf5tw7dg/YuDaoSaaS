@@ -153,7 +153,8 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Long expireEmployeeCount = contractService.getExpireEmployeeCountInMonth(
-                monthStartDate, monthStartDate.withDayOfMonth(monthStartDate.lengthOfMonth()));
+                new LocalDateTime[]{monthStartDate.atStartOfDay(),
+                        monthStartDate.plusMonths(1).atStartOfDay().minusNanos(1)});
 
         // 断言
         assertEquals(1L, expireEmployeeCount);

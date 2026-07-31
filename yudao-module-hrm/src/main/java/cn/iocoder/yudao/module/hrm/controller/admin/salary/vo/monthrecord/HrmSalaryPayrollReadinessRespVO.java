@@ -24,10 +24,10 @@ public class HrmSalaryPayrollReadinessRespVO {
     private Integer month;
 
     @Schema(description = "开始日期")
-    private LocalDateTime startDate;
+    private LocalDateTime startTime;
 
     @Schema(description = "结束日期")
-    private LocalDateTime endDate;
+    private LocalDateTime endTime;
 
     @Schema(description = "社保年月")
     private String socialSecurityYearMonth;
@@ -84,7 +84,7 @@ public class HrmSalaryPayrollReadinessRespVO {
         private Integer status;
 
         @Schema(description = "入职时间")
-        private LocalDateTime entryDate;
+        private LocalDateTime entryTime;
 
     }
 

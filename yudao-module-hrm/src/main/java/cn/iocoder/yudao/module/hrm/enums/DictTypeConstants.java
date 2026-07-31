@@ -10,7 +10,6 @@ public interface DictTypeConstants {
     String HRM_EMPLOYEE_TYPE = "hrm_employee_type"; // 聘用形式
     String HRM_EMPLOYEE_EDUCATION = "hrm_employee_education"; // 员工学历
     String HRM_EMPLOYEE_ID_TYPE = "hrm_employee_id_type"; // 员工证件类型
-    String HRM_EMPLOYEE_BIRTHDAY_TYPE = "hrm_employee_birthday_type"; // 员工生日历法
     String BOOLEAN_STRING = "infra_boolean_string"; // 复用平台 Boolean 是否类型
     String HRM_RECRUIT_POST_STATUS = "hrm_recruit_post_status"; // 招聘职位状态
     String HRM_RECRUIT_JOB_NATURE = "hrm_recruit_job_nature"; // 工作性质

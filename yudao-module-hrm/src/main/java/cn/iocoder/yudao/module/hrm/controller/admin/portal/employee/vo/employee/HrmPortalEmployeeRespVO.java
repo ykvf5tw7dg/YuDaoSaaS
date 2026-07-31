@@ -45,14 +45,8 @@ public class HrmPortalEmployeeRespVO {
     @Schema(description = "籍贯", example = "浙江杭州")
     private String nativePlace;
 
-    @Schema(description = "出生时间")
-    private LocalDateTime dateOfBirth;
-
-    @Schema(description = "生日历法类型", example = "1")
-    private Integer birthdayType;
-
-    @Schema(description = "生日，MMdd 格式", example = "0323")
-    private String birthday;
+    @Schema(description = "出生日期")
+    private LocalDateTime birthday;
 
     @Schema(description = "年龄", example = "28")
     private Integer age;
@@ -85,7 +79,7 @@ public class HrmPortalEmployeeRespVO {
     private Integer type;
 
     @Schema(description = "入职时间")
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
 
     @Schema(description = "入职天数", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
     private Long entryDay;
@@ -94,10 +88,10 @@ public class HrmPortalEmployeeRespVO {
     private Integer probation;
 
     @Schema(description = "转正时间")
-    private LocalDateTime regularDate;
+    private LocalDateTime regularTime;
 
     @Schema(description = "离职时间")
-    private LocalDateTime leaveDate;
+    private LocalDateTime leaveTime;
 
     @Schema(description = "职位名称", example = "Java 工程师")
     private String postName;
@@ -115,7 +109,7 @@ public class HrmPortalEmployeeRespVO {
     private String workDetailAddress;
 
     @Schema(description = "司龄开始时间")
-    private LocalDateTime companyAgeStartDate;
+    private LocalDateTime companyAgeStartTime;
 
     @Schema(description = "司龄，单位年", example = "2")
     private Integer companyAge;

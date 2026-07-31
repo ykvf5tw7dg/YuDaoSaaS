@@ -57,11 +57,11 @@ public class HrmSalaryMonthRecordDO extends BaseDO {
     /**
      * 计薪开始日期
      */
-    private LocalDateTime startDate;
+    private LocalDateTime startTime;
     /**
      * 计薪结束日期
      */
-    private LocalDateTime endDate;
+    private LocalDateTime endTime;
     /**
      * 应发工资
      */

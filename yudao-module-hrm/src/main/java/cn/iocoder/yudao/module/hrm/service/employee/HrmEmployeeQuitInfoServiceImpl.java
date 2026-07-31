@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeQuitInfoMapper;
@@ -59,8 +60,8 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
 
     @Override
     public List<HrmEmployeeQuitInfoDO> getQuitInfoListByPlanQuitDate(LocalDate planQuitDate) {
-        LocalDateTime beginTime = planQuitDate.atStartOfDay();
-        return quitInfoMapper.selectListByPlanQuitTimeBetween(beginTime, beginTime.plusDays(1));
+        return quitInfoMapper.selectListByPlanQuitTimeBetween(
+                LocalDateTimeUtils.getDateTimeRange(planQuitDate, planQuitDate));
     }
 
 }

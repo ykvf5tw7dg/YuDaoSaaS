@@ -1,13 +1,14 @@
 package cn.iocoder.yudao.module.hrm.service.employee;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.ChineseDate;
 import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.IdcardUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.util.validation.ValidationUtils;
@@ -37,17 +38,15 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeQuitTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
-import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
@@ -67,17 +66,13 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,7 +84,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.afterNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.beforeOrEqualNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
-import static cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction.formatOption;
+import static cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction.parseOption;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
@@ -190,7 +185,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
         // 2. 保存完整员工固定字段并确认入职
         HrmEmployeeDO updateObj = buildEmployee(reqVO).setId(employee.getId())
-                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setLeaveDate(null);
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setLeaveTime(null);
         employeeMapper.updateForEntryById(updateObj);
 
         // 3. 同步招聘候选人状态
@@ -222,22 +217,23 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 2.1 计算试用期和转正日期
         int probation = defaultIfNull(reqVO.getProbation(), 0);
         Integer status = reqVO.getStatus();
-        LocalDateTime regularDate = null;
+        LocalDateTime regularTime = null;
         if (HrmEmployeeTypeEnum.FORMAL.getType().equals(reqVO.getType())) {
-            regularDate = reqVO.getEntryDate().plusMonths(probation);
-            status = regularDate.isAfter(LocalDateTime.now())
+            regularTime = reqVO.getEntryTime().plusMonths(probation);
+            status = regularTime.isAfter(LocalDateTime.now())
                     ? HrmEmployeeStatusEnum.PROBATION.getStatus() : HrmEmployeeStatusEnum.REGULAR.getStatus();
         } else {
             probation = 0;
         }
-        LocalDateTime companyAgeStartDate = defaultIfNull(reqVO.getCompanyAgeStartDate(), reqVO.getEntryDate());
+        LocalDateTime companyAgeStartTime = defaultIfNull(
+                reqVO.getCompanyAgeStartTime(), reqVO.getEntryTime());
         // 2.2 保存再入职异动记录
         createEmployeeChangeRecord(BeanUtils.toBean(
                 reqVO, HrmEmployeeChangeRecordCreateReqVO.class)
                 .setNewDeptId(reqVO.getDeptId()).setNewPostName(reqVO.getPostName())
                 .setNewPostLevel(reqVO.getPostLevel()).setNewWorkAddress(reqVO.getWorkAddress())
                 .setNewLeaderEmployeeId(reqVO.getLeaderEmployeeId())
-                .setProbation(probation).setEffectTime(reqVO.getEntryDate()),
+                .setProbation(probation).setEffectTime(reqVO.getEntryTime()),
                 employee, HrmEmployeeChangeTypeEnum.REHIRE.getType());
         // 2.3 清理原离职信息
         employeeQuitInfoService.deleteEmployeeQuitInfo(employee.getId());
@@ -246,14 +242,14 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeDO updateObj = BeanUtils.toBean(reqVO, HrmEmployeeDO.class);
         normalizeEmployeePersonalInfo(updateObj);
         updateObj.setId(employee.getId())
-                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setEntryDate(reqVO.getEntryDate())
-                .setCompanyAgeStartDate(companyAgeStartDate)
-                .setCompanyAge(getYearsBetween(companyAgeStartDate.toLocalDate(), LocalDate.now()))
-                .setType(reqVO.getType()).setStatus(status).setProbation(probation).setRegularDate(regularDate)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()).setEntryTime(reqVO.getEntryTime())
+                .setCompanyAgeStartTime(companyAgeStartTime)
+                .setCompanyAge(getYearsBetween(companyAgeStartTime.toLocalDate(), LocalDate.now()))
+                .setType(reqVO.getType()).setStatus(status).setProbation(probation).setRegularTime(regularTime)
                 .setDeptId(reqVO.getDeptId()).setLeaderEmployeeId(reqVO.getLeaderEmployeeId())
                 .setPostName(reqVO.getPostName()).setPostLevel(reqVO.getPostLevel())
                 .setWorkCity(reqVO.getWorkCity()).setWorkAddress(reqVO.getWorkAddress())
-                .setWorkDetailAddress(reqVO.getWorkDetailAddress()).setLeaveDate(null);
+                .setWorkDetailAddress(reqVO.getWorkDetailAddress()).setLeaveTime(null);
         employeeMapper.updateForEntryById(updateObj);
 
         // 4. 记录操作日志上下文
@@ -280,7 +276,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 3. 立即应用已生效的转正
         if (beforeOrEqualNow(changeRecord.getEffectTime())) {
             employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
-                    .setRegularDate(changeRecord.getEffectTime())
+                    .setRegularTime(changeRecord.getEffectTime())
                     .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                     .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                     .setProbation(changeRecord.getProbation()));
@@ -401,7 +397,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     public void applyEmployeeChange(HrmEmployeeChangeRecordDO changeRecord) {
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(changeRecord.getType())) {
             employeeMapper.updateById(new HrmEmployeeDO().setId(changeRecord.getEmployeeId())
-                    .setRegularDate(changeRecord.getEffectTime())
+                    .setRegularTime(changeRecord.getEffectTime())
                     .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                     .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                     .setProbation(changeRecord.getProbation()));
@@ -446,11 +442,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
 
         // 2. 更新员工离职状态
-        LocalDate companyAgeStartDate = employee.getCompanyAgeStartDate() == null
-                ? null : employee.getCompanyAgeStartDate().toLocalDate();
+        LocalDate companyAgeStartDate = employee.getCompanyAgeStartTime() == null
+                ? null : employee.getCompanyAgeStartTime().toLocalDate();
         employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                .setLeaveDate(quitInfo.getPlanQuitTime())
+                .setLeaveTime(quitInfo.getPlanQuitTime())
                 .setCompanyAge(getYearsBetween(companyAgeStartDate, quitInfo.getPlanQuitTime().toLocalDate())));
         return true;
     }
@@ -489,11 +485,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         Integer companyAge = null;
         if (alreadyLeft || effectiveImmediately) {
             entryStatus = HrmEmployeeEntryStatusEnum.LEFT.getStatus();
-            companyAge = getYearsBetween(employee.getCompanyAgeStartDate() != null
-                    ? employee.getCompanyAgeStartDate().toLocalDate() : null, reqVO.getPlanQuitTime().toLocalDate());
+            companyAge = getYearsBetween(employee.getCompanyAgeStartTime() != null
+                    ? employee.getCompanyAgeStartTime().toLocalDate() : null, reqVO.getPlanQuitTime().toLocalDate());
         }
         employeeMapper.updateById(new HrmEmployeeDO().setId(reqVO.getEmployeeId())
-                .setEntryStatus(entryStatus).setLeaveDate(reqVO.getPlanQuitTime()).setCompanyAge(companyAge));
+                .setEntryStatus(entryStatus).setLeaveTime(reqVO.getPlanQuitTime()).setCompanyAge(companyAge));
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
@@ -517,7 +513,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 3. 恢复员工在职状态
         employeeMapper.updateById(new HrmEmployeeDO().setId(reqVO.getEmployeeId())
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
-        employeeMapper.updateLeaveDateById(reqVO.getEmployeeId(), null);
+        employeeMapper.updateLeaveTimeById(reqVO.getEmployeeId(), null);
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
@@ -676,7 +672,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     public PageResult<HrmEmployeeDO> getEmployeePage(HrmEmployeePageReqVO pageReqVO) {
-        prepareEmployeeTodoFilter(pageReqVO);
         return employeeMapper.selectPage(pageReqVO);
     }
 
@@ -696,33 +691,22 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeImportRespVO respVO = HrmEmployeeImportRespVO.builder()
                 .createJobNumbers(new ArrayList<>()).updateJobNumbers(new ArrayList<>())
                 .failureJobNumbers(new LinkedHashMap<>()).build();
-        // TODO @AI：这个解析，可以放到 function 里么？excel 自带的？；；；如果不行，可以通过 erpexcelutils 简化么？
+        // TODO DONE @AI：招聘渠道来自当前租户数据库，不适合静态 EasyExcel Converter；
+        // 下拉选项的格式化与反向解析统一收敛到 HrmRecruitChannelExcelColumnSelectFunction。
         List<HrmRecruitChannelDO> recruitChannels = recruitChannelService.getRecruitChannelSimpleList();
-        Map<String, Long> recruitChannelOptionIdMap = convertMap(recruitChannels,
-                HrmRecruitChannelExcelColumnSelectFunction::formatOption, HrmRecruitChannelDO::getId);
-        Map<String, List<Long>> recruitChannelNameIdMap = new HashMap<>();
-        recruitChannels.forEach(channel -> recruitChannelNameIdMap
-                .computeIfAbsent(channel.getName(), key -> new ArrayList<>()).add(channel.getId()));
         AtomicInteger index = new AtomicInteger(1);
         importEmployees.forEach(importEmployee -> {
             int currentIndex = index.getAndIncrement();
             String key = getImportKey(importEmployee, currentIndex);
             HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(importEmployee, HrmEmployeeSaveReqVO.class);
             if (StrUtil.isNotBlank(importEmployee.getChannelName())) {
-                Long recruitChannelId = recruitChannelOptionIdMap.get(importEmployee.getChannelName());
-                List<Long> recruitChannelIds = recruitChannelNameIdMap.get(importEmployee.getChannelName());
-                if (recruitChannelId == null && CollUtil.size(recruitChannelIds) > 1) {
-                    respVO.getFailureJobNumbers().put(key, "招聘渠道名称重复，请从下拉框选择“名称（ID）”");
-                    return;
-                }
-                if (recruitChannelId == null && CollUtil.size(recruitChannelIds) == 1) {
-                    recruitChannelId = CollUtil.getFirst(recruitChannelIds);
-                }
-                if (recruitChannelId == null) {
+                HrmRecruitChannelDO recruitChannel = parseOption(
+                        recruitChannels, importEmployee.getChannelName());
+                if (recruitChannel == null) {
                     respVO.getFailureJobNumbers().put(key, RECRUIT_CHANNEL_NOT_EXISTS.getMsg());
                     return;
                 }
-                saveReqVO.setChannelId(recruitChannelId);
+                saveReqVO.setChannelId(recruitChannel.getId());
             }
             // 2.1 校验员工、工资卡和社保字段
             try {
@@ -773,7 +757,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     public Map<Integer, Long> getEmployeeStatusCount(HrmEmployeePageReqVO pageReqVO) {
-        prepareEmployeeTodoFilter(pageReqVO);
         Map<Integer, Long> countMap = new LinkedHashMap<>();
         for (HrmEmployeeStatusTabEnum statusTab : HrmEmployeeStatusTabEnum.values()) {
             countMap.put(statusTab.getStatus(), 0L);
@@ -829,30 +812,43 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
 
     @Override
     public Map<Integer, Long> getEmployeeSurveyCountMap() {
-        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
-        return employeeMapper.selectCountMapBySurveyType(
-                monthStartDate.atStartOfDay(), monthStartDate.plusMonths(1).atStartOfDay());
-    }
+        LocalDate now = LocalDate.now();
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
+                now.getYear(), now.getMonthValue());
+        Map<Integer, Long> surveyCountMap = new HashMap<>();
 
-    /**
-     * 准备生日待办所需的本月公历和农历日期条件。
-     */
-    private void prepareEmployeeTodoFilter(HrmEmployeePageReqVO pageReqVO) {
-        if (ObjUtil.notEqual(HrmEmployeeTodoTypeEnum.BIRTHDAY.getType(), pageReqVO.getTodoType())) {
-            return;
+        // 1. 统计本月入职和待入职人数
+        for (Map<String, Object> record : employeeMapper.selectCountListByEntryStatusAndEntryTimeBetween(
+                monthTimes)) {
+            Integer entryStatus = MapUtil.getInt(record, "entryStatus");
+            Long count = MapUtil.getLong(record, "count");
+            if (HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus().equals(entryStatus)) {
+                surveyCountMap.put(HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType(), count);
+            } else {
+                surveyCountMap.merge(HrmEmployeeSurveyTypeEnum.ENTRY.getType(), count, Long::sum);
+            }
         }
-        LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);
-        LocalDate nextMonthStartDate = monthStartDate.plusMonths(1);
-        Set<String> solarBirthdays = new LinkedHashSet<>();
-        Set<String> lunarBirthdays = new LinkedHashSet<>();
-        for (LocalDate date = monthStartDate; date.isBefore(nextMonthStartDate); date = date.plusDays(1)) {
-            solarBirthdays.add(String.format("%02d%02d", date.getMonthValue(), date.getDayOfMonth()));
-            ChineseDate chineseDate = new ChineseDate(Date.from(
-                    date.atStartOfDay(ZoneId.systemDefault()).toInstant()));
-            lunarBirthdays.add(String.format("%02d%02d", chineseDate.getMonth(), chineseDate.getDay()));
+
+        // 2. 统计本月离职和待离职人数
+        for (Map<String, Object> record : employeeMapper.selectCountListByEntryStatusAndLeaveTimeBetween(
+                monthTimes)) {
+            Integer entryStatus = MapUtil.getInt(record, "entryStatus");
+            Integer surveyType = HrmEmployeeEntryStatusEnum.LEFT.getStatus().equals(entryStatus)
+                    ? HrmEmployeeSurveyTypeEnum.LEAVE.getType()
+                    : HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType();
+            surveyCountMap.put(surveyType, MapUtil.getLong(record, "count"));
         }
-        pageReqVO.setTodoSolarBirthdays(new ArrayList<>(solarBirthdays));
-        pageReqVO.setTodoLunarBirthdays(new ArrayList<>(lunarBirthdays));
+
+        // 3. 统计本月转正和调岗人数
+        for (Map<String, Object> record : employeeMapper.selectCountListByChangeTypeAndEffectTimeBetween(
+                monthTimes)) {
+            Integer changeType = MapUtil.getInt(record, "changeType");
+            Integer surveyType = HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(changeType)
+                    ? HrmEmployeeSurveyTypeEnum.REGULAR.getType()
+                    : HrmEmployeeSurveyTypeEnum.TRANSFER.getType();
+            surveyCountMap.put(surveyType, MapUtil.getLong(record, "count"));
+        }
+        return surveyCountMap;
     }
 
     // ==================== 员工个人操作 ====================
@@ -908,10 +904,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                         ? updateReqVO.getSex() : employee.getSex())
                 .setNativePlace(editableFields.contains(HrmEmployeeArchiveFieldEnum.NATIVE_PLACE.getName())
                         ? updateReqVO.getNativePlace() : employee.getNativePlace())
-                .setDateOfBirth(editableFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())
-                        ? updateReqVO.getDateOfBirth() : employee.getDateOfBirth())
-                .setBirthdayType(editableFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())
-                        ? updateReqVO.getBirthdayType() : employee.getBirthdayType())
                 .setBirthday(editableFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName())
                         ? updateReqVO.getBirthday() : employee.getBirthday())
                 .setAddress(editableFields.contains(HrmEmployeeArchiveFieldEnum.ADDRESS.getName())
@@ -920,18 +912,14 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                         HrmEmployeeArchiveFieldEnum.HIGHEST_EDUCATION.getName())
                         ? updateReqVO.getHighestEducation() : employee.getHighestEducation());
         normalizeEmployeePersonalInfo(updateObj);
-        // 2.2 更新员工档案。出生日期、年龄和生日随证件及生日配置联动更新
+        // 2.2 更新员工档案。出生日期和年龄随身份证信息联动更新
         Set<String> updateFields = new HashSet<>(editableFields);
         if (updateFields.contains(HrmEmployeeArchiveFieldEnum.ID_TYPE.getName())
                 || updateFields.contains(HrmEmployeeArchiveFieldEnum.ID_NUMBER.getName())) {
-            updateFields.add(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName());
+            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
         }
-        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.DATE_OF_BIRTH.getName())) {
+        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName())) {
             updateFields.add(HrmEmployeeArchiveFieldEnum.AGE.getName());
-            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
-        }
-        if (updateFields.contains(HrmEmployeeArchiveFieldEnum.BIRTHDAY_TYPE.getName())) {
-            updateFields.add(HrmEmployeeArchiveFieldEnum.BIRTHDAY.getName());
         }
         employeeMapper.updateProfile(updateObj, updateFields);
 
@@ -1050,18 +1038,18 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 正式员工根据入职日期和试用期计算员工状态、转正日期
         if (HrmEmployeeTypeEnum.FORMAL.getType().equals(employee.getType())) {
             int probation = employee.getProbation() != null ? employee.getProbation() : 0;
-            LocalDateTime regularDate = employee.getEntryDate().plusMonths(probation);
-            employee.setProbation(probation).setRegularDate(regularDate)
-                    .setStatus(regularDate.isAfter(LocalDateTime.now()) ? HrmEmployeeStatusEnum.PROBATION.getStatus()
+            LocalDateTime regularTime = employee.getEntryTime().plusMonths(probation);
+            employee.setProbation(probation).setRegularTime(regularTime)
+                    .setStatus(regularTime.isAfter(LocalDateTime.now()) ? HrmEmployeeStatusEnum.PROBATION.getStatus()
                             : HrmEmployeeStatusEnum.REGULAR.getStatus());
         } else {
-            employee.setProbation(0).setRegularDate(null);
+            employee.setProbation(0).setRegularTime(null);
         }
         // 根据司龄开始日期计算司龄
-        if (employee.getCompanyAgeStartDate() == null) {
-            employee.setCompanyAgeStartDate(employee.getEntryDate());
+        if (employee.getCompanyAgeStartTime() == null) {
+            employee.setCompanyAgeStartTime(employee.getEntryTime());
         }
-        employee.setCompanyAge(getYearsBetween(employee.getCompanyAgeStartDate().toLocalDate(), today));
+        employee.setCompanyAge(getYearsBetween(employee.getCompanyAgeStartTime().toLocalDate(), today));
         return employee;
     }
 
@@ -1079,7 +1067,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         return buildEmployee(normalizedReqVO).setId(employee.getId())
                 .setEntryStatus(employee.getEntryStatus()).setType(employee.getType())
                 .setStatus(employee.getStatus()).setProbation(employee.getProbation())
-                .setRegularDate(employee.getRegularDate()).setLeaveDate(employee.getLeaveDate());
+                .setRegularTime(employee.getRegularTime()).setLeaveTime(employee.getLeaveTime());
     }
 
     /**
@@ -1090,9 +1078,9 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
      */
     private HrmEmployeeDO buildImportedEmployee(HrmEmployeeSaveReqVO reqVO) {
         HrmEmployeeDO employee = buildEmployee(reqVO);
-        if (HrmEmployeeTypeEnum.FORMAL.getType().equals(employee.getType()) && reqVO.getRegularDate() != null) {
-            employee.setRegularDate(reqVO.getRegularDate())
-                    .setStatus(reqVO.getRegularDate().isAfter(LocalDateTime.now())
+        if (HrmEmployeeTypeEnum.FORMAL.getType().equals(employee.getType()) && reqVO.getRegularTime() != null) {
+            employee.setRegularTime(reqVO.getRegularTime())
+                    .setStatus(reqVO.getRegularTime().isAfter(LocalDateTime.now())
                             ? HrmEmployeeStatusEnum.PROBATION.getStatus()
                             : HrmEmployeeStatusEnum.REGULAR.getStatus());
         }
@@ -1163,31 +1151,25 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     /**
-     * 规范化员工个人信息，并根据证件和出生时间计算生日、年龄
+     * 规范化员工个人信息，并根据身份证信息补充出生日期、计算年龄
      */
     private void normalizeEmployeePersonalInfo(HrmEmployeeDO employee) {
         LocalDate today = LocalDate.now();
         // 根据身份证补充出生日期
         if (HrmEmployeeIdTypeEnum.ID_CARD.getType().equals(employee.getIdType())
                 && StrUtil.isNotBlank(employee.getIdNumber())) {
-            LocalDate dateOfBirth = LocalDate.parse(employee.getIdNumber().substring(6, 14),
+            LocalDate birthdayDate = LocalDate.parse(IdcardUtil.getBirthByIdCard(employee.getIdNumber()),
                     DateTimeFormatter.BASIC_ISO_DATE);
-            LocalTime birthTime = employee.getDateOfBirth() != null
-                    ? employee.getDateOfBirth().toLocalTime() : LocalTime.MIDNIGHT;
-            employee.setDateOfBirth(dateOfBirth.atTime(birthTime));
+            employee.setBirthday(birthdayDate.atStartOfDay());
+        } else if (employee.getBirthday() != null) {
+            employee.setBirthday(employee.getBirthday().toLocalDate().atStartOfDay());
         }
-        // 根据出生日期计算年龄和公历生日
-        if (employee.getDateOfBirth() == null) {
+        // 根据出生日期计算年龄
+        if (employee.getBirthday() == null) {
             employee.setAge(null);
-            if (HrmEmployeeBirthdayTypeEnum.SOLAR.getType().equals(employee.getBirthdayType())) {
-                employee.setBirthday(null);
-            }
             return;
         }
-        employee.setAge(getYearsBetween(employee.getDateOfBirth().toLocalDate(), today));
-        if (HrmEmployeeBirthdayTypeEnum.SOLAR.getType().equals(employee.getBirthdayType())) {
-            employee.setBirthday(employee.getDateOfBirth().format(DateTimeFormatter.ofPattern("MMdd")));
-        }
+        employee.setAge(getYearsBetween(employee.getBirthday().toLocalDate(), today));
     }
 
     /**

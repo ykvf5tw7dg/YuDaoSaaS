@@ -231,6 +231,10 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         HrmAttendanceLeaveDO secondLeave = randomAttendanceLeaveDO(secondEmployeeId, "病假",
                 endTime.minusDays(1).plusHours(9), APPROVE.getStatus());
         attendanceLeaveMapper.insert(secondLeave);
+        // 请假开始时间早于查询左边界，但结束时间落在范围内，仍属于双闭区间重叠
+        HrmAttendanceLeaveDO boundaryOverlapLeave = randomAttendanceLeaveDO(firstEmployeeId, "调休",
+                beginTime.minusHours(4), APPROVE.getStatus());
+        attendanceLeaveMapper.insert(boundaryOverlapLeave);
         attendanceLeaveMapper.insert(randomAttendanceLeaveDO(firstEmployeeId, "事假",
                 beginTime.minusDays(2), APPROVE.getStatus()));
         attendanceLeaveMapper.insert(randomAttendanceLeaveDO(firstEmployeeId, "事假",
@@ -243,9 +247,10 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
                         new LocalDateTime[]{beginTime, endTime});
 
         // 断言
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
         assertEquals(secondLeave.getId(), result.get(0).getId());
         assertEquals(firstLeave.getId(), result.get(1).getId());
+        assertEquals(boundaryOverlapLeave.getId(), result.get(2).getId());
     }
 
     @Test

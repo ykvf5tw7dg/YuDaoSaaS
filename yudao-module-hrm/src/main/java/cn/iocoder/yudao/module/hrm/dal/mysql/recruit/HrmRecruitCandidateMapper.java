@@ -4,6 +4,7 @@ import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
@@ -42,17 +43,17 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
     }
 
     default Long selectCountByStatusAndStatusUpdateTimeBetween(
-            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+            Integer status, LocalDateTime[] statusUpdateTimes) {
         return selectCount(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
                 .eq(HrmRecruitCandidateDO::getStatus, status)
-                .between(HrmRecruitCandidateDO::getStatusUpdateTime, beginTime, endTime));
+                .betweenIfPresent(HrmRecruitCandidateDO::getStatusUpdateTime, statusUpdateTimes));
     }
 
     default Long selectCountByStatusAndEntryTimeBetween(
-            Integer status, LocalDateTime beginTime, LocalDateTime endTime) {
+            Integer status, LocalDateTime[] entryTimes) {
         return selectCount(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
                 .eq(HrmRecruitCandidateDO::getStatus, status)
-                .between(HrmRecruitCandidateDO::getEntryTime, beginTime, endTime));
+                .betweenIfPresent(HrmRecruitCandidateDO::getEntryTime, entryTimes));
     }
 
     default Map<Integer, Long> selectCountMapByStatus(HrmRecruitCandidatePageReqVO reqVO) {
@@ -110,10 +111,9 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
                     .or().like(HrmRecruitCandidateDO::getEmail, reqVO.getSearch()));
         }
         // 拼接面试查询条件
-        LocalDateTime[] interviewTime = reqVO.getInterviewTime();
-        LocalDateTime beginTime = interviewTime != null && interviewTime.length > 0 ? interviewTime[0] : null;
-        LocalDateTime endTime = interviewTime != null && interviewTime.length > 1 ? interviewTime[1] : null;
-        if (reqVO.getInterviewEmployeeId() != null || beginTime != null || endTime != null) {
+        LocalDateTime[] interviewTimes = reqVO.getInterviewTime();
+        if (reqVO.getInterviewEmployeeId() != null
+                || LocalDateTimeUtils.isTimeRangePresent(interviewTimes)) {
             query.innerJoin(HrmRecruitInterviewDO.class, "interview", on -> on
                     .eq(HrmRecruitInterviewDO::getCandidateId, HrmRecruitCandidateDO::getId)
                     .eq(HrmRecruitInterviewDO::getStageNumber, HrmRecruitCandidateDO::getStageNumber)
@@ -125,7 +125,7 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
                         .or().apply(MyBatisUtils.findInSet("interview.other_interview_employee_ids"),
                                 reqVO.getInterviewEmployeeId()));
             }
-            query.betweenIfPresent(HrmRecruitInterviewDO::getInterviewTime, beginTime, endTime);
+            query.betweenIfPresent(HrmRecruitInterviewDO::getInterviewTime, interviewTimes);
         }
         return query;
     }

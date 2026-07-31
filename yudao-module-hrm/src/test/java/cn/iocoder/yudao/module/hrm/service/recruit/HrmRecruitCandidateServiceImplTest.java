@@ -383,8 +383,8 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeSaveReqVO employeeReqVO = employeeCaptor.getValue();
         assertEquals(reqVO.getName(), employeeReqVO.getName());
         assertEquals(reqVO.getJobNumber(), employeeReqVO.getJobNumber());
-        assertEquals(reqVO.getEntryDate(), employeeReqVO.getEntryDate());
-        assertEquals(reqVO.getCompanyAgeStartDate(), employeeReqVO.getCompanyAgeStartDate());
+        assertEquals(reqVO.getEntryTime(), employeeReqVO.getEntryTime());
+        assertEquals(reqVO.getCompanyAgeStartTime(), employeeReqVO.getCompanyAgeStartTime());
         assertEquals(reqVO.getDeptId(), employeeReqVO.getDeptId());
         assertEquals(reqVO.getPostName(), employeeReqVO.getPostName());
         assertEquals(reqVO.getWorkCity(), employeeReqVO.getWorkCity());
@@ -393,7 +393,7 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
         assertNull(employeeReqVO.getId());
         HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
         assertEquals(HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus(), candidate.getStatus());
-        assertEquals(reqVO.getEntryDate(), candidate.getEntryTime());
+        assertEquals(reqVO.getEntryTime(), candidate.getEntryTime());
     }
 
     @Test
@@ -609,8 +609,8 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
     private static HrmRecruitCandidateEntryReqVO randomRecruitCandidateEntryReqVO(Long candidateId) {
         return randomPojo(HrmRecruitCandidateEntryReqVO.class, o -> o
                 .setCandidateId(candidateId).setId(randomLongId()).setName("张三").setMobile(randomMobile())
-                .setJobNumber(null).setEntryDate(LocalDateTime.of(2026, 8, 1, 9, 30))
-                .setCompanyAgeStartDate(LocalDateTime.of(2026, 8, 1, 9, 30))
+                .setJobNumber(null).setEntryTime(LocalDateTime.of(2026, 8, 1, 9, 30))
+                .setCompanyAgeStartTime(LocalDateTime.of(2026, 8, 1, 9, 30))
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
                 .setStatus(2).setType(1).setProbation(6)
                 .setDeptId(100L).setPostName("Java 开发工程师").setWorkCity("上海市 上海市")

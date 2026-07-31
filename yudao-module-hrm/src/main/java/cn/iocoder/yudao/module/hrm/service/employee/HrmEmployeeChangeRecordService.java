@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeReco
 import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -42,11 +43,10 @@ public interface HrmEmployeeChangeRecordService {
      * 获得指定员工和生效日期范围的异动记录列表
      *
      * @param employeeIds 员工编号集合
-     * @param beginEffectTime 开始生效日期
-     * @param endEffectTime 结束生效日期
+     * @param effectTimes 生效时间双闭区间
      * @return 异动记录列表
      */
     List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
-            Collection<Long> employeeIds, LocalDate beginEffectTime, LocalDate endEffectTime);
+            Collection<Long> employeeIds, LocalDateTime[] effectTimes);
 
 }

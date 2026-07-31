@@ -82,8 +82,8 @@ public class HrmEmployeeFieldConfigServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertFalse(getField(fields, "jobNumber").getVisible());
         assertFalse(getField(fields, "jobNumber").getVisibleLocked());
-        assertTrue(getField(fields, "entryDate").getVisible());
-        assertTrue(getField(fields, "entryDate").getVisibleLocked());
+        assertTrue(getField(fields, "entryTime").getVisible());
+        assertTrue(getField(fields, "entryTime").getVisibleLocked());
     }
 
     @Test

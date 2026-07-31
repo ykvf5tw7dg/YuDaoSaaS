@@ -79,10 +79,12 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
                 changeRecordService.getEmployeeChangeRecordListByEmployeeId(employeeId);
         List<HrmEmployeeChangeRecordDO> rangeRecords =
                 changeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
-                        Arrays.asList(employeeId, randomLongId()), beginEffectTime, beginEffectTime.plusMonths(1));
+                        Arrays.asList(employeeId, randomLongId()), new LocalDateTime[]{
+                                beginEffectTime.atStartOfDay(), beginEffectTime.plusMonths(1).atTime(23, 59, 59)});
         List<HrmEmployeeChangeRecordDO> emptyRecords =
                 changeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
-                        Collections.emptyList(), beginEffectTime, beginEffectTime.plusMonths(1));
+                        Collections.emptyList(), new LocalDateTime[]{
+                                beginEffectTime.atStartOfDay(), beginEffectTime.plusMonths(1).atTime(23, 59, 59)});
         List<HrmEmployeeChangeRecordDO> effectTimeRecords =
                 changeRecordService.getEmployeeChangeRecordListByEffectTime(sameEffectTime);
         // 断言

@@ -55,8 +55,8 @@ public class HrmEmployeePersonalNoteServiceImpl implements HrmEmployeePersonalNo
 
     @Override
     public List<HrmEmployeePersonalNoteDO> getPersonalNoteList(
-            Long employeeId, LocalDateTime beginTime, LocalDateTime endTime) {
-        return personalNoteMapper.selectListByEmployeeIdAndReminderTimeBetween(employeeId, beginTime, endTime);
+            Long employeeId, LocalDateTime[] reminderTimes) {
+        return personalNoteMapper.selectListByEmployeeIdAndReminderTimeBetween(employeeId, reminderTimes);
     }
 
 }

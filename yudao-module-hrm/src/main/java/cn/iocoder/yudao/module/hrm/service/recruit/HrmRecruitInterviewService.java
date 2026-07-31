@@ -77,12 +77,11 @@ public interface HrmRecruitInterviewService {
     /**
      * 获得指定面试时间范围内的招聘面试列表
      *
-     * @param beginTime 开始时间
-     * @param endTime 结束时间
+     * @param interviewTimes 面试时间双闭区间
      * @return 招聘面试列表
      */
     List<HrmRecruitInterviewDO> getRecruitInterviewListByInterviewTimeBetween(
-            LocalDateTime beginTime, LocalDateTime endTime);
+            LocalDateTime[] interviewTimes);
 
     /**
      * 删除候选人的面试记录

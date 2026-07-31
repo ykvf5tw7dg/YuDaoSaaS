@@ -158,8 +158,12 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
                 LocalDateTime.of(2026, 9, 30, 9, 0), 2));
         attendanceHolidayMapper.insert(randomAttendanceHoliday(
                 LocalDateTime.of(2026, 10, 3, 9, 0), 1));
-        attendanceHolidayMapper.insert(randomAttendanceHoliday(
-                LocalDateTime.of(2026, 10, 8, 0, 0), 2));
+        HrmAttendanceHolidayDO endBoundaryHoliday = randomAttendanceHoliday(
+                LocalDateTime.of(2026, 10, 8, 0, 0), 2);
+        attendanceHolidayMapper.insert(endBoundaryHoliday);
+        attendanceHolidayMapper.insert(randomPojo(HrmAttendanceHolidayDO.class,
+                holiday -> holiday.setId(null).setDate(LocalDateTime.of(2026, 10, 8, 0, 0, 1))
+                        .setType(2).setDeleted(false)));
         // 准备参数
         HrmAttendanceHolidayPageReqVO reqVO = new HrmAttendanceHolidayPageReqVO();
         reqVO.setDate(new LocalDateTime[]{LocalDateTime.of(2026, 10, 1, 0, 0),
@@ -170,8 +174,9 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
         PageResult<HrmAttendanceHolidayDO> pageResult = attendanceHolidayService.getAttendanceHolidayPage(reqVO);
 
         // 断言
-        assertEquals(1, pageResult.getTotal());
-        assertPojoEquals(selectedHoliday, pageResult.getList().get(0));
+        assertEquals(2, pageResult.getTotal());
+        assertEquals(endBoundaryHoliday.getId(), pageResult.getList().get(0).getId());
+        assertPojoEquals(selectedHoliday, pageResult.getList().get(1));
     }
 
     @Test
@@ -183,8 +188,12 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
         HrmAttendanceHolidayDO secondHoliday = randomAttendanceHoliday(
                 LocalDateTime.of(2026, 10, 2, 18, 0), 1);
         attendanceHolidayMapper.insert(secondHoliday);
-        attendanceHolidayMapper.insert(randomAttendanceHoliday(
-                LocalDateTime.of(2026, 10, 8, 9, 0), 2));
+        HrmAttendanceHolidayDO endBoundaryHoliday = randomAttendanceHoliday(
+                LocalDateTime.of(2026, 10, 8, 9, 0), 2);
+        attendanceHolidayMapper.insert(endBoundaryHoliday);
+        attendanceHolidayMapper.insert(randomPojo(HrmAttendanceHolidayDO.class,
+                holiday -> holiday.setId(null).setDate(LocalDateTime.of(2026, 10, 8, 0, 0, 1))
+                        .setType(2).setDeleted(false)));
 
         // 调用
         List<HrmAttendanceHolidayDO> result = attendanceHolidayService.getAttendanceHolidayListByDateBetween(
@@ -192,9 +201,10 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
                         LocalDateTime.of(2026, 10, 8, 0, 0)});
 
         // 断言
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
         assertEquals(firstHoliday.getId(), result.get(0).getId());
         assertEquals(secondHoliday.getId(), result.get(1).getId());
+        assertEquals(endBoundaryHoliday.getId(), result.get(2).getId());
     }
 
     @Test
@@ -208,7 +218,8 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Map<LocalDate, HrmAttendanceHolidayDO> result = attendanceHolidayService.getAttendanceHolidayMap(
-                LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 7));
+                new LocalDateTime[]{LocalDate.of(2026, 10, 1).atStartOfDay(),
+                        LocalDate.of(2026, 10, 7).atTime(23, 59, 59)});
 
         // 断言
         assertEquals(1, result.size());

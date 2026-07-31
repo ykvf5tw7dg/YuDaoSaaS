@@ -68,19 +68,9 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "籍贯")
     private String nativePlace;
 
-    @ExcelProperty("出生时间")
-    @Schema(description = "出生时间")
-    private LocalDateTime dateOfBirth;
-
-    @ExcelProperty(value = "生日历法", converter = DictConvert.class)
-    @DictFormat(DictTypeConstants.HRM_EMPLOYEE_BIRTHDAY_TYPE)
-    @ExcelColumnSelect(dictType = DictTypeConstants.HRM_EMPLOYEE_BIRTHDAY_TYPE)
-    @Schema(description = "生日历法")
-    private Integer birthdayType;
-
-    @ExcelProperty("生日（MMdd）")
-    @Schema(description = "生日")
-    private String birthday;
+    @ExcelProperty("出生日期")
+    @Schema(description = "出生日期")
+    private LocalDateTime birthday;
 
     @ExcelProperty("户籍地址")
     @Schema(description = "户籍地址")
@@ -128,7 +118,7 @@ public class HrmEmployeeImportExcelVO {
 
     @ExcelProperty("入职时间")
     @Schema(description = "入职时间")
-    private LocalDateTime entryDate;
+    private LocalDateTime entryTime;
 
     @ExcelProperty("试用期（月）")
     @ExcelColumnSelect(functionName = HrmEmployeeProbationExcelColumnSelectFunction.NAME)
@@ -137,11 +127,11 @@ public class HrmEmployeeImportExcelVO {
 
     @ExcelProperty("转正日期")
     @Schema(description = "转正日期")
-    private LocalDateTime regularDate;
+    private LocalDateTime regularTime;
 
     @ExcelProperty("离职时间")
     @Schema(description = "离职时间")
-    private LocalDateTime leaveDate;
+    private LocalDateTime leaveTime;
 
     @ExcelProperty("工作城市")
     @Schema(description = "工作城市")
@@ -162,7 +152,7 @@ public class HrmEmployeeImportExcelVO {
 
     @ExcelProperty("司龄起算时间")
     @Schema(description = "司龄起算时间")
-    private LocalDateTime companyAgeStartDate;
+    private LocalDateTime companyAgeStartTime;
 
     @ExcelProperty("绑定用户编号")
     @Schema(description = "绑定用户编号")

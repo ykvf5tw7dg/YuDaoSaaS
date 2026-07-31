@@ -42,9 +42,9 @@ public interface HrmRecruitInterviewMapper extends BaseMapperX<HrmRecruitIntervi
     }
 
     default List<HrmRecruitInterviewDO> selectListByInterviewTimeBetween(
-            LocalDateTime[] interviewTimeRange) {
+            LocalDateTime[] interviewTimes) {
         return selectList(new LambdaQueryWrapperX<HrmRecruitInterviewDO>()
-                .betweenIfPresent(HrmRecruitInterviewDO::getInterviewTime, interviewTimeRange)
+                .betweenIfPresent(HrmRecruitInterviewDO::getInterviewTime, interviewTimes)
                 .orderByAsc(HrmRecruitInterviewDO::getInterviewTime)
                 .orderByAsc(HrmRecruitInterviewDO::getId));
     }

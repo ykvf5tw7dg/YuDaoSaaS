@@ -57,23 +57,21 @@ public interface HrmAttendanceClockService {
      * 获得指定员工在打卡时间范围内的打卡记录
      *
      * @param employeeId 员工编号
-     * @param beginClockTime 打卡开始时间
-     * @param endClockTime 打卡结束时间
+     * @param clockTimes 打卡时间双闭区间
      * @return 打卡记录列表
      */
     List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdAndClockTimeBetween(
-            Long employeeId, LocalDateTime beginClockTime, LocalDateTime endClockTime);
+            Long employeeId, LocalDateTime[] clockTimes);
 
     /**
      * 获得指定员工在打卡时间范围内的打卡记录
      *
      * @param employeeIds 员工编号集合
-     * @param beginClockTime 打卡开始时间
-     * @param endClockTime 打卡结束时间
+     * @param clockTimes 打卡时间双闭区间
      * @return 打卡记录列表
      */
     List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdsAndClockTimeBetween(
-            Collection<Long> employeeIds, LocalDateTime beginClockTime, LocalDateTime endClockTime);
+            Collection<Long> employeeIds, LocalDateTime[] clockTimes);
 
     /**
      * 获得打卡记录分页

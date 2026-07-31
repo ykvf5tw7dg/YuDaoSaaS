@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -47,12 +48,12 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
 
     @Override
     public List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
-            Collection<Long> employeeIds, LocalDate beginEffectTime, LocalDate endEffectTime) {
+            Collection<Long> employeeIds, LocalDateTime[] effectTimes) {
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
         return changeRecordMapper.selectListByEmployeeIdsAndEffectTimeBetween(
-                employeeIds, beginEffectTime, endEffectTime);
+                employeeIds, effectTimes);
     }
 
 }

@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -40,6 +41,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,8 +164,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         HrmSalaryMonthRecordDO monthRecord = BeanUtils.toBean(reqVO, HrmSalaryMonthRecordDO.class)
                 .setTitle(reqVO.getTitle() != null ? reqVO.getTitle()
                         : String.format(MONTH_RECORD_TITLE_TEMPLATE, reqVO.getYear(), reqVO.getMonth()))
-                .setStartDate(reqVO.getStartDate() == null ? defaultStartDate.atStartOfDay() : reqVO.getStartDate())
-                .setEndDate(reqVO.getEndDate() == null ? defaultEndDate.atStartOfDay() : reqVO.getEndDate())
+                .setStartTime(reqVO.getStartTime() == null ? defaultStartDate.atStartOfDay() : reqVO.getStartTime())
+                .setEndTime(reqVO.getEndTime() == null ? defaultEndDate.atStartOfDay() : reqVO.getEndTime())
                 .setEmployeeCount(0).setStatus(UNCOMPUTED.getStatus())
                 .setExpectedPaySalary(BigDecimal.ZERO).setPersonalTax(BigDecimal.ZERO).setRealPaySalary(BigDecimal.ZERO)
                 .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true)));
@@ -239,6 +241,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                                    List<Map<Integer, String>> cumulativeTaxRows) {
         // 1.1 校验工资表并应用已生效的调薪记录
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditable(id);
+        LocalDateTime[] salaryTimes = LocalDateTimeUtils.getDateTimeRange(
+                monthRecord.getStartTime().toLocalDate(), monthRecord.getEndTime().toLocalDate());
         salaryEmployeeInfoService.applyDueSalaryChanges(LocalDate.now());
         // 1.2 获得计薪周期内、且已分配薪资组的员工
         List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
@@ -285,8 +289,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             // 4.1 获得本周期生效薪资；没有薪资档案时继承上月可维护薪资项
             String jobNumber = employee.getJobNumber();
             List<HrmSalaryOptionValueVO> values = BeanUtils.toBean(
-                    salaryEmployeeInfoService.getEffectiveSalaryOptionList(employee,
-                            monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate()),
+                    salaryEmployeeInfoService.getEffectiveSalaryOptionList(employee, salaryTimes),
                     HrmSalaryOptionValueVO.class);
             if (CollUtil.isEmpty(values)) {
                 YearMonth previousMonth = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth()).minusMonths(1);
@@ -409,7 +412,8 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 employee -> employee.getId() != null && !salaryEmployeeIds.contains(employee.getId()));
         List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
                 .getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(payrollEmployeeIds,
-                        monthRecord.getStartDate().toLocalDate(), monthRecord.getEndDate().toLocalDate());
+                        LocalDateTimeUtils.getDateTimeRange(monthRecord.getStartTime().toLocalDate(),
+                                monthRecord.getEndTime().toLocalDate()));
 
         // 4. 构建核算准备情况
         HrmSalaryConfigDO salaryConfig = salaryConfigService.getSalaryConfig();
@@ -421,7 +425,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         return new HrmSalaryPayrollReadinessRespVO()
                 .setMonthRecordId(monthRecord.getId()).setTitle(monthRecord.getTitle())
                 .setYear(monthRecord.getYear()).setMonth(monthRecord.getMonth())
-                .setStartDate(monthRecord.getStartDate()).setEndDate(monthRecord.getEndDate())
+                .setStartTime(monthRecord.getStartTime()).setEndTime(monthRecord.getEndTime())
                 .setSocialSecurityYearMonth(resolveSocialSecurityYearMonth(salaryYearMonth, salaryConfig).toString())
                 .setPayrollEmployeeCount((long) payrollEmployeeIds.size())
                 .setSalaryEmployeeCount((long) salaryEmployeeIds.size())
@@ -444,12 +448,12 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     public List<HrmEmployeeDO> getPayrollEmployeeList(HrmSalaryMonthRecordDO monthRecord) {
         HrmEmployeeListReqVO employeeReqVO = new HrmEmployeeListReqVO();
         List<HrmEmployeeDO> employees = employeeService.getEmployeeList(employeeReqVO);
-        employees = filterList(employees, employee -> (employee.getEntryDate() == null
-                        || isBeforeOrEqual(employee.getEntryDate().toLocalDate(), monthRecord.getEndDate().toLocalDate()))
+        employees = filterList(employees, employee -> (employee.getEntryTime() == null
+                        || isBeforeOrEqual(employee.getEntryTime().toLocalDate(), monthRecord.getEndTime().toLocalDate()))
                         && (HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())
                         || Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus())
-                        && employee.getLeaveDate() != null
-                        && isAfterOrEqual(employee.getLeaveDate().toLocalDate(), monthRecord.getStartDate().toLocalDate())));
+                        && employee.getLeaveTime() != null
+                        && isAfterOrEqual(employee.getLeaveTime().toLocalDate(), monthRecord.getStartTime().toLocalDate())));
         employees.sort(Comparator.comparing(HrmEmployeeDO::getId));
         return employees;
     }

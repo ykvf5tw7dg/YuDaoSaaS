@@ -63,7 +63,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(userId);
         // 1.2 校验请假时间未与审批中、已通过的申请重叠
         Long conflictCount = attendanceLeaveMapper.selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
-                employee.getId(), reqVO.getStartTime(), reqVO.getEndTime(),
+                employee.getId(), new LocalDateTime[]{reqVO.getStartTime(), reqVO.getEndTime()},
                 Arrays.asList(RUNNING.getStatus(), APPROVE.getStatus()));
         if (conflictCount > 0) {
             throw exception(ATTENDANCE_LEAVE_TIME_CONFLICT);
@@ -165,12 +165,12 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
 
     @Override
     public List<HrmAttendanceLeaveDO> getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
-            Collection<Long> employeeIds, LocalDateTime beginTime, LocalDateTime endTime) {
+            Collection<Long> employeeIds, LocalDateTime[] leaveTimes) {
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
         return attendanceLeaveMapper.selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
-                employeeIds, beginTime, endTime, APPROVE.getStatus());
+                employeeIds, leaveTimes, APPROVE.getStatus());
     }
 
     @Override

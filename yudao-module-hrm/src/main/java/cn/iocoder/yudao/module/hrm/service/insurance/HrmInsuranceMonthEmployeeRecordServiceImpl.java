@@ -65,11 +65,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.INSURANCE_MONTH_RECORD_CREATED;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.EMPLOYEE_NAME;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.MONTH;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.ROUTE;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateParams.YEAR;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.NotifyTemplateRoutes.PORTAL_INSURANCE;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.LEFT;
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum.PENDING_ENTRY;
 
@@ -132,11 +127,11 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         }
 
         // 3. 回填员工社保起缴月份
-        LocalDateTime startMonthTime = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth())
+        LocalDateTime startMonth = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth())
                 .atDay(1).atStartOfDay();
         for (HrmInsuranceMonthEmployeeRecordDO employeeRecord : employeeRecords) {
             insuranceEmployeeInfoService.updateSocialSecurityStartMonthIfAbsent(
-                    employeeRecord.getEmployeeId(), startMonthTime);
+                    employeeRecord.getEmployeeId(), startMonth);
             sendInsuranceMonthRecordMessage(employeeMap.get(employeeRecord.getEmployeeId()), monthRecord);
         }
     }
@@ -363,7 +358,7 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         if (ObjUtil.notEqual(employee.getEntryStatus(), LEFT.getStatus())) {
             return true;
         }
-        return employee.getLeaveDate() != null && employee.getLeaveDate().plusMonths(6).isAfter(monthEndTime);
+        return employee.getLeaveTime() != null && employee.getLeaveTime().plusMonths(6).isAfter(monthEndTime);
     }
 
     private List<Project> buildProjectsFromScheme(List<HrmInsuranceSchemeProjectDO> schemeProjects, Integer schemeType) {
@@ -514,11 +509,11 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
             return;
         }
         Map<String, Object> templateParams = new HashMap<>(4);
-        // TODO @AI：还是这里写死，不要沟渎枚举这个哈。
-        templateParams.put(EMPLOYEE_NAME, employee.getName());
-        templateParams.put(YEAR, monthRecord.getYear());
-        templateParams.put(MONTH, monthRecord.getMonth());
-        templateParams.put(ROUTE, PORTAL_INSURANCE);
+        // TODO DONE @AI：消息模板参数和跳转地址对齐项目现有风格，在发送场景中直接声明。
+        templateParams.put("employeeName", employee.getName());
+        templateParams.put("year", monthRecord.getYear());
+        templateParams.put("month", monthRecord.getMonth());
+        templateParams.put("route", "/hrm/portal/insurance");
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
                 .setUserId(employee.getUserId()).setTemplateCode(INSURANCE_MONTH_RECORD_CREATED)
                 .setTemplateParams(templateParams));
