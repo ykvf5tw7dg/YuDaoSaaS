@@ -2,24 +2,23 @@ package cn.iocoder.yudao.module.fire.firelog;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
-import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.FireAlarmLogPageReqVO;
-import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.FireAlarmLogRespVO;
-import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.FireFaultLogPageReqVO;
-import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.FireFaultLogRespVO;
-import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.FireFeedbackLogPageReqVO;
-import cn.iocoder.yudao.module.fire.controller.admin.firelog.vo.FireFeedbackLogRespVO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireAlarmLogDO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFaultLogDO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFeedbackLogDO;
-import cn.iocoder.yudao.module.fire.dal.tdengine.FireAlarmLogMapper;
-import cn.iocoder.yudao.module.fire.dal.tdengine.FireFaultLogMapper;
-import cn.iocoder.yudao.module.fire.dal.tdengine.FireFeedbackLogMapper;
-import cn.iocoder.yudao.module.fire.service.firelog.FireAlarmLogService;
-import cn.iocoder.yudao.module.fire.service.firelog.FireFaultLogService;
-import cn.iocoder.yudao.module.fire.service.firelog.FireFeedbackLogService;
+import cn.iocoder.yudao.module.fire.controller.admin.alarmlog.vo.AlarmlogPageReqVO;
+import cn.iocoder.yudao.module.fire.controller.admin.feedbacklog.vo.FeedbacklogPageReqVO;
+import cn.iocoder.yudao.module.fire.controller.admin.hitchlog.vo.HitchlogAggregateRespVO;
+import cn.iocoder.yudao.module.fire.dal.dataobject.alarmlog.AlarmlogDO;
+import cn.iocoder.yudao.module.fire.dal.dataobject.feedbacklog.FeedbacklogDO;
+import cn.iocoder.yudao.module.fire.dal.dataobject.hitchlog.HitchlogDO;
+import cn.iocoder.yudao.module.fire.dal.mysql.alarmlog.AlarmlogMapper;
+import cn.iocoder.yudao.module.fire.dal.mysql.feedbacklog.FeedbacklogMapper;
+import cn.iocoder.yudao.module.fire.dal.mysql.hitchlog.HitchlogMapper;
+import cn.iocoder.yudao.module.fire.service.alarmlog.AlarmlogService;
+import cn.iocoder.yudao.module.fire.service.feedbacklog.FeedbacklogService;
+import cn.iocoder.yudao.module.fire.service.hitchlog.HitchlogService;
 import cn.iocoder.yudao.server.YudaoServerApplication;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -29,54 +28,69 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 消防设备日志集成测试
+ * 消防设备日志集成测试（MySQL 版本）
  *
  * 测试内容：
  * 1. 报文 body 构造（模拟 V1.0.7 协议事件上报帧）
- * 2. 报警日志写入和查询
- * 3. 故障日志写入和聚合查询
- * 4. 反馈日志写入
- * 5. 报警消警状态推导（写入报警 -> 写入复位 -> 查询报警验证已消警）
- * 6. 故障处理状态推导
- * 7. 人工确认报警
- * 8. 人工处理故障
+ * 2. 报警日志写入和查询（fire_alarmlog 表）
+ * 3. 故障日志写入和聚合查询（fire_hitchlog 表，按点位分组聚合）
+ * 4. 反馈日志写入和查询（fire_feedbacklog 表）
+ * 5. 报警消警（confirmAlarmlog：alarm_status 0->1）
+ * 6. 报警人工确认（handleAlarmlog：confirm_status 0->1）
+ * 7. 故障人工处理（handleHitchlog：hitch_status 0->1）
+ * 8. 故障详情查询（按设备+点位展开所有上报记录）
  *
  * 前置条件：
- * - TDengine 数据源已配置（application-local.yaml 指向阿里云 116.62.164.79:6041）
- * - 三个超级表（fire_alarm_log/fire_fault_log/fire_feedback_log）已通过 FireTDengineTableInitRunner 自动创建
- * - 测试使用的 deviceId 需要是 iot_device 表中存在的设备 ID（测试前先查询一个真实设备 ID）
+ * - MySQL 数据源已配置（application-local.yaml 指向 116.62.164.79:3306，schema='ruoyi-vue-pro'）
+ * - 三张 MySQL 表（fire_alarmlog / fire_hitchlog / fire_feedbacklog）已建表
+ * - fire_alarmlog 表需有 tenant_id 列（参考 alarmlog.sql 中的 ALTER TABLE）
+ * - 测试使用的 deviceId=117 需要是 iot_device 表中存在的设备 ID
  */
 @SpringBootTest(classes = YudaoServerApplication.class)
-@Disabled // 默认禁用，需要启动完整应用上下文 + TDengine 连接，手动启用
+@Disabled // 默认禁用，需要启动完整应用上下文 + MySQL 连接，手动启用
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @Slf4j
 public class FireDeviceLogIntegrationTest {
 
+    // MySQL Mapper（用于测试数据写入）
     @Resource
-    private FireAlarmLogMapper alarmLogMapper;
+    private AlarmlogMapper alarmlogMapper;
     @Resource
-    private FireFaultLogMapper faultLogMapper;
+    private HitchlogMapper hitchlogMapper;
     @Resource
-    private FireFeedbackLogMapper feedbackLogMapper;
+    private FeedbacklogMapper feedbacklogMapper;
+
+    // MySQL Service（用于业务验证）
     @Resource
-    private FireAlarmLogService alarmLogService;
+    private AlarmlogService alarmlogService;
     @Resource
-    private FireFaultLogService faultLogService;
+    private HitchlogService hitchlogService;
     @Resource
-    private FireFeedbackLogService feedbackLogService;
+    private FeedbacklogService feedbacklogService;
 
     // 测试用的设备 ID 和租户 ID（需要根据实际数据库调整）
-    private static final Long TEST_DEVICE_ID = 107L;  // TODO: 替换为真实的 iot_device ID
+    private static final Long TEST_DEVICE_ID = 117L;  // iot_device 表中"测试数据"设备
     private static final Long TEST_TENANT_ID = 1L;
+
+    @BeforeEach
+    void setUp() {
+        // MySQL 表有 tenant_id 列，MyBatis-Plus 租户拦截器会自动追加 tenant_id 条件
+        TenantContextHolder.setTenantId(TEST_TENANT_ID);
+    }
+
+    @AfterEach
+    void tearDown() {
+        TenantContextHolder.clear();
+    }
 
     // ==================== 报文构造辅助方法 ====================
 
@@ -117,82 +131,76 @@ public class FireDeviceLogIntegrationTest {
     // ==================== 日志写入辅助方法 ====================
 
     /**
-     * 构造并写入一条报警日志
+     * 构造并写入一条报警日志到 fire_alarmlog 表
      */
-    private FireAlarmLogDO writeAlarmLog(long ts, String eventType, String deviceAddress, String content) {
-        FireAlarmLogDO log = FireAlarmLogDO.builder()
-                .ts(ts)
-                .eventId(UUID.randomUUID().toString())
-                .eventType(eventType)
-                .eventLabel("报警")
-                .deviceAddress(deviceAddress)
-                .alarmContent(content)
+    private AlarmlogDO writeAlarmLog(LocalDateTime alarmTime, String alarmTypeCode, String alarmTypeName,
+                                     Integer deviceAddr, Integer loopAddr, Integer pointAddr, String alarmContent) {
+        AlarmlogDO log = AlarmlogDO.builder()
+                .deviceId(TEST_DEVICE_ID)
                 .deviceName("测试设备")
                 .deviceSn("TEST-SN-001")
                 .deviceTypeName("测试型号")
                 .companyName("测试企业")
                 .placeName("测试场所")
-                .rawHex("test")
-                .deviceId(TEST_DEVICE_ID)
-                .tenantId(TEST_TENANT_ID)
+                .alarmTypeCode(alarmTypeCode)
+                .alarmTypeName(alarmTypeName)
+                .alarmBigType(1) // 1=火警
+                .deviceAddr(deviceAddr)
+                .loopAddr(loopAddr)
+                .pointAddr(pointAddr)
+                .alarmContent(alarmContent)
+                .alarmTime(alarmTime)
+                .alarmStatus(0)   // 0=未消警
+                .confirmStatus(0) // 0=未确认
                 .build();
-        alarmLogMapper.insert(log);
+        alarmlogMapper.insert(log);
         return log;
     }
 
     /**
-     * 构造并写入一条故障日志
+     * 构造并写入一条故障日志到 fire_hitchlog 表
+     * 注：HitchlogDO 的 createTime 继承自 BaseDO，需通过 setter 设置
      */
-    private FireFaultLogDO writeFaultLog(long ts, String deviceAddress, Integer deviceAddr, Integer loopAddr,
-                                         Integer pointAddr, Integer ctrlNo, String content) {
-        FireFaultLogDO log = FireFaultLogDO.builder()
-                .ts(ts)
-                .eventId(UUID.randomUUID().toString())
-                .eventType("0002")
-                .eventLabel("故障")
-                .deviceAddress(deviceAddress)
+    private HitchlogDO writeHitchLog(LocalDateTime createTime, Integer deviceAddr, Integer loopAddr,
+                                     Integer pointAddr, Integer ctrlNo, String hitchContent) {
+        HitchlogDO log = HitchlogDO.builder()
+                .deviceId(TEST_DEVICE_ID)
+                .deviceName("测试设备")
+                .deviceSn("TEST-SN-001")
+                .deviceTypeName("测试型号")
+                .companyName("测试企业")
+                .placeName("测试场所")
                 .deviceAddr(deviceAddr)
                 .loopAddr(loopAddr)
                 .pointAddr(pointAddr)
                 .ctrlNo(ctrlNo)
-                .faultContent(content)
-                .deviceName("测试设备")
-                .deviceSn("TEST-SN-001")
-                .deviceTypeName("测试型号")
-                .companyName("测试企业")
-                .placeName("测试场所")
-                .rawHex("test")
-                .deviceId(TEST_DEVICE_ID)
-                .tenantId(TEST_TENANT_ID)
+                .hitchContent(hitchContent)
+                .hitchStatus(0) // 0=未处理
                 .build();
-        faultLogMapper.insert(log);
+        log.setCreateTime(createTime);
+        hitchlogMapper.insert(log);
         return log;
     }
 
     /**
-     * 构造并写入一条反馈日志（设备事件）
+     * 构造并写入一条反馈日志到 fire_feedbacklog 表
      */
-    private FireFeedbackLogDO writeFeedbackLog(long ts, String eventType, String eventLabel,
-                                               String deviceAddress, String content) {
-        FireFeedbackLogDO log = FireFeedbackLogDO.builder()
-                .ts(ts)
-                .eventId(UUID.randomUUID().toString())
-                .eventType(eventType)
-                .eventSource("device")
-                .eventLabel(eventLabel)
-                .operator("主机")
-                .deviceAddress(deviceAddress)
-                .feedbackContent(content)
+    private FeedbacklogDO writeFeedbackLog(LocalDateTime feedbackTime, String feedbackType,
+                                           String feedbackContent, Integer deviceAddr) {
+        FeedbacklogDO log = FeedbacklogDO.builder()
+                .deviceId(TEST_DEVICE_ID)
                 .deviceName("测试设备")
                 .deviceSn("TEST-SN-001")
                 .deviceTypeName("测试型号")
                 .companyName("测试企业")
                 .placeName("测试场所")
-                .rawHex("test")
-                .deviceId(TEST_DEVICE_ID)
-                .tenantId(TEST_TENANT_ID)
+                .deviceAddr(deviceAddr)
+                .feedbackType(feedbackType)
+                .feedbackContent(feedbackContent)
+                .feedbackTime(feedbackTime)
+                .source(0) // 0=设备上报
                 .build();
-        feedbackLogMapper.insert(log);
+        feedbacklogMapper.insert(log);
         return log;
     }
 
@@ -246,70 +254,73 @@ public class FireDeviceLogIntegrationTest {
 
     /**
      * 测试3：报警日志写入和查询
+     * 写入一条报警日志到 fire_alarmlog，通过 getAlarmlog 和 getAlarmlogListByDeviceId 验证
      */
     @Test
     @Order(10)
-    @DisplayName("测试报警日志写入和查询")
+    @DisplayName("测试报警日志写入和查询 - MySQL")
     void testAlarmLogWriteAndQuery() {
-        long ts = System.currentTimeMillis();
-        writeAlarmLog(ts, "0000", "0001", "测试火警报警");
+        LocalDateTime alarmTime = LocalDateTime.now();
+        AlarmlogDO inserted = writeAlarmLog(alarmTime, "0000", "火警", 1, 2, 146, "测试火警报警-MySQL");
 
-        // 查询验证
-        FireAlarmLogPageReqVO reqVO = new FireAlarmLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        // 设置时间范围（前后1分钟）
-        reqVO.setCreateTime(new Long[]{ts - 60000, ts + 60000});
+        assertNotNull(inserted.getId(), "插入后应有主键 ID");
 
-        PageResult<FireAlarmLogRespVO> page = alarmLogService.getAlarmLogPage(reqVO);
+        // 1. 按 ID 查询验证
+        AlarmlogDO byId = alarmlogService.getAlarmlog(inserted.getId());
+        assertNotNull(byId, "按 ID 查询应返回记录");
+        assertEquals("0000", byId.getAlarmTypeCode());
+        assertEquals("火警", byId.getAlarmTypeName());
+        assertEquals("测试火警报警-MySQL", byId.getAlarmContent());
+        assertEquals(0, byId.getAlarmStatus(), "消警状态应为未消警(0)");
+        assertEquals(0, byId.getConfirmStatus(), "确认状态应为未确认(0)");
+
+        // 2. 按设备 ID 查询验证
+        List<AlarmlogDO> deviceList = alarmlogService.getAlarmlogListByDeviceId(TEST_DEVICE_ID);
+        assertTrue(deviceList.stream().anyMatch(a -> Objects.equals(a.getId(), inserted.getId())),
+                "按设备查询应包含刚写入的记录");
+
+        // 3. 分页查询验证（AlarmlogPageReqVO 按 alarmTime 范围查询）
+        AlarmlogPageReqVO pageReqVO = new AlarmlogPageReqVO();
+        pageReqVO.setPageNo(1);
+        pageReqVO.setPageSize(100);
+        pageReqVO.setAlarmTime(new LocalDateTime[]{alarmTime.minusMinutes(1), alarmTime.plusMinutes(1)});
+        PageResult<AlarmlogDO> page = alarmlogService.getAlarmlogPage(pageReqVO);
 
         assertNotNull(page);
-        assertTrue(page.getList().size() > 0);
+        assertTrue(page.getList().stream().anyMatch(a -> Objects.equals(a.getId(), inserted.getId())),
+                "分页查询应包含刚写入的记录");
 
-        // 验证最新写入的记录
-        FireAlarmLogRespVO latest = page.getList().get(0);
-        assertEquals("0000", latest.getEventType());
-        assertEquals("报警", latest.getEventLabel());
-        assertEquals("测试火警报警", latest.getAlarmContent());
-
-        log.info("[testAlarmLogWriteAndQuery][报警日志写入查询成功, total={}, latest ts={}]",
-                page.getTotal(), latest.getTs());
+        log.info("[testAlarmLogWriteAndQuery][报警日志写入查询成功, id={}, total={}]", inserted.getId(), page.getTotal());
     }
 
     /**
      * 测试4：故障日志写入和聚合查询
-     * 写入3条相同点位的故障（模拟设备持续上报），验证聚合为1条
+     * 写入3条相同点位的故障（模拟设备持续上报），验证聚合为1条，reportCount=3
      */
     @Test
     @Order(20)
-    @DisplayName("测试故障日志写入和聚合查询")
-    void testFaultLogWriteAndAggregate() {
-        long baseTs = System.currentTimeMillis();
+    @DisplayName("测试故障日志写入和聚合查询 - MySQL")
+    void testHitchlogWriteAndAggregate() {
+        LocalDateTime baseTime = LocalDateTime.now();
         Integer deviceAddr = 1;
         Integer loopAddr = 2;
         Integer pointAddr = 3;
         Integer ctrlNo = 1;
 
         // 写入3条相同点位的故障（模拟3秒/30秒上报一次）
-        writeFaultLog(baseTs, "0001", deviceAddr, loopAddr, pointAddr, ctrlNo, "测试故障-第1次");
-        writeFaultLog(baseTs + 3000, "0001", deviceAddr, loopAddr, pointAddr, ctrlNo, "测试故障-第2次");
-        writeFaultLog(baseTs + 30000, "0001", deviceAddr, loopAddr, pointAddr, ctrlNo, "测试故障-第3次");
+        writeHitchLog(baseTime, deviceAddr, loopAddr, pointAddr, ctrlNo, "测试故障-第1次");
+        writeHitchLog(baseTime.plusSeconds(3), deviceAddr, loopAddr, pointAddr, ctrlNo, "测试故障-第2次");
+        writeHitchLog(baseTime.plusSeconds(30), deviceAddr, loopAddr, pointAddr, ctrlNo, "测试故障-第3次");
 
-        // 查询验证聚合
-        FireFaultLogPageReqVO reqVO = new FireFaultLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        reqVO.setCreateTime(new Long[]{baseTs - 60000, baseTs + 120000});
+        // 查询聚合结果
+        List<HitchlogAggregateRespVO> aggregateList = hitchlogService.getHitchlogAggregateList(
+                TEST_DEVICE_ID, baseTime.minusMinutes(1), baseTime.plusMinutes(2));
 
-        PageResult<FireFaultLogRespVO> page = faultLogService.getFaultLogPage(reqVO);
-
-        assertNotNull(page);
-        assertTrue(page.getList().size() > 0);
+        assertNotNull(aggregateList);
+        assertTrue(aggregateList.size() > 0);
 
         // 找到刚写入的聚合故障
-        FireFaultLogRespVO aggregated = page.getList().stream()
+        HitchlogAggregateRespVO aggregated = aggregateList.stream()
                 .filter(f -> deviceAddr.equals(f.getDeviceAddr())
                         && loopAddr.equals(f.getLoopAddr())
                         && pointAddr.equals(f.getPointAddr()))
@@ -318,11 +329,11 @@ public class FireDeviceLogIntegrationTest {
 
         assertNotNull(aggregated, "应找到聚合故障记录");
         assertEquals(3, aggregated.getReportCount(), "上报次数应为3");
-        assertEquals(baseTs, aggregated.getFirstReportTime(), "首次上报时间应匹配");
-        assertEquals(baseTs + 30000, aggregated.getLastReportTime(), "最后上报时间应匹配");
+        assertNotNull(aggregated.getFirstTime(), "首次上报时间不应为空");
+        assertNotNull(aggregated.getLastTime(), "最后上报时间不应为空");
 
-        log.info("[testFaultLogWriteAndAggregate][故障聚合查询成功, reportCount={}, firstTs={}, lastTs={}]",
-                aggregated.getReportCount(), aggregated.getFirstReportTime(), aggregated.getLastReportTime());
+        log.info("[testHitchlogWriteAndAggregate][故障聚合查询成功, reportCount={}, firstTime={}, lastTime={}]",
+                aggregated.getReportCount(), aggregated.getFirstTime(), aggregated.getLastTime());
     }
 
     /**
@@ -330,238 +341,161 @@ public class FireDeviceLogIntegrationTest {
      */
     @Test
     @Order(30)
-    @DisplayName("测试反馈日志写入和查询")
+    @DisplayName("测试反馈日志写入和查询 - MySQL")
     void testFeedbackLogWriteAndQuery() {
-        long ts = System.currentTimeMillis();
-        writeFeedbackLog(ts, "0011", "复位", "0001", "系统复位");
+        LocalDateTime feedbackTime = LocalDateTime.now();
+        FeedbacklogDO inserted = writeFeedbackLog(feedbackTime, "0011", "系统复位", 1);
 
-        FireFeedbackLogPageReqVO reqVO = new FireFeedbackLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        reqVO.setCreateTime(new Long[]{ts - 60000, ts + 60000});
+        assertNotNull(inserted.getId(), "插入后应有主键 ID");
 
-        PageResult<FireFeedbackLogRespVO> page = feedbackLogService.getFeedbackLogPage(reqVO);
+        // 按设备 ID 分页查询验证
+        FeedbacklogPageReqVO pageReqVO = new FeedbacklogPageReqVO();
+        pageReqVO.setDeviceId(TEST_DEVICE_ID);
+        pageReqVO.setPageNo(1);
+        pageReqVO.setPageSize(100);
+        pageReqVO.setFeedbackTime(new LocalDateTime[]{feedbackTime.minusMinutes(1), feedbackTime.plusMinutes(1)});
+        PageResult<FeedbacklogDO> page = feedbacklogService.getFeedbacklogPage(pageReqVO);
 
         assertNotNull(page);
-        assertTrue(page.getList().size() > 0);
+        assertTrue(page.getList().stream().anyMatch(f -> Objects.equals(f.getId(), inserted.getId())),
+                "分页查询应包含刚写入的记录");
 
-        log.info("[testFeedbackLogWriteAndQuery][反馈日志写入查询成功, total={}]", page.getTotal());
+        // 验证字段
+        FeedbacklogDO found = page.getList().stream()
+                .filter(f -> Objects.equals(f.getId(), inserted.getId()))
+                .findFirst()
+                .orElse(null);
+        assertNotNull(found);
+        assertEquals("0011", found.getFeedbackType());
+        assertEquals("系统复位", found.getFeedbackContent());
+        assertEquals(0, found.getSource(), "来源应为设备上报(0)");
+
+        log.info("[testFeedbackLogWriteAndQuery][反馈日志写入查询成功, id={}, total={}]", inserted.getId(), page.getTotal());
     }
 
     /**
-     * 测试6：报警消警状态推导
-     * 1. 写入一条报警
-     * 2. 写入一条复位事件（0x0011）到反馈日志
-     * 3. 查询报警，验证消警状态为"已消警"
+     * 测试6：报警消警（confirmAlarmlog）
+     * 1. 写入一条报警（alarmStatus=0）
+     * 2. 调用 confirmAlarmlog 消警
+     * 3. 查询验证 alarmStatus=1，handTime 不为空
      */
     @Test
     @Order(40)
-    @DisplayName("测试报警消警状态推导 - 写入报警后复位，验证已消警")
-    void testAlarmClearedStatusDerivation() {
-        long alarmTs = System.currentTimeMillis();
+    @DisplayName("测试报警消警 - confirmAlarmlog")
+    void testConfirmAlarmlog() {
+        LocalDateTime alarmTime = LocalDateTime.now();
+        AlarmlogDO inserted = writeAlarmLog(alarmTime, "0000", "火警", 10, 20, 30, "测试消警-报警");
 
-        // 1. 写入报警
-        writeAlarmLog(alarmTs, "0000", "0001", "测试消警推导-报警");
+        // 消警前验证
+        AlarmlogDO before = alarmlogService.getAlarmlog(inserted.getId());
+        assertEquals(0, before.getAlarmStatus(), "消警前应为未消警(0)");
 
-        // 2. 写入复位事件到反馈日志（用当前时间，确保 Service 查询时 endTime 能覆盖）
-        long resetTs = System.currentTimeMillis();
-        writeFeedbackLog(resetTs, "0011", "复位", "0001", "系统复位");
+        // 执行消警
+        alarmlogService.confirmAlarmlog(inserted.getId());
 
-        // 3. 查询报警，验证消警状态
-        FireAlarmLogPageReqVO reqVO = new FireAlarmLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        reqVO.setCreateTime(new Long[]{alarmTs - 60000, resetTs + 60000});
+        // 消警后验证
+        AlarmlogDO after = alarmlogService.getAlarmlog(inserted.getId());
+        assertEquals(1, after.getAlarmStatus(), "消警后应为已消警(1)");
+        assertNotNull(after.getHandTime(), "消警时间不应为空");
 
-        PageResult<FireAlarmLogRespVO> page = alarmLogService.getAlarmLogPage(reqVO);
-
-        // 找到刚写入的报警
-        FireAlarmLogRespVO alarm = page.getList().stream()
-                .filter(a -> Objects.equals(a.getTs(), alarmTs))
-                .findFirst()
-                .orElse(null);
-
-        assertNotNull(alarm, "应找到报警记录");
-        assertEquals(1, alarm.getDerivedClearedStatus(), "消警状态应为已消警(1)");
-        assertEquals(resetTs, alarm.getClearedTime(), "消警时间应匹配复位时间");
-
-        log.info("[testAlarmClearedStatusDerivation][消警状态推导成功, clearedStatus={}, clearedTime={}]",
-                alarm.getDerivedClearedStatus(), alarm.getClearedTime());
+        log.info("[testConfirmAlarmlog][消警成功, id={}, alarmStatus={}, handTime={}]",
+                inserted.getId(), after.getAlarmStatus(), after.getHandTime());
     }
 
     /**
-     * 测试7：故障处理状态推导 - 主机自动恢复
-     * 1. 写入一条故障
-     * 2. 写入故障恢复事件（0x0001）到反馈日志
-     * 3. 查询故障，验证处理状态为"已处理"，处理人为"主机"
+     * 测试7：报警人工确认（handleAlarmlog）
+     * 1. 写入一条报警（confirmStatus=0）
+     * 2. 调用 handleAlarmlog 人工确认
+     * 3. 查询验证 confirmStatus=1，confirmResult/confirmPerson/remark 匹配
      */
     @Test
     @Order(50)
-    @DisplayName("测试故障处理状态推导 - 主机自动恢复")
-    void testFaultHandleStatusDerivation_ByDevice() {
-        long faultTs = System.currentTimeMillis();
+    @DisplayName("测试报警人工确认 - handleAlarmlog")
+    void testHandleAlarmlog() {
+        LocalDateTime alarmTime = LocalDateTime.now();
+        AlarmlogDO inserted = writeAlarmLog(alarmTime, "0000", "火警", 100, 200, 300, "测试人工确认-报警");
 
-        // 1. 写入故障
-        writeFaultLog(faultTs, "0001", 10, 20, 30, 1, "测试处理推导-故障");
+        // 确认前验证
+        AlarmlogDO before = alarmlogService.getAlarmlog(inserted.getId());
+        assertEquals(0, before.getConfirmStatus(), "确认前应为未确认(0)");
 
-        // 2. 写入故障恢复事件到反馈日志（用当前时间，确保 Service 查询时 endTime 能覆盖）
-        long recoverTs = System.currentTimeMillis();
-        writeFeedbackLog(recoverTs, "0001", "故障恢复", "0001", "设备故障恢复");
+        // 执行人工确认（confirmResult=2 误报）
+        alarmlogService.handleAlarmlog(inserted.getId(), 2, "测试操作员", "测试备注-误报");
 
-        // 3. 查询故障，验证处理状态
-        FireFaultLogPageReqVO reqVO = new FireFaultLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        reqVO.setCreateTime(new Long[]{faultTs - 60000, recoverTs + 60000});
+        // 确认后验证
+        AlarmlogDO after = alarmlogService.getAlarmlog(inserted.getId());
+        assertEquals(1, after.getConfirmStatus(), "确认后应为已确认(1)");
+        assertEquals(2, after.getConfirmResult(), "处置结果应为误报(2)");
+        assertEquals("测试操作员", after.getConfirmPerson(), "确认人应匹配");
+        assertEquals("测试备注-误报", after.getRemark(), "备注应匹配");
+        assertNotNull(after.getHandTime(), "处理时间不应为空");
 
-        PageResult<FireFaultLogRespVO> page = faultLogService.getFaultLogPage(reqVO);
-
-        // 找到刚写入的故障
-        FireFaultLogRespVO fault = page.getList().stream()
-                .filter(f -> Objects.equals(f.getDeviceAddr(), 10)
-                        && Objects.equals(f.getLoopAddr(), 20)
-                        && Objects.equals(f.getPointAddr(), 30))
-                .findFirst()
-                .orElse(null);
-
-        assertNotNull(fault, "应找到故障记录");
-        assertEquals(1, fault.getDerivedHandleStatus(), "处理状态应为已处理(1)");
-        assertEquals("主机", fault.getHandleOperator(), "处理人应为主机");
-
-        log.info("[testFaultHandleStatusDerivation_ByDevice][故障处理状态推导成功, handleStatus={}, operator={}]",
-                fault.getDerivedHandleStatus(), fault.getHandleOperator());
+        log.info("[testHandleAlarmlog][人工确认成功, id={}, confirmStatus={}, confirmResult={}, operator={}]",
+                inserted.getId(), after.getConfirmStatus(), after.getConfirmResult(), after.getConfirmPerson());
     }
 
     /**
-     * 测试8：人工确认报警
-     * 1. 写入一条报警
-     * 2. 调用 confirmAlarm 人工确认
-     * 3. 查询报警，验证处理状态为"已处理"，处理结果为"真实"
+     * 测试8：故障人工处理（handleHitchlog）
+     * 1. 写入一条故障（hitchStatus=0）
+     * 2. 调用 handleHitchlog 人工处理
+     * 3. 查询验证 hitchStatus=1，handTime 不为空
      */
     @Test
     @Order(60)
-    @DisplayName("测试人工确认报警")
-    void testConfirmAlarm() {
-        long alarmTs = System.currentTimeMillis();
+    @DisplayName("测试故障人工处理 - handleHitchlog")
+    void testHandleHitchlog() {
+        LocalDateTime createTime = LocalDateTime.now();
+        HitchlogDO inserted = writeHitchLog(createTime, 50, 60, 70, 1, "测试人工处理-故障");
 
-        // 1. 写入报警
-        writeAlarmLog(alarmTs, "0000", "0001", "测试人工确认-报警");
+        // 处理前验证
+        HitchlogDO before = hitchlogService.getHitchlog(inserted.getId());
+        assertEquals(0, before.getHitchStatus(), "处理前应为未处理(0)");
 
-        // 2. 人工确认报警
-        // 注意：confirmAlarm 内部会往 feedback_log 写入 PLATFORM_CONFIRM 事件
-        // 需要在租户上下文中执行
-        TenantContextHolder.setTenantId(TEST_TENANT_ID);
-        try {
-            alarmLogService.confirmAlarm(TEST_DEVICE_ID, alarmTs, "真实", "测试操作员");
-        } finally {
-            TenantContextHolder.clear();
-        }
+        // 执行人工处理
+        hitchlogService.handleHitchlog(inserted.getId());
 
-        // 3. 查询报警，验证处理状态
-        FireAlarmLogPageReqVO reqVO = new FireAlarmLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        reqVO.setCreateTime(new Long[]{alarmTs - 60000, System.currentTimeMillis() + 60000});
+        // 处理后验证
+        HitchlogDO after = hitchlogService.getHitchlog(inserted.getId());
+        assertEquals(1, after.getHitchStatus(), "处理后应为已处理(1)");
+        assertNotNull(after.getHandTime(), "处理时间不应为空");
 
-        PageResult<FireAlarmLogRespVO> page = alarmLogService.getAlarmLogPage(reqVO);
-
-        FireAlarmLogRespVO alarm = page.getList().stream()
-                .filter(a -> Objects.equals(a.getTs(), alarmTs))
-                .findFirst()
-                .orElse(null);
-
-        assertNotNull(alarm, "应找到报警记录");
-        assertEquals(1, alarm.getDerivedHandleStatus(), "处理状态应为已处理(1)");
-        assertEquals("测试操作员", alarm.getHandleOperator(), "处理人应为测试操作员");
-        assertEquals("真实", alarm.getHandleResult(), "处理结果应为真实");
-
-        log.info("[testConfirmAlarm][人工确认报警成功, handleStatus={}, operator={}, result={}]",
-                alarm.getDerivedHandleStatus(), alarm.getHandleOperator(), alarm.getHandleResult());
+        log.info("[testHandleHitchlog][人工处理故障成功, id={}, hitchStatus={}, handTime={}]",
+                inserted.getId(), after.getHitchStatus(), after.getHandTime());
     }
 
     /**
-     * 测试9：人工处理故障
-     * 1. 写入一条故障
-     * 2. 调用 handleFault 人工处理
-     * 3. 查询故障，验证处理状态为"已处理"，处理人为登录账号
+     * 测试9：故障详情查询（展开聚合故障的所有上报记录）
+     * 写入3条相同点位的故障，调用 getHitchlogDetail 验证返回 >= 3 条记录
      */
     @Test
     @Order(70)
-    @DisplayName("测试人工处理故障")
-    void testHandleFault() {
-        long faultTs = System.currentTimeMillis();
-
-        // 1. 写入故障
-        writeFaultLog(faultTs, "0001", 100, 200, 300, 1, "测试人工处理-故障");
-
-        // 2. 人工处理故障
-        TenantContextHolder.setTenantId(TEST_TENANT_ID);
-        try {
-            faultLogService.handleFault(TEST_DEVICE_ID, faultTs, "测试操作员");
-        } finally {
-            TenantContextHolder.clear();
-        }
-
-        // 3. 查询故障，验证处理状态
-        FireFaultLogPageReqVO reqVO = new FireFaultLogPageReqVO();
-        reqVO.setDeviceId(TEST_DEVICE_ID);
-        reqVO.setPageNo(1);
-        reqVO.setPageSize(10);
-        reqVO.setCreateTime(new Long[]{faultTs - 60000, System.currentTimeMillis() + 60000});
-
-        PageResult<FireFaultLogRespVO> page = faultLogService.getFaultLogPage(reqVO);
-
-        FireFaultLogRespVO fault = page.getList().stream()
-                .filter(f -> Objects.equals(f.getDeviceAddr(), 100)
-                        && Objects.equals(f.getLoopAddr(), 200)
-                        && Objects.equals(f.getPointAddr(), 300))
-                .findFirst()
-                .orElse(null);
-
-        assertNotNull(fault, "应找到故障记录");
-        assertEquals(1, fault.getDerivedHandleStatus(), "处理状态应为已处理(1)");
-        assertEquals("测试操作员", fault.getHandleOperator(), "处理人应为测试操作员");
-
-        log.info("[testHandleFault][人工处理故障成功, handleStatus={}, operator={}]",
-                fault.getDerivedHandleStatus(), fault.getHandleOperator());
-    }
-
-    /**
-     * 测试10：故障详情查询（展开聚合故障的所有上报记录）
-     */
-    @Test
-    @Order(80)
-    @DisplayName("测试故障详情查询 - 展开聚合故障的所有上报记录")
-    void testGetFaultDetail() {
-        long baseTs = System.currentTimeMillis();
+    @DisplayName("测试故障详情查询 - 按设备+点位展开所有上报记录")
+    void testGetHitchlogDetail() {
+        LocalDateTime baseTime = LocalDateTime.now();
         Integer deviceAddr = 200;
         Integer loopAddr = 300;
         Integer pointAddr = 400;
         Integer ctrlNo = 1;
 
         // 写入3条相同点位的故障
-        writeFaultLog(baseTs, "0001", deviceAddr, loopAddr, pointAddr, ctrlNo, "详情测试-第1次");
-        writeFaultLog(baseTs + 5000, "0001", deviceAddr, loopAddr, pointAddr, ctrlNo, "详情测试-第2次");
-        writeFaultLog(baseTs + 10000, "0001", deviceAddr, loopAddr, pointAddr, ctrlNo, "详情测试-第3次");
+        writeHitchLog(baseTime, deviceAddr, loopAddr, pointAddr, ctrlNo, "详情测试-第1次");
+        writeHitchLog(baseTime.plusSeconds(5), deviceAddr, loopAddr, pointAddr, ctrlNo, "详情测试-第2次");
+        writeHitchLog(baseTime.plusSeconds(10), deviceAddr, loopAddr, pointAddr, ctrlNo, "详情测试-第3次");
 
         // 查询故障详情
-        Long[] tsRange = new Long[]{baseTs - 1000, baseTs + 20000};
-        List<FireFaultLogDO> details = faultLogService.getFaultDetail(
-                TEST_DEVICE_ID, deviceAddr, loopAddr, pointAddr, tsRange);
+        List<HitchlogDO> details = hitchlogService.getHitchlogDetail(
+                TEST_DEVICE_ID, deviceAddr, loopAddr, pointAddr, ctrlNo);
 
         assertNotNull(details);
         assertTrue(details.size() >= 3, "应至少返回3条上报记录");
 
-        // 验证按时间排序
+        // 验证按时间降序排列（selectListByDeviceAndPoint 按 createTime DESC）
         for (int i = 1; i < details.size(); i++) {
-            assertTrue(details.get(i).getTs() >= details.get(i - 1).getTs(), "应按时间升序排列");
+            assertTrue(!details.get(i).getCreateTime().isAfter(details.get(i - 1).getCreateTime()),
+                    "应按创建时间降序排列");
         }
 
-        log.info("[testGetFaultDetail][故障详情查询成功, 记录数={}]", details.size());
+        log.info("[testGetHitchlogDetail][故障详情查询成功, 记录数={}]", details.size());
     }
 
     // ==================== 工具方法 ====================

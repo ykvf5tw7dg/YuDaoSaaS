@@ -2,4 +2,40 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.iocoder.yudao.module.fire.dal.mysql.hitchlog.HitchlogMapper">
 
+    <!--
+        故障聚合查询：按 device_addr + loop_addr + point_addr + ctrl_no 分组
+        返回首次上报时间、最后上报时间、上报次数
+        用于故障列表的聚合展示，避免同一故障点重复显示
+    -->
+    <select id="selectAggregateList" resultType="cn.iocoder.yudao.module.fire.controller.admin.hitchlog.vo.HitchlogAggregateRespVO">
+        SELECT
+            device_id AS deviceId,
+            MAX(device_name) AS deviceName,
+            MAX(company_name) AS companyName,
+            MAX(place_name) AS placeName,
+            device_addr AS deviceAddr,
+            loop_addr AS loopAddr,
+            point_addr AS pointAddr,
+            ctrl_no AS ctrlNo,
+            MAX(device_code) AS deviceCode,
+            MIN(hitch_content) AS hitchContent,
+            MIN(create_time) AS firstTime,
+            MAX(create_time) AS lastTime,
+            COUNT(*) AS reportCount,
+            MAX(hitch_status) AS hitchStatus
+        FROM fire_hitchlog
+        WHERE deleted = 0
+        <if test="deviceId != null">
+            AND device_id = #{deviceId}
+        </if>
+        <if test="startTime != null">
+            AND create_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND create_time &lt;= #{endTime}
+        </if>
+        GROUP BY device_id, device_addr, loop_addr, point_addr, ctrl_no
+        ORDER BY lastTime DESC
+    </select>
+
 </mapper>

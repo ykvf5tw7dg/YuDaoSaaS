@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
  *
  * @author eli
  */
+@Deprecated // 已切换到 MySQL 方案（service/alarmlog/AlarmlogServiceImpl），保留供未来时序库聚合统计场景参考
 @Service
 @Validated
 @Slf4j

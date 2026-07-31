@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import jakarta.annotation.Resource;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import cn.iocoder.yudao.module.fire.controller.admin.alarmlog.vo.*;
 import cn.iocoder.yudao.module.fire.dal.dataobject.alarmlog.AlarmlogDO;
@@ -21,7 +22,6 @@ import static cn.iocoder.yudao.module.fire.enums.ErrorCodeConstants.*;
  *
  * @author albert
  */
-@Deprecated
 @Service
 @Validated
 @Slf4j
@@ -48,6 +48,7 @@ public class AlarmlogServiceImpl implements AlarmlogService {
                 log.error("[createAlarmlog][触发联系人通知失败 deviceId={}]", alarmlog.getDeviceId(), e);
             }
         }
+
         // 返回
         return alarmlog.getId();
     }
@@ -70,11 +71,10 @@ public class AlarmlogServiceImpl implements AlarmlogService {
     }
 
     @Override
-        public void deleteAlarmlogListByIds(List<Long> ids) {
+    public void deleteAlarmlogListByIds(List<Long> ids) {
         // 删除
         alarmlogMapper.deleteByIds(ids);
-        }
-
+    }
 
     private void validateAlarmlogExists(Long id) {
         if (alarmlogMapper.selectById(id) == null) {
@@ -90,6 +90,38 @@ public class AlarmlogServiceImpl implements AlarmlogService {
     @Override
     public PageResult<AlarmlogDO> getAlarmlogPage(AlarmlogPageReqVO pageReqVO) {
         return alarmlogMapper.selectPage(pageReqVO);
+    }
+
+    @Override
+    public List<AlarmlogDO> getAlarmlogListByDeviceId(Long deviceId) {
+        return alarmlogMapper.selectListByDeviceIdAndTimeRange(deviceId, null, null);
+    }
+
+    @Override
+    public void confirmAlarmlog(Long id) {
+        // 校验存在
+        validateAlarmlogExists(id);
+        // 消警：UPDATE alarm_status=1, hand_time=NOW()
+        AlarmlogDO updateObj = new AlarmlogDO();
+        updateObj.setId(id);
+        updateObj.setAlarmStatus(1);
+        updateObj.setHandTime(LocalDateTime.now());
+        alarmlogMapper.updateById(updateObj);
+    }
+
+    @Override
+    public void handleAlarmlog(Long id, Integer confirmResult, String confirmPerson, String remark) {
+        // 校验存在
+        validateAlarmlogExists(id);
+        // 人工确认：UPDATE confirm_status=1, confirm_result, confirm_person, hand_time=NOW(), remark
+        AlarmlogDO updateObj = new AlarmlogDO();
+        updateObj.setId(id);
+        updateObj.setConfirmStatus(1);
+        updateObj.setConfirmResult(confirmResult);
+        updateObj.setConfirmPerson(confirmPerson);
+        updateObj.setHandTime(LocalDateTime.now());
+        updateObj.setRemark(remark);
+        alarmlogMapper.updateById(updateObj);
     }
 
 }

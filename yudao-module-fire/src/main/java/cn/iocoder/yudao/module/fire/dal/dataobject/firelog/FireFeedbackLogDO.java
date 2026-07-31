@@ -14,6 +14,7 @@ import java.io.Serializable;
  *
  * @author eli
  */
+@Deprecated // 已切换到 MySQL 方案（dal/dataobject/feedbacklog/FeedbacklogDO），保留供未来时序库聚合统计场景参考
 @Data
 @Builder
 @NoArgsConstructor

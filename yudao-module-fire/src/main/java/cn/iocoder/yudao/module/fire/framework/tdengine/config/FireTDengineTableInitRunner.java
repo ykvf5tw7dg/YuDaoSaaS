@@ -7,14 +7,16 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.stereotype.Component;
 
 /**
  * 消防模块 TDengine 表初始化的 Configuration
  *
  * @author eli
+ * @deprecated 已切换到 MySQL 方案（fire_alarmlog / fire_hitchlog / fire_feedbacklog 三张 MySQL 表）。
+ *             本类不再被 Spring 装配（已移除 @Component 注解），启动时不再执行 TDengine 超级表初始化。
+ *             代码保留供未来时序库聚合统计场景参考（阶段三 TDengine 异步同步 CQRS 模式启用时去除 @Deprecated）。
  */
-@Component
+@Deprecated
 @RequiredArgsConstructor
 @Slf4j
 public class FireTDengineTableInitRunner implements ApplicationRunner {

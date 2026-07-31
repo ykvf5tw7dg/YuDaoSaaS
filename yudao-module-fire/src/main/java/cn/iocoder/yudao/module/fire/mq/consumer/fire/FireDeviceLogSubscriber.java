@@ -1,16 +1,15 @@
 package cn.iocoder.yudao.module.fire.mq.consumer.fire;
 
-import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
+import cn.iocoder.yudao.module.fire.dal.dataobject.alarmlog.AlarmlogDO;
 import cn.iocoder.yudao.module.fire.dal.dataobject.device.DeviceDO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireAlarmLogDO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFaultLogDO;
-import cn.iocoder.yudao.module.fire.dal.dataobject.firelog.FireFeedbackLogDO;
+import cn.iocoder.yudao.module.fire.dal.dataobject.feedbacklog.FeedbacklogDO;
+import cn.iocoder.yudao.module.fire.dal.dataobject.hitchlog.HitchlogDO;
+import cn.iocoder.yudao.module.fire.dal.mysql.alarmlog.AlarmlogMapper;
 import cn.iocoder.yudao.module.fire.dal.mysql.device.DeviceMapper;
-import cn.iocoder.yudao.module.fire.dal.tdengine.FireAlarmLogMapper;
-import cn.iocoder.yudao.module.fire.dal.tdengine.FireFaultLogMapper;
-import cn.iocoder.yudao.module.fire.dal.tdengine.FireFeedbackLogMapper;
+import cn.iocoder.yudao.module.fire.dal.mysql.feedbacklog.FeedbacklogMapper;
+import cn.iocoder.yudao.module.fire.dal.mysql.hitchlog.HitchlogMapper;
 import cn.iocoder.yudao.module.fire.service.devicecontact.DeviceContactNotifyService;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.IotMessageBus;
@@ -22,20 +21,31 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Map;
 
 /**
- * 消防设备日志消息总线消费者（TDengine 存储）
+ * 消防设备日志消息总线消费者（MySQL 存储）
  * <p>
  * 订阅 IoT 消息总线，监听消防网关上报的事件消息，
- * 按事件类型路由到报警日志、故障日志、反馈日志三个 TDengine 超级表。
+ * 解析 deviceAddress + content 后按事件类型路由到报警日志、故障日志、反馈日志三张 MySQL 表。
  * <p>
  * 事件类型映射（基于 v1.07 协议附录3）：
  * <ul>
- *   <li>0x0000 -> 报警日志（fire_alarm_log）</li>
- *   <li>0x0002 -> 故障日志（fire_fault_log）</li>
- *   <li>0x0001/0x0009/0x000A/0x000B/0x000D/0x000E/0x000F/0x0010/0x0011 -> 反馈日志（fire_feedback_log）</li>
+ *   <li>0x0000 -> 报警日志（fire_alarmlog）</li>
+ *   <li>0x0002 -> 故障日志（fire_hitchlog）</li>
+ *   <li>0x0001/0x0009/0x000A/0x000B/0x000D/0x000E/0x000F/0x0010/0x0011 -> 反馈日志（fire_feedbacklog）</li>
+ * </ul>
+ * <p>
+ * 协议解析规则（基于 v1.07 协议附录4）：
+ * <ul>
+ *   <li>deviceAddress: 2B hex -> int（控制器/主机号）</li>
+ *   <li>content: 网关侧已按品牌解码为 Map，字段因品牌而异
+ *     <ul>
+ *       <li>海湾 H: loop + point</li>
+ *       <li>山鹰: boardNo + loop + point（loopAddr = boardNo * 100 + loop）</li>
+ *       <li>通用(青鸟/三江/利达等): loop + point（字符串需转 int）</li>
+ *     </ul>
+ *   </li>
  * </ul>
  *
  * @author eli
@@ -44,6 +54,10 @@ import java.util.Map;
 @Component
 public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMessage> {
 
+    private static final String BRAND_HAIWAN_H = "HAIWAN_H";
+    private static final String BRAND_SHANYING = "SHANYING";
+    private static final String BRAND_OTHER = "OTHER";
+
     @Resource
     private IotMessageBus messageBus;
 
@@ -51,13 +65,13 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
     private DeviceMapper deviceMapper;
 
     @Resource
-    private FireAlarmLogMapper alarmLogMapper;
+    private AlarmlogMapper alarmlogMapper;
 
     @Resource
-    private FireFaultLogMapper faultLogMapper;
+    private HitchlogMapper hitchlogMapper;
 
     @Resource
-    private FireFeedbackLogMapper feedbackLogMapper;
+    private FeedbacklogMapper feedbacklogMapper;
 
     @Resource
     private DeviceContactNotifyService deviceContactNotifyService;
@@ -108,10 +122,13 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
         String eventType = (String) params.get("eventType");
         String eventLabel = (String) params.get("eventLabel");
         String deviceAddress = (String) params.get("deviceAddress");
-        String rawHex = (String) params.get("rawHex");
+        Object contentObj = params.get("content");
+        Map<String, Object> content = contentObj instanceof Map ? (Map<String, Object>) contentObj : null;
 
-        // 5. 计算时间戳（毫秒），reportTime 为空时使用当前时间
-        long ts = toEpochMilli(message.getReportTime());
+        // 5. 计算上报时间（MySQL 用 LocalDateTime，不再用毫秒时间戳）
+        LocalDateTime reportTime = message.getReportTime() != null
+                ? message.getReportTime()
+                : LocalDateTime.now();
 
         // 6. 查询设备冗余字段
         Long deviceId = message.getDeviceId();
@@ -129,20 +146,27 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
         String deviceTypeName = device.getDeviceTypeName();
         String companyName = device.getEnterpriseName();
         String placeName = device.getPlace();
+        // DeviceDO 无 placeId 字段（只有 place 字符串），故 placeId 设为 null
+        Long placeId = null;
+        // 设备品牌：从 deviceTypeName 判断（海湾/山鹰/通用）
+        String brand = resolveBrand(deviceTypeName);
 
-        // 7. 生成 eventId
-        String eventId = StrUtil.isNotBlank(message.getId()) ? message.getId() : IdUtil.fastSimpleUUID();
+        // 7. 解析 deviceAddress（2B hex -> int）
+        Integer deviceAddr = parseDeviceAddress(deviceAddress);
 
-        // 8. 按 eventType 路由（hex 字符串不区分大小写）
+        // 8. 解析 content（按品牌）
+        PointInfo pointInfo = parsePointInfo(content, brand);
+
+        // 9. 按 eventType 路由（hex 字符串不区分大小写）
         String eventTypeLower = eventType != null ? eventType.toLowerCase() : "";
         switch (eventTypeLower) {
             case "0000": // 报警
-                handleAlarmEvent(message, ts, eventId, eventType, eventLabel, deviceAddress,
-                        rawHex, deviceName, deviceSn, deviceTypeName, companyName, placeName);
+                handleAlarmEvent(message, reportTime, eventType, eventLabel, deviceAddr, pointInfo,
+                        deviceName, deviceSn, deviceTypeName, companyName, placeId, placeName);
                 break;
             case "0002": // 故障
-                handleFaultEvent(message, ts, eventId, eventType, eventLabel, deviceAddress,
-                        rawHex, deviceName, deviceSn, deviceTypeName, companyName, placeName);
+                handleFaultEvent(message, reportTime, eventType, eventLabel, deviceAddr, pointInfo,
+                        deviceName, deviceSn, deviceTypeName, companyName, placeId, placeName);
                 break;
             case "0001": // 故障恢复
             case "0009": // 消音
@@ -153,41 +177,45 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
             case "000f": // 手动允许
             case "0010": // 手动禁止
             case "0011": // 复位
-                handleFeedbackEvent(message, ts, eventId, eventType, deviceAddress,
-                        rawHex, deviceName, deviceSn, deviceTypeName, companyName, placeName);
+                handleFeedbackEvent(message, reportTime, eventType, deviceAddr, pointInfo,
+                        deviceName, deviceSn, deviceTypeName, companyName, placeId, placeName);
                 break;
             default:
                 log.warn("[handleEvent][未知的 eventType={} deviceId={}]", eventType, deviceId);
         }
     }
 
-    private void handleAlarmEvent(IotDeviceMessage message, long ts, String eventId, String eventType,
-                                  String eventLabel, String deviceAddress, String rawHex,
+    private void handleAlarmEvent(IotDeviceMessage message, LocalDateTime reportTime, String eventType,
+                                  String eventLabel, Integer deviceAddr, PointInfo pointInfo,
                                   String deviceName, String deviceSn, String deviceTypeName,
-                                  String companyName, String placeName) {
+                                  String companyName, Long placeId, String placeName) {
         String label = StrUtil.isNotBlank(eventLabel) ? eventLabel : "报警";
-        FireAlarmLogDO alarmLog = FireAlarmLogDO.builder()
-                .ts(ts)
-                .eventId(eventId)
-                .eventType(eventType)
-                .eventLabel(label)
-                .deviceAddress(deviceAddress)
-                // deviceAddr/loopAddr/pointAddr 从 deviceAddress 解析，暂存 null
-                .deviceAddr(null)
-                .loopAddr(null)
-                .pointAddr(null)
-                .deviceCode(null)
-                .alarmContent(label)
+        // 解析失败兜底：log.warn 输出原始信息，事件仍写入（不丢数据）
+        if (deviceAddr == null || pointInfo == null || pointInfo.loopAddr == null) {
+            log.warn("[handleAlarmEvent][协议解析失败 deviceId={} deviceAddr={} pointInfo={} eventLabel={}]",
+                    message.getDeviceId(), deviceAddr, pointInfo, eventLabel);
+        }
+        AlarmlogDO alarmLog = AlarmlogDO.builder()
+                .deviceId(message.getDeviceId())
                 .deviceName(deviceName)
                 .deviceSn(deviceSn)
                 .deviceTypeName(deviceTypeName)
                 .companyName(companyName)
+                .placeId(placeId)
                 .placeName(placeName)
-                .rawHex(rawHex)
-                .deviceId(message.getDeviceId())
-                .tenantId(message.getTenantId())
+                .alarmTypeCode(eventType)
+                .alarmTypeName(label)
+                .alarmBigType(1) // 1=火警
+                .deviceAddr(deviceAddr)
+                .loopAddr(pointInfo != null ? pointInfo.loopAddr : null)
+                .pointAddr(pointInfo != null ? pointInfo.pointAddr : null)
+                .deviceCode(null) // 二次码暂未解析（海湾/泰和安品牌才有，设备上报事件不含）
+                .alarmContent(label)
+                .alarmTime(reportTime)
+                .alarmStatus(0) // 0=未消警
+                .confirmStatus(0) // 0=未确认
                 .build();
-        alarmLogMapper.insert(alarmLog);
+        alarmlogMapper.insert(alarmLog);
         // 触发设备联系人通知（火警自动通知）
         try {
             deviceContactNotifyService.notifyByDeviceId(message.getDeviceId(), deviceName, label);
@@ -196,33 +224,33 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
         }
     }
 
-    private void handleFaultEvent(IotDeviceMessage message, long ts, String eventId, String eventType,
-                                  String eventLabel, String deviceAddress, String rawHex,
+    private void handleFaultEvent(IotDeviceMessage message, LocalDateTime reportTime, String eventType,
+                                  String eventLabel, Integer deviceAddr, PointInfo pointInfo,
                                   String deviceName, String deviceSn, String deviceTypeName,
-                                  String companyName, String placeName) {
+                                  String companyName, Long placeId, String placeName) {
         String label = StrUtil.isNotBlank(eventLabel) ? eventLabel : "故障";
-        FireFaultLogDO faultLog = FireFaultLogDO.builder()
-                .ts(ts)
-                .eventId(eventId)
-                .eventType(eventType)
-                .eventLabel(label)
-                .deviceAddress(deviceAddress)
-                .deviceAddr(null)
-                .loopAddr(null)
-                .pointAddr(null)
-                .ctrlNo(null)
-                .deviceCode(null)
-                .faultContent(label)
+        // 解析失败兜底
+        if (deviceAddr == null || pointInfo == null || pointInfo.loopAddr == null) {
+            log.warn("[handleFaultEvent][协议解析失败 deviceId={} deviceAddr={} pointInfo={} eventLabel={}]",
+                    message.getDeviceId(), deviceAddr, pointInfo, eventLabel);
+        }
+        HitchlogDO faultLog = HitchlogDO.builder()
+                .deviceId(message.getDeviceId())
                 .deviceName(deviceName)
                 .deviceSn(deviceSn)
                 .deviceTypeName(deviceTypeName)
                 .companyName(companyName)
+                .placeId(placeId)
                 .placeName(placeName)
-                .rawHex(rawHex)
-                .deviceId(message.getDeviceId())
-                .tenantId(message.getTenantId())
+                .deviceAddr(deviceAddr)
+                .loopAddr(pointInfo != null ? pointInfo.loopAddr : null)
+                .pointAddr(pointInfo != null ? pointInfo.pointAddr : null)
+                .ctrlNo(pointInfo != null ? pointInfo.ctrlNo : null)
+                .deviceCode(null)
+                .hitchContent(label)
+                .hitchStatus(0) // 0=未处理
                 .build();
-        faultLogMapper.insert(faultLog);
+        hitchlogMapper.insert(faultLog);
         // 触发设备联系人通知（故障通知）
         try {
             deviceContactNotifyService.notifyByDeviceId(message.getDeviceId(), deviceName, label);
@@ -231,35 +259,35 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
         }
     }
 
-    private void handleFeedbackEvent(IotDeviceMessage message, long ts, String eventId, String eventType,
-                                     String deviceAddress, String rawHex,
+    private void handleFeedbackEvent(IotDeviceMessage message, LocalDateTime reportTime, String eventType,
+                                     Integer deviceAddr, PointInfo pointInfo,
                                      String deviceName, String deviceSn, String deviceTypeName,
-                                     String companyName, String placeName) {
+                                     String companyName, Long placeId, String placeName) {
         String label = mapEventLabel(eventType);
-        FireFeedbackLogDO feedbackLog = FireFeedbackLogDO.builder()
-                .ts(ts)
-                .eventId(eventId)
-                .eventType(eventType)
-                .eventLabel(label)
-                .eventSource("device")
-                .operator("主机")
-                .handleResult(null)
-                .deviceAddress(deviceAddress)
-                .deviceAddr(null)
-                .loopAddr(null)
-                .pointAddr(null)
-                .deviceCode(null)
-                .feedbackContent(label)
+        // 解析失败兜底
+        if (deviceAddr == null || pointInfo == null || pointInfo.loopAddr == null) {
+            log.warn("[handleFeedbackEvent][协议解析失败 deviceId={} deviceAddr={} pointInfo={} eventType={}]",
+                    message.getDeviceId(), deviceAddr, pointInfo, eventType);
+        }
+        FeedbacklogDO feedbackLog = FeedbacklogDO.builder()
+                .deviceId(message.getDeviceId())
                 .deviceName(deviceName)
                 .deviceSn(deviceSn)
                 .deviceTypeName(deviceTypeName)
                 .companyName(companyName)
+                .placeId(placeId)
                 .placeName(placeName)
-                .rawHex(rawHex)
-                .deviceId(message.getDeviceId())
-                .tenantId(message.getTenantId())
+                .deviceAddr(deviceAddr)
+                .loopAddr(pointInfo != null ? pointInfo.loopAddr : null)
+                .pointAddr(pointInfo != null ? pointInfo.pointAddr : null)
+                .ctrlNo(pointInfo != null ? pointInfo.ctrlNo : null)
+                .deviceCode(null)
+                .feedbackType(eventType)
+                .feedbackContent(label)
+                .feedbackTime(reportTime)
+                .source(0) // 0=设备上报
                 .build();
-        feedbackLogMapper.insert(feedbackLog);
+        feedbacklogMapper.insert(feedbackLog);
     }
 
     /**
@@ -284,13 +312,138 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
     }
 
     /**
-     * LocalDateTime 转毫秒时间戳，null 时返回当前时间
+     * 解析 deviceAddress（2B hex -> int 控制器号）
+     * <p>
+     * 例如 "0001" -> 1，"00FF" -> 255
+     *
+     * @param addrHex 2B hex 字符串（如 "0001"）
+     * @return 控制器号；null/长度不足/解析异常时返回 null
      */
-    private long toEpochMilli(LocalDateTime reportTime) {
-        if (reportTime == null) {
-            return System.currentTimeMillis();
+    private Integer parseDeviceAddress(String addrHex) {
+        if (StrUtil.isBlank(addrHex)) {
+            return null;
         }
-        return reportTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        try {
+            // 兼容带空格的 hex（如 "00 01"）
+            String normalized = addrHex.replace(" ", "").toUpperCase();
+            if (normalized.length() < 4) {
+                log.warn("[parseDeviceAddress][hex 长度不足 addrHex={}]", addrHex);
+                return null;
+            }
+            return Integer.parseInt(normalized.substring(0, 4), 16);
+        } catch (NumberFormatException e) {
+            log.warn("[parseDeviceAddress][hex 解析失败 addrHex={}]", addrHex);
+            return null;
+        }
+    }
+
+    /**
+     * 根据设备型号名称推断主机品牌
+     * <p>
+     * 规则：
+     * <ul>
+     *   <li>包含「海湾」-> 海湾 H（HAIWAN_H）</li>
+     *   <li>包含「山鹰」-> 山鹰（SHANYING）</li>
+     *   <li>其余 -> 通用（OTHER，青鸟/三江/利达等）</li>
+     * </ul>
+     *
+     * @param deviceTypeName 设备型号名称（DeviceDO.deviceTypeName）
+     * @return 品牌标识字符串
+     */
+    private String resolveBrand(String deviceTypeName) {
+        if (StrUtil.isBlank(deviceTypeName)) {
+            return BRAND_OTHER;
+        }
+        // 注意：海湾 H 优先匹配，避免「海湾」二字被通用分支捕获
+        if (deviceTypeName.contains("海湾")) {
+            return BRAND_HAIWAN_H;
+        }
+        if (deviceTypeName.contains("山鹰")) {
+            return BRAND_SHANYING;
+        }
+        return BRAND_OTHER;
+    }
+
+    /**
+     * 解析 content Map（网关侧已按品牌解码），返回 loopAddr/pointAddr/ctrlNo
+     * <p>
+     * 网关侧 IotFireContentCodecFactory 已根据 hostType 解码为 Map，字段因品牌而异：
+     * <ul>
+     *   <li>海湾 H: {loop, point}（Number 类型，2B 大端）</li>
+     *   <li>山鹰: {boardNo, loop, point}（Number 类型），loopAddr = boardNo * 100 + loop</li>
+     *   <li>通用: {loop, point}（String 类型，按 'P' 分割的 ASCII 文本），需尝试转 int</li>
+     * </ul>
+     *
+     * @param content 网关侧解码后的 Map（可能为 null）
+     * @param brand   品牌标识（HAIWAN_H / SHANYING / OTHER）
+     * @return PointInfo 对象，解析失败时所有字段为 null
+     */
+    private PointInfo parsePointInfo(Map<String, Object> content, String brand) {
+        PointInfo info = new PointInfo();
+        if (content == null) {
+            return info;
+        }
+        try {
+            switch (brand) {
+                case BRAND_HAIWAN_H:
+                    // 海湾 H: loop + point（Number）
+                    info.loopAddr = toIntOrNull(content.get("loop"));
+                    info.pointAddr = toIntOrNull(content.get("point"));
+                    break;
+                case BRAND_SHANYING:
+                    // 山鹰: boardNo + loop + point，loopAddr = boardNo * 100 + loop
+                    Integer boardNo = toIntOrNull(content.get("boardNo"));
+                    Integer loop = toIntOrNull(content.get("loop"));
+                    info.pointAddr = toIntOrNull(content.get("point"));
+                    if (boardNo != null && loop != null) {
+                        info.loopAddr = boardNo * 100 + loop;
+                    } else if (loop != null) {
+                        // boardNo 缺失时退化处理
+                        info.loopAddr = loop;
+                    }
+                    break;
+                default:
+                    // 通用: loop + point（可能是 String）
+                    info.loopAddr = toIntOrNull(content.get("loop"));
+                    info.pointAddr = toIntOrNull(content.get("point"));
+                    break;
+            }
+        } catch (Exception e) {
+            log.warn("[parsePointInfo][解析异常 content={} brand={}]", content, brand, e);
+        }
+        return info;
+    }
+
+    /**
+     * Object -> Integer 转换（兼容 Number / String / null）
+     */
+    private Integer toIntOrNull(Object obj) {
+        if (obj == null) {
+            return null;
+        }
+        if (obj instanceof Number) {
+            return ((Number) obj).intValue();
+        }
+        try {
+            return Integer.parseInt(obj.toString().trim());
+        } catch (NumberFormatException e) {
+            log.warn("[toIntOrNull][无法转换为 int: {}]", obj);
+            return null;
+        }
+    }
+
+    /**
+     * 点位解析结果封装
+     */
+    private static class PointInfo {
+        Integer loopAddr;
+        Integer pointAddr;
+        Integer ctrlNo;
+
+        @Override
+        public String toString() {
+            return "PointInfo{loopAddr=" + loopAddr + ", pointAddr=" + pointAddr + ", ctrlNo=" + ctrlNo + '}';
+        }
     }
 
 }

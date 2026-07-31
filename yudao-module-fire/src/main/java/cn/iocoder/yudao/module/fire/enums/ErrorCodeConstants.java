@@ -16,6 +16,7 @@ public interface ErrorCodeConstants {
     ErrorCode COMPANY_CONTACT_DUPLICATE = new ErrorCode(1_002_000_012, "该电话号码已存在");
     ErrorCode DEVICE_CONTACT_DUPLICATE = new ErrorCode(1_002_000_013, "该联系人已关联此设备");
     ErrorCode COMPANY_CONTACT_IN_USE = new ErrorCode(1_002_000_014, "该联系人已被设备引用，无法删除");
+    ErrorCode FEEDBACKLOG_NOT_EXISTS = new ErrorCode(1_002_000_015, "反馈日志不存在");
 
 }
 

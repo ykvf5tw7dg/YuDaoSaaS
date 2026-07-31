@@ -7,7 +7,6 @@ import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDateTime;
 
-@Deprecated
 @Schema(description = "管理后台 - 报警日志新增/修改 Request VO")
 @Data
 public class AlarmlogSaveReqVO {

@@ -16,6 +16,7 @@ import java.util.Map;
  *
  * @author eli
  */
+@Deprecated // 已切换到 MySQL 方案（dal/mysql/hitchlog/HitchlogMapper），保留供未来时序库聚合统计场景参考
 @Mapper
 @TDengineDS
 @InterceptorIgnore(tenantLine = "true") // 避免 SQL 解析，因为 JSqlParser 对 TDengine 的 SQL 解析会报错
