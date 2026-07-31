@@ -79,8 +79,15 @@ public class XingHuoChatModel implements ChatModel {
     }
 
     @Override
-    public ChatOptions getDefaultOptions() {
+    public ChatOptions getOptions() {
         return options;
+    }
+
+    @Override
+    @Deprecated(forRemoval = true)
+    @SuppressWarnings("removal")
+    public ChatOptions getDefaultOptions() {
+        return getOptions();
     }
 
     private ChatModel getChatModel(Prompt prompt) {
@@ -105,7 +112,7 @@ public class XingHuoChatModel implements ChatModel {
                         .baseUrl(getBaseUrl(model))
                         .apiKey(apiKey)
                         .build())
-                .defaultOptions(new DeepSeekChatOptions.Builder(options).model("spark-x").build())
+                .options(options.mutate().model("spark-x").build())
                 .build();
     }
 
@@ -114,12 +121,9 @@ public class XingHuoChatModel implements ChatModel {
         if (options == null) {
             return prompt;
         }
-        if (!(options instanceof DeepSeekChatOptions)) {
-            return prompt;
-        }
         return Prompt.builder()
                 .messages(prompt.getInstructions())
-                .chatOptions(new DeepSeekChatOptions.Builder((DeepSeekChatOptions) options).model("spark-x").build())
+                .chatOptions(options.mutate().model("spark-x").build())
                 .build();
     }
 
@@ -146,7 +150,7 @@ public class XingHuoChatModel implements ChatModel {
         public XingHuoChatModel build() {
             DeepSeekChatOptions options = this.options != null ? this.options : DeepSeekChatOptions.builder().build();
             if (StrUtil.isEmpty(options.getModel())) {
-                options = new DeepSeekChatOptions.Builder(options).model(MODEL_DEFAULT).build();
+                options = options.mutate().model(MODEL_DEFAULT).build();
             }
             return new XingHuoChatModel(apiKey, options);
         }

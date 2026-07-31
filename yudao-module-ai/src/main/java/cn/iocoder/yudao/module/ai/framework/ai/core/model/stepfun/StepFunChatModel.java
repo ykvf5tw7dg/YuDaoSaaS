@@ -40,8 +40,15 @@ public class StepFunChatModel implements ChatModel {
     }
 
     @Override
+    public ChatOptions getOptions() {
+        return deepSeekChatModel.getOptions();
+    }
+
+    @Override
+    @Deprecated(forRemoval = true)
+    @SuppressWarnings("removal")
     public ChatOptions getDefaultOptions() {
-        return deepSeekChatModel.getDefaultOptions();
+        return getOptions();
     }
 
 }
