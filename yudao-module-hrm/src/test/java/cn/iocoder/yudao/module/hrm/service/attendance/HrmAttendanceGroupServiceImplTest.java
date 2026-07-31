@@ -16,6 +16,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Collections;
@@ -153,6 +154,9 @@ public class HrmAttendanceGroupServiceImplTest extends BaseMockitoUnitTest {
         reqVO.setName("修改后的考勤组 A");
         reqVO.setDeptIds(Collections.emptyList());
         reqVO.setEmployeeIds(Collections.singletonList(10L));
+        LocalDateTime specialDate = LocalDate.of(2026, 10, 1).atTime(15, 30);
+        reqVO.setSpecialDates(Collections.singletonList(HrmAttendanceGroupDO.SpecialDate.builder()
+                .date(specialDate).type(HrmAttendanceHolidayTypeEnum.WORK.getType()).build()));
 
         // 调用
         attendanceGroupService.updateAttendanceGroup(reqVO);
@@ -164,6 +168,9 @@ public class HrmAttendanceGroupServiceImplTest extends BaseMockitoUnitTest {
         List<HrmAttendanceGroupDO> updateList = updateCaptor.getAllValues();
         assertEquals(currentGroup.getId(), updateList.get(0).getId());
         assertEquals(reqVO.getName(), updateList.get(0).getName());
+        assertEquals(specialDate.toLocalDate().atStartOfDay(),
+                updateList.get(0).getSpecialDates().get(0).getDate());
+        assertEquals(specialDate, reqVO.getSpecialDates().get(0).getDate());
         assertEquals(otherGroup.getId(), updateList.get(1).getId());
         assertEquals(Collections.singletonList(11L), updateList.get(1).getEmployeeIds());
         verify(attendanceGroupMapper, never()).insert(any(HrmAttendanceGroupDO.class));

@@ -55,6 +55,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.isBeforeOrEqual;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.defaultIfNull;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
@@ -179,7 +180,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         } else if (salarySet && effectTime == null) {
             effectTime = today.withDayOfMonth(1).atStartOfDay();
         } else if (!salarySet) {
-            effectTime = effectTime.toLocalDate().atStartOfDay();
+            effectTime = getDayBeginTime(effectTime);
         }
         boolean pending = !salarySet && effectTime.toLocalDate().isAfter(today);
         BigDecimal beforeTotal = salarySet ? BigDecimal.ZERO

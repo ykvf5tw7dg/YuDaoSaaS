@@ -69,8 +69,8 @@ public class HrmEmployeeSaveReqVO {
     @Schema(description = "籍贯", example = "浙江杭州")
     private String nativePlace;
 
-    @Schema(description = "出生日期")
-    @PastOrPresent(message = "出生日期不能晚于当前时间")
+    @Schema(description = "出生时间")
+    @PastOrPresent(message = "出生时间不能晚于当前时间")
     private LocalDateTime birthday;
 
     @Schema(description = "年龄", example = "28")

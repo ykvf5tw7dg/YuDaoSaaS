@@ -15,6 +15,7 @@ import java.util.List;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
@@ -42,7 +43,9 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
 
         // 2. 创建教育经历
         HrmEmployeeEducationExperienceDO educationExperience = BeanUtils.toBean(
-                reqVO, HrmEmployeeEducationExperienceDO.class);
+                        reqVO, HrmEmployeeEducationExperienceDO.class)
+                .setAdmissionTime(getDayBeginTime(reqVO.getAdmissionTime()))
+                .setGraduationTime(getDayBeginTime(reqVO.getGraduationTime()));
         educationExperienceMapper.insert(educationExperience);
 
         // 3. 记录操作日志上下文
@@ -63,7 +66,9 @@ public class HrmEmployeeEducationExperienceServiceImpl implements HrmEmployeeEdu
 
         // 2. 更新教育经历
         educationExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeEducationExperienceDO.class)
-                .setEmployeeId(null));
+                .setEmployeeId(null)
+                .setAdmissionTime(getDayBeginTime(reqVO.getAdmissionTime()))
+                .setGraduationTime(getDayBeginTime(reqVO.getGraduationTime())));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,

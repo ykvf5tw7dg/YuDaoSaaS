@@ -34,12 +34,12 @@ public class HrmEmployeeEducationExperienceSaveReqVO {
     @DiffLogField(name = "专业")
     private String major;
 
-    @Schema(description = "入学时间")
-    @DiffLogField(name = "入学时间")
+    @Schema(description = "入学日期")
+    @DiffLogField(name = "入学日期")
     private LocalDateTime admissionTime;
 
-    @Schema(description = "毕业时间")
-    @DiffLogField(name = "毕业时间")
+    @Schema(description = "毕业日期")
+    @DiffLogField(name = "毕业日期")
     private LocalDateTime graduationTime;
 
     @Schema(description = "教学方式", example = "1")
@@ -54,7 +54,7 @@ public class HrmEmployeeEducationExperienceSaveReqVO {
     @DiffLogField(name = "排序")
     private Integer sort;
 
-    @AssertTrue(message = "毕业时间不能早于入学时间")
+    @AssertTrue(message = "毕业日期不能早于入学日期")
     @JsonIgnore
     public boolean isTimeRangeValid() {
         return admissionTime == null || graduationTime == null

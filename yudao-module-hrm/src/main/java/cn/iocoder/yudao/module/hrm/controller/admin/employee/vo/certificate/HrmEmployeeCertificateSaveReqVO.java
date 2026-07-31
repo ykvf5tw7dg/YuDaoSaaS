@@ -58,7 +58,7 @@ public class HrmEmployeeCertificateSaveReqVO {
     @DiffLogField(name = "排序")
     private Integer sort;
 
-    @AssertTrue(message = "证书有效期的结束时间不能早于开始时间")
+    @AssertTrue(message = "证书有效期的结束日期不能早于开始日期")
     @JsonIgnore
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || isAfterOrEqual(endTime, startTime);

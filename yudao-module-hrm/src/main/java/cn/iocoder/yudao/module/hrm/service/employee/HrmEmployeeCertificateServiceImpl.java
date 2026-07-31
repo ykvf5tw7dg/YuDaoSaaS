@@ -15,6 +15,7 @@ import java.util.List;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CERTIFICATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
@@ -40,7 +41,10 @@ public class HrmEmployeeCertificateServiceImpl implements HrmEmployeeCertificate
         // 1. 校验员工
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         // 2. 创建证书
-        HrmEmployeeCertificateDO certificate = BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class);
+        HrmEmployeeCertificateDO certificate = BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class)
+                .setStartTime(getDayBeginTime(reqVO.getStartTime()))
+                .setEndTime(getDayBeginTime(reqVO.getEndTime()))
+                .setIssuingTime(getDayBeginTime(reqVO.getIssuingTime()));
         certificateMapper.insert(certificate);
 
         // 3. 记录操作日志上下文
@@ -61,7 +65,10 @@ public class HrmEmployeeCertificateServiceImpl implements HrmEmployeeCertificate
 
         // 2. 更新证书
         certificateMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeCertificateDO.class)
-                .setEmployeeId(null));
+                .setEmployeeId(null)
+                .setStartTime(getDayBeginTime(reqVO.getStartTime()))
+                .setEndTime(getDayBeginTime(reqVO.getEndTime()))
+                .setIssuingTime(getDayBeginTime(reqVO.getIssuingTime())));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,

@@ -15,6 +15,7 @@ import java.util.List;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_WORK_EXPERIENCE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
@@ -42,7 +43,9 @@ public class HrmEmployeeWorkExperienceServiceImpl implements HrmEmployeeWorkExpe
         employeeService.validateEmployeeExists(reqVO.getEmployeeId());
 
         // 2. 创建工作经历
-        HrmEmployeeWorkExperienceDO workExperience = BeanUtils.toBean(reqVO, HrmEmployeeWorkExperienceDO.class);
+        HrmEmployeeWorkExperienceDO workExperience = BeanUtils.toBean(reqVO, HrmEmployeeWorkExperienceDO.class)
+                .setStartTime(getDayBeginTime(reqVO.getStartTime()))
+                .setEndTime(getDayBeginTime(reqVO.getEndTime()));
         workExperienceMapper.insert(workExperience);
 
         // 3. 记录操作日志上下文
@@ -63,7 +66,9 @@ public class HrmEmployeeWorkExperienceServiceImpl implements HrmEmployeeWorkExpe
 
         // 2. 更新工作经历
         workExperienceMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeWorkExperienceDO.class)
-                .setEmployeeId(null));
+                .setEmployeeId(null)
+                .setStartTime(getDayBeginTime(reqVO.getStartTime()))
+                .setEndTime(getDayBeginTime(reqVO.getEndTime())));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,

@@ -46,15 +46,18 @@ public class HrmEmployeeWorkExperienceServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeWorkExperienceSaveReqVO reqVO = randomPojo(
                 HrmEmployeeWorkExperienceSaveReqVO.class,
                 o -> o.setId(null).setEmployeeId(employeeId).setSort(10)
-                        .setStartTime(LocalDateTime.now().minusYears(2))
-                        .setEndTime(LocalDateTime.now().minusYears(1)));
+                        .setStartTime(LocalDateTime.of(2022, 3, 1, 9, 30))
+                        .setEndTime(LocalDateTime.of(2024, 2, 29, 18, 0)));
 
         // 调用
         Long id = workExperienceService.createWorkExperience(reqVO);
 
         // 断言
         assertNotNull(id);
-        assertPojoEquals(reqVO, workExperienceMapper.selectById(id), "id");
+        HrmEmployeeWorkExperienceDO workExperience = workExperienceMapper.selectById(id);
+        assertPojoEquals(reqVO, workExperience, "id", "startTime", "endTime");
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), workExperience.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), workExperience.getEndTime());
         verify(employeeService).validateEmployeeExists(employeeId);
     }
 
@@ -68,16 +71,18 @@ public class HrmEmployeeWorkExperienceServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeWorkExperienceSaveReqVO reqVO = randomPojo(
                 HrmEmployeeWorkExperienceSaveReqVO.class,
                 o -> o.setId(dbRecord.getId()).setEmployeeId(dbRecord.getEmployeeId()).setSort(10)
-                        .setStartTime(LocalDateTime.now().minusYears(2))
-                        .setEndTime(LocalDateTime.now().minusYears(1)));
+                        .setStartTime(LocalDateTime.of(2023, 3, 1, 9, 30))
+                        .setEndTime(LocalDateTime.of(2025, 2, 28, 18, 0)));
 
         // 调用
         workExperienceService.updateWorkExperience(reqVO);
 
         // 断言
         HrmEmployeeWorkExperienceDO workExperience = workExperienceMapper.selectById(dbRecord.getId());
-        assertPojoEquals(reqVO, workExperience, "employeeId");
+        assertPojoEquals(reqVO, workExperience, "employeeId", "startTime", "endTime");
         assertEquals(dbRecord.getEmployeeId(), workExperience.getEmployeeId());
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), workExperience.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), workExperience.getEndTime());
     }
 
     @Test

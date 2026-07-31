@@ -58,16 +58,16 @@ public interface HrmAttendanceHolidayService {
     /**
      * 获得日期范围内的考勤节假日列表
      *
-     * @param dateTimes 日期时间双闭区间
+     * @param dateTimes 日期时间闭区间
      * @return 节假日列表
      */
-    List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateBetween(
+    List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateRange(
             LocalDateTime[] dateTimes);
 
     /**
      * 获得日期范围内的考勤节假日 Map
      *
-     * @param dateTimes 日期时间双闭区间
+     * @param dateTimes 日期时间闭区间
      * @return 节假日 Map
      */
     Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(LocalDateTime[] dateTimes);

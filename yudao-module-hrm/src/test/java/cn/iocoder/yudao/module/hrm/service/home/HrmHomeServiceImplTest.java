@@ -282,9 +282,9 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         when(personalNoteService.getPersonalNoteList(eq(loginEmployee.getId()),
                 aryEq(new LocalDateTime[]{date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Collections.emptyList());
-        when(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
+        when(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeRange(
                 eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
-                        date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
+                        date.atStartOfDay(), date.plusDays(1).atStartOfDay()})))
                 .thenReturn(Arrays.asList(
                         clock(loginEmployee.getId(), date.atTime(9, 0)),
                         clock(loginEmployee.getId(), date.atTime(18, 0))));
@@ -297,9 +297,9 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         assertEquals(1, items.size());
         assertEquals(7, items.get(0).getType());
         assertEquals(date, items.get(0).getDate());
-        verify(attendanceClockService).getAttendanceClockListByEmployeeIdAndClockTimeBetween(
+        verify(attendanceClockService).getAttendanceClockListByEmployeeIdAndClockTimeRange(
                 eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
-                        date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)}));
+                        date.atStartOfDay(), date.plusDays(1).atStartOfDay()}));
     }
 
     private HrmAttendanceClockDO clock(Long employeeId, LocalDateTime clockTime) {

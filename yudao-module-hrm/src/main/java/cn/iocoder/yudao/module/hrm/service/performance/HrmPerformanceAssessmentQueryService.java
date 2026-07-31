@@ -23,7 +23,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param assessment 员工绩效考核
      * @return 员工绩效考核响应
      */
-    HrmPerformanceAssessmentRespVO getAssessmentRespVO(HrmPerformanceAssessmentDO assessment);
+    HrmPerformanceAssessmentRespVO getPerformanceAssessmentRespVO(HrmPerformanceAssessmentDO assessment);
 
     /**
      * 获得员工绩效考核分页响应
@@ -31,7 +31,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param pageResult 员工绩效考核分页
      * @return 员工绩效考核分页响应
      */
-    PageResult<HrmPerformanceAssessmentRespVO> getAssessmentRespVOPage(
+    PageResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentRespVOPage(
             PageResult<HrmPerformanceAssessmentDO> pageResult);
 
     /**
@@ -40,7 +40,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param assessments 员工绩效考核列表
      * @return 员工绩效考核响应列表
      */
-    List<HrmPerformanceAssessmentRespVO> getAssessmentRespVOList(
+    List<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentRespVOList(
             List<HrmPerformanceAssessmentDO> assessments);
 
     /**
@@ -50,7 +50,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param userId 用户编号
      * @return 员工绩效考核响应
      */
-    HrmPerformanceAssessmentRespVO getProcessAssessmentRespVO(
+    HrmPerformanceAssessmentRespVO getPerformanceAssessmentProcessRespVO(
             HrmPerformanceAssessmentDO assessment, Long userId);
 
     /**
@@ -60,7 +60,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param userId 用户编号
      * @return 员工绩效考核响应列表
      */
-    List<HrmPerformanceAssessmentRespVO> getProcessAssessmentRespVOList(
+    List<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentProcessRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, Long userId);
 
     /**
@@ -71,7 +71,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param userId 用户编号
      * @return 员工绩效考核响应
      */
-    HrmPerformanceAssessmentRespVO getTaskRespVO(
+    HrmPerformanceAssessmentRespVO getPerformanceAssessmentTaskRespVO(
             HrmPerformanceAssessmentDO assessment, Long stageId, Long userId);
 
     /**
@@ -82,7 +82,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param userId 用户编号
      * @return 员工绩效考核响应列表
      */
-    List<HrmPerformanceAssessmentRespVO> getTaskRespVOList(
+    List<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentTaskRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, List<Long> stageIds, Long userId);
 
     /**
@@ -92,7 +92,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param userId 用户编号
      * @return 绩效任务分页响应
      */
-    PageResult<HrmPerformanceAssessmentRespVO> getTaskRespVOPage(
+    PageResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentTaskRespVOPage(
             PageResult<HrmPerformanceAssessmentStageDO> pageResult, Long userId);
 
     /**
@@ -101,7 +101,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param assessment 员工绩效考核
      * @return 绩效流程记录列表
      */
-    List<HrmPerformanceProcessRecordRespVO> getProcessRecordList(
+    List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
             HrmPerformanceAssessmentDO assessment);
 
     /**
@@ -110,7 +110,7 @@ public interface HrmPerformanceAssessmentQueryService {
      * @param pageResult 员工分页
      * @return 员工绩效档案分页响应
      */
-    PageResult<HrmPerformanceArchiveEmployeeRespVO> getArchiveEmployeeRespVOPage(
+    PageResult<HrmPerformanceArchiveEmployeeRespVO> getPerformanceArchiveEmployeeRespVOPage(
             PageResult<HrmEmployeeDO> pageResult);
 
 }

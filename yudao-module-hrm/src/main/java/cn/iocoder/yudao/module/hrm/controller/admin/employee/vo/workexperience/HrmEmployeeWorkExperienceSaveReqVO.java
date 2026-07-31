@@ -30,12 +30,12 @@ public class HrmEmployeeWorkExperienceSaveReqVO {
     @DiffLogField(name = "职务")
     private String postName;
 
-    @Schema(description = "工作开始时间")
-    @DiffLogField(name = "工作开始时间")
+    @Schema(description = "工作开始日期")
+    @DiffLogField(name = "工作开始日期")
     private LocalDateTime startTime;
 
-    @Schema(description = "工作结束时间")
-    @DiffLogField(name = "工作结束时间")
+    @Schema(description = "工作结束日期")
+    @DiffLogField(name = "工作结束日期")
     private LocalDateTime endTime;
 
     @Schema(description = "离职原因")
@@ -58,7 +58,7 @@ public class HrmEmployeeWorkExperienceSaveReqVO {
     @DiffLogField(name = "排序")
     private Integer sort;
 
-    @AssertTrue(message = "工作经历的结束时间不能早于开始时间")
+    @AssertTrue(message = "工作经历的结束日期不能早于开始日期")
     @JsonIgnore
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || isAfterOrEqual(endTime, startTime);

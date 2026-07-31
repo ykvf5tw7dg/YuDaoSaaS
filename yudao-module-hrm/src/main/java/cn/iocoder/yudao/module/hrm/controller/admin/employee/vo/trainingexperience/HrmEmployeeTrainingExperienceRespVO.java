@@ -21,10 +21,10 @@ public class HrmEmployeeTrainingExperienceRespVO {
     @Schema(description = "培训机构名称", example = "内部学院")
     private String organizationName;
 
-    @Schema(description = "培训开始时间")
+    @Schema(description = "培训开始日期")
     private LocalDateTime startTime;
 
-    @Schema(description = "培训结束时间")
+    @Schema(description = "培训结束日期")
     private LocalDateTime endTime;
 
     @Schema(description = "培训时长", example = "16 小时")

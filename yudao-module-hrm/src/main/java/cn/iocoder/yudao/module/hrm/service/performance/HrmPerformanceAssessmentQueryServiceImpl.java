@@ -72,23 +72,23 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     private DeptApi deptApi;
 
     @Override
-    public HrmPerformanceAssessmentRespVO getAssessmentRespVO(HrmPerformanceAssessmentDO assessment) {
+    public HrmPerformanceAssessmentRespVO getPerformanceAssessmentRespVO(HrmPerformanceAssessmentDO assessment) {
         if (assessment == null) {
             return null;
         }
         List<HrmPerformanceAssessmentRespVO> respVOList =
-                getAssessmentRespVOList(Collections.singletonList(assessment));
+                getPerformanceAssessmentRespVOList(Collections.singletonList(assessment));
         return CollUtil.getFirst(respVOList);
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentRespVO> getAssessmentRespVOPage(
+    public PageResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentRespVOPage(
             PageResult<HrmPerformanceAssessmentDO> pageResult) {
-        return new PageResult<>(getAssessmentRespVOList(pageResult.getList()), pageResult.getTotal());
+        return new PageResult<>(getPerformanceAssessmentRespVOList(pageResult.getList()), pageResult.getTotal());
     }
 
     @Override
-    public List<HrmPerformanceAssessmentRespVO> getAssessmentRespVOList(
+    public List<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentRespVOList(
             List<HrmPerformanceAssessmentDO> assessments) {
         if (CollUtil.isEmpty(assessments)) {
             return Collections.emptyList();
@@ -96,26 +96,26 @@ public class HrmPerformanceAssessmentQueryServiceImpl
 
         // 1.1 绩效计划信息
         Set<Long> planIds = convertSet(assessments, HrmPerformanceAssessmentDO::getPlanId);
-        Map<Long, HrmPerformancePlanDO> planMap = planService.getPlanMap(planIds);
+        Map<Long, HrmPerformancePlanDO> planMap = planService.getPerformancePlanMap(planIds);
         // 1.2 维度和指标信息
         Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
         List<HrmPerformanceAssessmentDimensionDO> dimensions =
-                assessmentService.getAssessmentDimensionList(assessmentIds);
+                assessmentService.getPerformanceAssessmentDimensionList(assessmentIds);
         Map<Long, List<HrmPerformanceAssessmentDimensionDO>> dimensionMap =
                 convertMultiMap(dimensions, HrmPerformanceAssessmentDimensionDO::getAssessmentId);
         Map<Long, HrmPerformanceAssessmentDimensionDO> dimensionDetailMap =
                 convertMap(dimensions, HrmPerformanceAssessmentDimensionDO::getId);
         List<HrmPerformanceAssessmentQuotaDO> quotas =
-                assessmentService.getAssessmentQuotaList(assessmentIds);
+                assessmentService.getPerformanceAssessmentQuotaList(assessmentIds);
         Map<Long, List<HrmPerformanceAssessmentQuotaDO>> quotaMap =
                 convertMultiMap(quotas, HrmPerformanceAssessmentQuotaDO::getAssessmentId);
         // 1.3 流程阶段和评分信息
         List<HrmPerformanceAssessmentStageDO> assessmentStages =
-                assessmentService.getAssessmentStageList(assessmentIds);
+                assessmentService.getPerformanceAssessmentStageList(assessmentIds);
         Map<Long, List<HrmPerformanceAssessmentStageDO>> assessmentStageMap =
                 convertMultiMap(assessmentStages, HrmPerformanceAssessmentStageDO::getAssessmentId);
         List<HrmPerformanceAssessmentQuotaScoreDO> quotaScores =
-                assessmentService.getAssessmentQuotaScoreList(
+                assessmentService.getPerformanceAssessmentQuotaScoreList(
                         convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getId));
         Map<Long, List<HrmPerformanceAssessmentQuotaScoreDO>> quotaScoreMap =
                 convertMultiMap(quotaScores, HrmPerformanceAssessmentQuotaScoreDO::getAssessmentStageId);
@@ -150,26 +150,26 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
-    public HrmPerformanceAssessmentRespVO getProcessAssessmentRespVO(
+    public HrmPerformanceAssessmentRespVO getPerformanceAssessmentProcessRespVO(
             HrmPerformanceAssessmentDO assessment, Long userId) {
         if (assessment == null) {
             return null;
         }
         List<HrmPerformanceAssessmentRespVO> respVOList =
-                getProcessAssessmentRespVOList(Collections.singletonList(assessment), userId);
+                getPerformanceAssessmentProcessRespVOList(Collections.singletonList(assessment), userId);
         return CollUtil.getFirst(respVOList);
     }
 
     @Override
-    public List<HrmPerformanceAssessmentRespVO> getProcessAssessmentRespVOList(
+    public List<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentProcessRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, Long userId) {
-        List<HrmPerformanceAssessmentRespVO> result = getAssessmentRespVOList(assessments);
+        List<HrmPerformanceAssessmentRespVO> result = getPerformanceAssessmentRespVOList(assessments);
         if (CollUtil.isEmpty(result)) {
             return result;
         }
         Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
         List<HrmPerformanceAssessmentAppealRecordDO> appealRecords =
-                assessmentService.getAssessmentAppealRecordList(
+                assessmentService.getPerformanceAssessmentAppealRecordList(
                         assessmentIds, HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
         Map<Long, List<HrmPerformanceAssessmentAppealRecordDO>> appealRecordMap =
                 convertMultiMap(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getAssessmentId);
@@ -184,26 +184,26 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
-    public HrmPerformanceAssessmentRespVO getTaskRespVO(
+    public HrmPerformanceAssessmentRespVO getPerformanceAssessmentTaskRespVO(
             HrmPerformanceAssessmentDO assessment, Long stageId, Long userId) {
         if (assessment == null) {
             return null;
         }
-        List<HrmPerformanceAssessmentRespVO> respVOList = getTaskRespVOList(
+        List<HrmPerformanceAssessmentRespVO> respVOList = getPerformanceAssessmentTaskRespVOList(
                 Collections.singletonList(assessment), Collections.singletonList(stageId), userId);
         return CollUtil.getFirst(respVOList);
     }
 
     @Override
-    public List<HrmPerformanceAssessmentRespVO> getTaskRespVOList(
+    public List<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentTaskRespVOList(
             List<HrmPerformanceAssessmentDO> assessments, List<Long> stageIds, Long userId) {
-        List<HrmPerformanceAssessmentRespVO> result = getAssessmentRespVOList(assessments);
+        List<HrmPerformanceAssessmentRespVO> result = getPerformanceAssessmentRespVOList(assessments);
         if (CollUtil.isEmpty(result)) {
             return result;
         }
         Set<Long> assessmentIds = convertSet(assessments, HrmPerformanceAssessmentDO::getId);
         List<HrmPerformanceAssessmentAppealRecordDO> appealRecords =
-                assessmentService.getAssessmentAppealRecordList(
+                assessmentService.getPerformanceAssessmentAppealRecordList(
                         assessmentIds, HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
         Map<Long, List<HrmPerformanceAssessmentAppealRecordDO>> appealRecordMap =
                 convertMultiMap(appealRecords, HrmPerformanceAssessmentAppealRecordDO::getAssessmentId);
@@ -222,7 +222,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentRespVO> getTaskRespVOPage(
+    public PageResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentTaskRespVOPage(
             PageResult<HrmPerformanceAssessmentStageDO> pageResult, Long userId) {
         List<HrmPerformanceAssessmentStageDO> stages = pageResult.getList();
         if (CollUtil.isEmpty(stages)) {
@@ -230,27 +230,27 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         }
 
         // 1. 批量查询任务关联的绩效考核，并过滤已不存在的考核
-        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = assessmentService.getAssessmentMap(
+        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = assessmentService.getPerformanceAssessmentMap(
                 convertSet(stages, HrmPerformanceAssessmentStageDO::getAssessmentId));
         List<HrmPerformanceAssessmentStageDO> validStages = filterList(stages,
                 stage -> assessmentMap.containsKey(stage.getAssessmentId()));
 
         // 2. 按任务顺序拼接可操作的绩效考核响应
-        List<HrmPerformanceAssessmentRespVO> respVOList = getTaskRespVOList(
+        List<HrmPerformanceAssessmentRespVO> respVOList = getPerformanceAssessmentTaskRespVOList(
                 convertList(validStages, stage -> assessmentMap.get(stage.getAssessmentId())),
                 convertList(validStages, HrmPerformanceAssessmentStageDO::getId), userId);
         return new PageResult<>(respVOList, pageResult.getTotal());
     }
 
     @Override
-    public List<HrmPerformanceProcessRecordRespVO> getProcessRecordList(
+    public List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
             HrmPerformanceAssessmentDO assessment) {
         if (assessment == null) {
             return Collections.emptyList();
         }
         // 1. 查询流程阶段和处理员工
         List<HrmPerformanceAssessmentStageDO> assessmentStages =
-                assessmentService.getAssessmentStageList(
+                assessmentService.getPerformanceAssessmentStageList(
                         Collections.singleton(assessment.getId()));
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
                 convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getHandlerEmployeeId));
@@ -265,7 +265,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     @Override
-    public PageResult<HrmPerformanceArchiveEmployeeRespVO> getArchiveEmployeeRespVOPage(
+    public PageResult<HrmPerformanceArchiveEmployeeRespVO> getPerformanceArchiveEmployeeRespVOPage(
             PageResult<HrmEmployeeDO> pageResult) {
         return new PageResult<>(buildArchiveEmployeeRespVOList(pageResult.getList()), pageResult.getTotal());
     }
@@ -354,14 +354,14 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         }
         // 1.1 归档考核信息
         List<HrmPerformanceAssessmentDO> assessments =
-                assessmentService.getAssessmentListByEmployeeIdsAndStatus(
+                assessmentService.getPerformanceAssessmentListByEmployeeIdsAndStatus(
                         convertSet(employees, HrmEmployeeDO::getId),
                         HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
         Map<Long, List<HrmPerformanceAssessmentDO>> assessmentMap =
                 convertMultiMap(assessments, HrmPerformanceAssessmentDO::getEmployeeId);
         // 1.2 绩效计划信息
         Map<Long, HrmPerformancePlanDO> planMap =
-                planService.getPlanMap(convertSet(assessments, HrmPerformanceAssessmentDO::getPlanId));
+                planService.getPerformancePlanMap(convertSet(assessments, HrmPerformanceAssessmentDO::getPlanId));
         // 1.3 部门信息
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(
                 convertSet(employees, HrmEmployeeDO::getDeptId));

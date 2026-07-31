@@ -46,15 +46,18 @@ public class HrmEmployeeTrainingExperienceServiceImplTest extends BaseDbUnitTest
         HrmEmployeeTrainingExperienceSaveReqVO reqVO = randomPojo(
                 HrmEmployeeTrainingExperienceSaveReqVO.class,
                 o -> o.setId(null).setEmployeeId(employeeId).setSort(10)
-                        .setStartTime(LocalDateTime.now().minusMonths(2))
-                        .setEndTime(LocalDateTime.now().minusMonths(1)));
+                        .setStartTime(LocalDateTime.of(2026, 3, 1, 9, 30))
+                        .setEndTime(LocalDateTime.of(2026, 3, 31, 18, 0)));
 
         // 调用
         Long id = trainingExperienceService.createTrainingExperience(reqVO);
 
         // 断言
         assertNotNull(id);
-        assertPojoEquals(reqVO, trainingExperienceMapper.selectById(id), "id");
+        HrmEmployeeTrainingExperienceDO trainingExperience = trainingExperienceMapper.selectById(id);
+        assertPojoEquals(reqVO, trainingExperience, "id", "startTime", "endTime");
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), trainingExperience.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), trainingExperience.getEndTime());
         verify(employeeService).validateEmployeeExists(employeeId);
     }
 
@@ -68,16 +71,18 @@ public class HrmEmployeeTrainingExperienceServiceImplTest extends BaseDbUnitTest
         HrmEmployeeTrainingExperienceSaveReqVO reqVO = randomPojo(
                 HrmEmployeeTrainingExperienceSaveReqVO.class,
                 o -> o.setId(dbRecord.getId()).setEmployeeId(dbRecord.getEmployeeId()).setSort(10)
-                        .setStartTime(LocalDateTime.now().minusMonths(2))
-                        .setEndTime(LocalDateTime.now().minusMonths(1)));
+                        .setStartTime(LocalDateTime.of(2026, 4, 1, 9, 30))
+                        .setEndTime(LocalDateTime.of(2026, 4, 30, 18, 0)));
 
         // 调用
         trainingExperienceService.updateTrainingExperience(reqVO);
 
         // 断言
         HrmEmployeeTrainingExperienceDO trainingExperience = trainingExperienceMapper.selectById(dbRecord.getId());
-        assertPojoEquals(reqVO, trainingExperience, "employeeId");
+        assertPojoEquals(reqVO, trainingExperience, "employeeId", "startTime", "endTime");
         assertEquals(dbRecord.getEmployeeId(), trainingExperience.getEmployeeId());
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), trainingExperience.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), trainingExperience.getEndTime());
     }
 
     @Test

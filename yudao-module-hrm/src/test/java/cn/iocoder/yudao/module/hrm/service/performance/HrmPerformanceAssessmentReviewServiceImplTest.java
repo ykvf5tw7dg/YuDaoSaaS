@@ -114,7 +114,7 @@ public class HrmPerformanceAssessmentReviewServiceImplTest extends BaseDbUnitTes
     public void testGetMyReviewTaskPage_success() {
         // mock 数据
         PreviewFixture fixture = createPreviewFixture();
-        when(planService.getPlanList(any()))
+        when(planService.getPerformancePlanList(any()))
                 .thenReturn(Collections.singletonList(fixture.plan));
 
         // 准备参数
@@ -135,7 +135,7 @@ public class HrmPerformanceAssessmentReviewServiceImplTest extends BaseDbUnitTes
         PreviewFixture fixture = createPreviewFixture();
         when(employeeService.getEmployeeByUserId(2002L)).thenReturn(
                 HrmEmployeeDO.builder().id(200L).userId(2002L).build());
-        when(planService.getPlanList(any()))
+        when(planService.getPerformancePlanList(any()))
                 .thenReturn(Collections.singletonList(fixture.plan));
 
         // 准备参数
@@ -423,7 +423,7 @@ public class HrmPerformanceAssessmentReviewServiceImplTest extends BaseDbUnitTes
                 .resultTemplateId(resultTemplate.getId()).resultConfig(buildResultConfig())
                 .status(HrmPerformancePlanStatusEnum.RUNNING.getStatus()).stageType(HrmPerformanceStageTypeEnum.SELF_SCORE.getType()).build();
         planMapper.insert(plan);
-        when(planService.validatePlanExists(plan.getId())).thenReturn(plan);
+        when(planService.validatePerformancePlanExists(plan.getId())).thenReturn(plan);
         HrmPerformanceAssessmentDO assessment = HrmPerformanceAssessmentDO.builder()
                 .planId(plan.getId()).employeeId(200L).status(HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 .stageType(HrmPerformanceStageTypeEnum.SELF_SCORE.getType()).build();

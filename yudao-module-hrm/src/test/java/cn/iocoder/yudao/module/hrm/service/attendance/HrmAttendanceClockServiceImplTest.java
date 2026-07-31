@@ -113,6 +113,33 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetClockListByEmployeeIdAndClockTimeRange() {
+        // mock 数据
+        Long employeeId = 30L;
+        LocalDateTime beginTime = LocalDateTime.of(2026, 8, 1, 0, 0);
+        LocalDateTime endTime = beginTime.plusMonths(1);
+        HrmAttendanceClockDO beginBoundaryClock = createClock(employeeId, beginTime, beginTime,
+                1, HrmAttendanceClockStatusEnum.NORMAL.getStatus());
+        attendanceClockMapper.insert(beginBoundaryClock);
+        HrmAttendanceClockDO innerClock = createClock(employeeId, endTime.minusSeconds(1), endTime.minusSeconds(1),
+                2, HrmAttendanceClockStatusEnum.NORMAL.getStatus());
+        attendanceClockMapper.insert(innerClock);
+        HrmAttendanceClockDO endBoundaryClock = createClock(employeeId, endTime, endTime,
+                1, HrmAttendanceClockStatusEnum.NORMAL.getStatus());
+        attendanceClockMapper.insert(endBoundaryClock);
+
+        // 调用
+        List<HrmAttendanceClockDO> result = attendanceClockService
+                .getAttendanceClockListByEmployeeIdAndClockTimeRange(
+                        employeeId, new LocalDateTime[]{beginTime, endTime});
+
+        // 断言：开始边界包含，结束边界排除
+        assertEquals(2, result.size());
+        assertEquals(beginBoundaryClock.getId(), result.get(0).getId());
+        assertEquals(innerClock.getId(), result.get(1).getId());
+    }
+
+    @Test
     public void testDeleteList_deduplicatesAndPrevalidates() {
         // mock 数据
         HrmEmployeeDO employee = createEmployee(40L, "批量删除员工", 410L);

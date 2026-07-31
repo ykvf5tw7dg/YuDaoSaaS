@@ -52,17 +52,17 @@ public class HrmPerformanceAssessmentTemplateController {
     @PostMapping("/create")
     @Operation(summary = "创建绩效考核模板")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:create')")
-    public CommonResult<Long> createAssessmentTemplate(
+    public CommonResult<Long> createPerformanceAssessmentTemplate(
             @Valid @RequestBody HrmPerformanceAssessmentTemplateSaveReqVO createReqVO) {
-        return success(assessmentTemplateService.createAssessmentTemplate(createReqVO));
+        return success(assessmentTemplateService.createPerformanceAssessmentTemplate(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新绩效考核模板")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:update')")
-    public CommonResult<Boolean> updateAssessmentTemplate(
+    public CommonResult<Boolean> updatePerformanceAssessmentTemplate(
             @Valid @RequestBody HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO) {
-        assessmentTemplateService.updateAssessmentTemplate(updateReqVO);
+        assessmentTemplateService.updatePerformanceAssessmentTemplate(updateReqVO);
         return success(true);
     }
 
@@ -70,8 +70,8 @@ public class HrmPerformanceAssessmentTemplateController {
     @Operation(summary = "删除绩效考核模板")
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:delete')")
-    public CommonResult<Boolean> deleteAssessmentTemplate(@RequestParam("id") Long id) {
-        assessmentTemplateService.deleteAssessmentTemplate(id);
+    public CommonResult<Boolean> deletePerformanceAssessmentTemplate(@RequestParam("id") Long id) {
+        assessmentTemplateService.deletePerformanceAssessmentTemplate(id);
         return success(true);
     }
 
@@ -79,8 +79,8 @@ public class HrmPerformanceAssessmentTemplateController {
     @Operation(summary = "批量删除绩效考核模板")
     @Parameter(name = "ids", description = "模板编号列表", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:delete')")
-    public CommonResult<Boolean> deleteAssessmentTemplateList(@RequestParam("ids") List<Long> ids) {
-        assessmentTemplateService.deleteAssessmentTemplateList(ids);
+    public CommonResult<Boolean> deletePerformanceAssessmentTemplateList(@RequestParam("ids") List<Long> ids) {
+        assessmentTemplateService.deletePerformanceAssessmentTemplateList(ids);
         return success(true);
     }
 
@@ -88,10 +88,11 @@ public class HrmPerformanceAssessmentTemplateController {
     @Operation(summary = "获得绩效考核模板")
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
-    public CommonResult<HrmPerformanceAssessmentTemplateRespVO> getAssessmentTemplate(
+    public CommonResult<HrmPerformanceAssessmentTemplateRespVO> getPerformanceAssessmentTemplate(
             @RequestParam("id") Long id) {
         // 1. 获得考核模板
-        HrmPerformanceAssessmentTemplateDO template = assessmentTemplateService.getAssessmentTemplate(id);
+        HrmPerformanceAssessmentTemplateDO template =
+                assessmentTemplateService.getPerformanceAssessmentTemplate(id);
         // 2. 拼接数据
         return success(buildAssessmentTemplateRespVO(template));
     }
@@ -99,10 +100,10 @@ public class HrmPerformanceAssessmentTemplateController {
     @GetMapping("/page")
     @Operation(summary = "获得绩效考核模板分页")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
-    public CommonResult<PageResult<HrmPerformanceAssessmentTemplateRespVO>> getAssessmentTemplatePage(
+    public CommonResult<PageResult<HrmPerformanceAssessmentTemplateRespVO>> getPerformanceAssessmentTemplatePage(
             @Validated HrmPerformanceAssessmentTemplatePageReqVO pageReqVO) {
         PageResult<HrmPerformanceAssessmentTemplateDO> pageResult =
-                assessmentTemplateService.getAssessmentTemplatePage(pageReqVO);
+                assessmentTemplateService.getPerformanceAssessmentTemplatePage(pageReqVO);
         if (CollUtil.isEmpty(pageResult.getList())) {
             return success(PageResult.empty(pageResult.getTotal()));
         }
@@ -114,9 +115,9 @@ public class HrmPerformanceAssessmentTemplateController {
     @GetMapping("/simple-list")
     @Operation(summary = "获得绩效考核模板精简列表")
     @PreAuthorize("@ss.hasPermission('hrm:performance-assessment-template:query')")
-    public CommonResult<List<HrmPerformanceAssessmentTemplateRespVO>> getAssessmentTemplateSimpleList() {
+    public CommonResult<List<HrmPerformanceAssessmentTemplateRespVO>> getPerformanceAssessmentTemplateSimpleList() {
         List<HrmPerformanceAssessmentTemplateDO> templates = assessmentTemplateService
-                .getAssessmentTemplateListByStatus(CommonStatusEnum.ENABLE.getStatus());
+                .getPerformanceAssessmentTemplateListByStatus(CommonStatusEnum.ENABLE.getStatus());
         return success(BeanUtils.toBean(templates, HrmPerformanceAssessmentTemplateRespVO.class));
     }
 

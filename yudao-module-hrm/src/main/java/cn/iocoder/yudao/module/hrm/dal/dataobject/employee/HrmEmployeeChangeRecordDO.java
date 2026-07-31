@@ -107,7 +107,7 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      */
     private Integer probation;
     /**
-     * 生效时间
+     * 生效日期
      */
     private LocalDateTime effectTime;
     /**

@@ -84,11 +84,11 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         variables.put("endTime", reqVO.getEndTime().toString());
         variables.put("day", reqVO.getDay());
         variables.put("reason", reqVO.getReason());
-        String processInstanceId = processInstanceApi.createProcessInstance(userId,
-                new BpmProcessInstanceCreateReqDTO()
-                        .setProcessDefinitionKey(LEAVE_PROCESS_KEY)
-                        .setBusinessKey(String.valueOf(attendanceLeave.getId()))
-                        .setVariables(variables));
+        BpmProcessInstanceCreateReqDTO processInstanceCreateReqDTO = new BpmProcessInstanceCreateReqDTO();
+        processInstanceCreateReqDTO.setProcessDefinitionKey(LEAVE_PROCESS_KEY);
+        processInstanceCreateReqDTO.setBusinessKey(String.valueOf(attendanceLeave.getId()));
+        processInstanceCreateReqDTO.setVariables(variables);
+        String processInstanceId = processInstanceApi.createProcessInstance(userId, processInstanceCreateReqDTO);
         attendanceLeaveMapper.updateById(new HrmAttendanceLeaveDO().setId(attendanceLeave.getId())
                 .setProcessInstanceId(processInstanceId));
         return attendanceLeave.getId();

@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -37,7 +38,7 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     @Override
     public Long createAttendanceHoliday(HrmAttendanceHolidaySaveReqVO createReqVO) {
         // 1. 校验日期未配置
-        LocalDateTime date = normalizeDate(createReqVO.getDate());
+        LocalDateTime date = getDayBeginTime(createReqVO.getDate());
         validateAttendanceHolidayDateUnique(null, date);
 
         // 2. 新增节假日配置
@@ -51,7 +52,7 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
     public void updateAttendanceHoliday(HrmAttendanceHolidaySaveReqVO updateReqVO) {
         // 1. 校验节假日配置存在
         validateAttendanceHolidayExists(updateReqVO.getId());
-        LocalDateTime date = normalizeDate(updateReqVO.getDate());
+        LocalDateTime date = getDayBeginTime(updateReqVO.getDate());
         validateAttendanceHolidayDateUnique(updateReqVO.getId(), date);
 
         // 2. 更新节假日配置
@@ -75,18 +76,18 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
 
     @Override
     public HrmAttendanceHolidayDO checkAttendanceHoliday(LocalDateTime date) {
-        return attendanceHolidayMapper.selectByDate(normalizeDate(date));
+        return attendanceHolidayMapper.selectByDate(getDayBeginTime(date));
     }
 
     @Override
-    public List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateBetween(
+    public List<HrmAttendanceHolidayDO> getAttendanceHolidayListByDateRange(
             LocalDateTime[] dateTimes) {
-        return attendanceHolidayMapper.selectListByDateBetween(dateTimes);
+        return attendanceHolidayMapper.selectListByDateRange(dateTimes);
     }
 
     @Override
     public Map<LocalDate, HrmAttendanceHolidayDO> getAttendanceHolidayMap(LocalDateTime[] dateTimes) {
-        List<HrmAttendanceHolidayDO> list = getAttendanceHolidayListByDateBetween(dateTimes);
+        List<HrmAttendanceHolidayDO> list = getAttendanceHolidayListByDateRange(dateTimes);
         return convertMap(list, holiday -> holiday.getDate().toLocalDate());
     }
 
@@ -106,10 +107,6 @@ public class HrmAttendanceHolidayServiceImpl implements HrmAttendanceHolidayServ
         if (holiday != null && ObjUtil.notEqual(holiday.getId(), id)) {
             throw exception(ATTENDANCE_HOLIDAY_DATE_DUPLICATE);
         }
-    }
-
-    private LocalDateTime normalizeDate(LocalDateTime date) {
-        return date.toLocalDate().atStartOfDay();
     }
 
 }

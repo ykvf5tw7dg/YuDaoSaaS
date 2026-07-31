@@ -78,7 +78,7 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         mockRelatedData(stage);
 
         // 调用
-        HrmPerformanceAssessmentRespVO respVO = assessmentQueryService.getAssessmentRespVO(assessment);
+        HrmPerformanceAssessmentRespVO respVO = assessmentQueryService.getPerformanceAssessmentRespVO(assessment);
 
         // 断言
         assertEquals("季度绩效", respVO.getName());
@@ -104,14 +104,14 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
                 new HrmPerformanceAssessmentAppealRecordDO().setAssessmentId(ASSESSMENT_ID)
                         .setStageId(99L)
                         .setStatus(HrmPerformanceAppealRecordStatusEnum.NOT_PROCESSED.getStatus());
-        when(assessmentService.getAssessmentAppealRecordList(any(), any()))
+        when(assessmentService.getPerformanceAssessmentAppealRecordList(any(), any()))
                 .thenReturn(Collections.singletonList(appealRecord));
         when(employeeService.getEmployeeByUserId(HANDLER_USER_ID)).thenReturn(
                 HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).userId(HANDLER_USER_ID).build());
 
         // 调用
         HrmPerformanceAssessmentRespVO respVO =
-                assessmentQueryService.getProcessAssessmentRespVO(assessment, HANDLER_USER_ID);
+                assessmentQueryService.getPerformanceAssessmentProcessRespVO(assessment, HANDLER_USER_ID);
 
         // 断言
         assertEquals(STAGE_ID, respVO.getCurrentStage().getId());
@@ -135,7 +135,7 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
 
         // 调用
         HrmPerformanceAssessmentRespVO respVO =
-                assessmentQueryService.getTaskRespVO(
+                assessmentQueryService.getPerformanceAssessmentTaskRespVO(
                         assessment, STAGE_ID, HANDLER_USER_ID);
 
         // 断言
@@ -170,7 +170,7 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
                 .setId(9L).setName("直属上级评分").setScore(new BigDecimal("88"))
                 .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
                 .setSubmitTime(beginTime.plusDays(2));
-        when(assessmentService.getAssessmentStageList(any()))
+        when(assessmentService.getPerformanceAssessmentStageList(any()))
                 .thenReturn(Arrays.asList(targetStage, reviewStage));
         when(employeeService.getEmployeeMap(any())).thenReturn(
                 Collections.singletonMap(HANDLER_EMPLOYEE_ID,
@@ -178,7 +178,7 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
 
         // 调用
         List<HrmPerformanceProcessRecordRespVO> records =
-                assessmentQueryService.getProcessRecordList(assessment);
+                assessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment);
 
         // 断言
         assertEquals(5, records.size());
@@ -193,24 +193,24 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
 
     private void mockRelatedData(HrmPerformanceAssessmentStageDO stage) {
         HrmPerformancePlanDO plan = HrmPerformancePlanDO.builder().id(PLAN_ID).name("季度绩效").build();
-        when(planService.getPlanMap(any())).thenReturn(Collections.singletonMap(PLAN_ID, plan));
+        when(planService.getPerformancePlanMap(any())).thenReturn(Collections.singletonMap(PLAN_ID, plan));
         HrmPerformanceAssessmentDimensionDO dimension = new HrmPerformanceAssessmentDimensionDO()
                 .setId(DIMENSION_ID).setAssessmentId(ASSESSMENT_ID).setName("业绩")
                 .setWeight(new BigDecimal("100")).setAllowEdit(false);
-        when(assessmentService.getAssessmentDimensionList(any()))
+        when(assessmentService.getPerformanceAssessmentDimensionList(any()))
                 .thenReturn(Collections.singletonList(dimension));
         HrmPerformanceAssessmentQuotaDO quota = HrmPerformanceAssessmentQuotaDO.builder()
                 .id(QUOTA_ID).assessmentId(ASSESSMENT_ID).dimensionId(DIMENSION_ID)
                 .name("目标达成率").selfScore(new BigDecimal("80"))
                 .reviewerScore(new BigDecimal("90")).finalScore(new BigDecimal("86")).build();
-        when(assessmentService.getAssessmentQuotaList(any()))
+        when(assessmentService.getPerformanceAssessmentQuotaList(any()))
                 .thenReturn(Collections.singletonList(quota));
-        when(assessmentService.getAssessmentStageList(any()))
+        when(assessmentService.getPerformanceAssessmentStageList(any()))
                 .thenReturn(Collections.singletonList(stage));
         HrmPerformanceAssessmentQuotaScoreDO quotaScore =
                 new HrmPerformanceAssessmentQuotaScoreDO().setAssessmentStageId(STAGE_ID)
                         .setAssessmentQuotaId(QUOTA_ID).setScore(new BigDecimal("90"));
-        when(assessmentService.getAssessmentQuotaScoreList(any()))
+        when(assessmentService.getPerformanceAssessmentQuotaScoreList(any()))
                 .thenReturn(Collections.singletonList(quotaScore));
         Map<Long, HrmEmployeeDO> employeeMap = new HashMap<>();
         employeeMap.put(EMPLOYEE_ID, HrmEmployeeDO.builder()

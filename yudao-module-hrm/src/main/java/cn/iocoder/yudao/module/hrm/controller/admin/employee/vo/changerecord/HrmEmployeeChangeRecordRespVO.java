@@ -66,7 +66,7 @@ public class HrmEmployeeChangeRecordRespVO {
     @Schema(description = "试用期，单位月")
     private Integer probation;
 
-    @Schema(description = "生效时间")
+    @Schema(description = "生效日期")
     private LocalDateTime effectTime;
 
     @Schema(description = "备注")

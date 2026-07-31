@@ -24,10 +24,10 @@ public class HrmEmployeeEducationExperienceRespVO {
     @Schema(description = "专业", example = "软件工程")
     private String major;
 
-    @Schema(description = "入学时间")
+    @Schema(description = "入学日期")
     private LocalDateTime admissionTime;
 
-    @Schema(description = "毕业时间")
+    @Schema(description = "毕业日期")
     private LocalDateTime graduationTime;
 
     @Schema(description = "教学方式", example = "1")

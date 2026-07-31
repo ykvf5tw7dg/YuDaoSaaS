@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeSalaryCardDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeSalaryCardMapper;
 import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -44,23 +45,25 @@ public class HrmEmployeeSalaryCardServiceImpl implements HrmEmployeeSalaryCardSe
     public Long saveSalaryCard(HrmEmployeeSalaryCardSaveReqVO reqVO) {
         // 1. 校验员工和工资卡
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
-        if (reqVO.getId() != null) {
-            HrmEmployeeSalaryCardDO salaryCard = validateSalaryCardExists(reqVO.getId());
-            if (notEqual(salaryCard.getEmployeeId(), reqVO.getEmployeeId())) {
-                throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "工资卡");
-            }
+        HrmEmployeeSalaryCardDO oldSalaryCard = reqVO.getId() == null
+                ? salaryCardMapper.selectByEmployeeId(reqVO.getEmployeeId())
+                : validateSalaryCardExists(reqVO.getId());
+        if (oldSalaryCard != null && notEqual(oldSalaryCard.getEmployeeId(), reqVO.getEmployeeId())) {
+            throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "工资卡");
         }
 
         // 2. 保存员工工资卡
         HrmEmployeeSalaryCardDO salaryCard = BeanUtils.toBean(reqVO, HrmEmployeeSalaryCardDO.class);
-        HrmEmployeeSalaryCardDO dbSalaryCard = salaryCardMapper.selectByEmployeeId(reqVO.getEmployeeId());
-        if (salaryCard.getId() == null && dbSalaryCard != null) {
-            salaryCard.setId(dbSalaryCard.getId());
+        if (salaryCard.getId() == null && oldSalaryCard != null) {
+            salaryCard.setId(oldSalaryCard.getId());
         }
         salaryCardMapper.insertOrUpdate(salaryCard);
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, oldSalaryCard == null
+                ? new HrmEmployeeSalaryCardSaveReqVO()
+                : BeanUtils.toBean(oldSalaryCard, HrmEmployeeSalaryCardSaveReqVO.class));
         return salaryCard.getId();
     }
 

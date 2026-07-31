@@ -48,8 +48,8 @@ public class HrmEmployeeEducationExperienceServiceImplTest extends BaseDbUnitTes
                 o -> {
                     o.setId(null).setEmployeeId(employeeId).setSort(10);
                     o.setEducation(1).setTeachingMethods(1).setFirstDegree(true)
-                            .setAdmissionTime(LocalDateTime.now().minusYears(4))
-                            .setGraduationTime(LocalDateTime.now());
+                            .setAdmissionTime(LocalDateTime.of(2020, 9, 1, 9, 30))
+                            .setGraduationTime(LocalDateTime.of(2024, 6, 30, 18, 0));
                 });
 
         // 调用
@@ -57,7 +57,10 @@ public class HrmEmployeeEducationExperienceServiceImplTest extends BaseDbUnitTes
 
         // 断言
         assertNotNull(id);
-        assertPojoEquals(reqVO, educationExperienceMapper.selectById(id), "id");
+        HrmEmployeeEducationExperienceDO educationExperience = educationExperienceMapper.selectById(id);
+        assertPojoEquals(reqVO, educationExperience, "id", "admissionTime", "graduationTime");
+        assertEquals(reqVO.getAdmissionTime().toLocalDate().atStartOfDay(), educationExperience.getAdmissionTime());
+        assertEquals(reqVO.getGraduationTime().toLocalDate().atStartOfDay(), educationExperience.getGraduationTime());
         verify(employeeService).validateEmployeeExists(employeeId);
     }
 
@@ -74,8 +77,8 @@ public class HrmEmployeeEducationExperienceServiceImplTest extends BaseDbUnitTes
                 o -> {
                     o.setId(dbRecord.getId()).setEmployeeId(dbRecord.getEmployeeId()).setSort(10);
                     o.setEducation(2).setTeachingMethods(2).setFirstDegree(true)
-                            .setAdmissionTime(LocalDateTime.now().minusYears(4))
-                            .setGraduationTime(LocalDateTime.now());
+                            .setAdmissionTime(LocalDateTime.of(2021, 9, 1, 9, 30))
+                            .setGraduationTime(LocalDateTime.of(2025, 6, 30, 18, 0));
                 });
 
         // 调用
@@ -83,8 +86,10 @@ public class HrmEmployeeEducationExperienceServiceImplTest extends BaseDbUnitTes
 
         // 断言
         HrmEmployeeEducationExperienceDO educationExperience = educationExperienceMapper.selectById(dbRecord.getId());
-        assertPojoEquals(reqVO, educationExperience, "employeeId");
+        assertPojoEquals(reqVO, educationExperience, "employeeId", "admissionTime", "graduationTime");
         assertEquals(dbRecord.getEmployeeId(), educationExperience.getEmployeeId());
+        assertEquals(reqVO.getAdmissionTime().toLocalDate().atStartOfDay(), educationExperience.getAdmissionTime());
+        assertEquals(reqVO.getGraduationTime().toLocalDate().atStartOfDay(), educationExperience.getGraduationTime());
     }
 
     @Test

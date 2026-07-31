@@ -17,6 +17,7 @@ import java.util.List;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONTRACT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
@@ -44,7 +45,9 @@ public class HrmEmployeeContractServiceImpl implements HrmEmployeeContractServic
 
         // 2. 创建合同
         HrmEmployeeContractDO contract = BeanUtils.toBean(reqVO, HrmEmployeeContractDO.class)
-                .setSignTime(normalizeSignTime(reqVO.getSignTime()));
+                .setStartTime(getDayBeginTime(reqVO.getStartTime()))
+                .setEndTime(getDayBeginTime(reqVO.getEndTime()))
+                .setSignTime(getDayBeginTime(reqVO.getSignTime()));
         if (HrmEmployeeContractTypeEnum.NON_FIXED_TERM_LABOR_CONTRACT.getType().equals(contract.getType())) {
             contract.setTerm(null);
         }
@@ -69,7 +72,9 @@ public class HrmEmployeeContractServiceImpl implements HrmEmployeeContractServic
         // 2. 更新合同
         contractMapper.updateById(BeanUtils.toBean(reqVO, HrmEmployeeContractDO.class)
                 .setEmployeeId(null)
-                .setSignTime(normalizeSignTime(reqVO.getSignTime())));
+                .setStartTime(getDayBeginTime(reqVO.getStartTime()))
+                .setEndTime(getDayBeginTime(reqVO.getEndTime()))
+                .setSignTime(getDayBeginTime(reqVO.getSignTime())));
         if (HrmEmployeeContractTypeEnum.NON_FIXED_TERM_LABOR_CONTRACT.getType().equals(reqVO.getType())) {
             contractMapper.updateTermById(reqVO.getId(), null);
         }
@@ -110,16 +115,6 @@ public class HrmEmployeeContractServiceImpl implements HrmEmployeeContractServic
     @Override
     public Long getExpireEmployeeCountInMonth(LocalDateTime[] endTimes) {
         return contractMapper.selectCountByEndTimeBetween(endTimes);
-    }
-
-    /**
-     * 合同签订日期只表达自然日，持久化时统一归一到当天零点。
-     *
-     * @param signTime 合同签订日期
-     * @return 当天零点
-     */
-    private LocalDateTime normalizeSignTime(LocalDateTime signTime) {
-        return signTime.toLocalDate().atStartOfDay();
     }
 
 }

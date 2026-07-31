@@ -66,7 +66,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
         assessmentMapper.insert(assessment2);
 
         // 调用
-        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = assessmentService.getAssessmentMap(
+        Map<Long, HrmPerformanceAssessmentDO> assessmentMap = assessmentService.getPerformanceAssessmentMap(
                 Arrays.asList(assessment1.getId(), assessment2.getId()));
 
         // 断言
@@ -92,7 +92,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
         reqVO.setResultLevelEmpty(true);
 
         // 调用
-        PageResult<HrmPerformanceAssessmentDO> pageResult = assessmentService.getAssessmentPage(reqVO);
+        PageResult<HrmPerformanceAssessmentDO> pageResult = assessmentService.getPerformanceAssessmentPage(reqVO);
 
         // 断言
         assertEquals(1L, pageResult.getTotal());
@@ -132,7 +132,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         PageResult<HrmPerformanceAssessmentDO> pageResult =
-                assessmentService.getPortalAssessmentPage(reqVO, 100L);
+                assessmentService.getPortalPerformanceAssessmentPage(reqVO, 100L);
 
         // 断言
         assertEquals(1L, pageResult.getTotal());
@@ -163,7 +163,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         Map<Integer, Long> countMap =
-                assessmentService.getAssessmentStatusCountMapByEmployeeId(100L, "研发季度");
+                assessmentService.getPerformanceAssessmentStatusCountMapByEmployeeId(100L, "研发季度");
 
         // 断言
         assertEquals(1L, countMap.get(HrmPerformancePlanStatusEnum.RUNNING.getStatus()));
@@ -183,7 +183,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
         assessmentMapper.insert(runningAssessment);
 
         // 调用
-        assessmentService.deleteArchiveRecordsByEmployeeIds(Collections.singletonList(100L));
+        assessmentService.deletePerformanceArchiveRecordsByEmployeeIds(Collections.singletonList(100L));
 
         // 断言
         assertNull(assessmentMapper.selectById(archivedAssessment.getId()));
@@ -206,7 +206,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
         assessmentMapper.insert(runningAssessment);
 
         // 调用
-        assessmentService.deleteArchiveRecords(Arrays.asList(
+        assessmentService.deletePerformanceArchiveRecords(Arrays.asList(
                 assessment.getId(), runningAssessment.getId()));
 
         // 断言
@@ -255,7 +255,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
                 .coefficient(new BigDecimal("2.00")).archiveTime(LocalDateTime.of(2026, 8, 31, 18, 0)).build());
 
         // 调用
-        Map<Long, BigDecimal> coefficientMap = assessmentService.getArchivedEmployeeCoefficientMap(
+        Map<Long, BigDecimal> coefficientMap = assessmentService.getPerformanceArchiveEmployeeCoefficientMap(
                 Arrays.asList(julyPlan.getId(), oldJulyPlan.getId()), Arrays.asList(100L, 200L));
 
         // 断言
@@ -267,7 +267,7 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testGetArchivedEmployeeCoefficientMap_emptyEmployeeIds() {
         // 调用
-        Map<Long, BigDecimal> coefficientMap = assessmentService.getArchivedEmployeeCoefficientMap(
+        Map<Long, BigDecimal> coefficientMap = assessmentService.getPerformanceArchiveEmployeeCoefficientMap(
                 Collections.singletonList(1L), Collections.emptyList());
 
         // 断言

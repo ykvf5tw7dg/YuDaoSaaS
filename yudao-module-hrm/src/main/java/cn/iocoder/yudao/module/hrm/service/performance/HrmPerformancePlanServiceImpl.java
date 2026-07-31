@@ -95,10 +95,10 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     public Long createPerformancePlan(HrmPerformancePlanSaveReqVO reqVO) {
         // 1. 校验计划配置
         validateNameUnique(null, reqVO.getName());
-        HrmPerformanceAssessmentTemplateDO assessmentTemplate =
-                performanceAssessmentTemplateService.validateAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
+        HrmPerformanceAssessmentTemplateDO assessmentTemplate = performanceAssessmentTemplateService
+                .validatePerformanceAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
         HrmPerformanceResultTemplateDO resultTemplate =
-                performanceResultTemplateService.validateResultTemplateExists(reqVO.getResultTemplateId());
+                performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
 
         // 2. 创建绩效计划
@@ -111,7 +111,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         performancePlanMapper.insert(plan);
 
         // 3. 创建员工绩效考核
-        performanceAssessmentService.addAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
+        performanceAssessmentService.addPerformanceAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("performancePlan", plan);
@@ -122,14 +122,14 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_UPDATE_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_UPDATE_SUCCESS)
-    public void updatePlan(HrmPerformancePlanSaveReqVO reqVO) {
+    public void updatePerformancePlan(HrmPerformancePlanSaveReqVO reqVO) {
         // 1. 校验计划配置
         HrmPerformancePlanDO oldPlan = validatePlanEditable(reqVO.getId());
         validateNameUnique(reqVO.getId(), reqVO.getName());
-        HrmPerformanceAssessmentTemplateDO assessmentTemplate =
-                performanceAssessmentTemplateService.validateAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
+        HrmPerformanceAssessmentTemplateDO assessmentTemplate = performanceAssessmentTemplateService
+                .validatePerformanceAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
         HrmPerformanceResultTemplateDO resultTemplate =
-                performanceResultTemplateService.validateResultTemplateExists(reqVO.getResultTemplateId());
+                performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
 
         // 2. 更新绩效计划，并保留内部维护的排除员工范围
@@ -149,7 +149,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         performancePlanMapper.updateById(plan);
 
         // 3. 同步员工绩效考核
-        performanceAssessmentService.syncAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
+        performanceAssessmentService.syncPerformanceAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("performancePlan", plan);
@@ -159,9 +159,9 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_DELETE_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_DELETE_SUCCESS)
-    public void deletePlan(Long id) {
+    public void deletePerformancePlan(Long id) {
         // 1. 校验计划可以删除
-        HrmPerformancePlanDO plan = validatePlanExists(id);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
         // 仅未开始或已归档的计划允许删除
         if (notEqualsAny(plan.getStatus(),
                 HrmPerformancePlanStatusEnum.DRAFT.getStatus(),
@@ -171,7 +171,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         }
 
         // 2. 删除员工绩效考核和计划
-        performanceAssessmentService.deleteAssessmentListByPlanId(id);
+        performanceAssessmentService.deletePerformanceAssessmentListByPlanId(id);
         performancePlanMapper.deleteById(id);
 
         // 3. 记录操作日志上下文
@@ -179,17 +179,17 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     }
 
     @Override
-    public HrmPerformancePlanDO getPlan(Long id) {
+    public HrmPerformancePlanDO getPerformancePlan(Long id) {
         return performancePlanMapper.selectById(id);
     }
 
     @Override
-    public PageResult<HrmPerformancePlanDO> getPlanPage(HrmPerformancePlanPageReqVO reqVO) {
+    public PageResult<HrmPerformancePlanDO> getPerformancePlanPage(HrmPerformancePlanPageReqVO reqVO) {
         return performancePlanMapper.selectPage(reqVO);
     }
 
     @Override
-    public List<HrmPerformancePlanDO> getPlanList(Collection<Long> ids) {
+    public List<HrmPerformancePlanDO> getPerformancePlanList(Collection<Long> ids) {
         if (CollUtil.isEmpty(ids)) {
             return Collections.emptyList();
         }
@@ -207,7 +207,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         updatePlanExcludedEmployeeIds(plan, reqVO.getEmployeeIds(), false);
 
         // 3. 添加员工绩效考核
-        performanceAssessmentService.addAssessmentList(plan, reqVO.getEmployeeIds());
+        performanceAssessmentService.addPerformanceAssessmentList(plan, reqVO.getEmployeeIds());
     }
 
     @Override
@@ -224,20 +224,20 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         updatePlanExcludedEmployeeIds(plan, reqVO.getEmployeeIds(), true);
 
         // 3. 删除员工绩效考核
-        performanceAssessmentService.deleteAssessmentList(plan.getId(), reqVO.getEmployeeIds());
+        performanceAssessmentService.deletePerformanceAssessmentList(plan.getId(), reqVO.getEmployeeIds());
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_START_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_START_SUCCESS)
-    public void startPlan(Long id) {
+    public void startPerformancePlan(Long id) {
         // 1. 校验计划并补齐参评员工
         HrmPerformancePlanDO plan = validatePlanEditable(id);
-        performanceAssessmentService.addAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
+        performanceAssessmentService.addPerformanceAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
 
         // 2. 启动员工绩效考核
-        Integer initialStage = performanceAssessmentService.startAssessmentList(plan);
+        Integer initialStage = performanceAssessmentService.startPerformanceAssessmentList(plan);
 
         // 3. 更新计划状态
         performancePlanMapper.updateById(new HrmPerformancePlanDO().setId(id)
@@ -256,8 +256,8 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_OPEN_SCORING_SUCCESS)
     public void openPerformancePlanScoring(Long id) {
         // 1. 开启员工绩效评分
-        HrmPerformancePlanDO plan = validatePlanExists(id);
-        Integer stageType = performanceAssessmentService.openAssessmentScoring(plan);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
+        Integer stageType = performanceAssessmentService.openPerformanceAssessmentScoring(plan);
 
         // 2. 更新计划阶段
         performancePlanMapper.updateStageTypeAndOperationTypeById(id, stageType, null);
@@ -270,10 +270,10 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_INTERVIEW_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_INTERVIEW_SUCCESS)
-    public void startInterview(Long id) {
+    public void startPerformancePlanInterview(Long id) {
         // 1. 发起员工绩效面谈
-        HrmPerformancePlanDO plan = validatePlanExists(id);
-        Integer nextStage = performanceAssessmentService.startAssessmentInterview(plan);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
+        Integer nextStage = performanceAssessmentService.startPerformanceAssessmentInterview(plan);
 
         // 2. 更新计划阶段
         performancePlanMapper.updateStageTypeAndOperationTypeById(id, nextStage,
@@ -288,10 +288,10 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_ARCHIVE_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_ARCHIVE_SUCCESS)
-    public void archivePlan(Long id) {
+    public void archivePerformancePlan(Long id) {
         // 1. 归档员工绩效考核
-        HrmPerformancePlanDO plan = validatePlanExists(id);
-        performanceAssessmentService.archiveAssessmentList(plan);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
+        performanceAssessmentService.archivePerformanceAssessmentList(plan);
 
         // 2. 归档绩效计划
         performancePlanMapper.updateById(new HrmPerformancePlanDO().setId(id)
@@ -308,16 +308,16 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_TERMINATE_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_TERMINATE_SUCCESS)
-    public void terminatePlan(Long id) {
+    public void terminatePerformancePlan(Long id) {
         // 1. 校验计划运行中
-        HrmPerformancePlanDO plan = validatePlanExists(id);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
         // 只有运行中的计划允许终止
         if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
         }
 
         // 2. 删除员工绩效考核和计划
-        performanceAssessmentService.deleteAssessmentListByPlanId(id);
+        performanceAssessmentService.deletePerformanceAssessmentListByPlanId(id);
         performancePlanMapper.deleteById(id);
 
         // 3. 记录操作日志上下文
@@ -325,27 +325,27 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     }
 
     @Override
-    public Map<Integer, Long> getPlanStatusCount(HrmPerformancePlanPageReqVO reqVO) {
+    public Map<Integer, Long> getPerformancePlanStatusCount(HrmPerformancePlanPageReqVO reqVO) {
         return performancePlanMapper.selectCountMapByStatus(reqVO);
     }
 
     @Override
-    public long getPlanCountByAssessmentTemplateId(Long assessmentTemplateId) {
+    public long getPerformancePlanCountByAssessmentTemplateId(Long assessmentTemplateId) {
         return performancePlanMapper.selectCountByAssessmentTemplateId(assessmentTemplateId);
     }
 
     @Override
-    public long getPlanCountByResultTemplateId(Long resultTemplateId) {
+    public long getPerformancePlanCountByResultTemplateId(Long resultTemplateId) {
         return performancePlanMapper.selectCountByResultTemplateId(resultTemplateId);
     }
 
     @Override
-    public List<HrmPerformancePlanDO> getPlanListByPaidForMonth(String paidForMonth) {
+    public List<HrmPerformancePlanDO> getPerformancePlanListByPaidForMonth(String paidForMonth) {
         return performancePlanMapper.selectListByPaidForMonth(paidForMonth);
     }
 
     @Override
-    public HrmPerformancePlanDO validatePlanExists(Long id) {
+    public HrmPerformancePlanDO validatePerformancePlanExists(Long id) {
         HrmPerformancePlanDO plan = performancePlanMapper.selectById(id);
         if (plan == null) {
             throw exception(PERFORMANCE_PLAN_NOT_EXISTS);
@@ -354,7 +354,8 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     }
 
     @Override
-    public void updatePlanStageTypeAndOperationType(Long id, Integer stageType, Integer operationType) {
+    public void updatePerformancePlanStageTypeAndOperationType(
+            Long id, Integer stageType, Integer operationType) {
         performancePlanMapper.updateStageTypeAndOperationTypeById(id, stageType, operationType);
     }
 
@@ -514,7 +515,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
      * @return 绩效计划
      */
     private HrmPerformancePlanDO validatePlanEditable(Long id) {
-        HrmPerformancePlanDO plan = validatePlanExists(id);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
         if (notEqualsAny(plan.getStatus(),
                 HrmPerformancePlanStatusEnum.DRAFT.getStatus(), HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus())) {
             throw exception(PERFORMANCE_PLAN_STARTED_CANNOT_MODIFY);

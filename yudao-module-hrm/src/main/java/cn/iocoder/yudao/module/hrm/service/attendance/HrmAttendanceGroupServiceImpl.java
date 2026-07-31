@@ -83,6 +83,9 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
         // 2. 创建考勤组
         HrmAttendanceGroupDO group = BeanUtils.toBean(createReqVO, HrmAttendanceGroupDO.class)
+                .setSpecialDates(BeanUtils.toBean(createReqVO.getSpecialDates(),
+                        HrmAttendanceGroupDO.SpecialDate.class, specialDate -> specialDate
+                                .setDate(LocalDateTimeUtils.getDayBeginTime(specialDate.getDate()))))
                 .setDefaultStatus(false);
         attendanceGroupMapper.insert(group);
 
@@ -107,7 +110,10 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         validateAttendanceGroup(updateReqVO);
 
         // 2. 更新考勤组
-        HrmAttendanceGroupDO group = BeanUtils.toBean(updateReqVO, HrmAttendanceGroupDO.class);
+        HrmAttendanceGroupDO group = BeanUtils.toBean(updateReqVO, HrmAttendanceGroupDO.class)
+                .setSpecialDates(BeanUtils.toBean(updateReqVO.getSpecialDates(),
+                        HrmAttendanceGroupDO.SpecialDate.class, specialDate -> specialDate
+                                .setDate(LocalDateTimeUtils.getDayBeginTime(specialDate.getDate()))));
         attendanceGroupMapper.updateById(group);
 
         // 3. 接管考勤组适用范围

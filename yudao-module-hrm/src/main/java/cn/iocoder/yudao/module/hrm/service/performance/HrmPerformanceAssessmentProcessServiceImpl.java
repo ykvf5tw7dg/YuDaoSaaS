@@ -297,7 +297,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     public HrmPerformanceAssessmentStageDO validateTaskStage(
             Long userId, Long assessmentId, Long stageId) {
         // 1. 校验员工绩效考核和阶段
-        validateAssessmentExists(assessmentId);
+        validatePerformanceAssessmentExists(assessmentId);
         HrmPerformanceAssessmentStageDO stage = assessmentStageMapper.selectById(stageId);
         if (stage == null || ObjUtil.notEqual(stage.getAssessmentId(), assessmentId)) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
@@ -320,7 +320,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
         // 1. 获得阶段处理员工和绩效计划
         HrmEmployeeDO handler = employeeService.getEmployee(stage.getHandlerEmployeeId());
-        HrmPerformancePlanDO plan = planService.getPlan(assessment.getPlanId());
+        HrmPerformancePlanDO plan = planService.getPerformancePlan(assessment.getPlanId());
         if (handler == null || handler.getUserId() == null || plan == null) {
             return;
         }
@@ -349,7 +349,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             return;
         }
         List<HrmEmployeeDO> employees = employeeService.getEmployeeListByIds(validEmployeeIds);
-        HrmPerformancePlanDO plan = planService.getPlan(assessment.getPlanId());
+        HrmPerformancePlanDO plan = planService.getPerformancePlan(assessment.getPlanId());
         if (CollUtil.isEmpty(employees) || plan == null) {
             return;
         }
@@ -378,7 +378,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_CONFIRM_TARGET_SUCCESS)
     public void confirmTarget(Long userId, HrmPortalPerformanceConfirmReqVO reqVO) {
         // 1. 校验目标确认阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         validatePlanRunning(assessment);
         validateStageType(assessment, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType());
         HrmPerformanceAssessmentStageDO stage = validatePendingStage(
@@ -433,7 +433,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_CONFIRM_RESULT_SUCCESS)
     public void confirmResult(Long userId, HrmPortalPerformanceConfirmReqVO reqVO) {
         // 1. 校验结果确认阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         validatePlanRunning(assessment);
         validateOwnAssessment(userId, assessment);
         validateStageType(assessment, HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
@@ -469,7 +469,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_APPEAL_SUCCESS)
     public HrmPortalPerformanceProcessRespVO submitAppeal(Long userId, HrmPortalPerformanceAppealReqVO reqVO) {
         // 1. 校验申诉条件
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         HrmPerformancePlanDO plan = validatePlanRunning(assessment);
         validateOwnAssessment(userId, assessment);
         validateStageType(assessment, HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
@@ -513,7 +513,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     @Transactional(rollbackFor = Exception.class)
     public HrmPortalPerformanceProcessRespVO startResultAudit(Long assessmentId) {
         // 1. 初始化结果审核阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(assessmentId);
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(assessmentId);
         HrmPerformancePlanDO plan = validatePlanRunning(assessment);
         LocalDateTime currentTime = LocalDateTime.now();
         resetProcessStages(assessmentId, HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
@@ -548,7 +548,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_RESULT_AUDIT_SUCCESS)
     public void handleResultAudit(Long userId, HrmPortalPerformanceHandleStageReqVO reqVO) {
         // 1. 校验结果审核阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         HrmPerformancePlanDO plan = validatePlanRunning(assessment);
         validateStageType(assessment, HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
         HrmPerformanceAssessmentStageDO stage = validatePendingStage(assessment.getId(),
@@ -565,7 +565,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_APPEAL_HANDLE_SUCCESS)
     public void handleAppeal(Long userId, HrmPortalPerformanceHandleStageReqVO reqVO) {
         // 1. 校验申诉处理阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         HrmPerformancePlanDO plan = validatePlanRunning(assessment);
         validateStageType(assessment, HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType());
         HrmPerformanceAssessmentStageDO stage = validatePendingStage(assessment.getId(),
@@ -601,7 +601,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())) {
             return false;
         }
-        HrmPerformancePlanDO plan = planService.getPlan(assessment.getPlanId());
+        HrmPerformancePlanDO plan = planService.getPerformancePlan(assessment.getPlanId());
         if (plan == null || ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
             return false;
         }
@@ -1153,7 +1153,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     @Override
     public void refreshPlanCompletionState(Long planId) {
         // 1. 校验绩效计划仍在运行
-        HrmPerformancePlanDO plan = validatePlanExists(planId);
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(planId);
         if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
             return;
         }
@@ -1185,7 +1185,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
 
         // 4. 更新绩效计划阶段和操作类型
-        planService.updatePlanStageTypeAndOperationType(planId, stageType, operationType);
+        planService.updatePerformancePlanStageTypeAndOperationType(planId, stageType, operationType);
     }
 
     /**
@@ -1240,18 +1240,18 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     }
 
     private HrmPerformancePlanDO validatePlanRunning(HrmPerformanceAssessmentDO assessment) {
-        HrmPerformancePlanDO plan = validatePlanExists(assessment.getPlanId());
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(assessment.getPlanId());
         if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
         }
         return plan;
     }
 
-    private HrmPerformancePlanDO validatePlanExists(Long id) {
-        return planService.validatePlanExists(id);
+    private HrmPerformancePlanDO validatePerformancePlanExists(Long id) {
+        return planService.validatePerformancePlanExists(id);
     }
 
-    private HrmPerformanceAssessmentDO validateAssessmentExists(Long id) {
+    private HrmPerformanceAssessmentDO validatePerformanceAssessmentExists(Long id) {
         HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
         if (assessment == null) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);

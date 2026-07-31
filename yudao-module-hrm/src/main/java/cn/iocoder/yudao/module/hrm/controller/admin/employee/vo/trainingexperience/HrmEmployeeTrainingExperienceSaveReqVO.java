@@ -30,12 +30,12 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
     @DiffLogField(name = "培训机构名称")
     private String organizationName;
 
-    @Schema(description = "培训开始时间")
-    @DiffLogField(name = "培训开始时间")
+    @Schema(description = "培训开始日期")
+    @DiffLogField(name = "培训开始日期")
     private LocalDateTime startTime;
 
-    @Schema(description = "培训结束时间")
-    @DiffLogField(name = "培训结束时间")
+    @Schema(description = "培训结束日期")
+    @DiffLogField(name = "培训结束日期")
     private LocalDateTime endTime;
 
     @Schema(description = "培训时长", example = "16 小时")
@@ -58,7 +58,7 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
     @DiffLogField(name = "排序")
     private Integer sort;
 
-    @AssertTrue(message = "培训经历的结束时间不能早于开始时间")
+    @AssertTrue(message = "培训经历的结束日期不能早于开始日期")
     @JsonIgnore
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || isAfterOrEqual(endTime, startTime);

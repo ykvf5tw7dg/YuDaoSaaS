@@ -41,7 +41,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long createAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO createReqVO) {
+    public Long createPerformanceAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO createReqVO) {
         // 1. 校验模板名称唯一
         validateAssessmentTemplateNameUnique(null, createReqVO.getName());
 
@@ -56,11 +56,11 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO) {
+    public void updatePerformanceAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO) {
         // 1.1 校验模板存在
-        validateAssessmentTemplateExists(updateReqVO.getId());
+        validatePerformanceAssessmentTemplateExists(updateReqVO.getId());
         // 1.2 校验模板未被绩效计划使用
-        if (performancePlanService.getPlanCountByAssessmentTemplateId(updateReqVO.getId()) > 0) {
+        if (performancePlanService.getPerformancePlanCountByAssessmentTemplateId(updateReqVO.getId()) > 0) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
         // 1.3 校验模板名称唯一
@@ -75,11 +75,11 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteAssessmentTemplate(Long id) {
+    public void deletePerformanceAssessmentTemplate(Long id) {
         // 1.1 校验模板存在
-        validateAssessmentTemplateExists(id);
+        validatePerformanceAssessmentTemplateExists(id);
         // 1.2 校验模板未被绩效计划使用
-        if (performancePlanService.getPlanCountByAssessmentTemplateId(id) > 0) {
+        if (performancePlanService.getPerformancePlanCountByAssessmentTemplateId(id) > 0) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
@@ -89,7 +89,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteAssessmentTemplateList(List<Long> ids) {
+    public void deletePerformanceAssessmentTemplateList(List<Long> ids) {
         // 1.1 校验模板全部存在
         List<HrmPerformanceAssessmentTemplateDO> templates = assessmentTemplateMapper.selectByIds(ids);
         if (templates.size() != new HashSet<>(ids).size()) {
@@ -97,7 +97,7 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
         }
         // 1.2 校验模板未被绩效计划使用
         for (HrmPerformanceAssessmentTemplateDO template : templates) {
-            if (performancePlanService.getPlanCountByAssessmentTemplateId(template.getId()) > 0) {
+            if (performancePlanService.getPerformancePlanCountByAssessmentTemplateId(template.getId()) > 0) {
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
         }
@@ -107,23 +107,23 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     }
 
     @Override
-    public HrmPerformanceAssessmentTemplateDO getAssessmentTemplate(Long id) {
+    public HrmPerformanceAssessmentTemplateDO getPerformanceAssessmentTemplate(Long id) {
         return assessmentTemplateMapper.selectById(id);
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplatePage(
+    public PageResult<HrmPerformanceAssessmentTemplateDO> getPerformanceAssessmentTemplatePage(
             HrmPerformanceAssessmentTemplatePageReqVO pageReqVO) {
         return assessmentTemplateMapper.selectPage(pageReqVO);
     }
 
     @Override
-    public List<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplateListByStatus(Integer status) {
+    public List<HrmPerformanceAssessmentTemplateDO> getPerformanceAssessmentTemplateListByStatus(Integer status) {
         return assessmentTemplateMapper.selectListByStatus(status);
     }
 
     @Override
-    public HrmPerformanceAssessmentTemplateDO validateAssessmentTemplateExists(Long id) {
+    public HrmPerformanceAssessmentTemplateDO validatePerformanceAssessmentTemplateExists(Long id) {
         HrmPerformanceAssessmentTemplateDO template = assessmentTemplateMapper.selectById(id);
         if (template == null) {
             throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);

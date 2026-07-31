@@ -221,16 +221,16 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
     public void testUpdateSocialSecurityStartMonthIfAbsent() {
         // 准备参数
         Long employeeId = randomLongId();
-        LocalDateTime startMonthTime = LocalDateTime.of(2026, 1, 1, 0, 0);
+        LocalDateTime startMonth = LocalDateTime.of(2026, 1, 1, 0, 0);
 
         // 调用
-        insuranceEmployeeInfoService.updateSocialSecurityStartMonthIfAbsent(employeeId, startMonthTime);
-        insuranceEmployeeInfoService.updateSocialSecurityStartMonthIfAbsent(employeeId, startMonthTime.plusMonths(1));
+        insuranceEmployeeInfoService.updateSocialSecurityStartMonthIfAbsent(employeeId, startMonth);
+        insuranceEmployeeInfoService.updateSocialSecurityStartMonthIfAbsent(employeeId, startMonth.plusMonths(1));
 
         // 断言
         HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMapper
                 .selectByEmployeeId(employeeId);
-        assertEquals(startMonthTime, employeeInfo.getSocialSecurityStartMonth());
+        assertEquals(startMonth, employeeInfo.getSocialSecurityStartMonth());
         assertFalse(employeeInfo.getFirstSocialSecurity());
         assertFalse(employeeInfo.getFirstAccumulationFund());
     }

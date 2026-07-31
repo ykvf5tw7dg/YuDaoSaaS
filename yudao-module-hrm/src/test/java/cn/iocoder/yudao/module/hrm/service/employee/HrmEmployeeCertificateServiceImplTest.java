@@ -46,15 +46,20 @@ public class HrmEmployeeCertificateServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeCertificateSaveReqVO reqVO = randomPojo(
                 HrmEmployeeCertificateSaveReqVO.class,
                 o -> o.setId(null).setEmployeeId(employeeId).setSort(10)
-                        .setStartTime(LocalDateTime.now().minusYears(1))
-                        .setEndTime(LocalDateTime.now().plusYears(1)));
+                        .setStartTime(LocalDateTime.of(2025, 1, 1, 9, 30))
+                        .setEndTime(LocalDateTime.of(2027, 1, 1, 18, 0))
+                        .setIssuingTime(LocalDateTime.of(2024, 12, 20, 15, 30)));
 
         // 调用
         Long id = certificateService.createCertificate(reqVO);
 
         // 断言
         assertNotNull(id);
-        assertPojoEquals(reqVO, certificateMapper.selectById(id), "id");
+        HrmEmployeeCertificateDO certificate = certificateMapper.selectById(id);
+        assertPojoEquals(reqVO, certificate, "id", "startTime", "endTime", "issuingTime");
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), certificate.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), certificate.getEndTime());
+        assertEquals(reqVO.getIssuingTime().toLocalDate().atStartOfDay(), certificate.getIssuingTime());
         verify(employeeService).validateEmployeeExists(employeeId);
     }
 
@@ -68,16 +73,20 @@ public class HrmEmployeeCertificateServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeCertificateSaveReqVO reqVO = randomPojo(
                 HrmEmployeeCertificateSaveReqVO.class,
                 o -> o.setId(dbRecord.getId()).setEmployeeId(dbRecord.getEmployeeId()).setSort(10)
-                        .setStartTime(LocalDateTime.now().minusYears(1))
-                        .setEndTime(LocalDateTime.now().plusYears(1)));
+                        .setStartTime(LocalDateTime.of(2026, 1, 1, 9, 30))
+                        .setEndTime(LocalDateTime.of(2028, 1, 1, 18, 0))
+                        .setIssuingTime(LocalDateTime.of(2025, 12, 20, 15, 30)));
 
         // 调用
         certificateService.updateCertificate(reqVO);
 
         // 断言
         HrmEmployeeCertificateDO certificate = certificateMapper.selectById(dbRecord.getId());
-        assertPojoEquals(reqVO, certificate, "employeeId");
+        assertPojoEquals(reqVO, certificate, "employeeId", "startTime", "endTime", "issuingTime");
         assertEquals(dbRecord.getEmployeeId(), certificate.getEmployeeId());
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), certificate.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), certificate.getEndTime());
+        assertEquals(reqVO.getIssuingTime().toLocalDate().atStartOfDay(), certificate.getIssuingTime());
     }
 
     @Test

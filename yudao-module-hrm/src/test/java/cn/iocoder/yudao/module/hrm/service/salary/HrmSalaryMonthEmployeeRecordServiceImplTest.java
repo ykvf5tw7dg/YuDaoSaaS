@@ -179,9 +179,9 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
     @Test
     public void testGetPerformanceCoefficientMap() {
         // mock 方法
-        when(performancePlanService.getPlanListByPaidForMonth("2026-07"))
+        when(performancePlanService.getPerformancePlanListByPaidForMonth("2026-07"))
                 .thenReturn(Collections.singletonList(new HrmPerformancePlanDO().setId(2001L)));
-        when(performanceAssessmentService.getArchivedEmployeeCoefficientMap(
+        when(performanceAssessmentService.getPerformanceArchiveEmployeeCoefficientMap(
                 eq(Collections.singleton(2001L)), anyCollection()))
                 .thenReturn(Collections.singletonMap(1001L, BigDecimal.valueOf(1.1)));
         // 准备参数

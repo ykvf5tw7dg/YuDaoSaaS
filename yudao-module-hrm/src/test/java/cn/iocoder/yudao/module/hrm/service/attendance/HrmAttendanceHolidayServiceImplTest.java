@@ -22,6 +22,7 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_DATE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_NOT_EXISTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
@@ -180,7 +181,7 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testGetAttendanceHolidayListByDateBetween() {
+    public void testGetAttendanceHolidayListByDateRange() {
         // mock 数据
         HrmAttendanceHolidayDO firstHoliday = randomAttendanceHoliday(
                 LocalDateTime.of(2026, 10, 1, 9, 0), 2);
@@ -196,15 +197,15 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
                         .setType(2).setDeleted(false)));
 
         // 调用
-        List<HrmAttendanceHolidayDO> result = attendanceHolidayService.getAttendanceHolidayListByDateBetween(
+        List<HrmAttendanceHolidayDO> result = attendanceHolidayService.getAttendanceHolidayListByDateRange(
                 new LocalDateTime[]{LocalDateTime.of(2026, 10, 1, 0, 0),
                         LocalDateTime.of(2026, 10, 8, 0, 0)});
 
         // 断言
-        assertEquals(3, result.size());
+        assertEquals(2, result.size());
         assertEquals(firstHoliday.getId(), result.get(0).getId());
         assertEquals(secondHoliday.getId(), result.get(1).getId());
-        assertEquals(endBoundaryHoliday.getId(), result.get(2).getId());
+        assertFalse(result.stream().anyMatch(holiday -> endBoundaryHoliday.getId().equals(holiday.getId())));
     }
 
     @Test
@@ -219,7 +220,7 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
         // 调用
         Map<LocalDate, HrmAttendanceHolidayDO> result = attendanceHolidayService.getAttendanceHolidayMap(
                 new LocalDateTime[]{LocalDate.of(2026, 10, 1).atStartOfDay(),
-                        LocalDate.of(2026, 10, 7).atTime(23, 59, 59)});
+                        LocalDate.of(2026, 10, 8).atStartOfDay()});
 
         // 断言
         assertEquals(1, result.size());

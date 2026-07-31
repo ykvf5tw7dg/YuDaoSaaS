@@ -39,7 +39,7 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     private HrmPerformancePlanService performancePlanService;
 
     @Override
-    public Long createResultTemplate(HrmPerformanceResultTemplateSaveReqVO createReqVO) {
+    public Long createPerformanceResultTemplate(HrmPerformanceResultTemplateSaveReqVO createReqVO) {
         // 1. 校验结果模板名称唯一
         validateResultTemplateNameUnique(null, createReqVO.getName());
 
@@ -52,11 +52,11 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     }
 
     @Override
-    public void updateResultTemplate(HrmPerformanceResultTemplateSaveReqVO updateReqVO) {
+    public void updatePerformanceResultTemplate(HrmPerformanceResultTemplateSaveReqVO updateReqVO) {
         // 1.1 校验结果模板存在
-        validateResultTemplateExists(updateReqVO.getId());
+        validatePerformanceResultTemplateExists(updateReqVO.getId());
         // 1.2 校验结果模板未被绩效计划使用
-        if (performancePlanService.getPlanCountByResultTemplateId(updateReqVO.getId()) > 0) {
+        if (performancePlanService.getPerformancePlanCountByResultTemplateId(updateReqVO.getId()) > 0) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
         // 1.3 校验结果模板名称唯一
@@ -69,11 +69,11 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     }
 
     @Override
-    public void deleteResultTemplate(Long id) {
+    public void deletePerformanceResultTemplate(Long id) {
         // 1.1 校验结果模板存在
-        validateResultTemplateExists(id);
+        validatePerformanceResultTemplateExists(id);
         // 1.2 校验结果模板未被绩效计划使用
-        if (performancePlanService.getPlanCountByResultTemplateId(id) > 0) {
+        if (performancePlanService.getPerformancePlanCountByResultTemplateId(id) > 0) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
@@ -83,7 +83,7 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteResultTemplateList(List<Long> ids) {
+    public void deletePerformanceResultTemplateList(List<Long> ids) {
         // 1.1 校验结果模板全部存在
         List<HrmPerformanceResultTemplateDO> templates = resultTemplateMapper.selectByIds(ids);
         if (templates.size() != new HashSet<>(ids).size()) {
@@ -91,7 +91,7 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
         }
         // 1.2 校验结果模板未被绩效计划使用
         for (HrmPerformanceResultTemplateDO template : templates) {
-            if (performancePlanService.getPlanCountByResultTemplateId(template.getId()) > 0) {
+            if (performancePlanService.getPerformancePlanCountByResultTemplateId(template.getId()) > 0) {
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
         }
@@ -101,23 +101,23 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     }
 
     @Override
-    public HrmPerformanceResultTemplateDO getResultTemplate(Long id) {
+    public HrmPerformanceResultTemplateDO getPerformanceResultTemplate(Long id) {
         return resultTemplateMapper.selectById(id);
     }
 
     @Override
-    public PageResult<HrmPerformanceResultTemplateDO> getResultTemplatePage(
+    public PageResult<HrmPerformanceResultTemplateDO> getPerformanceResultTemplatePage(
             HrmPerformanceResultTemplatePageReqVO pageReqVO) {
         return resultTemplateMapper.selectPage(pageReqVO);
     }
 
     @Override
-    public List<HrmPerformanceResultTemplateDO> getResultTemplateList(Integer status) {
+    public List<HrmPerformanceResultTemplateDO> getPerformanceResultTemplateList(Integer status) {
         return resultTemplateMapper.selectListByStatus(status);
     }
 
     @Override
-    public HrmPerformanceResultTemplateDO validateResultTemplateExists(Long id) {
+    public HrmPerformanceResultTemplateDO validatePerformanceResultTemplateExists(Long id) {
         HrmPerformanceResultTemplateDO template = resultTemplateMapper.selectById(id);
         if (template == null) {
             throw exception(PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS);

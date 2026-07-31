@@ -97,7 +97,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         assertEquals("计划专用业绩",
                 CollUtil.getFirst(plan.getAssessmentConfig().getDimensions()).getName());
         assertEquals("季度结果模板", plan.getResultConfig().getName());
-        verify(assessmentService).addAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(planId, actualPlan.getId())), eq(Collections.singletonList(200L)));
     }
 
@@ -117,7 +117,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         Long planId = planService.createPerformancePlan(reqVO);
 
         // 断言
-        verify(assessmentService).addAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(planId, actualPlan.getId())), eq(Collections.emptyList()));
     }
 
@@ -132,13 +132,13 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 buildPlanSaveReqVO("年度绩效计划", 200L, 201L).setId(dbPlan.getId());
 
         // 调用
-        planService.updatePlan(reqVO);
+        planService.updatePerformancePlan(reqVO);
 
         // 断言
         HrmPerformancePlanDO plan = planMapper.selectById(dbPlan.getId());
         assertEquals(reqVO.getName(), plan.getName());
         assertEquals(dbPlan.getStatus(), plan.getStatus());
-        verify(assessmentService).syncAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).syncPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())
                         && Objects.equals(plan.getName(), actualPlan.getName())),
                 eq(Arrays.asList(200L, 201L)));
@@ -159,14 +159,14 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 buildPlanSaveReqVO("年度绩效计划", 200L, 201L).setId(dbPlan.getId());
 
         // 调用
-        planService.updatePlan(reqVO);
+        planService.updatePerformancePlan(reqVO);
 
         // 断言
         HrmPerformancePlanDO plan = planMapper.selectById(dbPlan.getId());
         Scope excludedScope = CollUtil.findOne(plan.getScopes(), scope -> Objects.equals(
                 scope.getType(), HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType()));
         assertEquals(Collections.singletonList(200L), excludedScope.getEmployeeIds());
-        verify(assessmentService).syncAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).syncPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())),
                 eq(Collections.singletonList(201L)));
     }
@@ -179,11 +179,11 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用
-        planService.deletePlan(plan.getId());
+        planService.deletePerformancePlan(plan.getId());
 
         // 断言
         assertNull(planMapper.selectById(plan.getId()));
-        verify(assessmentService).deleteAssessmentListByPlanId(plan.getId());
+        verify(assessmentService).deletePerformanceAssessmentListByPlanId(plan.getId());
     }
 
     @Test
@@ -194,9 +194,9 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用，并断言异常
-        assertServiceException(() -> planService.deletePlan(plan.getId()),
+        assertServiceException(() -> planService.deletePerformancePlan(plan.getId()),
                 PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE);
-        verify(assessmentService, never()).deleteAssessmentListByPlanId(plan.getId());
+        verify(assessmentService, never()).deletePerformanceAssessmentListByPlanId(plan.getId());
     }
 
     @Test
@@ -214,7 +214,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         verify(employeeService).validateEmployeeListExists(reqVO.getEmployeeIds());
-        verify(assessmentService).addAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())), eq(reqVO.getEmployeeIds()));
     }
 
@@ -236,7 +236,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         Scope excludedScope = CollUtil.findOne(updatedPlan.getScopes(), scope -> Objects.equals(
                 scope.getType(), HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType()));
         assertEquals(reqVO.getEmployeeIds(), excludedScope.getEmployeeIds());
-        verify(assessmentService).deleteAssessmentList(plan.getId(), reqVO.getEmployeeIds());
+        verify(assessmentService).deletePerformanceAssessmentList(plan.getId(), reqVO.getEmployeeIds());
     }
 
     @Test
@@ -253,7 +253,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planService.removePerformancePlanEmployees(reqVO);
 
         // 断言
-        verify(assessmentService, never()).deleteAssessmentList(
+        verify(assessmentService, never()).deletePerformanceAssessmentList(
                 eq(plan.getId()), any());
     }
 
@@ -263,11 +263,11 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         HrmPerformancePlanDO plan = buildPlan(
                 "待启动计划", HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus(), 200L);
         planMapper.insert(plan);
-        when(assessmentService.startAssessmentList(any(HrmPerformancePlanDO.class)))
+        when(assessmentService.startPerformanceAssessmentList(any(HrmPerformancePlanDO.class)))
                 .thenReturn(HrmPerformanceStageTypeEnum.EXECUTING.getType());
 
         // 调用
-        planService.startPlan(plan.getId());
+        planService.startPerformancePlan(plan.getId());
 
         // 断言
         HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
@@ -275,7 +275,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         assertEquals(HrmPerformanceStageTypeEnum.EXECUTING.getType(), updatedPlan.getStageType());
         assertEquals(HrmPerformancePlanOperationTypeEnum.START_SCORING.getType(),
                 updatedPlan.getOperationType());
-        verify(assessmentService).addAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())), eq(Collections.singletonList(200L)));
     }
 
@@ -285,7 +285,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         HrmPerformancePlanDO plan = buildPlan(
                 "待开启评分计划", HrmPerformancePlanStatusEnum.RUNNING.getStatus(), 200L);
         planMapper.insert(plan);
-        when(assessmentService.openAssessmentScoring(any(HrmPerformancePlanDO.class)))
+        when(assessmentService.openPerformanceAssessmentScoring(any(HrmPerformancePlanDO.class)))
                 .thenReturn(HrmPerformanceStageTypeEnum.SELF_SCORE.getType());
 
         // 调用
@@ -298,17 +298,17 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testStartInterview_withResultConfirmation() {
+    public void testStartPerformancePlanInterview_withResultConfirmation() {
         // mock 数据
         HrmPerformancePlanDO plan = buildPlan(
                 "待发起面谈计划", HrmPerformancePlanStatusEnum.RUNNING.getStatus(), 200L);
         plan.setResultConfirmation(true);
         planMapper.insert(plan);
-        when(assessmentService.startAssessmentInterview(any(HrmPerformancePlanDO.class)))
+        when(assessmentService.startPerformanceAssessmentInterview(any(HrmPerformancePlanDO.class)))
                 .thenReturn(HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
 
         // 调用
-        planService.startInterview(plan.getId());
+        planService.startPerformancePlanInterview(plan.getId());
 
         // 断言
         HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
@@ -317,17 +317,17 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testStartInterview_withoutResultConfirmation() {
+    public void testStartPerformancePlanInterview_withoutResultConfirmation() {
         // mock 数据
         HrmPerformancePlanDO plan = buildPlan(
                 "无需结果确认计划", HrmPerformancePlanStatusEnum.RUNNING.getStatus(), 200L);
         plan.setResultConfirmation(false);
         planMapper.insert(plan);
-        when(assessmentService.startAssessmentInterview(any(HrmPerformancePlanDO.class)))
+        when(assessmentService.startPerformanceAssessmentInterview(any(HrmPerformancePlanDO.class)))
                 .thenReturn(HrmPerformanceStageTypeEnum.END.getType());
 
         // 调用
-        planService.startInterview(plan.getId());
+        planService.startPerformancePlanInterview(plan.getId());
 
         // 断言
         HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
@@ -344,14 +344,14 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用
-        planService.archivePlan(plan.getId());
+        planService.archivePerformancePlan(plan.getId());
 
         // 断言
         HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
         assertEquals(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus(), updatedPlan.getStatus());
         assertEquals(HrmPerformanceStageTypeEnum.ARCHIVED.getType(), updatedPlan.getStageType());
         assertNull(updatedPlan.getOperationType());
-        verify(assessmentService).archiveAssessmentList(argThat(actualPlan ->
+        verify(assessmentService).archivePerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())));
     }
 
@@ -363,11 +363,11 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用
-        planService.terminatePlan(plan.getId());
+        planService.terminatePerformancePlan(plan.getId());
 
         // 断言
         assertNull(planMapper.selectById(plan.getId()));
-        verify(assessmentService).deleteAssessmentListByPlanId(plan.getId());
+        verify(assessmentService).deletePerformanceAssessmentListByPlanId(plan.getId());
     }
 
     @Test
@@ -378,9 +378,9 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用，并断言异常
-        assertServiceException(() -> planService.terminatePlan(plan.getId()),
+        assertServiceException(() -> planService.terminatePerformancePlan(plan.getId()),
                 PERFORMANCE_STAGE_ACTION_INVALID);
-        verify(assessmentService, never()).deleteAssessmentListByPlanId(plan.getId());
+        verify(assessmentService, never()).deletePerformanceAssessmentListByPlanId(plan.getId());
     }
 
     @Test
@@ -399,7 +399,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         reqVO.setStatus(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
 
         // 调用
-        Map<Integer, Long> countMap = planService.getPlanStatusCount(reqVO);
+        Map<Integer, Long> countMap = planService.getPerformancePlanStatusCount(reqVO);
 
         // 断言
         assertEquals(2, countMap.size());
@@ -411,10 +411,10 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
 
     private HrmPerformancePlanSaveReqVO buildPlanSaveReqVO(String name, Long... employeeIds) {
         HrmPerformanceAssessmentTemplateDO template = buildAssessmentTemplate();
-        when(assessmentTemplateService.validateAssessmentTemplateExists(template.getId()))
+        when(assessmentTemplateService.validatePerformanceAssessmentTemplateExists(template.getId()))
                 .thenReturn(template);
         HrmPerformanceResultTemplateDO resultTemplate = buildResultTemplate();
-        when(resultTemplateService.validateResultTemplateExists(resultTemplate.getId()))
+        when(resultTemplateService.validatePerformanceResultTemplateExists(resultTemplate.getId()))
                 .thenReturn(resultTemplate);
         HrmPerformancePlanSaveReqVO.Scope scope = new HrmPerformancePlanSaveReqVO.Scope()
                 .setType(HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType())

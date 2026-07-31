@@ -47,7 +47,8 @@ public interface LogRecordConstants {
     String HRM_EMPLOYEE_CANCEL_QUIT_SUCCESS = "取消员工【{{#employee.name}}】的离职安排，原因："
             + "【{{#reqVO.reason}}】";
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUB_TYPE = "保存员工工资卡";
-    String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的工资卡";
+    String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS =
+            "保存了员工【{{#employee.name}}】的工资卡: {_DIFF{#reqVO}}";
     String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUB_TYPE = "新增员工教育经历";
     String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUCCESS =
             "新增了员工教育经历【{{#educationExperience.id}}】";

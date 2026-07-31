@@ -109,18 +109,18 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     }
 
     @Override
-    public List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdAndClockTimeBetween(
+    public List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdAndClockTimeRange(
             Long employeeId, LocalDateTime[] clockTimes) {
-        return attendanceClockMapper.selectListByEmployeeIdAndClockTimeBetween(employeeId, clockTimes);
+        return attendanceClockMapper.selectListByEmployeeIdAndClockTimeRange(employeeId, clockTimes);
     }
 
     @Override
-    public List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdsAndClockTimeBetween(
+    public List<HrmAttendanceClockDO> getAttendanceClockListByEmployeeIdsAndClockTimeRange(
             Collection<Long> employeeIds, LocalDateTime[] clockTimes) {
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
-        return attendanceClockMapper.selectListByEmployeeIdsAndClockTimeBetween(employeeIds, clockTimes);
+        return attendanceClockMapper.selectListByEmployeeIdsAndClockTimeRange(employeeIds, clockTimes);
     }
 
     @Override

@@ -73,8 +73,8 @@ public class HrmPerformancePlanController {
     @PutMapping("/update")
     @Operation(summary = "更新绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> updatePlan(@Valid @RequestBody HrmPerformancePlanSaveReqVO reqVO) {
-        performancePlanService.updatePlan(reqVO);
+    public CommonResult<Boolean> updatePerformancePlan(@Valid @RequestBody HrmPerformancePlanSaveReqVO reqVO) {
+        performancePlanService.updatePerformancePlan(reqVO);
         return success(true);
     }
 
@@ -82,32 +82,32 @@ public class HrmPerformancePlanController {
     @Operation(summary = "删除绩效计划")
     @Parameter(name = "id", description = "计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:delete')")
-    public CommonResult<Boolean> deletePlan(@RequestParam("id") Long id) {
-        performancePlanService.deletePlan(id);
+    public CommonResult<Boolean> deletePerformancePlan(@RequestParam("id") Long id) {
+        performancePlanService.deletePerformancePlan(id);
         return success(true);
     }
 
     @GetMapping("/get")
     @Operation(summary = "获得绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
-    public CommonResult<HrmPerformancePlanRespVO> getPlan(@RequestParam("id") Long id) {
-        return success(buildPlanRespVO(performancePlanService.getPlan(id)));
+    public CommonResult<HrmPerformancePlanRespVO> getPerformancePlan(@RequestParam("id") Long id) {
+        return success(buildPlanRespVO(performancePlanService.getPerformancePlan(id)));
     }
 
     @GetMapping("/page")
     @Operation(summary = "获得绩效计划分页")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
-    public CommonResult<PageResult<HrmPerformancePlanRespVO>> getPlanPage(
+    public CommonResult<PageResult<HrmPerformancePlanRespVO>> getPerformancePlanPage(
             @Validated HrmPerformancePlanPageReqVO reqVO) {
-        PageResult<HrmPerformancePlanDO> pageResult = performancePlanService.getPlanPage(reqVO);
+        PageResult<HrmPerformancePlanDO> pageResult = performancePlanService.getPerformancePlanPage(reqVO);
         return success(new PageResult<>(buildPlanRespVOList(pageResult.getList()), pageResult.getTotal()));
     }
 
     @PostMapping("/start")
     @Operation(summary = "启动绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> startPlan(@RequestParam("id") Long id) {
-        performancePlanService.startPlan(id);
+    public CommonResult<Boolean> startPerformancePlan(@RequestParam("id") Long id) {
+        performancePlanService.startPerformancePlan(id);
         return success(true);
     }
 
@@ -122,43 +122,44 @@ public class HrmPerformancePlanController {
     @PostMapping("/start-interview")
     @Operation(summary = "发起绩效面谈")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> startInterview(@RequestParam("id") Long id) {
-        performancePlanService.startInterview(id);
+    public CommonResult<Boolean> startPerformancePlanInterview(@RequestParam("id") Long id) {
+        performancePlanService.startPerformancePlanInterview(id);
         return success(true);
     }
 
     @PostMapping("/archive")
     @Operation(summary = "归档绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> archivePlan(@RequestParam("id") Long id) {
-        performancePlanService.archivePlan(id);
+    public CommonResult<Boolean> archivePerformancePlan(@RequestParam("id") Long id) {
+        performancePlanService.archivePerformancePlan(id);
         return success(true);
     }
 
     @PostMapping("/terminate")
     @Operation(summary = "终止绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
-    public CommonResult<Boolean> terminatePlan(@RequestParam("id") Long id) {
-        performancePlanService.terminatePlan(id);
+    public CommonResult<Boolean> terminatePerformancePlan(@RequestParam("id") Long id) {
+        performancePlanService.terminatePerformancePlan(id);
         return success(true);
     }
 
     @GetMapping("/status-count")
     @Operation(summary = "获得绩效计划状态统计")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
-    public CommonResult<Map<Integer, Long>> getPlanStatusCount(@Validated HrmPerformancePlanPageReqVO reqVO) {
-        return success(performancePlanService.getPlanStatusCount(reqVO));
+    public CommonResult<Map<Integer, Long>> getPerformancePlanStatusCount(
+            @Validated HrmPerformancePlanPageReqVO reqVO) {
+        return success(performancePlanService.getPerformancePlanStatusCount(reqVO));
     }
 
     @GetMapping("/stage-count")
     @Operation(summary = "获得绩效计划阶段统计")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
-    public CommonResult<List<HrmPerformancePlanStageCountRespVO>> getPlanStageCount(
+    public CommonResult<List<HrmPerformancePlanStageCountRespVO>> getPerformancePlanStageCount(
             @RequestParam("planId") Long planId) {
-        performancePlanService.validatePlanExists(planId);
+        performancePlanService.validatePerformancePlanExists(planId);
         // 1.1 查询绩效计划的员工考核
         List<HrmPerformanceAssessmentDO> assessments =
-                performanceAssessmentService.getAssessmentListByPlanId(planId);
+                performanceAssessmentService.getPerformanceAssessmentListByPlanId(planId);
         // 1.2 按考核阶段统计
         Map<Integer, Long> countMap = convertMap(
                 filterList(assessments, assessment -> assessment.getStageType() != null),
@@ -173,12 +174,12 @@ public class HrmPerformancePlanController {
     @GetMapping("/level-count")
     @Operation(summary = "获得绩效结果等级统计")
     @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
-    public CommonResult<List<HrmPerformancePlanResultLevelCountRespVO>> getPlanLevelCount(
+    public CommonResult<List<HrmPerformancePlanResultLevelCountRespVO>> getPerformancePlanLevelCount(
             @RequestParam("planId") Long planId) {
-        performancePlanService.validatePlanExists(planId);
+        performancePlanService.validatePerformancePlanExists(planId);
         // 1.1 查询绩效计划的员工考核
         List<HrmPerformanceAssessmentDO> assessments =
-                performanceAssessmentService.getAssessmentListByPlanId(planId);
+                performanceAssessmentService.getPerformanceAssessmentListByPlanId(planId);
         // 1.2 按结果等级统计
         Map<String, Long> levelCountMap = convertMap(
                 filterList(assessments, assessment -> StrUtil.isNotBlank(assessment.getResultLevel())),
@@ -196,11 +197,12 @@ public class HrmPerformancePlanController {
 
     private List<HrmPerformancePlanRespVO> buildPlanRespVOList(List<HrmPerformancePlanDO> plans) {
         // 1. 获得员工考核和阶段信息
-        List<HrmPerformanceAssessmentDO> assessments = performanceAssessmentService.getAssessmentListByPlanIds(
-                convertList(plans, HrmPerformancePlanDO::getId));
+        List<HrmPerformanceAssessmentDO> assessments =
+                performanceAssessmentService.getPerformanceAssessmentListByPlanIds(
+                        convertList(plans, HrmPerformancePlanDO::getId));
         Map<Long, List<HrmPerformanceAssessmentDO>> assessmentMap =
                 convertMultiMap(assessments, HrmPerformanceAssessmentDO::getPlanId);
-        List<HrmPerformanceAssessmentStageDO> stages = performanceAssessmentService.getAssessmentStageList(
+        List<HrmPerformanceAssessmentStageDO> stages = performanceAssessmentService.getPerformanceAssessmentStageList(
                 convertSet(assessments, HrmPerformanceAssessmentDO::getId));
         Map<Long, List<HrmPerformanceAssessmentStageDO>> stageMap =
                 convertMultiMap(stages, HrmPerformanceAssessmentStageDO::getAssessmentId);
@@ -231,9 +233,12 @@ public class HrmPerformancePlanController {
                     HrmPerformanceAssessmentDO::getStageType, assessment -> 1L, Long::sum, LinkedHashMap::new);
             respVO.setEmployeeCount(planAssessments.size()).setFinishedCount(finishedCount)
                     .setStageCountMap(stageCountMap)
-                    .setScoringReady(performanceAssessmentService.isAssessmentScoringReady(plan, planAssessments))
-                    .setInterviewReady(performanceAssessmentService.isAssessmentInterviewReady(plan, planAssessments, planStages))
-                    .setArchiveReady(performanceAssessmentService.isAssessmentArchiveReady(plan, planAssessments));
+                    .setScoringReady(performanceAssessmentService
+                            .isPerformanceAssessmentScoringReady(plan, planAssessments))
+                    .setInterviewReady(performanceAssessmentService
+                            .isPerformanceAssessmentInterviewReady(plan, planAssessments, planStages))
+                    .setArchiveReady(performanceAssessmentService
+                            .isPerformanceAssessmentArchiveReady(plan, planAssessments));
         });
     }
 

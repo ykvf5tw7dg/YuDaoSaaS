@@ -97,7 +97,7 @@ public class HrmSalarySlipSendRecordController {
     @Operation(summary = "删除工资条发放记录")
     @Parameter(name = "id", description = "发放记录编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:delete')")
-    public CommonResult<Boolean> deleteSlipSendRecord(@RequestParam("id") Long id) {
+    public CommonResult<Boolean> deleteSalarySlipSendRecord(@RequestParam("id") Long id) {
         salarySlipSendRecordService.deleteSalarySlipSendRecord(id);
         return success(true);
     }
@@ -105,7 +105,7 @@ public class HrmSalarySlipSendRecordController {
     @GetMapping("/page")
     @Operation(summary = "获得工资条发放记录分页")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
-    public CommonResult<PageResult<HrmSalarySlipSendRecordRespVO>> getSlipSendRecordPage(
+    public CommonResult<PageResult<HrmSalarySlipSendRecordRespVO>> getSalarySlipSendRecordPage(
             @Validated HrmSalarySlipSendRecordPageReqVO reqVO) {
         PageResult<HrmSalarySlipSendRecordDO> pageResult =
                 salarySlipSendRecordService.getSalarySlipSendRecordPage(reqVO);
@@ -117,7 +117,7 @@ public class HrmSalarySlipSendRecordController {
     @Operation(summary = "获得工资条发放记录")
     @Parameter(name = "id", description = "发放记录编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
-    public CommonResult<HrmSalarySlipSendRecordRespVO> getSlipSendRecord(@RequestParam("id") Long id) {
+    public CommonResult<HrmSalarySlipSendRecordRespVO> getSalarySlipSendRecord(@RequestParam("id") Long id) {
         HrmSalarySlipSendRecordDO slipSendRecord =
                 salarySlipSendRecordService.getSalarySlipSendRecord(id);
         if (slipSendRecord == null) {
@@ -178,6 +178,7 @@ public class HrmSalarySlipSendRecordController {
         });
     }
 
+    // TODO @AI：这个去掉把；
     /**
      * 解析创建人编号
      *

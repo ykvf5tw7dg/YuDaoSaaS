@@ -91,12 +91,12 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     private HrmPerformanceAssessmentReviewService assessmentReviewService;
 
     @Override
-    public HrmPerformanceAssessmentDO getAssessment(Long id) {
+    public HrmPerformanceAssessmentDO getPerformanceAssessment(Long id) {
         return assessmentMapper.selectById(id);
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDO> getAssessmentList(Collection<Long> ids) {
+    public List<HrmPerformanceAssessmentDO> getPerformanceAssessmentList(Collection<Long> ids) {
         if (CollUtil.isEmpty(ids)) {
             return Collections.emptyList();
         }
@@ -104,12 +104,12 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDO> getAssessmentListByPlanId(Long planId) {
+    public List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByPlanId(Long planId) {
         return assessmentMapper.selectListByPlanId(planId);
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDO> getAssessmentListByPlanIds(Collection<Long> planIds) {
+    public List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByPlanIds(Collection<Long> planIds) {
         if (CollUtil.isEmpty(planIds)) {
             return Collections.emptyList();
         }
@@ -117,7 +117,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public HrmPerformanceAssessmentDO validateAssessmentExists(Long id) {
+    public HrmPerformanceAssessmentDO validatePerformanceAssessmentExists(Long id) {
         HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
         if (assessment == null) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
@@ -126,7 +126,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public HrmPerformanceAssessmentDO validateAssessmentByEmployeeId(Long id, Long employeeId) {
+    public HrmPerformanceAssessmentDO validatePerformanceAssessmentByEmployeeId(Long id, Long employeeId) {
         HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
         if (assessment == null || ObjUtil.notEqual(assessment.getEmployeeId(), employeeId)) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
@@ -135,7 +135,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentDO> getAssessmentPage(
+    public PageResult<HrmPerformanceAssessmentDO> getPerformanceAssessmentPage(
             HrmPerformanceAssessmentPageReqVO reqVO) {
         if (StringUtils.hasText(reqVO.getSearch()) || reqVO.getDeptId() != null
                 || reqVO.getEmployeeType() != null || reqVO.getEmployeeStatus() != null) {
@@ -153,27 +153,27 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentDO> getPortalAssessmentPage(
+    public PageResult<HrmPerformanceAssessmentDO> getPortalPerformanceAssessmentPage(
             HrmPortalPerformanceAssessmentPageReqVO reqVO, Long employeeId) {
         return assessmentMapper.selectPortalPage(reqVO, employeeId);
     }
 
     @Override
-    public Map<Integer, Long> getAssessmentStatusCountMapByEmployeeId(
+    public Map<Integer, Long> getPerformanceAssessmentStatusCountMapByEmployeeId(
             Long employeeId, String planName) {
         return assessmentMapper.selectCountMapByEmployeeIdAndPlanName(employeeId, planName);
     }
 
     @Override
-    public PageResult<HrmPerformanceAssessmentDO> getPerformanceArchivePage(
+    public PageResult<HrmPerformanceAssessmentDO> getPerformanceAssessmentArchivePage(
             HrmPerformanceArchivePageReqVO reqVO) {
         return assessmentMapper.selectPageByStatus(
                 reqVO, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
     }
 
     @Override
-    public HrmPerformanceAssessmentDO getArchiveAssessment(Long id) {
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(id);
+    public HrmPerformanceAssessmentDO getPerformanceAssessmentArchive(Long id) {
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(id);
         if (ObjUtil.notEqual(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
         }
@@ -181,7 +181,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDO> getAssessmentListByEmployeeIdsAndStatus(
+    public List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByEmployeeIdsAndStatus(
             Collection<Long> employeeIds, Integer status) {
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
@@ -190,7 +190,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDimensionDO> getAssessmentDimensionList(
+    public List<HrmPerformanceAssessmentDimensionDO> getPerformanceAssessmentDimensionList(
             Collection<Long> assessmentIds) {
         if (CollUtil.isEmpty(assessmentIds)) {
             return Collections.emptyList();
@@ -199,7 +199,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentQuotaDO> getAssessmentQuotaList(
+    public List<HrmPerformanceAssessmentQuotaDO> getPerformanceAssessmentQuotaList(
             Collection<Long> assessmentIds) {
         if (CollUtil.isEmpty(assessmentIds)) {
             return Collections.emptyList();
@@ -208,7 +208,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentStageDO> getAssessmentStageList(
+    public List<HrmPerformanceAssessmentStageDO> getPerformanceAssessmentStageList(
             Collection<Long> assessmentIds) {
         if (CollUtil.isEmpty(assessmentIds)) {
             return Collections.emptyList();
@@ -217,7 +217,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentQuotaScoreDO> getAssessmentQuotaScoreList(
+    public List<HrmPerformanceAssessmentQuotaScoreDO> getPerformanceAssessmentQuotaScoreList(
             Collection<Long> assessmentStageIds) {
         if (CollUtil.isEmpty(assessmentStageIds)) {
             return Collections.emptyList();
@@ -226,7 +226,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentAppealRecordDO> getAssessmentAppealRecordList(
+    public List<HrmPerformanceAssessmentAppealRecordDO> getPerformanceAssessmentAppealRecordList(
             Collection<Long> assessmentIds, Integer status) {
         if (CollUtil.isEmpty(assessmentIds)) {
             return Collections.emptyList();
@@ -235,13 +235,13 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public List<HrmPerformanceAssessmentDO> getAssessmentListByStatus(Integer status) {
+    public List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByStatus(Integer status) {
         return assessmentMapper.selectListByStatus(status);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteArchiveRecords(Collection<Long> archiveIds) {
+    public void deletePerformanceArchiveRecords(Collection<Long> archiveIds) {
         if (CollUtil.isEmpty(archiveIds)) {
             return;
         }
@@ -254,7 +254,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteArchiveRecordsByEmployeeIds(Collection<Long> employeeIds) {
+    public void deletePerformanceArchiveRecordsByEmployeeIds(Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
             return;
         }
@@ -266,7 +266,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public Map<Long, BigDecimal> getArchivedEmployeeCoefficientMap(
+    public Map<Long, BigDecimal> getPerformanceArchiveEmployeeCoefficientMap(
             Collection<Long> planIds, Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(planIds) || CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyMap();
@@ -284,7 +284,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void addAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds) {
+    public void addPerformanceAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
             return;
         }
@@ -316,7 +316,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void syncAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds) {
+    public void syncPerformanceAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds) {
         // 1. 删除不再参与计划的员工考核
         Set<Long> addedEmployeeIds = CollUtil.isEmpty(employeeIds)
                 ? new LinkedHashSet<>() : new LinkedHashSet<>(employeeIds);
@@ -331,12 +331,12 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
         deleteAssessmentData(deletedAssessmentIds);
 
         // 2. 添加新参与计划的员工考核
-        addAssessmentList(plan, addedEmployeeIds);
+        addPerformanceAssessmentList(plan, addedEmployeeIds);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteAssessmentList(Long planId, Collection<Long> employeeIds) {
+    public void deletePerformanceAssessmentList(Long planId, Collection<Long> employeeIds) {
         if (CollUtil.isEmpty(employeeIds)) {
             return;
         }
@@ -353,7 +353,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deleteAssessmentListByPlanId(Long planId) {
+    public void deletePerformanceAssessmentListByPlanId(Long planId) {
         // 1. 查询计划的员工考核
         List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(planId);
 
@@ -364,7 +364,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Integer startAssessmentList(HrmPerformancePlanDO plan) {
+    public Integer startPerformanceAssessmentList(HrmPerformancePlanDO plan) {
         // 1. 校验计划存在员工考核
         List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
         if (CollUtil.isEmpty(assessments)) {
@@ -392,10 +392,10 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Integer openAssessmentScoring(HrmPerformancePlanDO plan) {
+    public Integer openPerformanceAssessmentScoring(HrmPerformancePlanDO plan) {
         // 1. 校验全部员工考核可以开启评分
         List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
-        if (!isAssessmentScoringReady(plan, assessments)) {
+        if (!isPerformanceAssessmentScoringReady(plan, assessments)) {
             throw exception(PERFORMANCE_SCORING_NOT_READY);
         }
 
@@ -418,12 +418,12 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Integer startAssessmentInterview(HrmPerformancePlanDO plan) {
+    public Integer startPerformanceAssessmentInterview(HrmPerformancePlanDO plan) {
         // 1. 校验全部员工考核可以发起面谈
         List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
         List<HrmPerformanceAssessmentStageDO> stages = assessmentStageMapper.selectListByAssessmentIds(
                 convertSet(assessments, HrmPerformanceAssessmentDO::getId));
-        if (!isAssessmentInterviewReady(plan, assessments, stages)) {
+        if (!isPerformanceAssessmentInterviewReady(plan, assessments, stages)) {
             throw exception(PERFORMANCE_INTERVIEW_NOT_READY);
         }
 
@@ -448,10 +448,10 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void archiveAssessmentList(HrmPerformancePlanDO plan) {
+    public void archivePerformanceAssessmentList(HrmPerformancePlanDO plan) {
         // 1. 校验全部员工考核可以归档
         List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(plan.getId());
-        if (!isAssessmentArchiveReady(plan, assessments)) {
+        if (!isPerformanceAssessmentArchiveReady(plan, assessments)) {
             throw exception(PERFORMANCE_ARCHIVE_NOT_READY);
         }
 
@@ -488,7 +488,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public boolean isAssessmentScoringReady(
+    public boolean isPerformanceAssessmentScoringReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments) {
         return Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 && CollUtil.isNotEmpty(assessments)
@@ -497,7 +497,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public boolean isAssessmentInterviewReady(
+    public boolean isPerformanceAssessmentInterviewReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments,
             List<HrmPerformanceAssessmentStageDO> stages) {
         // 1. 只有运行中且存在员工考核的计划，才允许发起绩效面谈
@@ -531,7 +531,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     }
 
     @Override
-    public boolean isAssessmentArchiveReady(
+    public boolean isPerformanceAssessmentArchiveReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments) {
         return Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 && CollUtil.isNotEmpty(assessments)

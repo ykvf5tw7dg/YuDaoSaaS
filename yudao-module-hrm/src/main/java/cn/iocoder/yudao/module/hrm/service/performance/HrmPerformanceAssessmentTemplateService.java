@@ -21,28 +21,28 @@ public interface HrmPerformanceAssessmentTemplateService {
      * @param createReqVO 创建信息
      * @return 模板编号
      */
-    Long createAssessmentTemplate(@Valid HrmPerformanceAssessmentTemplateSaveReqVO createReqVO);
+    Long createPerformanceAssessmentTemplate(@Valid HrmPerformanceAssessmentTemplateSaveReqVO createReqVO);
 
     /**
      * 更新绩效考核模板
      *
      * @param updateReqVO 更新信息
      */
-    void updateAssessmentTemplate(@Valid HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO);
+    void updatePerformanceAssessmentTemplate(@Valid HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO);
 
     /**
      * 删除绩效考核模板
      *
      * @param id 模板编号
      */
-    void deleteAssessmentTemplate(Long id);
+    void deletePerformanceAssessmentTemplate(Long id);
 
     /**
      * 批量删除绩效考核模板
      *
      * @param ids 模板编号列表
      */
-    void deleteAssessmentTemplateList(List<Long> ids);
+    void deletePerformanceAssessmentTemplateList(List<Long> ids);
 
     /**
      * 获得绩效考核模板
@@ -50,7 +50,7 @@ public interface HrmPerformanceAssessmentTemplateService {
      * @param id 模板编号
      * @return 绩效考核模板
      */
-    HrmPerformanceAssessmentTemplateDO getAssessmentTemplate(Long id);
+    HrmPerformanceAssessmentTemplateDO getPerformanceAssessmentTemplate(Long id);
 
     /**
      * 获得绩效考核模板分页
@@ -58,7 +58,7 @@ public interface HrmPerformanceAssessmentTemplateService {
      * @param pageReqVO 分页查询
      * @return 绩效考核模板分页
      */
-    PageResult<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplatePage(
+    PageResult<HrmPerformanceAssessmentTemplateDO> getPerformanceAssessmentTemplatePage(
             HrmPerformanceAssessmentTemplatePageReqVO pageReqVO);
 
     /**
@@ -67,7 +67,7 @@ public interface HrmPerformanceAssessmentTemplateService {
      * @param status 状态
      * @return 绩效考核模板列表
      */
-    List<HrmPerformanceAssessmentTemplateDO> getAssessmentTemplateListByStatus(Integer status);
+    List<HrmPerformanceAssessmentTemplateDO> getPerformanceAssessmentTemplateListByStatus(Integer status);
 
     /**
      * 校验绩效考核模板存在
@@ -75,6 +75,6 @@ public interface HrmPerformanceAssessmentTemplateService {
      * @param id 模板编号
      * @return 绩效考核模板
      */
-    HrmPerformanceAssessmentTemplateDO validateAssessmentTemplateExists(Long id);
+    HrmPerformanceAssessmentTemplateDO validatePerformanceAssessmentTemplateExists(Long id);
 
 }

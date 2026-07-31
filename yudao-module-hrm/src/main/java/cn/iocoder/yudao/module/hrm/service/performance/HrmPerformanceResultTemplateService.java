@@ -21,28 +21,28 @@ public interface HrmPerformanceResultTemplateService {
      * @param createReqVO 创建信息
      * @return 模板编号
      */
-    Long createResultTemplate(@Valid HrmPerformanceResultTemplateSaveReqVO createReqVO);
+    Long createPerformanceResultTemplate(@Valid HrmPerformanceResultTemplateSaveReqVO createReqVO);
 
     /**
      * 更新绩效结果模板
      *
      * @param updateReqVO 更新信息
      */
-    void updateResultTemplate(@Valid HrmPerformanceResultTemplateSaveReqVO updateReqVO);
+    void updatePerformanceResultTemplate(@Valid HrmPerformanceResultTemplateSaveReqVO updateReqVO);
 
     /**
      * 删除绩效结果模板
      *
      * @param id 模板编号
      */
-    void deleteResultTemplate(Long id);
+    void deletePerformanceResultTemplate(Long id);
 
     /**
      * 批量删除绩效结果模板
      *
      * @param ids 模板编号列表
      */
-    void deleteResultTemplateList(List<Long> ids);
+    void deletePerformanceResultTemplateList(List<Long> ids);
 
     /**
      * 获得绩效结果模板
@@ -50,7 +50,7 @@ public interface HrmPerformanceResultTemplateService {
      * @param id 模板编号
      * @return 绩效结果模板
      */
-    HrmPerformanceResultTemplateDO getResultTemplate(Long id);
+    HrmPerformanceResultTemplateDO getPerformanceResultTemplate(Long id);
 
     /**
      * 获得绩效结果模板分页
@@ -58,7 +58,7 @@ public interface HrmPerformanceResultTemplateService {
      * @param pageReqVO 分页查询
      * @return 绩效结果模板分页
      */
-    PageResult<HrmPerformanceResultTemplateDO> getResultTemplatePage(
+    PageResult<HrmPerformanceResultTemplateDO> getPerformanceResultTemplatePage(
             HrmPerformanceResultTemplatePageReqVO pageReqVO);
 
     /**
@@ -67,7 +67,7 @@ public interface HrmPerformanceResultTemplateService {
      * @param status 状态
      * @return 绩效结果模板列表
      */
-    List<HrmPerformanceResultTemplateDO> getResultTemplateList(Integer status);
+    List<HrmPerformanceResultTemplateDO> getPerformanceResultTemplateList(Integer status);
 
     /**
      * 校验绩效结果模板存在
@@ -75,6 +75,6 @@ public interface HrmPerformanceResultTemplateService {
      * @param id 模板编号
      * @return 绩效结果模板
      */
-    HrmPerformanceResultTemplateDO validateResultTemplateExists(Long id);
+    HrmPerformanceResultTemplateDO validatePerformanceResultTemplateExists(Long id);
 
 }

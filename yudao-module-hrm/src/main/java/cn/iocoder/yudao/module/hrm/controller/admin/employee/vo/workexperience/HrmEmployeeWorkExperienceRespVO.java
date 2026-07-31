@@ -21,10 +21,10 @@ public class HrmEmployeeWorkExperienceRespVO {
     @Schema(description = "职务", example = "开发工程师")
     private String postName;
 
-    @Schema(description = "工作开始时间")
+    @Schema(description = "工作开始日期")
     private LocalDateTime startTime;
 
-    @Schema(description = "工作结束时间")
+    @Schema(description = "工作结束日期")
     private LocalDateTime endTime;
 
     @Schema(description = "离职原因")

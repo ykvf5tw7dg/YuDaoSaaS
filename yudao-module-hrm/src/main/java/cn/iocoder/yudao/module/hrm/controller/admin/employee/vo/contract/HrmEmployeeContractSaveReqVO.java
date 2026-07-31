@@ -38,14 +38,14 @@ public class HrmEmployeeContractSaveReqVO {
     @DiffLogField(name = "合同类型")
     private Integer type;
 
-    @Schema(description = "合同开始时间", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "合同开始时间不能为空")
-    @DiffLogField(name = "合同开始时间")
+    @Schema(description = "合同开始日期", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "合同开始日期不能为空")
+    @DiffLogField(name = "合同开始日期")
     private LocalDateTime startTime;
 
-    @Schema(description = "合同结束时间", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "合同结束时间不能为空")
-    @DiffLogField(name = "合同结束时间")
+    @Schema(description = "合同结束日期", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "合同结束日期不能为空")
+    @DiffLogField(name = "合同结束日期")
     private LocalDateTime endTime;
 
     @Schema(description = "期限，单位：年", example = "3")
@@ -85,7 +85,7 @@ public class HrmEmployeeContractSaveReqVO {
     @DiffLogField(name = "排序")
     private Integer sort;
 
-    @AssertTrue(message = "合同结束时间不能早于开始时间")
+    @AssertTrue(message = "合同结束日期不能早于开始日期")
     @JsonIgnore
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || isAfterOrEqual(endTime, startTime);

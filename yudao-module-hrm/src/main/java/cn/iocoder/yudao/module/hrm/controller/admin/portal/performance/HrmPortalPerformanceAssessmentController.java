@@ -75,7 +75,7 @@ public class HrmPortalPerformanceAssessmentController {
             @Valid HrmPortalPerformanceAssessmentPageReqVO reqVO) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         PageResult<HrmPerformanceAssessmentDO> pageResult =
-                performanceAssessmentService.getPortalAssessmentPage(reqVO, employee.getId());
+                performanceAssessmentService.getPortalPerformanceAssessmentPage(reqVO, employee.getId());
         // 拼接 VO
         return success(buildPortalAssessmentRespVOPage(pageResult));
     }
@@ -101,7 +101,8 @@ public class HrmPortalPerformanceAssessmentController {
         Long loginUserId = getLoginUserId();
         PageResult<HrmPerformanceAssessmentStageDO> pageResult =
                 performanceAssessmentReviewService.getMyFillQuotaTaskPage(loginUserId, reqVO);
-        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentTaskRespVOPage(pageResult, loginUserId));
     }
 
     @GetMapping("/target-confirmation-task-page")
@@ -112,7 +113,8 @@ public class HrmPortalPerformanceAssessmentController {
         Long loginUserId = getLoginUserId();
         PageResult<HrmPerformanceAssessmentStageDO> pageResult =
                 performanceAssessmentProcessService.getMyTargetConfirmationTaskPage(loginUserId, reqVO);
-        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentTaskRespVOPage(pageResult, loginUserId));
     }
 
     @GetMapping("/review-task-page")
@@ -123,7 +125,8 @@ public class HrmPortalPerformanceAssessmentController {
         Long loginUserId = getLoginUserId();
         PageResult<HrmPerformanceAssessmentStageDO> pageResult =
                 performanceAssessmentReviewService.getMyReviewTaskPage(loginUserId, reqVO);
-        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentTaskRespVOPage(pageResult, loginUserId));
     }
 
     @GetMapping("/result-audit-task-page")
@@ -134,7 +137,8 @@ public class HrmPortalPerformanceAssessmentController {
         Long loginUserId = getLoginUserId();
         PageResult<HrmPerformanceAssessmentStageDO> pageResult =
                 performanceAssessmentProcessService.getMyResultAuditTaskPage(loginUserId, reqVO);
-        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentTaskRespVOPage(pageResult, loginUserId));
     }
 
     @GetMapping("/result-confirmation-task-page")
@@ -145,7 +149,8 @@ public class HrmPortalPerformanceAssessmentController {
         Long loginUserId = getLoginUserId();
         PageResult<HrmPerformanceAssessmentStageDO> pageResult =
                 performanceAssessmentProcessService.getMyResultConfirmationTaskPage(loginUserId, reqVO);
-        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentTaskRespVOPage(pageResult, loginUserId));
     }
 
     @GetMapping("/appeal-task-page")
@@ -156,7 +161,8 @@ public class HrmPortalPerformanceAssessmentController {
         Long loginUserId = getLoginUserId();
         PageResult<HrmPerformanceAssessmentStageDO> pageResult =
                 performanceAssessmentProcessService.getMyAppealTaskPage(loginUserId, reqVO);
-        return success(performanceAssessmentQueryService.getTaskRespVOPage(pageResult, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentTaskRespVOPage(pageResult, loginUserId));
     }
 
     @GetMapping("/get")
@@ -170,9 +176,11 @@ public class HrmPortalPerformanceAssessmentController {
         HrmPerformanceAssessmentDO assessment = validateReadablePerformanceAssessment(loginUserId, id, stageId);
         // 拼接 VO
         if (stageId != null) {
-            return success(performanceAssessmentQueryService.getTaskRespVO(assessment, stageId, loginUserId));
+            return success(performanceAssessmentQueryService
+                    .getPerformanceAssessmentTaskRespVO(assessment, stageId, loginUserId));
         }
-        return success(performanceAssessmentQueryService.getProcessAssessmentRespVO(assessment, loginUserId));
+        return success(performanceAssessmentQueryService
+                .getPerformanceAssessmentProcessRespVO(assessment, loginUserId));
     }
 
     @GetMapping("/process-record-list")
@@ -183,7 +191,7 @@ public class HrmPortalPerformanceAssessmentController {
             @RequestParam("id") Long id,
             @RequestParam(value = "stageId", required = false) Long stageId) {
         HrmPerformanceAssessmentDO assessment = validateReadablePerformanceAssessment(getLoginUserId(), id, stageId);
-        return success(performanceAssessmentQueryService.getProcessRecordList(assessment));
+        return success(performanceAssessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment));
     }
 
     @PutMapping("/fill-quota")
@@ -272,7 +280,7 @@ public class HrmPortalPerformanceAssessmentController {
 
     private HrmPerformanceAssessmentDO validateOwnPerformanceAssessment(Long loginUserId, Long assessmentId) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(loginUserId);
-        return performanceAssessmentService.validateAssessmentByEmployeeId(assessmentId, employee.getId());
+        return performanceAssessmentService.validatePerformanceAssessmentByEmployeeId(assessmentId, employee.getId());
     }
 
     private HrmPerformanceAssessmentDO validateReadablePerformanceAssessment(
@@ -281,15 +289,18 @@ public class HrmPortalPerformanceAssessmentController {
             return validateOwnPerformanceAssessment(loginUserId, assessmentId);
         }
         performanceAssessmentProcessService.validateTaskStage(loginUserId, assessmentId, stageId);
-        return performanceAssessmentService.getAssessment(assessmentId);
+        return performanceAssessmentService.getPerformanceAssessment(assessmentId);
     }
 
     // ==================== 拼接 VO ====================
 
     private PageResult<HrmPortalPerformanceAssessmentRespVO> buildPortalAssessmentRespVOPage(
             PageResult<HrmPerformanceAssessmentDO> pageResult) {
-        PageResult<HrmPerformanceAssessmentRespVO> respVOPage = performanceAssessmentQueryService.getAssessmentRespVOPage(pageResult);
-        return new PageResult<>(BeanUtils.toBean(respVOPage.getList(), HrmPortalPerformanceAssessmentRespVO.class), respVOPage.getTotal());
+        PageResult<HrmPerformanceAssessmentRespVO> respVOPage =
+                performanceAssessmentQueryService.getPerformanceAssessmentRespVOPage(pageResult);
+        return new PageResult<>(
+                BeanUtils.toBean(respVOPage.getList(), HrmPortalPerformanceAssessmentRespVO.class),
+                respVOPage.getTotal());
     }
 
     private HrmPortalPerformanceTaskCountRespVO buildTaskCountRespVO(

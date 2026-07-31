@@ -83,6 +83,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.afterNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.beforeOrEqualNow;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
 import static cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction.parseOption;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
@@ -473,8 +474,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             reqVO.setReason(null);
         }
         HrmEmployeeQuitInfoSaveReqVO quitInfo = BeanUtils.toBean(reqVO, HrmEmployeeQuitInfoSaveReqVO.class)
-                .setApplyQuitTime(reqVO.getApplyQuitTime().toLocalDate().atStartOfDay())
-                .setSalarySettlementTime(reqVO.getSalarySettlementTime().toLocalDate().atStartOfDay())
+                .setApplyQuitTime(getDayBeginTime(reqVO.getApplyQuitTime()))
+                .setSalarySettlementTime(getDayBeginTime(reqVO.getSalarySettlementTime()))
                 .setOldEmployeeStatus(employee.getStatus());
         employeeQuitInfoService.saveEmployeeQuitInfo(quitInfo);
 
@@ -1161,8 +1162,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             LocalDate birthdayDate = LocalDate.parse(IdcardUtil.getBirthByIdCard(employee.getIdNumber()),
                     DateTimeFormatter.BASIC_ISO_DATE);
             employee.setBirthday(birthdayDate.atStartOfDay());
-        } else if (employee.getBirthday() != null) {
-            employee.setBirthday(employee.getBirthday().toLocalDate().atStartOfDay());
         }
         // 根据出生日期计算年龄
         if (employee.getBirthday() == null) {

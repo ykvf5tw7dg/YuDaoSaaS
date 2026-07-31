@@ -24,8 +24,8 @@ public class HrmEmployeeRegularReqVO {
     @Schema(description = "试用期，单位：月", example = "3")
     private Integer probation;
 
-    @Schema(description = "生效时间", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "生效时间不能为空")
+    @Schema(description = "生效日期", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "生效日期不能为空")
     private LocalDateTime effectTime;
 
     @Schema(description = "备注")

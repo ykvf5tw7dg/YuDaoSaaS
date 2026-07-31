@@ -550,7 +550,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertPojoEquals(reqVO, employee, "id", "birthday", "age", "status", "regularTime",
                 "companyAgeStartTime", "companyAge");
         assertEquals(30, employee.getAge());
-        assertEquals(birthday.toLocalDate().atStartOfDay(), employee.getBirthday());
+        assertEquals(birthday, employee.getBirthday());
         assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), employee.getStatus());
         assertEquals(entryTime.plusMonths(3), employee.getRegularTime());
         assertEquals(entryTime, employee.getCompanyAgeStartTime());
@@ -1246,7 +1246,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals("修改后", employee.getName());
         assertEquals("15601691550", employee.getMobile());
         assertEquals("after@example.com", employee.getEmail());
-        assertEquals(birthday.toLocalDate().atStartOfDay(), employee.getBirthday());
+        assertEquals(birthday, employee.getBirthday());
         assertEquals(28, employee.getAge());
     }
 

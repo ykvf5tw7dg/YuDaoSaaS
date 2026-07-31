@@ -96,7 +96,7 @@ public class HrmEmployeeDO extends BaseDO {
      */
     private String nativePlace;
     /**
-     * 出生日期
+     * 出生时间
      */
     private LocalDateTime birthday;
     /**

@@ -235,6 +235,13 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         HrmAttendanceLeaveDO boundaryOverlapLeave = randomAttendanceLeaveDO(firstEmployeeId, "调休",
                 beginTime.minusHours(4), APPROVE.getStatus());
         attendanceLeaveMapper.insert(boundaryOverlapLeave);
+        // 双闭区间首尾相接也属于重叠
+        HrmAttendanceLeaveDO leftBoundaryLeave = randomAttendanceLeaveDO(firstEmployeeId, "事假",
+                beginTime.minusHours(8), APPROVE.getStatus());
+        attendanceLeaveMapper.insert(leftBoundaryLeave);
+        HrmAttendanceLeaveDO rightBoundaryLeave = randomAttendanceLeaveDO(firstEmployeeId, "事假",
+                endTime, APPROVE.getStatus());
+        attendanceLeaveMapper.insert(rightBoundaryLeave);
         attendanceLeaveMapper.insert(randomAttendanceLeaveDO(firstEmployeeId, "事假",
                 beginTime.minusDays(2), APPROVE.getStatus()));
         attendanceLeaveMapper.insert(randomAttendanceLeaveDO(firstEmployeeId, "事假",
@@ -247,10 +254,12 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
                         new LocalDateTime[]{beginTime, endTime});
 
         // 断言
-        assertEquals(3, result.size());
-        assertEquals(secondLeave.getId(), result.get(0).getId());
-        assertEquals(firstLeave.getId(), result.get(1).getId());
-        assertEquals(boundaryOverlapLeave.getId(), result.get(2).getId());
+        assertEquals(5, result.size());
+        assertEquals(rightBoundaryLeave.getId(), result.get(0).getId());
+        assertEquals(secondLeave.getId(), result.get(1).getId());
+        assertEquals(firstLeave.getId(), result.get(2).getId());
+        assertEquals(boundaryOverlapLeave.getId(), result.get(3).getId());
+        assertEquals(leftBoundaryLeave.getId(), result.get(4).getId());
     }
 
     @Test

@@ -33,14 +33,14 @@ public interface HrmPerformancePlanService {
      *
      * @param reqVO 绩效计划更新参数
      */
-    void updatePlan(@Valid HrmPerformancePlanSaveReqVO reqVO);
+    void updatePerformancePlan(@Valid HrmPerformancePlanSaveReqVO reqVO);
 
     /**
      * 删除绩效计划
      *
      * @param id 绩效计划编号
      */
-    void deletePlan(Long id);
+    void deletePerformancePlan(Long id);
 
     /**
      * 获得绩效计划
@@ -48,7 +48,7 @@ public interface HrmPerformancePlanService {
      * @param id 绩效计划编号
      * @return 绩效计划
      */
-    HrmPerformancePlanDO getPlan(Long id);
+    HrmPerformancePlanDO getPerformancePlan(Long id);
 
     /**
      * 获得绩效计划分页
@@ -56,7 +56,7 @@ public interface HrmPerformancePlanService {
      * @param reqVO 分页查询参数
      * @return 绩效计划分页
      */
-    PageResult<HrmPerformancePlanDO> getPlanPage(HrmPerformancePlanPageReqVO reqVO);
+    PageResult<HrmPerformancePlanDO> getPerformancePlanPage(HrmPerformancePlanPageReqVO reqVO);
 
     /**
      * 获得绩效计划列表
@@ -64,7 +64,7 @@ public interface HrmPerformancePlanService {
      * @param ids 计划编号集合
      * @return 绩效计划列表
      */
-    List<HrmPerformancePlanDO> getPlanList(Collection<Long> ids);
+    List<HrmPerformancePlanDO> getPerformancePlanList(Collection<Long> ids);
 
     /**
      * 获得绩效计划 Map
@@ -72,8 +72,8 @@ public interface HrmPerformancePlanService {
      * @param ids 计划编号集合
      * @return 绩效计划 Map
      */
-    default Map<Long, HrmPerformancePlanDO> getPlanMap(Collection<Long> ids) {
-        return convertMap(getPlanList(ids), HrmPerformancePlanDO::getId);
+    default Map<Long, HrmPerformancePlanDO> getPerformancePlanMap(Collection<Long> ids) {
+        return convertMap(getPerformancePlanList(ids), HrmPerformancePlanDO::getId);
     }
 
     /**
@@ -95,7 +95,7 @@ public interface HrmPerformancePlanService {
      *
      * @param id 绩效计划编号
      */
-    void startPlan(Long id);
+    void startPerformancePlan(Long id);
 
     /**
      * 开启绩效评分
@@ -109,21 +109,21 @@ public interface HrmPerformancePlanService {
      *
      * @param id 绩效计划编号
      */
-    void startInterview(Long id);
+    void startPerformancePlanInterview(Long id);
 
     /**
      * 归档绩效计划
      *
      * @param id 绩效计划编号
      */
-    void archivePlan(Long id);
+    void archivePerformancePlan(Long id);
 
     /**
      * 终止绩效计划
      *
      * @param id 绩效计划编号
      */
-    void terminatePlan(Long id);
+    void terminatePerformancePlan(Long id);
 
     /**
      * 获得绩效计划状态统计
@@ -131,7 +131,7 @@ public interface HrmPerformancePlanService {
      * @param reqVO 查询参数
      * @return 状态数量 Map
      */
-    Map<Integer, Long> getPlanStatusCount(HrmPerformancePlanPageReqVO reqVO);
+    Map<Integer, Long> getPerformancePlanStatusCount(HrmPerformancePlanPageReqVO reqVO);
 
     /**
      * 获得使用指定考核模板的绩效计划数量
@@ -139,7 +139,7 @@ public interface HrmPerformancePlanService {
      * @param assessmentTemplateId 考核模板编号
      * @return 绩效计划数量
      */
-    long getPlanCountByAssessmentTemplateId(Long assessmentTemplateId);
+    long getPerformancePlanCountByAssessmentTemplateId(Long assessmentTemplateId);
 
     /**
      * 获得使用指定结果模板的绩效计划数量
@@ -147,7 +147,7 @@ public interface HrmPerformancePlanService {
      * @param resultTemplateId 结果模板编号
      * @return 绩效计划数量
      */
-    long getPlanCountByResultTemplateId(Long resultTemplateId);
+    long getPerformancePlanCountByResultTemplateId(Long resultTemplateId);
 
     /**
      * 获得指定计薪月份的绩效计划列表
@@ -155,7 +155,7 @@ public interface HrmPerformancePlanService {
      * @param paidForMonth 计薪月份
      * @return 绩效计划列表
      */
-    List<HrmPerformancePlanDO> getPlanListByPaidForMonth(String paidForMonth);
+    List<HrmPerformancePlanDO> getPerformancePlanListByPaidForMonth(String paidForMonth);
 
     /**
      * 校验绩效计划是否存在
@@ -163,7 +163,7 @@ public interface HrmPerformancePlanService {
      * @param id 绩效计划编号
      * @return 绩效计划
      */
-    HrmPerformancePlanDO validatePlanExists(Long id);
+    HrmPerformancePlanDO validatePerformancePlanExists(Long id);
 
     /**
      * 更新绩效计划阶段和可执行操作
@@ -172,6 +172,6 @@ public interface HrmPerformancePlanService {
      * @param stageType 阶段类型
      * @param operationType 可执行操作
      */
-    void updatePlanStageTypeAndOperationType(Long id, Integer stageType, Integer operationType);
+    void updatePerformancePlanStageTypeAndOperationType(Long id, Integer stageType, Integer operationType);
 
 }

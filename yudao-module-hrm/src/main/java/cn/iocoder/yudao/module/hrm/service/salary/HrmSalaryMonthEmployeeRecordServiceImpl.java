@@ -206,7 +206,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         // 3. 统一更新月度工资表汇总
         monthRecordService.updateMonthRecordSummary(monthRecordId);
 
-        // 4. 记录操作日志上下文。只记录影响范围和薪资项名称，不记录任何薪资金额
+        // 4.1 构建操作日志上下文。只记录影响范围和薪资项名称，不记录任何薪资金额
         List<Long> affectedEmployeeIds = employeeRecords.stream()
                 .map(HrmSalaryMonthEmployeeRecordDO::getEmployeeId).filter(Objects::nonNull)
                 .distinct().sorted().collect(Collectors.toList());
@@ -229,6 +229,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         if (changedOptionNames.size() > displayedOptionNames.size()) {
             changedOptionSummary += " 等 " + changedOptionNames.size() + " 项";
         }
+
+        // 4.2 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", salaryMonthRecord);
         LogRecordContext.putVariable("employeeCount", affectedEmployeeIds.size());
         LogRecordContext.putVariable("employeeScope", employeeScope);
@@ -846,9 +848,9 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         if (year == null || month == null || CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyMap();
         }
-        List<HrmPerformancePlanDO> performancePlans = performancePlanService.getPlanListByPaidForMonth(
+        List<HrmPerformancePlanDO> performancePlans = performancePlanService.getPerformancePlanListByPaidForMonth(
                 String.format("%d-%02d", year, month));
-        return performanceAssessmentService.getArchivedEmployeeCoefficientMap(
+        return performanceAssessmentService.getPerformanceArchiveEmployeeCoefficientMap(
                 convertSet(performancePlans, HrmPerformancePlanDO::getId), employeeIds);
     }
 

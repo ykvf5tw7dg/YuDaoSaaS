@@ -209,7 +209,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     private HrmAttendanceGroupDO.Shift getEmployeeShift(Long employeeId, LocalDate attendanceDate) {
         HrmAttendanceGroupDO attendanceGroup = attendanceGroupService.getMyAttendanceGroup(employeeId);
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap = attendanceHolidayService
-                .getAttendanceHolidayMap(LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate));
+                .getAttendanceHolidayMap(LocalDateTimeUtils.getDateTimeRange(
+                        attendanceDate, attendanceDate));
         Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap =
                 attendanceGroupService.getAttendanceGroupShiftMap(
                         attendanceGroup, Collections.singletonList(attendanceDate), holidayMap);
@@ -793,7 +794,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         LocalDate beginDate = attendanceTimes[0].toLocalDate();
         LocalDate endDate = attendanceTimes[1].toLocalDate();
         List<HrmAttendanceClockDO> clockList =
-                attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
+                attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeRange(
                         employeeId, LocalDateTimeUtils.getDateTimeRange(
                                 beginDate.minusDays(1), endDate.plusDays(1)));
         return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
@@ -804,7 +805,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         LocalDate beginDate = attendanceTimes[0].toLocalDate();
         LocalDate endDate = attendanceTimes[1].toLocalDate();
         List<HrmAttendanceClockDO> clockList =
-                attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTimeBetween(
+                attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTimeRange(
                         employeeIds, LocalDateTimeUtils.getDateTimeRange(
                                 beginDate.minusDays(1), endDate.plusDays(1)));
         return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));

@@ -16,6 +16,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeTypeEnum.*;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static java.util.Arrays.asList;
 
 /**
@@ -32,6 +33,10 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
 
     @Override
     public void createEmployeeChangeRecord(HrmEmployeeChangeRecordCreateReqVO createReqVO) {
+        // 转正、调岗、晋升、降级和转全职按自然日生效；再入职保留实际入职时间
+        if (!REHIRE.getType().equals(createReqVO.getType())) {
+            createReqVO.setEffectTime(getDayBeginTime(createReqVO.getEffectTime()));
+        }
         changeRecordMapper.insert(BeanUtils.toBean(createReqVO, HrmEmployeeChangeRecordDO.class));
     }
 

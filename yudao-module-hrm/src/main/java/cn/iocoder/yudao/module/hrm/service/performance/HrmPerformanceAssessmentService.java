@@ -32,7 +32,7 @@ public interface HrmPerformanceAssessmentService {
      * @param id 员工绩效考核编号
      * @return 员工绩效考核
      */
-    HrmPerformanceAssessmentDO getAssessment(Long id);
+    HrmPerformanceAssessmentDO getPerformanceAssessment(Long id);
 
     /**
      * 获得员工绩效考核列表
@@ -40,7 +40,7 @@ public interface HrmPerformanceAssessmentService {
      * @param ids 员工绩效考核编号集合
      * @return 员工绩效考核列表
      */
-    List<HrmPerformanceAssessmentDO> getAssessmentList(Collection<Long> ids);
+    List<HrmPerformanceAssessmentDO> getPerformanceAssessmentList(Collection<Long> ids);
 
     /**
      * 获得员工绩效考核 Map
@@ -48,8 +48,8 @@ public interface HrmPerformanceAssessmentService {
      * @param ids 员工绩效考核编号集合
      * @return 员工绩效考核 Map
      */
-    default Map<Long, HrmPerformanceAssessmentDO> getAssessmentMap(Collection<Long> ids) {
-        return convertMap(getAssessmentList(ids), HrmPerformanceAssessmentDO::getId);
+    default Map<Long, HrmPerformanceAssessmentDO> getPerformanceAssessmentMap(Collection<Long> ids) {
+        return convertMap(getPerformanceAssessmentList(ids), HrmPerformanceAssessmentDO::getId);
     }
 
     /**
@@ -58,7 +58,7 @@ public interface HrmPerformanceAssessmentService {
      * @param planId 绩效计划编号
      * @return 员工考核列表
      */
-    List<HrmPerformanceAssessmentDO> getAssessmentListByPlanId(Long planId);
+    List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByPlanId(Long planId);
 
     /**
      * 获得多个绩效计划的员工考核列表
@@ -66,7 +66,7 @@ public interface HrmPerformanceAssessmentService {
      * @param planIds 绩效计划编号集合
      * @return 员工考核列表
      */
-    List<HrmPerformanceAssessmentDO> getAssessmentListByPlanIds(Collection<Long> planIds);
+    List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByPlanIds(Collection<Long> planIds);
 
     /**
      * 校验员工绩效考核是否存在
@@ -74,7 +74,7 @@ public interface HrmPerformanceAssessmentService {
      * @param id 员工绩效考核编号
      * @return 员工绩效考核
      */
-    HrmPerformanceAssessmentDO validateAssessmentExists(Long id);
+    HrmPerformanceAssessmentDO validatePerformanceAssessmentExists(Long id);
 
     /**
      * 校验参评记录属于指定员工
@@ -83,7 +83,7 @@ public interface HrmPerformanceAssessmentService {
      * @param employeeId 员工编号
      * @return 参评记录
      */
-    HrmPerformanceAssessmentDO validateAssessmentByEmployeeId(Long id, Long employeeId);
+    HrmPerformanceAssessmentDO validatePerformanceAssessmentByEmployeeId(Long id, Long employeeId);
 
     /**
      * 获得员工绩效考核分页
@@ -91,7 +91,7 @@ public interface HrmPerformanceAssessmentService {
      * @param reqVO 分页查询
      * @return 员工绩效考核分页
      */
-    PageResult<HrmPerformanceAssessmentDO> getAssessmentPage(
+    PageResult<HrmPerformanceAssessmentDO> getPerformanceAssessmentPage(
             HrmPerformanceAssessmentPageReqVO reqVO);
 
     /**
@@ -101,7 +101,7 @@ public interface HrmPerformanceAssessmentService {
      * @param employeeId 员工编号
      * @return 员工绩效考核分页
      */
-    PageResult<HrmPerformanceAssessmentDO> getPortalAssessmentPage(
+    PageResult<HrmPerformanceAssessmentDO> getPortalPerformanceAssessmentPage(
             HrmPortalPerformanceAssessmentPageReqVO reqVO, Long employeeId);
 
     /**
@@ -111,7 +111,7 @@ public interface HrmPerformanceAssessmentService {
      * @param planName 绩效计划名称
      * @return 考核状态与数量的映射
      */
-    Map<Integer, Long> getAssessmentStatusCountMapByEmployeeId(
+    Map<Integer, Long> getPerformanceAssessmentStatusCountMapByEmployeeId(
             Long employeeId, String planName);
 
     /**
@@ -120,7 +120,8 @@ public interface HrmPerformanceAssessmentService {
      * @param reqVO 分页查询
      * @return 绩效归档分页
      */
-    PageResult<HrmPerformanceAssessmentDO> getPerformanceArchivePage(HrmPerformanceArchivePageReqVO reqVO);
+    PageResult<HrmPerformanceAssessmentDO> getPerformanceAssessmentArchivePage(
+            HrmPerformanceArchivePageReqVO reqVO);
 
     /**
      * 获得绩效归档记录
@@ -128,7 +129,7 @@ public interface HrmPerformanceAssessmentService {
      * @param id 员工绩效考核编号
      * @return 绩效归档记录
      */
-    HrmPerformanceAssessmentDO getArchiveAssessment(Long id);
+    HrmPerformanceAssessmentDO getPerformanceAssessmentArchive(Long id);
 
     /**
      * 获得指定员工和状态的绩效考核列表
@@ -137,7 +138,7 @@ public interface HrmPerformanceAssessmentService {
      * @param status 考核状态
      * @return 绩效考核列表
      */
-    List<HrmPerformanceAssessmentDO> getAssessmentListByEmployeeIdsAndStatus(
+    List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByEmployeeIdsAndStatus(
             Collection<Long> employeeIds, Integer status);
 
     /**
@@ -146,7 +147,7 @@ public interface HrmPerformanceAssessmentService {
      * @param assessmentIds 员工绩效考核编号集合
      * @return 绩效考核维度列表
      */
-    List<HrmPerformanceAssessmentDimensionDO> getAssessmentDimensionList(
+    List<HrmPerformanceAssessmentDimensionDO> getPerformanceAssessmentDimensionList(
             Collection<Long> assessmentIds);
 
     /**
@@ -155,7 +156,7 @@ public interface HrmPerformanceAssessmentService {
      * @param assessmentIds 员工绩效考核编号集合
      * @return 绩效考核指标列表
      */
-    List<HrmPerformanceAssessmentQuotaDO> getAssessmentQuotaList(
+    List<HrmPerformanceAssessmentQuotaDO> getPerformanceAssessmentQuotaList(
             Collection<Long> assessmentIds);
 
     /**
@@ -164,7 +165,7 @@ public interface HrmPerformanceAssessmentService {
      * @param assessmentIds 员工绩效考核编号集合
      * @return 绩效考核阶段列表
      */
-    List<HrmPerformanceAssessmentStageDO> getAssessmentStageList(
+    List<HrmPerformanceAssessmentStageDO> getPerformanceAssessmentStageList(
             Collection<Long> assessmentIds);
 
     /**
@@ -173,7 +174,7 @@ public interface HrmPerformanceAssessmentService {
      * @param assessmentStageIds 员工绩效考核阶段编号集合
      * @return 绩效考核指标评分列表
      */
-    List<HrmPerformanceAssessmentQuotaScoreDO> getAssessmentQuotaScoreList(
+    List<HrmPerformanceAssessmentQuotaScoreDO> getPerformanceAssessmentQuotaScoreList(
             Collection<Long> assessmentStageIds);
 
     /**
@@ -183,7 +184,7 @@ public interface HrmPerformanceAssessmentService {
      * @param status 处理状态
      * @return 绩效考核申诉记录列表
      */
-    List<HrmPerformanceAssessmentAppealRecordDO> getAssessmentAppealRecordList(
+    List<HrmPerformanceAssessmentAppealRecordDO> getPerformanceAssessmentAppealRecordList(
             Collection<Long> assessmentIds, Integer status);
 
     /**
@@ -192,21 +193,21 @@ public interface HrmPerformanceAssessmentService {
      * @param status 考核状态
      * @return 员工绩效考核列表
      */
-    List<HrmPerformanceAssessmentDO> getAssessmentListByStatus(Integer status);
+    List<HrmPerformanceAssessmentDO> getPerformanceAssessmentListByStatus(Integer status);
 
     /**
      * 删除绩效归档记录
      *
      * @param ids 员工绩效考核编号集合
      */
-    void deleteArchiveRecords(Collection<Long> ids);
+    void deletePerformanceArchiveRecords(Collection<Long> ids);
 
     /**
      * 删除员工的全部绩效归档记录
      *
      * @param employeeIds 员工编号集合
      */
-    void deleteArchiveRecordsByEmployeeIds(Collection<Long> employeeIds);
+    void deletePerformanceArchiveRecordsByEmployeeIds(Collection<Long> employeeIds);
 
     /**
      * 获得指定计划和员工的已归档绩效系数
@@ -215,7 +216,7 @@ public interface HrmPerformanceAssessmentService {
      * @param employeeIds 员工编号集合
      * @return 员工编号与绩效系数的映射
      */
-    Map<Long, BigDecimal> getArchivedEmployeeCoefficientMap(
+    Map<Long, BigDecimal> getPerformanceArchiveEmployeeCoefficientMap(
             Collection<Long> planIds, Collection<Long> employeeIds);
 
     /**
@@ -224,7 +225,7 @@ public interface HrmPerformanceAssessmentService {
      * @param plan 绩效计划
      * @param employeeIds 员工编号集合
      */
-    void addAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds);
+    void addPerformanceAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds);
 
     /**
      * 同步员工绩效考核
@@ -232,7 +233,7 @@ public interface HrmPerformanceAssessmentService {
      * @param plan 绩效计划
      * @param employeeIds 员工编号集合
      */
-    void syncAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds);
+    void syncPerformanceAssessmentList(HrmPerformancePlanDO plan, Collection<Long> employeeIds);
 
     /**
      * 删除指定员工的绩效考核
@@ -240,14 +241,14 @@ public interface HrmPerformanceAssessmentService {
      * @param planId 绩效计划编号
      * @param employeeIds 员工编号集合
      */
-    void deleteAssessmentList(Long planId, Collection<Long> employeeIds);
+    void deletePerformanceAssessmentList(Long planId, Collection<Long> employeeIds);
 
     /**
      * 删除绩效计划的全部员工考核
      *
      * @param planId 绩效计划编号
      */
-    void deleteAssessmentListByPlanId(Long planId);
+    void deletePerformanceAssessmentListByPlanId(Long planId);
 
     /**
      * 启动绩效计划下的员工考核
@@ -255,7 +256,7 @@ public interface HrmPerformanceAssessmentService {
      * @param plan 绩效计划
      * @return 初始考核阶段
      */
-    Integer startAssessmentList(HrmPerformancePlanDO plan);
+    Integer startPerformanceAssessmentList(HrmPerformancePlanDO plan);
 
     /**
      * 开启绩效评分
@@ -263,7 +264,7 @@ public interface HrmPerformanceAssessmentService {
      * @param plan 绩效计划
      * @return 当前评分阶段
      */
-    Integer openAssessmentScoring(HrmPerformancePlanDO plan);
+    Integer openPerformanceAssessmentScoring(HrmPerformancePlanDO plan);
 
     /**
      * 发起绩效面谈
@@ -271,14 +272,14 @@ public interface HrmPerformanceAssessmentService {
      * @param plan 绩效计划
      * @return 下一个考核阶段
      */
-    Integer startAssessmentInterview(HrmPerformancePlanDO plan);
+    Integer startPerformanceAssessmentInterview(HrmPerformancePlanDO plan);
 
     /**
      * 归档绩效计划下的员工考核
      *
      * @param plan 绩效计划
      */
-    void archiveAssessmentList(HrmPerformancePlanDO plan);
+    void archivePerformanceAssessmentList(HrmPerformancePlanDO plan);
 
     /**
      * 判断绩效计划是否可以开启评分
@@ -287,7 +288,7 @@ public interface HrmPerformanceAssessmentService {
      * @param assessments 员工绩效考核列表
      * @return 是否可以开启评分
      */
-    boolean isAssessmentScoringReady(
+    boolean isPerformanceAssessmentScoringReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments);
 
     /**
@@ -298,7 +299,7 @@ public interface HrmPerformanceAssessmentService {
      * @param stages 员工绩效考核阶段列表
      * @return 是否可以发起面谈
      */
-    boolean isAssessmentInterviewReady(
+    boolean isPerformanceAssessmentInterviewReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments,
             List<HrmPerformanceAssessmentStageDO> stages);
 
@@ -309,7 +310,7 @@ public interface HrmPerformanceAssessmentService {
      * @param assessments 员工绩效考核列表
      * @return 是否可以归档
      */
-    boolean isAssessmentArchiveReady(
+    boolean isPerformanceAssessmentArchiveReady(
             HrmPerformancePlanDO plan, List<HrmPerformanceAssessmentDO> assessments);
 
 }

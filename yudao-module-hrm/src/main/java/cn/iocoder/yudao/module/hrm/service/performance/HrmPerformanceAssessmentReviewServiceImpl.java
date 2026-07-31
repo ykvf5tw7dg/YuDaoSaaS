@@ -319,7 +319,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_FILL_QUOTA_SUCCESS)
     public void fillQuota(Long userId, HrmPortalPerformanceFillQuotaReqVO reqVO) {
         // 1. 校验员工绩效考核
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         // 2. 校验当前用户是被考核员工
         validateOwnAssessment(userId, assessment);
         // 3. 填写指标并推进流程
@@ -335,7 +335,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     private void fillQuotaInternal(HrmPerformanceAssessmentDO assessment,
                                    HrmPortalPerformanceFillQuotaReqVO reqVO) {
         // 1. 校验绩效计划和指标填写阶段
-        HrmPerformancePlanDO plan = validatePlanExists(assessment.getPlanId());
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(assessment.getPlanId());
         if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 || ObjUtil.notEqual(plan.getQuotaSettingType(),
                 HrmPerformanceQuotaSettingTypeEnum.EMPLOYEE.getType())) {
@@ -390,7 +390,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     @Override
     public HrmPortalPerformanceScorePreviewRespVO previewScore(Long userId, HrmPortalPerformanceScoreReqVO reqVO) {
         // 1.1 校验评分阶段和评分人
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         validatePlanRunning(assessment);
         List<HrmPerformanceAssessmentStageDO> reviewStages =
                 assessmentStageMapper.selectListByAssessmentIdAndTypes(
@@ -423,7 +423,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         }
 
         // 2. 计算当前阶段和预计最终得分
-        HrmPerformancePlanDO plan = validatePlanExists(assessment.getPlanId());
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(assessment.getPlanId());
         BigDecimal maximumScore = getMaximumScore(plan);
         Map<Long, BigDecimal> currentScoreMap = new HashMap<>();
         for (HrmPerformanceAssessmentQuotaDO quota : quotas) {
@@ -469,7 +469,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_SCORE_SUCCESS)
     public HrmPortalPerformanceProcessRespVO scoreAssessment(Long userId, HrmPortalPerformanceScoreReqVO reqVO) {
         // 1. 校验员工绩效考核
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         validatePlanRunning(assessment);
 
         // 2. 提交当前阶段评分
@@ -488,7 +488,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             bizNo = "{{#reqVO.assessmentId}}", success = HRM_PERFORMANCE_REJECT_SCORE_SUCCESS)
     public void rejectReviewStage(Long userId, HrmPortalPerformanceReviewRejectReqVO reqVO) {
         // 1. 校验当前评分阶段
-        HrmPerformanceAssessmentDO assessment = validateAssessmentExists(reqVO.getAssessmentId());
+        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         validatePlanRunning(assessment);
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
                 assessment.getId(), REVIEW_TYPES);
@@ -591,7 +591,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         }
 
         // 3. 保存当前阶段的指标评分
-        HrmPerformancePlanDO plan = validatePlanExists(assessment.getPlanId());
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(assessment.getPlanId());
         BigDecimal maximumScore = getMaximumScore(plan);
         assessmentQuotaScoreMapper.deleteByAssessmentStageId(reviewStage.getId());
         Map<Long, BigDecimal> stageQuotaScoreMap = new HashMap<>();
@@ -879,8 +879,8 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         return employee;
     }
 
-    private HrmPerformancePlanDO validatePlanExists(Long id) {
-        return planService.validatePlanExists(id);
+    private HrmPerformancePlanDO validatePerformancePlanExists(Long id) {
+        return planService.validatePerformancePlanExists(id);
     }
 
     private boolean isStageHandler(Long userId, HrmPerformanceAssessmentStageDO stage) {
@@ -891,7 +891,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     @SuppressWarnings("UnusedReturnValue")
     private HrmPerformancePlanDO validatePlanRunning(HrmPerformanceAssessmentDO assessment) {
-        HrmPerformancePlanDO plan = validatePlanExists(assessment.getPlanId());
+        HrmPerformancePlanDO plan = validatePerformancePlanExists(assessment.getPlanId());
         return validatePlanRunning(plan);
     }
 
@@ -934,7 +934,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         }
     }
 
-    private HrmPerformanceAssessmentDO validateAssessmentExists(Long id) {
+    private HrmPerformanceAssessmentDO validatePerformanceAssessmentExists(Long id) {
         HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
         if (assessment == null) {
             throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);

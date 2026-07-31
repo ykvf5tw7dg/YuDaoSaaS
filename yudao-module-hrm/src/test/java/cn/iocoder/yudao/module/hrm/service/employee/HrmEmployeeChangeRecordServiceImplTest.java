@@ -40,13 +40,31 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
         Long employeeId = randomLongId();
         HrmEmployeeChangeRecordCreateReqVO changeRecord = randomPojo(HrmEmployeeChangeRecordCreateReqVO.class,
                 o -> o.setEmployeeId(employeeId).setType(HrmEmployeeChangeTypeEnum.TRANSFER.getType())
-                        .setReason(1).setEffectTime(LocalDate.now().atStartOfDay()));
+                        .setReason(1).setEffectTime(LocalDate.now().atTime(15, 30)));
 
         // 调用
         changeRecordService.createEmployeeChangeRecord(changeRecord);
         // 断言
         HrmEmployeeChangeRecordDO dbChangeRecord = changeRecordMapper.selectListByEmployeeId(employeeId).get(0);
         assertPojoEquals(changeRecord, dbChangeRecord);
+        assertEquals(LocalDate.now().atStartOfDay(), dbChangeRecord.getEffectTime());
+    }
+
+    @Test
+    public void testCreateChangeRecord_rehireKeepsEntryTime() {
+        // 准备参数
+        Long employeeId = randomLongId();
+        LocalDateTime entryTime = LocalDate.now().atTime(15, 30);
+        HrmEmployeeChangeRecordCreateReqVO changeRecord = randomPojo(HrmEmployeeChangeRecordCreateReqVO.class,
+                o -> o.setEmployeeId(employeeId).setType(HrmEmployeeChangeTypeEnum.REHIRE.getType())
+                        .setReason(1).setEffectTime(entryTime));
+
+        // 调用
+        changeRecordService.createEmployeeChangeRecord(changeRecord);
+
+        // 断言
+        HrmEmployeeChangeRecordDO dbChangeRecord = changeRecordMapper.selectListByEmployeeId(employeeId).get(0);
+        assertEquals(entryTime, dbChangeRecord.getEffectTime());
     }
 
     @Test

@@ -86,7 +86,7 @@ public interface HrmAttendanceLeaveService {
      * 获得指定员工在时间范围内已生效的请假列表
      *
      * @param employeeIds 员工编号数组
-     * @param leaveTimes 时间双闭区间
+     * @param leaveTimes 时间闭区间
      * @return 请假列表
      */
     List<HrmAttendanceLeaveDO> getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(

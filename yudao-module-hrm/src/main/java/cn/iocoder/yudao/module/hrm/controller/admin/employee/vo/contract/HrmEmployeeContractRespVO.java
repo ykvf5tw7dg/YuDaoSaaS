@@ -22,10 +22,10 @@ public class HrmEmployeeContractRespVO {
     @Schema(description = "合同类型", example = "1")
     private Integer type;
 
-    @Schema(description = "合同开始时间")
+    @Schema(description = "合同开始日期")
     private LocalDateTime startTime;
 
-    @Schema(description = "合同结束时间")
+    @Schema(description = "合同结束日期")
     private LocalDateTime endTime;
 
     @Schema(description = "期限", example = "36")

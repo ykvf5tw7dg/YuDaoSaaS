@@ -52,7 +52,7 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
                 createAssessmentTemplateReqVO("季度考核模板");
 
         // 调用
-        Long templateId = assessmentTemplateService.createAssessmentTemplate(reqVO);
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(reqVO);
 
         // 断言
         assertNotNull(templateId);
@@ -68,14 +68,14 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
     @Test
     public void testCreateAssessmentTemplate_nameDuplicate() {
         // mock 数据
-        assessmentTemplateService.createAssessmentTemplate(
+        assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
         // 准备参数
         HrmPerformanceAssessmentTemplateSaveReqVO reqVO =
                 createAssessmentTemplateReqVO("季度考核模板");
 
         // 调用，并断言异常
-        assertServiceException(() -> assessmentTemplateService.createAssessmentTemplate(
+        assertServiceException(() -> assessmentTemplateService.createPerformanceAssessmentTemplate(
                         reqVO),
                 PERFORMANCE_ASSESSMENT_TEMPLATE_NAME_DUPLICATE);
     }
@@ -83,7 +83,7 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
     @Test
     public void testUpdateAssessmentTemplate_success() {
         // mock 数据
-        Long templateId = assessmentTemplateService.createAssessmentTemplate(
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
         // 准备参数
         HrmPerformanceAssessmentTemplateSaveReqVO reqVO =
@@ -93,7 +93,7 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
         reqVO.getDimensions().get(0).setWeight(BigDecimal.valueOf(100));
 
         // 调用
-        assessmentTemplateService.updateAssessmentTemplate(reqVO);
+        assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO);
 
         // 断言
         HrmPerformanceAssessmentTemplateDO template = assessmentTemplateMapper.selectById(templateId);
@@ -111,33 +111,33 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
                 createAssessmentTemplateReqVO("年度考核模板").setId(randomLongId());
 
         // 调用，并断言异常
-        assertServiceException(() -> assessmentTemplateService.updateAssessmentTemplate(reqVO),
+        assertServiceException(() -> assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO),
                 PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
     }
 
     @Test
     public void testUpdateAssessmentTemplate_usedByPlan() {
         // mock 数据
-        Long templateId = assessmentTemplateService.createAssessmentTemplate(
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
-        when(performancePlanService.getPlanCountByAssessmentTemplateId(templateId)).thenReturn(1L);
+        when(performancePlanService.getPerformancePlanCountByAssessmentTemplateId(templateId)).thenReturn(1L);
         // 准备参数
         HrmPerformanceAssessmentTemplateSaveReqVO reqVO =
                 createAssessmentTemplateReqVO("年度考核模板").setId(templateId);
 
         // 调用，并断言异常
-        assertServiceException(() -> assessmentTemplateService.updateAssessmentTemplate(reqVO),
+        assertServiceException(() -> assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO),
                 PERFORMANCE_DATA_ILLEGAL);
     }
 
     @Test
     public void testDeleteAssessmentTemplate_success() {
         // mock 数据
-        Long templateId = assessmentTemplateService.createAssessmentTemplate(
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
 
         // 调用
-        assessmentTemplateService.deleteAssessmentTemplate(templateId);
+        assessmentTemplateService.deletePerformanceAssessmentTemplate(templateId);
 
         // 断言
         assertNull(assessmentTemplateMapper.selectById(templateId));
@@ -149,34 +149,34 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
         Long templateId = randomLongId();
 
         // 调用，并断言异常
-        assertServiceException(() -> assessmentTemplateService.deleteAssessmentTemplate(templateId),
+        assertServiceException(() -> assessmentTemplateService.deletePerformanceAssessmentTemplate(templateId),
                 PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
     }
 
     @Test
     public void testDeleteAssessmentTemplate_usedByPlan() {
         // mock 数据
-        Long templateId = assessmentTemplateService.createAssessmentTemplate(
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
-        when(performancePlanService.getPlanCountByAssessmentTemplateId(templateId)).thenReturn(1L);
+        when(performancePlanService.getPerformancePlanCountByAssessmentTemplateId(templateId)).thenReturn(1L);
 
         // 调用，并断言异常
-        assertServiceException(() -> assessmentTemplateService.deleteAssessmentTemplate(templateId),
+        assertServiceException(() -> assessmentTemplateService.deletePerformanceAssessmentTemplate(templateId),
                 PERFORMANCE_DATA_ILLEGAL);
     }
 
     @Test
     public void testDeleteAssessmentTemplateList_success() {
         // mock 数据
-        Long firstTemplateId = assessmentTemplateService.createAssessmentTemplate(
+        Long firstTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
-        Long secondTemplateId = assessmentTemplateService.createAssessmentTemplate(
+        Long secondTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("年度考核模板"));
         // 准备参数
         List<Long> templateIds = Arrays.asList(firstTemplateId, secondTemplateId);
 
         // 调用
-        assessmentTemplateService.deleteAssessmentTemplateList(templateIds);
+        assessmentTemplateService.deletePerformanceAssessmentTemplateList(templateIds);
 
         // 断言
         assertNull(assessmentTemplateMapper.selectById(firstTemplateId));
@@ -186,9 +186,9 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
     @Test
     public void testGetAssessmentTemplatePage() {
         // mock 数据
-        Long templateId = assessmentTemplateService.createAssessmentTemplate(
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("年度考核模板"));
-        assessmentTemplateService.createAssessmentTemplate(
+        assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
         // 准备参数
         HrmPerformanceAssessmentTemplatePageReqVO pageReqVO = new HrmPerformanceAssessmentTemplatePageReqVO();
@@ -196,7 +196,7 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
 
         // 调用
         PageResult<HrmPerformanceAssessmentTemplateDO> pageResult =
-                assessmentTemplateService.getAssessmentTemplatePage(pageReqVO);
+                assessmentTemplateService.getPerformanceAssessmentTemplatePage(pageReqVO);
 
         // 断言
         assertEquals(1, pageResult.getTotal());
@@ -206,16 +206,16 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
     @Test
     public void testGetAssessmentTemplateListByStatus() {
         // mock 数据
-        assessmentTemplateService.createAssessmentTemplate(
+        assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
-        Long disabledTemplateId = assessmentTemplateService.createAssessmentTemplate(
+        Long disabledTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("停用模板"));
         assessmentTemplateMapper.updateById(new HrmPerformanceAssessmentTemplateDO()
                 .setId(disabledTemplateId).setStatus(CommonStatusEnum.DISABLE.getStatus()));
 
         // 调用
         List<HrmPerformanceAssessmentTemplateDO> templates =
-                assessmentTemplateService.getAssessmentTemplateListByStatus(
+                assessmentTemplateService.getPerformanceAssessmentTemplateListByStatus(
                         CommonStatusEnum.ENABLE.getStatus());
 
         // 断言

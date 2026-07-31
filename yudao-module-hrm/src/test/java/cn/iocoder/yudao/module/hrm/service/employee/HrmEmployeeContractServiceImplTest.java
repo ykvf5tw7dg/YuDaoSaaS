@@ -60,7 +60,9 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertNotNull(id);
         HrmEmployeeContractDO contract = contractMapper.selectById(id);
-        assertPojoEquals(reqVO, contract, "id", "signTime");
+        assertPojoEquals(reqVO, contract, "id", "startTime", "endTime", "signTime");
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), contract.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), contract.getEndTime());
         assertEquals(reqVO.getSignTime().toLocalDate().atStartOfDay(), contract.getSignTime());
         verify(employeeService).validateEmployeeExists(employeeId);
     }
@@ -86,9 +88,11 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         HrmEmployeeContractDO contract = contractMapper.selectById(dbRecord.getId());
-        assertPojoEquals(reqVO, contract, "employeeId", "term", "signTime");
+        assertPojoEquals(reqVO, contract, "employeeId", "term", "startTime", "endTime", "signTime");
         assertEquals(dbRecord.getEmployeeId(), contract.getEmployeeId());
         assertNull(contract.getTerm());
+        assertEquals(reqVO.getStartTime().toLocalDate().atStartOfDay(), contract.getStartTime());
+        assertEquals(reqVO.getEndTime().toLocalDate().atStartOfDay(), contract.getEndTime());
         assertEquals(reqVO.getSignTime().toLocalDate().atStartOfDay(), contract.getSignTime());
     }
 

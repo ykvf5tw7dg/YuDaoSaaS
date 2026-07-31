@@ -329,7 +329,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
         assertEquals(resultConfirmStage.getSort(), updated.getStageSort());
         assertEquals(HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus(),
                 assessmentStageMapper.selectById(resultConfirmStage.getId()).getStatus());
-        verify(planService).updatePlanStageTypeAndOperationType(
+        verify(planService).updatePerformancePlanStageTypeAndOperationType(
                 plan.getId(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(),
                 HrmPerformancePlanOperationTypeEnum.START_INTERVIEW.getType());
     }
@@ -384,7 +384,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
                 HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
         when(employeeService.getEmployee(HANDLER_USER_ID)).thenReturn(
                 new HrmEmployeeDO().setId(HANDLER_USER_ID).setUserId(3001L));
-        when(planService.getPlan(plan.getId())).thenReturn(plan);
+        when(planService.getPerformancePlan(plan.getId())).thenReturn(plan);
 
         // 调用
         processService.notifyPendingStage(assessment, stage);
@@ -410,7 +410,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
         when(employeeService.getEmployeeListByIds(Collections.singleton(EMPLOYEE_ID)))
                 .thenReturn(Collections.singletonList(
                         new HrmEmployeeDO().setId(EMPLOYEE_ID).setUserId(3001L)));
-        when(planService.getPlan(plan.getId())).thenReturn(plan);
+        when(planService.getPerformancePlan(plan.getId())).thenReturn(plan);
 
         // 调用
         processService.notifyProcessResult(assessment, Collections.singleton(EMPLOYEE_ID),
@@ -522,7 +522,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
         assertEquals(resultConfirmStage.getSort(), updated.getStageSort());
         assertEquals(HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus(),
                 assessmentStageMapper.selectById(resultConfirmStage.getId()).getStatus());
-        verify(planService).updatePlanStageTypeAndOperationType(
+        verify(planService).updatePerformancePlanStageTypeAndOperationType(
                 plan.getId(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(),
                 HrmPerformancePlanOperationTypeEnum.START_INTERVIEW.getType());
     }
@@ -552,7 +552,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
         assertEquals(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus(),
                 assessmentStageMapper.selectById(endStage.getId()).getStatus());
         assertNull(processResult.getNextStageId());
-        verify(planService).updatePlanStageTypeAndOperationType(
+        verify(planService).updatePerformancePlanStageTypeAndOperationType(
                 plan.getId(), HrmPerformanceStageTypeEnum.END.getType(),
                 HrmPerformancePlanOperationTypeEnum.START_INTERVIEW.getType());
     }
@@ -587,7 +587,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
         assertEquals(HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(), updated.getStageType());
         assertEquals(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus(),
                 assessmentStageMapper.selectById(resultConfirmStage.getId()).getStatus());
-        verify(planService).updatePlanStageTypeAndOperationType(
+        verify(planService).updatePerformancePlanStageTypeAndOperationType(
                 plan.getId(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType(), null);
     }
 
@@ -910,8 +910,8 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
     }
 
     private void mockPlan(HrmPerformancePlanDO plan) {
-        when(planService.validatePlanExists(plan.getId())).thenReturn(plan);
-        when(planService.getPlan(plan.getId())).thenReturn(plan);
+        when(planService.validatePerformancePlanExists(plan.getId())).thenReturn(plan);
+        when(planService.getPerformancePlan(plan.getId())).thenReturn(plan);
     }
 
     private HrmPerformanceAssessmentTemplateDO.AssessmentConfig buildAssessmentConfig() {
