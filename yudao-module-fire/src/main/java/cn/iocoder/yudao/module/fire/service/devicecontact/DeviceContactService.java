@@ -21,7 +21,16 @@ public interface DeviceContactService {
     Long createDeviceContact(@Valid DeviceContactSaveReqVO createReqVO);
 
     /**
-     * 更新设备联系人
+     * 批量创建设备联系人
+     *
+     * @param deviceId 设备编号
+     * @param list     联系人列表
+     * @return 成功数量
+     */
+    int batchCreateDeviceContact(Long deviceId, @Valid List<DeviceContactBatchReqVO> list);
+
+    /**
+     * 更新设备联系人（仅更新设备级 smsNotify/phoneNotify）
      *
      * @param updateReqVO 更新信息
      */
@@ -49,5 +58,13 @@ public interface DeviceContactService {
      * @return 设备联系人列表
      */
     List<DeviceContactDO> getDeviceContactListByDeviceId(Long deviceId);
+
+    /**
+     * 获得设备联系人列表（按设备编号，含企业级开关）
+     *
+     * @param deviceId 设备编号
+     * @return 设备联系人 RespVO 列表（含 companySmsNotify/companyPhoneNotify）
+     */
+    List<DeviceContactRespVO> getDeviceContactRespListByDeviceId(Long deviceId);
 
 }

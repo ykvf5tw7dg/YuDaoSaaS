@@ -6,20 +6,21 @@ USE `ruoyi-vue-pro`;
 
 -- 建表 SQL
 CREATE TABLE IF NOT EXISTS `fire_device_contact` (
-    `id`           bigint       NOT NULL AUTO_INCREMENT COMMENT '编号',
-    `device_id`    bigint       NOT NULL DEFAULT 0 COMMENT '设备编号',
-    `name`         varchar(50)  NOT NULL DEFAULT '' COMMENT '联系人姓名',
-    `phone`        varchar(20)  NOT NULL DEFAULT '' COMMENT '联系电话',
-    `sms_notify`   bit(1)       NOT NULL DEFAULT b'0' COMMENT '短信通知开关（0=禁用 1=启用）',
-    `phone_notify` bit(1)       NOT NULL DEFAULT b'0' COMMENT '电话通知开关（0=禁用 1=启用）',
-    `creator`      varchar(64)  DEFAULT '' COMMENT '创建者',
-    `create_time`  datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `updater`      varchar(64)  DEFAULT '' COMMENT '更新者',
-    `update_time`  datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    `deleted`      bit(1)       NOT NULL DEFAULT b'0' COMMENT '是否删除',
-    `tenant_id`    bigint       NOT NULL DEFAULT 0 COMMENT '租户编号',
+    `id`                bigint       NOT NULL AUTO_INCREMENT COMMENT '编号',
+    `device_id`         bigint       NOT NULL DEFAULT 0 COMMENT '设备编号',
+    `company_contact_id` bigint      DEFAULT NULL COMMENT '企业联系人编号（引用 fire_company_contact.id）',
+    `name`              varchar(50)  NOT NULL DEFAULT '' COMMENT '联系人姓名（快照）',
+    `phone`             varchar(20)  NOT NULL DEFAULT '' COMMENT '联系电话（快照）',
+    `sms_notify`        bit(1)       NOT NULL DEFAULT b'0' COMMENT '设备级短信通知开关（0=禁用 1=启用）',
+    `phone_notify`      bit(1)       NOT NULL DEFAULT b'0' COMMENT '设备级电话通知开关（0=禁用 1=启用）',
+    `creator`           varchar(64)  DEFAULT '' COMMENT '创建者',
+    `create_time`       datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `updater`           varchar(64)  DEFAULT '' COMMENT '更新者',
+    `update_time`       datetime     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `tenant_id`         bigint       NOT NULL DEFAULT 0 COMMENT '租户编号',
     PRIMARY KEY (`id`),
-    INDEX `idx_device_id` (`device_id`)
+    INDEX `idx_device_id` (`device_id`),
+    UNIQUE INDEX `uk_device_contact` (`device_id`, `company_contact_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='设备联系人表';
 
 -- 按钮权限 SQL

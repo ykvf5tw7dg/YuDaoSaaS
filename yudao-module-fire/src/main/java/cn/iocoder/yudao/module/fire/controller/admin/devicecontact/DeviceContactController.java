@@ -35,8 +35,17 @@ public class DeviceContactController {
         return success(deviceContactService.createDeviceContact(createReqVO));
     }
 
+    @PostMapping("/batch-create")
+    @Operation(summary = "批量创建设备联系人")
+    @Parameter(name = "deviceId", description = "设备编号", required = true, example = "2048")
+    @PreAuthorize("@ss.hasPermission('fire:device-contact:create')")
+    public CommonResult<Integer> batchCreateDeviceContact(@RequestParam("deviceId") Long deviceId,
+                                                          @Valid @RequestBody List<DeviceContactBatchReqVO> list) {
+        return success(deviceContactService.batchCreateDeviceContact(deviceId, list));
+    }
+
     @PutMapping("/update")
-    @Operation(summary = "更新设备联系人")
+    @Operation(summary = "更新设备联系人（仅设备级开关）")
     @PreAuthorize("@ss.hasPermission('fire:device-contact:update')")
     public CommonResult<Boolean> updateDeviceContact(@Valid @RequestBody DeviceContactSaveReqVO updateReqVO) {
         deviceContactService.updateDeviceContact(updateReqVO);
@@ -62,12 +71,11 @@ public class DeviceContactController {
     }
 
     @GetMapping("/list-by-device")
-    @Operation(summary = "获得设备联系人列表（按设备编号）")
+    @Operation(summary = "获得设备联系人列表（按设备编号，含企业级开关）")
     @Parameter(name = "deviceId", description = "设备编号", required = true, example = "2048")
     @PreAuthorize("@ss.hasPermission('fire:device-contact:query')")
     public CommonResult<List<DeviceContactRespVO>> getDeviceContactListByDeviceId(@RequestParam("deviceId") Long deviceId) {
-        List<DeviceContactDO> list = deviceContactService.getDeviceContactListByDeviceId(deviceId);
-        return success(BeanUtils.toBean(list, DeviceContactRespVO.class));
+        return success(deviceContactService.getDeviceContactRespListByDeviceId(deviceId));
     }
 
 }

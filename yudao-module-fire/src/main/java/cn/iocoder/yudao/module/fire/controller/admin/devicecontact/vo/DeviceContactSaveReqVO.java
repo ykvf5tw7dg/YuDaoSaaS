@@ -15,19 +15,20 @@ public class DeviceContactSaveReqVO {
     @NotNull(message = "设备编号不能为空")
     private Long deviceId;
 
-    @Schema(description = "联系人姓名", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "联系人姓名不能为空")
-    @Size(max = 50, message = "联系人姓名长度不能超过50个字符")
+    @Schema(description = "企业联系人编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "3072")
+    @NotNull(message = "企业联系人编号不能为空")
+    private Long companyContactId;
+
+    @Schema(description = "联系人姓名（快照，自动从企业联系人填充）")
     private String name;
 
-    @Schema(description = "联系电话", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "联系电话不能为空")
+    @Schema(description = "联系电话（快照，自动从企业联系人填充）")
     private String phone;
 
-    @Schema(description = "短信通知开关")
+    @Schema(description = "设备级短信通知开关")
     private Boolean smsNotify;
 
-    @Schema(description = "电话通知开关")
+    @Schema(description = "设备级电话通知开关")
     private Boolean phoneNotify;
 
 }

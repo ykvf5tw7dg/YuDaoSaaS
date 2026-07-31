@@ -11,6 +11,7 @@ import cn.iocoder.yudao.module.fire.dal.mysql.device.DeviceMapper;
 import cn.iocoder.yudao.module.fire.dal.tdengine.FireAlarmLogMapper;
 import cn.iocoder.yudao.module.fire.dal.tdengine.FireFaultLogMapper;
 import cn.iocoder.yudao.module.fire.dal.tdengine.FireFeedbackLogMapper;
+import cn.iocoder.yudao.module.fire.service.devicecontact.DeviceContactNotifyService;
 import cn.iocoder.yudao.module.iot.core.enums.IotDeviceMessageMethodEnum;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.IotMessageBus;
 import cn.iocoder.yudao.module.iot.core.messagebus.core.IotMessageSubscriber;
@@ -57,6 +58,9 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
 
     @Resource
     private FireFeedbackLogMapper feedbackLogMapper;
+
+    @Resource
+    private DeviceContactNotifyService deviceContactNotifyService;
 
     @PostConstruct
     public void init() {
@@ -184,6 +188,12 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
                 .tenantId(message.getTenantId())
                 .build();
         alarmLogMapper.insert(alarmLog);
+        // 触发设备联系人通知（火警自动通知）
+        try {
+            deviceContactNotifyService.notifyByDeviceId(message.getDeviceId(), deviceName, label);
+        } catch (Exception e) {
+            log.error("[handleAlarmEvent][触发联系人通知失败 deviceId={}]", message.getDeviceId(), e);
+        }
     }
 
     private void handleFaultEvent(IotDeviceMessage message, long ts, String eventId, String eventType,
@@ -213,6 +223,12 @@ public class FireDeviceLogSubscriber implements IotMessageSubscriber<IotDeviceMe
                 .tenantId(message.getTenantId())
                 .build();
         faultLogMapper.insert(faultLog);
+        // 触发设备联系人通知（故障通知）
+        try {
+            deviceContactNotifyService.notifyByDeviceId(message.getDeviceId(), deviceName, label);
+        } catch (Exception e) {
+            log.error("[handleFaultEvent][触发联系人通知失败 deviceId={}]", message.getDeviceId(), e);
+        }
     }
 
     private void handleFeedbackEvent(IotDeviceMessage message, long ts, String eventId, String eventType,

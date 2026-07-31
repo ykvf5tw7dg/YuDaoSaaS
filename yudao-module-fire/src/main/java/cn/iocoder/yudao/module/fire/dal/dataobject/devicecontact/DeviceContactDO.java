@@ -31,7 +31,12 @@ public class DeviceContactDO extends BaseDO {
     private Long deviceId;
 
     /**
-     * 联系人姓名
+     * 企业联系人编号（引用 fire_company_contact.id）
+     */
+    private Long companyContactId;
+
+    /**
+     * 联系人姓名（快照，来源企业联系人）
      */
     private String name;
 
@@ -49,5 +54,11 @@ public class DeviceContactDO extends BaseDO {
      * 电话通知开关（0=禁用 1=启用）
      */
     private Boolean phoneNotify;
+
+    /**
+     * 覆盖 BaseDO 的 deleted 字段，本表使用物理删除，无此列
+     */
+    @TableField(exist = false)
+    private Boolean deleted;
 
 }
