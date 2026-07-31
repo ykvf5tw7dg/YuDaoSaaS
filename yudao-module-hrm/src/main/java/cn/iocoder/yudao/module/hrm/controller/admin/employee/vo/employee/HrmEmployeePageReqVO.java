@@ -50,14 +50,14 @@ public class HrmEmployeePageReqVO extends SortablePageParam {
     @Schema(description = "性别", example = "1")
     private Integer sex;
 
-    @Schema(description = "入职日期范围")
+    @Schema(description = "入职时间范围")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     private LocalDateTime[] entryTime;
 
     @Schema(description = "职位名称，模糊匹配", example = "Java")
     private String postName;
 
-    @Schema(description = "转正日期范围")
+    @Schema(description = "转正时间范围")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     private LocalDateTime[] regularTime;
 

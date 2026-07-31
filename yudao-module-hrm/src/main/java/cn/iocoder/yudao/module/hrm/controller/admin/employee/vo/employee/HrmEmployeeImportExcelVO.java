@@ -125,8 +125,8 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "试用期（月）")
     private Integer probation;
 
-    @ExcelProperty("转正日期")
-    @Schema(description = "转正日期")
+    @ExcelProperty("转正时间")
+    @Schema(description = "转正时间")
     private LocalDateTime regularTime;
 
     @ExcelProperty("离职时间")

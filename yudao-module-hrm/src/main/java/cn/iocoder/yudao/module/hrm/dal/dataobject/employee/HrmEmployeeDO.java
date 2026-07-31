@@ -148,7 +148,7 @@ public class HrmEmployeeDO extends BaseDO {
      */
     private Integer type;
     /**
-     * 入职日期
+     * 入职时间
      */
     private LocalDateTime entryTime;
     /**
@@ -158,7 +158,7 @@ public class HrmEmployeeDO extends BaseDO {
      */
     private Integer probation;
     /**
-     * 转正日期
+     * 转正时间
      */
     private LocalDateTime regularTime;
     /**
