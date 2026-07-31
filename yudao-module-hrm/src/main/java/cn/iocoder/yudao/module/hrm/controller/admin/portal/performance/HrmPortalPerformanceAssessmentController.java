@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.portal.performance;
 
-import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -12,7 +11,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assess
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentStageStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentProcessService;
@@ -72,13 +70,11 @@ public class HrmPortalPerformanceAssessmentController {
     public CommonResult<HrmPortalPerformanceTaskCountRespVO> getPerformanceTaskCount(
             @RequestParam(value = "search", required = false) String search) {
         Long loginUserId = getLoginUserId();
-        HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(loginUserId);
-        Map<Integer, Long> assessmentStatusCountMap =
-                performanceAssessmentService.getAssessmentStatusCountMapByEmployeeId(employee.getId(), search);
+        employeeService.validateEmployeeBySelf(loginUserId);
         Map<Integer, Map<Integer, Long>> taskCountMap =
                 performanceAssessmentProcessService.getMyTaskCountMap(loginUserId, search);
         // 拼接 VO
-        return success(buildTaskCountRespVO(assessmentStatusCountMap, taskCountMap));
+        return success(buildTaskCountRespVO(taskCountMap));
     }
 
     @GetMapping("/assessment/get")
@@ -130,21 +126,16 @@ public class HrmPortalPerformanceAssessmentController {
         return new PageResult<>(BeanUtils.toBean(respVOPage.getList(), HrmPortalPerformanceAssessmentRespVO.class), respVOPage.getTotal());
     }
 
-    private HrmPortalPerformanceTaskCountRespVO buildTaskCountRespVO(Map<Integer, Long> assessmentStatusCountMap,
-                                                                     Map<Integer, Map<Integer, Long>> taskCountMap) {
-        // 已归档的考核计入已评定，其余状态计入待评定
-        long myCompletedCount = assessmentStatusCountMap.getOrDefault(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus(), 0L);
-        long myPendingCount = 0L;
-        for (Map.Entry<Integer, Long> entry : assessmentStatusCountMap.entrySet()) {
-            if (ObjectUtil.notEqual(entry.getKey(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
-                myPendingCount += entry.getValue();
-            }
-        }
+    private HrmPortalPerformanceTaskCountRespVO buildTaskCountRespVO(
+            Map<Integer, Map<Integer, Long>> taskCountMap) {
         Integer pendingStatus = HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus();
         Integer completedStatus = HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus();
         // 按流程类型和处理状态组装员工端各页签的待办、已办数量
         return new HrmPortalPerformanceTaskCountRespVO()
-                .setMyPendingCount(myPendingCount).setMyCompletedCount(myCompletedCount)
+                .setFillPendingCount(getTaskCount(
+                        taskCountMap, HrmPerformanceStageTypeEnum.FILL_QUOTA.getType(), pendingStatus))
+                .setFillCompletedCount(getTaskCount(
+                        taskCountMap, HrmPerformanceStageTypeEnum.FILL_QUOTA.getType(), completedStatus))
                 .setTargetPendingCount(getTaskCount(
                         taskCountMap, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType(), pendingStatus))
                 .setTargetCompletedCount(getTaskCount(

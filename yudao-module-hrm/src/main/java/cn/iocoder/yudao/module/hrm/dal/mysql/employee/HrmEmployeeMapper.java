@@ -182,13 +182,12 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .groupBy(HrmEmployeeDO::getStatus, HrmEmployeeDO::getEntryStatus));
     }
 
-    // TODO @AI：status 要传入，不要直接写死在 mapper 里。
-    default List<Map<String, Object>> selectCountListByDeptIdAndType() {
+    default List<Map<String, Object>> selectCountListByDeptIdAndType(Collection<Integer> entryStatuses) {
         return selectMaps(new MPJLambdaWrapperX<HrmEmployeeDO>()
                 .selectAs(HrmEmployeeDO::getDeptId, "deptId")
                 .selectAs(HrmEmployeeDO::getType, "type")
                 .selectCount(HrmEmployeeDO::getId, "count")
-                .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES)
+                .in(HrmEmployeeDO::getEntryStatus, entryStatuses)
                 .groupBy(HrmEmployeeDO::getDeptId, HrmEmployeeDO::getType));
     }
 
@@ -208,7 +207,11 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .orderByDesc(HrmEmployeeDO::getId));
     }
 
-    // TODO @AI：注释下
+    // TODO DONE @AI：补充员工状态筛选规则说明。
+    /**
+     * 追加员工状态筛选条件。状态页签包含入职状态与员工状态的组合语义；
+     * 未选择页签时，使用请求中的原始入职状态和员工状态条件。
+     */
     private void appendStatusCategory(MPJLambdaWrapperX<HrmEmployeeDO> queryWrapper, HrmEmployeePageReqVO reqVO) {
         Integer statusCategory = reqVO.getStatusCategory();
         if (statusCategory == null) {
@@ -234,7 +237,10 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         }
     }
 
-    // TODO @AI：注释下
+    // TODO DONE @AI：补充员工待办筛选规则说明。
+    /**
+     * 追加当月员工待办筛选条件。
+     */
     private void appendTodoType(MPJLambdaWrapperX<HrmEmployeeDO> query, HrmEmployeePageReqVO reqVO) {
         Integer todoType = reqVO.getTodoType();
         if (todoType == null) {
@@ -270,7 +276,10 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         }
     }
 
-    // TODO @AI：注释下
+    // TODO DONE @AI：补充首页员工概览筛选规则说明。
+    /**
+     * 追加当月首页员工概览筛选条件。
+     */
     private void appendSurveyType(MPJLambdaWrapperX<HrmEmployeeDO> query, HrmEmployeePageReqVO reqVO) {
         Integer surveyType = reqVO.getSurveyType();
         if (surveyType == null) {
@@ -304,7 +313,10 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         }
     }
 
-    // TODO @AI：注释下
+    // TODO DONE @AI：补充异动记录概览筛选规则说明。
+    /**
+     * 根据当月生效的指定异动记录筛选员工。
+     */
     private void appendChangeRecordSurvey(MPJLambdaWrapperX<HrmEmployeeDO> query, Integer changeType,
                                           LocalDateTime monthBeginTime, LocalDateTime nextMonthBeginTime) {
         query.innerJoin(HrmEmployeeChangeRecordDO.class, HrmEmployeeChangeRecordDO::getEmployeeId,
@@ -347,17 +359,15 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return query;
     }
 
-    // TODO @AI：一般是数组把？不用考虑这么搞呀。
+    // TODO DONE @AI：时间范围固定使用起止时间数组，通过 ArrayUtils 安全读取边界。
+    /**
+     * 追加左闭右开的时间范围筛选条件。
+     */
     private void appendTimeRange(MPJLambdaWrapperX<HrmEmployeeDO> query,
                                  SFunction<HrmEmployeeDO, LocalDateTime> column,
                                  LocalDateTime[] dateRange) {
-        if (dateRange == null || dateRange.length == 0) {
-            return;
-        }
-        query.geIfPresent(column, dateRange[0]);
-        if (dateRange.length > 1 && dateRange[1] != null) {
-            query.lt(column, dateRange[1]);
-        }
+        query.geIfPresent(column, ArrayUtils.get(dateRange, 0))
+                .ltIfPresent(column, ArrayUtils.get(dateRange, 1));
     }
 
 }

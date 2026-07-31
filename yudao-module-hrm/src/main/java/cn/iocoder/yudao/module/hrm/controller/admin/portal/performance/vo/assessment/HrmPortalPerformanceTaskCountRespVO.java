@@ -9,11 +9,11 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class HrmPortalPerformanceTaskCountRespVO {
 
-    @Schema(description = "我的待评定绩效数量")
-    private Long myPendingCount;
+    @Schema(description = "待填写指标数量")
+    private Long fillPendingCount;
 
-    @Schema(description = "我的已评定绩效数量")
-    private Long myCompletedCount;
+    @Schema(description = "已填写指标数量")
+    private Long fillCompletedCount;
 
     @Schema(description = "待确认目标数量")
     private Long targetPendingCount;

@@ -19,6 +19,16 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlan
 public interface HrmPerformanceAssessmentReviewService {
 
     /**
+     * 获得当前用户的绩效指标填写任务分页
+     *
+     * @param userId 用户编号
+     * @param reqVO 分页查询
+     * @return 员工绩效考核阶段分页
+     */
+    PageResult<HrmPerformanceAssessmentStageDO> getMyFillQuotaTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO);
+
+    /**
      * 获得当前用户的绩效评分任务分页
      *
      * @param userId 用户编号

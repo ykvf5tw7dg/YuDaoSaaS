@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BiFunction;
 
@@ -24,6 +25,12 @@ public class CollectionUtilsTest {
         private String name;
         private String code;
 
+    }
+
+    @Test
+    public void testSum() {
+        assertEquals(6L, CollectionUtils.sum(Arrays.asList(1L, 2L, 3L), Long::longValue));
+        assertEquals(0L, CollectionUtils.sum(Collections.<Long>emptyList(), Long::longValue));
     }
 
     @Test

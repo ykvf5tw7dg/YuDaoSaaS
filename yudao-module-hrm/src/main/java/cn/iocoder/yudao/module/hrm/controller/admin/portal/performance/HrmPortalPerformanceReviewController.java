@@ -38,6 +38,9 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
+// TODO @AI：需要讨论：所有 HrmPerformanceAssessmentController 相关的方法名，都需要重新设计下；可以参考 bpm 里的 controller 的 url 风格；
+
+// TODO @AI：这个是不是拿到 /Users/yunai/Java/yudao-hrm-all/ruoyi-vue-pro-jdk25/yudao-module-hrm/src/main/java/cn/iocoder/yudao/module/hrm/controller/admin/portal/performance/HrmPortalPerformanceAssessmentController.java 里；
 @Tag(name = "管理后台 - HRM 员工端绩效评分")
 @RestController
 @RequestMapping("/hrm/portal/performance")
@@ -52,6 +55,17 @@ public class HrmPortalPerformanceReviewController {
     private HrmPerformanceAssessmentReviewService performanceAssessmentReviewService;
     @Resource
     private HrmPerformanceAssessmentQueryService performanceAssessmentQueryService;
+
+    @GetMapping("/fill-task/page")
+    @Operation(summary = "获得我的绩效指标填写任务分页")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
+    public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceFillTaskPage(
+            @Valid HrmPortalPerformanceTaskPageReqVO reqVO) {
+        Long loginUserId = getLoginUserId();
+        PageResult<HrmPerformanceAssessmentStageDO> pageResult =
+                performanceAssessmentReviewService.getMyFillQuotaTaskPage(loginUserId, reqVO);
+        return success(buildTaskRespVOPage(pageResult, loginUserId));
+    }
 
     @GetMapping("/review-task/page")
     @Operation(summary = "获得我的绩效评分任务分页")

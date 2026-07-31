@@ -774,10 +774,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
-    public Map<Long, Map<Integer, Long>> getEmployeeCountByDeptAndType() {
-        // TODO @AI：先查询 employeeMapper.selectCountListByDeptIdAndType()；再转换；然后记得写 // 注释
+    public Map<Long, Map<Integer, Long>> getEmployeeCountMapByDeptAndType() {
+        // TODO DONE @AI：先完成一次聚合查询，再统一转换为部门与聘用形式数量映射。
+        // 1. 查询各部门在职员工的聘用形式数量
+        List<Map<String, Object>> countList = employeeMapper.selectCountListByDeptIdAndType(
+                HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES);
+
+        // 2. 转换为部门编号、聘用形式与数量的映射
         Map<Long, Map<Integer, Long>> countMap = new LinkedHashMap<>();
-        for (Map<String, Object> record : employeeMapper.selectCountListByDeptIdAndType()) {
+        for (Map<String, Object> record : countList) {
             Long deptId = MapUtil.getLong(record, "deptId");
             Integer type = MapUtil.getInt(record, "type");
             Long count = MapUtil.getLong(record, "count");
@@ -794,10 +799,13 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         return employeeMapper.selectCountBySurveyType(surveyType);
     }
 
-    // TODO @AI：注释下，方法；
+    // TODO DONE @AI：补充生日待办查询条件的准备说明。
+    /**
+     * 准备生日待办所需的本月公历和农历日期条件。
+     */
     private void prepareEmployeeTodoFilter(HrmEmployeePageReqVO pageReqVO) {
-        // TODO @AI：notequals？
-        if (!HrmEmployeeTodoTypeEnum.BIRTHDAY.getType().equals(pageReqVO.getTodoType())) {
+        // TODO DONE @AI：使用 Hutool 空值安全的不等判断。
+        if (ObjUtil.notEqual(HrmEmployeeTodoTypeEnum.BIRTHDAY.getType(), pageReqVO.getTodoType())) {
             return;
         }
         LocalDate monthStartDate = LocalDate.now().withDayOfMonth(1);

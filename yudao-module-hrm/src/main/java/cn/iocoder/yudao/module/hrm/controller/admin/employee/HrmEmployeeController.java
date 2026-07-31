@@ -76,6 +76,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.sum;
 
 @Tag(name = "管理后台 - HRM 员工档案")
 @RestController
@@ -298,11 +299,10 @@ public class HrmEmployeeController {
     @Operation(summary = "获得员工部门统计")
     @PreAuthorize("@ss.hasPermission('hrm:employee:query')")
     public CommonResult<List<HrmEmployeeDeptStatisticsRespVO>> getEmployeeDeptStatistics() {
-        Map<Long, Map<Integer, Long>> countMap = employeeService.getEmployeeCountByDeptAndType();
+        Map<Long, Map<Integer, Long>> countMap = employeeService.getEmployeeCountMapByDeptAndType();
         return success(convertList(countMap.entrySet(), entry -> {
             Map<Integer, Long> typeCountMap = entry.getValue();
-            // TODO @AI: 使用 CollectionUtils 去 sum ；简化下；
-            long activeCount = typeCountMap.values().stream().mapToLong(Long::longValue).sum();
+            long activeCount = sum(typeCountMap.values(), Long::longValue);
             return new HrmEmployeeDeptStatisticsRespVO(entry.getKey(), activeCount,
                     typeCountMap.getOrDefault(HrmEmployeeTypeEnum.FORMAL.getType(), 0L),
                     typeCountMap.getOrDefault(HrmEmployeeTypeEnum.INFORMAL.getType(), 0L));

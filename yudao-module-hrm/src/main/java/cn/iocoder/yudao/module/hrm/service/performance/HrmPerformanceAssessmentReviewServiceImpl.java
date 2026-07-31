@@ -110,16 +110,37 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     private HrmPerformancePlanService planService;
 
     @Override
+    public PageResult<HrmPerformanceAssessmentStageDO> getMyFillQuotaTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO) {
+        return getMyTaskPage(userId, reqVO,
+                Collections.singleton(HrmPerformanceStageTypeEnum.FILL_QUOTA.getType()));
+    }
+
+    @Override
     public PageResult<HrmPerformanceAssessmentStageDO> getMyReviewTaskPage(
             Long userId, HrmPortalPerformanceTaskPageReqVO reqVO) {
+        return getMyTaskPage(userId, reqVO, REVIEW_TYPES);
+    }
+
+    /**
+     * 获得当前用户指定类型的绩效任务分页
+     *
+     * @param userId 用户编号
+     * @param reqVO 分页查询
+     * @param types 阶段类型集合
+     * @return 员工绩效考核阶段分页
+     */
+    private PageResult<HrmPerformanceAssessmentStageDO> getMyTaskPage(
+            Long userId, HrmPortalPerformanceTaskPageReqVO reqVO,
+            Collection<Integer> types) {
         // 1. 根据当前登录账号查询员工
         HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
         if (employee == null) {
             return PageResult.empty();
         }
-        // 2. 分页查询当前员工的评分阶段
+        // 2. 分页查询当前员工的指定阶段
         return assessmentStageMapper.selectPortalTaskPage(
-                reqVO, employee.getId(), REVIEW_TYPES);
+                reqVO, employee.getId(), types);
     }
 
     @Override
