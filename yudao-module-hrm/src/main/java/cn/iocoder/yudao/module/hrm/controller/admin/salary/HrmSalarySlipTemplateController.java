@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
@@ -95,12 +94,11 @@ public class HrmSalarySlipTemplateController {
     private List<HrmSalarySlipTemplateOptionVO> buildSalarySlipTemplateOptionRespVOList(
             List<HrmSalarySlipTemplateDO.Option> options) {
         // TODO DONE @AI：模板固定为两层，使用 convertList 转换，并复用薪资项根节点常量。
-        // TODO @AI：是不是直接 beanutils 处理就好了？
+        // TODO DONE @AI：BeanUtils 可以复制单个节点，但返回结构需将两层树展平并补充 parentCode，因此不能整体直接转换。
         List<HrmSalarySlipTemplateOptionVO> result = new ArrayList<>(convertList(options,
                 option -> BeanUtils.toBean(option, HrmSalarySlipTemplateOptionVO.class)
                         .setParentCode(ROOT_PARENT_CODE)));
-        for (HrmSalarySlipTemplateDO.Option option : options == null ? Collections
-                .<HrmSalarySlipTemplateDO.Option>emptyList() : options) {
+        for (HrmSalarySlipTemplateDO.Option option : options) {
             result.addAll(convertList(option.getChildren(), child ->
                     BeanUtils.toBean(child, HrmSalarySlipTemplateOptionVO.class)
                             .setParentCode(option.getCode())));

@@ -44,6 +44,13 @@ public enum HrmRecruitCandidateStatusEnum implements ArrayValuable<Integer> {
             NEW.getStatus(), PRIMARY_PASS.getStatus(), INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus());
 
     /**
+     * 招聘流程中的候选人状态集合
+     */
+    public static final Set<Integer> PROCESSING_STATUSES = SetUtils.asSet(
+            NEW.getStatus(), PRIMARY_PASS.getStatus(), INTERVIEW.getStatus(),
+            INTERVIEW_PASS.getStatus(), OFFER_SENT.getStatus());
+
+    /**
      * 状态
      */
     private final Integer status;

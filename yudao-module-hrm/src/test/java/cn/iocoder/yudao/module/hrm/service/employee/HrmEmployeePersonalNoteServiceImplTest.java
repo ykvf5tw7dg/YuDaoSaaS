@@ -96,16 +96,21 @@ public class HrmEmployeePersonalNoteServiceImplTest extends BaseDbUnitTest {
                 personalNote(employeeId, "上午事项", beginTime.plusHours(9));
         personalNoteMapper.insert(firstNote);
         personalNoteMapper.insert(personalNote(randomLongId(), "其他员工事项", beginTime.plusHours(10)));
-        personalNoteMapper.insert(personalNote(employeeId, "次日事项", beginTime.plusDays(1)));
+        HrmEmployeePersonalNoteDO endBoundaryNote =
+                personalNote(employeeId, "结束边界事项", beginTime.plusDays(1));
+        personalNoteMapper.insert(endBoundaryNote);
+        personalNoteMapper.insert(personalNote(employeeId, "范围外事项", beginTime.plusDays(1).plusSeconds(1)));
 
         // 调用
         List<HrmEmployeePersonalNoteDO> result =
-                personalNoteService.getPersonalNoteList(employeeId, beginTime, beginTime.plusDays(1));
+                personalNoteService.getPersonalNoteList(
+                        employeeId, new LocalDateTime[]{beginTime, beginTime.plusDays(1)});
 
         // 断言
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
         assertEquals(firstNote.getId(), result.get(0).getId());
         assertEquals(secondNote.getId(), result.get(1).getId());
+        assertEquals(endBoundaryNote.getId(), result.get(2).getId());
     }
 
     private HrmEmployeePersonalNoteDO personalNote(

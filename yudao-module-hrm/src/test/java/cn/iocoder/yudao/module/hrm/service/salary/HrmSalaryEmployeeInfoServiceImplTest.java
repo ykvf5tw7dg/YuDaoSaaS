@@ -200,7 +200,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         HrmSalaryEmployeeInfoUpdateReqVO reqVO =
                 buildAdjustmentReqVO(employee.getId(), LocalDate.now());
-        reqVO.setEffectDate(LocalDate.now().atTime(15, 30));
+        reqVO.setEffectTime(LocalDate.now().atTime(15, 30));
 
         // 调用
         salaryEmployeeInfoService.updateSalaryEmployeeInfo(reqVO);
@@ -214,8 +214,8 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
                 ArgumentCaptor.forClass(HrmSalaryChangeRecordDO.class);
         verify(salaryChangeRecordService).createSalaryChangeRecord(recordCaptor.capture());
         assertEquals(EFFECTIVE.getStatus(), recordCaptor.getValue().getStatus());
-        assertEquals(LocalDate.now().atStartOfDay(), recordCaptor.getValue().getEffectDate());
-        assertEquals(LocalDate.now().atStartOfDay(), salaryEmployeeInfo.getEffectDate());
+        assertEquals(LocalDate.now().atStartOfDay(), recordCaptor.getValue().getEffectTime());
+        assertEquals(LocalDate.now().atStartOfDay(), salaryEmployeeInfo.getEffectTime());
     }
 
     @Test
@@ -306,7 +306,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         salaryEmployeeInfoMapper.insert(buildSalaryEmployeeInfo(employeeId));
         HrmSalaryChangeRecordDO changeRecord = HrmSalaryChangeRecordDO.builder()
                 .id(99L).employeeId(employeeId).type(SALARY_ADJUSTMENT.getType())
-                .reason(PROMOTION.getReason()).effectDate(LocalDate.now().atStartOfDay())
+                .reason(PROMOTION.getReason()).effectTime(LocalDate.now().atStartOfDay())
                 .salaryOptions(Arrays.asList(
                         changeRecordOption(10101, "基本工资", new BigDecimal("9000")),
                         changeRecordOption(10102, "岗位工资", new BigDecimal("2000"))))
@@ -368,7 +368,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         return new HrmSalaryEmployeeInfoUpdateReqVO()
                 .setEmployeeId(employeeId).setRecordType(SALARY_SET.getType())
                 .setChangeReason(ENTRY_SALARY.getReason())
-                .setEffectDate(LocalDate.of(2026, 7, 1).atStartOfDay())
+                .setEffectTime(LocalDate.of(2026, 7, 1).atStartOfDay())
                 .setBeforeTotal(BigDecimal.ZERO).setProbationBeforeTotal(BigDecimal.ZERO)
                 .setSalaryOptions(Arrays.asList(
                         optionValue(10101, "基本工资", regularBase),
@@ -381,7 +381,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
             Long employeeId, LocalDate effectDate) {
         return new HrmSalaryEmployeeInfoUpdateReqVO()
                 .setEmployeeId(employeeId).setRecordType(SALARY_ADJUSTMENT.getType())
-                .setChangeReason(PROMOTION.getReason()).setEffectDate(effectDate.atStartOfDay())
+                .setChangeReason(PROMOTION.getReason()).setEffectTime(effectDate.atStartOfDay())
                 .setSalaryOptions(Arrays.asList(
                         optionValue(10101, "基本工资", new BigDecimal("9000")),
                         optionValue(10102, "岗位工资", new BigDecimal("2000"))))
@@ -391,7 +391,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
 
     private static HrmSalaryEmployeeInfoDO buildSalaryEmployeeInfo(Long employeeId) {
         return HrmSalaryEmployeeInfoDO.builder().employeeId(employeeId)
-                .changeType(SET.getType()).effectDate(LocalDate.of(2026, 7, 1).atStartOfDay())
+                .changeType(SET.getType()).effectTime(LocalDate.of(2026, 7, 1).atStartOfDay())
                 .regularSalary(new BigDecimal("10000"))
                 .probationSalary(new BigDecimal("6000"))
                 .salaryOptions(Arrays.asList(

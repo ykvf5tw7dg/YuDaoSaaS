@@ -57,7 +57,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         Long userId = randomLongId();
         HrmEmployeeDO employee = new HrmEmployeeDO().setId(randomLongId())
                 .setDeptId(randomLongId()).setName("张三");
-        when(employeeService.getEmployeeByUserId(userId)).thenReturn(employee);
+        when(employeeService.validateEmployeeBySelf(userId)).thenReturn(employee);
         when(processInstanceApi.createProcessInstance(eq(userId), any())).thenReturn("leave-process");
 
         // 准备参数
@@ -85,7 +85,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         Long userId = randomLongId();
         HrmEmployeeDO employee = new HrmEmployeeDO().setId(randomLongId())
                 .setDeptId(randomLongId()).setName("张三");
-        when(employeeService.getEmployeeByUserId(userId)).thenReturn(employee);
+        when(employeeService.validateEmployeeBySelf(userId)).thenReturn(employee);
         when(processInstanceApi.createProcessInstance(eq(userId), any())).thenReturn("leave-process");
 
         // 准备参数
@@ -107,7 +107,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long userId = randomLongId();
         Long employeeId = randomLongId();
-        when(employeeService.getEmployeeByUserId(userId)).thenReturn(
+        when(employeeService.validateEmployeeBySelf(userId)).thenReturn(
                 new HrmEmployeeDO().setId(employeeId));
         HrmAttendanceLeaveDO attendanceLeave = randomAttendanceLeaveDO(employeeId, "年假",
                 LocalDateTime.of(2026, 8, 1, 9, 0), RUNNING.getStatus());
@@ -239,7 +239,8 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         // 调用
         List<HrmAttendanceLeaveDO> result =
                 attendanceLeaveService.getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
-                        Arrays.asList(firstEmployeeId, secondEmployeeId), beginTime, endTime);
+                        Arrays.asList(firstEmployeeId, secondEmployeeId),
+                        new LocalDateTime[]{beginTime, endTime});
 
         // 断言
         assertEquals(2, result.size());

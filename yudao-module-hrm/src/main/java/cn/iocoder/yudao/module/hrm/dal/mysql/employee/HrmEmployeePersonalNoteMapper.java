@@ -12,11 +12,10 @@ import java.util.List;
 public interface HrmEmployeePersonalNoteMapper extends BaseMapperX<HrmEmployeePersonalNoteDO> {
 
     default List<HrmEmployeePersonalNoteDO> selectListByEmployeeIdAndReminderTimeBetween(
-            Long employeeId, LocalDateTime beginTime, LocalDateTime endTime) {
+            Long employeeId, LocalDateTime[] reminderTimeRange) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeePersonalNoteDO>()
                 .eq(HrmEmployeePersonalNoteDO::getEmployeeId, employeeId)
-                .ge(HrmEmployeePersonalNoteDO::getReminderTime, beginTime)
-                .lt(HrmEmployeePersonalNoteDO::getReminderTime, endTime)
+                .betweenIfPresent(HrmEmployeePersonalNoteDO::getReminderTime, reminderTimeRange)
                 .orderByAsc(HrmEmployeePersonalNoteDO::getReminderTime)
                 .orderByAsc(HrmEmployeePersonalNoteDO::getId));
     }

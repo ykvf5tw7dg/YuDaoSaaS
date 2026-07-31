@@ -19,11 +19,9 @@ public interface HrmEmployeeQuitInfoMapper extends BaseMapperX<HrmEmployeeQuitIn
         delete(HrmEmployeeQuitInfoDO::getEmployeeId, employeeId);
     }
 
-    default List<HrmEmployeeQuitInfoDO> selectListByPlanQuitTimeBetween(LocalDateTime beginTime,
-                                                                        LocalDateTime endTime) {
+    default List<HrmEmployeeQuitInfoDO> selectListByPlanQuitTimeBetween(LocalDateTime[] planQuitTimeRange) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeQuitInfoDO>()
-                .ge(HrmEmployeeQuitInfoDO::getPlanQuitTime, beginTime)
-                .lt(HrmEmployeeQuitInfoDO::getPlanQuitTime, endTime)
+                .betweenIfPresent(HrmEmployeeQuitInfoDO::getPlanQuitTime, planQuitTimeRange)
                 .orderByDesc(HrmEmployeeQuitInfoDO::getId));
     }
 

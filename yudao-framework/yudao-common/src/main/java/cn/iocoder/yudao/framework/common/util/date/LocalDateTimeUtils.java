@@ -4,9 +4,9 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.lang.Assert;
-import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.enums.DateIntervalEnum;
+import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -147,6 +147,16 @@ public class LocalDateTimeUtils {
      */
     public static boolean isTimeRangeValid(LocalDateTime beginTime, LocalDateTime endTime) {
         return beginTime != null && endTime != null && endTime.isAfter(beginTime);
+    }
+
+    /**
+     * 判断时间范围是否存在有效边界
+     *
+     * @param timeRange 时间范围
+     * @return 任一边界非空时返回 {@code true}
+     */
+    public static boolean isTimeRangePresent(LocalDateTime[] timeRange) {
+        return ArrayUtils.get(timeRange, 0) != null || ArrayUtils.get(timeRange, 1) != null;
     }
 
     /**
@@ -361,22 +371,6 @@ public class LocalDateTimeUtils {
     }
 
     /**
-     * 获得 {@code BETWEEN} 查询使用的时间范围
-     *
-     * 将左闭右开的时间范围转换为左右闭合的时间范围，避免查询到结束边界的数据。
-     *
-     * @param timeRange 时间范围数组
-     * @return {@code BETWEEN} 查询使用的时间范围
-     */
-    public static LocalDateTime[] getBetweenTime(LocalDateTime[] timeRange) {
-        if (ArrayUtil.isEmpty(timeRange)) {
-            return null;
-        }
-        LocalDateTime endTime = ArrayUtil.get(timeRange, 1);
-        return new LocalDateTime[]{ArrayUtil.get(timeRange, 0), endTime == null ? null : endTime.minusNanos(1)};
-    }
-
-    /**
      * 判指定断时间，是否在该时间范围内
      *
      * @param startTime 开始时间
@@ -473,6 +467,32 @@ public class LocalDateTimeUtils {
     }
 
     /**
+     * 获得自然日期范围对应的日期时间闭区间
+     *
+     * @param beginDate 开始日期
+     * @param endDate 结束日期
+     * @return 从开始日期零点到结束日期最后时刻的闭区间；两个日期都为空时返回 {@code null}
+     */
+    public static LocalDateTime[] getDateTimeRange(LocalDate beginDate, LocalDate endDate) {
+        if (beginDate == null && endDate == null) {
+            return null;
+        }
+        return new LocalDateTime[]{getDayBeginTime(beginDate), getDayEndTime(endDate)};
+    }
+
+    /**
+     * 获得指定月份的日期时间闭区间
+     *
+     * @param year 年份
+     * @param month 月份
+     * @return 从当月月初零点到月末最后时刻的闭区间
+     */
+    public static LocalDateTime[] getMonthDateTimeRange(int year, int month) {
+        LocalDate monthBeginDate = LocalDate.of(year, month, 1);
+        return getDateTimeRange(monthBeginDate, monthBeginDate.with(TemporalAdjusters.lastDayOfMonth()));
+    }
+
+    /**
      * 获取指定日期所在的月份的开始时间
      * 例如：2023-09-30 00:00:00,000
      *
@@ -531,6 +551,23 @@ public class LocalDateTimeUtils {
             return false;
         }
         return beginTime1.isBefore(endTime2) && endTime1.isAfter(beginTime2);
+    }
+
+    /**
+     * 判断两个左右闭合的时间范围是否重叠
+     *
+     * @param beginTime1 第一个范围的开始时间
+     * @param endTime1 第一个范围的结束时间
+     * @param beginTime2 第二个范围的开始时间
+     * @param endTime2 第二个范围的结束时间
+     * @return 是否重叠
+     */
+    public static boolean isClosedRangeOverlap(LocalDateTime beginTime1, LocalDateTime endTime1,
+                                               LocalDateTime beginTime2, LocalDateTime endTime2) {
+        if (beginTime1 == null || endTime1 == null || beginTime2 == null || endTime2 == null) {
+            return false;
+        }
+        return isBeforeOrEqual(beginTime1, endTime2) && isAfterOrEqual(endTime1, beginTime2);
     }
 
     /**

@@ -181,10 +181,9 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             effectTime = effectTime.toLocalDate().atStartOfDay();
         }
         boolean pending = !salarySet && effectTime.toLocalDate().isAfter(today);
-        // TODO @AI：salaryEmployeeInfo、salaryEmployeeInfo 是不是不用判断 null ？简化掉？
-        BigDecimal beforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
+        BigDecimal beforeTotal = salarySet ? BigDecimal.ZERO
                 : defaultIfNull(salaryEmployeeInfo.getRegularSalary(), BigDecimal.ZERO);
-        BigDecimal probationBeforeTotal = salarySet || salaryEmployeeInfo == null ? BigDecimal.ZERO
+        BigDecimal probationBeforeTotal = salarySet ? BigDecimal.ZERO
                 : defaultIfNull(salaryEmployeeInfo.getProbationSalary(), BigDecimal.ZERO);
 
         // 3. 非待生效记录立即更新员工当前薪资
@@ -339,7 +338,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                         row, regularStartIndex, options, true, regularBeforeValueMap);
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
                         .setEmployeeId(employee.getId()).setRecordType(SALARY_ADJUSTMENT.getType())
-                        .setChangeReason(parseSalaryChangeReason(getCell(row, 5), null))
+                        .setChangeReason(parseSalaryChangeReason(getCell(row, 5)))
                         .setEffectTime(parseDate(getCell(row, 4), null, true, "生效日期").atStartOfDay())
                         .setBeforeTotal(sumOptionValues(readBeforeOptionValues(
                                 row, regularStartIndex, options, regularBeforeValueMap), optionMap))
@@ -676,13 +675,10 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         return StrUtil.isBlank(jobNumber) ? "第 " + rowIndex + " 行" : jobNumber;
     }
 
-    // TODO @AI：貌似 defaultvalue 没用也；
-    private Integer parseSalaryChangeReason(String value, Integer defaultValue) {
+    // TODO DONE @AI：defaultValue 没有实际使用场景，移除参数并在空值时直接提示填写调薪原因。
+    private Integer parseSalaryChangeReason(String value) {
         if (StrUtil.isBlank(value)) {
-            if (defaultValue == null) {
-                throw new IllegalArgumentException("请填写调薪原因");
-            }
-            return defaultValue;
+            throw new IllegalArgumentException("请填写调薪原因");
         }
         String text = value.trim();
         if (text.matches("\\d+")) {

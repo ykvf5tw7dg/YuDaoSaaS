@@ -1,18 +1,31 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.framework.mybatis.core.util.MyBatisUtils;
+import cn.iocoder.yudao.framework.tenant.config.TenantProperties;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
+import cn.iocoder.yudao.framework.tenant.core.db.TenantDatabaseInterceptor;
+import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateOptionVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalarySlipTemplateMapper;
+import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import jakarta.annotation.Resource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
@@ -34,8 +47,33 @@ import static org.mockito.Mockito.when;
  *
  * @author 芋道源码
  */
-@Import(HrmSalarySlipTemplateServiceImpl.class)
+@Import({HrmSalarySlipTemplateServiceImpl.class,
+        HrmSalarySlipTemplateServiceImplTest.TenantTestConfiguration.class})
 public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
+
+    private static final Long TENANT_ID = 2L;
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class TenantTestConfiguration {
+
+        @Bean
+        static BeanPostProcessor tenantMybatisPlusInterceptorPostProcessor() {
+            return new BeanPostProcessor() {
+
+                @Override
+                public Object postProcessBeforeInitialization(Object bean, String beanName) {
+                    if (bean instanceof MybatisPlusInterceptor) {
+                        TenantLineInnerInterceptor inner = new TenantLineInnerInterceptor(
+                                new TenantDatabaseInterceptor(new TenantProperties()));
+                        MyBatisUtils.addInterceptor((MybatisPlusInterceptor) bean, inner, 0);
+                    }
+                    return bean;
+                }
+
+            };
+        }
+
+    }
 
     @Resource
     private HrmSalarySlipTemplateServiceImpl salarySlipTemplateService;
@@ -45,6 +83,16 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
     @MockitoBean
     private HrmSalaryOptionService salaryOptionService;
 
+    @BeforeEach
+    public void setUpTenantContext() {
+        TenantContextHolder.setTenantId(TENANT_ID);
+    }
+
+    @AfterEach
+    public void clearTenantContext() {
+        TenantContextHolder.clear();
+    }
+
     @Test
     public void testCreateSalarySlipTemplate_success() {
         // 准备参数
@@ -52,7 +100,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
             o.setId(null);
             o.setName("研发工资条");
             o.setHideEmpty(null);
-            o.setOptionList(Collections.singletonList(createTemplateOption("基本工资", 10101, 1)));
+            o.setOptions(Collections.singletonList(createTemplateOption("基本工资", 10101, 1)));
         });
 
         // 调用
@@ -77,7 +125,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         Long templateId = salarySlipTemplateService.createSalarySlipTemplate(
                 randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
                     o.setId(null).setName("研发工资条").setHideEmpty(false);
-                    o.setOptionList(Collections.singletonList(
+                    o.setOptions(Collections.singletonList(
                             createTemplateOption("基本工资", 10101, 1)));
                 }));
         // 准备参数
@@ -85,7 +133,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
             o.setId(templateId);
             o.setName("研发工资条（新版）");
             o.setHideEmpty(true);
-            o.setOptionList(Collections.singletonList(
+            o.setOptions(Collections.singletonList(
                     createTemplateOption("应发工资", EXPECTED_PAY.getCode(), 2)));
         });
 
@@ -100,7 +148,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
                 option -> Objects.equals(option.getCode(), EXPECTED_PAY.getCode())));
         assertTrue(template.getOptions().stream().anyMatch(
                 option -> Objects.equals(option.getCode(), REAL_PAY.getCode())));
-        assertEquals(2, salarySlipTemplateService.getSalarySlipTemplateList().size());
+        assertEquals(1, salarySlipTemplateService.getSalarySlipTemplateList().size());
     }
 
     @Test
@@ -109,7 +157,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         Long templateId = salarySlipTemplateService.createSalarySlipTemplate(
                 randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
                     o.setId(null).setName("研发工资条").setHideEmpty(false);
-                    o.setOptionList(Collections.singletonList(
+                    o.setOptions(Collections.singletonList(
                             createTemplateOption("基本工资", 10101, 1)));
                 }));
 
@@ -122,13 +170,15 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
 
     @Test
     public void testDeleteSalarySlipTemplate_default() {
-        // mock 数据并初始化系统默认模板
-        Long templateId = salarySlipTemplateService.getSalarySlipTemplateList().stream()
-                .filter(template -> Boolean.TRUE.equals(template.getDefaultStatus()))
-                .findFirst().orElseThrow(AssertionError::new).getId();
+        // mock 数据
+        HrmSalarySlipTemplateDO template = randomPojo(HrmSalarySlipTemplateDO.class, o -> {
+            o.setId(null).setName("默认工资条模板").setHideEmpty(false).setDefaultStatus(true);
+            o.setOptions(Collections.emptyList());
+        });
+        salarySlipTemplateMapper.insert(template);
 
         // 调用，并断言异常
-        assertServiceException(() -> salarySlipTemplateService.deleteSalarySlipTemplate(templateId),
+        assertServiceException(() -> salarySlipTemplateService.deleteSalarySlipTemplate(template.getId()),
                 SALARY_DATA_ILLEGAL);
     }
 
@@ -143,7 +193,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
             o.setId(null);
             o.setName("分类工资条");
             o.setHideEmpty(false);
-            o.setOptionList(Arrays.asList(category, item));
+            o.setOptions(Arrays.asList(category, item));
         });
 
         // 调用
@@ -164,7 +214,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         item.setParentCode(-1);
         HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
             o.setId(null);
-            o.setOptionList(Collections.singletonList(item));
+            o.setOptions(Collections.singletonList(item));
         });
 
         // 调用，并断言异常
@@ -180,7 +230,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         category.setParentCode(-2);
         HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
             o.setId(null);
-            o.setOptionList(Collections.singletonList(category));
+            o.setOptions(Collections.singletonList(category));
         });
 
         // 调用，并断言异常
@@ -195,7 +245,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         HrmSalarySlipTemplateOptionVO secondItem = createTemplateOption("重复基本工资", 10101, 2);
         HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
             o.setId(null);
-            o.setOptionList(Arrays.asList(firstItem, secondItem));
+            o.setOptions(Arrays.asList(firstItem, secondItem));
         });
 
         // 调用，并断言异常
@@ -206,6 +256,11 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testGetSalarySlipTemplate_defaultDynamicOptions() {
         // mock 数据
+        HrmSalarySlipTemplateDO defaultTemplate = randomPojo(HrmSalarySlipTemplateDO.class, o -> {
+            o.setId(null).setName("默认工资条模板").setHideEmpty(false).setDefaultStatus(true);
+            o.setOptions(Collections.emptyList());
+        });
+        salarySlipTemplateMapper.insert(defaultTemplate);
         when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
                 createSalaryOption(EXPECTED_PAY.getCode(), 210, "应发工资"),
                 createSalaryOption(PERSONAL_TAX.getCode(), 230, "个人所得税"),
@@ -227,6 +282,36 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetSalarySlipTemplateList_fallbackGlobalDefaultForTenant() {
+        // mock 数据：平台默认模板固定保存到 tenant_id = 0，租户只创建自己的自定义模板
+        HrmSalarySlipTemplateDO globalDefaultTemplate = randomPojo(HrmSalarySlipTemplateDO.class, o -> {
+            o.setId(null).setName("平台默认工资条模板").setHideEmpty(false).setDefaultStatus(true);
+            o.setOptions(Collections.emptyList());
+        });
+        TenantUtils.executeIgnore(() -> salarySlipTemplateMapper.insert(globalDefaultTemplate));
+        HrmSalarySlipTemplateDO tenantTemplate = randomPojo(HrmSalarySlipTemplateDO.class, o -> {
+            o.setId(null).setName("租户自定义工资条模板").setHideEmpty(false).setDefaultStatus(false);
+            o.setOptions(Collections.emptyList());
+        });
+        salarySlipTemplateMapper.insert(tenantTemplate);
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Collections.emptyList());
+
+        // 调用
+        List<HrmSalarySlipTemplateDO> templates =
+                salarySlipTemplateService.getSalarySlipTemplateList();
+
+        // 断言：普通查询被租户隔离，但 Service 可只读回退平台默认模板
+        assertNull(salarySlipTemplateMapper.selectById(globalDefaultTemplate.getId()));
+        assertEquals(globalDefaultTemplate.getId(),
+                TenantUtils.executeIgnore(salarySlipTemplateMapper::selectGlobalDefaultTemplate).getId());
+        assertEquals(globalDefaultTemplate.getId(), salarySlipTemplateService
+                .getSalarySlipTemplate(globalDefaultTemplate.getId()).getId());
+        assertEquals(2, templates.size());
+        assertEquals(globalDefaultTemplate.getId(), templates.get(0).getId());
+        assertEquals(tenantTemplate.getId(), templates.get(1).getId());
+    }
+
+    @Test
     public void testGetSalarySlipTemplate_customAppendUnclassifiedOptions() {
         // mock 数据
         when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
@@ -237,7 +322,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
             o.setId(null);
             o.setName("自定义工资条");
             o.setHideEmpty(false);
-            o.setOptionList(Collections.singletonList(createTemplateOption("基本工资", 10101, 1)));
+            o.setOptions(Collections.singletonList(createTemplateOption("基本工资", 10101, 1)));
         });
         Long templateId = salarySlipTemplateService.createSalarySlipTemplate(reqVO);
 

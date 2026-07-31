@@ -68,6 +68,22 @@ public class LocalDateTimeUtilsTest {
     }
 
     @Test
+    public void testIsTimeRangePresent() {
+        // 准备参数
+        LocalDateTime time = LocalDateTime.of(2026, 7, 24, 9, 0);
+
+        // 调用，并断言：空数组和双空边界都不是有效范围
+        assertFalse(LocalDateTimeUtils.isTimeRangePresent(null));
+        assertFalse(LocalDateTimeUtils.isTimeRangePresent(new LocalDateTime[0]));
+        assertFalse(LocalDateTimeUtils.isTimeRangePresent(new LocalDateTime[]{null, null}));
+
+        // 调用，并断言：单边或双边存在即为有效范围
+        assertTrue(LocalDateTimeUtils.isTimeRangePresent(new LocalDateTime[]{time}));
+        assertTrue(LocalDateTimeUtils.isTimeRangePresent(new LocalDateTime[]{null, time}));
+        assertTrue(LocalDateTimeUtils.isTimeRangePresent(new LocalDateTime[]{time, time.plusHours(1)}));
+    }
+
+    @Test
     public void testGetDayTime() {
         // 准备参数
         LocalDate date = LocalDate.of(2026, 7, 24);
@@ -77,6 +93,39 @@ public class LocalDateTimeUtilsTest {
                 LocalDateTimeUtils.getDayBeginTime(date));
         assertEquals(LocalDateTime.of(date, LocalTime.MAX),
                 LocalDateTimeUtils.getDayEndTime(date));
+    }
+
+    @Test
+    public void testGetDateTimeRange() {
+        // 准备参数
+        LocalDate beginDate = LocalDate.of(2026, 7, 1);
+        LocalDate endDate = LocalDate.of(2026, 7, 31);
+
+        // 调用，并断言：左右两端均为闭区间边界
+        LocalDateTime[] result = LocalDateTimeUtils.getDateTimeRange(beginDate, endDate);
+        assertEquals(beginDate.atStartOfDay(), result[0]);
+        assertEquals(endDate.atTime(LocalTime.MAX), result[1]);
+
+        // 调用，并断言：支持单边范围
+        result = LocalDateTimeUtils.getDateTimeRange(beginDate, null);
+        assertEquals(beginDate.atStartOfDay(), result[0]);
+        assertNull(result[1]);
+        result = LocalDateTimeUtils.getDateTimeRange(null, endDate);
+        assertNull(result[0]);
+        assertEquals(endDate.atTime(LocalTime.MAX), result[1]);
+
+        // 调用，并断言：两个边界都为空时不生成范围
+        assertNull(LocalDateTimeUtils.getDateTimeRange(null, null));
+    }
+
+    @Test
+    public void testGetMonthDateTimeRange() {
+        // 调用：闰年二月
+        LocalDateTime[] result = LocalDateTimeUtils.getMonthDateTimeRange(2024, 2);
+
+        // 断言：完整包含闰年二月的首尾时刻
+        assertEquals(LocalDateTime.of(2024, 2, 1, 0, 0), result[0]);
+        assertEquals(LocalDate.of(2024, 2, 29).atTime(LocalTime.MAX), result[1]);
     }
 
     @Test
@@ -100,6 +149,23 @@ public class LocalDateTimeUtilsTest {
         assertTrue(LocalDateTimeUtils.isBetween(beginTime, endTime, endTime));
         assertFalse(LocalDateTimeUtils.isBetween(beginTime, endTime, beginDate.atTime(18, 1)));
         assertFalse(LocalDateTimeUtils.isBetween(beginTime, endTime, (LocalDateTime) null));
+    }
+
+    @Test
+    public void testIsClosedRangeOverlap() {
+        // 准备参数
+        LocalDateTime firstBeginTime = LocalDateTime.of(2026, 7, 24, 9, 0);
+        LocalDateTime firstEndTime = LocalDateTime.of(2026, 7, 24, 12, 0);
+
+        // 调用，并断言：首尾相接属于闭区间重叠
+        assertTrue(LocalDateTimeUtils.isClosedRangeOverlap(
+                firstBeginTime, firstEndTime, firstEndTime, firstEndTime.plusHours(1)));
+        assertTrue(LocalDateTimeUtils.isClosedRangeOverlap(
+                firstBeginTime, firstEndTime, firstBeginTime.minusHours(1), firstBeginTime));
+        assertFalse(LocalDateTimeUtils.isClosedRangeOverlap(
+                firstBeginTime, firstEndTime, firstEndTime.plusNanos(1), firstEndTime.plusHours(1)));
+        assertFalse(LocalDateTimeUtils.isClosedRangeOverlap(
+                firstBeginTime, firstEndTime, null, firstEndTime));
     }
 
     @Test

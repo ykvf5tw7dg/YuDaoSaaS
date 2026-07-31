@@ -51,7 +51,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
@@ -239,18 +238,14 @@ public class HrmSalaryEmployeeInfoController {
 
     private List<List<Object>> buildFixSalaryImportTemplateData(List<HrmSalaryOptionDO> options) {
         List<HrmEmployeeDO> employees = getActiveEmployeeList();
-        // TODO @AI：convertlist？
-        List<List<Object>> rows = employees.stream()
-                .map(employee -> {
-                    List<Object> row = buildSalaryImportEmployeeRow(employee);
-                    options.forEach(option -> row.add(BigDecimal.ZERO));
-                    options.forEach(option -> row.add(BigDecimal.ZERO));
-                    row.add("");
-                    return row;
-                })
-                .collect(Collectors.toList());
-        // TODO @AI：collectionUtils isempty？
-        if (rows.isEmpty()) {
+        List<List<Object>> rows = convertList(employees, employee -> {
+            List<Object> row = buildSalaryImportEmployeeRow(employee);
+            options.forEach(option -> row.add(BigDecimal.ZERO));
+            options.forEach(option -> row.add(BigDecimal.ZERO));
+            row.add("");
+            return row;
+        });
+        if (CollUtil.isEmpty(rows)) {
             List<Object> row = new ArrayList<>(Arrays.asList(
                     "张三", "HRM001", 100L, "Java 工程师"));
             options.forEach(option -> row.add(BigDecimal.ZERO));
@@ -285,20 +280,18 @@ public class HrmSalaryEmployeeInfoController {
         }
         LocalDate finalEffectDate = effectDate;
         // TODO DONE @AI：Wukong 模板包含全部筛选员工，删除无业务依据的 200 人截断。
-        return employees.stream()
-                .map(employee -> {
-                    HrmSalaryEmployeeInfoDO salaryEmployeeInfo = salaryEmployeeInfoMap.get(employee.getId());
-                    List<Object> row = buildSalaryImportBaseRow(employee, finalEffectDate, "转正");
-                    appendChangeOptionTemplateValues(row, options,
-                            buildSalaryOptionValueMap(salaryEmployeeInfo == null
-                                    ? Collections.emptyList() : salaryEmployeeInfo.getProbationSalaryOptions()));
-                    appendChangeOptionTemplateValues(row, options,
-                            buildSalaryOptionValueMap(salaryEmployeeInfo == null
-                                    ? Collections.emptyList() : salaryEmployeeInfo.getSalaryOptions()));
-                    row.add("");
-                    return row;
-                })
-                .collect(Collectors.toList());
+        return convertList(employees, employee -> {
+            HrmSalaryEmployeeInfoDO salaryEmployeeInfo = salaryEmployeeInfoMap.get(employee.getId());
+            List<Object> row = buildSalaryImportBaseRow(employee, finalEffectDate, "转正");
+            appendChangeOptionTemplateValues(row, options,
+                    buildSalaryOptionValueMap(salaryEmployeeInfo == null
+                            ? Collections.emptyList() : salaryEmployeeInfo.getProbationSalaryOptions()));
+            appendChangeOptionTemplateValues(row, options,
+                    buildSalaryOptionValueMap(salaryEmployeeInfo == null
+                            ? Collections.emptyList() : salaryEmployeeInfo.getSalaryOptions()));
+            row.add("");
+            return row;
+        });
     }
 
     private List<HrmEmployeeDO> getActiveEmployeeList() {

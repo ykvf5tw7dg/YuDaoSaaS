@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.salary;
 
 import cn.hutool.core.util.ObjUtil;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.HrmSalaryChangeRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordStatusEnum;
@@ -106,17 +107,17 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     @Override
     public long getDueSalaryChangeCount(LocalDate targetDate) {
         LocalDate date = targetDate == null ? LocalDate.now() : targetDate;
-        LocalDateTime nextDayBeginTime = date.plusDays(1).atStartOfDay();
-        return salaryChangeRecordMapper.selectCountByStatusAndEffectTimeBefore(
-                HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), nextDayBeginTime);
+        LocalDateTime dayEndTime = LocalDateTimeUtils.getDayEndTime(date);
+        return salaryChangeRecordMapper.selectCountByStatusAndEffectTimeBeforeOrEqual(
+                HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), dayEndTime);
     }
 
     @Override
     public List<HrmSalaryChangeRecordDO> getDueSalaryChangeRecordList(LocalDate targetDate) {
         LocalDate date = targetDate == null ? LocalDate.now() : targetDate;
-        LocalDateTime nextDayBeginTime = date.plusDays(1).atStartOfDay();
-        return salaryChangeRecordMapper.selectListByStatusAndEffectTimeBefore(
-                HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), nextDayBeginTime);
+        LocalDateTime dayEndTime = LocalDateTimeUtils.getDayEndTime(date);
+        return salaryChangeRecordMapper.selectListByStatusAndEffectTimeBeforeOrEqual(
+                HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), dayEndTime);
     }
 
 }

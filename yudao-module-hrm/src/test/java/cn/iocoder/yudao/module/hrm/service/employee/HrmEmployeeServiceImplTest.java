@@ -20,6 +20,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeQuitInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
+import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeChangeRecordMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
@@ -30,7 +32,9 @@ import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeIdTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
+import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction;
 import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
@@ -73,6 +77,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_REHIRE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_USER_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANNEL_NOT_EXISTS;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
@@ -110,6 +115,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
     @Resource
     private HrmEmployeeMapper employeeMapper;
+    @Resource
+    private HrmEmployeeChangeRecordMapper employeeChangeRecordMapper;
 
     @MockitoBean
     private AdminUserApi adminUserApi;
@@ -756,7 +763,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setDeptId(101L)));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setPostName("产品经理")));
         employeeMapper.insert(cloneIgnoreId(dbEmployee,
-                o -> o.setRegularDate(LocalDate.of(2026, 5, 1).atStartOfDay())));
+                o -> o.setRegularDate(LocalDate.of(2026, 5, 2).atStartOfDay())));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setWorkAddress("滨江区")));
         employeeMapper.insert(cloneIgnoreId(dbEmployee, o -> o.setChannelId(20L)));
         employeeMapper.insert(cloneIgnoreId(dbEmployee,
@@ -926,6 +933,90 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testImportEmployeeList_resolveRecruitChannelOption() {
+        // mock 数据
+        HrmRecruitChannelDO recruitChannel = randomPojo(HrmRecruitChannelDO.class,
+                o -> o.setId(10L).setName("BOSS直聘"));
+        when(recruitChannelService.getRecruitChannelSimpleList()).thenReturn(singletonList(recruitChannel));
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("渠道员工").setJobNumber("IMPORT006").setMobile("15601691506")
+                .setChannelName(HrmRecruitChannelExcelColumnSelectFunction.formatOption(recruitChannel)));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
+                singletonList(importEmployee), true);
+
+        // 断言
+        assertEquals(singletonList("IMPORT006"), respVO.getCreateJobNumbers());
+        assertTrue(respVO.getFailureJobNumbers().isEmpty());
+        assertEquals(recruitChannel.getId(), employeeMapper.selectByJobNumber("IMPORT006").getChannelId());
+        verify(recruitChannelService).validateRecruitChannelExists(recruitChannel.getId());
+    }
+
+    @Test
+    public void testImportEmployeeList_resolveRecruitChannelOptionWithDuplicateNames() {
+        // mock 数据
+        HrmRecruitChannelDO firstChannel = randomPojo(HrmRecruitChannelDO.class,
+                o -> o.setId(10L).setName("内部推荐"));
+        HrmRecruitChannelDO secondChannel = randomPojo(HrmRecruitChannelDO.class,
+                o -> o.setId(20L).setName("内部推荐"));
+        when(recruitChannelService.getRecruitChannelSimpleList()).thenReturn(asList(firstChannel, secondChannel));
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("渠道员工").setJobNumber("IMPORT007").setMobile("15601691507")
+                .setChannelName("内部推荐（20）"));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
+                singletonList(importEmployee), true);
+
+        // 断言
+        assertEquals(singletonList("IMPORT007"), respVO.getCreateJobNumbers());
+        assertTrue(respVO.getFailureJobNumbers().isEmpty());
+        assertEquals(secondChannel.getId(), employeeMapper.selectByJobNumber("IMPORT007").getChannelId());
+        verify(recruitChannelService).validateRecruitChannelExists(secondChannel.getId());
+    }
+
+    @Test
+    public void testImportEmployeeList_recruitChannelNameNotSupported() {
+        // mock 数据
+        HrmRecruitChannelDO firstChannel = randomPojo(HrmRecruitChannelDO.class,
+                o -> o.setId(10L).setName("内部推荐"));
+        HrmRecruitChannelDO secondChannel = randomPojo(HrmRecruitChannelDO.class,
+                o -> o.setId(20L).setName("内部推荐"));
+        when(recruitChannelService.getRecruitChannelSimpleList()).thenReturn(asList(firstChannel, secondChannel));
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("重复渠道员工").setJobNumber("IMPORT008").setMobile("15601691508")
+                .setChannelName("内部推荐"));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
+                singletonList(importEmployee), true);
+
+        // 断言
+        assertNull(employeeMapper.selectByJobNumber("IMPORT008"));
+        assertEquals(RECRUIT_CHANNEL_NOT_EXISTS.getMsg(), respVO.getFailureJobNumbers().get("IMPORT008"));
+    }
+
+    @Test
+    public void testImportEmployeeList_recruitChannelNameNotExists() {
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("未知渠道员工").setJobNumber("IMPORT009").setMobile("15601691509")
+                .setChannelName("不存在的渠道"));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
+                singletonList(importEmployee), true);
+
+        // 断言
+        assertNull(employeeMapper.selectByJobNumber("IMPORT009"));
+        assertEquals("招聘渠道不存在", respVO.getFailureJobNumbers().get("IMPORT009"));
+    }
+
+    @Test
     public void testImportEmployeeList_empty() {
         // 调用，并断言异常
         assertServiceException(() -> employeeService.importEmployeeList(emptyList(), true),
@@ -1052,6 +1143,45 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetEmployeeSurveyCountMap() {
+        // mock 数据
+        LocalDateTime monthBeginTime = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+        HrmEmployeeDO entryEmployee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setEntryDate(monthBeginTime.plusDays(1)));
+        employeeMapper.insert(entryEmployee);
+        employeeMapper.insert(randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                .setEntryDate(monthBeginTime.plusDays(2))));
+        employeeMapper.insert(randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setLeaveDate(monthBeginTime.plusDays(3))));
+        employeeMapper.insert(randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setLeaveDate(monthBeginTime.plusDays(4))));
+        employeeChangeRecordMapper.insert(HrmEmployeeChangeRecordDO.builder()
+                .employeeId(entryEmployee.getId()).type(HrmEmployeeChangeTypeEnum.REGULAR.getType())
+                .effectTime(monthBeginTime.plusDays(5)).build());
+        employeeChangeRecordMapper.insert(HrmEmployeeChangeRecordDO.builder()
+                .employeeId(entryEmployee.getId()).type(HrmEmployeeChangeTypeEnum.REGULAR.getType())
+                .effectTime(monthBeginTime.plusDays(6)).build());
+        employeeChangeRecordMapper.insert(HrmEmployeeChangeRecordDO.builder()
+                .employeeId(entryEmployee.getId()).type(HrmEmployeeChangeTypeEnum.TRANSFER.getType())
+                .effectTime(monthBeginTime.plusDays(7)).build());
+
+        // 调用
+        Map<Integer, Long> countMap = employeeService.getEmployeeSurveyCountMap();
+
+        // 断言
+        assertEquals(1L, countMap.get(HrmEmployeeSurveyTypeEnum.ENTRY.getType()));
+        assertEquals(1L, countMap.get(HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType()));
+        assertEquals(1L, countMap.get(HrmEmployeeSurveyTypeEnum.LEAVE.getType()));
+        assertEquals(1L, countMap.get(HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType()));
+        assertEquals(1L, countMap.get(HrmEmployeeSurveyTypeEnum.REGULAR.getType()));
+        assertEquals(1L, countMap.get(HrmEmployeeSurveyTypeEnum.TRANSFER.getType()));
+    }
+
+    @Test
     public void testUpdateEmployeeBySelf_success() {
         // mock 数据
         Long userId = randomLongId();
@@ -1145,7 +1275,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setType(HrmEmployeeTypeEnum.FORMAL.getType())
                 .setEntryDate(LocalDate.now().minusMonths(1).atStartOfDay()).setProbation(0)
                 .setRegularDate(null).setLeaveDate(null).setWorkCity("杭州").setWorkAddress("西湖区")
-                .setWorkDetailAddress("文三路").setChannelId(null).setCompanyAgeStartDate(null)
+                .setWorkDetailAddress("文三路").setChannelName(null).setCompanyAgeStartDate(null)
                 .setUserId(null).setBankCardNumber(null).setBankAreaId(null).setBankName(null)
                 .setBankBranchName(null).setFirstSocialSecurity(null).setFirstAccumulationFund(null)
                 .setSocialSecurityNumber(null).setAccumulationFundNumber(null)

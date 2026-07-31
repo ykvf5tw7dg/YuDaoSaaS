@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeR
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeBirthdayTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum;
@@ -41,9 +42,9 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -84,7 +85,13 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         // mock 员工和待办数据
         when(employeeService.getEmployeeStatusCount(any())).thenReturn(Collections.singletonMap(
                 HrmEmployeeStatusTabEnum.ACTIVE.getStatus(), 2L));
-        when(employeeService.getEmployeeCountBySurveyType(anyInt())).thenReturn(1L);
+        Map<Integer, Long> employeeSurveyCountMap = new HashMap<>();
+        employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.ENTRY.getType(), 1L);
+        employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.PENDING_ENTRY.getType(), 1L);
+        employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.LEAVE.getType(), 1L);
+        employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.PENDING_LEAVE.getType(), 1L);
+        employeeSurveyCountMap.put(HrmEmployeeSurveyTypeEnum.REGULAR.getType(), 1L);
+        when(employeeService.getEmployeeSurveyCountMap()).thenReturn(employeeSurveyCountMap);
         when(employeeContractService.getExpireEmployeeCountInMonth(any(), any())).thenReturn(1L);
 
         // mock 招聘数据
@@ -96,10 +103,10 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         candidateStatusCount.put(HrmRecruitCandidateStatusEnum.JOINED.getStatus(), 1L);
         candidateStatusCount.put(HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus(), 1L);
         when(recruitCandidateService.getRecruitCandidateStatusCount(any())).thenReturn(candidateStatusCount);
-        when(recruitCandidateService.getRecruitCandidateCountByStatusAndStatusUpdateTime(
-                eq(HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus()), any(), any())).thenReturn(1L);
-        when(recruitCandidateService.getRecruitCandidateCountByStatusAndEntryTime(
-                eq(HrmRecruitCandidateStatusEnum.JOINED.getStatus()), any(), any())).thenReturn(1L);
+        when(recruitCandidateService.getRecruitCandidateCountByStatusAndStatusUpdateTimeBetween(
+                eq(HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus()), any())).thenReturn(1L);
+        when(recruitCandidateService.getRecruitCandidateCountByStatusAndEntryTimeBetween(
+                eq(HrmRecruitCandidateStatusEnum.JOINED.getStatus()), any())).thenReturn(1L);
 
         // mock 薪资数据
         LocalDate lastMonth = LocalDate.now().minusMonths(1);
@@ -143,7 +150,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         assertEquals(1L, summary.getEmployeeSurvey().getLeaveThisMonthCount());
         assertEquals(1L, summary.getEmployeeSurvey().getPendingLeaveThisMonthCount());
         assertEquals(1L, summary.getEmployeeSurvey().getRegularThisMonthCount());
-        assertEquals(1L, summary.getEmployeeSurvey().getTransferThisMonthCount());
+        assertEquals(0L, summary.getEmployeeSurvey().getTransferThisMonthCount());
 
         assertEquals(1L, summary.getRecruitSurvey().getRecruitingPostCount());
         assertEquals(1L, summary.getRecruitSurvey().getCandidateInProcessCount());
@@ -186,15 +193,16 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
                 .setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus());
         when(employeeService.getEmployeeByUserId(100L)).thenReturn(loginEmployee);
         when(personalNoteService.getPersonalNoteList(
-                loginEmployee.getId(), date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
+                        date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Collections.singletonList(personalNote));
         when(employeeService.getEmployeeList(any()))
                 .thenReturn(Arrays.asList(loginEmployee, birthdayEmployee));
         when(recruitInterviewService.getRecruitInterviewListByInterviewTimeBetween(
-                date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                aryEq(new LocalDateTime[]{date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Collections.singletonList(interview));
-        when(recruitCandidateService.getRecruitCandidateListByIds(anyCollection()))
-                .thenReturn(Collections.singletonList(candidate));
+        when(recruitCandidateService.getRecruitCandidateMap(anyCollection()))
+                .thenReturn(Collections.singletonMap(candidate.getId(), candidate));
 
         // 调用
         List<HrmHomeCalendarItemRespVO> items = homeService.getCalendar(100L, date, date);
@@ -219,7 +227,8 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         HrmEmployeeDO loginEmployee = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("张三");
         when(employeeService.getEmployeeByUserId(100L)).thenReturn(loginEmployee);
         when(personalNoteService.getPersonalNoteList(
-                loginEmployee.getId(), date.atStartOfDay(), date.plusDays(2).atStartOfDay()))
+                eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
+                        date.atStartOfDay(), date.plusDays(1).atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Arrays.asList(
                         HrmEmployeePersonalNoteDO.builder().id(1L).employeeId(1L).content("事项一")
                                 .reminderTime(date.atTime(9, 0)).build(),
@@ -227,10 +236,11 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
                                 .reminderTime(date.atTime(10, 0)).build()));
         when(employeeService.getEmployeeList(any())).thenReturn(Collections.emptyList());
         when(recruitInterviewService.getRecruitInterviewListByInterviewTimeBetween(
-                date.atStartOfDay(), date.plusDays(2).atStartOfDay()))
+                aryEq(new LocalDateTime[]{
+                        date.atStartOfDay(), date.plusDays(1).atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Collections.emptyList());
-        when(recruitCandidateService.getRecruitCandidateListByIds(anyCollection()))
-                .thenReturn(Collections.emptyList());
+        when(recruitCandidateService.getRecruitCandidateMap(anyCollection()))
+                .thenReturn(Collections.emptyMap());
 
         // 调用
         List<HrmHomeCalendarItemRespVO> items =
@@ -251,8 +261,8 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
                 .id(10L).employeeId(loginEmployee.getId()).content("跟进转正材料")
                 .reminderTime(reminderTime).build();
         when(employeeService.getEmployeeByUserId(100L)).thenReturn(loginEmployee);
-        when(personalNoteService.getPersonalNoteList(loginEmployee.getId(),
-                date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+        when(personalNoteService.getPersonalNoteList(eq(loginEmployee.getId()),
+                aryEq(new LocalDateTime[]{date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Collections.singletonList(personalNote));
 
         // 调用
@@ -270,11 +280,12 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         LocalDate date = LocalDate.of(2026, 7, 30);
         HrmEmployeeDO loginEmployee = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("张三");
         when(employeeService.getEmployeeByUserId(100L)).thenReturn(loginEmployee);
-        when(personalNoteService.getPersonalNoteList(loginEmployee.getId(),
-                date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+        when(personalNoteService.getPersonalNoteList(eq(loginEmployee.getId()),
+                aryEq(new LocalDateTime[]{date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Collections.emptyList());
         when(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTimeBetween(
-                loginEmployee.getId(), date.atStartOfDay(), date.plusDays(1).atStartOfDay()))
+                eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
+                        date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
                 .thenReturn(Arrays.asList(
                         clock(loginEmployee.getId(), date.atTime(9, 0)),
                         clock(loginEmployee.getId(), date.atTime(18, 0))));
@@ -288,7 +299,8 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         assertEquals(7, items.get(0).getType());
         assertEquals(date, items.get(0).getDate());
         verify(attendanceClockService).getAttendanceClockListByEmployeeIdAndClockTimeBetween(
-                loginEmployee.getId(), date.atStartOfDay(), date.plusDays(1).atStartOfDay());
+                eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
+                        date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)}));
     }
 
     private HrmAttendanceClockDO clock(Long employeeId, LocalDateTime clockTime) {

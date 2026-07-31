@@ -39,19 +39,19 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
                 .ne(HrmSalaryChangeRecordDO::getStatus, status));
     }
 
-    default List<HrmSalaryChangeRecordDO> selectListByStatusAndEffectTimeBefore(
+    default List<HrmSalaryChangeRecordDO> selectListByStatusAndEffectTimeBeforeOrEqual(
             Integer status, LocalDateTime endTime) {
         return selectList(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getStatus, status)
-                .lt(HrmSalaryChangeRecordDO::getEffectTime, endTime)
+                .le(HrmSalaryChangeRecordDO::getEffectTime, endTime)
                 .orderByAsc(HrmSalaryChangeRecordDO::getEffectTime)
                 .orderByAsc(HrmSalaryChangeRecordDO::getId));
     }
 
-    default Long selectCountByStatusAndEffectTimeBefore(Integer status, LocalDateTime endTime) {
+    default Long selectCountByStatusAndEffectTimeBeforeOrEqual(Integer status, LocalDateTime endTime) {
         return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getStatus, status)
-                .lt(HrmSalaryChangeRecordDO::getEffectTime, endTime));
+                .le(HrmSalaryChangeRecordDO::getEffectTime, endTime));
     }
 
 }

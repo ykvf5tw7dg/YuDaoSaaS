@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
+import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -114,6 +115,42 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetSalarySlipListByEmployeeId_orderBySendSequence() {
+        // mock 数据：先发 2026-08，之后补发 2025-12
+        Long employeeId = 2001L;
+        HrmSalarySlipDO firstSentSlip = createSalarySlip(
+                1001L, employeeId, 2026, 8, new BigDecimal("8000.00"));
+        HrmSalarySlipDO laterSentOldMonthSlip = createSalarySlip(
+                1002L, employeeId, 2025, 12, new BigDecimal("7000.00"));
+
+        // 调用：排序类型 1、方向 1 对齐 Wukong，按发放时序倒序
+        List<HrmSalarySlipDO> salarySlips = salarySlipService.getSalarySlipListByEmployeeId(
+                employeeId, YearMonth.of(2025, 1), YearMonth.of(2026, 12), 1, 1);
+
+        // 断言：后补发的旧月份仍排在前面，不能按工资年月重排
+        assertEquals(Arrays.asList(laterSentOldMonthSlip.getId(), firstSentSlip.getId()),
+                Arrays.asList(salarySlips.get(0).getId(), salarySlips.get(1).getId()));
+    }
+
+    @Test
+    public void testGetSalarySlipListByEmployeeId_orderByRealPaySalaryStable() {
+        // mock 数据
+        Long employeeId = 2001L;
+        HrmSalarySlipDO firstSlip = createSalarySlip(
+                1001L, employeeId, 2026, 7, new BigDecimal("8000.00"));
+        HrmSalarySlipDO secondSlip = createSalarySlip(
+                1002L, employeeId, 2026, 8, new BigDecimal("8000.00"));
+
+        // 调用：相同实发工资按工资条编号稳定倒序
+        List<HrmSalarySlipDO> salarySlips = salarySlipService.getSalarySlipListByEmployeeId(
+                employeeId, null, null, 2, 1);
+
+        // 断言
+        assertEquals(Arrays.asList(secondSlip.getId(), firstSlip.getId()),
+                Arrays.asList(salarySlips.get(0).getId(), salarySlips.get(1).getId()));
+    }
+
+    @Test
     public void testUpdateSalarySlipRemark_success() {
         // mock 数据
         HrmSalarySlipDO salarySlip = createSalarySlip(1001L, 2001L, "待确认");
@@ -192,10 +229,19 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
     // ========== 随机对象 ==========
 
     private HrmSalarySlipDO createSalarySlip(Long monthEmployeeRecordId, Long employeeId, String remark) {
+        HrmSalarySlipDO salarySlip = createSalarySlip(
+                monthEmployeeRecordId, employeeId, 2026, 8, new BigDecimal("7910.00"));
+        salarySlipMapper.updateById(new HrmSalarySlipDO().setId(salarySlip.getId()).setRemark(remark));
+        salarySlip.setRemark(remark);
+        return salarySlip;
+    }
+
+    private HrmSalarySlipDO createSalarySlip(Long monthEmployeeRecordId, Long employeeId,
+                                             Integer year, Integer month, BigDecimal realPaySalary) {
         HrmSalarySlipDO salarySlip = HrmSalarySlipDO.builder()
                 .sendRecordId(3001L).monthEmployeeRecordId(monthEmployeeRecordId).employeeId(employeeId)
-                .year(2026).month(8).readStatus(UNREAD.getStatus())
-                .realPaySalary(new BigDecimal("7910.00")).remark(remark)
+                .year(year).month(month).readStatus(UNREAD.getStatus())
+                .realPaySalary(realPaySalary).remark("")
                 .options(Collections.emptyList()).build();
         salarySlipMapper.insert(salarySlip);
         return salarySlip;

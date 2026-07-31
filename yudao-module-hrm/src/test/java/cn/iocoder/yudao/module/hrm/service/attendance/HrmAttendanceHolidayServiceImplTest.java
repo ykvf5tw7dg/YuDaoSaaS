@@ -188,7 +188,8 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<HrmAttendanceHolidayDO> result = attendanceHolidayService.getAttendanceHolidayListByDateBetween(
-                LocalDateTime.of(2026, 10, 1, 0, 0), LocalDateTime.of(2026, 10, 8, 0, 0));
+                new LocalDateTime[]{LocalDateTime.of(2026, 10, 1, 0, 0),
+                        LocalDateTime.of(2026, 10, 8, 0, 0)});
 
         // 断言
         assertEquals(2, result.size());

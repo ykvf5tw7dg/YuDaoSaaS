@@ -11,8 +11,6 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getBetweenTime;
-
 @Mapper
 public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClockDO> {
 
@@ -31,20 +29,18 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
     }
 
     default List<HrmAttendanceClockDO> selectListByEmployeeIdAndClockTimeBetween(
-            Long employeeId, LocalDateTime beginClockTime, LocalDateTime endClockTime) {
+            Long employeeId, LocalDateTime[] clockTimeRange) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceClockDO>()
                 .eq(HrmAttendanceClockDO::getEmployeeId, employeeId)
-                .ge(HrmAttendanceClockDO::getClockTime, beginClockTime)
-                .lt(HrmAttendanceClockDO::getClockTime, endClockTime)
+                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, clockTimeRange)
                 .orderByAsc(HrmAttendanceClockDO::getClockTime));
     }
 
     default List<HrmAttendanceClockDO> selectListByEmployeeIdsAndClockTimeBetween(
-            Collection<Long> employeeIds, LocalDateTime beginClockTime, LocalDateTime endClockTime) {
+            Collection<Long> employeeIds, LocalDateTime[] clockTimeRange) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceClockDO>()
                 .inIfPresent(HrmAttendanceClockDO::getEmployeeId, employeeIds)
-                .ge(HrmAttendanceClockDO::getClockTime, beginClockTime)
-                .lt(HrmAttendanceClockDO::getClockTime, endClockTime)
+                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, clockTimeRange)
                 .orderByAsc(HrmAttendanceClockDO::getClockTime));
     }
 
@@ -55,8 +51,8 @@ public interface HrmAttendanceClockMapper extends BaseMapperX<HrmAttendanceClock
                 .eqIfPresent(HrmAttendanceClockDO::getType, reqVO.getType())
                 .inIfPresent(HrmAttendanceClockDO::getSourceType, reqVO.getSourceTypes())
                 .likeIfPresent(HrmAttendanceClockDO::getAddress, reqVO.getAddress())
-                .betweenIfPresent(HrmAttendanceClockDO::getAttendanceTime, getBetweenTime(reqVO.getAttendanceTime()))
-                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, getBetweenTime(reqVO.getClockTime()));
+                .betweenIfPresent(HrmAttendanceClockDO::getAttendanceTime, reqVO.getAttendanceTime())
+                .betweenIfPresent(HrmAttendanceClockDO::getClockTime, reqVO.getClockTime());
     }
 
 }

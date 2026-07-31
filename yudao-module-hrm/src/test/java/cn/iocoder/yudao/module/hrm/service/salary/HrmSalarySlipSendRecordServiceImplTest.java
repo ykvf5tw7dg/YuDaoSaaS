@@ -72,7 +72,7 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
         HrmSalarySlipSendReqVO reqVO = new HrmSalarySlipSendReqVO();
         reqVO.setMonthRecordId(monthRecord.getId());
         reqVO.setHideEmpty(false);
-        reqVO.setOptionList(Collections.emptyList());
+        reqVO.setOptions(Collections.emptyList());
         reqVO.setAll(false);
         reqVO.setEmployeeIds(Collections.singletonList(employeeRecord.getEmployeeId()));
 

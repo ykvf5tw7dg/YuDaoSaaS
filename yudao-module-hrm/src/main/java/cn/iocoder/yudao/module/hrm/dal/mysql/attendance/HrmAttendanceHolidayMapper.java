@@ -10,15 +10,13 @@ import org.apache.ibatis.annotations.Mapper;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getBetweenTime;
-
 @Mapper
 public interface HrmAttendanceHolidayMapper extends BaseMapperX<HrmAttendanceHolidayDO> {
 
     default PageResult<HrmAttendanceHolidayDO> selectPage(HrmAttendanceHolidayPageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmAttendanceHolidayDO>()
                 .eqIfPresent(HrmAttendanceHolidayDO::getType, reqVO.getType())
-                .betweenIfPresent(HrmAttendanceHolidayDO::getDate, getBetweenTime(reqVO.getDate()))
+                .betweenIfPresent(HrmAttendanceHolidayDO::getDate, reqVO.getDate())
                 .orderByDesc(HrmAttendanceHolidayDO::getDate)
                 .orderByDesc(HrmAttendanceHolidayDO::getId));
     }
@@ -27,10 +25,9 @@ public interface HrmAttendanceHolidayMapper extends BaseMapperX<HrmAttendanceHol
         return selectOne(HrmAttendanceHolidayDO::getDate, date);
     }
 
-    default List<HrmAttendanceHolidayDO> selectListByDateBetween(LocalDateTime beginTime, LocalDateTime endTime) {
+    default List<HrmAttendanceHolidayDO> selectListByDateBetween(LocalDateTime[] dateTimeRange) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceHolidayDO>()
-                .ge(HrmAttendanceHolidayDO::getDate, beginTime)
-                .lt(HrmAttendanceHolidayDO::getDate, endTime)
+                .betweenIfPresent(HrmAttendanceHolidayDO::getDate, dateTimeRange)
                 .orderByAsc(HrmAttendanceHolidayDO::getDate));
     }
 

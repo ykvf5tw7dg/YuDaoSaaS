@@ -185,7 +185,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
             Long employeeId, Integer status, LocalDate effectDate) {
         return HrmSalaryChangeRecordDO.builder()
                 .employeeId(employeeId).type(SALARY_ADJUSTMENT.getType()).reason(3)
-                .effectDate(effectDate.atStartOfDay())
+                .effectTime(effectDate.atStartOfDay())
                 .beforeTotal(new BigDecimal("8000.00")).afterTotal(new BigDecimal("9000.00"))
                 .probationBeforeTotal(new BigDecimal("6000.00"))
                 .probationAfterTotal(new BigDecimal("7000.00"))
