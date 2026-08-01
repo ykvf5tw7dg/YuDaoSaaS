@@ -72,6 +72,10 @@ public class HrmPerformancePlanDO extends BaseDO {
      * 枚举 {@link HrmPerformancePlanOperationTypeEnum}
      */
     private Integer operationType;
+    /**
+     * 终止时间
+     */
+    private LocalDateTime terminateTime;
 
     // ==================== 1. 基础设置 ====================
 

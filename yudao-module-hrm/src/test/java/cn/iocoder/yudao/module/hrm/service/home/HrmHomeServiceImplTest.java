@@ -33,6 +33,7 @@ import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthEmpl
 import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
+import cn.iocoder.yudao.module.system.enums.common.SexEnum;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -133,13 +134,13 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         assertEquals(1L, summary.getTeamOverview().getLeaveThisMonthCount());
         assertEquals(1L, summary.getTeamOverview().getRegularThisMonthCount());
         assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getStatusAnalysis(),
-                item -> "正式".equals(item.getName())).getCount());
+                item -> HrmEmployeeStatusEnum.REGULAR.getStatus().equals(item.getType())).getCount());
         assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getStatusAnalysis(),
-                item -> "试用".equals(item.getName())).getCount());
+                item -> HrmEmployeeStatusEnum.PROBATION.getStatus().equals(item.getType())).getCount());
         assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getSexAnalysis(),
-                item -> "男".equals(item.getName())).getCount());
+                item -> SexEnum.MALE.getSex().equals(item.getType())).getCount());
         assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getSexAnalysis(),
-                item -> "女".equals(item.getName())).getCount());
+                item -> SexEnum.FEMALE.getSex().equals(item.getType())).getCount());
     }
 
     @Test
@@ -159,7 +160,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
 
         // 断言
         assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getAgeAnalysis(),
-                item -> "未填写".equals(item.getName())).getCount());
+                item -> Integer.valueOf(-1).equals(item.getType())).getCount());
     }
 
     @Test

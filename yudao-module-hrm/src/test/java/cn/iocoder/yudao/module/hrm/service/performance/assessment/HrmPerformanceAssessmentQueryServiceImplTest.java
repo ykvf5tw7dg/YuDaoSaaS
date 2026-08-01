@@ -160,23 +160,23 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         LocalDateTime beginTime = LocalDateTime.of(2026, 7, 1, 9, 0);
         HrmPerformanceAssessmentDO assessment = buildAssessment(
                 HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
-        assessment.setCreateTime(beginTime);
-        assessment.setAppealSubmitTime(beginTime.plusDays(3))
-                .setAppealReason("申请复核").setArchiveTime(beginTime.plusDays(5));
-        HrmPerformanceAssessmentStageDO targetStage = buildStage(
-                HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType(),
-                HrmPerformanceReviewVisibleContentEnum.ALL.getContent())
-                .setName("目标确认").setStatus(
-                        HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
-                .setComment("目标合理").setSubmitTime(beginTime.plusDays(1));
-        HrmPerformanceAssessmentStageDO reviewStage = buildStage(
-                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType(),
-                HrmPerformanceReviewVisibleContentEnum.ALL.getContent())
-                .setId(9L).setName("直属上级评分").setScore(new BigDecimal("88"))
-                .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus())
-                .setSubmitTime(beginTime.plusDays(2));
-        when(assessmentService.getPerformanceAssessmentStageList(any()))
-                .thenReturn(Arrays.asList(targetStage, reviewStage));
+        HrmPerformanceAssessmentActionRecordDO joinAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.JOIN_PLAN, null,
+                HrmPerformanceAssessmentActionTypeEnum.JOIN_PLAN.getTitle(), "已加入绩效考核", beginTime);
+        HrmPerformanceAssessmentActionRecordDO targetAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.CONFIRM_TARGET, HANDLER_EMPLOYEE_ID,
+                "确认绩效目标", "确认了绩效目标，意见：目标合理", beginTime.plusDays(1));
+        HrmPerformanceAssessmentActionRecordDO scoreAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.SCORE, HANDLER_EMPLOYEE_ID,
+                "提交绩效评分", "填写并提交了评分，阶段得分：88", beginTime.plusDays(2));
+        HrmPerformanceAssessmentActionRecordDO appealAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.SUBMIT_APPEAL, null,
+                "提交绩效申诉", "提交了绩效申诉，原因：申请复核", beginTime.plusDays(3));
+        HrmPerformanceAssessmentActionRecordDO archiveAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.ARCHIVE, null,
+                "绩效归档", "绩效考核已归档", beginTime.plusDays(5));
+        when(assessmentActionRecordService.getPerformanceAssessmentActionRecordList(ASSESSMENT_ID))
+                .thenReturn(Arrays.asList(archiveAction, scoreAction, joinAction, appealAction, targetAction));
         when(employeeService.getEmployeeMap(any())).thenReturn(
                 Collections.singletonMap(HANDLER_EMPLOYEE_ID,
                         HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).name("李经理").build()));
@@ -188,11 +188,11 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         // 断言
         assertEquals(5, records.size());
         assertEquals("加入绩效计划", records.get(0).getTitle());
-        assertEquals("目标确认", records.get(1).getTitle());
-        assertEquals("直属上级评分", records.get(2).getTitle());
+        assertEquals("确认绩效目标", records.get(1).getTitle());
+        assertEquals("提交绩效评分", records.get(2).getTitle());
         assertEquals("提交绩效申诉", records.get(3).getTitle());
         assertEquals("绩效归档", records.get(4).getTitle());
-        assertEquals("STAGE", records.get(1).getSource());
+        assertEquals("ACTION", records.get(1).getSource());
         assertEquals("李经理", records.get(1).getOperatorName());
     }
 
@@ -202,15 +202,11 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         LocalDateTime createTime = LocalDateTime.of(2026, 7, 1, 9, 0);
         HrmPerformanceAssessmentDO assessment = buildAssessment(
                 HrmPerformanceStageTypeEnum.OTHER_SCORE.getType());
-        assessment.setCreateTime(createTime);
-        HrmPerformanceAssessmentStageDO reviewStage = buildStage(
-                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType(),
-                HrmPerformanceReviewVisibleContentEnum.ALL.getContent())
-                .setName("直属上级评分")
-                .setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
-                .setRejectReason("评分依据不完整");
-        when(assessmentService.getPerformanceAssessmentStageList(any()))
-                .thenReturn(Collections.singletonList(reviewStage));
+        HrmPerformanceAssessmentActionRecordDO rejectAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.REJECT_SCORE, HANDLER_EMPLOYEE_ID,
+                "驳回绩效评分", "驳回到【直属上级评分】，原因：评分依据不完整", createTime);
+        when(assessmentActionRecordService.getPerformanceAssessmentActionRecordList(ASSESSMENT_ID))
+                .thenReturn(Collections.singletonList(rejectAction));
         when(employeeService.getEmployeeMap(any())).thenReturn(
                 Collections.singletonMap(HANDLER_EMPLOYEE_ID,
                         HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).name("李经理").build()));
@@ -220,9 +216,9 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
                 assessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment);
 
         // 断言
-        assertEquals(2, records.size());
-        assertEquals("直属上级评分", records.get(1).getTitle());
-        assertTrue(records.get(1).getContent().contains("驳回原因：评分依据不完整"));
+        assertEquals(1, records.size());
+        assertEquals("驳回绩效评分", records.get(0).getTitle());
+        assertTrue(records.get(0).getContent().contains("原因：评分依据不完整"));
     }
 
     @Test
@@ -232,11 +228,6 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         HrmPerformanceAssessmentDO assessment = buildAssessment(
                 HrmPerformanceStageTypeEnum.OTHER_SCORE.getType());
         assessment.setCreateTime(createTime);
-        HrmPerformanceAssessmentStageDO reviewStage = buildStage(
-                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType(),
-                HrmPerformanceReviewVisibleContentEnum.ALL.getContent())
-                .setName("直属上级评分")
-                .setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
         HrmPerformanceAssessmentActionRecordDO scoreAction =
                 new HrmPerformanceAssessmentActionRecordDO()
                         .setAssessmentId(ASSESSMENT_ID).setStageId(STAGE_ID)
@@ -256,8 +247,6 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         rejectAction.setCreateTime(createTime.plusDays(2));
         when(assessmentActionRecordService.getPerformanceAssessmentActionRecordList(ASSESSMENT_ID))
                 .thenReturn(Arrays.asList(scoreAction, rejectAction));
-        when(assessmentService.getPerformanceAssessmentStageList(any()))
-                .thenReturn(Collections.singletonList(reviewStage));
         when(employeeService.getEmployeeMap(any())).thenReturn(
                 Collections.singletonMap(HANDLER_EMPLOYEE_ID,
                         HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).name("李经理").build()));
@@ -267,13 +256,23 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
                 assessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment);
 
         // 断言
-        assertEquals(3, records.size());
-        assertEquals("提交绩效评分", records.get(1).getTitle());
-        assertEquals("驳回绩效评分", records.get(2).getTitle());
-        assertEquals("ACTION", records.get(1).getSource());
-        assertEquals("李经理", records.get(2).getOperatorName());
+        assertEquals(2, records.size());
+        assertEquals("提交绩效评分", records.get(0).getTitle());
+        assertEquals("驳回绩效评分", records.get(1).getTitle());
+        assertEquals("ACTION", records.get(0).getSource());
+        assertEquals("李经理", records.get(1).getOperatorName());
         assertEquals(Collections.singletonList("https://example.com/evidence.pdf"),
-                records.get(2).getFileUrls());
+                records.get(1).getFileUrls());
+    }
+
+    private HrmPerformanceAssessmentActionRecordDO buildActionRecord(
+            HrmPerformanceAssessmentActionTypeEnum type, Long employeeId,
+            String title, String content, LocalDateTime createTime) {
+        HrmPerformanceAssessmentActionRecordDO actionRecord = new HrmPerformanceAssessmentActionRecordDO()
+                .setAssessmentId(ASSESSMENT_ID).setEmployeeId(employeeId)
+                .setType(type.getType()).setTitle(title).setContent(content);
+        actionRecord.setCreateTime(createTime);
+        return actionRecord;
     }
 
     private void mockRelatedData(HrmPerformanceAssessmentStageDO stage) {

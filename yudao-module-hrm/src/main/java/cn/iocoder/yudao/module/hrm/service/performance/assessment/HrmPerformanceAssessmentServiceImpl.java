@@ -22,6 +22,7 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerforman
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentQuotaScoreMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentStageMapper;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentProcessStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanOperationTypeEnum;
@@ -308,6 +309,9 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                     .setStageSort(0).setScore(BigDecimal.ZERO).setCoefficient(BigDecimal.ONE)
                     .setAppealStatus(HrmPerformanceAppealStatusEnum.NONE.getStatus());
             assessmentMapper.insert(assessment);
+            assessmentActionRecordService.createPerformanceAssessmentActionRecord(
+                    null, assessment.getId(), null, HrmPerformanceAssessmentActionTypeEnum.JOIN_PLAN,
+                    null, null);
 
             // 3. 运行中的计划需要同步初始化指标
             if (Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
@@ -362,6 +366,23 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
         // 2. 删除员工考核及其关联数据
         List<Long> assessmentIds = convertList(assessments, HrmPerformanceAssessmentDO::getId);
         deleteAssessmentData(assessmentIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void terminatePerformanceAssessmentListByPlanId(Long planId, Long operatorEmployeeId) {
+        // 1. 查询绩效计划的员工考核
+        List<HrmPerformanceAssessmentDO> assessments = assessmentMapper.selectListByPlanId(planId);
+
+        // 2. 终止员工考核并保留流程快照
+        for (HrmPerformanceAssessmentDO assessment : assessments) {
+            assessmentMapper.updateById(new HrmPerformanceAssessmentDO().setId(assessment.getId())
+                    .setStatus(HrmPerformancePlanStatusEnum.TERMINATED.getStatus())
+                    .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus()));
+            assessmentActionRecordService.createPerformanceAssessmentActionRecord(
+                    operatorEmployeeId, assessment.getId(), null,
+                    HrmPerformanceAssessmentActionTypeEnum.TERMINATE, null, null);
+        }
     }
 
     @Override
@@ -466,6 +487,9 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                     .setStageType(HrmPerformanceStageTypeEnum.ARCHIVED.getType())
                     .setArchiveTime(archiveTime);
             assessmentMapper.updateById(updateObj);
+            assessmentActionRecordService.createPerformanceAssessmentActionRecord(
+                    null, assessment.getId(), null, HrmPerformanceAssessmentActionTypeEnum.ARCHIVE,
+                    null, null);
         }
     }
 

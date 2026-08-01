@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -311,7 +312,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_PERFORMANCE_PLAN_TYPE, subType = HRM_PERFORMANCE_PLAN_TERMINATE_SUB_TYPE,
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_TERMINATE_SUCCESS)
-    public void terminatePerformancePlan(Long id) {
+    public void terminatePerformancePlan(Long userId, Long id) {
         // 1. 校验计划运行中
         HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
         // 只有运行中的计划允许终止
@@ -319,9 +320,13 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
         }
 
-        // 2. 删除员工绩效考核和计划
-        performanceAssessmentService.deletePerformanceAssessmentListByPlanId(id);
-        performancePlanMapper.deleteById(id);
+        // 2. 终止员工绩效考核和计划，并保留流程历史
+        HrmEmployeeDO operator = employeeService.getEmployeeByUserId(userId);
+        performanceAssessmentService.terminatePerformanceAssessmentListByPlanId(
+                id, operator == null ? null : operator.getId());
+        performancePlanMapper.updateById(new HrmPerformancePlanDO().setId(id)
+                .setStatus(HrmPerformancePlanStatusEnum.TERMINATED.getStatus())
+                .setOperationType(null).setTerminateTime(LocalDateTime.now()));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("performancePlan", plan);

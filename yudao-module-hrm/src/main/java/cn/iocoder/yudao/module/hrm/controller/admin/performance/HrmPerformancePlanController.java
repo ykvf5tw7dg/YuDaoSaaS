@@ -50,6 +50,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getSumValue;
+import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
 @Tag(name = "管理后台 - HRM 绩效计划")
 @RestController
@@ -139,7 +140,7 @@ public class HrmPerformancePlanController {
     @Operation(summary = "终止绩效计划")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> terminatePerformancePlan(@RequestParam("id") Long id) {
-        performancePlanService.terminatePerformancePlan(id);
+        performancePlanService.terminatePerformancePlan(getLoginUserId(), id);
         return success(true);
     }
 

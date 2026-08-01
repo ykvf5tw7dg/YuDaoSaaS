@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
@@ -15,6 +16,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeNotifyRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
@@ -135,6 +137,29 @@ public interface HrmEmployeeService {
      * @return 员工档案编号
      */
     Long createEmployee(@Valid HrmEmployeeSaveReqVO createReqVO);
+
+    /**
+     * 从未建档的后台用户批量创建员工档案
+     *
+     * @param createReqVOList 批量创建信息
+     * @return 员工档案编号列表
+     */
+    List<Long> createEmployeeListFromUsers(@Valid List<HrmEmployeeCreateFromUserReqVO> createReqVOList);
+
+    /**
+     * 获得已经建立员工档案的后台用户编号列表
+     *
+     * @return 后台用户编号列表
+     */
+    List<Long> getBoundUserIdList();
+
+    /**
+     * 发送填写员工档案通知
+     *
+     * @param employeeIds 员工编号列表
+     * @return 发送结果
+     */
+    HrmEmployeeNotifyRespVO sendEmployeeProfileFillMessage(List<Long> employeeIds);
 
     /**
      * 更新员工档案

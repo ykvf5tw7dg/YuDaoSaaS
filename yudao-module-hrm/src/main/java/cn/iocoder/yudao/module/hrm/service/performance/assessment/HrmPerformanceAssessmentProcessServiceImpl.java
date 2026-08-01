@@ -434,14 +434,11 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         refreshPlanCompletionState(assessment.getPlanId());
 
         // 4. 追加绩效动作记录
-        String actionContent = pass ? "确认了绩效目标" : "驳回了绩效目标";
-        if (StringUtils.hasText(reqVO.getComment())) {
-            actionContent += "，意见：" + reqVO.getComment();
-        }
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), stage.getId(),
-                HrmPerformanceAssessmentActionTypeEnum.CONFIRM_TARGET,
-                pass ? "确认绩效目标" : "驳回绩效目标", actionContent, null, stage.getStatus());
+                stage.getHandlerEmployeeId(), assessment.getId(), stage.getId(),
+                pass ? HrmPerformanceAssessmentActionTypeEnum.CONFIRM_TARGET
+                        : HrmPerformanceAssessmentActionTypeEnum.REJECT_TARGET,
+                null, stage.getStatus(), buildActionComment(reqVO.getComment()));
     }
 
     @Override
@@ -480,14 +477,10 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         refreshPlanCompletionState(assessment.getPlanId());
 
         // 4. 追加绩效动作记录
-        String actionContent = "确认了绩效结果";
-        if (StringUtils.hasText(reqVO.getComment())) {
-            actionContent += "，意见：" + reqVO.getComment();
-        }
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), stage.getId(),
+                stage.getHandlerEmployeeId(), assessment.getId(), stage.getId(),
                 HrmPerformanceAssessmentActionTypeEnum.CONFIRM_RESULT,
-                "确认绩效结果", actionContent, null, stage.getStatus());
+                null, stage.getStatus(), buildActionComment(reqVO.getComment()));
     }
 
     @Override
@@ -536,10 +529,9 @@ public class HrmPerformanceAssessmentProcessServiceImpl
 
         // 4. 追加绩效动作记录
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), resultConfirmStage.getId(),
+                assessment.getEmployeeId(), assessment.getId(), resultConfirmStage.getId(),
                 HrmPerformanceAssessmentActionTypeEnum.SUBMIT_APPEAL,
-                "提交绩效申诉", "提交了绩效申诉，原因：" + reqVO.getAppealReason(),
-                reqVO.getAppealFileUrls(), resultConfirmStage.getStatus());
+                reqVO.getAppealFileUrls(), resultConfirmStage.getStatus(), reqVO.getAppealReason());
         return new HrmPortalPerformanceProcessRespVO().setId(assessment.getId()).setNextStageId(appealStage.getId());
     }
 
@@ -574,9 +566,10 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // 4. 追加绩效动作记录
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
                 null, assessment.getId(), stage == null ? null : stage.getId(),
-                HrmPerformanceAssessmentActionTypeEnum.START_RESULT_AUDIT,
-                "发起结果审核", Boolean.TRUE.equals(plan.getResultAudit())
-                        ? "发起了绩效结果审核" : "无需结果审核，直接通过", null,
+                Boolean.TRUE.equals(plan.getResultAudit())
+                        ? HrmPerformanceAssessmentActionTypeEnum.START_RESULT_AUDIT
+                        : HrmPerformanceAssessmentActionTypeEnum.SKIP_RESULT_AUDIT,
+                null,
                 stage == null ? HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()
                         : stage.getStatus());
 
@@ -617,8 +610,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         validateStageHandler(userId, stage);
 
         // 2. 处理绩效申诉
-        handleAppeal(userId, plan, assessment, stage, reqVO.getPass(), reqVO.getComment(),
-                HrmPerformanceAssessmentActionTypeEnum.HANDLE_APPEAL);
+        handleAppeal(userId, plan, assessment, stage, reqVO.getPass(), reqVO.getComment());
     }
 
     @Override
@@ -661,8 +653,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 ? HrmPerformanceConfirmationResultEnum.PASS.getResult()
                 : HrmPerformanceConfirmationResultEnum.REJECT.getResult();
         String comment = appealPass ? "申诉确认超期，系统自动通过" : "申诉确认超期，系统自动驳回";
-        handleAppeal(null, plan, assessment, stage, pass, comment,
-                HrmPerformanceAssessmentActionTypeEnum.APPEAL_TIMEOUT);
+        handleAppeal(null, plan, assessment, stage, pass, comment);
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("assessment", assessment);
@@ -723,17 +714,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         refreshPlanCompletionState(assessment.getPlanId());
 
         // 4. 追加绩效动作记录
-        String actionContent = Objects.equals(pass, HrmPerformanceConfirmationResultEnum.PASS.getResult())
-                ? "通过了绩效结果审核" : "驳回了绩效结果审核";
-        if (StringUtils.hasText(comment)) {
-            actionContent += "，意见：" + comment;
-        }
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), stage.getId(),
-                HrmPerformanceAssessmentActionTypeEnum.HANDLE_RESULT_AUDIT,
+                stage.getHandlerEmployeeId(), assessment.getId(), stage.getId(),
                 Objects.equals(pass, HrmPerformanceConfirmationResultEnum.PASS.getResult())
-                        ? "通过绩效结果审核" : "驳回绩效结果审核",
-                actionContent, null, stage.getStatus());
+                        ? HrmPerformanceAssessmentActionTypeEnum.PASS_RESULT_AUDIT
+                        : HrmPerformanceAssessmentActionTypeEnum.REJECT_RESULT_AUDIT,
+                null, stage.getStatus(), buildActionComment(comment));
     }
 
     /**
@@ -786,12 +772,10 @@ public class HrmPerformanceAssessmentProcessServiceImpl
      * @param stage 当前申诉确认阶段
      * @param pass 确认结果
      * @param comment 处理意见
-     * @param actionType 动作类型
      */
     private void handleAppeal(Long userId, HrmPerformancePlanDO plan,
                               HrmPerformanceAssessmentDO assessment,
-                              HrmPerformanceAssessmentStageDO stage, Integer pass, String comment,
-                              HrmPerformanceAssessmentActionTypeEnum actionType) {
+                              HrmPerformanceAssessmentStageDO stage, Integer pass, String comment) {
         // 1. 校验申诉确认结果
         validateConfirmValue(pass, true);
 
@@ -835,19 +819,25 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         refreshPlanCompletionState(assessment.getPlanId());
 
         // 4. 追加绩效动作记录
-        String actionContent = Objects.equals(pass, HrmPerformanceConfirmationResultEnum.PASS.getResult())
-                ? "通过了绩效申诉" : "驳回了绩效申诉";
-        if (StringUtils.hasText(comment)) {
-            actionContent += "，意见：" + comment;
-        }
+        boolean passed = Objects.equals(pass, HrmPerformanceConfirmationResultEnum.PASS.getResult());
+        HrmPerformanceAssessmentActionTypeEnum actionType = userId == null
+                ? (passed ? HrmPerformanceAssessmentActionTypeEnum.APPEAL_TIMEOUT_PASS
+                : HrmPerformanceAssessmentActionTypeEnum.APPEAL_TIMEOUT_REJECT)
+                : (passed ? HrmPerformanceAssessmentActionTypeEnum.PASS_APPEAL
+                : HrmPerformanceAssessmentActionTypeEnum.REJECT_APPEAL);
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), stage.getId(),
-                actionType,
-                (Objects.equals(actionType, HrmPerformanceAssessmentActionTypeEnum.APPEAL_TIMEOUT)
-                        ? "自动" : "") + (Objects.equals(pass,
-                        HrmPerformanceConfirmationResultEnum.PASS.getResult())
-                        ? "通过绩效申诉" : "驳回绩效申诉"),
-                actionContent, null, stage.getStatus());
+                userId == null ? null : stage.getHandlerEmployeeId(), assessment.getId(), stage.getId(),
+                actionType, null, stage.getStatus(), buildActionComment(comment));
+    }
+
+    /**
+     * 构建绩效动作的处理意见内容
+     *
+     * @param comment 处理意见
+     * @return 动作内容后缀
+     */
+    private String buildActionComment(String comment) {
+        return StringUtils.hasText(comment) ? "，意见：" + comment : "";
     }
 
     /**

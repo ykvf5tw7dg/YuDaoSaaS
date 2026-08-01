@@ -104,6 +104,9 @@ public class HrmPerformancePlanRespVO {
     @Schema(description = "当前操作阶段")
     private Integer operationType;
 
+    @Schema(description = "终止时间")
+    private LocalDateTime terminateTime;
+
     @Schema(description = "考核模板名称")
     private String assessmentTemplateName;
 

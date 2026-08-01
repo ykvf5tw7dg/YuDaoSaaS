@@ -121,9 +121,10 @@ public interface HrmPerformancePlanService {
     /**
      * 终止绩效计划
      *
+     * @param userId 后台用户编号
      * @param id 绩效计划编号
      */
-    void terminatePerformancePlan(Long id);
+    void terminatePerformancePlan(Long userId, Long id);
 
     /**
      * 获得绩效计划状态统计

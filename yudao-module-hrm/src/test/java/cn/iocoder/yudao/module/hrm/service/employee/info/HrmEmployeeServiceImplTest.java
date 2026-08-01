@@ -726,7 +726,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testSendEmployeeArchiveFillMessage_withSkippedAndFailure() {
+    public void testSendEmployeeProfileFillMessage_withSkippedAndFailure() {
         // mock 数据
         HrmEmployeeDO successEmployee = randomEmployeeDO(o -> o.setUserId(randomLongId()));
         employeeMapper.insert(successEmployee);
@@ -741,7 +741,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .sendSingleMessageToAdmin(argThat(message -> failureEmployee.getUserId().equals(message.getUserId())));
 
         // 调用
-        HrmEmployeeNotifyRespVO result = employeeService.sendEmployeeArchiveFillMessage(employeeIds);
+        HrmEmployeeNotifyRespVO result = employeeService.sendEmployeeProfileFillMessage(employeeIds);
 
         // 断言
         assertEquals(1, result.getSuccessCount());

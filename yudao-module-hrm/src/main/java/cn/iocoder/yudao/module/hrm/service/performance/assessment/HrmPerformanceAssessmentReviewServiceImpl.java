@@ -331,10 +331,9 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
         // 4. 追加绩效动作记录
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), fillStage.getId(),
+                assessment.getEmployeeId(), assessment.getId(), fillStage.getId(),
                 HrmPerformanceAssessmentActionTypeEnum.FILL_QUOTA,
-                "提交绩效指标", "填写并提交了绩效指标", null,
-                HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+                null, HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
     }
 
     /**
@@ -549,11 +548,10 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
         // 4. 追加绩效动作记录
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), previousStage.getId(),
+                currentStage.getHandlerEmployeeId(), assessment.getId(), previousStage.getId(),
                 HrmPerformanceAssessmentActionTypeEnum.REJECT_SCORE,
-                "驳回绩效评分", "驳回到【" + previousStage.getName()
-                        + "】，原因：" + reqVO.getReason(), null,
-                HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus());
+                null, HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus(),
+                previousStage.getName(), reqVO.getReason());
     }
 
     /**
@@ -644,15 +642,11 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 .setSubmitTime(LocalDateTime.now())
                 .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
         assessmentStageMapper.updateById(reviewStage);
-        String actionContent = "填写并提交了评分，阶段得分：" + reviewStage.getScore();
-        if (StringUtils.hasText(stageComment)) {
-            actionContent += "，说明：" + stageComment;
-        }
         assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                userId, assessment.getId(), reviewStage.getId(),
+                reviewStage.getHandlerEmployeeId(), assessment.getId(), reviewStage.getId(),
                 HrmPerformanceAssessmentActionTypeEnum.SCORE,
-                "提交绩效评分", actionContent, null,
-                HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+                null, HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus(),
+                reviewStage.getScore(), StringUtils.hasText(stageComment) ? "，说明：" + stageComment : "");
         assessment.setSelfComment(joinReviewComments(reviewStages, true))
                 .setReviewerComment(joinReviewComments(reviewStages, false));
 

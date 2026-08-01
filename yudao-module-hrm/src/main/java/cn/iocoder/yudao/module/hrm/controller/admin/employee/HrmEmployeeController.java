@@ -125,15 +125,14 @@ public class HrmEmployeeController {
         return success(employeeService.getBoundUserIdList());
     }
 
-    // TODO @AI：感觉这个 url 有点怪，在想想；
-    @PostMapping("/send-archive-fill-message")
+    @PostMapping("/send-profile-fill-message")
     @Operation(summary = "发送填写员工档案通知")
     @Parameter(name = "ids", description = "员工编号数组", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:employee:config:update')")
-    public CommonResult<HrmEmployeeNotifyRespVO> sendEmployeeArchiveFillMessage(
+    public CommonResult<HrmEmployeeNotifyRespVO> sendEmployeeProfileFillMessage(
             @RequestParam("ids") @NotEmpty(message = "员工不能为空")
             @Size(max = 100, message = "单次最多通知 100 名员工") List<Long> ids) {
-        return success(employeeService.sendEmployeeArchiveFillMessage(ids));
+        return success(employeeService.sendEmployeeProfileFillMessage(ids));
     }
 
     @PutMapping("/update")

@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.home.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Schema(description = "管理后台 - HRM 团队工作台统计 Response VO")
@@ -59,14 +58,12 @@ public class HrmTeamHomeStatisticsRespVO {
     @Data
     public static class AnalysisItem {
 
-        @Schema(description = "分类名称", example = "正式")
-        private String name;
+        // TODO @AI：null 表示未填写把。
+        @Schema(description = "分类类型；-1 表示未填写", example = "1")
+        private Integer type;
 
         @Schema(description = "数量", example = "8")
         private Long count;
-
-        @Schema(description = "占比", example = "0.6667")
-        private BigDecimal proportion;
 
     }
 

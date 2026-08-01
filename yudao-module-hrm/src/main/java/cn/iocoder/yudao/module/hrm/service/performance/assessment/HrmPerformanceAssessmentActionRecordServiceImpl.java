@@ -1,11 +1,9 @@
 package cn.iocoder.yudao.module.hrm.service.performance.assessment;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentActionRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentActionRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -25,19 +23,15 @@ public class HrmPerformanceAssessmentActionRecordServiceImpl
     @Resource
     private HrmPerformanceAssessmentActionRecordMapper assessmentActionRecordMapper;
 
-    @Resource
-    private HrmEmployeeService employeeService;
-
     @Override
     public void createPerformanceAssessmentActionRecord(
-            Long userId, Long assessmentId, Long stageId,
+            Long employeeId, Long assessmentId, Long stageId,
             HrmPerformanceAssessmentActionTypeEnum actionType,
-            String title, String content, List<String> fileUrls, Integer status) {
-        HrmEmployeeDO operator = userId == null ? null : employeeService.getEmployeeByUserId(userId);
+            List<String> fileUrls, Integer status, Object... contentArgs) {
         assessmentActionRecordMapper.insert(new HrmPerformanceAssessmentActionRecordDO()
                 .setAssessmentId(assessmentId).setStageId(stageId)
-                .setEmployeeId(operator == null ? null : operator.getId())
-                .setType(actionType.getType()).setTitle(title).setContent(content)
+                .setEmployeeId(employeeId).setType(actionType.getType())
+                .setTitle(actionType.getTitle()).setContent(actionType.formatContent(contentArgs))
                 .setFileUrls(CollUtil.isEmpty(fileUrls) ? null : fileUrls).setStatus(status));
     }
 

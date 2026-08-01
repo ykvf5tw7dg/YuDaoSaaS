@@ -13,24 +13,21 @@ import java.util.List;
  */
 public interface HrmPerformanceAssessmentActionRecordService {
 
-    // TODO @AI：要不绩效动作，title、content 都在 HrmPerformanceAssessmentActionTypeEnum 里？然后传递参数进来？
-    // TODO @AI：userid 需要么？还是 直接 employeeId？如果是系统自动动作，employeeId 为空即可。
     /**
      * 创建员工绩效考核动作记录
      *
-     * @param userId 后台用户编号；系统自动动作时为空
+     * @param employeeId 操作员工编号；系统自动动作时为空
      * @param assessmentId 员工绩效考核编号
      * @param stageId 员工绩效考核阶段编号
      * @param actionType 动作类型
-     * @param title 动作标题
-     * @param content 动作内容
      * @param fileUrls 附件地址列表
      * @param status 动作完成后的阶段状态
+     * @param contentArgs 动作内容参数
      */
     void createPerformanceAssessmentActionRecord(
-            Long userId, Long assessmentId, Long stageId,
+            Long employeeId, Long assessmentId, Long stageId,
             HrmPerformanceAssessmentActionTypeEnum actionType,
-            String title, String content, List<String> fileUrls, Integer status);
+            List<String> fileUrls, Integer status, Object... contentArgs);
 
     /**
      * 获得员工绩效考核动作记录列表

@@ -251,6 +251,14 @@ public interface HrmPerformanceAssessmentService {
     void deletePerformanceAssessmentListByPlanId(Long planId);
 
     /**
+     * 终止绩效计划的全部员工考核
+     *
+     * @param planId 绩效计划编号
+     * @param operatorEmployeeId 操作员工编号；未绑定员工时为空
+     */
+    void terminatePerformanceAssessmentListByPlanId(Long planId, Long operatorEmployeeId);
+
+    /**
      * 启动绩效计划下的员工考核
      *
      * @param plan 绩效计划
