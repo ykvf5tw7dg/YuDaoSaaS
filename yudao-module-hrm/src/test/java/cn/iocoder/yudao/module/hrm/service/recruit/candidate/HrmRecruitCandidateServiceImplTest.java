@@ -127,6 +127,37 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testUpdateRecruitCandidate_clearOptionalFieldsAndKeepEntryTime() {
+        // mock 数据
+        LocalDateTime entryTime = LocalDateTime.of(2026, 7, 1, 9, 0);
+        HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO(o -> o.setEntryTime(entryTime));
+        recruitCandidateMapper.insert(dbCandidate);
+        // 准备参数
+        HrmRecruitCandidateSaveReqVO reqVO = randomRecruitCandidateSaveReqVO(o -> o
+                .setId(dbCandidate.getId()).setAge(null).setEmail(null).setWorkTime(null)
+                .setGraduateSchool(null).setLatestWorkPlace(null).setChannelId(null)
+                .setRemark(null).setResumeUrls(null));
+        when(recruitPostService.validateRecruitPostExists(eq(reqVO.getPostId())))
+                .thenReturn(randomRecruitPostDO(o -> o.setId(reqVO.getPostId())));
+
+        // 调用
+        recruitCandidateService.updateRecruitCandidate(reqVO);
+
+        // 断言
+        HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());
+        assertNull(candidate.getAge());
+        assertNull(candidate.getEmail());
+        assertNull(candidate.getWorkTime());
+        assertNull(candidate.getGraduateSchool());
+        assertNull(candidate.getLatestWorkPlace());
+        assertNull(candidate.getChannelId());
+        assertNull(candidate.getRemark());
+        assertNull(candidate.getResumeUrls());
+        assertEquals(entryTime, candidate.getEntryTime());
+        assertEquals(dbCandidate.getStatus(), candidate.getStatus());
+    }
+
+    @Test
     public void testDeleteRecruitCandidate_success() {
         // mock 数据
         HrmRecruitCandidateDO dbCandidate = randomRecruitCandidateDO();

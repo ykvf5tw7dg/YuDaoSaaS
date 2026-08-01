@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -22,7 +24,9 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
     @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @Schema(description = "培训课程", example = "项目管理")
+    @Schema(description = "培训课程", requiredMode = Schema.RequiredMode.REQUIRED, example = "项目管理")
+    @NotBlank(message = "培训课程不能为空")
+    @Size(max = 255, message = "培训课程长度不能超过 255 个字符")
     @DiffLogField(name = "培训课程")
     private String course;
 

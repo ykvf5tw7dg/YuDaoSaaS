@@ -244,7 +244,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         LocalDateTime regularTime = null;
         if (HrmEmployeeTypeEnum.FORMAL.getType().equals(reqVO.getType())) {
             regularTime = reqVO.getEntryTime().plusMonths(probation);
-            status = regularTime.isAfter(LocalDateTime.now())
+            status = probation > 0 && regularTime.isAfter(LocalDateTime.now())
                     ? HrmEmployeeStatusEnum.PROBATION.getStatus() : HrmEmployeeStatusEnum.REGULAR.getStatus();
         } else {
             probation = 0;
@@ -878,13 +878,14 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         AtomicInteger index = new AtomicInteger(1);
         importEmployees.forEach(importEmployee -> {
             int currentIndex = index.getAndIncrement();
-            String key = getImportKey(importEmployee, currentIndex);
+            String employeeLabel = getImportEmployeeLabel(importEmployee, currentIndex);
+            String failureKey = getImportFailureKey(employeeLabel, currentIndex);
             HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(importEmployee, HrmEmployeeSaveReqVO.class);
             if (StrUtil.isNotBlank(importEmployee.getChannelName())) {
                 HrmRecruitChannelDO recruitChannel = parseOption(
                         recruitChannels, importEmployee.getChannelName());
                 if (recruitChannel == null) {
-                    respVO.getFailureJobNumbers().put(key, RECRUIT_CHANNEL_NOT_EXISTS.getMsg());
+                    respVO.getFailureJobNumbers().put(failureKey, RECRUIT_CHANNEL_NOT_EXISTS.getMsg());
                     return;
                 }
                 saveReqVO.setChannelId(recruitChannel.getId());
@@ -894,7 +895,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 ValidationUtils.validate(saveReqVO);
                 validateImportedEmployeeResources(importEmployee);
             } catch (ConstraintViolationException ex) {
-                respVO.getFailureJobNumbers().put(key, ex.getMessage());
+                respVO.getFailureJobNumbers().put(failureKey, ex.getMessage());
                 return;
             }
 
@@ -902,11 +903,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             // 2.2 根据重复策略处理已经存在的员工
             if (existEmployee != null) {
                 if (strategy == HrmEmployeeImportDuplicateStrategyEnum.SKIP) {
-                    respVO.getSkipJobNumbers().add(key);
+                    respVO.getSkipJobNumbers().add(employeeLabel);
                     return;
                 }
                 if (strategy == HrmEmployeeImportDuplicateStrategyEnum.FAIL) {
-                    respVO.getFailureJobNumbers().put(key, "员工档案已存在");
+                    respVO.getFailureJobNumbers().put(failureKey, "员工档案已存在");
                     return;
                 }
             }
@@ -916,26 +917,27 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 transactionTemplate.executeWithoutResult(status -> {
                     validateEmployeeForCreateOrUpdate(
                             existEmployee == null ? null : existEmployee.getId(), saveReqVO);
-                    HrmEmployeeDO importedEmployee = buildImportedEmployee(saveReqVO);
+                    HrmEmployeeDO importedEmployee = existEmployee == null
+                            ? buildImportedEmployee(saveReqVO)
+                            : buildEmployeeForUpdate(saveReqVO, existEmployee);
                     if (existEmployee == null) {
                         employeeMapper.insert(importedEmployee);
                     } else {
-                        importedEmployee.setId(existEmployee.getId());
                         employeeMapper.updateById(importedEmployee);
                     }
                     saveImportedEmployeeResources(importedEmployee.getId(), importEmployee);
                 });
                 if (existEmployee == null) {
-                    respVO.getCreateJobNumbers().add(key);
+                    respVO.getCreateJobNumbers().add(employeeLabel);
                 } else {
-                    respVO.getUpdateJobNumbers().add(key);
+                    respVO.getUpdateJobNumbers().add(employeeLabel);
                 }
             } catch (Exception ex) {
                 if (ex instanceof ConstraintViolationException || ex instanceof ServiceException) {
-                    respVO.getFailureJobNumbers().put(key, ex.getMessage());
+                    respVO.getFailureJobNumbers().put(failureKey, ex.getMessage());
                 } else {
-                    log.error("[importEmployeeList][员工({}) 导入异常]", key, ex);
-                    respVO.getFailureJobNumbers().put(key, "导入异常");
+                    log.error("[importEmployeeList][员工({}) 导入异常]", employeeLabel, ex);
+                    respVO.getFailureJobNumbers().put(failureKey, "导入异常");
                 }
             }
         });
@@ -1233,7 +1235,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             int probation = employee.getProbation() != null ? employee.getProbation() : 0;
             LocalDateTime regularTime = employee.getEntryTime().plusMonths(probation);
             employee.setProbation(probation).setRegularTime(regularTime)
-                    .setStatus(regularTime.isAfter(LocalDateTime.now()) ? HrmEmployeeStatusEnum.PROBATION.getStatus()
+                    .setStatus(probation > 0 && regularTime.isAfter(LocalDateTime.now())
+                            ? HrmEmployeeStatusEnum.PROBATION.getStatus()
                             : HrmEmployeeStatusEnum.REGULAR.getStatus());
         } else {
             employee.setProbation(0).setRegularTime(null);
@@ -1273,7 +1276,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeDO employee = buildEmployee(reqVO);
         if (HrmEmployeeTypeEnum.FORMAL.getType().equals(employee.getType()) && reqVO.getRegularTime() != null) {
             employee.setRegularTime(reqVO.getRegularTime())
-                    .setStatus(reqVO.getRegularTime().isAfter(LocalDateTime.now())
+                    .setStatus(employee.getProbation() > 0 && reqVO.getRegularTime().isAfter(LocalDateTime.now())
                             ? HrmEmployeeStatusEnum.PROBATION.getStatus()
                             : HrmEmployeeStatusEnum.REGULAR.getStatus());
         }
@@ -1498,14 +1501,19 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         countMap.put(status, countMap.getOrDefault(status, 0L) + count);
     }
 
-    private String getImportKey(HrmEmployeeImportExcelVO importEmployee, int index) {
+    private String getImportEmployeeLabel(HrmEmployeeImportExcelVO importEmployee, int index) {
         if (StrUtil.isNotBlank(importEmployee.getJobNumber())) {
             return importEmployee.getJobNumber();
         }
         if (importEmployee.getUserId() != null) {
             return "用户 " + importEmployee.getUserId();
         }
-        return "第 " + index + " 行";
+        return "第 " + (index + 1) + " 行";
+    }
+
+    private String getImportFailureKey(String employeeLabel, int index) {
+        String rowLabel = "第 " + (index + 1) + " 行";
+        return rowLabel.equals(employeeLabel) ? rowLabel : rowLabel + "（" + employeeLabel + "）";
     }
 
     private HrmEmployeeDO getImportExistEmployee(HrmEmployeeImportExcelVO importEmployee) {

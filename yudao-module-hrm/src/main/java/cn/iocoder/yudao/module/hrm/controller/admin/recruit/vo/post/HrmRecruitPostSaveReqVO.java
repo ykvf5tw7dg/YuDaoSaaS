@@ -36,7 +36,8 @@ public class HrmRecruitPostSaveReqVO {
     @DiffLogField(name = "部门编号")
     private Long deptId;
 
-    @Schema(description = "工作性质", example = "1")
+    @Schema(description = "工作性质", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @NotNull(message = "工作性质不能为空")
     @DiffLogField(name = "工作性质")
     private Integer jobNature;
 
@@ -44,8 +45,7 @@ public class HrmRecruitPostSaveReqVO {
     @DiffLogField(name = "工作城市", function = AreaParseFunction.NAME)
     private Integer areaId;
 
-    @Schema(description = "招聘人数", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
-    @NotNull(message = "招聘人数不能为空")
+    @Schema(description = "招聘人数", example = "3")
     @Min(value = 0, message = "招聘人数不能小于 0")
     @DiffLogField(name = "招聘人数")
     private Integer recruitNum;

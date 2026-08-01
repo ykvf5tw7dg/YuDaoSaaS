@@ -77,7 +77,7 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
         validateRecruitPost(updateReqVO);
 
         // 2. 更新招聘职位
-        recruitPostMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitPostDO.class));
+        recruitPostMapper.updateForEdit(BeanUtils.toBean(updateReqVO, HrmRecruitPostDO.class));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,

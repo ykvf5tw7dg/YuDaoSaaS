@@ -696,6 +696,22 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateEmployee_zeroProbationFutureEntry() {
+        // 准备参数
+        LocalDateTime entryTime = LocalDate.now().plusMonths(1).atTime(9, 0);
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o
+                .setEntryTime(entryTime).setProbation(0));
+
+        // 调用
+        Long employeeId = employeeService.createEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO employee = employeeMapper.selectById(employeeId);
+        assertEquals(HrmEmployeeStatusEnum.REGULAR.getStatus(), employee.getStatus());
+        assertEquals(entryTime, employee.getRegularTime());
+    }
+
+    @Test
     public void testCreateEmployee_validateRelations() {
         // mock 数据
         HrmEmployeeDO leaderEmployee = randomEmployeeDO();
@@ -1140,7 +1156,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals(singletonList("IMPORT002"), respVO.getCreateJobNumbers());
         assertEquals(singletonList("IMPORT001"), respVO.getUpdateJobNumbers());
         assertEquals(1, respVO.getFailureJobNumbers().size());
-        assertEquals("手机号已绑定员工档案", respVO.getFailureJobNumbers().get("IMPORT003"));
+        assertEquals("手机号已绑定员工档案",
+                respVO.getFailureJobNumbers().get("第 4 行（IMPORT003）"));
         HrmEmployeeDO createdEmployee = employeeMapper.selectByJobNumber("IMPORT002");
         assertNotNull(createdEmployee);
         assertEquals("新增员工", createdEmployee.getName());
@@ -1155,6 +1172,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeDO updatedEmployee = employeeMapper.selectByJobNumber("IMPORT001");
         assertEquals(updateEmployee.getId(), updatedEmployee.getId());
         assertEquals("导入后", updatedEmployee.getName());
+        assertEquals(updateEmployee.getType(), updatedEmployee.getType());
+        assertEquals(updateEmployee.getStatus(), updatedEmployee.getStatus());
         assertEquals(0, updatedEmployee.getProbation());
         assertEquals(updateEmployee.getRegularTime(), updatedEmployee.getRegularTime());
     }
@@ -1175,7 +1194,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertTrue(respVO.getCreateJobNumbers().isEmpty());
         assertTrue(respVO.getUpdateJobNumbers().isEmpty());
-        assertEquals("员工档案已存在", respVO.getFailureJobNumbers().get("IMPORT004"));
+        assertEquals("员工档案已存在",
+                respVO.getFailureJobNumbers().get("第 2 行（IMPORT004）"));
     }
 
     @Test
@@ -1228,7 +1248,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         assertNull(employeeMapper.selectByJobNumber("IMPORT005"));
-        assertEquals("社保保存失败", respVO.getFailureJobNumbers().get("IMPORT005"));
+        assertEquals("社保保存失败",
+                respVO.getFailureJobNumbers().get("第 2 行（IMPORT005）"));
     }
 
     @Test
@@ -1296,7 +1317,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         assertNull(employeeMapper.selectByJobNumber("IMPORT008"));
-        assertEquals(RECRUIT_CHANNEL_NOT_EXISTS.getMsg(), respVO.getFailureJobNumbers().get("IMPORT008"));
+        assertEquals(RECRUIT_CHANNEL_NOT_EXISTS.getMsg(),
+                respVO.getFailureJobNumbers().get("第 2 行（IMPORT008）"));
     }
 
     @Test
@@ -1312,7 +1334,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         assertNull(employeeMapper.selectByJobNumber("IMPORT009"));
-        assertEquals("招聘渠道不存在", respVO.getFailureJobNumbers().get("IMPORT009"));
+        assertEquals("招聘渠道不存在",
+                respVO.getFailureJobNumbers().get("第 2 行（IMPORT009）"));
     }
 
     @Test
@@ -1321,6 +1344,30 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertServiceException(() -> employeeService.importEmployeeList(emptyList(),
                         HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy()),
                 EMPLOYEE_IMPORT_LIST_IS_EMPTY);
+    }
+
+    @Test
+    public void testImportEmployeeList_duplicateFailuresKeepEveryRow() {
+        // mock 数据
+        employeeMapper.insert(randomEmployeeDO(o -> o.setJobNumber("IMPORT_DUP_ROW")
+                .setMobile("15601691560")));
+        // 准备参数
+        List<HrmEmployeeImportExcelVO> importEmployees = asList(
+                randomEmployeeImportExcelVO(o -> o.setJobNumber("IMPORT_DUP_ROW")
+                        .setMobile("15601691560")),
+                randomEmployeeImportExcelVO(o -> o.setJobNumber("IMPORT_DUP_ROW")
+                        .setMobile("15601691560")));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees,
+                HrmEmployeeImportDuplicateStrategyEnum.FAIL.getStrategy());
+
+        // 断言
+        assertEquals(2, respVO.getFailureJobNumbers().size());
+        assertEquals("员工档案已存在",
+                respVO.getFailureJobNumbers().get("第 2 行（IMPORT_DUP_ROW）"));
+        assertEquals("员工档案已存在",
+                respVO.getFailureJobNumbers().get("第 3 行（IMPORT_DUP_ROW）"));
     }
 
     @Test

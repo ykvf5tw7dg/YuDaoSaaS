@@ -7,11 +7,13 @@ import cn.idev.excel.annotation.ExcelIgnoreUnannotated;
 import cn.idev.excel.annotation.ExcelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
 
 @Schema(description = "管理后台 - HRM 员工档案 Response VO")
 @Data
+@Accessors(chain = true)
 @ExcelIgnoreUnannotated
 public class HrmEmployeeRespVO {
 
@@ -152,32 +154,26 @@ public class HrmEmployeeRespVO {
 
     // ==================== 工资卡信息 ====================
 
-    @ExcelProperty(value = "银行卡号", index = 18)
     @Schema(description = "银行卡号", example = "622202600001")
     private String salaryCardNumber;
 
     @Schema(description = "开户地区编号", example = "440300")
     private Integer salaryCardAreaId;
 
-    @ExcelProperty(value = "开户地区", index = 19)
     @Schema(description = "开户地区名称", example = "广东省 深圳市")
     private String salaryCardAreaName;
 
-    @ExcelProperty(value = "银行名称", index = 20)
     @Schema(description = "银行名称", example = "招商银行")
     private String salaryCardBankName;
 
-    @ExcelProperty(value = "开户支行", index = 21)
     @Schema(description = "开户支行名称", example = "科技园支行")
     private String salaryCardBankBranchName;
 
     // ==================== 社保信息 ====================
 
-    @ExcelProperty(value = "个人社保账号", index = 22)
     @Schema(description = "个人社保账号", example = "SB20260001")
     private String socialSecurityNumber;
 
-    @ExcelProperty(value = "个人公积金账号", index = 23)
     @Schema(description = "个人公积金账号", example = "GJJ20260001")
     private String accumulationFundNumber;
 

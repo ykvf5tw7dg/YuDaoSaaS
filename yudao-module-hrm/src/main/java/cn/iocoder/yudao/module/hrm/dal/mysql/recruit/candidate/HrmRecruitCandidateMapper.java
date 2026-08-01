@@ -29,6 +29,20 @@ public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandida
         return selectOneForUpdate(HrmRecruitCandidateDO::getId, id);
     }
 
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateForEdit(HrmRecruitCandidateDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<HrmRecruitCandidateDO>()
+                .eq(HrmRecruitCandidateDO::getId, updateObj.getId())
+                .set(updateObj.getAge() == null, HrmRecruitCandidateDO::getAge, null)
+                .set(updateObj.getEmail() == null, HrmRecruitCandidateDO::getEmail, null)
+                .set(updateObj.getWorkTime() == null, HrmRecruitCandidateDO::getWorkTime, null)
+                .set(updateObj.getGraduateSchool() == null, HrmRecruitCandidateDO::getGraduateSchool, null)
+                .set(updateObj.getLatestWorkPlace() == null, HrmRecruitCandidateDO::getLatestWorkPlace, null)
+                .set(updateObj.getChannelId() == null, HrmRecruitCandidateDO::getChannelId, null)
+                .set(updateObj.getRemark() == null, HrmRecruitCandidateDO::getRemark, null)
+                .set(updateObj.getResumeUrls() == null, HrmRecruitCandidateDO::getResumeUrls, null));
+    }
+
     default PageResult<HrmRecruitCandidateDO> selectPage(HrmRecruitCandidatePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO)
                 .selectAll(HrmRecruitCandidateDO.class)

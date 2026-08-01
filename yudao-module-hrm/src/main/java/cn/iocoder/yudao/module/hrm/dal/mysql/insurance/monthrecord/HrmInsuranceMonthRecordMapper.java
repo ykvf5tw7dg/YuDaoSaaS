@@ -22,19 +22,17 @@ public interface HrmInsuranceMonthRecordMapper extends BaseMapperX<HrmInsuranceM
     }
 
     default HrmInsuranceMonthRecordDO selectLast() {
-        return selectOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
-                .orderByDesc(HrmInsuranceMonthRecordDO::getYear)
-                .orderByDesc(HrmInsuranceMonthRecordDO::getMonth)
-                .orderByDesc(HrmInsuranceMonthRecordDO::getId)
-                .last("LIMIT 1"));
+        return selectLastOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
+                .orderByAsc(HrmInsuranceMonthRecordDO::getYear)
+                .orderByAsc(HrmInsuranceMonthRecordDO::getMonth)
+                .orderByAsc(HrmInsuranceMonthRecordDO::getId));
     }
 
     default HrmInsuranceMonthRecordDO selectLastForUpdate() {
-        return selectOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
+        return selectFirstOneForUpdate(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
                 .orderByDesc(HrmInsuranceMonthRecordDO::getYear)
                 .orderByDesc(HrmInsuranceMonthRecordDO::getMonth)
-                .orderByDesc(HrmInsuranceMonthRecordDO::getId)
-                .last("LIMIT 1 FOR UPDATE"));
+                .orderByDesc(HrmInsuranceMonthRecordDO::getId));
     }
 
     default List<HrmInsuranceMonthRecordDO> selectListByYear(Integer year) {

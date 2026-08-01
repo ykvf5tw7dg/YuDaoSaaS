@@ -146,6 +146,34 @@ public class HrmRecruitPostServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testUpdateRecruitPost_clearOptionalFields() {
+        // mock 数据
+        HrmRecruitPostDO dbRecruitPost = randomRecruitPostDO();
+        recruitPostMapper.insert(dbRecruitPost);
+        // 准备参数
+        HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO(o -> o.setId(dbRecruitPost.getId())
+                .setDeptId(null).setAreaId(null).setRecruitNum(null).setReason(null)
+                .setWorkTime(null).setEducationRequire(null).setMinSalary(null).setMaxSalary(null)
+                .setSalaryUnit(null).setMinAge(null).setMaxAge(null).setLatestEntryTime(null)
+                .setOwnerEmployeeId(null).setInterviewEmployeeIds(null).setDescription(null)
+                .setEmergencyLevel(null).setPostTypeId(null));
+
+        // 调用
+        recruitPostService.updateRecruitPost(reqVO);
+
+        // 断言
+        HrmRecruitPostDO recruitPost = recruitPostMapper.selectById(dbRecruitPost.getId());
+        assertNull(recruitPost.getDeptId());
+        assertNull(recruitPost.getAreaId());
+        assertNull(recruitPost.getRecruitNum());
+        assertNull(recruitPost.getLatestEntryTime());
+        assertNull(recruitPost.getOwnerEmployeeId());
+        assertNull(recruitPost.getInterviewEmployeeIds());
+        assertNull(recruitPost.getPostTypeId());
+        assertEquals(dbRecruitPost.getStatus(), recruitPost.getStatus());
+    }
+
+    @Test
     public void testUpdateRecruitPost_notExists() {
         // 准备参数
         HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO(o -> o.setId(randomLongId()));

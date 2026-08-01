@@ -29,9 +29,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
 
-// TODO DONE @AI：员工端档案按管理端员工模块拆分 Controller；本 Controller 只负责员工主档。
 @Tag(name = "管理后台 - HRM 员工端档案")
 @RestController
 @RequestMapping("/hrm/portal/employee")
@@ -61,9 +61,15 @@ public class HrmPortalEmployeeController {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());
         // 拼接 VO
         HrmPortalEmployeeRespVO respVO = BeanUtils.toBean(employee, HrmPortalEmployeeRespVO.class);
+        LocalDate today = LocalDate.now();
+        if (employee.getBirthday() != null) {
+            respVO.setAge(getYearsBetween(employee.getBirthday().toLocalDate(), today));
+        }
+        if (employee.getCompanyAgeStartTime() != null) {
+            respVO.setCompanyAge(getYearsBetween(employee.getCompanyAgeStartTime().toLocalDate(), today));
+        }
         respVO.setEntryDay(employee.getEntryTime() == null ? 0L
-                : Math.max(0L, ChronoUnit.DAYS.between(
-                        employee.getEntryTime().toLocalDate(), LocalDate.now()) + 1));
+                : Math.max(0L, ChronoUnit.DAYS.between(employee.getEntryTime().toLocalDate(), today) + 1));
         if (employee.getUserId() != null) {
             AdminUserRespDTO user = adminUserApi.getUser(employee.getUserId());
             respVO.setAvatar(user == null ? null : user.getAvatar());

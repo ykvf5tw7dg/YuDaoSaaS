@@ -67,6 +67,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
@@ -79,6 +80,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.getFirst;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.sum;
+import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
 
 @Tag(name = "管理后台 - HRM 员工档案")
 @RestController
@@ -257,6 +259,22 @@ public class HrmEmployeeController {
         return success(buildEmployeeRespVOList(employeeService.getEmployeeListByIds(ids)));
     }
 
+    @GetMapping("/simple-page")
+    @Operation(summary = "获得员工精简分页", description = "只返回员工选择器需要的非敏感字段")
+    public CommonResult<PageResult<HrmEmployeeRespVO>> getEmployeeSimplePage(
+            @Validated HrmEmployeePageReqVO pageReqVO) {
+        PageResult<HrmEmployeeDO> pageResult = employeeService.getEmployeePage(pageReqVO);
+        return success(new PageResult<>(buildEmployeeSimpleRespVOList(pageResult.getList()), pageResult.getTotal()));
+    }
+
+    @GetMapping("/simple-list")
+    @Operation(summary = "获得员工精简列表", description = "用于员工选择器回显已选员工")
+    @Parameter(name = "ids", description = "员工编号列表", required = true, example = "[1024]")
+    public CommonResult<List<HrmEmployeeRespVO>> getEmployeeSimpleList(
+            @RequestParam("ids") @NotEmpty List<Long> ids) {
+        return success(buildEmployeeSimpleRespVOList(employeeService.getEmployeeListByIds(ids)));
+    }
+
     @GetMapping("/export-excel")
     @Operation(summary = "导出员工档案")
     @PreAuthorize("@ss.hasPermission('hrm:employee:export')")
@@ -264,7 +282,7 @@ public class HrmEmployeeController {
     public void exportEmployee(@Validated HrmEmployeePageReqVO exportReqVO,
                                HttpServletResponse response) throws IOException {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<HrmEmployeeRespVO> list = buildEmployeeRespVOList(employeeService.getEmployeeList(
+        List<HrmEmployeeRespVO> list = buildEmployeeExportRespVOList(employeeService.getEmployeeList(
                 BeanUtils.toBean(exportReqVO, HrmEmployeeListReqVO.class)));
         ExcelUtils.write(response, "员工档案.xlsx", "数据", HrmEmployeeRespVO.class, list);
     }
@@ -372,6 +390,7 @@ public class HrmEmployeeController {
                 insuranceEmployeeInfoService.getInsuranceEmployeeInfoMap(employeeIds);
 
         // 2. 拼接响应
+        LocalDate today = LocalDate.now();
         return BeanUtils.toBean(list, HrmEmployeeRespVO.class, vo -> {
             MapUtils.findAndThen(userMap, vo.getUserId(), user -> vo.setUserNickname(user.getNickname()));
             MapUtils.findAndThen(deptMap, vo.getDeptId(), dept -> vo.setDeptName(dept.getName()));
@@ -388,6 +407,67 @@ public class HrmEmployeeController {
             MapUtils.findAndThen(insuranceEmployeeInfoMap, vo.getId(), socialSecurity -> vo
                     .setSocialSecurityNumber(socialSecurity.getSocialSecurityNumber())
                     .setAccumulationFundNumber(socialSecurity.getAccumulationFundNumber()));
+            if (vo.getBirthday() != null) {
+                vo.setAge(getYearsBetween(vo.getBirthday().toLocalDate(), today));
+            }
+            if (vo.getCompanyAgeStartTime() != null) {
+                vo.setCompanyAge(getYearsBetween(vo.getCompanyAgeStartTime().toLocalDate(), today));
+            }
+        });
+    }
+
+    private List<HrmEmployeeRespVO> buildEmployeeSimpleRespVOList(List<HrmEmployeeDO> list) {
+        if (CollUtil.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+        // 1. 查询部门和直属上级信息
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(list, HrmEmployeeDO::getDeptId));
+        Map<Long, HrmEmployeeDO> leaderEmployeeMap = employeeService.getEmployeeMap(
+                convertSet(list, HrmEmployeeDO::getLeaderEmployeeId));
+
+        // 2. 拼接精简响应
+        return convertList(list, employee -> {
+            HrmEmployeeRespVO vo = new HrmEmployeeRespVO()
+                    .setId(employee.getId()).setName(employee.getName())
+                    .setJobNumber(employee.getJobNumber()).setMobile(employee.getMobile())
+                    .setDeptId(employee.getDeptId()).setLeaderEmployeeId(employee.getLeaderEmployeeId())
+                    .setPostName(employee.getPostName()).setPostLevel(employee.getPostLevel())
+                    .setEntryStatus(employee.getEntryStatus()).setStatus(employee.getStatus());
+            MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> vo.setDeptName(dept.getName()));
+            MapUtils.findAndThen(leaderEmployeeMap, employee.getLeaderEmployeeId(),
+                    leader -> vo.setLeaderEmployeeName(leader.getName()));
+            return vo;
+        });
+    }
+
+    private List<HrmEmployeeRespVO> buildEmployeeExportRespVOList(List<HrmEmployeeDO> list) {
+        if (CollUtil.isEmpty(list)) {
+            return Collections.emptyList();
+        }
+        // 1. 查询导出展示信息，不加载工资卡和社保等敏感聚合
+        Map<Long, AdminUserRespDTO> userMap = adminUserApi.getUserMap(convertSet(list, HrmEmployeeDO::getUserId));
+        Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(list, HrmEmployeeDO::getDeptId));
+        Map<Long, HrmEmployeeDO> leaderEmployeeMap = employeeService.getEmployeeMap(
+                convertSet(list, HrmEmployeeDO::getLeaderEmployeeId));
+        Map<Long, HrmRecruitChannelDO> channelMap = recruitChannelService.getRecruitChannelMap(
+                convertSet(list, HrmEmployeeDO::getChannelId));
+
+        // 2. 拼接安全导出字段
+        return convertList(list, employee -> {
+            HrmEmployeeRespVO vo = new HrmEmployeeRespVO()
+                    .setId(employee.getId()).setName(employee.getName())
+                    .setJobNumber(employee.getJobNumber()).setMobile(employee.getMobile())
+                    .setPostName(employee.getPostName()).setPostLevel(employee.getPostLevel())
+                    .setEntryStatus(employee.getEntryStatus()).setStatus(employee.getStatus()).setType(employee.getType())
+                    .setEntryTime(employee.getEntryTime()).setRegularTime(employee.getRegularTime())
+                    .setLeaveTime(employee.getLeaveTime())
+                    .setWorkCity(employee.getWorkCity()).setWorkAddress(employee.getWorkAddress());
+            MapUtils.findAndThen(userMap, employee.getUserId(), user -> vo.setUserNickname(user.getNickname()));
+            MapUtils.findAndThen(deptMap, employee.getDeptId(), dept -> vo.setDeptName(dept.getName()));
+            MapUtils.findAndThen(leaderEmployeeMap, employee.getLeaderEmployeeId(),
+                    leader -> vo.setLeaderEmployeeName(leader.getName()));
+            MapUtils.findAndThen(channelMap, employee.getChannelId(), channel -> vo.setChannelName(channel.getName()));
+            return vo;
         });
     }
 

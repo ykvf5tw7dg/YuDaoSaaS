@@ -108,7 +108,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
         }
 
         // 2. 更新候选人
-        recruitCandidateMapper.updateById(BeanUtils.toBean(updateReqVO, HrmRecruitCandidateDO.class));
+        recruitCandidateMapper.updateForEdit(BeanUtils.toBean(updateReqVO, HrmRecruitCandidateDO.class));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT,
@@ -217,9 +217,7 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
         // 2. 更新候选人状态
         LocalDateTime currentTime = LocalDateTime.now();
         recruitCandidateMapper.updateById(new HrmRecruitCandidateDO()
-                .setId(recruitCandidate.getId()).setStatus(reqVO.getStatus()).setStatusUpdateTime(currentTime)
-                .setEntryTime(HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(reqVO.getStatus())
-                        ? currentTime : null));
+                .setId(recruitCandidate.getId()).setStatus(reqVO.getStatus()).setStatusUpdateTime(currentTime));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
