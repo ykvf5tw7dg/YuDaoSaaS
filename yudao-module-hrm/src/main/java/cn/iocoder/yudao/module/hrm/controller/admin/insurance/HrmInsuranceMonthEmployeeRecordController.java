@@ -81,6 +81,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @GetMapping("/get")
     @Operation(summary = "获得员工月度社保详情")
+    @Parameter(name = "id", description = "员工月度社保记录编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:query')")
     public CommonResult<HrmInsuranceMonthEmployeeRecordRespVO> getMonthEmployeeRecord(@RequestParam("id") Long id) {
         HrmInsuranceMonthEmployeeRecordDO employeeRecord =

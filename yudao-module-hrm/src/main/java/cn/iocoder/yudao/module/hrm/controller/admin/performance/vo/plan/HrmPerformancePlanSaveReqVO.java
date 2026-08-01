@@ -48,22 +48,23 @@ import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.PERCENT_1
 @Data
 public class HrmPerformancePlanSaveReqVO {
 
-    @Schema(description = "编号")
+    @Schema(description = "编号", example = "1024")
     private Long id;
 
-    @Schema(description = "绩效计划名称")
+    @Schema(description = "绩效计划名称", requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "2026 年第三季度绩效计划")
     @NotBlank(message = "计划名称不能为空")
     private String name;
 
-    @Schema(description = "考核周期类型")
+    @Schema(description = "考核周期类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "考核周期类型不能为空")
     @InEnum(value = HrmPerformanceCycleTypeEnum.class, message = "考核周期类型必须是 {value}")
     private Integer cycleType;
 
-    @Schema(description = "考核周期")
+    @Schema(description = "考核周期", example = "2026-08")
     private String cycle;
 
-    @Schema(description = "季度")
+    @Schema(description = "季度", example = "3")
     private Integer quarter;
 
     @Schema(description = "开始日期")
@@ -72,7 +73,7 @@ public class HrmPerformancePlanSaveReqVO {
     @Schema(description = "结束日期")
     private LocalDateTime endTime;
 
-    @Schema(description = "考核说明")
+    @Schema(description = "考核说明", example = "2026 年第三季度绩效考核")
     private String description;
 
     @Schema(description = "考评范围列表", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -81,7 +82,7 @@ public class HrmPerformancePlanSaveReqVO {
     @Size(max = 3, message = "考评范围不能超过 3 个")
     private List<@NotNull(message = "考评范围不能为空") Scope> scopes;
 
-    @Schema(description = "考核模板编号")
+    @Schema(description = "考核模板编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @NotNull(message = "考核模板不能为空")
     private Long assessmentTemplateId;
 
@@ -90,12 +91,12 @@ public class HrmPerformancePlanSaveReqVO {
     @NotNull(message = "考核配置不能为空")
     private AssessmentConfig assessmentConfig;
 
-    @Schema(description = "指标设置类型")
+    @Schema(description = "指标设置类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "指标设置类型不能为空")
     @InEnum(value = HrmPerformanceQuotaSettingTypeEnum.class, message = "指标设置类型必须是 {value}")
     private Integer quotaSettingType;
 
-    @Schema(description = "是否需要目标确认")
+    @Schema(description = "是否需要目标确认", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否需要目标确认不能为空")
     private Boolean targetConfirmation;
 
@@ -108,7 +109,7 @@ public class HrmPerformancePlanSaveReqVO {
     @NotEmpty(message = "评分阶段不能为空")
     private List<@NotNull(message = "评分阶段不能为空") ReviewStage> reviewStages;
 
-    @Schema(description = "是否需要结果审核")
+    @Schema(description = "是否需要结果审核", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否需要结果审核不能为空")
     private Boolean resultAudit;
 
@@ -116,7 +117,7 @@ public class HrmPerformancePlanSaveReqVO {
     @Valid
     private List<@NotNull(message = "结果审核节点不能为空") HandlerStage> resultAuditStages;
 
-    @Schema(description = "是否需要结果确认")
+    @Schema(description = "是否需要结果确认", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否需要结果确认不能为空")
     private Boolean resultConfirmation;
 
@@ -124,18 +125,18 @@ public class HrmPerformancePlanSaveReqVO {
     @Valid
     private List<@NotNull(message = "申诉处理节点不能为空") HandlerStage> appealStages;
 
-    @Schema(description = "申诉超期天数", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "申诉超期天数", requiredMode = Schema.RequiredMode.REQUIRED, example = "3")
     @Min(value = 1, message = "申诉超期天数不能小于 1 天")
     @Max(value = 100, message = "申诉超期天数不能超过 100 天")
     @NotNull(message = "申诉超期天数不能为空")
     private Integer appealTimeoutDays;
 
-    @Schema(description = "申诉超期处理方式", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "申诉超期处理方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @InEnum(HrmPerformanceAppealTimeoutActionEnum.class)
     @NotNull(message = "申诉超期处理方式不能为空")
     private Integer appealTimeoutAction;
 
-    @Schema(description = "结果模板编号")
+    @Schema(description = "结果模板编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @NotNull(message = "结果模板不能为空")
     private Long resultTemplateId;
 
@@ -144,33 +145,33 @@ public class HrmPerformancePlanSaveReqVO {
     @NotNull(message = "结果配置不能为空")
     private ResultConfig resultConfig;
 
-    @Schema(description = "是否同步薪资")
+    @Schema(description = "是否同步薪资", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
     @NotNull(message = "是否同步薪资不能为空")
     private Boolean syncToSalary;
 
-    @Schema(description = "计薪月份")
+    @Schema(description = "计薪月份", example = "2026-09")
     private String paidForMonth;
 
     @Schema(description = "管理后台 - HRM 绩效计划考评范围")
     @Data
     public static class Scope {
 
-        @Schema(description = "范围类型", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "范围类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "考评范围类型不能为空")
         @InEnum(value = HrmPerformancePlanScopeTypeEnum.class, message = "考评范围类型必须是 {value}")
         private Integer type;
 
-        @Schema(description = "员工编号列表")
+        @Schema(description = "员工编号列表", example = "[1024, 1025]")
         private List<@NotNull(message = "员工编号不能为空") Long> employeeIds;
 
-        @Schema(description = "部门编号列表")
+        @Schema(description = "部门编号列表", example = "[100, 101]")
         private List<@NotNull(message = "部门编号不能为空") Long> deptIds;
 
-        @Schema(description = "聘用形式")
+        @Schema(description = "聘用形式", example = "1")
         @InEnum(value = HrmEmployeeTypeEnum.class, message = "聘用形式必须是 {value}")
         private Integer employeeType;
 
-        @Schema(description = "员工状态列表")
+        @Schema(description = "员工状态列表", example = "[1, 2]")
         @InEnum(value = HrmEmployeeStatusEnum.class, message = "员工状态必须是 {value}")
         private List<Integer> employeeStatuses;
     }
@@ -179,17 +180,17 @@ public class HrmPerformancePlanSaveReqVO {
     @Data
     public static class HandlerStage {
 
-        @Schema(description = "处理人类型", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "处理人类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "处理人类型不能为空")
         @InEnum(value = HrmPerformanceRaterTypeEnum.class, message = "处理人类型必须是 {value}")
         private Integer type;
 
-        @Schema(description = "上级或部门层级")
+        @Schema(description = "上级或部门层级", example = "1")
         @Min(value = 1, message = "处理人层级不能小于 1")
         @Max(value = 10, message = "处理人层级不能大于 10")
         private Integer level;
 
-        @Schema(description = "指定处理员工编号")
+        @Schema(description = "指定处理员工编号", example = "1024")
         private Long employeeId;
     }
 
@@ -197,7 +198,7 @@ public class HrmPerformancePlanSaveReqVO {
     @Data
     public static class ReviewStage {
 
-        @Schema(description = "评分阶段名称", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "评分阶段名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "直属上级评分")
         @NotBlank(message = "评分阶段名称不能为空")
         private String name;
 
@@ -206,27 +207,27 @@ public class HrmPerformancePlanSaveReqVO {
         @NotNull(message = "评分人不能为空")
         private HandlerStage rater;
 
-        @Schema(description = "评分权重", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "评分权重", requiredMode = Schema.RequiredMode.REQUIRED, example = "60")
         @NotNull(message = "评分权重不能为空")
         @DecimalMin(value = "0.01", message = "评分权重必须大于 0")
         @DecimalMax(value = "100", message = "评分权重不能大于 100")
         private BigDecimal weight;
 
-        @Schema(description = "评分方式", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "评分方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "评分方式不能为空")
         @InEnum(value = HrmPerformanceReviewScoringTypeEnum.class, message = "评分方式必须是 {value}")
         private Integer scoringType;
 
-        @Schema(description = "评分内容可见范围", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "评分内容可见范围", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "评分内容可见范围不能为空")
         @InEnum(value = HrmPerformanceReviewVisibleContentEnum.class, message = "评分内容可见范围必须是 {value}")
         private Integer visibleContent;
 
-        @Schema(description = "评语是否必填", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "评语是否必填", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
         @NotNull(message = "评语是否必填不能为空")
         private Boolean requiredSetting;
 
-        @Schema(description = "是否允许驳回", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "是否允许驳回", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
         @NotNull(message = "是否允许驳回不能为空")
         private Boolean rejectAuthority;
     }
@@ -235,21 +236,21 @@ public class HrmPerformancePlanSaveReqVO {
     @Data
     public static class AssessmentConfig {
 
-        @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "季度绩效模板")
         @NotBlank(message = "模板名称不能为空")
         private String name;
 
-        @Schema(description = "计分方式", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "计分方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "计分方式不能为空")
         @InEnum(value = HrmPerformanceScoreCalculationEnum.class, message = "计分方式必须是 {value}")
         private Integer scoreCalculation;
 
-        @Schema(description = "分数上限类型", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "分数上限类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
         @NotNull(message = "分数上限类型不能为空")
         @InEnum(value = HrmPerformanceUpperLimitTypeEnum.class, message = "分数上限类型必须是 {value}")
         private Integer upperLimitType;
 
-        @Schema(description = "分数上限", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "分数上限", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
         @NotNull(message = "分数上限不能为空")
         @DecimalMin(value = "0", message = "分数上限不能小于 0")
         private BigDecimal upperLimitScore;
@@ -371,7 +372,7 @@ public class HrmPerformancePlanSaveReqVO {
         private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
         private static final BigDecimal SCORE_STEP = new BigDecimal("0.01");
 
-        @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "绩效结果模板")
         @NotBlank(message = "结果模板名称不能为空")
         private String name;
 

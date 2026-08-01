@@ -13,7 +13,7 @@ public class HrmEmployeeCancelQuitReqVO {
     @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @Schema(description = "取消原因", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "取消原因", requiredMode = Schema.RequiredMode.REQUIRED, example = "员工撤回离职申请")
     @NotBlank(message = "取消原因不能为空")
     private String reason;
 

@@ -96,7 +96,7 @@ public class HrmAttendanceClockController {
 
     @DeleteMapping("/delete-list")
     @Operation(summary = "批量删除打卡记录")
-    @Parameter(name = "ids", description = "打卡记录编号列表", required = true)
+    @Parameter(name = "ids", description = "打卡记录编号列表", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:delete')")
     public CommonResult<Boolean> deleteAttendanceClockList(
             @RequestParam("ids") @NotEmpty(message = "打卡记录不能为空") List<Long> ids) {
@@ -106,6 +106,7 @@ public class HrmAttendanceClockController {
 
     @GetMapping("/get")
     @Operation(summary = "获得打卡记录")
+    @Parameter(name = "id", description = "打卡记录编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:query')")
     public CommonResult<HrmAttendanceClockRespVO> getAttendanceClock(@RequestParam("id") Long id) {
         HrmAttendanceClockDO attendanceClock = attendanceClockService.getAttendanceClock(id);

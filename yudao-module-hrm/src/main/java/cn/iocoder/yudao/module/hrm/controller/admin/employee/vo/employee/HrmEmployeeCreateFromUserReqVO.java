@@ -59,23 +59,23 @@ public class HrmEmployeeCreateFromUserReqVO {
     @Max(value = 6, message = "试用期不能超过 6 个月")
     private Integer probation;
 
-    @Schema(description = "职位名称")
+    @Schema(description = "职位名称", example = "Java 工程师")
     @Size(max = 255, message = "职位名称不能超过 255 个字符")
     private String postName;
 
-    @Schema(description = "岗位职级")
+    @Schema(description = "岗位职级", example = "P6")
     @Size(max = 255, message = "岗位职级不能超过 255 个字符")
     private String postLevel;
 
-    @Schema(description = "工作城市")
+    @Schema(description = "工作城市", example = "杭州")
     @Size(max = 100, message = "工作城市不能超过 100 个字符")
     private String workCity;
 
-    @Schema(description = "工作地点")
+    @Schema(description = "工作地点", example = "西湖区")
     @Size(max = 255, message = "工作地点不能超过 255 个字符")
     private String workAddress;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "从后台用户批量建档")
     @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 

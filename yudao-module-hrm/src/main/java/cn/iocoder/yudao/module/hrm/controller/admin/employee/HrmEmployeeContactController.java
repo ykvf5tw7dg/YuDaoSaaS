@@ -62,6 +62,7 @@ public class HrmEmployeeContactController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除员工联系人")
+    @Parameter(name = "id", description = "联系人编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:delete')")
     public CommonResult<Boolean> deleteContact(@RequestParam("id") Long id) {
         contactService.deleteContact(id);

@@ -50,7 +50,7 @@ public class HrmEmployeeCertificateSaveReqVO {
     @DiffLogField(name = "发证日期")
     private LocalDateTime issuingTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "专业技术资格证书")
     @DiffLogField(name = "备注")
     private String remark;
 

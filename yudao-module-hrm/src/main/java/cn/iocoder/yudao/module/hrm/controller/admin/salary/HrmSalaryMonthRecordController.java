@@ -129,6 +129,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get-attendance-import-template")
     @Operation(summary = "获得工资表考勤导入模板")
+    @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = EXPORT)
     public void getAttendanceImportTemplate(
@@ -166,6 +167,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get-cumulative-tax-import-template")
     @Operation(summary = "获得工资表上月个税累计导入模板")
+    @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = EXPORT)
     public void getCumulativeTaxImportTemplate(
@@ -181,6 +183,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get-additional-deduction-import-template")
     @Operation(summary = "获得工资表专项附加扣除导入模板")
+    @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = EXPORT)
     public void getAdditionalDeductionImportTemplate(
@@ -204,6 +207,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get")
     @Operation(summary = "获得月度工资表")
+    @Parameter(name = "id", description = "月度工资表编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<HrmSalaryMonthRecordRespVO> getMonthRecord(@RequestParam("id") Long id) {
         HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.getMonthRecord(id);
@@ -229,6 +233,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/payroll-readiness")
     @Operation(summary = "获得工资核算准备情况")
+    @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<HrmSalaryPayrollReadinessRespVO> getPayrollReadiness(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId) {

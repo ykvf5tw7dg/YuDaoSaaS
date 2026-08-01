@@ -25,10 +25,10 @@ public class HrmSalaryGroupSaveReqVO {
     @NotNull(message = "计税规则不能为空")
     private Long taxRuleId;
 
-    @Schema(description = "适用部门编号列表")
+    @Schema(description = "适用部门编号列表", example = "[100, 101]")
     private List<Long> deptIds;
 
-    @Schema(description = "适用员工编号列表")
+    @Schema(description = "适用员工编号列表", example = "[1024, 1025]")
     private List<Long> employeeIds;
 
     @AssertTrue(message = "适用部门和适用员工不能同时为空")

@@ -43,7 +43,7 @@ public class HrmEmployeeQuitReqVO {
     @InEnum(value = HrmEmployeeQuitReasonEnum.class, message = "离职原因必须是 {value}")
     private Integer reason;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "个人原因离职")
     private String remark;
 
     @AssertTrue(message = "申请离职时间不能晚于计划离职时间")

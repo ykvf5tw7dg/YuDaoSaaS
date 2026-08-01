@@ -42,7 +42,7 @@ public class HrmEmployeeSaveReqVO {
     @Schema(description = "系统用户编号", example = "1024")
     private Long userId;
 
-    @Schema(description = "手机号", example = "15601691300")
+    @Schema(description = "手机号", requiredMode = Schema.RequiredMode.REQUIRED, example = "15601691300")
     @NotBlank(message = "手机号不能为空")
     @Mobile
     private String mobile;

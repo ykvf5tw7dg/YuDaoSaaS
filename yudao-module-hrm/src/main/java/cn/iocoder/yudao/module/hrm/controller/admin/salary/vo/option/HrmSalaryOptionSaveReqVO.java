@@ -19,7 +19,7 @@ public class HrmSalaryOptionSaveReqVO {
     @Size(max = 64, message = "薪资项名称长度不能超过 64 个字符")
     private String name;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "固定薪资项")
     @Size(max = 255, message = "备注长度不能超过 255 个字符")
     private String remark;
 

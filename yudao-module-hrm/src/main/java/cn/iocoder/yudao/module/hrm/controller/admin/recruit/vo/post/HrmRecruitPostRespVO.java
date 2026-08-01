@@ -59,7 +59,7 @@ public class HrmRecruitPostRespVO {
     @Schema(description = "最大年龄", example = "35")
     private Integer maxAge;
 
-    @Schema(description = "最迟到岗时间", example = "2026-08-01 18:30:00")
+    @Schema(description = "最迟到岗时间")
     private LocalDateTime latestEntryTime;
 
     @Schema(description = "招聘负责人员工编号", example = "1")

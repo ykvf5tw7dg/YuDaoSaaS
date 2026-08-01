@@ -76,6 +76,7 @@ public class HrmInsuranceSchemeController {
 
     @GetMapping("/get")
     @Operation(summary = "获得社保方案")
+    @Parameter(name = "id", description = "社保方案编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:insurance:scheme:query')")
     public CommonResult<HrmInsuranceSchemeRespVO> getScheme(@RequestParam("id") Long id) {
         HrmInsuranceSchemeDO scheme = insuranceSchemeService.getScheme(id);

@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.hrm.service.salary.slip.HrmSalarySlipService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -85,6 +86,7 @@ public class HrmPortalSalarySlipController {
 
     @PutMapping("/read")
     @Operation(summary = "标记我的工资条为已读")
+    @Parameter(name = "ids", description = "工资条编号列表", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<Boolean> markSalarySlipRead(
             @RequestParam("ids") @NotEmpty(message = "工资条编号列表不能为空") List<Long> ids) {

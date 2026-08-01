@@ -34,15 +34,15 @@ public class HrmEmployeeConvertToFullTimeReqVO {
     @Schema(description = "新部门编号；未填写表示不变", example = "200")
     private Long newDeptId;
 
-    @Schema(description = "新岗位名称；未填写表示不变")
+    @Schema(description = "新岗位名称；未填写表示不变", example = "Java 工程师")
     @Size(max = 255, message = "新岗位名称不能超过 255 个字符")
     private String newPostName;
 
-    @Schema(description = "新职级；未填写表示不变")
+    @Schema(description = "新职级；未填写表示不变", example = "P6")
     @Size(max = 255, message = "新职级不能超过 255 个字符")
     private String newPostLevel;
 
-    @Schema(description = "新工作地点；未填写表示不变")
+    @Schema(description = "新工作地点；未填写表示不变", example = "上海")
     @Size(max = 255, message = "新工作地点不能超过 255 个字符")
     private String newWorkAddress;
 
@@ -53,7 +53,7 @@ public class HrmEmployeeConvertToFullTimeReqVO {
     @NotNull(message = "生效日期不能为空")
     private LocalDateTime effectTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "转为全职员工")
     private String remark;
 
 }

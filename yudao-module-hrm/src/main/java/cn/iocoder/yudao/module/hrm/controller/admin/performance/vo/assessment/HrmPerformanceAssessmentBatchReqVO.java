@@ -12,11 +12,12 @@ import java.util.List;
 public class HrmPerformanceAssessmentBatchReqVO {
 
     @NotNull(message = "绩效计划不能为空")
-    @Schema(description = "绩效计划编号")
+    @Schema(description = "绩效计划编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long planId;
 
     @NotEmpty(message = "员工不能为空")
-    @Schema(description = "员工编号列表")
+    @Schema(description = "员工编号列表", requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "[1024, 2048]")
     private List<Long> employeeIds;
 
 }

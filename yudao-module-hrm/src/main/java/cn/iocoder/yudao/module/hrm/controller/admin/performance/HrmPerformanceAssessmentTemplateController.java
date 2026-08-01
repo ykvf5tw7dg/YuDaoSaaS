@@ -77,7 +77,7 @@ public class HrmPerformanceAssessmentTemplateController {
 
     @DeleteMapping("/delete-list")
     @Operation(summary = "批量删除绩效考核模板")
-    @Parameter(name = "ids", description = "模板编号列表", required = true)
+    @Parameter(name = "ids", description = "模板编号列表", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:performance:assessment-template:delete')")
     public CommonResult<Boolean> deletePerformanceAssessmentTemplateList(@RequestParam("ids") List<Long> ids) {
         assessmentTemplateService.deletePerformanceAssessmentTemplateList(ids);

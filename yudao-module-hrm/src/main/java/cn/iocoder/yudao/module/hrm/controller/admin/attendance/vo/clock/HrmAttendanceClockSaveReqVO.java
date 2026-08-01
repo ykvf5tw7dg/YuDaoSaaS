@@ -19,32 +19,32 @@ public class HrmAttendanceClockSaveReqVO {
     @Schema(description = "打卡记录编号", example = "1024")
     private Long id;
 
-    @Schema(description = "打卡员工编号", example = "1001")
+    @Schema(description = "打卡员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1001")
     @NotNull(message = "打卡员工不能为空")
     private Long employeeId;
 
-    @Schema(description = "打卡时间")
+    @Schema(description = "打卡时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "打卡时间不能为空")
     private LocalDateTime clockTime;
 
-    @Schema(description = "打卡类型", example = "1")
+    @Schema(description = "打卡类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "打卡类型不能为空")
     @InEnum(value = HrmAttendanceClockTypeEnum.class, message = "打卡类型必须是 {value}")
     private Integer type;
 
-    @Schema(description = "应打卡时间")
+    @Schema(description = "应打卡时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "应打卡时间不能为空")
     private LocalDateTime attendanceTime;
 
-    @Schema(description = "打卡来源")
+    @Schema(description = "打卡来源", example = "2")
     @InEnum(value = HrmAttendanceClockSourceEnum.class, message = "打卡来源必须是 {value}")
     private Integer sourceType;
 
-    @Schema(description = "打卡状态")
+    @Schema(description = "打卡状态", example = "1")
     @InEnum(value = HrmAttendanceClockStatusEnum.class, message = "打卡状态必须是 {value}")
     private Integer status;
 
-    @Schema(description = "打卡阶段")
+    @Schema(description = "打卡阶段", example = "1")
     @InEnum(value = HrmAttendanceClockStageEnum.class, message = "打卡阶段必须是 {value}")
     private Integer stage;
 

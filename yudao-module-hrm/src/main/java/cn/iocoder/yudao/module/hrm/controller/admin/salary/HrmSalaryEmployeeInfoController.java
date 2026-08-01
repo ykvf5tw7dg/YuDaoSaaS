@@ -98,6 +98,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/get")
     @Operation(summary = "获得员工薪资信息")
+    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<HrmSalaryEmployeeInfoRespVO> getSalaryEmployeeInfo(
             @RequestParam("employeeId") Long employeeId) {

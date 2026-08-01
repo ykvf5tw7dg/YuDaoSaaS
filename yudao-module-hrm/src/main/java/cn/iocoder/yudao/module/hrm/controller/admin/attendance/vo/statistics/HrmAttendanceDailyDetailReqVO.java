@@ -14,11 +14,11 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @Data
 public class HrmAttendanceDailyDetailReqVO {
 
-    @Schema(description = "员工编号")
+    @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @NotNull(message = "员工不能为空")
     private Long employeeId;
 
-    @Schema(description = "考勤日期")
+    @Schema(description = "考勤日期", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "考勤日期不能为空")
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     private LocalDateTime attendanceTime;

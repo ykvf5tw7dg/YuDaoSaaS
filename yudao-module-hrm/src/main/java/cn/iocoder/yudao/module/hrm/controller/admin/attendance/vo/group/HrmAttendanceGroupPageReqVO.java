@@ -12,10 +12,10 @@ import lombok.ToString;
 @ToString(callSuper = true)
 public class HrmAttendanceGroupPageReqVO extends PageParam {
 
-    @Schema(description = "考勤组名称")
+    @Schema(description = "考勤组名称", example = "默认考勤组")
     private String name;
 
-    @Schema(description = "是否默认考勤组")
+    @Schema(description = "是否默认考勤组", example = "true")
     private Boolean defaultStatus;
 
 }

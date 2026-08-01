@@ -15,7 +15,7 @@ import java.util.List;
 @Data
 public class HrmSalarySlipSendReqVO {
 
-    @Schema(description = "工资表编号")
+    @Schema(description = "工资表编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     @NotNull(message = "工资表编号不能为空")
     private Long monthRecordId;
 
@@ -31,7 +31,7 @@ public class HrmSalarySlipSendReqVO {
     @NotNull(message = "是否发放全部筛选结果不能为空")
     private Boolean all;
 
-    @Schema(description = "员工编号列表")
+    @Schema(description = "员工编号列表", example = "[1024, 1025]")
     private List<Long> employeeIds;
 
     @Schema(description = "员工姓名、工号或手机号", example = "张三")

@@ -20,32 +20,32 @@ import java.util.List;
 @Data
 public class HrmSalaryEmployeeInfoUpdateListReqVO {
 
-    @Schema(description = "员工编号列表")
+    @Schema(description = "员工编号列表", example = "[1024, 1025]")
     private List<@NotNull(message = "员工不能为空") Long> employeeIds;
 
-    @Schema(description = "部门编号列表")
+    @Schema(description = "部门编号列表", example = "[100, 101]")
     private List<@NotNull(message = "部门不能为空") Long> deptIds;
 
     @NotNull(message = "调薪方式不能为空")
     @InEnum(value = HrmSalaryBatchAdjustTypeEnum.class, message = "调薪方式必须是 {value}")
-    @Schema(description = "调薪方式")
+    @Schema(description = "调薪方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer type;
 
     @NotNull(message = "调薪原因不能为空")
     @InEnum(value = HrmSalaryChangeReasonEnum.class, message = "调薪原因必须是 {value}")
-    @Schema(description = "调整原因")
+    @Schema(description = "调整原因", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer changeReason;
 
     @NotNull(message = "调薪生效日期不能为空")
-    @Schema(description = "生效日期")
+    @Schema(description = "生效日期", requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime effectTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "年度统一调薪")
     private String remark;
 
     @NotEmpty(message = "调薪项不能为空")
     @Valid
-    @Schema(description = "薪资项列表")
+    @Schema(description = "薪资项列表", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<HrmSalaryOptionValueVO> salaryOptions;
 
     @AssertTrue(message = "至少需要选择一个部门或员工")

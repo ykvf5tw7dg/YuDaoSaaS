@@ -43,7 +43,7 @@ public class HrmEmployeePersonalNoteController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除员工个人备忘")
-    @Parameter(name = "id", description = "员工个人备忘编号", required = true)
+    @Parameter(name = "id", description = "员工个人备忘编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:personal-note:delete')")
     public CommonResult<Boolean> deletePersonalNote(@RequestParam("id") Long id) {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();

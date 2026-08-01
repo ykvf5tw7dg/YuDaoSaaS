@@ -19,23 +19,23 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 @ToString(callSuper = true)
 public class HrmAttendanceLeavePageReqVO extends SortablePageParam {
 
-    @Schema(description = "员工编号")
+    @Schema(description = "员工编号", example = "1024")
     private Long employeeId;
 
-    @Schema(description = "部门编号数组")
+    @Schema(description = "部门编号数组", example = "[100, 101]")
     private List<Long> deptIds;
 
-    @Schema(description = "员工姓名或工号")
+    @Schema(description = "员工姓名或工号", example = "张三")
     private String employeeKeyword;
 
-    @Schema(description = "请假类型数组")
+    @Schema(description = "请假类型数组", example = "[事假, 病假]")
     private List<String> types;
 
     @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND)
     @Schema(description = "开始时间")
     private LocalDateTime[] startTime;
 
-    @Schema(description = "审批状态")
+    @Schema(description = "审批状态", example = "2")
     private Integer approvalStatus;
 
     @Schema(hidden = true)

@@ -60,7 +60,7 @@ public class HrmEmployeeContractSaveReqVO {
     @DiffLogField(name = "合同状态")
     private Integer status;
 
-    @Schema(description = "签约公司")
+    @Schema(description = "签约公司", example = "示例科技有限公司")
     @DiffLogField(name = "签约公司")
     private String signCompany;
 
@@ -69,7 +69,7 @@ public class HrmEmployeeContractSaveReqVO {
     @DiffLogField(name = "合同签订日期")
     private LocalDateTime signTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "首次签订劳动合同")
     @DiffLogField(name = "备注")
     private String remark;
 
@@ -77,7 +77,7 @@ public class HrmEmployeeContractSaveReqVO {
     @DiffLogField(name = "是否到期提醒")
     private Boolean expireRemind;
 
-    @Schema(description = "附件地址数组")
+    @Schema(description = "附件地址数组", example = "[https://example.com/contract.pdf]")
     @DiffLogField(name = "附件")
     private List<String> fileUrls;
 

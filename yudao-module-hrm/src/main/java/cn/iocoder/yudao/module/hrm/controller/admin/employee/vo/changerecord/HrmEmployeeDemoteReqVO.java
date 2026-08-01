@@ -26,13 +26,13 @@ public class HrmEmployeeDemoteReqVO {
     @Schema(description = "新部门编号", example = "200")
     private Long newDeptId;
 
-    @Schema(description = "新岗位名称")
+    @Schema(description = "新岗位名称", example = "Java 工程师")
     private String newPostName;
 
-    @Schema(description = "新职级")
+    @Schema(description = "新职级", example = "P5")
     private String newPostLevel;
 
-    @Schema(description = "新工作地点")
+    @Schema(description = "新工作地点", example = "杭州")
     private String newWorkAddress;
 
     @Schema(description = "新直属上级员工编号", example = "3")
@@ -42,7 +42,7 @@ public class HrmEmployeeDemoteReqVO {
     @NotNull(message = "生效日期不能为空")
     private LocalDateTime effectTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "岗位职级调整")
     private String remark;
 
     @AssertTrue(message = "降级原因不合法")

@@ -40,7 +40,7 @@ public class HrmAttendanceLeaveCreateReqVO {
     @Size(max = 300, message = "请假事由不能超过 300 个字符")
     private String reason;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "请审批")
     @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 

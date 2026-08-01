@@ -62,6 +62,7 @@ public class HrmEmployeeContractController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除员工合同")
+    @Parameter(name = "id", description = "合同编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:delete')")
     public CommonResult<Boolean> deleteContract(@RequestParam("id") Long id) {
         contractService.deleteContract(id);

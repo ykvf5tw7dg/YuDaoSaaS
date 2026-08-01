@@ -11,10 +11,10 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class HrmPortalPerformanceAssessmentPageReqVO extends PageParam {
 
-    @Schema(description = "绩效计划名称")
+    @Schema(description = "绩效计划名称", example = "2026 年第三季度绩效计划")
     private String search;
 
-    @Schema(description = "是否已归档", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "是否已归档", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
     @NotNull(message = "是否已归档不能为空")
     private Boolean archived;
 

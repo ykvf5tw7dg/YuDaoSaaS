@@ -77,7 +77,7 @@ public class HrmPerformanceResultTemplateController {
 
     @DeleteMapping("/delete-list")
     @Operation(summary = "批量删除绩效结果模板")
-    @Parameter(name = "ids", description = "模板编号列表", required = true)
+    @Parameter(name = "ids", description = "模板编号列表", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:delete')")
     public CommonResult<Boolean> deletePerformanceResultTemplateList(@RequestParam("ids") List<Long> ids) {
         resultTemplateService.deletePerformanceResultTemplateList(ids);
@@ -113,6 +113,7 @@ public class HrmPerformanceResultTemplateController {
 
     @GetMapping("/simple-list")
     @Operation(summary = "获得绩效结果模板精简列表")
+    @Parameter(name = "status", description = "状态", example = "0")
     @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:query')")
     public CommonResult<List<HrmPerformanceResultTemplateRespVO>> getPerformanceResultTemplateSimpleList(
             @RequestParam(value = "status", required = false) Integer status) {

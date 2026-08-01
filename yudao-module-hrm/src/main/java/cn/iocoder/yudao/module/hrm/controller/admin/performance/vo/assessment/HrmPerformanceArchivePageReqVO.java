@@ -12,13 +12,13 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 public class HrmPerformanceArchivePageReqVO extends PageParam {
 
-    @Schema(description = "绩效计划编号")
+    @Schema(description = "绩效计划编号", example = "1024")
     private Long planId;
 
-    @Schema(description = "员工编号")
+    @Schema(description = "员工编号", example = "2048")
     private Long employeeId;
 
-    @Schema(description = "员工编号列表")
+    @Schema(description = "员工编号列表", example = "[2048, 2049]")
     private List<Long> employeeIds;
 
 }

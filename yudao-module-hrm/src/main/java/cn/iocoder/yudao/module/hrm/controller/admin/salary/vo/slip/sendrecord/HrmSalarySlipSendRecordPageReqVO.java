@@ -10,10 +10,10 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class HrmSalarySlipSendRecordPageReqVO extends PageParam {
 
-    @Schema(description = "年份")
+    @Schema(description = "年份", example = "2026")
     private Integer year;
 
-    @Schema(description = "月份")
+    @Schema(description = "月份", example = "7")
     private Integer month;
 
 }

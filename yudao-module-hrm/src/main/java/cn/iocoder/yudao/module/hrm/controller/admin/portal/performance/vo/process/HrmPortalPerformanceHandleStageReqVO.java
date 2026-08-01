@@ -28,7 +28,7 @@ public class HrmPortalPerformanceHandleStageReqVO {
     @Schema(description = "处理意见", example = "审核通过")
     private String comment;
 
-    @Schema(description = "退回评分阶段编号列表")
+    @Schema(description = "退回评分阶段编号列表", example = "[1024, 1025]")
     private List<Long> reviewStageIds;
 
 }

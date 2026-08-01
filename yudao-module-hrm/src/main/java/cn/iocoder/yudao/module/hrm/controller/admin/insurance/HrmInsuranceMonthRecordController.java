@@ -60,6 +60,7 @@ public class HrmInsuranceMonthRecordController {
 
     @GetMapping("/get")
     @Operation(summary = "获得月度社保表")
+    @Parameter(name = "id", description = "月度社保表编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:query')")
     public CommonResult<HrmInsuranceMonthRecordRespVO> getMonthRecord(@RequestParam("id") Long id) {
         HrmInsuranceMonthRecordDO monthRecord = insuranceMonthRecordService.getMonthRecord(id);
@@ -76,6 +77,7 @@ public class HrmInsuranceMonthRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获得月度社保表列表")
+    @Parameter(name = "year", description = "年份", example = "2026")
     @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:query')")
     public CommonResult<List<HrmInsuranceMonthRecordRespVO>> getMonthRecordList(
             @RequestParam(value = "year", required = false) Integer year) {

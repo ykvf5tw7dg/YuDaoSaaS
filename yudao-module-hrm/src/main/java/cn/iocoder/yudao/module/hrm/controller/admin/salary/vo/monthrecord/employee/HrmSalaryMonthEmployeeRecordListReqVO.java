@@ -14,23 +14,23 @@ import java.util.List;
 public class HrmSalaryMonthEmployeeRecordListReqVO {
 
     @NotNull(message = "工资表编号不能为空")
-    @Schema(description = "工资表编号")
+    @Schema(description = "工资表编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long monthRecordId;
 
-    @Schema(description = "员工编号")
+    @Schema(description = "员工编号", example = "1024")
     private Long employeeId;
 
-    @Schema(description = "员工姓名")
+    @Schema(description = "员工姓名", example = "张三")
     private String employeeName;
 
-    @Schema(description = "工号")
+    @Schema(description = "工号", example = "HRM001")
     private String jobNumber;
 
-    @Schema(description = "部门编号")
+    @Schema(description = "部门编号", example = "100")
     private Long deptId;
 
     @InEnum(value = HrmSalaryEmployeeChangeTypeEnum.class, message = "员工异动分类必须是 {value}")
-    @Schema(description = "员工异动类型")
+    @Schema(description = "员工异动类型", example = "1")
     private Integer employeeChangeType;
 
     @Schema(hidden = true)

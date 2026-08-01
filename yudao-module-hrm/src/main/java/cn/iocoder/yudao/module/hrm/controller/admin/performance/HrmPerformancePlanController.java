@@ -90,6 +90,7 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/get")
     @Operation(summary = "获得绩效计划")
+    @Parameter(name = "id", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<HrmPerformancePlanRespVO> getPerformancePlan(@RequestParam("id") Long id) {
         return success(buildPlanRespVO(performancePlanService.getPerformancePlan(id)));
@@ -106,6 +107,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/start")
     @Operation(summary = "启动绩效计划")
+    @Parameter(name = "id", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> startPerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.startPerformancePlan(id);
@@ -114,6 +116,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/open-scoring")
     @Operation(summary = "开启绩效评分")
+    @Parameter(name = "id", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> openPerformancePlanScoring(@RequestParam("id") Long id) {
         performancePlanService.openPerformancePlanScoring(id);
@@ -122,6 +125,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/start-interview")
     @Operation(summary = "发起绩效面谈")
+    @Parameter(name = "id", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> startPerformancePlanInterview(@RequestParam("id") Long id) {
         performancePlanService.startPerformancePlanInterview(id);
@@ -130,6 +134,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/archive")
     @Operation(summary = "归档绩效计划")
+    @Parameter(name = "id", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> archivePerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.archivePerformancePlan(id);
@@ -138,6 +143,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/terminate")
     @Operation(summary = "终止绩效计划")
+    @Parameter(name = "id", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> terminatePerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.terminatePerformancePlan(getLoginUserId(), id);
@@ -154,6 +160,7 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/stage-count")
     @Operation(summary = "获得绩效计划阶段统计")
+    @Parameter(name = "planId", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformancePlanStageCountRespVO>> getPerformancePlanStageCount(
             @RequestParam("planId") Long planId) {
@@ -174,6 +181,7 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/level-count")
     @Operation(summary = "获得绩效结果等级统计")
+    @Parameter(name = "planId", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformancePlanResultLevelCountRespVO>> getPerformancePlanLevelCount(
             @RequestParam("planId") Long planId) {

@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAtt
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceHolidayDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceHolidayService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -55,6 +56,7 @@ public class HrmAttendanceHolidayController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除考勤节假日")
+    @Parameter(name = "id", description = "考勤节假日编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:delete')")
     public CommonResult<Boolean> deleteAttendanceHoliday(@RequestParam("id") Long id) {
         attendanceHolidayService.deleteAttendanceHoliday(id);
@@ -63,6 +65,7 @@ public class HrmAttendanceHolidayController {
 
     @GetMapping("/get")
     @Operation(summary = "获得考勤节假日")
+    @Parameter(name = "id", description = "考勤节假日编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:query')")
     public CommonResult<HrmAttendanceHolidayRespVO> getAttendanceHoliday(@RequestParam("id") Long id) {
         HrmAttendanceHolidayDO holiday = attendanceHolidayService.getAttendanceHoliday(id);
@@ -71,6 +74,7 @@ public class HrmAttendanceHolidayController {
 
     @GetMapping("/check")
     @Operation(summary = "检查日期是否为考勤节假日")
+    @Parameter(name = "day", description = "日期", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:query')")
     public CommonResult<HrmAttendanceHolidayRespVO> checkAttendanceHoliday(
             @RequestParam("day")

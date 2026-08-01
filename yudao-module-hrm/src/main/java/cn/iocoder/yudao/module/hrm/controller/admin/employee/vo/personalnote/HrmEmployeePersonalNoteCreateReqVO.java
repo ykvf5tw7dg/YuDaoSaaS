@@ -17,8 +17,7 @@ public class HrmEmployeePersonalNoteCreateReqVO {
     @Size(max = 1024, message = "备忘内容不能超过 1024 个字符")
     private String content;
 
-    @Schema(description = "提醒时间", requiredMode = Schema.RequiredMode.REQUIRED,
-            example = "2026-07-09 09:30:00")
+    @Schema(description = "提醒时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "提醒时间不能为空")
     private LocalDateTime reminderTime;
 

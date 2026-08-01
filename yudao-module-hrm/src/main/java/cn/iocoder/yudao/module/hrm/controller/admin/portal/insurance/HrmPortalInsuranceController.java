@@ -12,6 +12,7 @@ import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
 import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,6 +49,7 @@ public class HrmPortalInsuranceController {
 
     @GetMapping("/list")
     @Operation(summary = "获得我的社保记录")
+    @Parameter(name = "year", description = "年份", example = "2026")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmPortalInsuranceRecordRespVO>> getInsuranceRecordList(
             @RequestParam(value = "year", required = false) Integer year) {
@@ -61,6 +63,7 @@ public class HrmPortalInsuranceController {
 
     @GetMapping("/get")
     @Operation(summary = "获得我的社保记录详情")
+    @Parameter(name = "id", description = "社保记录编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<HrmPortalInsuranceRecordRespVO> getInsuranceRecord(@RequestParam("id") Long id) {
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(getLoginUserId());

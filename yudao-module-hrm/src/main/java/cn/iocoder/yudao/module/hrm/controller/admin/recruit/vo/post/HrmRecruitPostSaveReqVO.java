@@ -83,7 +83,7 @@ public class HrmRecruitPostSaveReqVO {
     @DiffLogField(name = "最大年龄")
     private Integer maxAge;
 
-    @Schema(description = "最迟到岗时间", example = "2026-08-01 18:30:00")
+    @Schema(description = "最迟到岗时间")
     @DiffLogField(name = "最迟到岗时间")
     private LocalDateTime latestEntryTime;
 
@@ -95,7 +95,7 @@ public class HrmRecruitPostSaveReqVO {
     @DiffLogField(name = "面试官")
     private List<Long> interviewEmployeeIds;
 
-    @Schema(description = "职位描述")
+    @Schema(description = "职位描述", example = "负责核心业务系统设计与开发")
     @DiffLogField(name = "职位描述")
     private String description;
 

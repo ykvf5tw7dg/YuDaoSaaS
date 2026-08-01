@@ -11,15 +11,15 @@ import lombok.Data;
 public class HrmPortalPerformanceConfirmReqVO {
 
     @NotNull(message = "员工绩效考核不能为空")
-    @Schema(description = "员工绩效考核编号")
+    @Schema(description = "员工绩效考核编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long assessmentId;
 
     @NotNull(message = "确认结果不能为空")
     @InEnum(value = HrmPerformanceConfirmationResultEnum.class, message = "确认结果必须是 {value}")
-    @Schema(description = "是否通过")
+    @Schema(description = "是否通过", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     private Integer pass;
 
-    @Schema(description = "说明")
+    @Schema(description = "说明", example = "确认考核目标")
     private String comment;
 
 }

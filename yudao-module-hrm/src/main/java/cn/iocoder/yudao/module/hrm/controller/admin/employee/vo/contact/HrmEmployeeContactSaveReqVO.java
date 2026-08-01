@@ -28,15 +28,15 @@ public class HrmEmployeeContactSaveReqVO {
     @DiffLogField(name = "联系人电话")
     private String phone;
 
-    @Schema(description = "联系人工作单位")
+    @Schema(description = "联系人工作单位", example = "示例科技")
     @DiffLogField(name = "联系人工作单位")
     private String workUnit;
 
-    @Schema(description = "联系人职务")
+    @Schema(description = "联系人职务", example = "产品经理")
     @DiffLogField(name = "联系人职务")
     private String postName;
 
-    @Schema(description = "联系人地址")
+    @Schema(description = "联系人地址", example = "杭州市西湖区")
     @DiffLogField(name = "联系人地址")
     private String address;
 

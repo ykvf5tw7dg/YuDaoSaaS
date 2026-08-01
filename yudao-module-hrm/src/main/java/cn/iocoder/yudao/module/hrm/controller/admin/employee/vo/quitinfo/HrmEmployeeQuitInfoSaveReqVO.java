@@ -30,19 +30,19 @@ public class HrmEmployeeQuitInfoSaveReqVO {
     @NotNull(message = "薪资结算时间不能为空")
     private LocalDateTime salarySettlementTime;
 
-    @Schema(description = "离职类型", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "离职类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "离职类型不能为空")
     @InEnum(value = HrmEmployeeQuitTypeEnum.class, message = "离职类型必须是 {value}")
     private Integer type;
 
-    @Schema(description = "离职原因")
+    @Schema(description = "离职原因", example = "1")
     @InEnum(value = HrmEmployeeQuitReasonEnum.class, message = "离职原因必须是 {value}")
     private Integer reason;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "个人原因离职")
     private String remark;
 
-    @Schema(description = "离职前员工状态", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "离职前员工状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "离职前员工状态不能为空")
     @InEnum(value = HrmEmployeeStatusEnum.class, message = "离职前员工状态必须是 {value}")
     private Integer oldEmployeeStatus;

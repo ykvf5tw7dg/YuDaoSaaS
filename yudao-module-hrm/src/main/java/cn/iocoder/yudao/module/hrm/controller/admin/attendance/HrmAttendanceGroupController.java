@@ -77,6 +77,7 @@ public class HrmAttendanceGroupController {
 
     @GetMapping("/get")
     @Operation(summary = "获得考勤组")
+    @Parameter(name = "id", description = "考勤组编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:group:query')")
     public CommonResult<HrmAttendanceGroupRespVO> getAttendanceGroup(@RequestParam("id") Long id) {
         return success(buildAttendanceGroupRespVO(attendanceGroupService.getAttendanceGroup(id)));
@@ -84,6 +85,7 @@ public class HrmAttendanceGroupController {
 
     @GetMapping("/my")
     @Operation(summary = "获得员工所在考勤组")
+    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:group:query')")
     public CommonResult<HrmAttendanceGroupRespVO> getMyAttendanceGroup(@RequestParam("employeeId") Long employeeId) {
         return success(buildAttendanceGroupRespVO(attendanceGroupService.getMyAttendanceGroup(employeeId)));

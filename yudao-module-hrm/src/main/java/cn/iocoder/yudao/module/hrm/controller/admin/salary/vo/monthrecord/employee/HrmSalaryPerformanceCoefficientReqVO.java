@@ -18,7 +18,7 @@ public class HrmSalaryPerformanceCoefficientReqVO {
     @NotNull(message = "月份不能为空")
     private Integer month;
 
-    @Schema(description = "员工编号列表")
+    @Schema(description = "员工编号列表", example = "[1024, 1025]")
     private List<Long> employeeIds;
 
 }

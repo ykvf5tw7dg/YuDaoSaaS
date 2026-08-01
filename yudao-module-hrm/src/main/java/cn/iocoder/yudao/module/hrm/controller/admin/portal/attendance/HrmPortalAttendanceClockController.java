@@ -9,6 +9,8 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,6 +40,10 @@ public class HrmPortalAttendanceClockController {
 
     @GetMapping("/list")
     @Operation(summary = "获得我的考勤记录")
+    @Parameters({
+            @Parameter(name = "year", description = "年份", example = "2026"),
+            @Parameter(name = "month", description = "月份", example = "8")
+    })
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<List<HrmPortalAttendanceRecordRespVO>> getAttendanceRecordList(
             @RequestParam(value = "year", required = false) Integer year,

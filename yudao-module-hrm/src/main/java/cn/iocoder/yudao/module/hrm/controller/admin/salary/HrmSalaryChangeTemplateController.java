@@ -54,7 +54,7 @@ public class HrmSalaryChangeTemplateController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除调薪模板")
-    @Parameter(name = "id", description = "调薪模板编号", required = true)
+    @Parameter(name = "id", description = "调薪模板编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:change-template:delete')")
     public CommonResult<Boolean> deleteSalaryChangeTemplate(@RequestParam("id") Long id) {
         salaryChangeTemplateService.deleteSalaryChangeTemplate(id);

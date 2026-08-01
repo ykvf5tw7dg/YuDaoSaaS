@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -52,6 +53,7 @@ public class HrmAttendanceLeaveController {
 
     @GetMapping("/get")
     @Operation(summary = "获得请假")
+    @Parameter(name = "id", description = "请假记录编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance:leave:query', "
             + "'bpm:process-instance:query', 'bpm:task:query')")
     public CommonResult<HrmAttendanceLeaveRespVO> getAttendanceLeave(@RequestParam("id") Long id) {

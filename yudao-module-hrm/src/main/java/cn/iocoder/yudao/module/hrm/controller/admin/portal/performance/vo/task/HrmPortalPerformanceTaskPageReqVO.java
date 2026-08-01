@@ -13,10 +13,10 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class HrmPortalPerformanceTaskPageReqVO extends PageParam {
 
-    @Schema(description = "绩效计划名称、员工姓名或工号")
+    @Schema(description = "绩效计划名称、员工姓名或工号", example = "张三")
     private String search;
 
-    @Schema(description = "阶段处理状态", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "阶段处理状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "阶段处理状态不能为空")
     @InEnum(value = HrmPerformanceAssessmentStageStatusEnum.class,
             message = "阶段处理状态必须是 {value}")

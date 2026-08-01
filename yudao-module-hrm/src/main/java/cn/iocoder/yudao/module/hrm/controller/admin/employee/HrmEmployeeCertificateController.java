@@ -64,6 +64,7 @@ public class HrmEmployeeCertificateController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除员工证书")
+    @Parameter(name = "id", description = "证书编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:delete')")
     public CommonResult<Boolean> deleteCertificate(@RequestParam("id") Long id) {
         certificateService.deleteCertificate(id);

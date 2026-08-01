@@ -50,7 +50,7 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
     @DiffLogField(name = "培训证书名称")
     private String certificateName;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "公司内部培训")
     @DiffLogField(name = "备注")
     private String remark;
 

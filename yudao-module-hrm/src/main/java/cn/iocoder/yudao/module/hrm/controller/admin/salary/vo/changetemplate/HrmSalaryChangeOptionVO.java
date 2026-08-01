@@ -11,7 +11,7 @@ public class HrmSalaryChangeOptionVO {
     @Schema(description = "薪资项名称", example = "基本工资")
     private String name;
 
-    @Schema(description = "薪资项编码", example = "10101")
+    @Schema(description = "薪资项编码", requiredMode = Schema.RequiredMode.REQUIRED, example = "10101")
     @NotNull(message = "薪资项编码不能为空")
     private Integer code;
 

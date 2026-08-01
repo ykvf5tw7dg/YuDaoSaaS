@@ -8,6 +8,8 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.service.attendance.statistics.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,6 +38,10 @@ public class HrmPortalAttendanceStatisticsController {
 
     @GetMapping("/month-detail")
     @Operation(summary = "获得我的月度考勤详情")
+    @Parameters({
+            @Parameter(name = "year", description = "年份", example = "2026"),
+            @Parameter(name = "month", description = "月份", example = "8")
+    })
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<HrmAttendanceMonthDetailRespVO> getAttendanceMonthDetail(
             @RequestParam(value = "year", required = false) Integer year,
@@ -49,6 +55,10 @@ public class HrmPortalAttendanceStatisticsController {
 
     @GetMapping("/export-excel")
     @Operation(summary = "导出我的月度考勤日报")
+    @Parameters({
+            @Parameter(name = "year", description = "年份", required = true, example = "2026"),
+            @Parameter(name = "month", description = "月份", required = true, example = "8")
+    })
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public void exportAttendanceMonthDetail(
             @RequestParam("year") Integer year, @RequestParam("month") Integer month,

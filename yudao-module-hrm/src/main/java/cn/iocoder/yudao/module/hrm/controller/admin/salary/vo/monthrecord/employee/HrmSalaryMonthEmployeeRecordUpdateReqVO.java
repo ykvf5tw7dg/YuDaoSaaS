@@ -13,7 +13,7 @@ import java.util.List;
 public class HrmSalaryMonthEmployeeRecordUpdateReqVO {
 
     @NotNull(message = "员工工资记录编号不能为空")
-    @Schema(description = "编号")
+    @Schema(description = "员工月度工资记录编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long id;
 
     @Valid

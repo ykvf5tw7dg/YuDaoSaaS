@@ -26,13 +26,13 @@ public class HrmEmployeeTransferReqVO {
     @Schema(description = "新部门编号", example = "200")
     private Long newDeptId;
 
-    @Schema(description = "新岗位名称")
+    @Schema(description = "新岗位名称", example = "产品经理")
     private String newPostName;
 
-    @Schema(description = "新职级")
+    @Schema(description = "新职级", example = "P6")
     private String newPostLevel;
 
-    @Schema(description = "新工作地点")
+    @Schema(description = "新工作地点", example = "上海")
     private String newWorkAddress;
 
     @Schema(description = "新直属上级员工编号", example = "3")
@@ -42,7 +42,7 @@ public class HrmEmployeeTransferReqVO {
     @NotNull(message = "生效日期不能为空")
     private LocalDateTime effectTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "业务调整")
     private String remark;
 
     @AssertTrue(message = "调岗原因不合法")

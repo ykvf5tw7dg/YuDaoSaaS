@@ -185,7 +185,7 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
         @Schema(description = "备注", example = "核心业绩指标")
         private String remark;
 
-        @Schema(description = "是否允许员工编辑", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "是否允许员工编辑", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
         @NotNull(message = "是否允许员工编辑不能为空")
         private Boolean allowEdit;
 

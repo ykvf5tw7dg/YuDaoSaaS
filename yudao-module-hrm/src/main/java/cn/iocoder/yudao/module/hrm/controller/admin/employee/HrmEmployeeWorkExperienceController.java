@@ -65,6 +65,7 @@ public class HrmEmployeeWorkExperienceController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除员工工作经历")
+    @Parameter(name = "id", description = "工作经历编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:employee:delete')")
     public CommonResult<Boolean> deleteWorkExperience(@RequestParam("id") Long id) {
         workExperienceService.deleteWorkExperience(id);

@@ -28,61 +28,61 @@ public class HrmAttendanceGroupSaveReqVO {
     @Schema(description = "考勤组编号", example = "1024")
     private Long id;
 
-    @Schema(description = "名称", example = "总部考勤组")
+    @Schema(description = "名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "总部考勤组")
     @NotBlank(message = "考勤组名称不能为空")
     @DiffLogField(name = "考勤组名称")
     private String name;
 
-    @Schema(description = "是否启用 WiFi 打卡")
+    @Schema(description = "是否启用 WiFi 打卡", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否启用 WiFi 打卡不能为空")
     @DiffLogField(name = "是否启用 WiFi 打卡")
     private Boolean openWifiCard;
 
-    @Schema(description = "是否启用定位打卡")
+    @Schema(description = "是否启用定位打卡", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否启用定位打卡不能为空")
     @DiffLogField(name = "是否启用定位打卡")
     private Boolean openPointCard;
 
-    @Schema(description = "是否法定节假日休息")
+    @Schema(description = "是否法定节假日休息", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
     @NotNull(message = "是否法定节假日休息不能为空")
     @DiffLogField(name = "是否法定节假日休息")
     private Boolean rest;
 
-    @Schema(description = "特殊日期设置数组")
+    @Schema(description = "特殊日期设置数组", requiredMode = Schema.RequiredMode.REQUIRED)
     @Valid
     @NotNull(message = "特殊日期设置不能为空")
     @DiffLogField(name = "特殊日期设置")
     private List<HrmAttendanceGroupDO.SpecialDate> specialDates;
 
-    @Schema(description = "部门范围")
+    @Schema(description = "部门范围", requiredMode = Schema.RequiredMode.REQUIRED, example = "[1024, 2048]")
     @NotNull(message = "部门范围不能为空")
     @DiffLogField(name = "适用部门")
     private List<@NotNull(message = "部门编号不能为空") Long> deptIds;
 
-    @Schema(description = "员工范围")
+    @Schema(description = "员工范围", requiredMode = Schema.RequiredMode.REQUIRED, example = "[1024, 2048]")
     @NotNull(message = "员工范围不能为空")
     @DiffLogField(name = "适用员工")
     private List<@NotNull(message = "员工编号不能为空") Long> employeeIds;
 
-    @Schema(description = "班次配置")
+    @Schema(description = "班次配置", requiredMode = Schema.RequiredMode.REQUIRED)
     @Valid
     @NotEmpty(message = "班次配置不能为空")
     @DiffLogField(name = "班次配置")
     private List<HrmAttendanceGroupDO.Shift> shifts;
 
-    @Schema(description = "打卡地点")
+    @Schema(description = "打卡地点", requiredMode = Schema.RequiredMode.REQUIRED)
     @Valid
     @NotNull(message = "打卡地点不能为空")
     @DiffLogField(name = "打卡地点")
     private List<HrmAttendanceGroupDO.Point> points;
 
-    @Schema(description = "打卡 WiFi")
+    @Schema(description = "打卡 WiFi", requiredMode = Schema.RequiredMode.REQUIRED)
     @Valid
     @NotNull(message = "打卡 WiFi 不能为空")
     @DiffLogField(name = "打卡 WiFi")
     private List<HrmAttendanceGroupDO.Wifi> wifis;
 
-    @Schema(description = "扣款规则")
+    @Schema(description = "扣款规则", requiredMode = Schema.RequiredMode.REQUIRED)
     @Valid
     @NotNull(message = "扣款规则不能为空")
     @DiffLogField(name = "扣款规则")

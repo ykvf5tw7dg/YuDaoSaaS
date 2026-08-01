@@ -94,6 +94,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/unassigned-employee-id-list")
     @Operation(summary = "获得未加入指定绩效计划的员工编号列表")
+    @Parameter(name = "planId", description = "绩效计划编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<Long>> getPerformancePlanUnassignedEmployeeIdList(
             @RequestParam("planId") Long planId) {
@@ -110,6 +111,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/get")
     @Operation(summary = "获得员工绩效考核")
+    @Parameter(name = "id", description = "员工绩效考核编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessment(@RequestParam("id") Long id) {
         HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getPerformanceAssessment(id);
@@ -119,6 +121,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/process-record-list")
     @Operation(summary = "获得绩效流程记录列表")
+    @Parameter(name = "id", description = "员工绩效考核编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceAssessmentProcessRecordList(
             @RequestParam("id") Long id) {
@@ -159,6 +162,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-get")
     @Operation(summary = "获得绩效归档详情")
+    @Parameter(name = "id", description = "员工绩效考核编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentArchive(@RequestParam("id") Long id) {
         HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getPerformanceAssessmentArchive(id);
@@ -167,6 +171,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-process-record-list")
     @Operation(summary = "获得绩效归档流程记录列表")
+    @Parameter(name = "id", description = "员工绩效考核编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceAssessmentArchiveProcessRecordList(
             @RequestParam("id") Long id) {
@@ -191,7 +196,7 @@ public class HrmPerformanceAssessmentController {
 
     @DeleteMapping("/archive-delete")
     @Operation(summary = "删除绩效归档记录")
-    @Parameter(name = "ids", description = "绩效归档记录编号列表", required = true)
+    @Parameter(name = "ids", description = "绩效归档记录编号列表", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:performance:archive:delete')")
     public CommonResult<Boolean> deletePerformanceArchiveRecords(
             @RequestParam("ids") @NotEmpty(message = "归档记录不能为空") List<Long> ids) {
@@ -201,7 +206,7 @@ public class HrmPerformanceAssessmentController {
 
     @DeleteMapping("/archive-employee-delete")
     @Operation(summary = "删除员工的全部绩效档案")
-    @Parameter(name = "employeeIds", description = "员工编号列表", required = true)
+    @Parameter(name = "employeeIds", description = "员工编号列表", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:performance:archive:delete')")
     public CommonResult<Boolean> deletePerformanceArchiveEmployeeRecords(
             @RequestParam("employeeIds") @NotEmpty(message = "员工不能为空") List<Long> employeeIds) {

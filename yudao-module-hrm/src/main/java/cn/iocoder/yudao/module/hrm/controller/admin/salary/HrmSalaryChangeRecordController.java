@@ -44,6 +44,7 @@ public class HrmSalaryChangeRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获得定薪/调薪记录列表")
+    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<List<HrmSalaryChangeRecordRespVO>> getSalaryChangeRecordList(
             @RequestParam("employeeId") Long employeeId) {

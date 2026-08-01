@@ -23,6 +23,8 @@ import cn.iocoder.yudao.module.hrm.service.attendance.statistics.HrmAttendanceSt
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.Parameters;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -120,6 +122,11 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/month-detail")
     @Operation(summary = "查询员工月度考勤详情")
+    @Parameters({
+            @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024"),
+            @Parameter(name = "year", description = "年份", required = true, example = "2026"),
+            @Parameter(name = "month", description = "月份", required = true, example = "8")
+    })
     @PreAuthorize("@ss.hasPermission('hrm:attendance:statistics:query')")
     public CommonResult<HrmAttendanceMonthDetailRespVO> getAttendanceMonthDetail(
             @RequestParam("employeeId") Long employeeId,

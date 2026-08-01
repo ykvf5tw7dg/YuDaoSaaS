@@ -23,7 +23,8 @@ public class HrmEmployeeFileSaveReqVO {
     @InEnum(value = HrmEmployeeFileTypeEnum.class, message = "附件类型必须是 {value}")
     private Integer type;
 
-    @Schema(description = "附件地址数组", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "附件地址数组", requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "[https://example.com/archive.pdf]")
     @NotNull(message = "附件地址数组不能为空")
     @Size(max = 20, message = "同类附件不能超过 20 个")
     private List<@NotBlank(message = "附件地址不能为空")

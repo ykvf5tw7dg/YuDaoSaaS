@@ -127,7 +127,7 @@ public class HrmEmployeeController {
 
     @PostMapping("/send-profile-fill-message")
     @Operation(summary = "发送填写员工档案通知")
-    @Parameter(name = "ids", description = "员工编号数组", required = true)
+    @Parameter(name = "ids", description = "员工编号数组", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
     public CommonResult<HrmEmployeeNotifyRespVO> sendEmployeeProfileFillMessage(
             @RequestParam("ids") @NotEmpty(message = "员工不能为空")
@@ -154,7 +154,7 @@ public class HrmEmployeeController {
 
     @DeleteMapping("/delete-list")
     @Operation(summary = "批量删除员工档案")
-    @Parameter(name = "ids", description = "员工档案编号数组", required = true)
+    @Parameter(name = "ids", description = "员工档案编号数组", required = true, example = "1024,1025")
     @PreAuthorize("@ss.hasPermission('hrm:employee:delete')")
     public CommonResult<Boolean> deleteEmployeeList(@RequestParam("ids") @NotEmpty List<Long> ids) {
         employeeService.deleteEmployeeList(ids);

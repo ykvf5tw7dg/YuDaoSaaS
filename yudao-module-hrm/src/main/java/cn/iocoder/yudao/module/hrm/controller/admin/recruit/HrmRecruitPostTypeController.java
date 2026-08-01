@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.type.HrmRecr
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostTypeDO;
 import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostTypeService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,6 +31,7 @@ public class HrmRecruitPostTypeController {
 
     @GetMapping("/list")
     @Operation(summary = "获得招聘职位类型列表")
+    @Parameter(name = "status", description = "状态", example = "0")
     @PreAuthorize("@ss.hasPermission('hrm:recruit:post:query')")
     public CommonResult<List<HrmRecruitPostTypeRespVO>> getRecruitPostTypeList(@RequestParam(value = "status", required = false) Integer status) {
         List<HrmRecruitPostTypeDO> postTypes = recruitPostTypeService.getRecruitPostTypeList(status);

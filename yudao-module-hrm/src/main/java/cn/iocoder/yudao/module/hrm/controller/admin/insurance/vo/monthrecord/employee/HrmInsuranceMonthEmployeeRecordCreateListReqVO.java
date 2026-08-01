@@ -15,7 +15,8 @@ public class HrmInsuranceMonthEmployeeRecordCreateListReqVO {
     @NotNull(message = "社保表编号不能为空")
     private Long monthRecordId;
 
-    @Schema(description = "员工编号列表", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Schema(description = "员工编号列表", requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "[1024, 1025]")
     @NotEmpty(message = "员工不能为空")
     private List<@NotNull(message = "员工编号不能为空") Long> employeeIds;
 

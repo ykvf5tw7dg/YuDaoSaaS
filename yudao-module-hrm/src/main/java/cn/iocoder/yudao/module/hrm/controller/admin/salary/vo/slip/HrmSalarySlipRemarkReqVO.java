@@ -9,10 +9,10 @@ import lombok.Data;
 public class HrmSalarySlipRemarkReqVO {
 
     @NotNull(message = "工资条编号不能为空")
-    @Schema(description = "编号")
-
+    @Schema(description = "工资条编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long id;
-    @Schema(description = "备注")
+
+    @Schema(description = "备注", example = "本月绩效奖金已计入")
     private String remark;
 
 }

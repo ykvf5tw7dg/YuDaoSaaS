@@ -32,15 +32,15 @@ public class HrmEmployeeChangeRecordCreateReqVO {
     @Schema(description = "原部门编号", example = "100")
     private Long oldDeptId;
 
-    @Schema(description = "原岗位名称")
+    @Schema(description = "原岗位名称", example = "Java 工程师")
     @Size(max = 255, message = "原岗位名称不能超过 255 个字符")
     private String oldPostName;
 
-    @Schema(description = "原职级")
+    @Schema(description = "原职级", example = "P5")
     @Size(max = 255, message = "原职级不能超过 255 个字符")
     private String oldPostLevel;
 
-    @Schema(description = "原工作地点")
+    @Schema(description = "原工作地点", example = "杭州")
     @Size(max = 255, message = "原工作地点不能超过 255 个字符")
     private String oldWorkAddress;
 
@@ -50,15 +50,15 @@ public class HrmEmployeeChangeRecordCreateReqVO {
     @Schema(description = "新部门编号", example = "200")
     private Long newDeptId;
 
-    @Schema(description = "新岗位名称")
+    @Schema(description = "新岗位名称", example = "高级 Java 工程师")
     @Size(max = 255, message = "新岗位名称不能超过 255 个字符")
     private String newPostName;
 
-    @Schema(description = "新职级")
+    @Schema(description = "新职级", example = "P6")
     @Size(max = 255, message = "新职级不能超过 255 个字符")
     private String newPostLevel;
 
-    @Schema(description = "新工作地点")
+    @Schema(description = "新工作地点", example = "上海")
     @Size(max = 255, message = "新工作地点不能超过 255 个字符")
     private String newWorkAddress;
 
@@ -74,7 +74,7 @@ public class HrmEmployeeChangeRecordCreateReqVO {
     @NotNull(message = "生效时间不能为空")
     private LocalDateTime effectTime;
 
-    @Schema(description = "备注")
+    @Schema(description = "备注", example = "年度晋升")
     @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 

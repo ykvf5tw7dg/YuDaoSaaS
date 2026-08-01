@@ -82,6 +82,7 @@ public class HrmPortalPerformanceAssessmentController {
 
     @GetMapping("/task-count")
     @Operation(summary = "获得我的绩效任务数量")
+    @Parameter(name = "search", description = "员工姓名或工号", example = "张三")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
     public CommonResult<HrmPortalPerformanceTaskCountRespVO> getPerformanceAssessmentTaskCount(
             @RequestParam(value = "search", required = false) String search) {
