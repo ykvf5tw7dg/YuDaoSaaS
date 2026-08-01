@@ -1,7 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.insurance.monthrecord;
 
-import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
-import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
@@ -11,23 +9,25 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeProjectUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordCreateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeProjectDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.employee.HrmInsuranceEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO.Project;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeProjectDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordMapper;
-import cn.iocoder.yudao.module.hrm.enums.insurance.employee.HrmInsuranceEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceSchemeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.insurance.employee.HrmInsuranceEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
+import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
-import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -57,13 +57,13 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceMultiplyPercent;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_DATA_ILLEGAL;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_EMPLOYEE_SCHEME_NOT_CONFIGURED;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_EMPLOYEE_NOT_ELIGIBLE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_EMP_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUCCESS;
-import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUB_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
@@ -114,12 +114,13 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         for (HrmInsuranceEmployeeInfoDO insuranceEmployeeInfo : insuranceEmployeeInfos) {
             HrmInsuranceSchemeDO scheme = schemeMap.get(insuranceEmployeeInfo.getSchemeId());
             HrmEmployeeDO employee = employeeMap.get(insuranceEmployeeInfo.getEmployeeId());
-            if (scheme == null || employee == null
-                    || Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus())) {
+            List<HrmInsuranceSchemeProjectDO> schemeProjects = scheme == null ? Collections.emptyList()
+                    : schemeProjectMap.getOrDefault(scheme.getId(), Collections.emptyList());
+            if (scheme == null || employee == null || CollUtil.isEmpty(schemeProjects)
+                    || !isAvailableForInsuranceMonth(employee, monthRecord)) {
                 continue;
             }
-            List<Project> projects = buildProjectsFromScheme(
-                    schemeProjectMap.getOrDefault(scheme.getId(), Collections.emptyList()), scheme.getType());
+            List<Project> projects = buildProjectsFromScheme(schemeProjects, scheme.getType());
             employeeRecords.add(buildMonthEmployeeRecord(monthRecord, employee.getId(), scheme, projects,
                     HrmInsuranceEmployeeStatusEnum.NORMAL.getStatus()));
         }
@@ -143,9 +144,10 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
             bizNo = "{{#reqVO.monthRecordId}}", success = HRM_INSURANCE_MONTH_EMPLOYEE_CREATE_SUCCESS)
     public void createMonthEmployeeRecordList(HrmInsuranceMonthEmployeeRecordCreateListReqVO reqVO) {
         // 1. 校验月表和员工
-        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordEditable(
+        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordEditableForUpdate(
                 reqVO.getMonthRecordId());
         employeeService.validateEmployeeListExists(reqVO.getEmployeeIds());
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(reqVO.getEmployeeIds());
 
         // 2. 批量加载员工社保资料、方案和项目
         Map<Long, HrmInsuranceEmployeeInfoDO> insuranceEmployeeInfoMap =
@@ -162,9 +164,15 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
             HrmInsuranceEmployeeInfoDO insuranceEmployeeInfo = insuranceEmployeeInfoMap.get(employeeId);
             HrmInsuranceSchemeDO scheme = insuranceEmployeeInfo == null
                     ? null : schemeMap.get(insuranceEmployeeInfo.getSchemeId());
-            List<Project> projects = scheme == null ? Collections.emptyList()
-                    : buildProjectsFromScheme(
-                            schemeProjectMap.getOrDefault(scheme.getId(), Collections.emptyList()), scheme.getType());
+            List<HrmInsuranceSchemeProjectDO> schemeProjects = scheme == null ? Collections.emptyList()
+                    : schemeProjectMap.getOrDefault(scheme.getId(), Collections.emptyList());
+            if (scheme == null || CollUtil.isEmpty(schemeProjects)) {
+                throw exception(INSURANCE_EMPLOYEE_SCHEME_NOT_CONFIGURED);
+            }
+            if (!isAvailableForInsuranceMonth(employeeMap.get(employeeId), monthRecord)) {
+                throw exception(INSURANCE_MONTH_EMPLOYEE_NOT_ELIGIBLE);
+            }
+            List<Project> projects = buildProjectsFromScheme(schemeProjects, scheme.getType());
             createOrUpdateMonthEmployeeRecord(monthRecord, employeeId, scheme, projects,
                     HrmInsuranceEmployeeStatusEnum.NORMAL.getStatus());
         }
@@ -194,36 +202,6 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("employeeRecord", employeeRecord);
-        LogRecordContext.putVariable("scheme", scheme);
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    @LogRecord(type = HRM_INSURANCE_MONTH_TYPE, subType = HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUB_TYPE,
-            bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUCCESS)
-    public void updateMonthEmployeeRecordList(HrmInsuranceMonthEmployeeRecordUpdateListReqVO reqVO) {
-        // 1. 校验员工月记录和社保方案
-        List<HrmInsuranceMonthEmployeeRecordDO> employeeRecords =
-                convertList(reqVO.getIds(), this::validateMonthEmployeeRecordEditable);
-        HrmInsuranceSchemeDO scheme = insuranceSchemeService.validateSchemeExists(reqVO.getSchemeId());
-        List<Project> projects = buildProjectsFromUpdateReqVO(scheme, reqVO.getProjects());
-
-        // 2. 批量更新员工月记录和当前参保方案
-        for (HrmInsuranceMonthEmployeeRecordDO employeeRecord : employeeRecords) {
-            updateSingleMonthEmployeeRecord(employeeRecord, scheme,
-                    BeanUtils.toBean(projects, Project.class));
-        }
-
-        // 3. 更新涉及的月表汇总
-        for (Long monthRecordId : convertSet(employeeRecords,
-                HrmInsuranceMonthEmployeeRecordDO::getMonthRecordId)) {
-            monthRecordService.updateMonthRecordSummary(monthRecordId);
-        }
-
-        // 4. 记录操作日志上下文
-        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(
-                CollUtil.getFirst(employeeRecords).getMonthRecordId());
-        LogRecordContext.putVariable("monthRecord", monthRecord);
         LogRecordContext.putVariable("scheme", scheme);
     }
 
@@ -303,13 +281,16 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     }
 
     @Override
-    public long getMonthEmployeeRecordCountByMonthRecordId(Long monthRecordId) {
-        return monthEmployeeRecordMapper.selectCountByMonthRecordId(monthRecordId);
+    public long getMonthEmployeeRecordCountBySchemeId(Long schemeId) {
+        return monthEmployeeRecordMapper.selectCountBySchemeId(schemeId);
     }
 
     @Override
-    public long getMonthEmployeeRecordCountBySchemeId(Long schemeId) {
-        return monthEmployeeRecordMapper.selectCountBySchemeId(schemeId);
+    public Map<Long, Long> getMonthEmployeeRecordCountMapBySchemeIds(Collection<Long> schemeIds) {
+        if (CollUtil.isEmpty(schemeIds)) {
+            return Collections.emptyMap();
+        }
+        return monthEmployeeRecordMapper.selectCountMapBySchemeIds(schemeIds);
     }
 
     @Override
@@ -321,12 +302,21 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
                         monthRecordId, HrmInsuranceEmployeeStatusEnum.NORMAL.getStatus()),
                 HrmInsuranceMonthEmployeeRecordDO::getEmployeeId);
 
-        // 2. 筛选本月可参保员工
-        LocalDateTime monthEndTime = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth())
-                .atEndOfMonth().atTime(LocalTime.MAX);
-        return convertList(employeeService.getEmployeeList(new HrmEmployeeListReqVO()), employee -> employee,
-                employee -> !insuredEmployeeIds.contains(employee.getId())
-                        && isAvailableForInsuranceMonth(employee, monthEndTime));
+        // 2. 加载员工当前参保方案
+        List<HrmEmployeeDO> employees = employeeService.getEmployeeList(new HrmEmployeeListReqVO());
+        Map<Long, HrmInsuranceEmployeeInfoDO> insuranceEmployeeInfoMap = insuranceEmployeeInfoService
+                .getInsuranceEmployeeInfoMap(convertSet(employees, HrmEmployeeDO::getId));
+        Set<Long> schemeIds = convertSet(insuranceEmployeeInfoMap.values(), HrmInsuranceEmployeeInfoDO::getSchemeId);
+        Set<Long> validSchemeIds = convertSet(insuranceSchemeService.getSchemeListByIds(schemeIds),
+                HrmInsuranceSchemeDO::getId);
+
+        // 3. 筛选本月可参保员工
+        return convertList(employees, employee -> employee, employee -> {
+            HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMap.get(employee.getId());
+            return !insuredEmployeeIds.contains(employee.getId())
+                    && employeeInfo != null && validSchemeIds.contains(employeeInfo.getSchemeId())
+                    && isAvailableForInsuranceMonth(employee, monthRecord);
+        });
     }
 
     @Override
@@ -348,18 +338,26 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         // 1. 校验员工月记录存在
         HrmInsuranceMonthEmployeeRecordDO employeeRecord = validateMonthEmployeeRecordExists(id);
         // 2. 校验月表可编辑
-        monthRecordService.validateMonthRecordEditable(employeeRecord.getMonthRecordId());
+        monthRecordService.validateMonthRecordEditableForUpdate(employeeRecord.getMonthRecordId());
         return employeeRecord;
     }
 
-    private boolean isAvailableForInsuranceMonth(HrmEmployeeDO employee, LocalDateTime monthEndTime) {
-        if (Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())) {
+    private boolean isAvailableForInsuranceMonth(HrmEmployeeDO employee,
+                                                  HrmInsuranceMonthRecordDO monthRecord) {
+        if (employee == null
+                || Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())) {
             return false;
         }
-        if (ObjUtil.notEqual(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus())) {
-            return true;
+        YearMonth yearMonth = YearMonth.of(monthRecord.getYear(), monthRecord.getMonth());
+        LocalDateTime monthBeginTime = yearMonth.atDay(1).atStartOfDay();
+        LocalDateTime monthEndTime = yearMonth.atEndOfMonth().atTime(LocalTime.MAX);
+        if (employee.getEntryTime() != null && employee.getEntryTime().isAfter(monthEndTime)) {
+            return false;
         }
-        return employee.getLeaveTime() != null && employee.getLeaveTime().plusMonths(6).isAfter(monthEndTime);
+        if (employee.getLeaveTime() != null) {
+            return !employee.getLeaveTime().isBefore(monthBeginTime);
+        }
+        return ObjUtil.notEqual(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus());
     }
 
     private List<Project> buildProjectsFromScheme(List<HrmInsuranceSchemeProjectDO> schemeProjects, Integer schemeType) {
@@ -458,7 +456,11 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         monthEmployeeRecordMapper.updateById(employeeRecord);
 
         // 2. 同步员工当前参保方案
-        insuranceEmployeeInfoService.updateEmployeeScheme(employeeRecord.getEmployeeId(), scheme.getId());
+        HrmEmployeeDO employee = employeeService.getEmployee(employeeRecord.getEmployeeId());
+        if (employee != null && HrmEmployeeStatusEnum.FULL_TIME_STATUSES.contains(employee.getStatus())
+                && HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())) {
+            insuranceEmployeeInfoService.updateEmployeeScheme(employeeRecord.getEmployeeId(), scheme.getId());
+        }
     }
 
     private void fillEmployeeRecordAmounts(HrmInsuranceMonthEmployeeRecordDO employeeRecord, List<Project> projects) {
@@ -468,7 +470,10 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         BigDecimal corporateProvidentFundAmount = BigDecimal.ZERO;
         for (Project project : projects) {
             HrmInsuranceProjectTypeEnum projectType = HrmInsuranceProjectTypeEnum.valueOf(project.getType());
-            if (projectType != null && projectType.isProvidentFund()) {
+            if (projectType == null) {
+                continue;
+            }
+            if (projectType.isProvidentFund()) {
                 personalProvidentFundAmount = personalProvidentFundAmount.add(
                         ObjUtil.defaultIfNull(project.getPersonalAmount(), BigDecimal.ZERO));
                 corporateProvidentFundAmount = corporateProvidentFundAmount.add(

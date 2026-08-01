@@ -74,13 +74,14 @@ public interface HrmInsuranceMonthRecordService {
      */
     HrmInsuranceMonthRecordDO validateMonthRecordExists(Integer year, Integer month);
 
+    // TODO DONE @AI：非锁定校验无调用，更新场景统一使用带行锁的校验入口。
     /**
-     * 校验月度社保表是否可编辑
+     * 校验月度社保表是否可编辑，并锁定记录
      *
      * @param id 月度社保表编号
      * @return 月度社保表
      */
-    HrmInsuranceMonthRecordDO validateMonthRecordEditable(Long id);
+    HrmInsuranceMonthRecordDO validateMonthRecordEditableForUpdate(Long id);
 
     /**
      * 更新月度社保表汇总

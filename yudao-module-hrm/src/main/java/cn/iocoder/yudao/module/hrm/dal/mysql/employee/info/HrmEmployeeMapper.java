@@ -34,6 +34,10 @@ import java.util.Set;
 @Mapper
 public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
 
+    default HrmEmployeeDO selectByIdForUpdate(Long id) {
+        return selectOneForUpdate(HrmEmployeeDO::getId, id);
+    }
+
     default PageResult<HrmEmployeeDO> selectPage(HrmEmployeePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmEmployeeDO> query = buildQueryWrapper(reqVO);
         appendStatusCategory(query, reqVO);

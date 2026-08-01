@@ -24,6 +24,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_NAME_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_AREA_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_USED;
@@ -176,6 +177,30 @@ public class HrmInsuranceSchemeServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常
         assertServiceException(() -> insuranceSchemeService.createScheme(reqVO),
                 INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE);
+    }
+
+    @Test
+    public void testCreateScheme_normalizesDistrictToCity() {
+        // 准备参数
+        HrmInsuranceSchemeSaveReqVO reqVO = createProportionSchemeReqVO("南山标准方案")
+                .setAreaId(440305);
+
+        // 调用
+        Long schemeId = insuranceSchemeService.createScheme(reqVO);
+
+        // 断言
+        assertEquals(440300, insuranceSchemeMapper.selectById(schemeId).getAreaId());
+    }
+
+    @Test
+    public void testCreateScheme_provinceAreaIllegal() {
+        // 准备参数
+        HrmInsuranceSchemeSaveReqVO reqVO = createProportionSchemeReqVO("广东标准方案")
+                .setAreaId(440000);
+
+        // 调用，并断言异常
+        assertServiceException(() -> insuranceSchemeService.createScheme(reqVO),
+                INSURANCE_SCHEME_AREA_INVALID);
     }
 
     @Test

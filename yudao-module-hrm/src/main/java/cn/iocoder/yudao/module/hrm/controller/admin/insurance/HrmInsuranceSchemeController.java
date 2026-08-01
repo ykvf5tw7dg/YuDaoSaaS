@@ -10,8 +10,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.scheme.HrmInsur
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeProjectDO;
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceProjectTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
+import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,6 +50,8 @@ public class HrmInsuranceSchemeController {
     private HrmInsuranceSchemeService insuranceSchemeService;
     @Resource
     private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
+    @Resource
+    private HrmInsuranceMonthEmployeeRecordService insuranceMonthEmployeeRecordService;
 
     @PostMapping("/create")
     @Operation(summary = "创建社保方案")
@@ -119,6 +122,8 @@ public class HrmInsuranceSchemeController {
                 insuranceSchemeService.getSchemeProjectListMap(schemeIds);
         Map<Long, Long> useCountMap =
                 insuranceEmployeeInfoService.getInsuranceEmployeeInfoCountMapBySchemeIds(schemeIds);
+        Map<Long, Long> monthRecordCountMap = insuranceMonthEmployeeRecordService
+                .getMonthEmployeeRecordCountMapBySchemeIds(schemeIds);
 
         // 2. 拼接响应
         return convertList(schemes, scheme -> {
@@ -129,10 +134,10 @@ public class HrmInsuranceSchemeController {
             respVO.setProjectList(projects);
             List<HrmInsuranceSchemeProjectRespVO> socialSecurityProjects = convertList(
                     projects, project -> project,
-                    project -> HrmInsuranceProjectTypeEnum.valueOf(project.getType()).isSocialSecurity());
+                    project -> HrmInsuranceProjectTypeEnum.isSocialSecurity(project.getType()));
             List<HrmInsuranceSchemeProjectRespVO> providentFundProjects = convertList(
                     projects, project -> project,
-                    project -> HrmInsuranceProjectTypeEnum.valueOf(project.getType()).isProvidentFund());
+                    project -> HrmInsuranceProjectTypeEnum.isProvidentFund(project.getType()));
             respVO.setSocialSecurityProjectList(socialSecurityProjects)
                     .setProvidentFundProjectList(providentFundProjects);
             respVO.setPersonalInsuranceAmount(getSumValue(socialSecurityProjects,
@@ -143,7 +148,8 @@ public class HrmInsuranceSchemeController {
                             HrmInsuranceSchemeProjectRespVO::getPersonalAmount, BigDecimal::add, BigDecimal.ZERO))
                     .setCorporateProvidentFundAmount(getSumValue(providentFundProjects,
                             HrmInsuranceSchemeProjectRespVO::getCorporateAmount, BigDecimal::add, BigDecimal.ZERO))
-                    .setUseCount(useCountMap.getOrDefault(scheme.getId(), 0L));
+                    .setUseCount(useCountMap.getOrDefault(scheme.getId(), 0L))
+                    .setMonthRecordCount(monthRecordCountMap.getOrDefault(scheme.getId(), 0L));
             return respVO;
         });
     }

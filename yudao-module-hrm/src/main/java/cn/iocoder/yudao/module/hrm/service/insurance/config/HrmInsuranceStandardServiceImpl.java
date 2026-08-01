@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -144,7 +145,7 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
      * @return 标准参保项目列表
      */
     List<HrmInsuranceStandardProjectRespVO> parseProjectList(String body) {
-        List<HrmInsuranceStandardProjectRespVO> result = new ArrayList<>();
+        Map<Integer, HrmInsuranceStandardProjectRespVO> projectMap = new LinkedHashMap<>();
         for (Element row : Jsoup.parse(body).select("tr")) {
             Elements cells = row.children();
             if (cells.size() < 7 || ObjUtil.notEqual("td", cells.get(0).normalName())) {
@@ -154,7 +155,7 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
             if (projectType == null) {
                 continue;
             }
-            result.add(new HrmInsuranceStandardProjectRespVO()
+            projectMap.putIfAbsent(projectType.getType(), new HrmInsuranceStandardProjectRespVO()
                     .setType(projectType.getType()).setName(projectType.getName())
                     .setBaseAmount(NumberUtils.parseFirstBigDecimal(cells.get(1).text()))
                     .setCorporateRate(NumberUtils.parseFirstBigDecimal(cells.get(3).text()))
@@ -162,7 +163,7 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
                     .setCorporateAmount(NumberUtils.parseFirstBigDecimal(cells.get(5).text()))
                     .setPersonalAmount(NumberUtils.parseFirstBigDecimal(cells.get(6).text())));
         }
-        return result;
+        return new ArrayList<>(projectMap.values());
     }
 
     private HrmInsuranceProjectTypeEnum getProjectType(String name) {

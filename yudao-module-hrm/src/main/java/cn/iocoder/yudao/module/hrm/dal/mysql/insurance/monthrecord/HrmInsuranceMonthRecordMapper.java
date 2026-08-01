@@ -10,17 +10,31 @@ import java.util.List;
 @Mapper
 public interface HrmInsuranceMonthRecordMapper extends BaseMapperX<HrmInsuranceMonthRecordDO> {
 
+    default HrmInsuranceMonthRecordDO selectByIdForUpdate(Long id) {
+        return selectOneForUpdate(HrmInsuranceMonthRecordDO::getId, id);
+    }
+
     default HrmInsuranceMonthRecordDO selectByYearMonth(Integer year, Integer month) {
-        return selectOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
+        return selectLastOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
                 .eq(HrmInsuranceMonthRecordDO::getYear, year)
-                .eq(HrmInsuranceMonthRecordDO::getMonth, month));
+                .eq(HrmInsuranceMonthRecordDO::getMonth, month)
+                .orderByAsc(HrmInsuranceMonthRecordDO::getId));
     }
 
     default HrmInsuranceMonthRecordDO selectLast() {
         return selectOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
                 .orderByDesc(HrmInsuranceMonthRecordDO::getYear)
                 .orderByDesc(HrmInsuranceMonthRecordDO::getMonth)
+                .orderByDesc(HrmInsuranceMonthRecordDO::getId)
                 .last("LIMIT 1"));
+    }
+
+    default HrmInsuranceMonthRecordDO selectLastForUpdate() {
+        return selectOne(new LambdaQueryWrapperX<HrmInsuranceMonthRecordDO>()
+                .orderByDesc(HrmInsuranceMonthRecordDO::getYear)
+                .orderByDesc(HrmInsuranceMonthRecordDO::getMonth)
+                .orderByDesc(HrmInsuranceMonthRecordDO::getId)
+                .last("LIMIT 1 FOR UPDATE"));
     }
 
     default List<HrmInsuranceMonthRecordDO> selectListByYear(Integer year) {

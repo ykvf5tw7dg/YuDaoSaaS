@@ -18,12 +18,12 @@ public class HrmInsuranceEmployeeInfoSaveReqVO {
     @NotNull(message = "员工不能为空")
     private Long employeeId;
 
-    @Schema(description = "是否首次参保", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
-    @NotNull(message = "是否首次参保不能为空")
+    @Schema(description = "是否本地首次缴纳社保", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
+    @NotNull(message = "是否本地首次缴纳社保不能为空")
     private Boolean firstSocialSecurity;
 
-    @Schema(description = "是否首次缴纳公积金", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
-    @NotNull(message = "是否首次缴纳公积金不能为空")
+    @Schema(description = "是否本地首次缴纳公积金", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")
+    @NotNull(message = "是否本地首次缴纳公积金不能为空")
     private Boolean firstAccumulationFund;
 
     @Schema(description = "社保账号", example = "SB20260001")

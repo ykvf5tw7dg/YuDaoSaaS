@@ -73,6 +73,23 @@ public class HrmInsuranceStandardServiceImplTest {
         assertNull(HrmInsuranceStandardServiceImpl.getCityName(-1));
     }
 
+    @Test
+    public void testParseProjectList_duplicateTypeUsesFirst() {
+        // 准备参数
+        String body = "<table>"
+                + "<tr><td>养老保险</td><td>10000</td><td></td><td>16%</td><td>8%</td>"
+                + "<td>1600</td><td>800</td></tr>"
+                + "<tr><td>养老保险单位部分</td><td>8000</td><td></td><td>12%</td><td>6%</td>"
+                + "<td>960</td><td>480</td></tr></table>";
+
+        // 调用
+        List<HrmInsuranceStandardProjectRespVO> result = insuranceStandardService.parseProjectList(body);
+
+        // 断言
+        assertEquals(1, result.size());
+        assertAmount("10000", result.get(0).getBaseAmount());
+    }
+
     private void assertAmount(String expected, BigDecimal actual) {
         assertEquals(0, new BigDecimal(expected).compareTo(actual));
     }

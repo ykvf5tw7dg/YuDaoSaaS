@@ -11,7 +11,13 @@ import java.util.List;
 public interface HrmInsuranceSchemeMapper extends BaseMapperX<HrmInsuranceSchemeDO> {
 
     default HrmInsuranceSchemeDO selectByName(String name) {
-        return selectOne(HrmInsuranceSchemeDO::getName, name);
+        return selectLastOne(new LambdaQueryWrapperX<HrmInsuranceSchemeDO>()
+                .eq(HrmInsuranceSchemeDO::getName, name)
+                .orderByAsc(HrmInsuranceSchemeDO::getId));
+    }
+
+    default HrmInsuranceSchemeDO selectByIdForUpdate(Long id) {
+        return selectOneForUpdate(HrmInsuranceSchemeDO::getId, id);
     }
 
     default List<HrmInsuranceSchemeDO> selectListByIdDesc() {

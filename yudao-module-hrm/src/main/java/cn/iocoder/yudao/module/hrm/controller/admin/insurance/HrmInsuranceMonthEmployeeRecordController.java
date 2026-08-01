@@ -12,7 +12,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.emp
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordStopListReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.employee.HrmInsuranceEmployeeInfoDO;
@@ -20,9 +19,9 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsur
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
 import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
-import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -99,15 +98,6 @@ public class HrmInsuranceMonthEmployeeRecordController {
     public CommonResult<Boolean> updateMonthEmployeeRecord(
             @Valid @RequestBody HrmInsuranceMonthEmployeeRecordUpdateReqVO reqVO) {
         monthEmployeeRecordService.updateMonthEmployeeRecord(reqVO);
-        return success(true);
-    }
-
-    @PutMapping("/update-list")
-    @Operation(summary = "批量修改员工月度参保项目")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:update')")
-    public CommonResult<Boolean> updateMonthEmployeeRecordList(
-            @Valid @RequestBody HrmInsuranceMonthEmployeeRecordUpdateListReqVO reqVO) {
-        monthEmployeeRecordService.updateMonthEmployeeRecordList(reqVO);
         return success(true);
     }
 
@@ -188,9 +178,9 @@ public class HrmInsuranceMonthEmployeeRecordController {
                     projectMap.getOrDefault(respVO.getId(), Collections.emptyList()),
                     HrmInsuranceMonthEmployeeProjectRespVO.class);
             respVO.setSocialSecurityProjectList(convertList(projects, project -> project,
-                    project -> HrmInsuranceProjectTypeEnum.valueOf(project.getType()).isSocialSecurity()));
+                    project -> HrmInsuranceProjectTypeEnum.isSocialSecurity(project.getType())));
             respVO.setProvidentFundProjectList(convertList(projects, project -> project,
-                    project -> HrmInsuranceProjectTypeEnum.valueOf(project.getType()).isProvidentFund()));
+                    project -> HrmInsuranceProjectTypeEnum.isProvidentFund(project.getType())));
         }
         return respVOs;
     }

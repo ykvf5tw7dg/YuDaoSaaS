@@ -18,17 +18,17 @@ public class HrmInsuranceMonthEmployeeProjectUpdateReqVO {
 
     @Schema(description = "缴纳基数", example = "10000.00")
     @DecimalMin(value = "0", message = "缴纳基数不能小于 0")
-    @Digits(integer = 15, fraction = 2, message = "缴纳基数最多 15 位整数和 2 位小数")
+    @Digits(integer = 10, fraction = 2, message = "缴纳基数最多 10 位整数和 2 位小数")
     private BigDecimal baseAmount;
 
     @Schema(description = "公司缴纳金额", example = "1600.00")
     @DecimalMin(value = "0", message = "公司缴纳金额不能小于 0")
-    @Digits(integer = 15, fraction = 2, message = "公司缴纳金额最多 15 位整数和 2 位小数")
+    @Digits(integer = 10, fraction = 2, message = "公司缴纳金额最多 10 位整数和 2 位小数")
     private BigDecimal corporateAmount;
 
     @Schema(description = "个人缴纳金额", example = "800.00")
     @DecimalMin(value = "0", message = "个人缴纳金额不能小于 0")
-    @Digits(integer = 15, fraction = 2, message = "个人缴纳金额最多 15 位整数和 2 位小数")
+    @Digits(integer = 10, fraction = 2, message = "个人缴纳金额最多 10 位整数和 2 位小数")
     private BigDecimal personalAmount;
 
 }

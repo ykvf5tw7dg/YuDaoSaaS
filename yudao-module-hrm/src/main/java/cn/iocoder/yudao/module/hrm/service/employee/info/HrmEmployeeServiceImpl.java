@@ -784,6 +784,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
+    public HrmEmployeeDO validateEmployeeExistsForUpdate(Long id) {
+        HrmEmployeeDO employee = employeeMapper.selectByIdForUpdate(id);
+        if (employee == null) {
+            throw exception(EMPLOYEE_NOT_EXISTS);
+        }
+        return employee;
+    }
+
+    @Override
     public void validateEmployeeListExists(Collection<Long> ids) {
         if (CollUtil.isEmpty(ids)) {
             return;

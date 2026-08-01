@@ -61,4 +61,14 @@ public enum HrmInsuranceProjectTypeEnum implements ArrayValuable<Integer> {
         return ArrayUtil.firstMatch(item -> item.getType().equals(type), values());
     }
 
+    public static boolean isSocialSecurity(Integer type) {
+        HrmInsuranceProjectTypeEnum typeEnum = valueOf(type);
+        return typeEnum != null && typeEnum.isSocialSecurity();
+    }
+
+    public static boolean isProvidentFund(Integer type) {
+        HrmInsuranceProjectTypeEnum typeEnum = valueOf(type);
+        return typeEnum != null && typeEnum.isProvidentFund();
+    }
+
 }

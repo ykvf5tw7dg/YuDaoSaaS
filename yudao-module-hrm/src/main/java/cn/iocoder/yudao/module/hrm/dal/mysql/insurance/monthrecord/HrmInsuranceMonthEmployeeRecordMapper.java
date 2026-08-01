@@ -1,22 +1,27 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.insurance.monthrecord;
 
+import cn.hutool.core.map.MapUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface HrmInsuranceMonthEmployeeRecordMapper extends BaseMapperX<HrmInsuranceMonthEmployeeRecordDO> {
 
     default HrmInsuranceMonthEmployeeRecordDO selectByMonthRecordIdAndEmployeeId(Long monthRecordId, Long employeeId) {
-        return selectOne(new LambdaQueryWrapperX<HrmInsuranceMonthEmployeeRecordDO>()
+        return selectLastOne(new LambdaQueryWrapperX<HrmInsuranceMonthEmployeeRecordDO>()
                 .eq(HrmInsuranceMonthEmployeeRecordDO::getMonthRecordId, monthRecordId)
-                .eq(HrmInsuranceMonthEmployeeRecordDO::getEmployeeId, employeeId));
+                .eq(HrmInsuranceMonthEmployeeRecordDO::getEmployeeId, employeeId)
+                .orderByAsc(HrmInsuranceMonthEmployeeRecordDO::getId));
     }
 
     default List<HrmInsuranceMonthEmployeeRecordDO> selectListByMonthRecordId(Long monthRecordId) {
@@ -65,12 +70,19 @@ public interface HrmInsuranceMonthEmployeeRecordMapper extends BaseMapperX<HrmIn
                 .orderByDesc(HrmInsuranceMonthEmployeeRecordDO::getId));
     }
 
-    default Long selectCountByMonthRecordId(Long monthRecordId) {
-        return selectCount(HrmInsuranceMonthEmployeeRecordDO::getMonthRecordId, monthRecordId);
-    }
-
     default Long selectCountBySchemeId(Long schemeId) {
         return selectCount(HrmInsuranceMonthEmployeeRecordDO::getSchemeId, schemeId);
+    }
+
+    default Map<Long, Long> selectCountMapBySchemeIds(Collection<Long> schemeIds) {
+        List<Map<String, Object>> result = selectMaps(new MPJLambdaWrapperX<HrmInsuranceMonthEmployeeRecordDO>()
+                .selectAs(HrmInsuranceMonthEmployeeRecordDO::getSchemeId, "schemeId")
+                .selectCount(HrmInsuranceMonthEmployeeRecordDO::getId, "count")
+                .in(HrmInsuranceMonthEmployeeRecordDO::getSchemeId, schemeIds)
+                .groupBy(HrmInsuranceMonthEmployeeRecordDO::getSchemeId));
+        return CollectionUtils.convertMap(result,
+                record -> MapUtil.getLong(record, "schemeId"),
+                record -> MapUtil.getLong(record, "count"));
     }
 
     default void deleteByMonthRecordId(Long monthRecordId) {

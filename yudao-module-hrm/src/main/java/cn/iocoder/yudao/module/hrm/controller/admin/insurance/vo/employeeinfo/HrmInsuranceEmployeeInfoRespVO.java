@@ -15,10 +15,10 @@ public class HrmInsuranceEmployeeInfoRespVO {
     @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
     private Long employeeId;
 
-    @Schema(description = "是否首次参保", example = "true")
+    @Schema(description = "是否本地首次缴纳社保", example = "true")
     private Boolean firstSocialSecurity;
 
-    @Schema(description = "是否首次缴纳公积金", example = "false")
+    @Schema(description = "是否本地首次缴纳公积金", example = "false")
     private Boolean firstAccumulationFund;
 
     @Schema(description = "社保账号", example = "SB20260001")

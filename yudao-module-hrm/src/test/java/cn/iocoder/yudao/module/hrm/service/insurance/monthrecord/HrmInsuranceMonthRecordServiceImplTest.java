@@ -2,8 +2,10 @@ package cn.iocoder.yudao.module.hrm.service.insurance.monthrecord;
 
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.HrmInsuranceMonthRecordCreateReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.monthrecord.HrmInsuranceMonthRecordMapper;
+import cn.iocoder.yudao.module.hrm.enums.insurance.employee.HrmInsuranceEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.monthrecord.HrmInsuranceMonthStatusEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
@@ -18,7 +20,6 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_FIRST_MONTH_RECORD_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_CANNOT_DELETE_ONLY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_READY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -87,15 +88,21 @@ public class HrmInsuranceMonthRecordServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testCreateNextMonthRecord_notReady() {
+    public void testCreateNextMonthRecord_emptyMonthSuccess() {
         // mock 数据
-        monthRecordMapper.insert(randomMonthRecord(2026, 6,
-                HrmInsuranceMonthStatusEnum.UNARCHIVED.getStatus()));
-        when(monthEmployeeRecordService.getMonthEmployeeRecordCountByMonthRecordId(anyLong())).thenReturn(0L);
+        HrmInsuranceMonthRecordDO currentMonthRecord = randomMonthRecord(2026, 6,
+                HrmInsuranceMonthStatusEnum.UNARCHIVED.getStatus());
+        monthRecordMapper.insert(currentMonthRecord);
+        when(monthEmployeeRecordService.getMonthEmployeeRecordListByMonthRecordId(anyLong()))
+                .thenReturn(Collections.emptyList());
 
-        // 调用，并断言异常
-        assertServiceException(() -> monthRecordService.createNextMonthRecord(),
-                INSURANCE_MONTH_RECORD_NOT_READY);
+        // 调用
+        Long nextMonthRecordId = monthRecordService.createNextMonthRecord();
+
+        // 断言
+        assertEquals(HrmInsuranceMonthStatusEnum.ARCHIVED.getStatus(),
+                monthRecordMapper.selectById(currentMonthRecord.getId()).getStatus());
+        assertEquals(7, monthRecordMapper.selectById(nextMonthRecordId).getMonth());
     }
 
     @Test
@@ -104,8 +111,6 @@ public class HrmInsuranceMonthRecordServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceMonthRecordDO currentMonthRecord = randomMonthRecord(2026, 12,
                 HrmInsuranceMonthStatusEnum.UNARCHIVED.getStatus());
         monthRecordMapper.insert(currentMonthRecord);
-        when(monthEmployeeRecordService.getMonthEmployeeRecordCountByMonthRecordId(currentMonthRecord.getId()))
-                .thenReturn(1L);
         when(monthEmployeeRecordService.getMonthEmployeeRecordListByMonthRecordId(anyLong()))
                 .thenReturn(Collections.emptyList());
 

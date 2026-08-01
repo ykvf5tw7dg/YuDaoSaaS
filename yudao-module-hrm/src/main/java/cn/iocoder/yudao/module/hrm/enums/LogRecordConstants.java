@@ -115,7 +115,8 @@ public interface LogRecordConstants {
 
     String HRM_INSURANCE_EMPLOYEE_INFO_TYPE = "HRM 员工参保信息";
     String HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUB_TYPE = "保存员工参保信息";
-    String HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUCCESS = "保存了员工【{{#employee.name}}】的参保信息";
+    String HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUCCESS =
+            "保存了员工【{{#employee.name}}】的参保信息: {_DIFF{#reqVO}}";
     String HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUB_TYPE = "设置员工参保方案";
     String HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUCCESS = "将员工【{{#employee.name}}】的参保方案从"
             + "【{{#oldSchemeName}}】变更为【{{#newSchemeName}}】";
@@ -143,9 +144,6 @@ public interface LogRecordConstants {
     String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUB_TYPE = "调整员工月度参保方案";
     String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS = "将员工月度社保记录【{{#employeeRecord.id}}】调整为"
             + "参保方案【{{#scheme.name}}】";
-    String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUB_TYPE = "批量调整员工月度参保方案";
-    String HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_LIST_SUCCESS = "将月度社保表【{{#monthRecord.title}}】中的"
-            + "【{{#reqVO.ids.size()}}】名员工调整为参保方案【{{#scheme.name}}】";
     String HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUB_TYPE = "批量停止员工参保";
     String HRM_INSURANCE_MONTH_EMPLOYEE_STOP_SUCCESS = "停止了月度社保表【{{#monthRecord.title}}】中的"
             + "【{{#ids.size()}}】名员工参保";

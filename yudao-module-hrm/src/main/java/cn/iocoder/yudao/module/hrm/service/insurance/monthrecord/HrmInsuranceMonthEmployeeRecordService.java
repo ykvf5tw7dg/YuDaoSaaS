@@ -3,7 +3,6 @@ package cn.iocoder.yudao.module.hrm.service.insurance.monthrecord;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordCreateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordPageReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
@@ -40,13 +39,6 @@ public interface HrmInsuranceMonthEmployeeRecordService {
      * @param reqVO 更新信息
      */
     void updateMonthEmployeeRecord(HrmInsuranceMonthEmployeeRecordUpdateReqVO reqVO);
-
-    /**
-     * 批量更新员工月度社保记录
-     *
-     * @param reqVO 批量更新信息
-     */
-    void updateMonthEmployeeRecordList(HrmInsuranceMonthEmployeeRecordUpdateListReqVO reqVO);
 
     /**
      * 停止员工参保
@@ -98,20 +90,20 @@ public interface HrmInsuranceMonthEmployeeRecordService {
     List<HrmInsuranceMonthEmployeeRecordDO> getMonthEmployeeRecordListByMonthRecordId(Long monthRecordId);
 
     /**
-     * 获得指定月度社保表的员工记录数量
-     *
-     * @param monthRecordId 月度社保表编号
-     * @return 员工月度社保记录数量
-     */
-    long getMonthEmployeeRecordCountByMonthRecordId(Long monthRecordId);
-
-    /**
      * 获得使用指定社保方案的月度记录数量
      *
      * @param schemeId 社保方案编号
      * @return 月度记录数量
      */
     long getMonthEmployeeRecordCountBySchemeId(Long schemeId);
+
+    /**
+     * 获得各社保方案的历史月记录数量
+     *
+     * @param schemeIds 社保方案编号集合
+     * @return 社保方案编号与历史月记录数量的映射
+     */
+    Map<Long, Long> getMonthEmployeeRecordCountMapBySchemeIds(Collection<Long> schemeIds);
 
     /**
      * 获得指定月度社保表的未参保员工列表

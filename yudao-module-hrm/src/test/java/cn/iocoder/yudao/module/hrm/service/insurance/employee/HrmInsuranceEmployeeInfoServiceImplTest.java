@@ -18,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -63,7 +64,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceSchemeDO scheme = randomPojo(HrmInsuranceSchemeDO.class, o -> o.setId(schemeId));
         HrmInsuranceEmployeeInfoSaveReqVO reqVO = randomInsuranceEmployeeInfoReqVO(employeeId, schemeId);
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(employee);
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
         when(insuranceSchemeService.validateSchemeExists(schemeId)).thenReturn(scheme);
 
         // 调用
@@ -72,7 +73,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertNotNull(id);
         assertPojoEquals(reqVO, insuranceEmployeeInfoMapper.selectById(id), "id");
-        verify(employeeService).validateEmployeeExists(employeeId);
+        verify(employeeService).validateEmployeeExistsForUpdate(employeeId);
         verify(insuranceSchemeService).validateSchemeExists(schemeId);
     }
 
@@ -83,7 +84,8 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceEmployeeInfoSaveReqVO reqVO = randomInsuranceEmployeeInfoReqVO(employeeId, null)
                 .setSocialSecurityStartMonth(LocalDateTime.of(2026, 1, 18, 13, 45, 20));
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(randomEligibleEmployee(employeeId));
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId))
+                .thenReturn(randomEligibleEmployee(employeeId));
 
         // 调用
         Long id = insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(reqVO);
@@ -103,7 +105,8 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceEmployeeInfoSaveReqVO reqVO = randomInsuranceEmployeeInfoReqVO(
                 employeeId, dbInsuranceEmployeeInfo.getSchemeId());
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(randomEligibleEmployee(employeeId));
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId))
+                .thenReturn(randomEligibleEmployee(employeeId));
         when(insuranceSchemeService.validateSchemeExists(dbInsuranceEmployeeInfo.getSchemeId()))
                 .thenReturn(randomPojo(HrmInsuranceSchemeDO.class,
                         o -> o.setId(dbInsuranceEmployeeInfo.getSchemeId())));
@@ -127,11 +130,73 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceEmployeeInfoSaveReqVO reqVO = randomInsuranceEmployeeInfoReqVO(employeeId, null);
         reqVO.setId(dbInsuranceEmployeeInfo.getId());
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(randomEligibleEmployee(employeeId));
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId))
+                .thenReturn(randomEligibleEmployee(employeeId));
 
         // 调用，并断言异常
         assertServiceException(() -> insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(reqVO),
                 EMPLOYEE_RESOURCE_BELONG_INVALID, "参保信息");
+    }
+
+    @Test
+    public void testSaveInsuranceEmployeeInfo_leftEmployeeKeepsScheme() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        Long schemeId = randomLongId();
+        HrmInsuranceEmployeeInfoDO oldEmployeeInfo = randomInsuranceEmployeeInfoDO(employeeId)
+                .setSchemeId(schemeId);
+        insuranceEmployeeInfoMapper.insert(oldEmployeeInfo);
+        HrmEmployeeDO employee = randomEligibleEmployee(employeeId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus());
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
+        // 准备参数
+        HrmInsuranceEmployeeInfoSaveReqVO reqVO = randomInsuranceEmployeeInfoReqVO(employeeId, schemeId)
+                .setId(oldEmployeeInfo.getId()).setSocialSecurityNumber("SB-UPDATED");
+
+        // 调用
+        insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(reqVO);
+
+        // 断言
+        assertEquals("SB-UPDATED", insuranceEmployeeInfoMapper.selectById(oldEmployeeInfo.getId())
+                .getSocialSecurityNumber());
+    }
+
+    @Test
+    public void testSaveInsuranceEmployeeInfo_leftEmployeeChangesSchemeIllegal() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmInsuranceEmployeeInfoDO oldEmployeeInfo = randomInsuranceEmployeeInfoDO(employeeId)
+                .setSchemeId(randomLongId());
+        insuranceEmployeeInfoMapper.insert(oldEmployeeInfo);
+        HrmEmployeeDO employee = randomEligibleEmployee(employeeId)
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus());
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
+        // 准备参数
+        HrmInsuranceEmployeeInfoSaveReqVO reqVO = randomInsuranceEmployeeInfoReqVO(
+                employeeId, randomLongId()).setId(oldEmployeeInfo.getId());
+
+        // 调用，并断言异常
+        assertServiceException(() -> insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(reqVO),
+                INSURANCE_EMP_STATUS_ILLEGAL);
+    }
+
+    @Test
+    public void testGetInsuranceEmployeeInfoByEmployeeId_returnsLatest() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmInsuranceEmployeeInfoDO firstEmployeeInfo = randomInsuranceEmployeeInfoDO(employeeId)
+                .setSocialSecurityNumber("SB-OLD");
+        insuranceEmployeeInfoMapper.insert(firstEmployeeInfo);
+        HrmInsuranceEmployeeInfoDO lastEmployeeInfo = randomInsuranceEmployeeInfoDO(employeeId)
+                .setSocialSecurityNumber("SB-NEW");
+        insuranceEmployeeInfoMapper.insert(lastEmployeeInfo);
+
+        // 调用
+        HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoService
+                .getInsuranceEmployeeInfoByEmployeeId(employeeId);
+
+        // 断言
+        assertEquals(lastEmployeeInfo.getId(), employeeInfo.getId());
     }
 
     @Test
@@ -153,7 +218,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceSchemeDO scheme = randomPojo(
                 HrmInsuranceSchemeDO.class, o -> o.setId(schemeId));
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(employee);
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
         when(insuranceSchemeService.validateSchemeExists(schemeId)).thenReturn(scheme);
         when(insuranceSchemeService.getScheme(schemeId)).thenReturn(scheme);
 
@@ -178,7 +243,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmInsuranceSchemeDO scheme = randomPojo(
                 HrmInsuranceSchemeDO.class, o -> o.setId(schemeId));
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId))
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId))
                 .thenReturn(randomEligibleEmployee(employeeId));
         when(insuranceSchemeService.validateSchemeExists(schemeId)).thenReturn(scheme);
 
@@ -198,7 +263,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeDO employee = randomEligibleEmployee(employeeId)
                 .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus());
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(employee);
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
 
         // 调用，并断言异常
         assertServiceException(() -> insuranceEmployeeInfoService.updateEmployeeScheme(employeeId, schemeId),
@@ -213,7 +278,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeDO employee = randomEligibleEmployee(employeeId)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus());
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(employee);
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
 
         // 调用，并断言异常
         assertServiceException(() -> insuranceEmployeeInfoService.updateEmployeeScheme(employeeId, schemeId),
@@ -228,7 +293,7 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmEmployeeDO employee = randomEligibleEmployee(employeeId)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus());
         // mock 方法
-        when(employeeService.validateEmployeeExists(employeeId)).thenReturn(employee);
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId)).thenReturn(employee);
 
         // 调用，并断言异常
         assertServiceException(() -> insuranceEmployeeInfoService.updateEmployeeScheme(employeeId, schemeId),
@@ -240,6 +305,9 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long employeeId = randomLongId();
         LocalDateTime startMonth = LocalDateTime.of(2026, 1, 18, 13, 45, 20);
+        // mock 方法
+        when(employeeService.validateEmployeeExistsForUpdate(employeeId))
+                .thenReturn(randomEligibleEmployee(employeeId));
 
         // 调用
         insuranceEmployeeInfoService.updateSocialSecurityStartMonthIfAbsent(employeeId, startMonth);
@@ -281,12 +349,20 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         Long firstSchemeId = randomLongId();
         Long secondSchemeId = randomLongId();
-        insuranceEmployeeInfoMapper.insert(
-                randomInsuranceEmployeeInfoDO(randomLongId()).setSchemeId(firstSchemeId));
-        insuranceEmployeeInfoMapper.insert(
-                randomInsuranceEmployeeInfoDO(randomLongId()).setSchemeId(secondSchemeId));
-        insuranceEmployeeInfoMapper.insert(
-                randomInsuranceEmployeeInfoDO(randomLongId()).setSchemeId(firstSchemeId));
+        HrmInsuranceEmployeeInfoDO firstEmployeeInfo =
+                randomInsuranceEmployeeInfoDO(randomLongId()).setSchemeId(firstSchemeId);
+        insuranceEmployeeInfoMapper.insert(firstEmployeeInfo);
+        HrmInsuranceEmployeeInfoDO secondEmployeeInfo =
+                randomInsuranceEmployeeInfoDO(randomLongId()).setSchemeId(secondSchemeId);
+        insuranceEmployeeInfoMapper.insert(secondEmployeeInfo);
+        HrmInsuranceEmployeeInfoDO thirdEmployeeInfo =
+                randomInsuranceEmployeeInfoDO(randomLongId()).setSchemeId(firstSchemeId);
+        insuranceEmployeeInfoMapper.insert(thirdEmployeeInfo);
+        Map<Long, HrmEmployeeDO> employeeMap = new HashMap<>();
+        employeeMap.put(firstEmployeeInfo.getEmployeeId(), randomEligibleEmployee(firstEmployeeInfo.getEmployeeId()));
+        employeeMap.put(secondEmployeeInfo.getEmployeeId(), randomEligibleEmployee(secondEmployeeInfo.getEmployeeId()));
+        employeeMap.put(thirdEmployeeInfo.getEmployeeId(), randomEligibleEmployee(thirdEmployeeInfo.getEmployeeId()));
+        when(employeeService.getEmployeeMap(org.mockito.ArgumentMatchers.anyCollection())).thenReturn(employeeMap);
         // 准备参数
         List<Long> schemeIds = Arrays.asList(firstSchemeId, secondSchemeId);
 
@@ -299,6 +375,24 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         assertEquals(1L, countMap.get(secondSchemeId));
         assertTrue(insuranceEmployeeInfoService
                 .getInsuranceEmployeeInfoCountMapBySchemeIds(Collections.emptyList()).isEmpty());
+    }
+
+    @Test
+    public void testGetInsuranceEmployeeInfoCountMap_ignoresDeletedEmployee() {
+        // mock 数据
+        Long schemeId = randomLongId();
+        HrmInsuranceEmployeeInfoDO employeeInfo = randomInsuranceEmployeeInfoDO(randomLongId())
+                .setSchemeId(schemeId);
+        insuranceEmployeeInfoMapper.insert(employeeInfo);
+        when(employeeService.getEmployeeMap(org.mockito.ArgumentMatchers.anyCollection()))
+                .thenReturn(Collections.emptyMap());
+
+        // 调用
+        Map<Long, Long> countMap = insuranceEmployeeInfoService
+                .getInsuranceEmployeeInfoCountMapBySchemeIds(Collections.singleton(schemeId));
+
+        // 断言
+        assertEquals(0L, countMap.getOrDefault(schemeId, 0L));
     }
 
     // ========== 随机对象 ==========

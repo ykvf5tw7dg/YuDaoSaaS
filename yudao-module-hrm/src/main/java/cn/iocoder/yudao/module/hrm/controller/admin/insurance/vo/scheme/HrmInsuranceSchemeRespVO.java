@@ -53,6 +53,9 @@ public class HrmInsuranceSchemeRespVO {
     @Schema(description = "使用人数", example = "10")
     private Long useCount;
 
+    @Schema(description = "历史月记录数", example = "120")
+    private Long monthRecordCount;
+
     @Schema(description = "创建时间", requiredMode = Schema.RequiredMode.REQUIRED)
     private LocalDateTime createTime;
 

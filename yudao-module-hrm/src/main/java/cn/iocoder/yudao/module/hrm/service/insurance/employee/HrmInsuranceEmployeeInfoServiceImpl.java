@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.insurance.employee;
 
-import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -12,20 +11,27 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.employee.HrmInsuranceEmpl
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESOURCE_BELONG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_EMPLOYEE_INFO_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_EMP_STATUS_ILLEGAL;
@@ -52,18 +58,22 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
     private HrmInsuranceSchemeService insuranceSchemeService;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_INSURANCE_EMPLOYEE_INFO_TYPE, subType = HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUB_TYPE,
             bizNo = "{{#reqVO.employeeId}}", success = HRM_INSURANCE_EMPLOYEE_INFO_SAVE_SUCCESS)
     public Long saveInsuranceEmployeeInfo(HrmInsuranceEmployeeInfoSaveReqVO reqVO) {
         // 1. 校验员工、参保信息和参保方案
-        HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        HrmEmployeeDO employee = employeeService.validateEmployeeExistsForUpdate(reqVO.getEmployeeId());
+        HrmInsuranceEmployeeInfoDO oldEmployeeInfo = insuranceEmployeeInfoMapper
+                .selectByEmployeeId(reqVO.getEmployeeId());
         if (reqVO.getId() != null) {
-            HrmInsuranceEmployeeInfoDO employeeInfo = validateInsuranceEmployeeInfoExists(reqVO.getId());
-            if (notEqual(employeeInfo.getEmployeeId(), reqVO.getEmployeeId())) {
+            oldEmployeeInfo = validateInsuranceEmployeeInfoExists(reqVO.getId());
+            if (notEqual(oldEmployeeInfo.getEmployeeId(), reqVO.getEmployeeId())) {
                 throw exception(EMPLOYEE_RESOURCE_BELONG_INVALID, "参保信息");
             }
         }
-        if (reqVO.getSchemeId() != null) {
+        if (reqVO.getSchemeId() != null
+                && (oldEmployeeInfo == null || notEqual(oldEmployeeInfo.getSchemeId(), reqVO.getSchemeId()))) {
             validateEmployeeEligible(employee);
             insuranceSchemeService.validateSchemeExists(reqVO.getSchemeId());
         }
@@ -75,15 +85,16 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
             employeeInfo.setSocialSecurityStartMonth(
                     LocalDateTimeUtils.beginOfMonth(employeeInfo.getSocialSecurityStartMonth()));
         }
-        HrmInsuranceEmployeeInfoDO dbEmployeeInfo = insuranceEmployeeInfoMapper
-                .selectByEmployeeId(reqVO.getEmployeeId());
-        if (employeeInfo.getId() == null && dbEmployeeInfo != null) {
-            employeeInfo.setId(dbEmployeeInfo.getId());
+        if (employeeInfo.getId() == null && oldEmployeeInfo != null) {
+            employeeInfo.setId(oldEmployeeInfo.getId());
         }
         insuranceEmployeeInfoMapper.insertOrUpdate(employeeInfo);
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
+        LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, oldEmployeeInfo == null
+                ? new HrmInsuranceEmployeeInfoSaveReqVO()
+                : BeanUtils.toBean(oldEmployeeInfo, HrmInsuranceEmployeeInfoSaveReqVO.class));
         return employeeInfo.getId();
     }
 
@@ -103,7 +114,7 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
 
     @Override
     public List<HrmInsuranceEmployeeInfoDO> getInsuranceEmployeeInfoList() {
-        return insuranceEmployeeInfoMapper.selectList();
+        return getLatestEmployeeInfoList(insuranceEmployeeInfoMapper.selectListByIdDesc());
     }
 
     @Override
@@ -111,12 +122,13 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
-        return insuranceEmployeeInfoMapper.selectListByEmployeeIds(employeeIds);
+        return getLatestEmployeeInfoList(insuranceEmployeeInfoMapper.selectListByEmployeeIds(employeeIds));
     }
 
     @Override
     public long getInsuranceEmployeeInfoCountBySchemeId(Long schemeId) {
-        return insuranceEmployeeInfoMapper.selectCount(HrmInsuranceEmployeeInfoDO::getSchemeId, schemeId);
+        return getInsuranceEmployeeInfoCountMapBySchemeIds(Collections.singleton(schemeId))
+                .getOrDefault(schemeId, 0L);
     }
 
     @Override
@@ -124,16 +136,27 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
         if (CollUtil.isEmpty(schemeIds)) {
             return Collections.emptyMap();
         }
-        return insuranceEmployeeInfoMapper.selectCountMapBySchemeIds(schemeIds);
+        List<HrmInsuranceEmployeeInfoDO> employeeInfos = getInsuranceEmployeeInfoList();
+        employeeInfos.removeIf(employeeInfo -> !schemeIds.contains(employeeInfo.getSchemeId()));
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
+                convertSet(employeeInfos, HrmInsuranceEmployeeInfoDO::getEmployeeId));
+        Map<Long, Long> countMap = new HashMap<>();
+        for (HrmInsuranceEmployeeInfoDO employeeInfo : employeeInfos) {
+            if (employeeMap.containsKey(employeeInfo.getEmployeeId())) {
+                countMap.merge(employeeInfo.getSchemeId(), 1L, Long::sum);
+            }
+        }
+        return countMap;
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_INSURANCE_EMPLOYEE_INFO_TYPE,
             subType = HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUB_TYPE,
             bizNo = "{{#employeeId}}", success = HRM_INSURANCE_EMPLOYEE_INFO_UPDATE_SCHEME_SUCCESS)
     public void updateEmployeeScheme(Long employeeId, Long schemeId) {
         // 1. 校验员工和社保方案
-        HrmEmployeeDO employee = employeeService.validateEmployeeExists(employeeId);
+        HrmEmployeeDO employee = employeeService.validateEmployeeExistsForUpdate(employeeId);
         validateEmployeeEligible(employee);
         HrmInsuranceSchemeDO newScheme = insuranceSchemeService.validateSchemeExists(schemeId);
 
@@ -157,8 +180,10 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonth) {
-        // 1. 起缴月份已存在时，无需重复更新
+        // 1. 锁定员工，并检查起缴月份
+        employeeService.validateEmployeeExistsForUpdate(employeeId);
         HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoMapper.selectByEmployeeId(employeeId);
         if (employeeInfo != null && employeeInfo.getSocialSecurityStartMonth() != null) {
             return;
@@ -175,6 +200,12 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
         }
         insuranceEmployeeInfoMapper.updateById(new HrmInsuranceEmployeeInfoDO().setId(employeeInfo.getId())
                 .setSocialSecurityStartMonth(socialSecurityStartMonth));
+    }
+
+    private List<HrmInsuranceEmployeeInfoDO> getLatestEmployeeInfoList(
+            List<HrmInsuranceEmployeeInfoDO> employeeInfos) {
+        return new ArrayList<>(convertMap(employeeInfos,
+                HrmInsuranceEmployeeInfoDO::getEmployeeId).values());
     }
 
     /**

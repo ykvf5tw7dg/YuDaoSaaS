@@ -1,9 +1,10 @@
 package cn.iocoder.yudao.module.hrm.service.insurance.config;
 
-import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.ip.core.enums.AreaTypeEnum;
+import cn.iocoder.yudao.framework.ip.core.utils.AreaUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.scheme.HrmInsuranceSchemeProjectSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.scheme.HrmInsuranceSchemeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeProjectDO;
@@ -13,6 +14,7 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.config.HrmInsuranceScheme
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceProjectTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceSchemeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -35,12 +37,20 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceMultiplyPercent;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_DATA_ILLEGAL;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_AREA_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_USED;
-import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_CREATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_CREATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_DELETE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_DELETE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_UPDATE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_SCHEME_UPDATE_SUCCESS;
 
 /**
  * HRM 社保方案 Service 实现类
@@ -70,9 +80,11 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         // 1. 校验方案名称和项目
         validateNameUnique(null, reqVO.getName());
         validateSchemeProjects(reqVO.getProjectList());
+        Integer cityAreaId = validateAndGetCityAreaId(reqVO.getAreaId());
 
         // 2.1 创建社保方案
-        HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class);
+        HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class)
+                .setAreaId(cityAreaId);
         insuranceSchemeMapper.insert(scheme);
         // 2.2 创建社保方案项目
         insuranceSchemeProjectMapper.insertBatch(convertList(reqVO.getProjectList(),
@@ -89,12 +101,14 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
             bizNo = "{{#reqVO.id}}", success = HRM_INSURANCE_SCHEME_UPDATE_SUCCESS)
     public void updateScheme(HrmInsuranceSchemeSaveReqVO reqVO) {
         // 1. 校验社保方案
-        validateSchemeExists(reqVO.getId());
+        validateSchemeExistsForUpdate(reqVO.getId());
         validateNameUnique(reqVO.getId(), reqVO.getName());
         validateSchemeProjects(reqVO.getProjectList());
+        Integer cityAreaId = validateAndGetCityAreaId(reqVO.getAreaId());
 
         // 2.1 更新社保方案
-        HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class);
+        HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class)
+                .setAreaId(cityAreaId);
         insuranceSchemeMapper.updateById(scheme);
         // 2.2 更新社保方案项目
         List<HrmInsuranceSchemeProjectDO> oldProjects =
@@ -169,7 +183,9 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
 
     @Override
     public List<HrmInsuranceSchemeDO> getSchemeListByAreaId(Integer areaId) {
-        return insuranceSchemeMapper.selectListByAreaId(areaId);
+        Integer cityAreaId = AreaUtils.getParentIdByType(areaId, AreaTypeEnum.CITY);
+        return cityAreaId == null ? Collections.emptyList()
+                : insuranceSchemeMapper.selectListByAreaId(cityAreaId);
     }
 
     @Override
@@ -210,6 +226,9 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         Set<Integer> standardProjectTypes = new HashSet<>();
         for (HrmInsuranceSchemeProjectSaveReqVO project : projects) {
             HrmInsuranceProjectTypeEnum projectType = HrmInsuranceProjectTypeEnum.valueOf(project.getType());
+            if (projectType == null) {
+                throw exception(INSURANCE_DATA_ILLEGAL);
+            }
             if (projectType.isSocialSecurity()) {
                 hasSocialSecurityProject = true;
             }
@@ -221,6 +240,22 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
         if (!hasSocialSecurityProject) {
             throw exception(INSURANCE_SCHEME_PROJECT_EMPTY);
         }
+    }
+
+    private HrmInsuranceSchemeDO validateSchemeExistsForUpdate(Long id) {
+        HrmInsuranceSchemeDO scheme = insuranceSchemeMapper.selectByIdForUpdate(id);
+        if (scheme == null) {
+            throw exception(INSURANCE_SCHEME_NOT_EXISTS);
+        }
+        return scheme;
+    }
+
+    private Integer validateAndGetCityAreaId(Integer areaId) {
+        Integer cityAreaId = AreaUtils.getParentIdByType(areaId, AreaTypeEnum.CITY);
+        if (cityAreaId == null) {
+            throw exception(INSURANCE_SCHEME_AREA_INVALID);
+        }
+        return cityAreaId;
     }
 
     /**

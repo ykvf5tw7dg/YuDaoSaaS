@@ -223,6 +223,14 @@ public interface HrmEmployeeService {
     HrmEmployeeDO validateEmployeeExists(Long id);
 
     /**
+     * 校验员工档案是否存在，并锁定员工记录
+     *
+     * @param id 员工档案编号
+     * @return 员工档案
+     */
+    HrmEmployeeDO validateEmployeeExistsForUpdate(Long id);
+
+    /**
      * 校验员工档案是否都存在
      *
      * @param ids 员工档案编号集合

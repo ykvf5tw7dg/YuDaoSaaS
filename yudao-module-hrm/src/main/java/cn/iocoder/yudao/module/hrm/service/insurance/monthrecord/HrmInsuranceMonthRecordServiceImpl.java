@@ -28,7 +28,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MON
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_LATEST;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_MONTH_RECORD_NOT_READY;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_CREATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_CREATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_DELETE_SUB_TYPE;
@@ -45,7 +44,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE
 public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthRecordService {
 
     private static final String MONTH_RECORD_TITLE_TEMPLATE = "%d年%d月社保表";
-
     @Resource
     private HrmInsuranceMonthRecordMapper monthRecordMapper;
 
@@ -58,7 +56,7 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
             bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_CREATE_SUCCESS)
     public Long createFirstMonthRecord(HrmInsuranceMonthRecordCreateReqVO reqVO) {
         // 1. 校验尚未生成社保表
-        if (monthRecordMapper.selectCount() > 0) {
+        if (monthRecordMapper.selectLastForUpdate() != null) {
             throw exception(INSURANCE_FIRST_MONTH_RECORD_EXISTS);
         }
 
@@ -78,7 +76,7 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
             bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_CREATE_SUCCESS)
     public Long createNextMonthRecord() {
         // 1. 校验最近月度社保表
-        HrmInsuranceMonthRecordDO lastMonthRecord = monthRecordMapper.selectLast();
+        HrmInsuranceMonthRecordDO lastMonthRecord = monthRecordMapper.selectLastForUpdate();
         if (lastMonthRecord == null) {
             throw exception(INSURANCE_MONTH_RECORD_NOT_EXISTS);
         }
@@ -106,7 +104,7 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
             bizNo = "{{#monthRecord.id}}", success = HRM_INSURANCE_MONTH_DELETE_SUCCESS)
     public void deleteMonthRecord(Long id) {
         // 1. 校验仅删除最新社保表，并至少保留一张社保表
-        HrmInsuranceMonthRecordDO monthRecord = validateMonthRecordEditable(id);
+        HrmInsuranceMonthRecordDO monthRecord = validateMonthRecordEditableForUpdate(id);
         HrmInsuranceMonthRecordDO lastMonthRecord = monthRecordMapper.selectLast();
         if (lastMonthRecord == null || ObjectUtil.notEqual(lastMonthRecord.getId(), monthRecord.getId())) {
             throw exception(INSURANCE_MONTH_RECORD_NOT_LATEST);
@@ -118,7 +116,7 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
         // 2.1 删除当前月员工记录和月表
         monthEmployeeRecordService.deleteMonthEmployeeRecordListByMonthRecordId(id);
         monthRecordMapper.deleteById(id);
-        // 2.2 恢复上一月为可编辑状态
+        // 2.2 将上一月调整为可编辑状态
         HrmInsuranceMonthRecordDO previousMonthRecord = monthRecordMapper.selectLast();
         monthRecordMapper.updateById(new HrmInsuranceMonthRecordDO()
                 .setId(previousMonthRecord.getId())
@@ -162,8 +160,11 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
     }
 
     @Override
-    public HrmInsuranceMonthRecordDO validateMonthRecordEditable(Long id) {
-        HrmInsuranceMonthRecordDO monthRecord = validateMonthRecordExists(id);
+    public HrmInsuranceMonthRecordDO validateMonthRecordEditableForUpdate(Long id) {
+        HrmInsuranceMonthRecordDO monthRecord = monthRecordMapper.selectByIdForUpdate(id);
+        if (monthRecord == null) {
+            throw exception(INSURANCE_MONTH_RECORD_NOT_EXISTS);
+        }
         if (Objects.equals(monthRecord.getStatus(), HrmInsuranceMonthStatusEnum.ARCHIVED.getStatus())) {
             throw exception(INSURANCE_MONTH_RECORD_ARCHIVED);
         }
@@ -233,12 +234,6 @@ public class HrmInsuranceMonthRecordServiceImpl implements HrmInsuranceMonthReco
     }
 
     private void archiveMonthRecord(HrmInsuranceMonthRecordDO monthRecord) {
-        // 1. 校验月表已完成核算
-        if (monthEmployeeRecordService.getMonthEmployeeRecordCountByMonthRecordId(monthRecord.getId()) == 0) {
-            throw exception(INSURANCE_MONTH_RECORD_NOT_READY);
-        }
-
-        // 2. 归档月度社保表
         monthRecordMapper.updateById(new HrmInsuranceMonthRecordDO()
                 .setId(monthRecord.getId()).setStatus(HrmInsuranceMonthStatusEnum.ARCHIVED.getStatus()));
     }
