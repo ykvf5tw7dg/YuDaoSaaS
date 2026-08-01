@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.config.HrmEmployeeArchiveField
 import cn.iocoder.yudao.module.hrm.enums.employee.config.HrmEmployeeCreateFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.config.HrmConfigService;
+import cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -24,9 +25,6 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_FIELD_CONFIG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_FIELD_NOT_VISIBLE;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_PENDING_FIELD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,7 +49,7 @@ public class HrmEmployeeFieldConfigServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testGetCreateFieldConfigList_default() {
         // mock 方法
-        when(configService.getConfigValueList(EMPLOYEE_CREATE_ACTIVE_FIELD.getType()))
+        when(configService.getConfigValueList(HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD.getType()))
                 .thenReturn(Collections.emptyList());
 
         // 调用
@@ -72,7 +70,7 @@ public class HrmEmployeeFieldConfigServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testGetCreateFieldConfigList_pendingEntryDefault() {
         // mock 方法
-        when(configService.getConfigValueList(EMPLOYEE_CREATE_PENDING_FIELD.getType()))
+        when(configService.getConfigValueList(HrmConfigTypeEnum.EMPLOYEE_CREATE_PENDING_FIELD.getType()))
                 .thenReturn(Collections.emptyList());
 
         // 调用
@@ -89,7 +87,7 @@ public class HrmEmployeeFieldConfigServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testValidateEmployeeCreateFields_hiddenField() {
         // mock 方法
-        when(configService.getConfigValueList(EMPLOYEE_CREATE_ACTIVE_FIELD.getType()))
+        when(configService.getConfigValueList(HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD.getType()))
                 .thenReturn(Collections.emptyList());
         // 准备参数
         HrmEmployeeSaveReqVO reqVO = new HrmEmployeeSaveReqVO().setCountry("中国");
@@ -114,9 +112,9 @@ public class HrmEmployeeFieldConfigServiceImplTest extends BaseDbUnitTest {
         // mock 方法
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<String>> configValuesCaptor = ArgumentCaptor.forClass(List.class);
-        verify(configService).replaceConfigValueList(eq(EMPLOYEE_CREATE_ACTIVE_FIELD.getType()),
+        verify(configService).replaceConfigValueList(eq(HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD.getType()),
                 configValuesCaptor.capture());
-        when(configService.getConfigValueList(EMPLOYEE_CREATE_ACTIVE_FIELD.getType()))
+        when(configService.getConfigValueList(HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD.getType()))
                 .thenReturn(configValuesCaptor.getValue());
 
         // 断言
@@ -153,9 +151,9 @@ public class HrmEmployeeFieldConfigServiceImplTest extends BaseDbUnitTest {
         // mock 方法
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<String>> configValuesCaptor = ArgumentCaptor.forClass(List.class);
-        verify(configService).replaceConfigValueList(eq(EMPLOYEE_ARCHIVE_FIELD.getType()),
+        verify(configService).replaceConfigValueList(eq(HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD.getType()),
                 configValuesCaptor.capture());
-        when(configService.getConfigValueList(EMPLOYEE_ARCHIVE_FIELD.getType()))
+        when(configService.getConfigValueList(HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD.getType()))
                 .thenReturn(configValuesCaptor.getValue());
 
         // 断言

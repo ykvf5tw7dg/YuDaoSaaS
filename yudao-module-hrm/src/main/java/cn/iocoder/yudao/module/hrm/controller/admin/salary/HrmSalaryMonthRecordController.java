@@ -26,6 +26,8 @@ import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthReco
 import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryTaxRuleService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
+import cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -54,13 +56,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.SALARY;
 
 @Tag(name = "管理后台 - HRM 月度工资表")
 @RestController
@@ -111,7 +110,7 @@ public class HrmSalaryMonthRecordController {
             @Parameter(name = "cumulativeTaxFile", description = "上月个税累计数据文件")
     })
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
-    @ApiAccessLog(operateType = IMPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.IMPORT)
     public CommonResult<Boolean> computeMonthRecordWithImport(
             @RequestParam("id") Long id,
             @RequestParam(value = "syncInsuranceData", defaultValue = "true") boolean syncInsuranceData,
@@ -131,7 +130,7 @@ public class HrmSalaryMonthRecordController {
     @Operation(summary = "获得工资表考勤导入模板")
     @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void getAttendanceImportTemplate(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
             HttpServletResponse response) throws IOException {
@@ -169,7 +168,7 @@ public class HrmSalaryMonthRecordController {
     @Operation(summary = "获得工资表上月个税累计导入模板")
     @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void getCumulativeTaxImportTemplate(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
             HttpServletResponse response) throws IOException {
@@ -185,7 +184,7 @@ public class HrmSalaryMonthRecordController {
     @Operation(summary = "获得工资表专项附加扣除导入模板")
     @Parameter(name = "monthRecordId", description = "月度工资表编号", example = "1024")
     @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void getAdditionalDeductionImportTemplate(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
             HttpServletResponse response) throws IOException {
@@ -319,7 +318,7 @@ public class HrmSalaryMonthRecordController {
             HrmSalaryGroupDO salaryGroup = salaryGroupMap.get(employee.getId());
             HrmSalaryTaxRuleDO taxRule = salaryGroup == null ? null
                     : taxRuleMap.get(salaryGroup.getTaxRuleId());
-            return taxRule != null && Objects.equals(taxRule.getType(), SALARY.getType());
+            return taxRule != null && Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.SALARY.getType());
         });
     }
 

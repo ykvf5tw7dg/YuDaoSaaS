@@ -49,7 +49,6 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
-import static cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 @Tag(name = "管理后台 - HRM 员工端绩效考核")
 @RestController
@@ -319,8 +318,8 @@ public class HrmPortalPerformanceAssessmentController {
                         taskCountMap, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType(), pendingStatus))
                 .setTargetCompletedCount(getTaskCount(
                         taskCountMap, HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType(), completedStatus))
-                .setReviewPendingCount(getTaskCount(taskCountMap, REVIEW_TYPES, pendingStatus))
-                .setReviewCompletedCount(getTaskCount(taskCountMap, REVIEW_TYPES, completedStatus))
+                .setReviewPendingCount(getTaskCount(taskCountMap, HrmPerformanceStageTypeEnum.REVIEW_TYPES, pendingStatus))
+                .setReviewCompletedCount(getTaskCount(taskCountMap, HrmPerformanceStageTypeEnum.REVIEW_TYPES, completedStatus))
                 .setResultAuditPendingCount(getTaskCount(
                         taskCountMap, HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType(), pendingStatus))
                 .setResultAuditCompletedCount(getTaskCount(

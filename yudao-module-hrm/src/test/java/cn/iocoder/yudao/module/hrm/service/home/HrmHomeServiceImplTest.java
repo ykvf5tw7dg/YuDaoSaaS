@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTy
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitInterviewResultEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
@@ -308,9 +309,16 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
                 .id(10L).employeeId(loginEmployee.getId()).content("准备员工月报")
                 .reminderTime(date.atTime(8, 30)).build();
         HrmRecruitInterviewDO interview = new HrmRecruitInterviewDO().setCandidateId(20L)
+                .setStageNumber(2).setResult(HrmRecruitInterviewResultEnum.UNFINISHED.getResult())
                 .setInterviewTime(date.atTime(14, 0));
+        HrmRecruitInterviewDO cancelledInterview = new HrmRecruitInterviewDO().setCandidateId(20L)
+                .setStageNumber(2).setResult(HrmRecruitInterviewResultEnum.CANCEL.getResult())
+                .setInterviewTime(date.atTime(15, 0));
+        HrmRecruitInterviewDO historyInterview = new HrmRecruitInterviewDO().setCandidateId(20L)
+                .setStageNumber(1).setResult(HrmRecruitInterviewResultEnum.UNFINISHED.getResult())
+                .setInterviewTime(date.atTime(16, 0));
         HrmRecruitCandidateDO candidate = new HrmRecruitCandidateDO().setId(20L).setName("王五")
-                .setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus());
+                .setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus()).setStageNumber(2);
         when(employeeService.getEmployeeByUserId(100L)).thenReturn(loginEmployee);
         when(personalNoteService.getPersonalNoteList(
                 eq(loginEmployee.getId()), aryEq(new LocalDateTime[]{
@@ -320,7 +328,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
                 .thenReturn(Arrays.asList(loginEmployee, birthdayEmployee));
         when(recruitInterviewService.getRecruitInterviewListByInterviewTimeBetween(
                 aryEq(new LocalDateTime[]{date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
-                .thenReturn(Collections.singletonList(interview));
+                .thenReturn(Arrays.asList(interview, cancelledInterview, historyInterview));
         when(recruitCandidateService.getRecruitCandidateMap(anyCollection()))
                 .thenReturn(Collections.singletonMap(candidate.getId(), candidate));
 
@@ -338,6 +346,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         assertTrue(items.stream().anyMatch(item -> item.getType() == 5));
         assertTrue(items.stream().anyMatch(item -> item.getType() == 6
                 && "王五下午14:00面试".equals(item.getContent())));
+        assertEquals(1L, items.stream().filter(item -> item.getType() == 6).count());
     }
 
     @Test

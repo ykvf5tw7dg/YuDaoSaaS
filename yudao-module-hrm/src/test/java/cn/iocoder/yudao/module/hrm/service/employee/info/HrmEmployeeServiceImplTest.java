@@ -703,7 +703,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o.setUserId(randomLongId())
                 .setDeptId(randomLongId()).setLeaderEmployeeId(leaderEmployee.getId())
-                .setChannelId(randomLongId()));
+                .setChannelId(randomLongId()).setCandidateId(randomLongId()));
 
         // 调用
         employeeService.createEmployee(reqVO);
@@ -712,6 +712,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         verify(adminUserApi).validateUser(reqVO.getUserId());
         verify(deptApi).validateDeptList(singleton(reqVO.getDeptId()));
         verify(recruitChannelService).validateRecruitChannelExists(reqVO.getChannelId());
+        verify(recruitCandidateService).validateRecruitCandidateExists(reqVO.getCandidateId());
     }
 
     @Test
@@ -844,6 +845,23 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o
                 .setId(dbEmployee.getId()).setLeaderEmployeeId(dbEmployee.getId()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.updateEmployee(reqVO), EMPLOYEE_LEADER_INVALID);
+    }
+
+    @Test
+    public void testUpdateEmployee_leaderDescendantInvalid() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o.setLeaderEmployeeId(null));
+        employeeMapper.insert(employee);
+        HrmEmployeeDO childEmployee = randomEmployeeDO(o -> o.setLeaderEmployeeId(employee.getId()));
+        employeeMapper.insert(childEmployee);
+        HrmEmployeeDO grandchildEmployee = randomEmployeeDO(o -> o.setLeaderEmployeeId(childEmployee.getId()));
+        employeeMapper.insert(grandchildEmployee);
+        // 准备参数
+        HrmEmployeeSaveReqVO reqVO = randomEmployeeSaveReqVO(o -> o
+                .setId(employee.getId()).setLeaderEmployeeId(grandchildEmployee.getId()));
 
         // 调用，并断言异常
         assertServiceException(() -> employeeService.updateEmployee(reqVO), EMPLOYEE_LEADER_INVALID);

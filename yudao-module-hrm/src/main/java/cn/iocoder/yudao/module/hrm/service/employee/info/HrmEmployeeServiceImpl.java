@@ -1117,9 +1117,12 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
         // 4. 校验部门和直属上级
         validateDeptAndLeader(id, reqVO.getDeptId(), reqVO.getLeaderEmployeeId());
-        // 5. 校验招聘渠道
+        // 5. 校验招聘渠道和候选人
         if (reqVO.getChannelId() != null) {
             recruitChannelService.validateRecruitChannelExists(reqVO.getChannelId());
+        }
+        if (reqVO.getCandidateId() != null) {
+            recruitCandidateService.validateRecruitCandidateExists(reqVO.getCandidateId());
         }
         return employee;
     }
@@ -1143,14 +1146,18 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (deptId != null) {
             deptApi.validateDeptList(Collections.singleton(deptId));
         }
-        // 2.1 校验直属上级是否存在
+        // 2. 校验直属上级链路不存在自引用或环路
         if (leaderEmployeeId == null) {
             return;
         }
-        validateEmployeeExists(leaderEmployeeId);
-        // 2.2 校验直属上级不能是自己
-        if (leaderEmployeeId.equals(employeeId)) {
-            throw exception(EMPLOYEE_LEADER_INVALID);
+        Set<Long> visitedEmployeeIds = new HashSet<>();
+        Long currentLeaderEmployeeId = leaderEmployeeId;
+        while (currentLeaderEmployeeId != null) {
+            if (currentLeaderEmployeeId.equals(employeeId)
+                    || !visitedEmployeeIds.add(currentLeaderEmployeeId)) {
+                throw exception(EMPLOYEE_LEADER_INVALID);
+            }
+            currentLeaderEmployeeId = validateEmployeeExists(currentLeaderEmployeeId).getLeaderEmployeeId();
         }
     }
 

@@ -22,6 +22,7 @@ import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
 import cn.iocoder.yudao.module.hrm.service.attendance.statistics.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
+import cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -46,7 +47,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -96,7 +96,7 @@ public class HrmAttendanceStatisticsController {
     @GetMapping("/month-record-export-excel")
     @Operation(summary = "导出员工月度考勤汇总")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:statistics:export')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void exportAttendanceMonthRecord(@Validated HrmAttendanceMonthRecordPageReqVO exportReqVO,
                                             HttpServletResponse response) throws IOException {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
@@ -109,7 +109,7 @@ public class HrmAttendanceStatisticsController {
     @GetMapping("/month-daily-export-excel")
     @Operation(summary = "导出员工月度打卡概况")
     @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:export')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void exportAttendanceMonthDailyOverview(@Validated HrmAttendanceMonthRecordPageReqVO exportReqVO,
                                                    HttpServletResponse response) throws IOException {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);

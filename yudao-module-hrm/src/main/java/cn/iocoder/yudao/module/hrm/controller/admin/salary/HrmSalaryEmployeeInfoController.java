@@ -25,6 +25,8 @@ import cn.iocoder.yudao.module.hrm.service.salary.employee.HrmSalaryEmployeeInfo
 import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
+import cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -52,13 +54,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
 
 @Tag(name = "管理后台 - HRM 员工薪资信息")
 @RestController
@@ -146,7 +145,7 @@ public class HrmSalaryEmployeeInfoController {
     @GetMapping("/get-fix-import-template")
     @Operation(summary = "获得薪资档案定薪导入模板")
     @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void getFixImportTemplate(HttpServletResponse response) throws IOException {
         List<HrmSalaryOptionDO> options = salaryEmployeeInfoService.getSalaryImportOptionList();
         List<List<String>> head = buildFixSalaryImportHead(options);
@@ -158,7 +157,7 @@ public class HrmSalaryEmployeeInfoController {
     @Operation(summary = "导入薪资档案定薪")
     @Parameter(name = "file", description = "Excel 文件", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
-    @ApiAccessLog(operateType = IMPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importFixExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
         return success(salaryEmployeeInfoService.importFixSalaryList(ExcelUtils.read(file)));
@@ -167,7 +166,7 @@ public class HrmSalaryEmployeeInfoController {
     @GetMapping("/get-change-import-template")
     @Operation(summary = "获得薪资档案调薪导入模板")
     @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void getChangeImportTemplate(HttpServletResponse response) throws IOException {
         List<HrmSalaryOptionDO> options = salaryEmployeeInfoService.getSalaryImportOptionList();
         List<List<String>> head = buildChangeSalaryImportHead(options);
@@ -179,7 +178,7 @@ public class HrmSalaryEmployeeInfoController {
     @Operation(summary = "导入薪资档案调薪")
     @Parameter(name = "file", description = "Excel 文件", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
-    @ApiAccessLog(operateType = IMPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importChangeExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
         return success(salaryEmployeeInfoService.importChangeSalaryList(ExcelUtils.read(file)));
@@ -220,7 +219,7 @@ public class HrmSalaryEmployeeInfoController {
 
         // 2. 拼接当前薪资信息
         if (salaryEmployeeInfo == null) {
-            respVO.setChangeType(UNSET.getType())
+            respVO.setChangeType(HrmSalaryEmployeeInfoChangeTypeEnum.UNSET.getType())
                     .setSalaryOptions(Collections.emptyList()).setProbationSalaryOptions(Collections.emptyList());
             return respVO;
         }

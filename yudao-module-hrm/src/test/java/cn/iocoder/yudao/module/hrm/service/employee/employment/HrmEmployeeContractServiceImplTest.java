@@ -4,7 +4,9 @@ import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract.HrmEmployeeContractSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeContractDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.employment.HrmEmployeeContractMapper;
+import cn.iocoder.yudao.module.hrm.dal.mysql.employee.info.HrmEmployeeMapper;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -37,6 +39,8 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
 
     @Resource
     private HrmEmployeeContractMapper contractMapper;
+    @Resource
+    private HrmEmployeeMapper employeeMapper;
 
     @MockitoBean
     private HrmEmployeeService employeeService;
@@ -147,14 +151,18 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
     public void testGetExpireEmployeeCountInMonth() {
         // mock 数据
         LocalDate monthStartDate = LocalDate.of(2026, 8, 1);
-        Long employeeId = randomLongId();
-        contractMapper.insert(randomContractDO(employeeId, 20)
+        HrmEmployeeDO employee = new HrmEmployeeDO().setName("在职员工");
+        employeeMapper.insert(employee);
+        contractMapper.insert(randomContractDO(employee.getId(), 20)
                 .setEndTime(monthStartDate.plusDays(5).atTime(18, 0)));
-        contractMapper.insert(randomContractDO(employeeId, 10)
+        contractMapper.insert(randomContractDO(employee.getId(), 10)
                 .setEndTime(monthStartDate.plusDays(20).atTime(18, 0)));
-        // 测试 endTime 不匹配
-        contractMapper.insert(randomContractDO(randomLongId(), 1)
-                .setEndTime(monthStartDate.minusDays(1).atTime(18, 0)));
+        // 测试已删除员工不计入到期合同人数
+        HrmEmployeeDO deletedEmployee = new HrmEmployeeDO().setName("已删除员工");
+        employeeMapper.insert(deletedEmployee);
+        contractMapper.insert(randomContractDO(deletedEmployee.getId(), 1)
+                .setEndTime(monthStartDate.plusDays(10).atTime(18, 0)));
+        employeeMapper.deleteById(deletedEmployee.getId());
 
         // 调用
         Long expireEmployeeCount = contractService.getExpireEmployeeCountInMonth(

@@ -18,8 +18,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.NONE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.SALARY;
 
 @Schema(description = "管理后台 - HRM 计税规则保存 Request VO")
 @Data
@@ -59,13 +57,13 @@ public class HrmSalaryTaxRuleSaveReqVO {
     @AssertTrue(message = "计税规则的起征阈值和小数位数不能为空")
     @JsonIgnore
     public boolean isTaxConfigValid() {
-        return NONE.getType().equals(type) || threshold != null && decimalScale != null;
+        return HrmSalaryTaxTypeEnum.NONE.getType().equals(type) || threshold != null && decimalScale != null;
     }
 
     @AssertTrue(message = "工资薪金所得税的计税周期不能为空")
     @JsonIgnore
     public boolean isCycleTypeValid() {
-        return ObjUtil.notEqual(SALARY.getType(), type) || cycleType != null;
+        return ObjUtil.notEqual(HrmSalaryTaxTypeEnum.SALARY.getType(), type) || cycleType != null;
     }
 
 }

@@ -11,6 +11,8 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipTempl
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.slip.HrmSalarySlipMapper;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
+import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -26,10 +28,6 @@ import java.util.Set;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum.READ;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum.UNREAD;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum.CATEGORY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum.ITEM;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -69,10 +67,10 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
         when(employeeService.getEmployeeMap(Collections.singleton(employee.getId())))
                 .thenReturn(Collections.singletonMap(employee.getId(), employee));
         HrmSalarySlipTemplateDO.Option category = createTemplateOption(
-                "工资明细", CATEGORY.getType(), -1);
+                "工资明细", HrmSalarySlipTemplateOptionTypeEnum.CATEGORY.getType(), -1);
         category.setChildren(Arrays.asList(
-                createTemplateOption("基本工资", ITEM.getType(), 10101),
-                createTemplateOption("实发工资", ITEM.getType(), 24001)));
+                createTemplateOption("基本工资", HrmSalarySlipTemplateOptionTypeEnum.ITEM.getType(), 10101),
+                createTemplateOption("实发工资", HrmSalarySlipTemplateOptionTypeEnum.ITEM.getType(), 24001)));
         HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
                 .setHideEmpty(false).setOptions(Collections.singletonList(category));
 
@@ -177,7 +175,7 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
                 salarySlip.getEmployeeId(), Collections.singletonList(salarySlip.getId()));
 
         // 断言
-        assertEquals(READ.getStatus(),
+        assertEquals(HrmSalarySlipReadStatusEnum.READ.getStatus(),
                 salarySlipMapper.selectById(salarySlip.getId()).getReadStatus());
     }
 
@@ -186,7 +184,7 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmSalarySlipDO salarySlip = createSalarySlip(1001L, 2001L, "待确认");
         salarySlipMapper.updateById(new HrmSalarySlipDO().setId(salarySlip.getId())
-                .setReadStatus(READ.getStatus()));
+                .setReadStatus(HrmSalarySlipReadStatusEnum.READ.getStatus()));
         // 准备参数
         List<Long> sendRecordIds = Collections.singletonList(salarySlip.getSendRecordId());
 
@@ -223,7 +221,7 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常
         assertServiceException(() -> salarySlipService.markSalarySlipListRead(
                 9999L, Collections.singletonList(salarySlip.getId())), SALARY_SLIP_NOT_EXISTS);
-        assertEquals(UNREAD.getStatus(), salarySlipMapper.selectById(salarySlip.getId()).getReadStatus());
+        assertEquals(HrmSalarySlipReadStatusEnum.UNREAD.getStatus(), salarySlipMapper.selectById(salarySlip.getId()).getReadStatus());
     }
 
     // ========== 随机对象 ==========
@@ -240,7 +238,7 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
                                              Integer year, Integer month, BigDecimal realPaySalary) {
         HrmSalarySlipDO salarySlip = HrmSalarySlipDO.builder()
                 .sendRecordId(3001L).monthEmployeeRecordId(monthEmployeeRecordId).employeeId(employeeId)
-                .year(year).month(month).readStatus(UNREAD.getStatus())
+                .year(year).month(month).readStatus(HrmSalarySlipReadStatusEnum.UNREAD.getStatus())
                 .realPaySalary(realPaySalary).remark("")
                 .options(Collections.emptyList()).build();
         salarySlipMapper.insert(salarySlip);

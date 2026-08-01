@@ -12,6 +12,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmS
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.slip.HrmSalarySlipTemplateMapper;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import jakarta.annotation.Resource;
@@ -32,10 +34,6 @@ import java.util.Objects;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_DATA_ILLEGAL;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.EXPECTED_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.PERSONAL_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.REAL_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum.CATEGORY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -115,7 +113,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         assertFalse(template.getDefaultStatus());
         assertEquals(2, template.getOptions().size());
         assertTrue(template.getOptions().stream().anyMatch(
-                option -> Objects.equals(option.getCode(), REAL_PAY.getCode())
+                option -> Objects.equals(option.getCode(), HrmSalaryOptionCodeEnum.REAL_PAY.getCode())
                         && Boolean.FALSE.equals(option.getHidden())));
 
     }
@@ -135,7 +133,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
             o.setName("研发工资条（新版）");
             o.setHideEmpty(true);
             o.setOptions(Collections.singletonList(
-                    createTemplateOption("应发工资", EXPECTED_PAY.getCode(), 2)));
+                    createTemplateOption("应发工资", HrmSalaryOptionCodeEnum.EXPECTED_PAY.getCode(), 2)));
         });
 
         // 调用
@@ -146,9 +144,9 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
                 salarySlipTemplateService.getSalarySlipTemplate(templateId);
         assertEquals("研发工资条（新版）", template.getName());
         assertTrue(template.getOptions().stream().anyMatch(
-                option -> Objects.equals(option.getCode(), EXPECTED_PAY.getCode())));
+                option -> Objects.equals(option.getCode(), HrmSalaryOptionCodeEnum.EXPECTED_PAY.getCode())));
         assertTrue(template.getOptions().stream().anyMatch(
-                option -> Objects.equals(option.getCode(), REAL_PAY.getCode())));
+                option -> Objects.equals(option.getCode(), HrmSalaryOptionCodeEnum.REAL_PAY.getCode())));
         assertEquals(1, salarySlipTemplateService.getSalarySlipTemplateList().size());
     }
 
@@ -187,7 +185,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
     public void testCreateSalarySlipTemplate_category_success() {
         // 准备参数
         HrmSalarySlipTemplateOptionVO category = createTemplateOption("固定工资", -1, 1);
-        category.setType(CATEGORY.getType());
+        category.setType(HrmSalarySlipTemplateOptionTypeEnum.CATEGORY.getType());
         HrmSalarySlipTemplateOptionVO item = createTemplateOption("基本工资", 10101, 2);
         item.setParentCode(category.getCode());
         HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
@@ -227,7 +225,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
     public void testCreateSalarySlipTemplate_nestedCategory() {
         // 准备参数
         HrmSalarySlipTemplateOptionVO category = createTemplateOption("固定工资", -1, 1);
-        category.setType(CATEGORY.getType());
+        category.setType(HrmSalarySlipTemplateOptionTypeEnum.CATEGORY.getType());
         category.setParentCode(-2);
         HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
             o.setId(null);
@@ -263,9 +261,9 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         });
         salarySlipTemplateMapper.insert(defaultTemplate);
         when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
-                createSalaryOption(EXPECTED_PAY.getCode(), 210, "应发工资"),
-                createSalaryOption(PERSONAL_TAX.getCode(), 230, "个人所得税"),
-                createSalaryOption(REAL_PAY.getCode(), 240, "实发工资"),
+                createSalaryOption(HrmSalaryOptionCodeEnum.EXPECTED_PAY.getCode(), 210, "应发工资"),
+                createSalaryOption(HrmSalaryOptionCodeEnum.PERSONAL_TAX.getCode(), 230, "个人所得税"),
+                createSalaryOption(HrmSalaryOptionCodeEnum.REAL_PAY.getCode(), 240, "实发工资"),
                 createSalaryOption(10101, 10, "基本工资"),
                 createSalaryOption(20101, 20, "奖金")));
 
@@ -318,7 +316,7 @@ public class HrmSalarySlipTemplateServiceImplTest extends BaseDbUnitTest {
         when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
                 createSalaryOption(10101, 10, "基本工资"),
                 createSalaryOption(10102, 10, "岗位工资"),
-                createSalaryOption(REAL_PAY.getCode(), 240, "实发工资")));
+                createSalaryOption(HrmSalaryOptionCodeEnum.REAL_PAY.getCode(), 240, "实发工资")));
         HrmSalarySlipTemplateSaveReqVO reqVO = randomPojo(HrmSalarySlipTemplateSaveReqVO.class, o -> {
             o.setId(null);
             o.setName("自定义工资条");

@@ -62,7 +62,8 @@ public class HrmPortalEmployeeController {
         // 拼接 VO
         HrmPortalEmployeeRespVO respVO = BeanUtils.toBean(employee, HrmPortalEmployeeRespVO.class);
         respVO.setEntryDay(employee.getEntryTime() == null ? 0L
-                : ChronoUnit.DAYS.between(employee.getEntryTime().toLocalDate(), LocalDate.now()));
+                : Math.max(0L, ChronoUnit.DAYS.between(
+                        employee.getEntryTime().toLocalDate(), LocalDate.now()) + 1));
         if (employee.getUserId() != null) {
             AdminUserRespDTO user = adminUserApi.getUser(employee.getUserId());
             respVO.setAvatar(user == null ? null : user.getAvatar());

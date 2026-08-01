@@ -17,6 +17,10 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionD
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.employee.HrmSalaryEmployeeInfoMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeReasonEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,15 +38,6 @@ import java.util.Map;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_EFFECT_DATE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeReasonEnum.ENTRY_SALARY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeReasonEnum.PROMOTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.EFFECTIVE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.PENDING;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum.SALARY_SET;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.ADJUSTED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.SET;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -79,11 +74,11 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
     public void testGetSalaryEmployeeInfoPage_noMatchedEmployee() {
         // mock 数据
         salaryEmployeeInfoMapper.insert(HrmSalaryEmployeeInfoDO.builder()
-                .employeeId(1L).changeType(SET.getType()).build());
+                .employeeId(1L).changeType(HrmSalaryEmployeeInfoChangeTypeEnum.SET.getType()).build());
         // 准备参数
         HrmSalaryEmployeeInfoPageReqVO reqVO = new HrmSalaryEmployeeInfoPageReqVO();
         reqVO.setEmployeeId(2L);
-        reqVO.setChangeType(SET.getType());
+        reqVO.setChangeType(HrmSalaryEmployeeInfoChangeTypeEnum.SET.getType());
 
         // 调用
         PageResult<HrmEmployeeDO> result =
@@ -99,12 +94,12 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
     public void testGetSalaryEmployeeInfoPage_unsetSalary() {
         // mock 数据
         salaryEmployeeInfoMapper.insert(HrmSalaryEmployeeInfoDO.builder()
-                .employeeId(1L).changeType(SET.getType()).build());
+                .employeeId(1L).changeType(HrmSalaryEmployeeInfoChangeTypeEnum.SET.getType()).build());
         when(employeeService.getEmployeePage(any())).thenReturn(PageResult.empty());
         // 准备参数
         HrmSalaryEmployeeInfoPageReqVO reqVO = new HrmSalaryEmployeeInfoPageReqVO();
         reqVO.setEmployeeIds(Arrays.asList(2L, 3L));
-        reqVO.setChangeType(UNSET.getType());
+        reqVO.setChangeType(HrmSalaryEmployeeInfoChangeTypeEnum.UNSET.getType());
 
         // 调用
         salaryEmployeeInfoService.getSalaryEmployeeInfoPage(reqVO);
@@ -154,15 +149,15 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 salaryEmployeeInfoMapper.selectByEmployeeId(employee.getId());
         assertNotNull(salaryEmployeeInfo);
-        assertEquals(SET.getType(), salaryEmployeeInfo.getChangeType());
+        assertEquals(HrmSalaryEmployeeInfoChangeTypeEnum.SET.getType(), salaryEmployeeInfo.getChangeType());
         assertAmount("10000.00", salaryEmployeeInfo.getRegularSalary());
         assertAmount("6000.00", salaryEmployeeInfo.getProbationSalary());
         ArgumentCaptor<HrmSalaryChangeRecordDO> recordCaptor =
                 ArgumentCaptor.forClass(HrmSalaryChangeRecordDO.class);
         verify(salaryChangeRecordService).createSalaryChangeRecord(recordCaptor.capture());
         HrmSalaryChangeRecordDO changeRecord = recordCaptor.getValue();
-        assertEquals(ENTRY_SALARY.getReason(), changeRecord.getReason());
-        assertEquals(EFFECTIVE.getStatus(), changeRecord.getStatus());
+        assertEquals(HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason(), changeRecord.getReason());
+        assertEquals(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), changeRecord.getStatus());
         assertAmount("0", changeRecord.getBeforeTotal());
         assertAmount("10000.00", changeRecord.getAfterTotal());
     }
@@ -187,7 +182,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         ArgumentCaptor<HrmSalaryChangeRecordDO> recordCaptor =
                 ArgumentCaptor.forClass(HrmSalaryChangeRecordDO.class);
         verify(salaryChangeRecordService).createSalaryChangeRecord(recordCaptor.capture());
-        assertEquals(PENDING.getStatus(), recordCaptor.getValue().getStatus());
+        assertEquals(HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), recordCaptor.getValue().getStatus());
         assertAmount("10000.00", recordCaptor.getValue().getBeforeTotal());
         assertAmount("11000.00", recordCaptor.getValue().getAfterTotal());
     }
@@ -210,12 +205,12 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 salaryEmployeeInfoMapper.selectByEmployeeId(employee.getId());
-        assertEquals(ADJUSTED.getType(), salaryEmployeeInfo.getChangeType());
+        assertEquals(HrmSalaryEmployeeInfoChangeTypeEnum.ADJUSTED.getType(), salaryEmployeeInfo.getChangeType());
         assertAmount("11000.00", salaryEmployeeInfo.getRegularSalary());
         ArgumentCaptor<HrmSalaryChangeRecordDO> recordCaptor =
                 ArgumentCaptor.forClass(HrmSalaryChangeRecordDO.class);
         verify(salaryChangeRecordService).createSalaryChangeRecord(recordCaptor.capture());
-        assertEquals(EFFECTIVE.getStatus(), recordCaptor.getValue().getStatus());
+        assertEquals(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), recordCaptor.getValue().getStatus());
         assertEquals(LocalDate.now().atStartOfDay(), recordCaptor.getValue().getEffectTime());
         assertEquals(LocalDate.now().atStartOfDay(), salaryEmployeeInfo.getEffectTime());
     }
@@ -307,14 +302,14 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         Long employeeId = 1L;
         salaryEmployeeInfoMapper.insert(buildSalaryEmployeeInfo(employeeId));
         HrmSalaryChangeRecordDO changeRecord = HrmSalaryChangeRecordDO.builder()
-                .id(99L).employeeId(employeeId).type(SALARY_ADJUSTMENT.getType())
-                .reason(PROMOTION.getReason()).effectTime(LocalDate.now().atStartOfDay())
+                .id(99L).employeeId(employeeId).type(HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())
+                .reason(HrmSalaryChangeReasonEnum.PROMOTION.getReason()).effectTime(LocalDate.now().atStartOfDay())
                 .salaryOptions(Arrays.asList(
                         changeRecordOption(10101, "基本工资", new BigDecimal("9000")),
                         changeRecordOption(10102, "岗位工资", new BigDecimal("2000"))))
                 .probationSalaryOptions(Collections.singletonList(
                         changeRecordOption(10101, "基本工资", new BigDecimal("6500"))))
-                .status(PENDING.getStatus()).build();
+                .status(HrmSalaryChangeRecordStatusEnum.PENDING.getStatus()).build();
         when(salaryChangeRecordService.getDueSalaryChangeRecordList(LocalDate.now()))
                 .thenReturn(Collections.singletonList(changeRecord));
 
@@ -326,7 +321,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         assertEquals(Collections.singletonList(employeeId), employeeIds);
         assertAmount("11000.00", salaryEmployeeInfoMapper
                 .selectByEmployeeId(employeeId).getRegularSalary());
-        assertEquals(EFFECTIVE.getStatus(), changeRecord.getStatus());
+        assertEquals(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), changeRecord.getStatus());
         verify(salaryChangeRecordService).updateSalaryChangeRecord(changeRecord);
     }
 
@@ -368,8 +363,8 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
             Long employeeId, BigDecimal regularBase,
             BigDecimal regularPost, BigDecimal probationBase) {
         return new HrmSalaryEmployeeInfoUpdateReqVO()
-                .setEmployeeId(employeeId).setRecordType(SALARY_SET.getType())
-                .setChangeReason(ENTRY_SALARY.getReason())
+                .setEmployeeId(employeeId).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType())
+                .setChangeReason(HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason())
                 .setEffectTime(LocalDate.of(2026, 7, 1).atStartOfDay())
                 .setBeforeTotal(BigDecimal.ZERO).setProbationBeforeTotal(BigDecimal.ZERO)
                 .setSalaryOptions(Arrays.asList(
@@ -382,8 +377,8 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
     private static HrmSalaryEmployeeInfoUpdateReqVO buildAdjustmentReqVO(
             Long employeeId, LocalDate effectDate) {
         return new HrmSalaryEmployeeInfoUpdateReqVO()
-                .setEmployeeId(employeeId).setRecordType(SALARY_ADJUSTMENT.getType())
-                .setChangeReason(PROMOTION.getReason()).setEffectTime(effectDate.atStartOfDay())
+                .setEmployeeId(employeeId).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())
+                .setChangeReason(HrmSalaryChangeReasonEnum.PROMOTION.getReason()).setEffectTime(effectDate.atStartOfDay())
                 .setSalaryOptions(Arrays.asList(
                         optionValue(10101, "基本工资", new BigDecimal("9000")),
                         optionValue(10102, "岗位工资", new BigDecimal("2000"))))
@@ -393,7 +388,7 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
 
     private static HrmSalaryEmployeeInfoDO buildSalaryEmployeeInfo(Long employeeId) {
         return HrmSalaryEmployeeInfoDO.builder().employeeId(employeeId)
-                .changeType(SET.getType()).effectTime(LocalDate.of(2026, 7, 1).atStartOfDay())
+                .changeType(HrmSalaryEmployeeInfoChangeTypeEnum.SET.getType()).effectTime(LocalDate.of(2026, 7, 1).atStartOfDay())
                 .regularSalary(new BigDecimal("10000"))
                 .probationSalary(new BigDecimal("6000"))
                 .salaryOptions(Arrays.asList(

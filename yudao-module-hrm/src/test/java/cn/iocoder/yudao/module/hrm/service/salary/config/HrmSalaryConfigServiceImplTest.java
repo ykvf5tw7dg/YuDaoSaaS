@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.config.HrmSalaryCo
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.config.HrmSalaryConfigUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryConfigDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.config.HrmSalaryConfigMapper;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -16,8 +17,6 @@ import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServic
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_NOT_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum.CURRENT_MONTH;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -46,7 +45,7 @@ public class HrmSalaryConfigServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         HrmSalaryConfigCreateReqVO createReqVO = randomPojo(HrmSalaryConfigCreateReqVO.class, o -> {
             o.setCycleStartDay(26);
-            o.setSocialSecurityMonthType(CURRENT_MONTH.getType());
+            o.setSocialSecurityMonthType(HrmSalarySocialSecurityMonthTypeEnum.CURRENT_MONTH.getType());
             o.setStartYear(2026);
             o.setStartMonth(7);
         });
@@ -83,14 +82,14 @@ public class HrmSalaryConfigServiceImplTest extends BaseDbUnitTest {
         salaryConfigMapper.insert(dbConfig);
         // 准备参数
         HrmSalaryConfigUpdateReqVO updateReqVO = new HrmSalaryConfigUpdateReqVO()
-                .setSocialSecurityMonthType(NEXT_MONTH.getType());
+                .setSocialSecurityMonthType(HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH.getType());
 
         // 调用
         salaryConfigService.updateSalaryConfig(updateReqVO);
 
         // 断言
         HrmSalaryConfigDO updatedConfig = salaryConfigMapper.selectById(dbConfig.getId());
-        assertEquals(NEXT_MONTH.getType(), updatedConfig.getSocialSecurityMonthType());
+        assertEquals(HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH.getType(), updatedConfig.getSocialSecurityMonthType());
         assertEquals(dbConfig.getCycleStartDay(), updatedConfig.getCycleStartDay());
         assertEquals(dbConfig.getCycleEndDay(), updatedConfig.getCycleEndDay());
         assertEquals(dbConfig.getStartYear(), updatedConfig.getStartYear());
@@ -113,7 +112,7 @@ public class HrmSalaryConfigServiceImplTest extends BaseDbUnitTest {
     private HrmSalaryConfigDO randomSalaryConfigDO() {
         return randomPojo(HrmSalaryConfigDO.class, o -> {
             o.setCycleStartDay(1).setCycleEndDay(31);
-            o.setSocialSecurityMonthType(CURRENT_MONTH.getType()).setStartYear(2026).setStartMonth(7);
+            o.setSocialSecurityMonthType(HrmSalarySocialSecurityMonthTypeEnum.CURRENT_MONTH.getType()).setStartYear(2026).setStartMonth(7);
         });
     }
 

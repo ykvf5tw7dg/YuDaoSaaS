@@ -4,6 +4,8 @@ import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule.HrmSalaryTaxRuleSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryTaxRuleDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.config.HrmSalaryTaxRuleMapper;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -23,10 +25,6 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomString
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_TAX_RULE_USED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum.DECEMBER_TO_NOVEMBER;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum.JANUARY_TO_DECEMBER;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.NONE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.SALARY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -83,7 +81,7 @@ public class HrmSalaryTaxRuleServiceImplTest extends BaseDbUnitTest {
         salaryTaxRuleMapper.insert(dbSalaryTaxRule);
         // 准备参数
         HrmSalaryTaxRuleSaveReqVO reqVO = randomSalaryTaxRuleSaveReqVO(o -> o
-                .setId(dbSalaryTaxRule.getId()).setType(NONE.getType()).setTaxEnabled(false)
+                .setId(dbSalaryTaxRule.getId()).setType(HrmSalaryTaxTypeEnum.NONE.getType()).setTaxEnabled(false)
                 .setThreshold(new BigDecimal("0.00")).setDecimalScale(null).setCycleType(null));
 
         // 调用
@@ -171,9 +169,9 @@ public class HrmSalaryTaxRuleServiceImplTest extends BaseDbUnitTest {
 
     private HrmSalaryTaxRuleDO randomSalaryTaxRuleDO(Consumer<HrmSalaryTaxRuleDO>... consumers) {
         return randomPojo(HrmSalaryTaxRuleDO.class, o -> {
-            o.setId(null).setName(randomString()).setType(SALARY.getType()).setTaxEnabled(true)
+            o.setId(null).setName(randomString()).setType(HrmSalaryTaxTypeEnum.SALARY.getType()).setTaxEnabled(true)
                     .setThreshold(new BigDecimal("5000.00")).setDecimalScale(2)
-                    .setCycleType(DECEMBER_TO_NOVEMBER.getType());
+                    .setCycleType(HrmSalaryTaxCycleTypeEnum.DECEMBER_TO_NOVEMBER.getType());
             for (Consumer<HrmSalaryTaxRuleDO> consumer : consumers) {
                 consumer.accept(o);
             }
@@ -183,9 +181,9 @@ public class HrmSalaryTaxRuleServiceImplTest extends BaseDbUnitTest {
     private HrmSalaryTaxRuleSaveReqVO randomSalaryTaxRuleSaveReqVO(
             Consumer<HrmSalaryTaxRuleSaveReqVO>... consumers) {
         return randomPojo(HrmSalaryTaxRuleSaveReqVO.class, o -> {
-            o.setId(null).setName(randomString()).setType(SALARY.getType()).setTaxEnabled(true)
+            o.setId(null).setName(randomString()).setType(HrmSalaryTaxTypeEnum.SALARY.getType()).setTaxEnabled(true)
                     .setThreshold(new BigDecimal("6000.00")).setDecimalScale(2)
-                    .setCycleType(JANUARY_TO_DECEMBER.getType());
+                    .setCycleType(HrmSalaryTaxCycleTypeEnum.JANUARY_TO_DECEMBER.getType());
             for (Consumer<HrmSalaryTaxRuleSaveReqVO> consumer : consumers) {
                 consumer.accept(o);
             }

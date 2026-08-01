@@ -248,7 +248,8 @@ CREATE TABLE IF NOT EXISTS "hrm_attendance_leave" (
     "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted" bit NOT NULL DEFAULT FALSE,
     "tenant_id" bigint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("id")
+    PRIMARY KEY ("id"),
+    CONSTRAINT "uk_hrm_attendance_leave_process_instance_id" UNIQUE ("process_instance_id")
 );
 
 CREATE TABLE IF NOT EXISTS "hrm_config" (
@@ -565,7 +566,8 @@ CREATE TABLE IF NOT EXISTS "hrm_salary_employee_info" (
     "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted" bit NOT NULL DEFAULT FALSE,
     "tenant_id" bigint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("id")
+    PRIMARY KEY ("id"),
+    CONSTRAINT "uk_hrm_salary_employee_info_employee_id" UNIQUE ("employee_id")
 );
 
 CREATE TABLE IF NOT EXISTS "hrm_salary_change_record" (

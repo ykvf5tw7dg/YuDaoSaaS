@@ -81,7 +81,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMAN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_SCORE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_SCORE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 /**
  * HRM 绩效评分 Service 实现类
@@ -123,7 +122,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     @Override
     public PageResult<HrmPerformanceAssessmentStageDO> getMyReviewTaskPage(
             Long userId, HrmPortalPerformanceTaskPageReqVO reqVO) {
-        return getMyTaskPage(userId, reqVO, REVIEW_TYPES);
+        return getMyTaskPage(userId, reqVO, HrmPerformanceStageTypeEnum.REVIEW_TYPES);
     }
 
     /**
@@ -407,7 +406,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         validatePlanRunning(assessment);
         List<HrmPerformanceAssessmentStageDO> reviewStages =
                 assessmentStageMapper.selectListByAssessmentIdAndTypes(
-                        assessment.getId(), REVIEW_TYPES);
+                        assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         HrmPerformanceAssessmentStageDO currentStage = CollUtil.findOne(reviewStages, stage ->
                 (reqVO.getReviewStageId() == null || Objects.equals(stage.getId(), reqVO.getReviewStageId()))
                         && Objects.equals(stage.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
@@ -487,7 +486,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
         // 2. 提交当前阶段评分
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
-                assessment.getId(), REVIEW_TYPES);
+                assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         // 评分阶段应在计划启动时完成初始化；缺失时无法继续评分。
         if (CollUtil.isEmpty(reviewStages)) {
             throw exception(PERFORMANCE_REVIEW_STAGE_NOT_EXISTS);
@@ -504,7 +503,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(reqVO.getAssessmentId());
         validatePlanRunning(assessment);
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
-                assessment.getId(), REVIEW_TYPES);
+                assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         HrmPerformanceAssessmentStageDO currentStage = CollUtil.findOne(reviewStages, stage ->
                 Objects.equals(stage.getId(), reqVO.getReviewStageId())
                         && Objects.equals(stage.getStatus(), HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
@@ -689,7 +688,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 1. 校验全部评分阶段已经完成
         List<HrmPerformanceAssessmentStageDO> reviewStages =
                 assessmentStageMapper.selectListByAssessmentIdAndTypes(
-                        assessment.getId(), REVIEW_TYPES);
+                        assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         if (CollUtil.isEmpty(reviewStages) || reviewStages.stream()
                 .anyMatch(stage -> ObjUtil.notEqual(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()))) {
@@ -886,7 +885,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     }
 
     private void validateReviewStage(HrmPerformanceAssessmentDO assessment) {
-        if (!REVIEW_TYPES.contains(assessment.getStageType())) {
+        if (!HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(assessment.getStageType())) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
         }
     }

@@ -12,12 +12,16 @@ import java.util.List;
 public interface HrmEmployeeSalaryCardMapper extends BaseMapperX<HrmEmployeeSalaryCardDO> {
 
     default HrmEmployeeSalaryCardDO selectByEmployeeId(Long employeeId) {
-        return selectOne(HrmEmployeeSalaryCardDO::getEmployeeId, employeeId);
+        return selectLastOne(new LambdaQueryWrapperX<HrmEmployeeSalaryCardDO>()
+                .eq(HrmEmployeeSalaryCardDO::getEmployeeId, employeeId)
+                .orderByAsc(HrmEmployeeSalaryCardDO::getId));
     }
 
     default List<HrmEmployeeSalaryCardDO> selectListByEmployeeIds(Collection<Long> employeeIds) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeSalaryCardDO>()
-                .in(HrmEmployeeSalaryCardDO::getEmployeeId, employeeIds));
+                .in(HrmEmployeeSalaryCardDO::getEmployeeId, employeeIds)
+                .orderByAsc(HrmEmployeeSalaryCardDO::getEmployeeId)
+                .orderByDesc(HrmEmployeeSalaryCardDO::getId));
     }
 
 }

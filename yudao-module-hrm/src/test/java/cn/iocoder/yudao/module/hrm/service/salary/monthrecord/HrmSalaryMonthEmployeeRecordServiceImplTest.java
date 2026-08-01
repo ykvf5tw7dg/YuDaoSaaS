@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChange
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.performance.assessment.HrmPerformanceAssessmentService;
 import cn.iocoder.yudao.module.hrm.service.performance.plan.HrmPerformancePlanService;
+import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -38,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
-import static cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum.HISTORY;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -203,15 +203,15 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
     @Test
     public void testGetEmployeeMonthRecordPage() {
         // mock 数据
-        HrmSalaryMonthRecordDO historyMonthRecord = randomMonthRecord(2001L).setStatus(HISTORY.getStatus());
-        when(monthRecordService.getMonthRecordListByStatus(HISTORY.getStatus()))
+        HrmSalaryMonthRecordDO historyMonthRecord = randomMonthRecord(2001L).setStatus(HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus());
+        when(monthRecordService.getMonthRecordListByStatus(HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus()))
                 .thenReturn(Collections.singletonList(historyMonthRecord));
         HrmSalaryMonthEmployeeRecordDO employeeRecord = randomMonthEmployeeRecord(historyMonthRecord.getId(), 1001L);
         monthEmployeeRecordMapper.insert(employeeRecord);
         // 准备参数
         HrmSalaryEmployeeMonthRecordPageReqVO reqVO = new HrmSalaryEmployeeMonthRecordPageReqVO();
         reqVO.setEmployeeId(employeeRecord.getEmployeeId());
-        reqVO.setMonthRecordStatus(HISTORY.getStatus());
+        reqVO.setMonthRecordStatus(HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus());
 
         // 调用
         PageResult<HrmSalaryMonthEmployeeRecordDO> pageResult =

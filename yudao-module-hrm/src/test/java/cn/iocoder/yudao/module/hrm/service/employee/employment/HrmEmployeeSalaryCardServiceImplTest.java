@@ -85,6 +85,30 @@ public class HrmEmployeeSalaryCardServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testSaveSalaryCard_updateLatestWhenHistoryDuplicated() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmEmployeeSalaryCardDO oldSalaryCard = randomSalaryCardDO(employeeId);
+        salaryCardMapper.insert(oldSalaryCard);
+        HrmEmployeeSalaryCardDO latestSalaryCard = randomSalaryCardDO(employeeId);
+        salaryCardMapper.insert(latestSalaryCard);
+        // 准备参数
+        HrmEmployeeSalaryCardSaveReqVO reqVO = randomPojo(HrmEmployeeSalaryCardSaveReqVO.class,
+                o -> o.setId(null).setEmployeeId(employeeId));
+        // mock 方法
+        when(employeeService.validateEmployeeExists(employeeId))
+                .thenReturn(randomPojo(HrmEmployeeDO.class, o -> o.setId(employeeId)));
+
+        // 调用
+        Long id = salaryCardService.saveSalaryCard(reqVO);
+
+        // 断言
+        assertEquals(latestSalaryCard.getId(), id);
+        assertPojoEquals(reqVO, salaryCardMapper.selectById(id), "id");
+        assertEquals(2L, salaryCardMapper.selectCount());
+    }
+
+    @Test
     public void testSaveSalaryCard_employeeMismatch() {
         // mock 数据
         HrmEmployeeSalaryCardDO dbSalaryCard = randomSalaryCardDO(randomLongId());
@@ -161,6 +185,24 @@ public class HrmEmployeeSalaryCardServiceImplTest extends BaseDbUnitTest {
         assertEquals(firstSalaryCard.getId(), result.get(firstSalaryCard.getEmployeeId()).getId());
         assertEquals(secondSalaryCard.getId(), result.get(secondSalaryCard.getEmployeeId()).getId());
         assertTrue(salaryCardService.getSalaryCardMap(Collections.emptyList()).isEmpty());
+    }
+
+    @Test
+    public void testGetSalaryCardMap_historyDuplicated() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmEmployeeSalaryCardDO oldSalaryCard = randomSalaryCardDO(employeeId);
+        salaryCardMapper.insert(oldSalaryCard);
+        HrmEmployeeSalaryCardDO latestSalaryCard = randomSalaryCardDO(employeeId);
+        salaryCardMapper.insert(latestSalaryCard);
+
+        // 调用
+        Map<Long, HrmEmployeeSalaryCardDO> result = salaryCardService.getSalaryCardMap(
+                Collections.singletonList(employeeId));
+
+        // 断言
+        assertEquals(1, result.size());
+        assertEquals(latestSalaryCard.getId(), result.get(employeeId).getId());
     }
 
     private static HrmEmployeeSalaryCardDO randomSalaryCardDO(Long employeeId) {

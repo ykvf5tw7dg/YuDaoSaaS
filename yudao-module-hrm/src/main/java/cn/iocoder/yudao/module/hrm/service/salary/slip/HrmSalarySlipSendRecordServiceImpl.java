@@ -19,6 +19,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipSendR
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.slip.HrmSalarySlipSendRecordMapper;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -42,7 +43,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SL
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SLIP_SEND_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SLIP_SEND_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SLIP_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum.UNCOMPUTED;
 
 /**
  * HRM 工资条发放记录 Service 实现类
@@ -75,7 +75,7 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
         // 1. 校验月度工资表，并构建本次发放的工资条模板快照
         HrmSalaryMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(
                 reqVO.getMonthRecordId());
-        if (Objects.equals(monthRecord.getStatus(), UNCOMPUTED.getStatus())) {
+        if (Objects.equals(monthRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }
         HrmSalarySlipTemplateDO template = salarySlipTemplateService.buildSalarySlipTemplateSnapshot(

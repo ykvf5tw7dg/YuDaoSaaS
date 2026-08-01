@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeContractDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -25,6 +26,8 @@ public interface HrmEmployeeContractMapper extends BaseMapperX<HrmEmployeeContra
 
     default Long selectCountByEndTimeBetween(LocalDateTime[] endTimes) {
         MPJLambdaWrapperX<HrmEmployeeContractDO> query = new MPJLambdaWrapperX<>();
+        query.innerJoin(HrmEmployeeDO.class, HrmEmployeeDO::getId,
+                HrmEmployeeContractDO::getEmployeeId);
         query.betweenIfPresent(HrmEmployeeContractDO::getEndTime, endTimes);
         query.selectFunc("COUNT(DISTINCT %s)",
                 arg -> arg.accept(HrmEmployeeContractDO::getEmployeeId), "count");

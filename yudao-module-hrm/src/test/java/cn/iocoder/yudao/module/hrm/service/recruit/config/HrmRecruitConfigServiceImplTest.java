@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.recruit.config;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.config.HrmRecruitEliminateReasonSaveReqVO;
 import cn.iocoder.yudao.module.hrm.service.config.HrmConfigService;
+import cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -11,7 +12,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.util.Arrays;
 import java.util.List;
 
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.RECRUIT_ELIMINATE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,10 +40,10 @@ public class HrmRecruitConfigServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         List<String> reasons = Arrays.asList("简历不匹配", "薪资不匹配", "面试未通过");
-        verify(configService).replaceConfigValueList(RECRUIT_ELIMINATE.getType(), reasons);
+        verify(configService).replaceConfigValueList(HrmConfigTypeEnum.RECRUIT_ELIMINATE.getType(), reasons);
 
         // mock 方法
-        when(configService.getConfigValueList(RECRUIT_ELIMINATE.getType())).thenReturn(reasons);
+        when(configService.getConfigValueList(HrmConfigTypeEnum.RECRUIT_ELIMINATE.getType())).thenReturn(reasons);
 
         // 调用，并断言
         assertEquals(reasons, recruitConfigService.getRecruitEliminateReasonList());

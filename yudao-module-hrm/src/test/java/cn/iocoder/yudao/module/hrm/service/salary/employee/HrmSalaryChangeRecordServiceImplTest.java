@@ -3,6 +3,8 @@ package cn.iocoder.yudao.module.hrm.service.salary.employee;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.employee.HrmSalaryChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.employee.HrmSalaryChangeRecordMapper;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -15,10 +17,6 @@ import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServic
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CHANGE_RECORD_STATUS_INVALID;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.CANCELLED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.EFFECTIVE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.PENDING;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -41,7 +39,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testCreateSalaryChangeRecord_success() {
         // 准备参数
         HrmSalaryChangeRecordDO changeRecord =
-                createSalaryChangeRecord(1001L, PENDING.getStatus(), LocalDate.now().plusDays(1));
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now().plusDays(1));
 
         // 调用
         Long id = salaryChangeRecordService.createSalaryChangeRecord(changeRecord);
@@ -55,7 +53,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testUpdateSalaryChangeRecord_success() {
         // mock 数据
         HrmSalaryChangeRecordDO changeRecord =
-                createSalaryChangeRecord(1001L, PENDING.getStatus(), LocalDate.now().plusDays(1));
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now().plusDays(1));
         salaryChangeRecordMapper.insert(changeRecord);
         // 准备参数
         changeRecord.setRemark("调整后备注");
@@ -81,7 +79,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testHasPendingSalaryChangeRecord() {
         // mock 数据
         HrmSalaryChangeRecordDO pendingRecord =
-                createSalaryChangeRecord(1001L, PENDING.getStatus(), LocalDate.now().plusDays(1));
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now().plusDays(1));
         salaryChangeRecordMapper.insert(pendingRecord);
 
         // 调用，并断言
@@ -95,9 +93,9 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testGetDueSalaryChangeCount() {
         // mock 数据
         HrmSalaryChangeRecordDO dueRecord =
-                createSalaryChangeRecord(1001L, PENDING.getStatus(), LocalDate.now());
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now());
         HrmSalaryChangeRecordDO futureRecord =
-                createSalaryChangeRecord(1002L, PENDING.getStatus(), LocalDate.now().plusDays(1));
+                createSalaryChangeRecord(1002L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now().plusDays(1));
         salaryChangeRecordMapper.insert(dueRecord);
         salaryChangeRecordMapper.insert(futureRecord);
 
@@ -112,10 +110,10 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testGetDueSalaryChangeRecordList() {
         // mock 数据
         HrmSalaryChangeRecordDO dueRecord =
-                createSalaryChangeRecord(1001L, PENDING.getStatus(), LocalDate.now());
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now());
         salaryChangeRecordMapper.insert(dueRecord);
         salaryChangeRecordMapper.insert(
-                createSalaryChangeRecord(1002L, PENDING.getStatus(), LocalDate.now().plusDays(1)));
+                createSalaryChangeRecord(1002L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now().plusDays(1)));
 
         // 调用
         HrmSalaryChangeRecordDO result =
@@ -130,14 +128,14 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testCancelChangeRecord_success() {
         // mock 数据
         HrmSalaryChangeRecordDO changeRecord =
-                createSalaryChangeRecord(1001L, PENDING.getStatus(), LocalDate.now().plusDays(1));
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(), LocalDate.now().plusDays(1));
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用
         salaryChangeRecordService.cancelSalaryChangeRecord(changeRecord.getId());
 
         // 断言
-        assertEquals(CANCELLED.getStatus(),
+        assertEquals(HrmSalaryChangeRecordStatusEnum.CANCELLED.getStatus(),
                 salaryChangeRecordMapper.selectById(changeRecord.getId()).getStatus());
     }
 
@@ -145,7 +143,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testDeleteChangeRecord_success() {
         // mock 数据
         HrmSalaryChangeRecordDO changeRecord =
-                createSalaryChangeRecord(1001L, CANCELLED.getStatus(), LocalDate.now().plusDays(1));
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.CANCELLED.getStatus(), LocalDate.now().plusDays(1));
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用
@@ -159,7 +157,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testDeleteChangeRecord_effective() {
         // mock 数据
         HrmSalaryChangeRecordDO changeRecord =
-                createSalaryChangeRecord(1001L, EFFECTIVE.getStatus(), LocalDate.now());
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), LocalDate.now());
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用，并断言异常
@@ -171,7 +169,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     public void testCancelChangeRecord_effective() {
         // mock 数据
         HrmSalaryChangeRecordDO changeRecord =
-                createSalaryChangeRecord(1001L, EFFECTIVE.getStatus(), LocalDate.now());
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), LocalDate.now());
         salaryChangeRecordMapper.insert(changeRecord);
 
         // 调用，并断言异常
@@ -184,7 +182,7 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     private static HrmSalaryChangeRecordDO createSalaryChangeRecord(
             Long employeeId, Integer status, LocalDate effectDate) {
         return HrmSalaryChangeRecordDO.builder()
-                .employeeId(employeeId).type(SALARY_ADJUSTMENT.getType()).reason(3)
+                .employeeId(employeeId).type(HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType()).reason(3)
                 .effectTime(effectDate.atStartOfDay())
                 .beforeTotal(new BigDecimal("8000.00")).afterTotal(new BigDecimal("9000.00"))
                 .probationBeforeTotal(new BigDecimal("6000.00"))

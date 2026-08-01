@@ -44,6 +44,7 @@ import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -73,8 +74,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.EXPORT;
-import static cn.iocoder.yudao.framework.apilog.core.enums.OperateTypeEnum.IMPORT;
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -261,7 +260,7 @@ public class HrmEmployeeController {
     @GetMapping("/export-excel")
     @Operation(summary = "导出员工档案")
     @PreAuthorize("@ss.hasPermission('hrm:employee:export')")
-    @ApiAccessLog(operateType = EXPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void exportEmployee(@Validated HrmEmployeePageReqVO exportReqVO,
                                HttpServletResponse response) throws IOException {
         exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
@@ -272,6 +271,8 @@ public class HrmEmployeeController {
 
     @GetMapping("/get-import-template")
     @Operation(summary = "获得员工档案导入模板")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:import')")
+    @ApiAccessLog(operateType = OperateTypeEnum.EXPORT)
     public void importTemplate(HttpServletResponse response) throws IOException {
         List<HrmEmployeeImportExcelVO> list = Collections.singletonList(
                 HrmEmployeeImportExcelVO.builder()
@@ -305,7 +306,7 @@ public class HrmEmployeeController {
             @Parameter(name = "duplicateStrategy", description = "重复员工处理策略：1 跳过，2 覆盖，3 判失败", example = "3")
     })
     @PreAuthorize("@ss.hasPermission('hrm:employee:import')")
-    @ApiAccessLog(operateType = IMPORT)
+    @ApiAccessLog(operateType = OperateTypeEnum.IMPORT)
     public CommonResult<HrmEmployeeImportRespVO> importExcel(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "duplicateStrategy", required = false, defaultValue = "3") Integer duplicateStrategy)

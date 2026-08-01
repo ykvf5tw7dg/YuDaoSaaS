@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.salary.slip.HrmSalarySlipService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,7 +35,6 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils.getLoginUserId;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum.UNREAD;
 
 @Tag(name = "管理后台 - HRM 员工端工资条")
 @RestController
@@ -59,7 +59,7 @@ public class HrmPortalSalarySlipController {
         List<HrmSalarySlipDO> unreadSalarySlips = filterList(
                 salarySlipService.getSalarySlipListByEmployeeId(
                         employee.getId(), null, null, null, null),
-                salarySlip -> UNREAD.getStatus().equals(salarySlip.getReadStatus()));
+                salarySlip -> HrmSalarySlipReadStatusEnum.UNREAD.getStatus().equals(salarySlip.getReadStatus()));
 
         // 2. 构建未读工资条概况
         return success(new HrmPortalSalarySlipUnreadSummaryRespVO(

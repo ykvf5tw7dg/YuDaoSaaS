@@ -27,6 +27,7 @@ import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceSchemeType
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -67,8 +68,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.INSURANCE_MONTH_RECORD_CREATED;
-import static cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum.LEFT;
-import static cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum.PENDING_ENTRY;
 
 /**
  * HRM 员工月度社保 Service 实现类
@@ -116,7 +115,7 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
             HrmInsuranceSchemeDO scheme = schemeMap.get(insuranceEmployeeInfo.getSchemeId());
             HrmEmployeeDO employee = employeeMap.get(insuranceEmployeeInfo.getEmployeeId());
             if (scheme == null || employee == null
-                    || Objects.equals(employee.getEntryStatus(), LEFT.getStatus())) {
+                    || Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus())) {
                 continue;
             }
             List<Project> projects = buildProjectsFromScheme(
@@ -354,10 +353,10 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     }
 
     private boolean isAvailableForInsuranceMonth(HrmEmployeeDO employee, LocalDateTime monthEndTime) {
-        if (Objects.equals(employee.getEntryStatus(), PENDING_ENTRY.getStatus())) {
+        if (Objects.equals(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())) {
             return false;
         }
-        if (ObjUtil.notEqual(employee.getEntryStatus(), LEFT.getStatus())) {
+        if (ObjUtil.notEqual(employee.getEntryStatus(), HrmEmployeeEntryStatusEnum.LEFT.getStatus())) {
             return true;
         }
         return employee.getLeaveTime() != null && employee.getLeaveTime().plusMonths(6).isAfter(monthEndTime);

@@ -17,7 +17,7 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_100_006, "导入员工档案数据不能为空");
     ErrorCode EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID =
             new ErrorCode(1_050_100_033, "员工导入重复数据处理策略不合法");
-    ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人");
+    ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人或下属");
 
     // ========== 员工生命周期 1-050-100-004 ==========
     ErrorCode EMPLOYEE_CANDIDATE_CONVERTED = new ErrorCode(1_050_100_005, "招聘候选人已转为员工档案");
@@ -59,8 +59,8 @@ public interface ErrorCodeConstants {
 
     // ========== 员工字段配置 1-050-100-024 ==========
     ErrorCode EMPLOYEE_FIELD_CONFIG_INVALID = new ErrorCode(1_050_100_024, "员工字段配置【{}】不合法");
-    ErrorCode EMPLOYEE_FIELD_NOT_VISIBLE = new ErrorCode(1_050_100_025, "员工字段【{}】当前未显示，不能提交");
-    ErrorCode EMPLOYEE_PROFILE_FIELD_REQUIRED = new ErrorCode(1_050_100_031, "员工档案字段【{}】不能为空");
+    ErrorCode EMPLOYEE_FIELD_NOT_VISIBLE = new ErrorCode(1_050_100_034, "员工字段【{}】当前未显示，不能提交");
+    ErrorCode EMPLOYEE_PROFILE_FIELD_REQUIRED = new ErrorCode(1_050_100_035, "员工档案字段【{}】不能为空");
 
     // ========== 招聘职位 1-050-200-000 ==========
     ErrorCode RECRUIT_POST_NOT_EXISTS = new ErrorCode(1_050_200_000, "招聘职位不存在");
@@ -232,7 +232,7 @@ public interface ErrorCodeConstants {
     ErrorCode PERFORMANCE_PROCESS_CONFIG_INVALID =
             new ErrorCode(1_050_600_024, "绩效流程配置不合法");
     ErrorCode PERFORMANCE_STAGE_NO_PERMISSION =
-            new ErrorCode(1_050_600_025, "当前用户不是该绩效阶段的处理人");
+            new ErrorCode(1_050_600_027, "当前用户不是该绩效阶段的处理人");
     ErrorCode PERFORMANCE_STAGE_HANDLER_USER_NOT_BOUND =
             new ErrorCode(1_050_600_026, "绩效必办节点处理人【{}】未绑定后台账号");
 

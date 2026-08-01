@@ -15,6 +15,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.config.HrmEmployeeArchiveField
 import cn.iocoder.yudao.module.hrm.enums.employee.config.HrmEmployeeCreateFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.config.HrmConfigService;
+import cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -39,9 +40,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CONFIG_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_FIELD_CONFIG_UPDATE_SUCCESS;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD;
-import static cn.iocoder.yudao.module.hrm.enums.config.HrmConfigTypeEnum.EMPLOYEE_CREATE_PENDING_FIELD;
 
 /**
  * HRM 员工字段配置 Service 实现类
@@ -121,7 +119,7 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
     @SuppressWarnings("DuplicatedCode")
     public List<HrmEmployeeFieldConfigRespVO> getEmployeeArchiveFieldConfigList() {
         Map<String, HrmEmployeeFieldConfigValueVO> configMap = getFieldConfigMap(
-                EMPLOYEE_ARCHIVE_FIELD.getType());
+                HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD.getType());
         return convertList(HrmEmployeeArchiveFieldEnum.values(), field -> {
             HrmEmployeeFieldConfigValueVO config = configMap.get(field.getName());
             boolean visible = config == null ? field.getDefaultVisible() : Boolean.TRUE.equals(config.getVisible());
@@ -164,10 +162,10 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
             return JsonUtils.toJsonString(
                     new HrmEmployeeFieldConfigValueVO(field.getName(), visible, editable));
         });
-        configService.replaceConfigValueList(EMPLOYEE_ARCHIVE_FIELD.getType(), configValues);
+        configService.replaceConfigValueList(HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD.getType(), configValues);
 
         // 3. 记录操作日志上下文
-        LogRecordContext.putVariable("configType", EMPLOYEE_ARCHIVE_FIELD.getType());
+        LogRecordContext.putVariable("configType", HrmConfigTypeEnum.EMPLOYEE_ARCHIVE_FIELD.getType());
         LogRecordContext.putVariable(DiffParseFunction.OLD_OBJECT, oldConfig);
     }
 
@@ -185,10 +183,10 @@ public class HrmEmployeeFieldConfigServiceImpl implements HrmEmployeeFieldConfig
 
     private Integer getCreateFieldConfigType(Integer entryStatus) {
         if (HrmEmployeeEntryStatusEnum.ACTIVE.getStatus().equals(entryStatus)) {
-            return EMPLOYEE_CREATE_ACTIVE_FIELD.getType();
+            return HrmConfigTypeEnum.EMPLOYEE_CREATE_ACTIVE_FIELD.getType();
         }
         if (HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus().equals(entryStatus)) {
-            return EMPLOYEE_CREATE_PENDING_FIELD.getType();
+            return HrmConfigTypeEnum.EMPLOYEE_CREATE_PENDING_FIELD.getType();
         }
         throw exception(EMPLOYEE_FIELD_CONFIG_INVALID, "entryStatus");
     }

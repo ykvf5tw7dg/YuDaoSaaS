@@ -31,6 +31,10 @@ import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChange
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.performance.assessment.HrmPerformanceAssessmentService;
 import cn.iocoder.yudao.module.hrm.service.performance.plan.HrmPerformancePlanService;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -70,27 +74,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_MONTH_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_MONTH_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.COMPUTED_CODES;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_DEDUCT_EXPENSE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_INCOME;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_SPECIAL_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAXABLE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.EXPECTED_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_CODES;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.PERSONAL_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.REAL_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.TAXABLE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionTypeEnum.MINUS;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum.DECEMBER_TO_NOVEMBER;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.NONE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.REMUNERATION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.SALARY;
 
 /**
  * HRM 员工月度工资 Service 实现类
@@ -389,10 +372,10 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         BigDecimal taxable;
         BigDecimal personalTax;
         if (taxRule == null || Boolean.FALSE.equals(taxRule.getTaxEnabled())
-                || Objects.equals(taxRule.getType(), NONE.getType())) {
+                || Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.NONE.getType())) {
             taxable = BigDecimal.ZERO;
             personalTax = BigDecimal.ZERO;
-        } else if (Objects.equals(taxRule.getType(), REMUNERATION.getType())) {
+        } else if (Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.REMUNERATION.getType())) {
             taxable = calculateRemunerationTaxable(expected, taxRule.getDecimalScale());
             personalTax = calculateRemunerationTax(taxable, taxRule.getDecimalScale());
         } else {
@@ -403,18 +386,18 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         }
         BigDecimal realPay;
         if (taxRule == null || Boolean.FALSE.equals(taxRule.getTaxEnabled())
-                || Objects.equals(taxRule.getType(), NONE.getType())) {
+                || Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.NONE.getType())) {
             realPay = expected.subtract(baseAmounts.getCurrentSpecialDeduction());
-        } else if (Objects.equals(taxRule.getType(), REMUNERATION.getType())) {
+        } else if (Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.REMUNERATION.getType())) {
             realPay = expected.subtract(personalTax);
         } else {
             realPay = expected.subtract(baseAmounts.getCurrentSpecialDeduction()).subtract(personalTax)
                     .add(baseAmounts.getAfterTaxAdjustment());
         }
-        appendComputedValue(values, EXPECTED_PAY.getCode(), "应发工资", expected);
-        appendComputedValue(values, TAXABLE.getCode(), "应税工资", taxable);
-        appendComputedValue(values, PERSONAL_TAX.getCode(), "个人所得税", personalTax);
-        appendComputedValue(values, REAL_PAY.getCode(), "实发工资", realPay);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.EXPECTED_PAY.getCode(), "应发工资", expected);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.TAXABLE.getCode(), "应税工资", taxable);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.PERSONAL_TAX.getCode(), "个人所得税", personalTax);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.REAL_PAY.getCode(), "实发工资", realPay);
         return new SalaryComputeResult(expected, taxable, personalTax, realPay, values);
     }
 
@@ -443,7 +426,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                 afterTaxAdjustment = afterTaxAdjustment.subtract(amount);
             }
             if (EXPECTED_PAY_PARENT_CODES.contains(option.getParentCode())) {
-                expected = Objects.equals(option.getType(), MINUS.getType())
+                expected = Objects.equals(option.getType(), HrmSalaryOptionTypeEnum.MINUS.getType())
                         ? expected.subtract(amount) : expected.add(amount);
             }
         }
@@ -456,7 +439,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             List<HrmSalaryOptionValueVO> sourceValues) {
         Map<Integer, HrmSalaryOptionValueVO> valueMap = new LinkedHashMap<>();
         for (HrmSalaryOptionValueVO sourceValue : sourceValues) {
-            if (sourceValue.getCode() == null || COMPUTED_CODES.contains(sourceValue.getCode())) {
+            if (sourceValue.getCode() == null || HrmSalaryOptionCodeEnum.COMPUTED_CODES.contains(sourceValue.getCode())) {
                 continue;
             }
             valueMap.put(sourceValue.getCode(), sourceValue);
@@ -468,27 +451,27 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                                                        Map<Integer, HrmSalaryOptionDO> optionMap,
                                                        SalaryBaseAmounts baseAmounts, BigDecimal threshold,
                                                        Integer decimalScale) {
-        BigDecimal cumulativeIncome = getOptionValue(values, LAST_MONTH_CUMULATIVE_INCOME.getCode())
+        BigDecimal cumulativeIncome = getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME.getCode())
                 .add(baseAmounts.getExpectedPaySalary());
-        BigDecimal cumulativeDeductExpense = getOptionValue(values, LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode())
+        BigDecimal cumulativeDeductExpense = getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode())
                 .add(threshold);
-        BigDecimal cumulativeSpecialDeduction = getOptionValue(values, LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode())
+        BigDecimal cumulativeSpecialDeduction = getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode())
                 .add(baseAmounts.getCurrentSpecialDeduction());
         BigDecimal cumulativeAdditionalDeduction = calculateCumulativeAdditionalDeduction(values, optionMap);
         BigDecimal cumulativeTaxable = cumulativeIncome.subtract(cumulativeDeductExpense)
                 .subtract(cumulativeSpecialDeduction).subtract(cumulativeAdditionalDeduction);
         BigDecimal cumulativeTax = calculateCumulativeSalaryTax(cumulativeTaxable, decimalScale);
         BigDecimal personalTax = cumulativeTax.subtract(
-                getOptionValue(values, LAST_MONTH_PREPAID_TAX.getCode()));
+                getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX.getCode()));
 
-        appendComputedValue(values, CURRENT_CUMULATIVE_INCOME.getCode(), "累计收入额", cumulativeIncome);
-        appendComputedValue(values, CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(), "累计减除费用", cumulativeDeductExpense);
-        appendComputedValue(values, CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), "累计专项扣除",
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_INCOME.getCode(), "累计收入额", cumulativeIncome);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(), "累计减除费用", cumulativeDeductExpense);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), "累计专项扣除",
                 cumulativeSpecialDeduction);
-        appendComputedValue(values, CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION.getCode(),
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_ADDITIONAL_DEDUCTION.getCode(),
                 "累计专项附加扣除", cumulativeAdditionalDeduction);
-        appendComputedValue(values, CURRENT_CUMULATIVE_TAXABLE.getCode(), "累计应纳税所得额", cumulativeTaxable);
-        appendComputedValue(values, CURRENT_CUMULATIVE_TAX.getCode(), "累计应纳税额", cumulativeTax);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAXABLE.getCode(), "累计应纳税所得额", cumulativeTaxable);
+        appendComputedValue(values, HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAX.getCode(), "累计应纳税额", cumulativeTax);
         return personalTax.setScale(decimalScale == null ? 2 : decimalScale, RoundingMode.HALF_UP);
     }
 
@@ -591,7 +574,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         Set<Integer> existingCodes = convertSet(sourceValues, HrmSalaryOptionValueVO::getCode);
         Map<Integer, BigDecimal> lastMonthValues = getLastMonthCumulativeValues(
                 employeeId, year, month, taxRule, optionMap);
-        List<HrmSalaryOptionValueVO> missingValues = LAST_MONTH_CUMULATIVE_CODES.stream()
+        List<HrmSalaryOptionValueVO> missingValues = HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_CODES.stream()
                 .filter(code -> !existingCodes.contains(code))
                 .map(code -> buildOptionValue(code, lastMonthValues.getOrDefault(code, BigDecimal.ZERO), optionMap))
                 .collect(Collectors.toList());
@@ -600,19 +583,19 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
 
     private boolean isSalaryTaxRule(HrmSalaryTaxRuleDO taxRule) {
         return taxRule != null && ObjectUtil.notEqual(Boolean.FALSE, taxRule.getTaxEnabled())
-                && (taxRule.getType() == null || Objects.equals(taxRule.getType(), SALARY.getType()));
+                && (taxRule.getType() == null || Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.SALARY.getType()));
     }
 
     private Map<Integer, BigDecimal> getLastMonthCumulativeValues(
             Long employeeId, Integer year, Integer month, HrmSalaryTaxRuleDO taxRule,
             Map<Integer, HrmSalaryOptionDO> optionMap) {
-        Map<Integer, BigDecimal> result = LAST_MONTH_CUMULATIVE_CODES.stream()
+        Map<Integer, BigDecimal> result = HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_CODES.stream()
                 .collect(Collectors.toMap(Function.identity(), ignored -> BigDecimal.ZERO,
                         (first, second) -> first, LinkedHashMap::new));
         if (employeeId == null || year == null || month == null) {
             return result;
         }
-        int cycleStartMonth = Objects.equals(taxRule.getCycleType(), DECEMBER_TO_NOVEMBER.getType()) ? 12 : 1;
+        int cycleStartMonth = Objects.equals(taxRule.getCycleType(), HrmSalaryTaxCycleTypeEnum.DECEMBER_TO_NOVEMBER.getType()) ? 12 : 1;
         if (month == cycleStartMonth) {
             return result;
         }
@@ -631,26 +614,26 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
 
         SalaryBaseAmounts lastBaseAmounts = calculateSalaryBaseAmounts(lastOptionValues, optionMap);
         BigDecimal legacyIncome = lastOptionMap
-                .getOrDefault(LAST_MONTH_CUMULATIVE_INCOME.getCode(), BigDecimal.ZERO)
+                .getOrDefault(HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME.getCode(), BigDecimal.ZERO)
                 .add(lastBaseAmounts.getExpectedPaySalary());
         BigDecimal legacyDeductExpense = lastOptionMap
-                .getOrDefault(LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(), BigDecimal.ZERO)
+                .getOrDefault(HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(), BigDecimal.ZERO)
                 .add(nvl(taxRule.getThreshold()));
         BigDecimal legacySpecialDeduction = lastOptionMap
-                .getOrDefault(LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), BigDecimal.ZERO)
+                .getOrDefault(HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), BigDecimal.ZERO)
                 .add(lastBaseAmounts.getCurrentSpecialDeduction());
         BigDecimal legacyPrepaidTax = lastOptionMap
-                .getOrDefault(LAST_MONTH_PREPAID_TAX.getCode(), BigDecimal.ZERO)
+                .getOrDefault(HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX.getCode(), BigDecimal.ZERO)
                 .add(nvl(lastRecord.getPersonalTax()));
 
-        result.put(LAST_MONTH_CUMULATIVE_INCOME.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_INCOME.getCode(), legacyIncome));
-        result.put(LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(), legacyDeductExpense));
-        result.put(LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), legacySpecialDeduction));
-        result.put(LAST_MONTH_PREPAID_TAX.getCode(),
-                lastOptionMap.getOrDefault(CURRENT_CUMULATIVE_TAX.getCode(), legacyPrepaidTax));
+        result.put(HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME.getCode(),
+                lastOptionMap.getOrDefault(HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_INCOME.getCode(), legacyIncome));
+        result.put(HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode(),
+                lastOptionMap.getOrDefault(HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_DEDUCT_EXPENSE.getCode(), legacyDeductExpense));
+        result.put(HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode(),
+                lastOptionMap.getOrDefault(HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_SPECIAL_DEDUCTION.getCode(), legacySpecialDeduction));
+        result.put(HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX.getCode(),
+                lastOptionMap.getOrDefault(HrmSalaryOptionCodeEnum.CURRENT_CUMULATIVE_TAX.getCode(), legacyPrepaidTax));
         return result;
     }
 
@@ -665,7 +648,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         }
         for (HrmSalaryOptionValueVO updateValue : CollUtil.emptyIfNull(updateValues)) {
             HrmSalaryOptionDO option = optionMap.get(updateValue.getCode());
-            if (option == null || COMPUTED_CODES.contains(option.getCode())) {
+            if (option == null || HrmSalaryOptionCodeEnum.COMPUTED_CODES.contains(option.getCode())) {
                 continue;
             }
             HrmSalaryOptionValueVO value = new HrmSalaryOptionValueVO();

@@ -35,6 +35,8 @@ import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChange
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
 import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthRecordService;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -77,33 +79,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.ROOT_PARENT_CODE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum.COMPUTED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum.HISTORY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum.UNCOMPUTED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.ABSENTEEISM_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CHILD_EDUCATION_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.COMPREHENSIVE_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CONTINUING_EDUCATION_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CORPORATE_INSURANCE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.CORPORATE_PROVIDENT_FUND;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.COMPUTED_CODES;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.EARLY_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.ELDERLY_SUPPORT_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.HOUSE_LOAN_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.HOUSE_RENT_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LATE_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.LEAVE_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.MISSING_CARD_DEDUCTION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.OVERTIME_PAY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.PERSONAL_INSURANCE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.PERSONAL_PROVIDENT_FUND;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum.PREVIOUS_MONTH;
 import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.getCell;
 import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.parseAmount;
 
@@ -171,7 +146,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                         : String.format(MONTH_RECORD_TITLE_TEMPLATE, reqVO.getYear(), reqVO.getMonth()))
                 .setStartTime(reqVO.getStartTime() == null ? defaultStartDate.atStartOfDay() : reqVO.getStartTime())
                 .setEndTime(reqVO.getEndTime() == null ? defaultEndDate.atStartOfDay() : reqVO.getEndTime())
-                .setEmployeeCount(0).setStatus(UNCOMPUTED.getStatus())
+                .setEmployeeCount(0).setStatus(HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus())
                 .setExpectedPaySalary(BigDecimal.ZERO).setPersonalTax(BigDecimal.ZERO).setRealPaySalary(BigDecimal.ZERO)
                 .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true)));
         if (deletedMonthRecordId == null) {
@@ -206,9 +181,9 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             nextMonth = YearMonth.of(salaryConfig.getStartYear(), salaryConfig.getStartMonth());
         } else {
             // 2.2 非首次创建时，归档最近月度工资表
-            if (ObjectUtil.notEqual(lastRecord.getStatus(), HISTORY.getStatus())) {
+            if (ObjectUtil.notEqual(lastRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus())) {
                 monthRecordMapper.updateById(new HrmSalaryMonthRecordDO()
-                        .setId(lastRecord.getId()).setStatus(HISTORY.getStatus()));
+                        .setId(lastRecord.getId()).setStatus(HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus()));
             }
             nextMonth = YearMonth.of(lastRecord.getYear(), lastRecord.getMonth()).plusMonths(1);
         }
@@ -303,7 +278,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 if (previousEmployeeRecord != null) {
                     values = convertList(previousEmployeeRecord.getOptionValues(),
                             optionValue -> new HrmSalaryOptionValueVO().setCode(optionValue.getCode()).setName(optionValue.getName()).setValue(optionValue.getValue()),
-                            optionValue -> optionMap.containsKey(optionValue.getCode()) && !COMPUTED_CODES.contains(optionValue.getCode()));
+                            optionValue -> optionMap.containsKey(optionValue.getCode()) && !HrmSalaryOptionCodeEnum.COMPUTED_CODES.contains(optionValue.getCode()));
                 }
             }
 
@@ -338,7 +313,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         monthEmployeeRecordService.createMonthEmployeeRecordList(employeeRecords);
 
         // 5. 更新工资表状态、表头和汇总
-        monthRecordMapper.updateById(new HrmSalaryMonthRecordDO().setId(id).setStatus(COMPUTED.getStatus())
+        monthRecordMapper.updateById(new HrmSalaryMonthRecordDO().setId(id).setStatus(HrmSalaryMonthRecordStatusEnum.COMPUTED.getStatus())
                 .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true))));
         updateMonthRecordSummary(id);
 
@@ -367,7 +342,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         // 2.2 恢复上一月工资表为已核算状态
         HrmSalaryMonthRecordDO previousMonthRecord = monthRecordMapper.selectLast();
         monthRecordMapper.updateById(new HrmSalaryMonthRecordDO()
-                .setId(previousMonthRecord.getId()).setStatus(COMPUTED.getStatus()));
+                .setId(previousMonthRecord.getId()).setStatus(HrmSalaryMonthRecordStatusEnum.COMPUTED.getStatus()));
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", salaryMonthRecord);
@@ -485,7 +460,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     @Override
     public HrmSalaryMonthRecordDO validateMonthRecordEditable(Long id) {
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
-        if (Objects.equals(monthRecord.getStatus(), HISTORY.getStatus())) {
+        if (Objects.equals(monthRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }
         return monthRecord;
@@ -513,13 +488,13 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         updateObj.setRealPaySalary(priceAdd(convertList(employeeRecords,
                 HrmSalaryMonthEmployeeRecordDO::getRealPaySalary).toArray(new BigDecimal[0])));
         updateObj.setPersonalInsuranceAmount(
-                optionSummary.getOrDefault(PERSONAL_INSURANCE.getCode(), BigDecimal.ZERO));
+                optionSummary.getOrDefault(HrmSalaryOptionCodeEnum.PERSONAL_INSURANCE.getCode(), BigDecimal.ZERO));
         updateObj.setPersonalProvidentFundAmount(
-                optionSummary.getOrDefault(PERSONAL_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
+                optionSummary.getOrDefault(HrmSalaryOptionCodeEnum.PERSONAL_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
         updateObj.setCorporateInsuranceAmount(
-                optionSummary.getOrDefault(CORPORATE_INSURANCE.getCode(), BigDecimal.ZERO));
+                optionSummary.getOrDefault(HrmSalaryOptionCodeEnum.CORPORATE_INSURANCE.getCode(), BigDecimal.ZERO));
         updateObj.setCorporateProvidentFundAmount(
-                optionSummary.getOrDefault(CORPORATE_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
+                optionSummary.getOrDefault(HrmSalaryOptionCodeEnum.CORPORATE_PROVIDENT_FUND.getCode(), BigDecimal.ZERO));
         monthRecordMapper.updateById(updateObj);
     }
 
@@ -529,18 +504,18 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             return null;
         }
         List<HrmSalaryOptionValueVO> optionValues = Arrays.asList(
-                importOptionValue(OVERTIME_PAY.getCode(), optionMap, BigDecimal.ZERO),
-                importOptionValue(LATE_DEDUCTION.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.OVERTIME_PAY.getCode(), optionMap, BigDecimal.ZERO),
+                importOptionValue(HrmSalaryOptionCodeEnum.LATE_DEDUCTION.getCode(), optionMap,
                         defaultIfNull(attendance.getLateDeductAmount(), BigDecimal.ZERO)),
-                importOptionValue(EARLY_DEDUCTION.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.EARLY_DEDUCTION.getCode(), optionMap,
                         defaultIfNull(attendance.getEarlyDeductAmount(), BigDecimal.ZERO)),
-                importOptionValue(ABSENTEEISM_DEDUCTION.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.ABSENTEEISM_DEDUCTION.getCode(), optionMap,
                         defaultIfNull(attendance.getAbsenteeismDeductAmount(), BigDecimal.ZERO)),
-                importOptionValue(LEAVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO),
-                importOptionValue(MISSING_CARD_DEDUCTION.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.LEAVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO),
+                importOptionValue(HrmSalaryOptionCodeEnum.MISSING_CARD_DEDUCTION.getCode(), optionMap,
                         defaultIfNull(attendance.getMisscardDeductAmount(), BigDecimal.ZERO)),
-                importOptionValue(COMPREHENSIVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO),
-                importOptionValue(ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.COMPREHENSIVE_DEDUCTION.getCode(), optionMap, BigDecimal.ZERO),
+                importOptionValue(HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap,
                         defaultIfNull(attendance.getAttendanceDeductAmount(), BigDecimal.ZERO)));
         return new AttendanceImportData(
                 defaultIfNull(attendance.getActualWorkDays(), BigDecimal.ZERO), optionValues);
@@ -550,19 +525,19 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             HrmInsuranceMonthEmployeeRecordDO insurance, Map<Integer, HrmSalaryOptionDO> optionMap) {
         if (insurance == null) {
             return Arrays.asList(
-                    importOptionValue(PERSONAL_INSURANCE.getCode(), optionMap, BigDecimal.ZERO),
-                    importOptionValue(PERSONAL_PROVIDENT_FUND.getCode(), optionMap, BigDecimal.ZERO),
-                    importOptionValue(CORPORATE_INSURANCE.getCode(), optionMap, BigDecimal.ZERO),
-                    importOptionValue(CORPORATE_PROVIDENT_FUND.getCode(), optionMap, BigDecimal.ZERO));
+                    importOptionValue(HrmSalaryOptionCodeEnum.PERSONAL_INSURANCE.getCode(), optionMap, BigDecimal.ZERO),
+                    importOptionValue(HrmSalaryOptionCodeEnum.PERSONAL_PROVIDENT_FUND.getCode(), optionMap, BigDecimal.ZERO),
+                    importOptionValue(HrmSalaryOptionCodeEnum.CORPORATE_INSURANCE.getCode(), optionMap, BigDecimal.ZERO),
+                    importOptionValue(HrmSalaryOptionCodeEnum.CORPORATE_PROVIDENT_FUND.getCode(), optionMap, BigDecimal.ZERO));
         }
         return Arrays.asList(
-                importOptionValue(PERSONAL_INSURANCE.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.PERSONAL_INSURANCE.getCode(), optionMap,
                         defaultIfNull(insurance.getPersonalInsuranceAmount(), BigDecimal.ZERO)),
-                importOptionValue(PERSONAL_PROVIDENT_FUND.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.PERSONAL_PROVIDENT_FUND.getCode(), optionMap,
                         defaultIfNull(insurance.getPersonalProvidentFundAmount(), BigDecimal.ZERO)),
-                importOptionValue(CORPORATE_INSURANCE.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.CORPORATE_INSURANCE.getCode(), optionMap,
                         defaultIfNull(insurance.getCorporateInsuranceAmount(), BigDecimal.ZERO)),
-                importOptionValue(CORPORATE_PROVIDENT_FUND.getCode(), optionMap,
+                importOptionValue(HrmSalaryOptionCodeEnum.CORPORATE_PROVIDENT_FUND.getCode(), optionMap,
                         defaultIfNull(insurance.getCorporateProvidentFundAmount(), BigDecimal.ZERO)));
     }
 
@@ -586,11 +561,11 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             for (ImportColumn column : columns) {
                 BigDecimal amount = parseAmount(getCell(row, column.getIndex()), BigDecimal.ZERO);
                 values.add(importOptionValue(column.getCode(), optionMap, amount));
-                if (ObjectUtil.notEqual(column.getCode(), OVERTIME_PAY.getCode())) {
+                if (ObjectUtil.notEqual(column.getCode(), HrmSalaryOptionCodeEnum.OVERTIME_PAY.getCode())) {
                     attendanceDeductionTotal = attendanceDeductionTotal.add(amount);
                 }
             }
-            values.add(importOptionValue(ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap, attendanceDeductionTotal));
+            values.add(importOptionValue(HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap, attendanceDeductionTotal));
             dataMap.put(jobNumber, new AttendanceImportData(parseAmount(getCell(row, 11), BigDecimal.ZERO), values));
         }
         return dataMap;
@@ -630,32 +605,32 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
 
     private List<ImportColumn> getAttendanceImportColumns() {
         return Arrays.asList(
-                new ImportColumn(4, OVERTIME_PAY.getCode()),
-                new ImportColumn(5, LATE_DEDUCTION.getCode()),
-                new ImportColumn(6, EARLY_DEDUCTION.getCode()),
-                new ImportColumn(7, ABSENTEEISM_DEDUCTION.getCode()),
-                new ImportColumn(8, LEAVE_DEDUCTION.getCode()),
-                new ImportColumn(9, MISSING_CARD_DEDUCTION.getCode()),
-                new ImportColumn(10, COMPREHENSIVE_DEDUCTION.getCode())
+                new ImportColumn(4, HrmSalaryOptionCodeEnum.OVERTIME_PAY.getCode()),
+                new ImportColumn(5, HrmSalaryOptionCodeEnum.LATE_DEDUCTION.getCode()),
+                new ImportColumn(6, HrmSalaryOptionCodeEnum.EARLY_DEDUCTION.getCode()),
+                new ImportColumn(7, HrmSalaryOptionCodeEnum.ABSENTEEISM_DEDUCTION.getCode()),
+                new ImportColumn(8, HrmSalaryOptionCodeEnum.LEAVE_DEDUCTION.getCode()),
+                new ImportColumn(9, HrmSalaryOptionCodeEnum.MISSING_CARD_DEDUCTION.getCode()),
+                new ImportColumn(10, HrmSalaryOptionCodeEnum.COMPREHENSIVE_DEDUCTION.getCode())
         );
     }
 
     private List<ImportColumn> getCumulativeTaxImportColumns() {
         return Arrays.asList(
-                new ImportColumn(4, LAST_MONTH_CUMULATIVE_INCOME.getCode()),
-                new ImportColumn(5, LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode()),
-                new ImportColumn(6, LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode()),
-                new ImportColumn(7, LAST_MONTH_PREPAID_TAX.getCode())
+                new ImportColumn(4, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME.getCode()),
+                new ImportColumn(5, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode()),
+                new ImportColumn(6, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode()),
+                new ImportColumn(7, HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX.getCode())
         );
     }
 
     private List<ImportColumn> getAdditionalDeductionImportColumns() {
         return Arrays.asList(
-                new ImportColumn(4, CHILD_EDUCATION_DEDUCTION.getCode()),
-                new ImportColumn(5, HOUSE_RENT_DEDUCTION.getCode()),
-                new ImportColumn(6, HOUSE_LOAN_DEDUCTION.getCode()),
-                new ImportColumn(7, ELDERLY_SUPPORT_DEDUCTION.getCode()),
-                new ImportColumn(8, CONTINUING_EDUCATION_DEDUCTION.getCode())
+                new ImportColumn(4, HrmSalaryOptionCodeEnum.CHILD_EDUCATION_DEDUCTION.getCode()),
+                new ImportColumn(5, HrmSalaryOptionCodeEnum.HOUSE_RENT_DEDUCTION.getCode()),
+                new ImportColumn(6, HrmSalaryOptionCodeEnum.HOUSE_LOAN_DEDUCTION.getCode()),
+                new ImportColumn(7, HrmSalaryOptionCodeEnum.ELDERLY_SUPPORT_DEDUCTION.getCode()),
+                new ImportColumn(8, HrmSalaryOptionCodeEnum.CONTINUING_EDUCATION_DEDUCTION.getCode())
         );
     }
 
@@ -712,10 +687,10 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         if (salaryConfig == null || salaryConfig.getSocialSecurityMonthType() == null) {
             return salaryYearMonth;
         }
-        if (PREVIOUS_MONTH.getType().equals(salaryConfig.getSocialSecurityMonthType())) {
+        if (HrmSalarySocialSecurityMonthTypeEnum.PREVIOUS_MONTH.getType().equals(salaryConfig.getSocialSecurityMonthType())) {
             return salaryYearMonth.minusMonths(1);
         }
-        if (NEXT_MONTH.getType().equals(salaryConfig.getSocialSecurityMonthType())) {
+        if (HrmSalarySocialSecurityMonthTypeEnum.NEXT_MONTH.getType().equals(salaryConfig.getSocialSecurityMonthType())) {
             return salaryYearMonth.plusMonths(1);
         }
         return salaryYearMonth;

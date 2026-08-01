@@ -49,7 +49,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
-import static cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 /**
  * HRM 员工绩效考核查询 Service 实现类
@@ -222,7 +221,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
             HrmPerformanceAssessmentStageRespVO selectedStage = markTaskStageAccess(
                     respVO, currentEmployeeId, stageIds.get(i),
                     appealRecordMap.getOrDefault(respVO.getId(), Collections.emptyList()));
-            if (selectedStage != null && REVIEW_TYPES.contains(selectedStage.getType())) {
+            if (selectedStage != null && HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(selectedStage.getType())) {
                 filterReviewVisibility(respVO, selectedStage);
             }
         }
@@ -412,10 +411,10 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                         && Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())));
         List<HrmPerformanceAssessmentStageRespVO> reviewStageRespVOs =
-                filterList(stageRespVOs, stage -> REVIEW_TYPES.contains(stage.getType()));
+                filterList(stageRespVOs, stage -> HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(stage.getType()));
         respVO.setReviewStages(reviewStageRespVOs);
         respVO.setCurrentReviewStage(respVO.getCurrentStage() != null
-                && REVIEW_TYPES.contains(respVO.getCurrentStage().getType())
+                && HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(respVO.getCurrentStage().getType())
                 ? respVO.getCurrentStage() : null);
         HrmPerformanceAssessmentStageRespVO targetStage = CollUtil.findOne(stageRespVOs,
                 stage -> Objects.equals(stage.getType(),
@@ -440,14 +439,14 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                     HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
                     && employeeId != null
                     && Objects.equals(stage.getHandlerEmployeeId(), employeeId);
-            stage.setCanHandle(canHandle).setCanScore(canHandle && REVIEW_TYPES.contains(stage.getType()));
+            stage.setCanHandle(canHandle).setCanScore(canHandle && HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(stage.getType()));
             if (canHandle) {
                 currentStage = stage;
             }
         }
         // 2. 设置当前阶段和对应操作权限
         respVO.setCurrentStage(currentStage);
-        respVO.setCurrentReviewStage(currentStage != null && REVIEW_TYPES.contains(currentStage.getType())
+        respVO.setCurrentReviewStage(currentStage != null && HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(currentStage.getType())
                 ? currentStage : null);
         respVO.setCanConfirmTarget(currentStage != null
                 && Objects.equals(currentStage.getType(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType()));
@@ -477,7 +476,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
                     HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
                     && employeeId != null
                     && Objects.equals(stage.getHandlerEmployeeId(), employeeId);
-            stage.setCanHandle(canHandle).setCanScore(canHandle && REVIEW_TYPES.contains(stage.getType()));
+            stage.setCanHandle(canHandle).setCanScore(canHandle && HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(stage.getType()));
             if (Objects.equals(stage.getId(), stageId)) {
                 selectedStage = stage;
             }
@@ -486,7 +485,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
 
         // 2. 设置评分、目标确认和申诉处理信息
         respVO.setCurrentReviewStage(selectedStage != null
-                && REVIEW_TYPES.contains(selectedStage.getType()) ? selectedStage : null);
+                && HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(selectedStage.getType()) ? selectedStage : null);
         respVO.setCanConfirmTarget(selectedStage != null && Boolean.TRUE.equals(selectedStage.getCanHandle())
                 && Objects.equals(selectedStage.getType(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM.getType()));
         if (selectedStage != null && Objects.equals(
@@ -520,7 +519,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         if (employeeId == null) {
             return null;
         }
-        return CollUtil.findOne(stages, stage -> REVIEW_TYPES.contains(stage.getType())
+        return CollUtil.findOne(stages, stage -> HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(stage.getType())
                 && Objects.equals(stage.getHandlerEmployeeId(), employeeId));
     }
 
@@ -529,7 +528,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         if (employeeId == null) {
             return null;
         }
-        return CollUtil.findOne(stages, stage -> REVIEW_TYPES.contains(stage.getType())
+        return CollUtil.findOne(stages, stage -> HrmPerformanceStageTypeEnum.REVIEW_TYPES.contains(stage.getType())
                 && Objects.equals(stage.getHandlerEmployeeId(), employeeId));
     }
 

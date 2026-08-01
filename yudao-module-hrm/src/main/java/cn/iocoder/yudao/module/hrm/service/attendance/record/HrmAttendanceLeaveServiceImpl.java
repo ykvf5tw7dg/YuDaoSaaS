@@ -31,8 +31,6 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum.APPROVE;
-import static cn.iocoder.yudao.module.bpm.enums.task.BpmProcessInstanceStatusEnum.RUNNING;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_LEAVE_TIME_CONFLICT;
@@ -64,14 +62,14 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         // 1.2 校验请假时间未与审批中、已通过的申请重叠
         Long conflictCount = attendanceLeaveMapper.selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
                 employee.getId(), new LocalDateTime[]{reqVO.getStartTime(), reqVO.getEndTime()},
-                Arrays.asList(RUNNING.getStatus(), APPROVE.getStatus()));
+                Arrays.asList(BpmProcessInstanceStatusEnum.RUNNING.getStatus(), BpmProcessInstanceStatusEnum.APPROVE.getStatus()));
         if (conflictCount > 0) {
             throw exception(ATTENDANCE_LEAVE_TIME_CONFLICT);
         }
 
         // 2. 创建请假记录
         HrmAttendanceLeaveDO attendanceLeave = BeanUtils.toBean(reqVO, HrmAttendanceLeaveDO.class)
-                .setEmployeeId(employee.getId()).setApprovalStatus(RUNNING.getStatus());
+                .setEmployeeId(employee.getId()).setApprovalStatus(BpmProcessInstanceStatusEnum.RUNNING.getStatus());
         attendanceLeaveMapper.insert(attendanceLeave);
 
         // 3. 构建流程变量并发起审批流程
@@ -103,7 +101,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         if (ObjUtil.notEqual(attendanceLeave.getEmployeeId(), employee.getId())) {
             throw exception(ATTENDANCE_LEAVE_NOT_EXISTS);
         }
-        if (ObjUtil.notEqual(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())
+        if (ObjUtil.notEqual(attendanceLeave.getApprovalStatus(), BpmProcessInstanceStatusEnum.RUNNING.getStatus())
                 || StrUtil.isBlank(attendanceLeave.getProcessInstanceId())) {
             throw exception(ATTENDANCE_LEAVE_STATUS_INVALID);
         }
@@ -160,7 +158,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
 
     @Override
     public List<HrmAttendanceLeaveDO> getEffectiveAttendanceLeaveListByEmployeeId(Long employeeId) {
-        return attendanceLeaveMapper.selectListByEmployeeIdAndApprovalStatus(employeeId, APPROVE.getStatus());
+        return attendanceLeaveMapper.selectListByEmployeeIdAndApprovalStatus(employeeId, BpmProcessInstanceStatusEnum.APPROVE.getStatus());
     }
 
     @Override
@@ -170,7 +168,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
             return Collections.emptyList();
         }
         return attendanceLeaveMapper.selectListByEmployeeIdsAndTimeRangeAndApprovalStatus(
-                employeeIds, leaveTimes, APPROVE.getStatus());
+                employeeIds, leaveTimes, BpmProcessInstanceStatusEnum.APPROVE.getStatus());
     }
 
     @Override
@@ -183,7 +181,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
         HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(id);
         if ((attendanceLeave.getProcessInstanceId() != null
                 && ObjUtil.notEqual(attendanceLeave.getProcessInstanceId(), processInstanceId))
-                || ObjUtil.notEqual(attendanceLeave.getApprovalStatus(), RUNNING.getStatus())) {
+                || ObjUtil.notEqual(attendanceLeave.getApprovalStatus(), BpmProcessInstanceStatusEnum.RUNNING.getStatus())) {
             return;
         }
 

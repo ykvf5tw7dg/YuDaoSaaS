@@ -133,6 +133,7 @@ public class HrmRecruitCandidateController {
 
     @PostMapping("/convert-employee")
     @Operation(summary = "候选人转员工档案")
+    // TODO DONE @AI：候选人转员工属于招聘状态流转，只校验候选人更新权限。
     @PreAuthorize("@ss.hasPermission('hrm:recruit:candidate:update')")
     public CommonResult<Long> convertRecruitCandidateToEmployee(
             @Valid @RequestBody HrmRecruitCandidateEntryReqVO reqVO) {

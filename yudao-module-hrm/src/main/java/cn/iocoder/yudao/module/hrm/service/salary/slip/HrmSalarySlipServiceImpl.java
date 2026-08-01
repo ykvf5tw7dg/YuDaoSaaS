@@ -13,6 +13,8 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.salary.slip.HrmSalarySlipMapper;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
+import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,10 +39,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.SALARY_SLIP_SENT;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum.READ;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipReadStatusEnum.UNREAD;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum.CATEGORY;
-import static cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOptionTypeEnum.ITEM;
 
 /**
  * HRM 工资条 Service 实现类
@@ -73,7 +71,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
                 HrmSalarySlipDO.builder()
                     .sendRecordId(sendRecordId).monthEmployeeRecordId(employeeRecord.getId())
                     .employeeId(employeeRecord.getEmployeeId()).year(employeeRecord.getYear())
-                    .month(employeeRecord.getMonth()).readStatus(UNREAD.getStatus())
+                    .month(employeeRecord.getMonth()).readStatus(HrmSalarySlipReadStatusEnum.UNREAD.getStatus())
                     .realPaySalary(employeeRecord.getRealPaySalary()).remark("")
                     .options(buildSalarySlipOptions(employeeRecord, template, templateOptions)).build());
         salarySlipMapper.insertBatch(salarySlips);
@@ -94,7 +92,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
         if (CollUtil.isEmpty(sendRecordIds)) {
             return Collections.emptyMap();
         }
-        return salarySlipMapper.selectCountMapBySendRecordIdsAndReadStatus(sendRecordIds, READ.getStatus());
+        return salarySlipMapper.selectCountMapBySendRecordIdsAndReadStatus(sendRecordIds, HrmSalarySlipReadStatusEnum.READ.getStatus());
     }
 
     @Override
@@ -143,7 +141,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
 
         // 2. 更新阅读状态
         salarySlipMapper.updateByIds(distinctIds,
-                new HrmSalarySlipDO().setReadStatus(READ.getStatus()));
+                new HrmSalarySlipDO().setReadStatus(HrmSalarySlipReadStatusEnum.READ.getStatus()));
     }
 
     @Override
@@ -180,7 +178,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
         List<HrmSalarySlipTemplateDO.Option> options = convertList(templateOptions, option -> option);
         if (CollUtil.isEmpty(options)) {
             options = convertList(valueMap.values(), value -> HrmSalarySlipTemplateDO.Option.builder()
-                            .name(value.getName()).type(ITEM.getType()).code(value.getCode())
+                            .name(value.getName()).type(HrmSalarySlipTemplateOptionTypeEnum.ITEM.getType()).code(value.getCode())
                             .hidden(false).sort(value.getCode()).children(Collections.emptyList()).build());
         }
         options.sort(Comparator.comparing(item -> item.getSort() == null
@@ -193,7 +191,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
             if (Boolean.TRUE.equals(option.getHidden())) {
                 continue;
             }
-            if (ObjectUtil.notEqual(option.getType(), CATEGORY.getType())) {
+            if (ObjectUtil.notEqual(option.getType(), HrmSalarySlipTemplateOptionTypeEnum.CATEGORY.getType())) {
                 addSalarySlipOptionIfVisible(salarySlipOptions, option, valueMap, hideEmpty);
                 continue;
             }

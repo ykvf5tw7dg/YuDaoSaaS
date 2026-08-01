@@ -27,6 +27,11 @@ import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryBatchAdjustTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeReasonEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -68,17 +73,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_EMPLOY
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_IMPORT_LIST_IS_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_PENDING_CHANGE_RECORD_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
-import static cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum.PROBATION;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum.SALARY_SET;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.CANCELLED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.EFFECTIVE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum.PENDING;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.ADJUSTED;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.SET;
-import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum.EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES;
-import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionTypeEnum.MINUS;
 import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.getCell;
 import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.parseAmount;
 import static cn.iocoder.yudao.module.hrm.util.HrmExcelUtils.parseDate;
@@ -109,7 +103,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 1. 构建员工查询条件
         HrmEmployeePageReqVO employeeReqVO = buildSalaryEmployeePageReqVO(reqVO, false);
         if (reqVO.getChangeType() != null
-                && ObjectUtil.notEqual(reqVO.getChangeType(), UNSET.getType())
+                && ObjectUtil.notEqual(reqVO.getChangeType(), HrmSalaryEmployeeInfoChangeTypeEnum.UNSET.getType())
                 && CollUtil.isEmpty(employeeReqVO.getIds())) {
             return PageResult.empty();
         }
@@ -123,7 +117,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 1. 转换员工查询条件，并忽略当前状态页签
         HrmEmployeePageReqVO employeeReqVO = buildSalaryEmployeePageReqVO(reqVO, true);
         if (reqVO.getChangeType() != null
-                && ObjectUtil.notEqual(reqVO.getChangeType(), UNSET.getType())
+                && ObjectUtil.notEqual(reqVO.getChangeType(), HrmSalaryEmployeeInfoChangeTypeEnum.UNSET.getType())
                 && CollUtil.isEmpty(employeeReqVO.getIds())) {
             return Collections.emptyMap();
         }
@@ -142,7 +136,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         HrmSalaryChangeRecordDO oldRecord = validateEditableChangeRecord(reqVO);
         HrmSalaryEmployeeInfoDO salaryEmployeeInfo =
                 getSalaryEmployeeInfoByEmployeeId(reqVO.getEmployeeId());
-        boolean salarySet = Objects.equals(reqVO.getRecordType(), SALARY_SET.getType());
+        boolean salarySet = Objects.equals(reqVO.getRecordType(), HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType());
         if (salarySet && oldRecord == null) {
             oldRecord = salaryChangeRecordService.getSalarySetRecordByEmployeeId(reqVO.getEmployeeId());
         }
@@ -165,7 +159,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         List<HrmSalaryOptionValueVO> salaryOptions = normalizeOptionValues(reqVO.getSalaryOptions(), optionMap);
         List<HrmSalaryOptionValueVO> probationSalaryOptions =
                 normalizeOptionValues(reqVO.getProbationSalaryOptions(), optionMap);
-        if (Objects.equals(reqVO.getRecordType(), SALARY_ADJUSTMENT.getType())) {
+        if (Objects.equals(reqVO.getRecordType(), HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())) {
             salaryOptions = mergeSalaryEmployeeInfoOptionValues(reqVO.getEmployeeId(), false, salaryOptions);
             probationSalaryOptions =
                     mergeSalaryEmployeeInfoOptionValues(reqVO.getEmployeeId(), true, probationSalaryOptions);
@@ -205,7 +199,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 .probationBeforeTotal(probationBeforeTotal).probationAfterTotal(probationSalary)
                 .salaryOptions(buildSalaryChangeRecordOptionList(salaryOptions))
                 .probationSalaryOptions(buildSalaryChangeRecordOptionList(probationSalaryOptions))
-                .status(pending ? PENDING.getStatus() : EFFECTIVE.getStatus()).remark(reqVO.getRemark()).build();
+                .status(pending ? HrmSalaryChangeRecordStatusEnum.PENDING.getStatus() : HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus()).remark(reqVO.getRemark()).build();
         if (oldRecord == null) {
             salaryChangeRecordService.createSalaryChangeRecord(changeRecord);
         } else {
@@ -250,7 +244,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
                 // 2.3 创建调薪记录
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
-                        .setEmployeeId(employeeId).setRecordType(SALARY_ADJUSTMENT.getType())
+                        .setEmployeeId(employeeId).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())
                         .setChangeReason(reqVO.getChangeReason()).setEffectTime(reqVO.getEffectTime())
                         .setRemark(reqVO.getRemark()).setSalaryOptions(salaryOptions)
                         .setProbationSalaryOptions(probationSalaryOptions);
@@ -274,7 +268,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         List<HrmSalaryOptionDO> options = salaryOptionService.getSalaryOptionList(false);
         return filterList(options, option -> ObjectUtil.notEqual(option.getParentCode(), ROOT_PARENT_CODE)
                 && Boolean.TRUE.equals(option.getCalculateEnabled())
-                && !EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES.contains(option.getParentCode()));
+                && !HrmSalaryOptionCodeEnum.EMPLOYEE_INFO_IMPORT_EXCLUDED_PARENT_CODES.contains(option.getParentCode()));
     }
 
     @Override
@@ -294,7 +288,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 int probationStartIndex = 4;
                 int regularStartIndex = probationStartIndex + options.size();
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
-                        .setEmployeeId(employee.getId()).setRecordType(SALARY_SET.getType())
+                        .setEmployeeId(employee.getId()).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType())
                         .setChangeReason(HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason())
                         .setSalaryOptions(readOptionValues(
                                 row, regularStartIndex, options, false, Collections.emptyMap()))
@@ -341,7 +335,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 List<HrmSalaryOptionValueVO> salaryOptions = readOptionValues(
                         row, regularStartIndex, options, true, regularBeforeValueMap);
                 HrmSalaryEmployeeInfoUpdateReqVO updateReqVO = new HrmSalaryEmployeeInfoUpdateReqVO()
-                        .setEmployeeId(employee.getId()).setRecordType(SALARY_ADJUSTMENT.getType())
+                        .setEmployeeId(employee.getId()).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())
                         .setChangeReason(parseSalaryChangeReason(getCell(row, 5)))
                         .setEffectTime(parseDate(getCell(row, 4), null, true, "生效日期").atStartOfDay())
                         .setBeforeTotal(sumOptionValues(readBeforeOptionValues(
@@ -396,7 +390,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, changeRecord.getEmployeeId(), changeRecord.getType(),
                     changeRecord.getReason(), changeRecord.getEffectTime(), changeRecord.getRemark(),
                     salaryOptions, probationSalaryOptions, optionMap);
-            changeRecord.setStatus(EFFECTIVE.getStatus());
+            changeRecord.setStatus(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus());
             salaryChangeRecordService.updateSalaryChangeRecord(changeRecord);
             employeeIds.add(changeRecord.getEmployeeId());
         }
@@ -417,7 +411,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 2. 查询员工全部未取消的定薪、调薪记录
         List<HrmSalaryChangeRecordDO> changeRecords = salaryChangeRecordService
                 .getSalaryChangeRecordList(employee.getId()).stream()
-                .filter(record -> ObjectUtil.notEqual(record.getStatus(), CANCELLED.getStatus()))
+                .filter(record -> ObjectUtil.notEqual(record.getStatus(), HrmSalaryChangeRecordStatusEnum.CANCELLED.getStatus()))
                 .sorted(Comparator.comparing(HrmSalaryChangeRecordDO::getEffectTime,
                                 Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(HrmSalaryChangeRecordDO::getId))
@@ -478,7 +472,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         if (employee.getRegularTime() != null) {
             return date.isBefore(employee.getRegularTime().toLocalDate());
         }
-        return Objects.equals(employee.getStatus(), PROBATION.getStatus());
+        return Objects.equals(employee.getStatus(), HrmEmployeeStatusEnum.PROBATION.getStatus());
     }
 
     /**
@@ -505,8 +499,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
 
         // 2. 未定薪员工使用排除条件
         List<Long> salaryEmployeeIds = salaryEmployeeInfoMapper.selectEmployeeIdListByChangeType(
-                Objects.equals(reqVO.getChangeType(), UNSET.getType()) ? null : reqVO.getChangeType());
-        if (Objects.equals(reqVO.getChangeType(), UNSET.getType())) {
+                Objects.equals(reqVO.getChangeType(), HrmSalaryEmployeeInfoChangeTypeEnum.UNSET.getType()) ? null : reqVO.getChangeType());
+        if (Objects.equals(reqVO.getChangeType(), HrmSalaryEmployeeInfoChangeTypeEnum.UNSET.getType())) {
             employeeReqVO.setIds(new ArrayList<>(requestedEmployeeIds));
             employeeReqVO.setExcludeIds(salaryEmployeeIds);
             return employeeReqVO;
@@ -537,8 +531,8 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 || ObjectUtil.notEqual(changeRecord.getType(), reqVO.getRecordType())) {
             throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
-        if (ObjectUtil.equal(changeRecord.getType(), SALARY_ADJUSTMENT.getType())
-                && ObjectUtil.equal(changeRecord.getStatus(), EFFECTIVE.getStatus())) {
+        if (ObjectUtil.equal(changeRecord.getType(), HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())
+                && ObjectUtil.equal(changeRecord.getStatus(), HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())) {
             throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
         }
         return changeRecord;
@@ -587,7 +581,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             salaryEmployeeInfo = HrmSalaryEmployeeInfoDO.builder().employeeId(employeeId).build();
         }
         salaryEmployeeInfo.setChangeReason(changeReason).setEffectTime(effectTime)
-                .setChangeType(Objects.equals(recordType, SALARY_SET.getType()) ? SET.getType() : ADJUSTED.getType())
+                .setChangeType(Objects.equals(recordType, HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType()) ? HrmSalaryEmployeeInfoChangeTypeEnum.SET.getType() : HrmSalaryEmployeeInfoChangeTypeEnum.ADJUSTED.getType())
                 .setRegularSalary(sumOptionValues(salaryOptions, optionMap))
                 .setProbationSalary(sumOptionValues(probationSalaryOptions, optionMap))
                 .setRemark(remark).setSalaryOptions(buildSalaryOptionList(salaryOptions))
@@ -765,7 +759,7 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                 .map(option -> {
                     HrmSalaryOptionDO optionDO = optionMap.get(option.getCode());
                     BigDecimal amount = defaultIfNull(option.getValue(), BigDecimal.ZERO);
-                    return Objects.equals(optionDO.getType(), MINUS.getType()) ? amount.negate() : amount;
+                    return Objects.equals(optionDO.getType(), HrmSalaryOptionTypeEnum.MINUS.getType()) ? amount.negate() : amount;
                 })
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

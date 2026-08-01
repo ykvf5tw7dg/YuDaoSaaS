@@ -16,7 +16,9 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static cn.hutool.core.util.ObjectUtil.notEqual;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -107,7 +109,12 @@ public class HrmEmployeeSalaryCardServiceImpl implements HrmEmployeeSalaryCardSe
         if (CollUtil.isEmpty(employeeIds)) {
             return Collections.emptyList();
         }
-        return salaryCardMapper.selectListByEmployeeIds(employeeIds);
+        // 历史重复数据按工资卡编号倒序只保留最新一张，维持员工单卡查询契约
+        Map<Long, HrmEmployeeSalaryCardDO> salaryCardMap = new LinkedHashMap<>();
+        for (HrmEmployeeSalaryCardDO salaryCard : salaryCardMapper.selectListByEmployeeIds(employeeIds)) {
+            salaryCardMap.putIfAbsent(salaryCard.getEmployeeId(), salaryCard);
+        }
+        return CollUtil.newArrayList(salaryCardMap.values());
     }
 
 }

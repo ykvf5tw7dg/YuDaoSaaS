@@ -91,7 +91,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMAN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_TASK_PENDING;
-import static cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum.REVIEW_TYPES;
 
 /**
  * HRM 绩效流程 Service 实现类
@@ -237,7 +236,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     public HrmPerformanceAssessmentStageDO activateFirstReviewStage(HrmPerformanceAssessmentDO assessment) {
         // 1. 查询待激活的首个评分阶段
         List<HrmPerformanceAssessmentStageDO> stages = assessmentStageMapper
-                .selectListByAssessmentIdAndTypes(assessment.getId(), REVIEW_TYPES);
+                .selectListByAssessmentIdAndTypes(assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         HrmPerformanceAssessmentStageDO stage = CollUtil.findOne(stages,
                 item -> Objects.equals(item.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
@@ -852,7 +851,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             HrmPerformanceAssessmentDO assessment, List<Long> selectedStageIds) {
         // 1. 获得明确选择的已完成评分阶段
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
-                assessment.getId(), REVIEW_TYPES);
+                assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         List<HrmPerformanceAssessmentStageDO> completedStages = filterList(reviewStages,
                 stage -> Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()));
@@ -1215,7 +1214,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
 
         // 2. 校验所有评分阶段均属于当前考核且已经完成
         List<HrmPerformanceAssessmentStageDO> stages =
-                assessmentStageMapper.selectListByAssessmentIdAndTypes(assessmentId, REVIEW_TYPES);
+                assessmentStageMapper.selectListByAssessmentIdAndTypes(assessmentId, HrmPerformanceStageTypeEnum.REVIEW_TYPES);
         Set<Long> completedStageIds = convertSet(stages, HrmPerformanceAssessmentStageDO::getId,
                 stage -> Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()));

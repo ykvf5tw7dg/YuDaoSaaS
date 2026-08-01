@@ -52,6 +52,7 @@ import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthReco
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.enums.common.SexEnum;
+import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitInterviewResultEnum;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -83,15 +84,6 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.sum;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.HOME_CALENDAR_DATE_RANGE_ILLEGAL;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.ATTENDANCE;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.BIRTHDAY;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.ENTRY;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.LEAVE;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.NOTE;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.RECRUIT;
-import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.REGULAR;
-import static cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum.CALENDAR_STATUSES;
-import static cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum.PROCESSING_STATUSES;
 
 /**
  * HRM 首页 Service 实现类
@@ -101,8 +93,6 @@ import static cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCand
 @Service
 @Validated
 public class HrmHomeServiceImpl implements HrmHomeService {
-
-    // TODO DONE @AI：年龄和司龄区间分别抽为枚举，避免工作台 Service 散落魔法值。
 
     /**
      * 首页日历面试时间格式
@@ -268,7 +258,6 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     }
 
     private Map<Integer, Long> buildSexCountMap(List<HrmEmployeeDO> teamEmployees) {
-        // TODO DONE @AI：性别分类直接复用 System 的 SexEnum；未填写使用 null。
         Map<Integer, Long> countMap = new LinkedHashMap<>();
         countMap.put(SexEnum.MALE.getSex(), 0L);
         countMap.put(SexEnum.FEMALE.getSex(), 0L);
@@ -281,7 +270,6 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     }
 
     private Map<Integer, Long> buildAgeCountMap(List<HrmEmployeeDO> teamEmployees) {
-        // TODO DONE @AI：年龄区间改由 HrmHomeAgeRangeEnum 统一计算。
         Map<Integer, Long> countMap = new LinkedHashMap<>();
         countMap.put(null, 0L);
         for (HrmHomeAgeRangeEnum range : HrmHomeAgeRangeEnum.values()) {
@@ -298,7 +286,6 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     }
 
     private Map<Integer, Long> buildCompanyAgeCountMap(List<HrmEmployeeDO> teamEmployees) {
-        // TODO DONE @AI：司龄区间改由 HrmHomeCompanyAgeRangeEnum 统一计算。
         Map<Integer, Long> countMap = new LinkedHashMap<>();
         countMap.put(null, 0L);
         for (HrmHomeCompanyAgeRangeEnum range : HrmHomeCompanyAgeRangeEnum.values()) {
@@ -349,7 +336,7 @@ public class HrmHomeServiceImpl implements HrmHomeService {
                 .getOrDefault(HrmRecruitPostStatusEnum.RECRUITING.getStatus(), 0L));
         Map<Integer, Long> candidateStatusCount = recruitCandidateService.getRecruitCandidateStatusCount(new HrmRecruitCandidatePageReqVO());
         survey.setCandidateInProcessCount(sum(candidateStatusCount.entrySet(), entry ->
-                PROCESSING_STATUSES.contains(entry.getKey()) ? entry.getValue() : 0L));
+                HrmRecruitCandidateStatusEnum.PROCESSING_STATUSES.contains(entry.getKey()) ? entry.getValue() : 0L));
 
         // 2. 统计近六个月待入职和已入职候选人
         survey.setPendingEntryCount(recruitCandidateService.getRecruitCandidateCountByStatusAndStatusUpdateTimeBetween(
@@ -493,9 +480,9 @@ public class HrmHomeServiceImpl implements HrmHomeService {
                                   LocalDate startDate, LocalDate endDate) {
         for (HrmEmployeeDO employee : employees) {
             addBirthdayItems(items, employee, startDate, endDate);
-            addEmployeeDateItem(items, ENTRY, employee, employee.getEntryTime(), startDate, endDate);
-            addEmployeeDateItem(items, REGULAR, employee, employee.getRegularTime(), startDate, endDate);
-            addEmployeeDateItem(items, LEAVE, employee, employee.getLeaveTime(), startDate, endDate);
+            addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.ENTRY, employee, employee.getEntryTime(), startDate, endDate);
+            addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.REGULAR, employee, employee.getRegularTime(), startDate, endDate);
+            addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.LEAVE, employee, employee.getLeaveTime(), startDate, endDate);
         }
     }
 
@@ -511,7 +498,7 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             LocalDate birthdayDate = startDate.plusDays(i);
             if (employeeBirthday.equals(MonthDay.from(birthdayDate))) {
                 String content = employee.getName() + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");
-                items.add(buildCalendarItem(BIRTHDAY, content, employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
+                items.add(buildCalendarItem(HrmHomeCalendarItemTypeEnum.BIRTHDAY, content, employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
             }
         }
     }
@@ -539,13 +526,16 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         // 根据候选人当前状态过滤已结束或已取消展示的历史面试
         for (HrmRecruitInterviewDO interview : interviews) {
             HrmRecruitCandidateDO candidate = candidateMap.get(interview.getCandidateId());
-            if (candidate == null || !CALENDAR_STATUSES.contains(candidate.getStatus())) {
+            if (candidate == null
+                    || !HrmRecruitCandidateStatusEnum.CALENDAR_STATUSES.contains(candidate.getStatus())
+                    || HrmRecruitInterviewResultEnum.CANCEL.getResult().equals(interview.getResult())
+                    || !Objects.equals(candidate.getStageNumber(), interview.getStageNumber())) {
                 continue;
             }
             LocalDateTime interviewTime = interview.getInterviewTime();
             String period = interviewTime.getHour() < 12 ? "上午" : "下午";
             String content = candidate.getName() + period + interviewTime.format(INTERVIEW_TIME_FORMATTER) + "面试";
-            items.add(buildCalendarItem(RECRUIT, content, candidate.getId(), interviewTime.toLocalDate(), interviewTime));
+            items.add(buildCalendarItem(HrmHomeCalendarItemTypeEnum.RECRUIT, content, candidate.getId(), interviewTime.toLocalDate(), interviewTime));
         }
     }
 
@@ -562,13 +552,13 @@ public class HrmHomeServiceImpl implements HrmHomeService {
                 clock -> clock.getClockTime() == null ? null : clock.getClockTime().toLocalDate(), TreeSet::new);
         // 按去重且有序的打卡日期生成考勤事项
         attendanceDates.forEach(date -> items.add(buildCalendarItem(
-                ATTENDANCE, "考勤打卡", loginEmployee.getId(), date, date.atStartOfDay())));
+                HrmHomeCalendarItemTypeEnum.ATTENDANCE, "考勤打卡", loginEmployee.getId(), date, date.atStartOfDay())));
     }
 
     private HrmHomeCalendarItemRespVO buildPersonalNoteItem(
             HrmEmployeePersonalNoteDO personalNote) {
         return buildCalendarItem(
-                NOTE, personalNote.getContent(), null,
+                HrmHomeCalendarItemTypeEnum.NOTE, personalNote.getContent(), null,
                 personalNote.getReminderTime().toLocalDate(), personalNote.getReminderTime())
                 .setPersonalNoteId(personalNote.getId());
     }
