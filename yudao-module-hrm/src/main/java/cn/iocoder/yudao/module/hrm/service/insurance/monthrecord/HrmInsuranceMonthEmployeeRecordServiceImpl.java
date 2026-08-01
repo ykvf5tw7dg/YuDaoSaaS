@@ -157,7 +157,7 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         Map<Long, List<HrmInsuranceSchemeProjectDO>> schemeProjectMap =
                 insuranceSchemeService.getSchemeProjectListMap(schemeIds);
 
-        // 3. 创建或恢复员工月记录
+        // 3. 新增或更新员工月记录
         for (Long employeeId : reqVO.getEmployeeIds()) {
             HrmInsuranceEmployeeInfoDO insuranceEmployeeInfo = insuranceEmployeeInfoMap.get(employeeId);
             HrmInsuranceSchemeDO scheme = insuranceEmployeeInfo == null

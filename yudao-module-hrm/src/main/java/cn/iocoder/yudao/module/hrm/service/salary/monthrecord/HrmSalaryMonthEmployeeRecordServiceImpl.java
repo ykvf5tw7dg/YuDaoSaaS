@@ -113,48 +113,41 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     @Resource
     private HrmSalaryTaxRuleService salaryTaxRuleService;
 
-    @Override
-    public void createMonthEmployeeRecordList(Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords) {
-        if (CollUtil.isEmpty(employeeRecords)) {
-            return;
-        }
-        monthEmployeeRecordMapper.insertBatch(employeeRecords);
-    }
-
+    // TODO DONE @AI：已清理未调用的批量创建方法。
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveMonthEmployeeRecordList(
             Long monthRecordId, Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords) {
-        // 1. 加载当前有效记录，保持重复核算时的业务编号稳定
-        Map<Long, HrmSalaryMonthEmployeeRecordDO> oldRecordMap = convertMap(
-                monthEmployeeRecordMapper.selectListByMonthRecordId(monthRecordId),
-                HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
+        // 1. 锁定月度工资表，避免并发核算生成重复的员工记录
+        monthRecordService.validateMonthRecordEditableForUpdate(monthRecordId);
+        // 2. 加载已有员工记录
+        List<HrmSalaryMonthEmployeeRecordDO> oldRecords =
+                monthEmployeeRecordMapper.selectListByMonthRecordId(monthRecordId);
+        Map<Long, HrmSalaryMonthEmployeeRecordDO> oldRecordMap = convertMap(oldRecords,
+                HrmSalaryMonthEmployeeRecordDO::getEmployeeId, record -> record,
+                (firstRecord, lastRecord) -> lastRecord);
 
-        // 2. 更新已有记录；重新加入的员工恢复历史逻辑删除行；其余员工新增
-        // TODO @AI：是不是删除过的，都不用逻辑恢复噢？不要搞唯一索引，通过 selectlastone 之类的搞？其他模块也是，全部统一把，更符合芋道的代码风格；
+        // TODO DONE @AI：员工月度工资记录统一按新增或更新处理。
+        // 3. 新增或更新员工记录
         Set<Long> retainedIds = new HashSet<>();
         for (HrmSalaryMonthEmployeeRecordDO employeeRecord : employeeRecords) {
             HrmSalaryMonthEmployeeRecordDO oldRecord = oldRecordMap.get(employeeRecord.getEmployeeId());
-            Long recordId = oldRecord == null
-                    ? monthEmployeeRecordMapper.selectIdByMonthRecordIdAndEmployeeIdIncludeDeleted(
-                            monthRecordId, employeeRecord.getEmployeeId())
-                    : oldRecord.getId();
-            if (recordId == null) {
+            if (oldRecord == null) {
                 monthEmployeeRecordMapper.insert(employeeRecord);
                 retainedIds.add(employeeRecord.getId());
                 continue;
             }
-            monthEmployeeRecordMapper.updateDeletedFalseById(recordId);
-            employeeRecord.setId(recordId);
+            employeeRecord.setId(oldRecord.getId());
             monthEmployeeRecordMapper.updateById(employeeRecord);
-            retainedIds.add(recordId);
+            retainedIds.add(oldRecord.getId());
         }
 
-        // 3. 删除本次已不属于工资表范围的员工记录
-        Set<Long> removedIds = convertSet(oldRecordMap.values(), HrmSalaryMonthEmployeeRecordDO::getId);
+        // TODO DONE @AI：批量删除复用 Mapper 内置方法。
+        // 4. 删除不在工资表范围的员工记录
+        Set<Long> removedIds = convertSet(oldRecords, HrmSalaryMonthEmployeeRecordDO::getId);
         removedIds.removeAll(retainedIds);
         if (CollUtil.isNotEmpty(removedIds)) {
-            monthEmployeeRecordMapper.deleteListByIds(removedIds);
+            monthEmployeeRecordMapper.deleteByIds(removedIds);
         }
     }
 
@@ -211,7 +204,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             throw exception(SALARY_DATA_ILLEGAL);
         }
         Long monthRecordId = CollUtil.getFirst(monthRecordIds);
-        HrmSalaryMonthRecordDO salaryMonthRecord = monthRecordService.validateMonthRecordEditable(monthRecordId);
+        HrmSalaryMonthRecordDO salaryMonthRecord =
+                monthRecordService.validateMonthRecordEditableForUpdate(monthRecordId);
 
         // 2.1 批量加载工资项和员工计税规则
         Map<Integer, HrmSalaryOptionDO> optionMap = getSalaryOptionMap();
@@ -415,7 +409,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             personalTax = BigDecimal.ZERO;
         } else if (Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.REMUNERATION.getType())) {
             taxable = calculateRemunerationTaxable(
-                    expected, nvl(taxRule.getThreshold()), taxRule.getDecimalScale());
+                    baseAmounts.getTaxableIncome(), nvl(taxRule.getThreshold()), taxRule.getDecimalScale());
             personalTax = calculateRemunerationTax(taxable, taxRule.getDecimalScale());
         } else {
             BigDecimal threshold = nvl(taxRule.getThreshold());

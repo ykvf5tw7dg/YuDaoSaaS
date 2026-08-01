@@ -138,12 +138,28 @@ public interface HrmSalaryMonthRecordService {
     HrmSalaryMonthRecordDO validateMonthRecordExists(Long id);
 
     /**
+     * 校验月度工资表是否存在，并锁定当前记录
+     *
+     * @param id 月度工资表编号
+     * @return 月度工资表
+     */
+    HrmSalaryMonthRecordDO validateMonthRecordExistsForUpdate(Long id);
+
+    /**
      * 校验月度工资表是否可编辑
      *
      * @param id 月度工资表编号
      * @return 月度工资表
      */
     HrmSalaryMonthRecordDO validateMonthRecordEditable(Long id);
+
+    /**
+     * 校验月度工资表是否可编辑，并锁定当前记录
+     *
+     * @param id 月度工资表编号
+     * @return 月度工资表
+     */
+    HrmSalaryMonthRecordDO validateMonthRecordEditableForUpdate(Long id);
 
     /**
      * 更新月度工资表汇总

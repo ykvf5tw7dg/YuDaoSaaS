@@ -67,7 +67,7 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
                 createMonthEmployeeRecord(monthRecord.getId(), 1002L);
         HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
                 .setHideEmpty(false).setOptions(Collections.emptyList());
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.validateMonthRecordExistsForUpdate(monthRecord.getId())).thenReturn(monthRecord);
         when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, Collections.emptyList()))
                 .thenReturn(template);
         when(monthEmployeeRecordService.getMonthEmployeeRecordList(
@@ -98,7 +98,7 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
     public void testSendSalarySlip_employeeNotInMonthRecord() {
         // mock 数据
         HrmSalaryMonthRecordDO monthRecord = createMonthRecord(2026, 9, 1);
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.validateMonthRecordExistsForUpdate(monthRecord.getId())).thenReturn(monthRecord);
         when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, null))
                 .thenReturn(new HrmSalarySlipTemplateDO().setHideEmpty(false).setOptions(Collections.emptyList()));
         when(monthEmployeeRecordService.getMonthEmployeeRecordList(
@@ -120,7 +120,7 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
         HrmSalaryMonthRecordDO monthRecord = createMonthRecord(2026, 9, 1);
         HrmSalaryMonthEmployeeRecordDO employeeRecord =
                 createMonthEmployeeRecord(monthRecord.getId(), 2101L);
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.validateMonthRecordExistsForUpdate(monthRecord.getId())).thenReturn(monthRecord);
         when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, null))
                 .thenReturn(new HrmSalarySlipTemplateDO().setHideEmpty(false).setOptions(Collections.emptyList()));
         when(monthEmployeeRecordService.getMonthEmployeeRecordList(
@@ -148,7 +148,7 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
                 createMonthEmployeeRecord(monthRecord.getId(), 2202L);
         HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
                 .setHideEmpty(false).setOptions(Collections.emptyList());
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.validateMonthRecordExistsForUpdate(monthRecord.getId())).thenReturn(monthRecord);
         when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, null)).thenReturn(template);
         when(monthEmployeeRecordService.getMonthEmployeeRecordList(
                 any(HrmSalaryMonthEmployeeRecordListReqVO.class)))
@@ -180,7 +180,7 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
         });
         HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
                 .setHideEmpty(false).setOptions(Collections.emptyList());
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.validateMonthRecordExistsForUpdate(monthRecord.getId())).thenReturn(monthRecord);
         when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, null)).thenReturn(template);
         when(employeeService.getEmployeeList(any(HrmEmployeeListReqVO.class)))
                 .thenReturn(Collections.singletonList(employee));

@@ -14,7 +14,8 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public enum HrmSalaryTaxRateEnum {
 
-    // TODO @AI：这里是不是要有个分块注释？
+    // TODO DONE @AI：按计税类型增加税率档位分块。
+    // ==================== 工资薪金所得税 ====================
 
     SALARY_LEVEL_1(HrmSalaryTaxTypeEnum.SALARY.getType(), new BigDecimal("36000"), 3, BigDecimal.ZERO),
     SALARY_LEVEL_2(HrmSalaryTaxTypeEnum.SALARY.getType(), new BigDecimal("144000"), 10, new BigDecimal("2520")),
@@ -24,7 +25,8 @@ public enum HrmSalaryTaxRateEnum {
     SALARY_LEVEL_6(HrmSalaryTaxTypeEnum.SALARY.getType(), new BigDecimal("960000"), 35, new BigDecimal("85920")),
     SALARY_LEVEL_7(HrmSalaryTaxTypeEnum.SALARY.getType(), null, 45, new BigDecimal("181920")),
 
-    // TODO @AI：这里是不是要有个分块注释？
+    // TODO DONE @AI：按计税类型增加税率档位分块。
+    // ==================== 劳务报酬所得税 ====================
 
     REMUNERATION_LEVEL_1(HrmSalaryTaxTypeEnum.REMUNERATION.getType(), new BigDecimal("20000"), 20, BigDecimal.ZERO),
     REMUNERATION_LEVEL_2(HrmSalaryTaxTypeEnum.REMUNERATION.getType(), new BigDecimal("50000"), 30,

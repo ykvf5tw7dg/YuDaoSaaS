@@ -630,8 +630,7 @@ CREATE TABLE IF NOT EXISTS "hrm_salary_month_record" (
     "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted" bit NOT NULL DEFAULT FALSE,
     "tenant_id" bigint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("id"),
-    CONSTRAINT "uk_hrm_salary_month_record_tenant_year_month" UNIQUE ("tenant_id", "year", "month")
+    PRIMARY KEY ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "hrm_salary_month_employee_record" (
@@ -653,9 +652,7 @@ CREATE TABLE IF NOT EXISTS "hrm_salary_month_employee_record" (
     "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted" bit NOT NULL DEFAULT FALSE,
     "tenant_id" bigint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("id"),
-    CONSTRAINT "uk_hrm_salary_month_employee_record_month_employee"
-        UNIQUE ("month_record_id", "employee_id")
+    PRIMARY KEY ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "hrm_salary_slip_template" (
@@ -706,9 +703,7 @@ CREATE TABLE IF NOT EXISTS "hrm_salary_slip" (
     "update_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "deleted" bit NOT NULL DEFAULT FALSE,
     "tenant_id" bigint NOT NULL DEFAULT 0,
-    PRIMARY KEY ("id"),
-    CONSTRAINT "uk_hrm_salary_slip_month_employee_record"
-        UNIQUE ("tenant_id", "month_employee_record_id")
+    PRIMARY KEY ("id")
 );
 
 CREATE TABLE IF NOT EXISTS "hrm_insurance_scheme" (

@@ -18,7 +18,6 @@ import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOption
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
@@ -76,25 +75,16 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
                     .month(employeeRecord.getMonth()).readStatus(HrmSalarySlipReadStatusEnum.UNREAD.getStatus())
                     .realPaySalary(employeeRecord.getRealPaySalary()).remark("")
                     .options(buildSalarySlipOptions(employeeRecord, template, templateOptions)).build());
-        Set<Long> sentRecordIds = getSentMonthEmployeeRecordIdSet(
-                convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getId));
-        if (CollUtil.isNotEmpty(sentRecordIds)) {
+        HrmSalaryMonthEmployeeRecordDO firstEmployeeRecord = CollUtil.getFirst(employeeRecords);
+        Set<Long> employeeIds = convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
+        List<HrmSalarySlipDO> sentEmployeeSlips = salarySlipMapper.selectListByEmployeeIdsAndYearMonth(
+                employeeIds,
+                firstEmployeeRecord.getYear(), firstEmployeeRecord.getMonth());
+        if (employeeIds.size() != employeeRecords.size() || CollUtil.isNotEmpty(sentEmployeeSlips)) {
             throw exception(SALARY_SLIP_ALREADY_SENT);
         }
-        try {
-            for (HrmSalarySlipDO salarySlip : salarySlips) {
-                Long oldSlipId = salarySlipMapper.selectIdByMonthEmployeeRecordIdIncludeDeleted(
-                        salarySlip.getMonthEmployeeRecordId());
-                if (oldSlipId == null) {
-                    salarySlipMapper.insert(salarySlip);
-                    continue;
-                }
-                salarySlipMapper.updateDeletedFalseById(oldSlipId);
-                salarySlip.setId(oldSlipId);
-                salarySlipMapper.updateById(salarySlip);
-            }
-        } catch (DuplicateKeyException ex) {
-            throw exception(SALARY_SLIP_ALREADY_SENT);
+        for (HrmSalarySlipDO salarySlip : salarySlips) {
+            salarySlipMapper.insert(salarySlip);
         }
 
         // 3. 逐个发送工资条通知

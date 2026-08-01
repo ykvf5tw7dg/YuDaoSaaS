@@ -10,9 +10,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlip
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipDO;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.time.YearMonth;
 import java.util.Collection;
@@ -74,18 +71,13 @@ public interface HrmSalarySlipMapper extends BaseMapperX<HrmSalarySlipDO> {
                 .in(HrmSalarySlipDO::getMonthEmployeeRecordId, monthEmployeeRecordIds));
     }
 
-    @Select("SELECT id FROM hrm_salary_slip "
-            + "WHERE month_employee_record_id = #{monthEmployeeRecordId} LIMIT 1")
-    Long selectIdByMonthEmployeeRecordIdIncludeDeleted(
-            @Param("monthEmployeeRecordId") Long monthEmployeeRecordId);
-
-    /**
-     * 将指定工资条更新为未删除
-     *
-     * @param id 工资条编号
-     */
-    @Update("UPDATE hrm_salary_slip SET deleted = 0 WHERE id = #{id} AND deleted = 1")
-    void updateDeletedFalseById(Long id);
+    default List<HrmSalarySlipDO> selectListByEmployeeIdsAndYearMonth(
+            Collection<Long> employeeIds, Integer year, Integer month) {
+        return selectList(new LambdaQueryWrapperX<HrmSalarySlipDO>()
+                .in(HrmSalarySlipDO::getEmployeeId, employeeIds)
+                .eq(HrmSalarySlipDO::getYear, year)
+                .eq(HrmSalarySlipDO::getMonth, month));
+    }
 
     default void deleteBySendRecordId(Long sendRecordId) {
         delete(new LambdaQueryWrapperX<HrmSalarySlipDO>()

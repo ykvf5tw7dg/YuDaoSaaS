@@ -128,8 +128,6 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         if (monthRecordMapper.selectByYearMonth(reqVO.getYear(), reqVO.getMonth()) != null) {
             throw exception(SALARY_MONTH_RECORD_EXISTS);
         }
-        Long deletedMonthRecordId = monthRecordMapper.selectIdByYearMonthIncludeDeleted(
-                reqVO.getYear(), reqVO.getMonth());
 
         // 2.1 根据工资配置计算计薪周期
         YearMonth yearMonth = YearMonth.of(reqVO.getYear(), reqVO.getMonth());
@@ -149,14 +147,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 .setEmployeeCount(0).setStatus(HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus())
                 .setExpectedPaySalary(BigDecimal.ZERO).setPersonalTax(BigDecimal.ZERO).setRealPaySalary(BigDecimal.ZERO)
                 .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true)));
-        if (deletedMonthRecordId == null) {
-            monthRecordMapper.insert(monthRecord);
-        } else {
-            // 删除后允许重新创建同年月工资表，复用原编号避免与唯一索引冲突
-            monthRecord.setId(deletedMonthRecordId);
-            monthRecordMapper.updateDeletedFalseById(deletedMonthRecordId);
-            monthRecordMapper.updateById(monthRecord);
-        }
+        monthRecordMapper.insert(monthRecord);
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", monthRecord);
@@ -220,7 +211,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                                    List<Map<Integer, String>> additionalDeductionRows,
                                    List<Map<Integer, String>> cumulativeTaxRows) {
         // 1.1 校验工资表并构造计薪周期
-        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditable(id);
+        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditableForUpdate(id);
         LocalDateTime[] salaryTimes = LocalDateTimeUtils.getDateTimeRange(
                 monthRecord.getStartTime().toLocalDate(), monthRecord.getEndTime().toLocalDate());
         // 1.2 获得计薪周期内、且已分配薪资组的员工
@@ -328,7 +319,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
             bizNo = "{{#salaryMonthRecord.id}}", success = HRM_SALARY_MONTH_DELETE_SUCCESS)
     public void deleteMonthRecord(Long id) {
         // 1. 校验仅删除最新工资表，并至少保留一张工资表
-        HrmSalaryMonthRecordDO salaryMonthRecord = validateMonthRecordEditable(id);
+        HrmSalaryMonthRecordDO salaryMonthRecord = validateMonthRecordEditableForUpdate(id);
         HrmSalaryMonthRecordDO lastMonthRecord = monthRecordMapper.selectLast();
         if (lastMonthRecord == null || ObjectUtil.notEqual(lastMonthRecord.getId(), salaryMonthRecord.getId())) {
             throw exception(SALARY_MONTH_RECORD_NOT_LATEST);
@@ -459,8 +450,26 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     }
 
     @Override
+    public HrmSalaryMonthRecordDO validateMonthRecordExistsForUpdate(Long id) {
+        HrmSalaryMonthRecordDO monthRecord = monthRecordMapper.selectByIdForUpdate(id);
+        if (monthRecord == null) {
+            throw exception(SALARY_MONTH_RECORD_NOT_EXISTS);
+        }
+        return monthRecord;
+    }
+
+    @Override
     public HrmSalaryMonthRecordDO validateMonthRecordEditable(Long id) {
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExists(id);
+        if (Objects.equals(monthRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus())) {
+            throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
+        }
+        return monthRecord;
+    }
+
+    @Override
+    public HrmSalaryMonthRecordDO validateMonthRecordEditableForUpdate(Long id) {
+        HrmSalaryMonthRecordDO monthRecord = validateMonthRecordExistsForUpdate(id);
         if (Objects.equals(monthRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);
         }

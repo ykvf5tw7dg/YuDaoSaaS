@@ -56,6 +56,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_NOT_LATEST;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_STATUS_INVALID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -155,6 +156,28 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         // 调用，并断言异常
         assertServiceException(() -> monthRecordService.createMonthRecord(reqVO),
                 SALARY_MONTH_RECORD_EXISTS);
+    }
+
+    @Test
+    public void testCreateMonthRecord_insertAfterDeletedRecord() {
+        // mock 数据
+        HrmSalaryMonthRecordDO deletedRecord =
+                buildMonthRecord(2026, 7, HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus());
+        monthRecordMapper.insert(deletedRecord);
+        monthRecordMapper.deleteById(deletedRecord.getId());
+        when(salaryOptionService.getSalaryOptionList(false, true))
+                .thenReturn(Collections.emptyList());
+        // 准备参数
+        HrmSalaryMonthRecordCreateReqVO reqVO =
+                new HrmSalaryMonthRecordCreateReqVO().setYear(2026).setMonth(7);
+
+        // 调用
+        Long monthRecordId = monthRecordService.createMonthRecord(reqVO);
+
+        // 断言
+        assertNotEquals(deletedRecord.getId(), monthRecordId);
+        assertNull(monthRecordMapper.selectById(deletedRecord.getId()));
+        assertNotNull(monthRecordMapper.selectById(monthRecordId));
     }
 
     @Test

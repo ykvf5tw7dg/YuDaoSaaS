@@ -76,7 +76,7 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
             bizNo = "{{#salarySlipSendRecord.id}}", success = HRM_SALARY_SLIP_SEND_SUCCESS)
     public Long sendSalarySlip(HrmSalarySlipSendReqVO reqVO) {
         // 1.1 校验月度工资表，并构建本次发放的工资条模板快照
-        HrmSalaryMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(
+        HrmSalaryMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExistsForUpdate(
                 reqVO.getMonthRecordId());
         if (Objects.equals(monthRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus())) {
             throw exception(SALARY_MONTH_RECORD_STATUS_INVALID);

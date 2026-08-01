@@ -44,6 +44,7 @@ import java.util.Map;
 
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -90,7 +91,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
         HrmSalaryMonthEmployeeRecordDO secondRecord = randomMonthEmployeeRecord(2001L, 1002L);
         monthEmployeeRecordMapper.insert(firstRecord);
         monthEmployeeRecordMapper.insert(secondRecord);
-        when(monthRecordService.validateMonthRecordEditable(2001L))
+        when(monthRecordService.validateMonthRecordEditableForUpdate(2001L))
                 .thenReturn(new HrmSalaryMonthRecordDO().setId(2001L));
         when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Collections.singletonList(
                 new HrmSalaryOptionDO().setCode(10101).setName("基本工资").setParentCode(10)));
@@ -110,6 +111,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
                 monthEmployeeRecordMapper.selectById(firstRecord.getId()).getExpectedPaySalary()));
         assertEquals(0, BigDecimal.valueOf(9000).compareTo(
                 monthEmployeeRecordMapper.selectById(secondRecord.getId()).getExpectedPaySalary()));
+        verify(monthRecordService).validateMonthRecordEditableForUpdate(2001L);
         verify(monthRecordService).updateMonthRecordSummary(2001L);
     }
 
@@ -137,21 +139,22 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
     }
 
     @Test
-    public void testSaveMonthEmployeeRecordList_restoreDeletedRecord() {
+    public void testSaveMonthEmployeeRecordList_insertAfterDeletedRecord() {
         // mock 数据
         HrmSalaryMonthEmployeeRecordDO deletedRecord = randomMonthEmployeeRecord(2001L, 1001L);
         monthEmployeeRecordMapper.insert(deletedRecord);
         monthEmployeeRecordMapper.deleteById(deletedRecord.getId());
-        HrmSalaryMonthEmployeeRecordDO restoredRecord = randomMonthEmployeeRecord(2001L, 1001L)
+        HrmSalaryMonthEmployeeRecordDO newRecord = randomMonthEmployeeRecord(2001L, 1001L)
                 .setRealPaySalary(new BigDecimal("9100.00"));
 
         // 调用
         monthEmployeeRecordService.saveMonthEmployeeRecordList(
-                2001L, Collections.singletonList(restoredRecord));
+                2001L, Collections.singletonList(newRecord));
 
         // 断言
-        assertEquals(deletedRecord.getId(), restoredRecord.getId());
-        HrmSalaryMonthEmployeeRecordDO result = monthEmployeeRecordMapper.selectById(deletedRecord.getId());
+        assertNotEquals(deletedRecord.getId(), newRecord.getId());
+        assertNull(monthEmployeeRecordMapper.selectById(deletedRecord.getId()));
+        HrmSalaryMonthEmployeeRecordDO result = monthEmployeeRecordMapper.selectById(newRecord.getId());
         assertNotNull(result);
         assertEquals(0, new BigDecimal("9100.00").compareTo(result.getRealPaySalary()));
     }
@@ -179,6 +182,33 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
         assertAmount("0.00", employeeRecord.getTaxableSalary());
         assertAmount("0.00", employeeRecord.getPersonalTax());
         assertAmount("500.00", employeeRecord.getRealPaySalary());
+    }
+
+    @Test
+    public void testCalculateMonthEmployeeRecord_remunerationIgnoresTaxDisabledOption() {
+        // mock 数据
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
+                salaryOption(10101, 10, "计税劳务报酬", true, true),
+                salaryOption(20101, 20, "免税劳务补贴", true, false)));
+        HrmSalaryMonthEmployeeRecordDO employeeRecord = randomMonthEmployeeRecord(2001L, 1001L);
+        Map<Long, List<HrmSalaryOptionValueVO>> employeeOptionValueMap = Collections.singletonMap(
+                employeeRecord.getEmployeeId(), Arrays.asList(
+                        salaryOptionValue(10101, "计税劳务报酬", "10000"),
+                        salaryOptionValue(20101, "免税劳务补贴", "5000")));
+        HrmSalaryTaxRuleDO taxRule = HrmSalaryTaxRuleDO.builder()
+                .type(HrmSalaryTaxTypeEnum.REMUNERATION.getType()).taxEnabled(true)
+                .threshold(new BigDecimal("800")).decimalScale(2).build();
+
+        // 调用
+        monthEmployeeRecordService.calculateMonthEmployeeRecordList(
+                Collections.singletonList(employeeRecord), employeeOptionValueMap,
+                Collections.singletonMap(employeeRecord.getEmployeeId(), taxRule));
+
+        // 断言
+        assertAmount("15000.00", employeeRecord.getExpectedPaySalary());
+        assertAmount("8000.00", employeeRecord.getTaxableSalary());
+        assertAmount("1600.00", employeeRecord.getPersonalTax());
+        assertAmount("13400.00", employeeRecord.getRealPaySalary());
     }
 
     @Test
