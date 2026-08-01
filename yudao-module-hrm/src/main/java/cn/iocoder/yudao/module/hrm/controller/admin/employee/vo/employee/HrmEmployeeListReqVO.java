@@ -39,6 +39,9 @@ public class HrmEmployeeListReqVO {
     @Schema(description = "部门编号数组", example = "100,101")
     private List<Long> deptIds;
 
+    @Schema(description = "直属上级员工编号", example = "1")
+    private Long leaderEmployeeId;
+
     @Schema(description = "性别", example = "1")
     private Integer sex;
 

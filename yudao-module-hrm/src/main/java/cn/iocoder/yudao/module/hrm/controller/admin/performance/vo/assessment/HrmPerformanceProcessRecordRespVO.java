@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Schema(description = "管理后台 - HRM 员工绩效考核流程记录 Response VO")
 @Data
@@ -26,5 +27,8 @@ public class HrmPerformanceProcessRecordRespVO {
 
     @Schema(description = "操作时间")
     private LocalDateTime operateTime;
+
+    @Schema(description = "附件地址列表")
+    private List<String> fileUrls;
 
 }

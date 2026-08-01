@@ -12,6 +12,7 @@ public interface LogRecordConstants {
     String HRM_EMPLOYEE_TYPE = "HRM 员工档案";
     String HRM_EMPLOYEE_CREATE_SUB_TYPE = "创建员工档案";
     String HRM_EMPLOYEE_CREATE_SUCCESS = "创建了员工档案【{{#employee.name}}】";
+    String HRM_EMPLOYEE_CREATE_FROM_USER_LIST_SUB_TYPE = "从后台用户创建员工档案";
     String HRM_EMPLOYEE_UPDATE_SUB_TYPE = "更新员工档案";
     String HRM_EMPLOYEE_UPDATE_SUCCESS = "更新了员工档案【{{#updateReqVO.name}}】: {_DIFF{#updateReqVO}}";
     String HRM_EMPLOYEE_PROFILE_UPDATE_SUB_TYPE = "员工更新个人档案";
@@ -49,6 +50,8 @@ public interface LogRecordConstants {
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUB_TYPE = "保存员工工资卡";
     String HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS =
             "保存了员工【{{#employee.name}}】的工资卡: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_SALARY_CARD_DELETE_SUB_TYPE = "删除员工工资卡";
+    String HRM_EMPLOYEE_SALARY_CARD_DELETE_SUCCESS = "删除了员工【{{#employee.name}}】的工资卡";
     String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUB_TYPE = "新增员工教育经历";
     String HRM_EMPLOYEE_EDUCATION_EXPERIENCE_CREATE_SUCCESS =
             "新增了员工教育经历【{{#educationExperience.id}}】";
@@ -107,6 +110,10 @@ public interface LogRecordConstants {
     String HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUB_TYPE = "更新员工档案字段配置";
     String HRM_EMPLOYEE_ARCHIVE_FIELD_CONFIG_UPDATE_SUCCESS =
             "更新了员工档案字段配置: {_DIFF{#reqVO}}";
+    String HRM_EMPLOYEE_ARCHIVE_FILL_MESSAGE_SUB_TYPE = "发送填写员工档案通知";
+    String HRM_EMPLOYEE_ARCHIVE_FILL_MESSAGE_SUCCESS =
+            "发送填写员工档案通知，成功【{{#notifyResult.successCount}}】人，"
+                    + "跳过【{{#notifyResult.skippedCount}}】人，失败【{{#notifyResult.failureCount}}】人";
 
     // ======================= HRM_INSURANCE_EMPLOYEE_INFO 员工参保信息 =======================
 

@@ -16,15 +16,19 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserListRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeDeptStatisticsRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeNotifyRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSendArchiveFillReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeSalaryCardDO;
@@ -103,6 +107,30 @@ public class HrmEmployeeController {
     @PreAuthorize("@ss.hasPermission('hrm:employee:create')")
     public CommonResult<Long> createEmployee(@Valid @RequestBody HrmEmployeeSaveReqVO createReqVO) {
         return success(employeeService.createEmployee(createReqVO));
+    }
+
+    // TODO @AI：是不是直接 create-list 就好了？它只是一个特殊的把？
+    @PostMapping("/create-from-user-list")
+    @Operation(summary = "从未建档后台用户批量创建员工档案")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:create')")
+    public CommonResult<HrmEmployeeCreateFromUserListRespVO> createEmployeeListFromUsers(
+            @Valid @RequestBody HrmEmployeeCreateFromUserListReqVO reqVO) {
+        return success(employeeService.createEmployeeListFromUsers(reqVO));
+    }
+
+    @GetMapping("/bound-user-id-list")
+    @Operation(summary = "获得已经建立员工档案的后台用户编号列表")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:create')")
+    public CommonResult<List<Long>> getBoundUserIdList() {
+        return success(employeeService.getBoundUserIdList());
+    }
+
+    @PostMapping("/send-archive-fill-message")
+    @Operation(summary = "发送填写员工档案通知")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:config:update')")
+    public CommonResult<HrmEmployeeNotifyRespVO> sendEmployeeArchiveFillMessage(
+            @Valid @RequestBody HrmEmployeeSendArchiveFillReqVO reqVO) {
+        return success(employeeService.sendEmployeeArchiveFillMessage(reqVO));
     }
 
     @PutMapping("/update")

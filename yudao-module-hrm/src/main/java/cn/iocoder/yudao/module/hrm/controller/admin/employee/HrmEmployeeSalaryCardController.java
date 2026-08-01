@@ -14,6 +14,7 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,6 +54,15 @@ public class HrmEmployeeSalaryCardController {
     public CommonResult<Long> saveEmployeeSalaryCard(
             @Valid @RequestBody HrmEmployeeSalaryCardSaveReqVO reqVO) {
         return success(salaryCardService.saveSalaryCard(reqVO));
+    }
+
+    @DeleteMapping("/delete")
+    @Operation(summary = "删除员工工资卡")
+    @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
+    public CommonResult<Boolean> deleteEmployeeSalaryCard(@RequestParam("employeeId") Long employeeId) {
+        salaryCardService.deleteSalaryCardByEmployeeId(employeeId);
+        return success(true);
     }
 
 }

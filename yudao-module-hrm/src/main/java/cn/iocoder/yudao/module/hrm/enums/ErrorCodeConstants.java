@@ -28,6 +28,9 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_QUIT_TIME_INVALID = new ErrorCode(1_050_100_028, "离职时间范围不合法");
     ErrorCode EMPLOYEE_RESOURCE_BELONG_INVALID = new ErrorCode(1_050_100_029, "员工{}不属于指定员工");
     ErrorCode EMPLOYEE_PERSONAL_NOTE_NOT_EXISTS = new ErrorCode(1_050_100_030, "员工个人备忘不存在");
+    ErrorCode EMPLOYEE_CREATE_USER_LIST_DUPLICATE =
+            new ErrorCode(1_050_100_031, "批量建档的后台用户不能重复");
+    ErrorCode EMPLOYEE_CREATE_USER_NOT_EXISTS = new ErrorCode(1_050_100_032, "批量建档的后台用户不存在");
 
     // ========== 员工教育经历 1-050-100-016 ==========
     ErrorCode EMPLOYEE_EDUCATION_EXPERIENCE_NOT_EXISTS =

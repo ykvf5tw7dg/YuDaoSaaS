@@ -94,6 +94,12 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return selectOne(HrmEmployeeDO::getUserId, userId);
     }
 
+    default List<HrmEmployeeDO> selectListWithUserId() {
+        return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
+                .select(HrmEmployeeDO::getUserId)
+                .isNotNull(HrmEmployeeDO::getUserId));
+    }
+
     default HrmEmployeeDO selectByMobile(String mobile) {
         return selectOne(HrmEmployeeDO::getMobile, mobile);
     }
@@ -343,6 +349,7 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
                 .eqIfPresent(HrmEmployeeDO::getSex, reqVO.getSex())
                 .eqIfPresent(HrmEmployeeDO::getDeptId, reqVO.getDeptId())
                 .inIfPresent(HrmEmployeeDO::getDeptId, reqVO.getDeptIds())
+                .eqIfPresent(HrmEmployeeDO::getLeaderEmployeeId, reqVO.getLeaderEmployeeId())
                 .likeIfPresent(HrmEmployeeDO::getPostName, reqVO.getPostName())
                 .likeIfPresent(HrmEmployeeDO::getWorkAddress, reqVO.getWorkAddress())
                 .eqIfPresent(HrmEmployeeDO::getChannelId, reqVO.getChannelId())
