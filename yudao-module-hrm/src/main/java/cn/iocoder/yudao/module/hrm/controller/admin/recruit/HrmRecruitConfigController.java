@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.recruit;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.config.HrmRecruitEliminateReasonSaveReqVO;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitConfigService;
+import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -21,7 +21,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 @Tag(name = "管理后台 - HRM 招聘设置")
 @RestController
-@RequestMapping("/hrm/recruit-config")
+@RequestMapping("/hrm/recruit/config")
 @Validated
 public class HrmRecruitConfigController {
 
@@ -30,7 +30,7 @@ public class HrmRecruitConfigController {
 
     @PostMapping("/eliminate-reason/save")
     @Operation(summary = "保存招聘淘汰原因")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-config:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:config:update')")
     public CommonResult<Boolean> saveRecruitEliminateReason(
             @Valid @RequestBody HrmRecruitEliminateReasonSaveReqVO saveReqVO) {
         recruitConfigService.saveRecruitEliminateReason(saveReqVO);
@@ -39,8 +39,8 @@ public class HrmRecruitConfigController {
 
     @GetMapping("/eliminate-reason/list")
     @Operation(summary = "获得招聘淘汰原因列表")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-config:query') "
-            + "or @ss.hasPermission('hrm:recruit-candidate:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:config:query') "
+            + "or @ss.hasPermission('hrm:recruit:candidate:update')")
     public CommonResult<List<String>> getRecruitEliminateReasonList() {
         return success(recruitConfigService.getRecruitEliminateReasonList());
     }

@@ -354,5 +354,9 @@ public interface LogRecordConstants {
     String HRM_PERFORMANCE_APPEAL_HANDLE_SUCCESS =
             "{{#reqVO.pass == 1 ? '通过了绩效申诉' : '驳回了绩效申诉'}}"
                     + "{{#reqVO.comment != null && !#reqVO.comment.isEmpty() ? '，意见：【' + #reqVO.comment + '】' : ''}}";
+    String HRM_PERFORMANCE_APPEAL_TIMEOUT_HANDLE_SUB_TYPE =
+            "{{#appealPass ? '自动通过绩效申诉' : '自动驳回绩效申诉'}}";
+    String HRM_PERFORMANCE_APPEAL_TIMEOUT_HANDLE_SUCCESS =
+            "{{#appealPass ? '申诉确认超期，系统自动通过了绩效申诉' : '申诉确认超期，系统自动驳回了绩效申诉'}}";
 
 }

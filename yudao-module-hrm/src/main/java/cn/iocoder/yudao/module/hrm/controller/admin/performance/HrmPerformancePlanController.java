@@ -11,14 +11,14 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentStageDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceAssessmentProcessStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanScopeTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentService;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformancePlanService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentStageDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentProcessStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanScopeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum;
+import cn.iocoder.yudao.module.hrm.service.performance.assessment.HrmPerformanceAssessmentService;
+import cn.iocoder.yudao.module.hrm.service.performance.plan.HrmPerformancePlanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -53,7 +53,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 绩效计划")
 @RestController
-@RequestMapping("/hrm/performance-plan")
+@RequestMapping("/hrm/performance/plan")
 @Validated
 public class HrmPerformancePlanController {
 
@@ -64,7 +64,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/create")
     @Operation(summary = "创建绩效计划")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:create')")
     public CommonResult<Long> createPerformancePlan(
             @Valid @RequestBody HrmPerformancePlanSaveReqVO reqVO) {
         return success(performancePlanService.createPerformancePlan(reqVO));
@@ -72,7 +72,7 @@ public class HrmPerformancePlanController {
 
     @PutMapping("/update")
     @Operation(summary = "更新绩效计划")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> updatePerformancePlan(@Valid @RequestBody HrmPerformancePlanSaveReqVO reqVO) {
         performancePlanService.updatePerformancePlan(reqVO);
         return success(true);
@@ -81,7 +81,7 @@ public class HrmPerformancePlanController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除绩效计划")
     @Parameter(name = "id", description = "计划编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:delete')")
     public CommonResult<Boolean> deletePerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.deletePerformancePlan(id);
         return success(true);
@@ -89,14 +89,14 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/get")
     @Operation(summary = "获得绩效计划")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<HrmPerformancePlanRespVO> getPerformancePlan(@RequestParam("id") Long id) {
         return success(buildPlanRespVO(performancePlanService.getPerformancePlan(id)));
     }
 
     @GetMapping("/page")
     @Operation(summary = "获得绩效计划分页")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<PageResult<HrmPerformancePlanRespVO>> getPerformancePlanPage(
             @Validated HrmPerformancePlanPageReqVO reqVO) {
         PageResult<HrmPerformancePlanDO> pageResult = performancePlanService.getPerformancePlanPage(reqVO);
@@ -105,7 +105,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/start")
     @Operation(summary = "启动绩效计划")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> startPerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.startPerformancePlan(id);
         return success(true);
@@ -113,7 +113,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/open-scoring")
     @Operation(summary = "开启绩效评分")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> openPerformancePlanScoring(@RequestParam("id") Long id) {
         performancePlanService.openPerformancePlanScoring(id);
         return success(true);
@@ -121,7 +121,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/start-interview")
     @Operation(summary = "发起绩效面谈")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> startPerformancePlanInterview(@RequestParam("id") Long id) {
         performancePlanService.startPerformancePlanInterview(id);
         return success(true);
@@ -129,7 +129,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/archive")
     @Operation(summary = "归档绩效计划")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> archivePerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.archivePerformancePlan(id);
         return success(true);
@@ -137,7 +137,7 @@ public class HrmPerformancePlanController {
 
     @PostMapping("/terminate")
     @Operation(summary = "终止绩效计划")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> terminatePerformancePlan(@RequestParam("id") Long id) {
         performancePlanService.terminatePerformancePlan(id);
         return success(true);
@@ -145,7 +145,7 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/status-count")
     @Operation(summary = "获得绩效计划状态统计")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<Map<Integer, Long>> getPerformancePlanStatusCount(
             @Validated HrmPerformancePlanPageReqVO reqVO) {
         return success(performancePlanService.getPerformancePlanStatusCount(reqVO));
@@ -153,7 +153,7 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/stage-count")
     @Operation(summary = "获得绩效计划阶段统计")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformancePlanStageCountRespVO>> getPerformancePlanStageCount(
             @RequestParam("planId") Long planId) {
         performancePlanService.validatePerformancePlanExists(planId);
@@ -173,7 +173,7 @@ public class HrmPerformancePlanController {
 
     @GetMapping("/level-count")
     @Operation(summary = "获得绩效结果等级统计")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformancePlanResultLevelCountRespVO>> getPerformancePlanLevelCount(
             @RequestParam("planId") Long planId) {
         performancePlanService.validatePerformancePlanExists(planId);

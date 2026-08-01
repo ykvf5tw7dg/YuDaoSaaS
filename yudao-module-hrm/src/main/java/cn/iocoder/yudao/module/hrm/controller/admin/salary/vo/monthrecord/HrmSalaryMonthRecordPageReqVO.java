@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.hrm.framework.operatelog.core;
 
 import cn.hutool.core.util.StrUtil;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalarySocialSecurityMonthTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalarySocialSecurityMonthTypeEnum;
 import com.mzt.logapi.service.IParseFunction;
 import org.springframework.stereotype.Component;
 

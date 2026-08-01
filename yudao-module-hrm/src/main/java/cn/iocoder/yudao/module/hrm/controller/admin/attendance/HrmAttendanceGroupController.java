@@ -6,10 +6,10 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group.HrmAttendanceGroupSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceGroupService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceGroupService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,7 +40,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 考勤组")
 @RestController
-@RequestMapping("/hrm/attendance-group")
+@RequestMapping("/hrm/attendance/group")
 @Validated
 public class HrmAttendanceGroupController {
 
@@ -53,14 +53,14 @@ public class HrmAttendanceGroupController {
 
     @PostMapping("/create")
     @Operation(summary = "创建考勤组")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:create')")
     public CommonResult<Long> createAttendanceGroup(@Valid @RequestBody HrmAttendanceGroupSaveReqVO createReqVO) {
         return success(attendanceGroupService.createAttendanceGroup(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "修改考勤组")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:update')")
     public CommonResult<Boolean> updateAttendanceGroup(@Valid @RequestBody HrmAttendanceGroupSaveReqVO updateReqVO) {
         attendanceGroupService.updateAttendanceGroup(updateReqVO);
         return success(true);
@@ -69,7 +69,7 @@ public class HrmAttendanceGroupController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除考勤组")
     @Parameter(name = "id", description = "考勤组编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:delete')")
     public CommonResult<Boolean> deleteAttendanceGroup(@RequestParam("id") Long id) {
         attendanceGroupService.deleteAttendanceGroup(id);
         return success(true);
@@ -77,21 +77,21 @@ public class HrmAttendanceGroupController {
 
     @GetMapping("/get")
     @Operation(summary = "获得考勤组")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:query')")
     public CommonResult<HrmAttendanceGroupRespVO> getAttendanceGroup(@RequestParam("id") Long id) {
         return success(buildAttendanceGroupRespVO(attendanceGroupService.getAttendanceGroup(id)));
     }
 
     @GetMapping("/my")
     @Operation(summary = "获得员工所在考勤组")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:query')")
     public CommonResult<HrmAttendanceGroupRespVO> getMyAttendanceGroup(@RequestParam("employeeId") Long employeeId) {
         return success(buildAttendanceGroupRespVO(attendanceGroupService.getMyAttendanceGroup(employeeId)));
     }
 
     @GetMapping("/page")
     @Operation(summary = "获得考勤组分页")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:query')")
     public CommonResult<PageResult<HrmAttendanceGroupRespVO>> getAttendanceGroupPage(
             @Validated HrmAttendanceGroupPageReqVO pageReqVO) {
         PageResult<HrmAttendanceGroupDO> pageResult = attendanceGroupService.getAttendanceGroupPage(pageReqVO);
@@ -101,7 +101,7 @@ public class HrmAttendanceGroupController {
 
     @GetMapping("/simple-list")
     @Operation(summary = "获得考勤组精简列表")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-group:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:group:query')")
     public CommonResult<List<HrmAttendanceGroupRespVO>> getAttendanceGroupSimpleList() {
         return success(convertList(attendanceGroupService.getAttendanceGroupList(),
                 group -> new HrmAttendanceGroupRespVO().setId(group.getId()).setName(group.getName())));

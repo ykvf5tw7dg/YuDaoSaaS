@@ -1,0 +1,27 @@
+package cn.iocoder.yudao.module.hrm.dal.mysql.insurance.config;
+
+import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+@Mapper
+public interface HrmInsuranceSchemeMapper extends BaseMapperX<HrmInsuranceSchemeDO> {
+
+    default HrmInsuranceSchemeDO selectByName(String name) {
+        return selectOne(HrmInsuranceSchemeDO::getName, name);
+    }
+
+    default List<HrmInsuranceSchemeDO> selectListByIdDesc() {
+        return selectList(new LambdaQueryWrapperX<HrmInsuranceSchemeDO>().orderByDesc(HrmInsuranceSchemeDO::getId));
+    }
+
+    default List<HrmInsuranceSchemeDO> selectListByAreaId(Integer areaId) {
+        return selectList(new LambdaQueryWrapperX<HrmInsuranceSchemeDO>()
+                .eq(HrmInsuranceSchemeDO::getAreaId, areaId)
+                .orderByDesc(HrmInsuranceSchemeDO::getId));
+    }
+
+}

@@ -2,12 +2,12 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.SortablePageParam;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeEntryStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeSurveyTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTodoTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

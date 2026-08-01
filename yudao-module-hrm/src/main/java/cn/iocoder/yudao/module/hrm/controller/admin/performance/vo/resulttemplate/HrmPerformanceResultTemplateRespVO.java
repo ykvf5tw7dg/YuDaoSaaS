@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate;
 
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceResultTemplateDO.Level;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceResultTemplateDO.Level;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

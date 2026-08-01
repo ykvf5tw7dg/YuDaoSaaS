@@ -8,8 +8,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecrui
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.channel.HrmRecruitChannelStatusReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.config.HrmRecruitChannelDO;
+import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,7 +33,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 招聘渠道")
 @RestController
-@RequestMapping("/hrm/recruit-channel")
+@RequestMapping("/hrm/recruit/channel")
 @Validated
 public class HrmRecruitChannelController {
 
@@ -42,14 +42,14 @@ public class HrmRecruitChannelController {
 
     @PostMapping("/create")
     @Operation(summary = "创建招聘渠道")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:create')")
     public CommonResult<Long> createRecruitChannel(@Valid @RequestBody HrmRecruitChannelSaveReqVO createReqVO) {
         return success(recruitChannelService.createRecruitChannel(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新招聘渠道")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:update')")
     public CommonResult<Boolean> updateRecruitChannel(@Valid @RequestBody HrmRecruitChannelSaveReqVO updateReqVO) {
         recruitChannelService.updateRecruitChannel(updateReqVO);
         return success(true);
@@ -57,7 +57,7 @@ public class HrmRecruitChannelController {
 
     @PutMapping("/update-status")
     @Operation(summary = "更新招聘渠道状态")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:update')")
     public CommonResult<Boolean> updateRecruitChannelStatus(
             @Valid @RequestBody HrmRecruitChannelStatusReqVO statusReqVO) {
         recruitChannelService.updateRecruitChannelStatus(statusReqVO);
@@ -66,7 +66,7 @@ public class HrmRecruitChannelController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除招聘渠道")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:delete')")
     public CommonResult<Boolean> deleteRecruitChannel(@Valid @RequestBody HrmRecruitChannelDeleteReqVO deleteReqVO) {
         recruitChannelService.deleteRecruitChannel(deleteReqVO);
         return success(true);
@@ -75,7 +75,7 @@ public class HrmRecruitChannelController {
     @GetMapping("/get")
     @Operation(summary = "获得招聘渠道")
     @Parameter(name = "id", description = "招聘渠道编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:query')")
     public CommonResult<HrmRecruitChannelRespVO> getRecruitChannel(@RequestParam("id") Long id) {
         HrmRecruitChannelDO recruitChannel = recruitChannelService.getRecruitChannel(id);
         return success(BeanUtils.toBean(recruitChannel, HrmRecruitChannelRespVO.class));
@@ -83,7 +83,7 @@ public class HrmRecruitChannelController {
 
     @GetMapping("/page")
     @Operation(summary = "获得招聘渠道分页")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:query')")
     public CommonResult<PageResult<HrmRecruitChannelRespVO>> getRecruitChannelPage(@Validated HrmRecruitChannelPageReqVO pageReqVO) {
         PageResult<HrmRecruitChannelDO> pageResult = recruitChannelService.getRecruitChannelPage(pageReqVO);
         return success(BeanUtils.toBean(pageResult, HrmRecruitChannelRespVO.class));
@@ -91,7 +91,7 @@ public class HrmRecruitChannelController {
 
     @GetMapping("/simple-list")
     @Operation(summary = "获得招聘渠道精简列表")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-channel:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:channel:query')")
     public CommonResult<List<HrmRecruitChannelRespVO>> getRecruitChannelSimpleList() {
         return success(convertList(recruitChannelService.getRecruitChannelSimpleList(), channel ->
                 new HrmRecruitChannelRespVO().setId(channel.getId()).setName(channel.getName()).setStatus(channel.getStatus())));

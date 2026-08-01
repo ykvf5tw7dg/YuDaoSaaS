@@ -3,9 +3,9 @@ package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changerecord.HrmSalaryChangeRecordRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeRecordDO;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryChangeRecordTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryChangeRecordService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.employee.HrmSalaryChangeRecordDO;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTypeEnum;
+import cn.iocoder.yudao.module.hrm.service.salary.employee.HrmSalaryChangeRecordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,7 +26,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 定薪/调薪记录")
 @RestController
-@RequestMapping("/hrm/salary-change-record")
+@RequestMapping("/hrm/salary/change-record")
 @Validated
 public class HrmSalaryChangeRecordController {
 
@@ -36,7 +36,7 @@ public class HrmSalaryChangeRecordController {
     @GetMapping("/get")
     @Operation(summary = "获得定薪/调薪记录")
     @Parameter(name = "id", description = "记录编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<HrmSalaryChangeRecordRespVO> getSalaryChangeRecord(@RequestParam("id") Long id) {
         return success(buildSalaryChangeRecordRespVO(
                 salaryChangeRecordService.getSalaryChangeRecord(id)));
@@ -44,7 +44,7 @@ public class HrmSalaryChangeRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获得定薪/调薪记录列表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<List<HrmSalaryChangeRecordRespVO>> getSalaryChangeRecordList(
             @RequestParam("employeeId") Long employeeId) {
         return success(convertList(salaryChangeRecordService.getSalaryChangeRecordList(employeeId),
@@ -54,7 +54,7 @@ public class HrmSalaryChangeRecordController {
     @PutMapping("/cancel")
     @Operation(summary = "取消定薪/调薪记录")
     @Parameter(name = "id", description = "记录编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:update')")
     public CommonResult<Boolean> cancelSalaryChangeRecord(@RequestParam("id") Long id) {
         salaryChangeRecordService.cancelSalaryChangeRecord(id);
         return success(true);
@@ -63,7 +63,7 @@ public class HrmSalaryChangeRecordController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除定薪/调薪记录")
     @Parameter(name = "id", description = "记录编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-change-record:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:change-record:delete')")
     public CommonResult<Boolean> deleteSalaryChangeRecord(@RequestParam("id") Long id) {
         salaryChangeRecordService.deleteSalaryChangeRecord(id);
         return success(true);

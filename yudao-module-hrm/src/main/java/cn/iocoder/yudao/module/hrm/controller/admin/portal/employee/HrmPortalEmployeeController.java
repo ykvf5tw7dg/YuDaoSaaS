@@ -4,10 +4,10 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee.HrmPortalEmployeeUpdateReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeArchiveFieldEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeFieldConfigService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.enums.employee.config.HrmEmployeeArchiveFieldEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.config.HrmEmployeeFieldConfigService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
@@ -81,7 +81,7 @@ public class HrmPortalEmployeeController {
 
     @PutMapping("/update")
     @Operation(summary = "更新我的员工档案")
-    @PreAuthorize("@ss.hasPermission('hrm:portal:employee-update')")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:employee:update')")
     public CommonResult<Boolean> updateEmployee(
             @Valid @RequestBody HrmPortalEmployeeUpdateReqVO reqVO) {
         employeeService.updateEmployeeBySelf(getLoginUserId(), reqVO);

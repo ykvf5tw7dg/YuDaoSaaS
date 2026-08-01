@@ -15,29 +15,29 @@ import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRes
 import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO.TodoSurvey;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeePersonalNoteDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitCandidateDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeSurveyTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeTodoTypeEnum;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeePersonalNoteDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitInterviewDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthRecordDO;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeSurveyTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryMonthRecordStatusEnum;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceClockService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeContractService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeePersonalNoteService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitInterviewService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitPostService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthEmployeeRecordService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthRecordService;
+import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
+import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeContractService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeePersonalNoteService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
+import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitInterviewService;
+import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostService;
+import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthEmployeeRecordService;
+import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import jakarta.annotation.Resource;
@@ -64,6 +64,7 @@ import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetBySupplier;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.sum;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.HOME_CALENDAR_DATE_RANGE_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.ATTENDANCE;
@@ -73,8 +74,8 @@ import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.NOTE;
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.RECRUIT;
 import static cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum.REGULAR;
-import static cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum.CALENDAR_STATUSES;
-import static cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitCandidateStatusEnum.PROCESSING_STATUSES;
+import static cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum.CALENDAR_STATUSES;
+import static cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum.PROCESSING_STATUSES;
 
 /**
  * HRM 首页 Service 实现类
@@ -377,15 +378,9 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         List<HrmAttendanceClockDO> attendanceClocks = attendanceClockService
                 .getAttendanceClockListByEmployeeIdAndClockTime(loginEmployee.getId(),
                         LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
-        // TODO DONE @AI：公共集合工具未提供有序 Set 转换；此处使用 TreeSet 收集器同时完成去重和排序。
-        // TODO @AI：我们可以加一个！
-        // 打卡日期按自然日期去重并升序展示
-        Set<LocalDate> attendanceDates = attendanceClocks
-                .stream()
-                .map(HrmAttendanceClockDO::getClockTime)
-                .filter(Objects::nonNull)
-                .map(LocalDateTime::toLocalDate)
-                .collect(Collectors.toCollection(TreeSet::new));
+        // TODO DONE @AI：CollectionUtils 增加可指定 Set 实现的 convertSet 重载，此处使用 TreeSet 去重并排序。
+        Set<LocalDate> attendanceDates = convertSetBySupplier(attendanceClocks,
+                clock -> clock.getClockTime() == null ? null : clock.getClockTime().toLocalDate(), TreeSet::new);
 
         // 按去重且有序的打卡日期生成考勤事项
         attendanceDates.forEach(date -> items.add(buildCalendarItem(

@@ -15,14 +15,14 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSa
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoImportRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryEmployeeInfoDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeStatusTabEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryEmployeeInfoService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthRecordService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.employee.HrmSalaryEmployeeInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.salary.employee.HrmSalaryEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,11 +58,11 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
+import static cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeInfoChangeTypeEnum.UNSET;
 
 @Tag(name = "管理后台 - HRM 员工薪资信息")
 @RestController
-@RequestMapping("/hrm/salary-employee-info")
+@RequestMapping("/hrm/salary/employee-info")
 @Validated
 public class HrmSalaryEmployeeInfoController {
 
@@ -78,7 +78,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/page")
     @Operation(summary = "获得员工薪资信息分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<PageResult<HrmSalaryEmployeeInfoRespVO>> getSalaryEmployeeInfoPage(
             @Validated HrmSalaryEmployeeInfoPageReqVO reqVO) {
         PageResult<HrmEmployeeDO> pageResult = salaryEmployeeInfoService.getSalaryEmployeeInfoPage(reqVO);
@@ -87,7 +87,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/status-count")
     @Operation(summary = "获得员工薪资信息状态数量")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<List<HrmEmployeeStatusCountRespVO>> getSalaryEmployeeInfoStatusCount(
             @Validated HrmSalaryEmployeeInfoPageReqVO reqVO) {
         Map<Integer, Long> countMap = salaryEmployeeInfoService.getSalaryEmployeeInfoStatusCount(reqVO);
@@ -98,7 +98,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/get")
     @Operation(summary = "获得员工薪资信息")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<HrmSalaryEmployeeInfoRespVO> getSalaryEmployeeInfo(
             @RequestParam("employeeId") Long employeeId) {
         HrmEmployeeDO employee = employeeService.getEmployee(employeeId);
@@ -113,7 +113,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/get-adjustment-min-effect-date")
     @Operation(summary = "获得最早调薪生效日期")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:update')")
     public CommonResult<LocalDate> getSalaryAdjustmentMinEffectDate() {
         return success(getSalaryAdjustmentMinEffectDateValue());
     }
@@ -128,7 +128,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @PutMapping("/update")
     @Operation(summary = "修改员工薪资信息")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:update')")
     public CommonResult<Long> updateSalaryEmployeeInfo(
             @Valid @RequestBody HrmSalaryEmployeeInfoUpdateReqVO reqVO) {
         return success(salaryEmployeeInfoService.updateSalaryEmployeeInfo(reqVO));
@@ -136,7 +136,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @PutMapping("/update-list")
     @Operation(summary = "批量调薪")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:update')")
     public CommonResult<HrmSalaryEmployeeInfoUpdateListRespVO> updateSalaryEmployeeInfoList(
             @Valid @RequestBody HrmSalaryEmployeeInfoUpdateListReqVO reqVO) {
         return success(salaryEmployeeInfoService.updateSalaryEmployeeInfoList(reqVO));
@@ -144,7 +144,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/get-fix-import-template")
     @Operation(summary = "获得薪资档案定薪导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:import')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
     @ApiAccessLog(operateType = EXPORT)
     public void getFixImportTemplate(HttpServletResponse response) throws IOException {
         List<HrmSalaryOptionDO> options = salaryEmployeeInfoService.getSalaryImportOptionList();
@@ -156,7 +156,7 @@ public class HrmSalaryEmployeeInfoController {
     @PostMapping("/import-fix")
     @Operation(summary = "导入薪资档案定薪")
     @Parameter(name = "file", description = "Excel 文件", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:import')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importFixExcel(@RequestParam("file") MultipartFile file)
             throws IOException {
@@ -165,7 +165,7 @@ public class HrmSalaryEmployeeInfoController {
 
     @GetMapping("/get-change-import-template")
     @Operation(summary = "获得薪资档案调薪导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:import')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
     @ApiAccessLog(operateType = EXPORT)
     public void getChangeImportTemplate(HttpServletResponse response) throws IOException {
         List<HrmSalaryOptionDO> options = salaryEmployeeInfoService.getSalaryImportOptionList();
@@ -177,7 +177,7 @@ public class HrmSalaryEmployeeInfoController {
     @PostMapping("/import-change")
     @Operation(summary = "导入薪资档案调薪")
     @Parameter(name = "file", description = "Excel 文件", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:salary-employee-info:import')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:employee-info:import')")
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<HrmSalaryEmployeeInfoImportRespVO> importChangeExcel(@RequestParam("file") MultipartFile file)
             throws IOException {

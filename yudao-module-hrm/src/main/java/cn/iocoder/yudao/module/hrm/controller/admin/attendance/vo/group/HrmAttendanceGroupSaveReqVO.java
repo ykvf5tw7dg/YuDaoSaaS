@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;

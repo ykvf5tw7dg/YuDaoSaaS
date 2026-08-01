@@ -7,10 +7,10 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewResultReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitInterviewDO;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitInterviewService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitInterviewDO;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitInterviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,7 +41,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 招聘面试")
 @RestController
-@RequestMapping("/hrm/recruit-interview")
+@RequestMapping("/hrm/recruit/interview")
 @Validated
 public class HrmRecruitInterviewController {
 
@@ -52,14 +52,14 @@ public class HrmRecruitInterviewController {
 
     @PostMapping("/create")
     @Operation(summary = "创建招聘面试")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:interview:create')")
     public CommonResult<Long> createRecruitInterview(@Valid @RequestBody HrmRecruitInterviewSaveReqVO createReqVO) {
         return success(recruitInterviewService.createRecruitInterview(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新招聘面试")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:interview:update')")
     public CommonResult<Boolean> updateRecruitInterview(@Valid @RequestBody HrmRecruitInterviewSaveReqVO updateReqVO) {
         recruitInterviewService.updateRecruitInterview(updateReqVO);
         return success(true);
@@ -67,7 +67,7 @@ public class HrmRecruitInterviewController {
 
     @PutMapping("/update-result")
     @Operation(summary = "更新招聘面试结果")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:interview:update')")
     public CommonResult<Boolean> updateRecruitInterviewResult(@Valid @RequestBody HrmRecruitInterviewResultReqVO reqVO) {
         recruitInterviewService.updateRecruitInterviewResult(reqVO);
         return success(true);
@@ -76,7 +76,7 @@ public class HrmRecruitInterviewController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除招聘面试")
     @Parameter(name = "id", description = "面试编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:interview:delete')")
     public CommonResult<Boolean> deleteRecruitInterview(@RequestParam("id") Long id) {
         recruitInterviewService.deleteRecruitInterview(id);
         return success(true);
@@ -85,7 +85,7 @@ public class HrmRecruitInterviewController {
     @GetMapping("/get")
     @Operation(summary = "获得招聘面试")
     @Parameter(name = "id", description = "面试编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:interview:query')")
     public CommonResult<HrmRecruitInterviewRespVO> getRecruitInterview(@RequestParam("id") Long id) {
         return success(buildRecruitInterviewRespVO(recruitInterviewService.getRecruitInterview(id)));
     }
@@ -93,7 +93,7 @@ public class HrmRecruitInterviewController {
     @GetMapping("/list-by-candidate")
     @Operation(summary = "获得候选人的招聘面试列表")
     @Parameter(name = "candidateId", description = "候选人编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-interview:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:interview:query')")
     public CommonResult<List<HrmRecruitInterviewRespVO>> getRecruitInterviewListByCandidate(
             @RequestParam("candidateId") Long candidateId) {
         return success(buildRecruitInterviewRespVOList(

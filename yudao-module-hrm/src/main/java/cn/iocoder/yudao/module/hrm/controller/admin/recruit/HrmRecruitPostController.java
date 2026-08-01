@@ -11,14 +11,14 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPo
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostStatusReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostTypeDO;
-import cn.iocoder.yudao.module.hrm.enums.recruit.HrmRecruitPostStatusEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitCandidateService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitPostService;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitPostTypeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostTypeDO;
+import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
+import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostService;
+import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostTypeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,7 +53,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 @Tag(name = "管理后台 - HRM 招聘职位")
 @RestController
-@RequestMapping("/hrm/recruit-post")
+@RequestMapping("/hrm/recruit/post")
 @Validated
 public class HrmRecruitPostController {
 
@@ -71,14 +71,14 @@ public class HrmRecruitPostController {
 
     @PostMapping("/create")
     @Operation(summary = "创建招聘职位")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:create')")
     public CommonResult<Long> createRecruitPost(@Valid @RequestBody HrmRecruitPostSaveReqVO createReqVO) {
         return success(recruitPostService.createRecruitPost(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新招聘职位")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:update')")
     public CommonResult<Boolean> updateRecruitPost(@Valid @RequestBody HrmRecruitPostSaveReqVO updateReqVO) {
         recruitPostService.updateRecruitPost(updateReqVO);
         return success(true);
@@ -86,7 +86,7 @@ public class HrmRecruitPostController {
 
     @PutMapping("/update-status")
     @Operation(summary = "更新招聘职位状态")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:update')")
     public CommonResult<Boolean> updateRecruitPostStatus(@Valid @RequestBody HrmRecruitPostStatusReqVO reqVO) {
         recruitPostService.updateRecruitPostStatus(reqVO);
         return success(true);
@@ -95,14 +95,14 @@ public class HrmRecruitPostController {
     @GetMapping("/get")
     @Operation(summary = "获得招聘职位")
     @Parameter(name = "id", description = "招聘职位编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:query')")
     public CommonResult<HrmRecruitPostRespVO> getRecruitPost(@RequestParam("id") Long id) {
         return success(buildRecruitPostRespVO(recruitPostService.getRecruitPost(id)));
     }
 
     @GetMapping("/page")
     @Operation(summary = "获得招聘职位分页")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:query')")
     public CommonResult<PageResult<HrmRecruitPostRespVO>> getRecruitPostPage(
             @Validated HrmRecruitPostPageReqVO pageReqVO) {
         PageResult<HrmRecruitPostDO> pageResult = recruitPostService.getRecruitPostPage(pageReqVO);
@@ -111,7 +111,7 @@ public class HrmRecruitPostController {
 
     @GetMapping("/simple-list")
     @Operation(summary = "获得招聘职位精简列表")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:query')")
     public CommonResult<List<HrmRecruitPostRespVO>> getRecruitPostSimpleList() {
         return success(convertList(recruitPostService.getRecruitPostSimpleList(), post ->
                 new HrmRecruitPostRespVO().setId(post.getId()).setPostName(post.getPostName())
@@ -120,7 +120,7 @@ public class HrmRecruitPostController {
 
     @GetMapping("/status-count")
     @Operation(summary = "获得招聘职位状态数量")
-    @PreAuthorize("@ss.hasPermission('hrm:recruit-post:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:recruit:post:query')")
     public CommonResult<List<HrmRecruitStatusCountRespVO>> getRecruitPostStatusCount(
             @Validated HrmRecruitPostPageReqVO pageReqVO) {
         Map<Integer, Long> countMap = recruitPostService.getRecruitPostStatusCount(pageReqVO);

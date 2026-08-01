@@ -15,9 +15,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import static cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO.AGE_UNLIMITED_VALUE;
-import static cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO.SALARY_NEGOTIABLE_UNIT_VALUE;
-import static cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitPostDO.SALARY_NEGOTIABLE_VALUE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostDO.AGE_UNLIMITED_VALUE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostDO.SALARY_NEGOTIABLE_UNIT_VALUE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostDO.SALARY_NEGOTIABLE_VALUE;
 
 @Schema(description = "管理后台 - HRM 招聘职位新增/修改 Request VO")
 @Data

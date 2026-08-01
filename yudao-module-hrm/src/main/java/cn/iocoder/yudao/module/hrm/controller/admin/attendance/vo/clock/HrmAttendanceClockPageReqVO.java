@@ -2,9 +2,9 @@ package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockSourceEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.HrmAttendanceClockTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockSourceEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

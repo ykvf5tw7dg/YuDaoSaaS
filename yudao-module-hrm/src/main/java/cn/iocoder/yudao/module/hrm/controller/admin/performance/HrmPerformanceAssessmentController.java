@@ -14,15 +14,15 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan.HrmPerformancePlanRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformancePlanDO;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentProcessService;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentQueryService;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceAssessmentService;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformancePlanService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.performance.assessment.HrmPerformanceAssessmentProcessService;
+import cn.iocoder.yudao.module.hrm.service.performance.assessment.HrmPerformanceAssessmentQueryService;
+import cn.iocoder.yudao.module.hrm.service.performance.assessment.HrmPerformanceAssessmentService;
+import cn.iocoder.yudao.module.hrm.service.performance.plan.HrmPerformancePlanService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,7 +51,7 @@ import static cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUti
 
 @Tag(name = "管理后台 - HRM 员工绩效考核")
 @RestController
-@RequestMapping("/hrm/performance-assessment")
+@RequestMapping("/hrm/performance/assessment")
 @Validated
 public class HrmPerformanceAssessmentController {
 
@@ -66,7 +66,7 @@ public class HrmPerformanceAssessmentController {
 
     @PostMapping("/create-list")
     @Operation(summary = "添加员工绩效考核")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> addPerformancePlanEmployees(
             @Valid @RequestBody HrmPerformanceAssessmentBatchReqVO reqVO) {
         performancePlanService.addPerformancePlanEmployees(reqVO);
@@ -75,7 +75,7 @@ public class HrmPerformanceAssessmentController {
 
     @DeleteMapping("/delete-list")
     @Operation(summary = "移除员工绩效考核")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:update')")
     public CommonResult<Boolean> removePerformancePlanEmployees(
             @Valid @RequestBody HrmPerformanceAssessmentBatchReqVO reqVO) {
         performancePlanService.removePerformancePlanEmployees(reqVO);
@@ -84,7 +84,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/page")
     @Operation(summary = "获得员工绩效考核分页")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentPage(
             @Validated HrmPerformanceAssessmentPageReqVO reqVO) {
         PageResult<HrmPerformanceAssessmentDO> pageResult =
@@ -94,7 +94,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/unassigned-employee-id-list")
     @Operation(summary = "获得未加入指定绩效计划的员工编号列表")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<Long>> getPerformancePlanUnassignedEmployeeIdList(
             @RequestParam("planId") Long planId) {
         performancePlanService.validatePerformancePlanExists(planId);
@@ -110,7 +110,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/get")
     @Operation(summary = "获得员工绩效考核")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessment(@RequestParam("id") Long id) {
         HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getPerformanceAssessment(id);
         return success(performanceAssessmentQueryService.getPerformanceAssessmentProcessRespVO(
@@ -119,7 +119,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/process-record-list")
     @Operation(summary = "获得绩效流程记录列表")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceAssessmentProcessRecordList(
             @RequestParam("id") Long id) {
         HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getPerformanceAssessment(id);
@@ -128,7 +128,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-page")
     @Operation(summary = "获得绩效归档分页")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<PageResult<HrmPerformanceAssessmentRespVO>> getPerformanceAssessmentArchivePage(
             @Validated HrmPerformanceArchivePageReqVO reqVO) {
         PageResult<HrmPerformanceAssessmentDO> pageResult =
@@ -138,7 +138,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-employee-page")
     @Operation(summary = "获得员工绩效档案分页")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<PageResult<HrmPerformanceArchiveEmployeeRespVO>> getPerformanceArchiveEmployeePage(
             @Validated HrmPerformanceArchiveEmployeePageReqVO reqVO) {
         // 1. 查询存在归档考核的员工
@@ -159,7 +159,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-get")
     @Operation(summary = "获得绩效归档详情")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<HrmPerformanceAssessmentRespVO> getPerformanceAssessmentArchive(@RequestParam("id") Long id) {
         HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getPerformanceAssessmentArchive(id);
         return success(performanceAssessmentQueryService.getPerformanceAssessmentRespVO(assessment));
@@ -167,7 +167,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-process-record-list")
     @Operation(summary = "获得绩效归档流程记录列表")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceAssessmentArchiveProcessRecordList(
             @RequestParam("id") Long id) {
         HrmPerformanceAssessmentDO assessment = performanceAssessmentService.getPerformanceAssessmentArchive(id);
@@ -176,7 +176,7 @@ public class HrmPerformanceAssessmentController {
 
     @GetMapping("/archive-plan-simple-list")
     @Operation(summary = "获得绩效归档计划精简列表")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<List<HrmPerformancePlanRespVO>> getPerformanceArchivePlanSimpleList() {
         // 1. 查询存在归档考核的绩效计划
         List<HrmPerformanceAssessmentDO> assessments =
@@ -192,7 +192,7 @@ public class HrmPerformanceAssessmentController {
     @DeleteMapping("/archive-delete")
     @Operation(summary = "删除绩效归档记录")
     @Parameter(name = "ids", description = "绩效归档记录编号列表", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:delete')")
     public CommonResult<Boolean> deletePerformanceArchiveRecords(
             @RequestParam("ids") @NotEmpty(message = "归档记录不能为空") List<Long> ids) {
         performanceAssessmentService.deletePerformanceArchiveRecords(ids);
@@ -202,7 +202,7 @@ public class HrmPerformanceAssessmentController {
     @DeleteMapping("/archive-employee-delete")
     @Operation(summary = "删除员工的全部绩效档案")
     @Parameter(name = "employeeIds", description = "员工编号列表", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:performance-archive:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:archive:delete')")
     public CommonResult<Boolean> deletePerformanceArchiveEmployeeRecords(
             @RequestParam("employeeIds") @NotEmpty(message = "员工不能为空") List<Long> employeeIds) {
         performanceAssessmentService.deletePerformanceArchiveRecordsByEmployeeIds(employeeIds);

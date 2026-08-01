@@ -2,8 +2,8 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.personalnote.HrmEmployeePersonalNoteCreateReqVO;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeePersonalNoteService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeePersonalNoteService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,7 +34,7 @@ public class HrmEmployeePersonalNoteController {
 
     @PostMapping("/create")
     @Operation(summary = "创建员工个人备忘")
-    @PreAuthorize("@ss.hasPermission('hrm:employee-personal-note:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:personal-note:create')")
     public CommonResult<Long> createPersonalNote(
             @Valid @RequestBody HrmEmployeePersonalNoteCreateReqVO reqVO) {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();
@@ -44,7 +44,7 @@ public class HrmEmployeePersonalNoteController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除员工个人备忘")
     @Parameter(name = "id", description = "员工个人备忘编号", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:employee-personal-note:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:personal-note:delete')")
     public CommonResult<Boolean> deletePersonalNote(@RequestParam("id") Long id) {
         Long employeeId = employeeService.validateEmployeeBySelf(getLoginUserId()).getId();
         personalNoteService.deletePersonalNote(employeeId, id);

@@ -5,8 +5,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCancelReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceLeaveService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceLeaveDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceLeaveService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -44,7 +44,7 @@ public class HrmPortalAttendanceLeaveController {
 
     @PostMapping("/create")
     @Operation(summary = "创建我的请假申请")
-    @PreAuthorize("@ss.hasPermission('hrm:portal:attendance-leave')")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:attendance:leave')")
     public CommonResult<Long> createAttendanceLeave(
             @Valid @RequestBody HrmAttendanceLeaveCreateReqVO reqVO) {
         return success(attendanceLeaveService.createLeaveApplication(getLoginUserId(), reqVO));
@@ -52,7 +52,7 @@ public class HrmPortalAttendanceLeaveController {
 
     @PutMapping("/cancel")
     @Operation(summary = "取消我的请假申请")
-    @PreAuthorize("@ss.hasPermission('hrm:portal:attendance-leave')")
+    @PreAuthorize("@ss.hasPermission('hrm:portal:attendance:leave')")
     public CommonResult<Boolean> cancelAttendanceLeave(
             @Valid @RequestBody HrmAttendanceLeaveCancelReqVO reqVO) {
         // TODO DONE @AI：取消是命令操作，无需 Bean 转换；记录查询和归属校验由 Service 统一完成。

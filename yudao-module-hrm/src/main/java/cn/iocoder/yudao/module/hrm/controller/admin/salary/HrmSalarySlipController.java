@@ -11,10 +11,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlip
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipRemarkReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.HrmSalarySlipRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipDO;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalarySlipService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipDO;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.salary.slip.HrmSalarySlipService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,7 +42,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 工资条")
 @RestController
-@RequestMapping("/hrm/salary-slip")
+@RequestMapping("/hrm/salary/slip")
 @Validated
 public class HrmSalarySlipController {
 
@@ -56,7 +56,7 @@ public class HrmSalarySlipController {
 
     @GetMapping("/page")
     @Operation(summary = "获得工资条分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<PageResult<HrmSalarySlipRespVO>> getSalarySlipPage(
             @Validated HrmSalarySlipPageReqVO reqVO) {
         // 1. 根据员工展示条件获得员工编号
@@ -82,14 +82,14 @@ public class HrmSalarySlipController {
 
     @GetMapping("/get")
     @Operation(summary = "获得工资条")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<HrmSalarySlipRespVO> getSalarySlip(@RequestParam("id") Long id) {
         return success(buildSalarySlipRespVO(salarySlipService.getSalarySlip(id)));
     }
 
     @PutMapping("/remark")
     @Operation(summary = "修改工资条备注")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:update')")
     public CommonResult<Boolean> updateSalarySlipRemark(
             @Valid @RequestBody HrmSalarySlipRemarkReqVO reqVO) {
         salarySlipService.updateSalarySlipRemark(reqVO);

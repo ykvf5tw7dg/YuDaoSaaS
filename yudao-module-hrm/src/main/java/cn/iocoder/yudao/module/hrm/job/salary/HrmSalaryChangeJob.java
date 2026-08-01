@@ -3,7 +3,7 @@ package cn.iocoder.yudao.module.hrm.job.salary;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.quartz.core.handler.JobHandler;
 import cn.iocoder.yudao.framework.tenant.core.job.TenantJob;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.salary.employee.HrmSalaryEmployeeInfoService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 

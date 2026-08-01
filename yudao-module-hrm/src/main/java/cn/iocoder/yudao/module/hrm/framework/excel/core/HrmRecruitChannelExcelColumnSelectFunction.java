@@ -2,8 +2,8 @@ package cn.iocoder.yudao.module.hrm.framework.excel.core;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.excel.core.function.ExcelColumnSelectFunction;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.HrmRecruitChannelDO;
-import cn.iocoder.yudao.module.hrm.service.recruit.HrmRecruitChannelService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.config.HrmRecruitChannelDO;
+import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 

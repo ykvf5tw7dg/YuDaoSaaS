@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee;
 
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.config.HrmEmployeeFieldConfigRespVO;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeFieldConfigService;
+import cn.iocoder.yudao.module.hrm.service.employee.config.HrmEmployeeFieldConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;

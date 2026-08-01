@@ -19,7 +19,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceStatisticsService;
+import cn.iocoder.yudao.module.hrm.service.attendance.statistics.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,7 +51,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 考勤统计")
 @RestController
-@RequestMapping("/hrm/attendance-statistics")
+@RequestMapping("/hrm/attendance/statistics")
 @Validated
 public class HrmAttendanceStatisticsController {
 
@@ -63,7 +63,7 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/daily-detail")
     @Operation(summary = "查询员工每日打卡明细")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:query')")
     public CommonResult<HrmAttendanceDailyDetailRespVO> getAttendanceDailyDetail(
             @Valid HrmAttendanceDailyDetailReqVO reqVO) {
         return success(attendanceStatisticsService.getAttendanceDailyDetail(reqVO));
@@ -71,7 +71,7 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/month-record-page")
     @Operation(summary = "查询员工月度考勤汇总")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-statistics:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:statistics:query')")
     public CommonResult<PageResult<HrmAttendanceMonthRecordRespVO>> getAttendanceMonthRecordPage(
             @Valid HrmAttendanceMonthRecordPageReqVO reqVO) {
         PageResult<HrmAttendanceMonthRecordRespVO> pageResult =
@@ -82,7 +82,7 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/month-daily-page")
     @Operation(summary = "查询员工月度打卡概况")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:query')")
     public CommonResult<PageResult<HrmAttendanceMonthDailyOverviewRespVO>> getAttendanceMonthDailyOverviewPage(
             @Valid HrmAttendanceMonthRecordPageReqVO reqVO) {
         PageResult<HrmAttendanceMonthDailyOverviewRespVO> pageResult =
@@ -93,7 +93,7 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/month-record-export-excel")
     @Operation(summary = "导出员工月度考勤汇总")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-statistics:export')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:statistics:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportAttendanceMonthRecord(@Validated HrmAttendanceMonthRecordPageReqVO exportReqVO,
                                             HttpServletResponse response) throws IOException {
@@ -106,7 +106,7 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/month-daily-export-excel")
     @Operation(summary = "导出员工月度打卡概况")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:export')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportAttendanceMonthDailyOverview(@Validated HrmAttendanceMonthRecordPageReqVO exportReqVO,
                                                    HttpServletResponse response) throws IOException {
@@ -120,7 +120,7 @@ public class HrmAttendanceStatisticsController {
 
     @GetMapping("/month-detail")
     @Operation(summary = "查询员工月度考勤详情")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-statistics:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:statistics:query')")
     public CommonResult<HrmAttendanceMonthDetailRespVO> getAttendanceMonthDetail(
             @RequestParam("employeeId") Long employeeId,
             @RequestParam("year") Integer year,

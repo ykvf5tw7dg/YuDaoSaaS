@@ -15,7 +15,4 @@ public interface MessageTemplateConstants {
     String PERFORMANCE_PROCESS_RESULT = "hrm_performance_process_result"; // 绩效处理结果通知
     String SALARY_SLIP_SENT = "hrm_salary_slip_sent"; // 工资条发放通知
 
-    // TODO DONE @AI：模板参数键不建立嵌套常量，按项目惯例在各消息发送场景直接声明。
-    // TODO DONE @AI：固定跳转地址不建立嵌套常量，避免维护脱离使用场景的通用路由集合。
-
 }

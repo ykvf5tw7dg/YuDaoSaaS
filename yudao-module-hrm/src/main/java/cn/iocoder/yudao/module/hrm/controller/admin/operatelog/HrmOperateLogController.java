@@ -52,8 +52,8 @@ public class HrmOperateLogController {
 
     @GetMapping("/page")
     @Operation(summary = "获得操作日志")
-    @PreAuthorize("@ss.hasAnyPermissions('hrm:recruit-post:query', 'hrm:recruit-candidate:query', "
-            + "'hrm:employee:query', 'hrm:performance-plan:query')")
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:recruit:post:query', 'hrm:recruit:candidate:query', "
+            + "'hrm:employee:query', 'hrm:performance:plan:query')")
     public CommonResult<PageResult<HrmOperateLogRespVO>> getOperateLogPage(
             @Valid HrmOperateLogPageReqVO pageReqVO) {
         OperateLogPageReqDTO reqDTO = new OperateLogPageReqDTO();

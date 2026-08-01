@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.em
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.insurance.employee.HrmInsuranceEmployeeStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;

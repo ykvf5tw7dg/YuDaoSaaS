@@ -13,17 +13,17 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employ
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryGroupDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryTaxRuleDO;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceStatisticsService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryGroupService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthEmployeeRecordService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthRecordService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryTaxRuleService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryTaxRuleDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.statistics.HrmAttendanceStatisticsService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryGroupService;
+import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthEmployeeRecordService;
+import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthRecordService;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryTaxRuleService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -60,11 +60,11 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.SALARY;
+import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.SALARY;
 
 @Tag(name = "管理后台 - HRM 月度工资表")
 @RestController
-@RequestMapping("/hrm/salary-month-record")
+@RequestMapping("/hrm/salary/month-record")
 @Validated
 public class HrmSalaryMonthRecordController {
 
@@ -86,7 +86,7 @@ public class HrmSalaryMonthRecordController {
 
     @PostMapping("/create-next")
     @Operation(summary = "创建下月工资表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:create')")
     public CommonResult<Long> createNextMonthRecord() {
         return success(salaryMonthRecordService.createNextMonthRecord());
     }
@@ -94,7 +94,7 @@ public class HrmSalaryMonthRecordController {
     @PostMapping("/compute")
     @Operation(summary = "核算工资表")
     @Parameter(name = "id", description = "工资表编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     public CommonResult<Boolean> computeMonthRecord(@RequestParam("id") Long id) {
         salaryMonthRecordService.computeMonthRecord(id);
         return success(true);
@@ -110,7 +110,7 @@ public class HrmSalaryMonthRecordController {
             @Parameter(name = "additionalDeductionFile", description = "专项附加扣除数据文件"),
             @Parameter(name = "cumulativeTaxFile", description = "上月个税累计数据文件")
     })
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = IMPORT)
     public CommonResult<Boolean> computeMonthRecordWithImport(
             @RequestParam("id") Long id,
@@ -129,7 +129,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get-attendance-import-template")
     @Operation(summary = "获得工资表考勤导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = EXPORT)
     public void getAttendanceImportTemplate(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
@@ -166,7 +166,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get-cumulative-tax-import-template")
     @Operation(summary = "获得工资表上月个税累计导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = EXPORT)
     public void getCumulativeTaxImportTemplate(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
@@ -181,7 +181,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get-additional-deduction-import-template")
     @Operation(summary = "获得工资表专项附加扣除导入模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:compute')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:compute')")
     @ApiAccessLog(operateType = EXPORT)
     public void getAdditionalDeductionImportTemplate(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId,
@@ -196,7 +196,7 @@ public class HrmSalaryMonthRecordController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除月度工资表")
     @Parameter(name = "id", description = "工资表编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:delete')")
     public CommonResult<Boolean> deleteMonthRecord(@RequestParam("id") Long id) {
         salaryMonthRecordService.deleteMonthRecord(id);
         return success(true);
@@ -204,7 +204,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/get")
     @Operation(summary = "获得月度工资表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<HrmSalaryMonthRecordRespVO> getMonthRecord(@RequestParam("id") Long id) {
         HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.getMonthRecord(id);
         return success(buildMonthRecordRespVO(monthRecord));
@@ -212,7 +212,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/page")
     @Operation(summary = "获得月度工资表分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<PageResult<HrmSalaryMonthRecordRespVO>> getMonthRecordPage(
             @Valid HrmSalaryMonthRecordPageReqVO reqVO) {
         PageResult<HrmSalaryMonthRecordDO> pageResult = salaryMonthRecordService.getMonthRecordPage(reqVO);
@@ -221,7 +221,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/last")
     @Operation(summary = "获得最近月度工资表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<HrmSalaryMonthRecordRespVO> getLastMonthRecord() {
         HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.getLastMonthRecord();
         return success(buildMonthRecordRespVO(monthRecord));
@@ -229,7 +229,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/payroll-readiness")
     @Operation(summary = "获得工资核算准备情况")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<HrmSalaryPayrollReadinessRespVO> getPayrollReadiness(
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId) {
         HrmSalaryPayrollReadinessRespVO readiness =
@@ -241,7 +241,7 @@ public class HrmSalaryMonthRecordController {
 
     @GetMapping("/option-summary")
     @Operation(summary = "获得工资项汇总")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<List<HrmSalaryOptionValueVO>> getMonthOptionSummary(
             @Valid HrmSalaryMonthEmployeeRecordListReqVO reqVO) {
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords =

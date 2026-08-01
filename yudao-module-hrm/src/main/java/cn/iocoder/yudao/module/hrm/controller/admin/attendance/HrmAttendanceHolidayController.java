@@ -6,8 +6,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidayPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidayRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.holiday.HrmAttendanceHolidaySaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceHolidayDO;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceHolidayService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceHolidayDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceHolidayService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
@@ -31,7 +31,7 @@ import static cn.iocoder.yudao.framework.common.util.date.DateUtils.FORMAT_YEAR_
 
 @Tag(name = "管理后台 - HRM 考勤节假日")
 @RestController
-@RequestMapping("/hrm/attendance-holiday")
+@RequestMapping("/hrm/attendance/holiday")
 @Validated
 public class HrmAttendanceHolidayController {
 
@@ -40,14 +40,14 @@ public class HrmAttendanceHolidayController {
 
     @PostMapping("/create")
     @Operation(summary = "创建考勤节假日")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:create')")
     public CommonResult<Long> createAttendanceHoliday(@Valid @RequestBody HrmAttendanceHolidaySaveReqVO createReqVO) {
         return success(attendanceHolidayService.createAttendanceHoliday(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "修改考勤节假日")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:update')")
     public CommonResult<Boolean> updateAttendanceHoliday(@Valid @RequestBody HrmAttendanceHolidaySaveReqVO updateReqVO) {
         attendanceHolidayService.updateAttendanceHoliday(updateReqVO);
         return success(true);
@@ -55,7 +55,7 @@ public class HrmAttendanceHolidayController {
 
     @DeleteMapping("/delete")
     @Operation(summary = "删除考勤节假日")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:delete')")
     public CommonResult<Boolean> deleteAttendanceHoliday(@RequestParam("id") Long id) {
         attendanceHolidayService.deleteAttendanceHoliday(id);
         return success(true);
@@ -63,7 +63,7 @@ public class HrmAttendanceHolidayController {
 
     @GetMapping("/get")
     @Operation(summary = "获得考勤节假日")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:query')")
     public CommonResult<HrmAttendanceHolidayRespVO> getAttendanceHoliday(@RequestParam("id") Long id) {
         HrmAttendanceHolidayDO holiday = attendanceHolidayService.getAttendanceHoliday(id);
         return success(BeanUtils.toBean(holiday, HrmAttendanceHolidayRespVO.class));
@@ -71,7 +71,7 @@ public class HrmAttendanceHolidayController {
 
     @GetMapping("/check")
     @Operation(summary = "检查日期是否为考勤节假日")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:query')")
     public CommonResult<HrmAttendanceHolidayRespVO> checkAttendanceHoliday(
             @RequestParam("day")
             @DateTimeFormat(pattern = FORMAT_YEAR_MONTH_DAY_HOUR_MINUTE_SECOND) LocalDateTime day) {
@@ -81,7 +81,7 @@ public class HrmAttendanceHolidayController {
 
     @GetMapping("/page")
     @Operation(summary = "获得考勤节假日分页")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-holiday:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:holiday:query')")
     public CommonResult<PageResult<HrmAttendanceHolidayRespVO>> getAttendanceHolidayPage(
             @Validated HrmAttendanceHolidayPageReqVO pageReqVO) {
         PageResult<HrmAttendanceHolidayDO> pageResult = attendanceHolidayService.getAttendanceHolidayPage(pageReqVO);

@@ -11,10 +11,10 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employ
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryPerformanceCoefficientReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryMonthEmployeeRecordService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthEmployeeRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,7 +44,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 员工月度工资")
 @RestController
-@RequestMapping("/hrm/salary-month-employee-record")
+@RequestMapping("/hrm/salary/month-employee-record")
 @Validated
 public class HrmSalaryMonthEmployeeRecordController {
 
@@ -57,7 +57,7 @@ public class HrmSalaryMonthEmployeeRecordController {
 
     @PutMapping("/update-list")
     @Operation(summary = "批量修改员工工资项")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:update')")
     public CommonResult<Boolean> updateMonthEmployeeRecordList(
             @NotEmpty(message = "员工工资记录不能为空")
             @RequestBody List<@Valid HrmSalaryMonthEmployeeRecordUpdateReqVO> reqVOs) {
@@ -67,7 +67,7 @@ public class HrmSalaryMonthEmployeeRecordController {
 
     @GetMapping("/page")
     @Operation(summary = "获得员工月度工资分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<PageResult<HrmSalaryMonthEmployeeRecordRespVO>> getMonthEmployeeRecordPage(
             @Valid HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
         PageResult<HrmSalaryMonthEmployeeRecordDO> pageResult =
@@ -78,7 +78,7 @@ public class HrmSalaryMonthEmployeeRecordController {
 
     @GetMapping("/employee-page")
     @Operation(summary = "获得指定员工的月度工资分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<PageResult<HrmSalaryMonthEmployeeRecordRespVO>> getEmployeeMonthRecordPage(
             @Valid HrmSalaryEmployeeMonthRecordPageReqVO reqVO) {
         PageResult<HrmSalaryMonthEmployeeRecordDO> pageResult =
@@ -89,7 +89,7 @@ public class HrmSalaryMonthEmployeeRecordController {
 
     @GetMapping("/list")
     @Operation(summary = "获得员工月度工资列表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<List<HrmSalaryMonthEmployeeRecordRespVO>> getMonthEmployeeRecordList(
             @Valid HrmSalaryMonthEmployeeRecordListReqVO reqVO) {
         return success(buildMonthEmployeeRecordRespVOList(
@@ -98,7 +98,7 @@ public class HrmSalaryMonthEmployeeRecordController {
 
     @GetMapping("/change-count")
     @Operation(summary = "获得工资表员工异动分类数量")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<Map<Integer, Long>> getMonthEmployeeChangeCount(
             @Valid HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
         return success(monthEmployeeRecordService.getMonthEmployeeChangeCount(reqVO));
@@ -106,7 +106,7 @@ public class HrmSalaryMonthEmployeeRecordController {
 
     @PostMapping("/performance-coefficients")
     @Operation(summary = "获得员工绩效系数")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:month-record:query')")
     public CommonResult<Map<Long, BigDecimal>> getPerformanceCoefficientMap(
             @Valid @RequestBody HrmSalaryPerformanceCoefficientReqVO reqVO) {
         return success(monthEmployeeRecordService.getPerformanceCoefficientMap(reqVO));

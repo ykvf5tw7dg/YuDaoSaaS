@@ -4,8 +4,8 @@ import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.changetemplate.HrmSalaryChangeTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryChangeTemplateDO;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryChangeTemplateService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryChangeTemplateDO;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryChangeTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +28,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 @Tag(name = "管理后台 - HRM 调薪模板")
 @RestController
-@RequestMapping("/hrm/salary-change-template")
+@RequestMapping("/hrm/salary/change-template")
 @Validated
 public class HrmSalaryChangeTemplateController {
 
@@ -37,7 +37,7 @@ public class HrmSalaryChangeTemplateController {
 
     @PostMapping("/create")
     @Operation(summary = "创建调薪模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:change-template:create')")
     public CommonResult<Long> createSalaryChangeTemplate(
             @Valid @RequestBody HrmSalaryChangeTemplateSaveReqVO createReqVO) {
         return success(salaryChangeTemplateService.createSalaryChangeTemplate(createReqVO));
@@ -45,7 +45,7 @@ public class HrmSalaryChangeTemplateController {
 
     @PutMapping("/update")
     @Operation(summary = "更新调薪模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:change-template:update')")
     public CommonResult<Boolean> updateSalaryChangeTemplate(
             @Valid @RequestBody HrmSalaryChangeTemplateSaveReqVO updateReqVO) {
         salaryChangeTemplateService.updateSalaryChangeTemplate(updateReqVO);
@@ -55,7 +55,7 @@ public class HrmSalaryChangeTemplateController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除调薪模板")
     @Parameter(name = "id", description = "调薪模板编号", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:change-template:delete')")
     public CommonResult<Boolean> deleteSalaryChangeTemplate(@RequestParam("id") Long id) {
         salaryChangeTemplateService.deleteSalaryChangeTemplate(id);
         return success(true);
@@ -64,7 +64,7 @@ public class HrmSalaryChangeTemplateController {
     @GetMapping("/get")
     @Operation(summary = "获得调薪模板")
     @Parameter(name = "id", description = "调薪模板编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:change-template:query')")
     public CommonResult<HrmSalaryChangeTemplateRespVO> getSalaryChangeTemplate(@RequestParam("id") Long id) {
         HrmSalaryChangeTemplateDO template = salaryChangeTemplateService.getSalaryChangeTemplate(id);
         return success(BeanUtils.toBean(template, HrmSalaryChangeTemplateRespVO.class));
@@ -72,8 +72,8 @@ public class HrmSalaryChangeTemplateController {
 
     @GetMapping("/list")
     @Operation(summary = "获得调薪模板列表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-change-template:query') "
-            + "or @ss.hasPermission('hrm:salary-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:change-template:query') "
+            + "or @ss.hasPermission('hrm:salary:employee-info:query')")
     public CommonResult<List<HrmSalaryChangeTemplateRespVO>> getSalaryChangeTemplateList() {
         List<HrmSalaryChangeTemplateDO> list = salaryChangeTemplateService.getSalaryChangeTemplateList();
         return success(BeanUtils.toBean(list, HrmSalaryChangeTemplateRespVO.class));

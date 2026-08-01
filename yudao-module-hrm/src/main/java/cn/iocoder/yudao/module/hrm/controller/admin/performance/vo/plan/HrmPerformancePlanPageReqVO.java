@@ -2,8 +2,8 @@ package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan;
 
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformancePlanStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.performance.HrmPerformanceStageTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;

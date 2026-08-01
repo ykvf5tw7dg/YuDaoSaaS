@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.contract;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractStatusEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeContractTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeContractStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeContractTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;

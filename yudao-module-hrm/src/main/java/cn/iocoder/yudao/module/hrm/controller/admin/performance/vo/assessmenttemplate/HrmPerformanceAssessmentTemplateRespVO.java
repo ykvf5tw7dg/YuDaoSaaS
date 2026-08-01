@@ -1,6 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate;
 
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceAssessmentTemplateDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceAssessmentTemplateDO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

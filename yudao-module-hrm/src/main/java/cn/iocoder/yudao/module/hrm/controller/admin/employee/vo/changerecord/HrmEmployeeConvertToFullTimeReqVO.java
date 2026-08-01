@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.employee.HrmEmployeeChangeReasonEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeReasonEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;

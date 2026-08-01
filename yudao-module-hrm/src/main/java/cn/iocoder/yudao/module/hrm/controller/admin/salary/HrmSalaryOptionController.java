@@ -6,8 +6,8 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOp
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateEnabledReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionUpdateVisibleReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalaryOptionService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryOptionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,7 +31,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 薪资项")
 @RestController
-@RequestMapping("/hrm/salary-option")
+@RequestMapping("/hrm/salary/option")
 @Validated
 public class HrmSalaryOptionController {
 
@@ -40,14 +40,14 @@ public class HrmSalaryOptionController {
 
     @PostMapping("/create")
     @Operation(summary = "创建薪资项")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:option:create')")
     public CommonResult<Long> createSalaryOption(@Valid @RequestBody HrmSalaryOptionSaveReqVO reqVO) {
         return success(salaryOptionService.createSalaryOption(reqVO));
     }
 
     @PutMapping("/update-enabled")
     @Operation(summary = "更新薪资项启用状态")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:option:update')")
     public CommonResult<Boolean> updateSalaryOptionEnabled(
             @Valid @RequestBody HrmSalaryOptionUpdateEnabledReqVO reqVO) {
         salaryOptionService.updateSalaryOptionEnabled(reqVO.getId(), reqVO.getEnabled());
@@ -56,7 +56,7 @@ public class HrmSalaryOptionController {
 
     @PutMapping("/update-visible")
     @Operation(summary = "更新薪资项显示状态")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:option:update')")
     public CommonResult<Boolean> updateSalaryOptionVisible(
             @Valid @RequestBody HrmSalaryOptionUpdateVisibleReqVO reqVO) {
         salaryOptionService.updateSalaryOptionVisible(reqVO.getId(), reqVO.getVisible());
@@ -66,7 +66,7 @@ public class HrmSalaryOptionController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除薪资项")
     @Parameter(name = "id", description = "薪资项编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:option:delete')")
     public CommonResult<Boolean> deleteSalaryOption(@RequestParam("id") Long id) {
         salaryOptionService.deleteSalaryOption(id);
         return success(true);
@@ -74,7 +74,7 @@ public class HrmSalaryOptionController {
 
     @PutMapping("/sync")
     @Operation(summary = "同步标准薪资项")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:option:update')")
     public CommonResult<Boolean> syncSalaryOption() {
         salaryOptionService.syncSalaryOption();
         return success(true);
@@ -82,7 +82,7 @@ public class HrmSalaryOptionController {
 
     @GetMapping("/list")
     @Operation(summary = "获得薪资项列表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-option:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:option:query')")
     public CommonResult<List<HrmSalaryOptionRespVO>> getSalaryOptionList() {
         List<HrmSalaryOptionDO> list = salaryOptionService.getSalaryOptionList();
         return success(BeanUtils.toBean(list, HrmSalaryOptionRespVO.class));

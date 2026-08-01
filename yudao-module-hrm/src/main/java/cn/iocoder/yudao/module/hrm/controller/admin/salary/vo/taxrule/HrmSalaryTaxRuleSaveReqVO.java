@@ -1,8 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxCycleTypeEnum;
-import cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
@@ -17,8 +17,8 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.NONE;
-import static cn.iocoder.yudao.module.hrm.enums.salary.HrmSalaryTaxTypeEnum.SALARY;
+import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.NONE;
+import static cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum.SALARY;
 
 @Schema(description = "管理后台 - HRM 计税规则保存 Request VO")
 @Data

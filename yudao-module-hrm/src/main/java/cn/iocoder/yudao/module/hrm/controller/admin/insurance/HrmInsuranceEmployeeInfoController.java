@@ -5,10 +5,10 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.employeeinfo.HrmInsuranceEmployeeInfoRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.employeeinfo.HrmInsuranceEmployeeInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.employeeinfo.HrmInsuranceEmployeeInfoUpdateSchemeReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceEmployeeInfoDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeDO;
-import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
-import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceSchemeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.employee.HrmInsuranceEmployeeInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
+import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,7 +27,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 
 @Tag(name = "管理后台 - HRM 员工参保信息")
 @RestController
-@RequestMapping("/hrm/insurance-employee-info")
+@RequestMapping("/hrm/insurance/employee-info")
 @Validated
 public class HrmInsuranceEmployeeInfoController {
 
@@ -39,7 +39,7 @@ public class HrmInsuranceEmployeeInfoController {
     @GetMapping("/get")
     @Operation(summary = "获得员工参保信息")
     @Parameter(name = "employeeId", description = "员工编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-employee-info:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:employee-info:query')")
     public CommonResult<HrmInsuranceEmployeeInfoRespVO> getInsuranceEmployeeInfo(
             @RequestParam("employeeId") Long employeeId) {
         HrmInsuranceEmployeeInfoDO employeeInfo = insuranceEmployeeInfoService
@@ -55,7 +55,7 @@ public class HrmInsuranceEmployeeInfoController {
 
     @PutMapping("/save")
     @Operation(summary = "保存员工参保信息")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-employee-info:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:employee-info:update')")
     public CommonResult<Long> saveInsuranceEmployeeInfo(
             @Valid @RequestBody HrmInsuranceEmployeeInfoSaveReqVO reqVO) {
         return success(insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(reqVO));
@@ -63,7 +63,7 @@ public class HrmInsuranceEmployeeInfoController {
 
     @PutMapping("/update-scheme")
     @Operation(summary = "更新员工参保方案")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-employee-info:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:employee-info:update')")
     public CommonResult<Boolean> updateEmployeeScheme(
             @Valid @RequestBody HrmInsuranceEmployeeInfoUpdateSchemeReqVO reqVO) {
         insuranceEmployeeInfoService.updateEmployeeScheme(reqVO.getEmployeeId(), reqVO.getSchemeId());

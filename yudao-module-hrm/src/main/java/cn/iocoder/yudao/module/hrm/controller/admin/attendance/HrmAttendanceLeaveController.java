@@ -9,10 +9,10 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.excel.core.util.ExcelUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeavePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeaveRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceLeaveDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceLeaveService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceLeaveDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceLeaveService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,7 +38,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 请假")
 @RestController
-@RequestMapping("/hrm/attendance-leave")
+@RequestMapping("/hrm/attendance/leave")
 @Validated
 public class HrmAttendanceLeaveController {
 
@@ -52,7 +52,7 @@ public class HrmAttendanceLeaveController {
 
     @GetMapping("/get")
     @Operation(summary = "获得请假")
-    @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance-leave:query', "
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance:leave:query', "
             + "'bpm:process-instance:query', 'bpm:task:query')")
     public CommonResult<HrmAttendanceLeaveRespVO> getAttendanceLeave(@RequestParam("id") Long id) {
         HrmAttendanceLeaveDO list = attendanceLeaveService.getAttendanceLeave(id);
@@ -61,7 +61,7 @@ public class HrmAttendanceLeaveController {
 
     @GetMapping("/page")
     @Operation(summary = "获得请假分页")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-leave:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:leave:query')")
     public CommonResult<PageResult<HrmAttendanceLeaveRespVO>> getAttendanceLeavePage(
             @Validated HrmAttendanceLeavePageReqVO pageReqVO) {
         PageResult<HrmAttendanceLeaveDO> pageResult = attendanceLeaveService.getAttendanceLeavePage(pageReqVO);
@@ -70,7 +70,7 @@ public class HrmAttendanceLeaveController {
 
     @GetMapping("/export-excel")
     @Operation(summary = "导出请假")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-leave:export')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:leave:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportAttendanceLeave(@Validated HrmAttendanceLeavePageReqVO exportReqVO,
                                       HttpServletResponse response) throws IOException {

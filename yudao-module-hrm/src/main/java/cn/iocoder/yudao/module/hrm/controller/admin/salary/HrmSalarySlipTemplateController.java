@@ -1,12 +1,13 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary;
 
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateOptionVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.template.HrmSalarySlipTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipTemplateDO;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalarySlipTemplateService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipTemplateDO;
+import cn.iocoder.yudao.module.hrm.service.salary.slip.HrmSalarySlipTemplateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,11 +29,11 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
-import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryOptionDO.ROOT_PARENT_CODE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 
 @Tag(name = "管理后台 - HRM 工资条模板")
 @RestController
-@RequestMapping("/hrm/salary-slip-template")
+@RequestMapping("/hrm/salary/slip-template")
 @Validated
 public class HrmSalarySlipTemplateController {
 
@@ -41,7 +42,7 @@ public class HrmSalarySlipTemplateController {
 
     @PostMapping("/create")
     @Operation(summary = "创建工资条模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:update')")
     public CommonResult<Long> createSalarySlipTemplate(
             @Valid @RequestBody HrmSalarySlipTemplateSaveReqVO createReqVO) {
         return success(salarySlipTemplateService.createSalarySlipTemplate(createReqVO));
@@ -49,7 +50,7 @@ public class HrmSalarySlipTemplateController {
 
     @PutMapping("/update")
     @Operation(summary = "更新工资条模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:update')")
     public CommonResult<Boolean> updateSalarySlipTemplate(
             @Valid @RequestBody HrmSalarySlipTemplateSaveReqVO updateReqVO) {
         salarySlipTemplateService.updateSalarySlipTemplate(updateReqVO);
@@ -59,7 +60,7 @@ public class HrmSalarySlipTemplateController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除工资条模板")
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:delete')")
     public CommonResult<Boolean> deleteSalarySlipTemplate(@RequestParam("id") Long id) {
         salarySlipTemplateService.deleteSalarySlipTemplate(id);
         return success(true);
@@ -67,7 +68,7 @@ public class HrmSalarySlipTemplateController {
 
     @GetMapping("/get")
     @Operation(summary = "获得工资条模板")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<HrmSalarySlipTemplateRespVO> getSalarySlipTemplate(@RequestParam("id") Long id) {
         return success(buildSalarySlipTemplateRespVO(
                 salarySlipTemplateService.getSalarySlipTemplate(id)));
@@ -75,7 +76,7 @@ public class HrmSalarySlipTemplateController {
 
     @GetMapping("/list")
     @Operation(summary = "获得工资条模板列表")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<List<HrmSalarySlipTemplateRespVO>> getSalarySlipTemplateList() {
         return success(convertList(salarySlipTemplateService.getSalarySlipTemplateList(),
                 this::buildSalarySlipTemplateRespVO));

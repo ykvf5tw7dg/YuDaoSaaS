@@ -15,12 +15,12 @@ import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAtten
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockShiftRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceClockDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.HrmAttendanceGroupDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceClockService;
-import cn.iocoder.yudao.module.hrm.service.attendance.HrmAttendanceGroupService;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
+import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceGroupService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -57,7 +57,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 打卡记录")
 @RestController
-@RequestMapping("/hrm/attendance-clock")
+@RequestMapping("/hrm/attendance/clock")
 @Validated
 public class HrmAttendanceClockController {
 
@@ -72,14 +72,14 @@ public class HrmAttendanceClockController {
 
     @PostMapping("/create")
     @Operation(summary = "创建打卡记录")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:create')")
     public CommonResult<Long> createAttendanceClock(@Valid @RequestBody HrmAttendanceClockSaveReqVO createReqVO) {
         return success(attendanceClockService.createAttendanceClock(createReqVO));
     }
 
     @PutMapping("/update")
     @Operation(summary = "修改打卡记录")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:update')")
     public CommonResult<Boolean> updateAttendanceClock(@Valid @RequestBody HrmAttendanceClockSaveReqVO updateReqVO) {
         attendanceClockService.updateAttendanceClock(updateReqVO);
         return success(true);
@@ -88,7 +88,7 @@ public class HrmAttendanceClockController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除打卡记录")
     @Parameter(name = "id", description = "打卡记录编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:delete')")
     public CommonResult<Boolean> deleteAttendanceClock(@RequestParam("id") Long id) {
         attendanceClockService.deleteAttendanceClock(id);
         return success(true);
@@ -97,7 +97,7 @@ public class HrmAttendanceClockController {
     @DeleteMapping("/delete-list")
     @Operation(summary = "批量删除打卡记录")
     @Parameter(name = "ids", description = "打卡记录编号列表", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:delete')")
     public CommonResult<Boolean> deleteAttendanceClockList(
             @RequestParam("ids") @NotEmpty(message = "打卡记录不能为空") List<Long> ids) {
         attendanceClockService.deleteAttendanceClockList(ids);
@@ -106,7 +106,7 @@ public class HrmAttendanceClockController {
 
     @GetMapping("/get")
     @Operation(summary = "获得打卡记录")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:query')")
     public CommonResult<HrmAttendanceClockRespVO> getAttendanceClock(@RequestParam("id") Long id) {
         HrmAttendanceClockDO attendanceClock = attendanceClockService.getAttendanceClock(id);
         return success(attendanceClock == null ? null
@@ -115,7 +115,7 @@ public class HrmAttendanceClockController {
 
     @GetMapping("/get-shift")
     @Operation(summary = "获得员工实际班次和允许打卡时间")
-    @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance-clock:create', 'hrm:attendance-clock:update')")
+    @PreAuthorize("@ss.hasAnyPermissions('hrm:attendance:clock:create', 'hrm:attendance:clock:update')")
     public CommonResult<HrmAttendanceClockShiftRespVO> getAttendanceClockShift(
             @Valid HrmAttendanceClockShiftReqVO reqVO) {
         HrmAttendanceGroupDO.Shift shift = attendanceGroupService.getEmployeeAttendanceShift(
@@ -125,7 +125,7 @@ public class HrmAttendanceClockController {
 
     @GetMapping("/page")
     @Operation(summary = "获得打卡记录分页")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:query')")
     public CommonResult<PageResult<HrmAttendanceClockRespVO>> getAttendanceClockPage(
             @Validated HrmAttendanceClockPageReqVO pageReqVO) {
         PageResult<HrmAttendanceClockDO> pageResult = attendanceClockService.getAttendanceClockPage(pageReqVO);
@@ -134,7 +134,7 @@ public class HrmAttendanceClockController {
 
     @GetMapping("/export-excel")
     @Operation(summary = "导出打卡记录")
-    @PreAuthorize("@ss.hasPermission('hrm:attendance-clock:export')")
+    @PreAuthorize("@ss.hasPermission('hrm:attendance:clock:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportAttendanceClock(@Validated HrmAttendanceClockPageReqVO exportReqVO,
                                       HttpServletResponse response) throws IOException {

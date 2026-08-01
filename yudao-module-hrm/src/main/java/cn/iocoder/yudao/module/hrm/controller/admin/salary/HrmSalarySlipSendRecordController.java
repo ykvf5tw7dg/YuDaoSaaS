@@ -12,12 +12,12 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalaryMonthEmployeeRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.HrmSalarySlipSendRecordDO;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalarySlipService;
-import cn.iocoder.yudao.module.hrm.service.salary.HrmSalarySlipSendRecordService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipSendRecordDO;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.salary.slip.HrmSalarySlipService;
+import cn.iocoder.yudao.module.hrm.service.salary.slip.HrmSalarySlipSendRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
@@ -48,7 +48,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 工资条发放记录")
 @RestController
-@RequestMapping("/hrm/salary-slip-send-record")
+@RequestMapping("/hrm/salary/slip-send-record")
 @Validated
 public class HrmSalarySlipSendRecordController {
 
@@ -66,14 +66,14 @@ public class HrmSalarySlipSendRecordController {
 
     @PostMapping("/create")
     @Operation(summary = "发放工资条")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:create')")
     public CommonResult<Long> sendSalarySlip(@Valid @RequestBody HrmSalarySlipSendReqVO reqVO) {
         return success(salarySlipSendRecordService.sendSalarySlip(reqVO));
     }
 
     @GetMapping("/employee-page")
     @Operation(summary = "获得工资条待发员工分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<PageResult<HrmSalarySlipSendEmployeeRespVO>> getSalarySlipSendEmployeePage(
             @Valid HrmSalarySlipSendEmployeeReqVO reqVO) {
         // 1. 获得员工月度工资分页
@@ -96,7 +96,7 @@ public class HrmSalarySlipSendRecordController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除工资条发放记录")
     @Parameter(name = "id", description = "发放记录编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:delete')")
     public CommonResult<Boolean> deleteSalarySlipSendRecord(@RequestParam("id") Long id) {
         salarySlipSendRecordService.deleteSalarySlipSendRecord(id);
         return success(true);
@@ -104,7 +104,7 @@ public class HrmSalarySlipSendRecordController {
 
     @GetMapping("/page")
     @Operation(summary = "获得工资条发放记录分页")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<PageResult<HrmSalarySlipSendRecordRespVO>> getSalarySlipSendRecordPage(
             @Validated HrmSalarySlipSendRecordPageReqVO reqVO) {
         PageResult<HrmSalarySlipSendRecordDO> pageResult =
@@ -116,7 +116,7 @@ public class HrmSalarySlipSendRecordController {
     @GetMapping("/get")
     @Operation(summary = "获得工资条发放记录")
     @Parameter(name = "id", description = "发放记录编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:salary-slip:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:salary:slip:query')")
     public CommonResult<HrmSalarySlipSendRecordRespVO> getSalarySlipSendRecord(@RequestParam("id") Long id) {
         HrmSalarySlipSendRecordDO slipSendRecord =
                 salarySlipSendRecordService.getSalarySlipSendRecord(id);

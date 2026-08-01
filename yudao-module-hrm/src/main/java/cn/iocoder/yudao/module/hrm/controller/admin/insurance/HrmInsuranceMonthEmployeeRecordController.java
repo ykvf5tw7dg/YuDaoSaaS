@@ -14,15 +14,15 @@ import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.emp
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordStopListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordUpdateReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.HrmEmployeeDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceEmployeeInfoDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceMonthEmployeeRecordDO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.HrmInsuranceSchemeDO;
-import cn.iocoder.yudao.module.hrm.enums.insurance.HrmInsuranceProjectTypeEnum;
-import cn.iocoder.yudao.module.hrm.service.employee.HrmEmployeeService;
-import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceEmployeeInfoService;
-import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceMonthEmployeeRecordService;
-import cn.iocoder.yudao.module.hrm.service.insurance.HrmInsuranceSchemeService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.employee.HrmInsuranceEmployeeInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
+import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceProjectTypeEnum;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -52,7 +52,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 
 @Tag(name = "管理后台 - HRM 员工月度社保")
 @RestController
-@RequestMapping("/hrm/insurance-month-employee-record")
+@RequestMapping("/hrm/insurance/month-employee-record")
 @Validated
 public class HrmInsuranceMonthEmployeeRecordController {
 
@@ -70,7 +70,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @GetMapping("/page")
     @Operation(summary = "获得员工月度社保分页")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:query')")
     public CommonResult<PageResult<HrmInsuranceMonthEmployeeRecordRespVO>> getMonthEmployeeRecordPage(
             @Valid HrmInsuranceMonthEmployeeRecordPageReqVO reqVO) {
         PageResult<HrmInsuranceMonthEmployeeRecordDO> pageResult =
@@ -81,7 +81,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @GetMapping("/get")
     @Operation(summary = "获得员工月度社保详情")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:query')")
     public CommonResult<HrmInsuranceMonthEmployeeRecordRespVO> getMonthEmployeeRecord(@RequestParam("id") Long id) {
         HrmInsuranceMonthEmployeeRecordDO employeeRecord =
                 monthEmployeeRecordService.getMonthEmployeeRecord(id);
@@ -94,7 +94,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @PutMapping("/update")
     @Operation(summary = "修改员工月度参保项目")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:update')")
     public CommonResult<Boolean> updateMonthEmployeeRecord(
             @Valid @RequestBody HrmInsuranceMonthEmployeeRecordUpdateReqVO reqVO) {
         monthEmployeeRecordService.updateMonthEmployeeRecord(reqVO);
@@ -103,7 +103,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @PutMapping("/update-list")
     @Operation(summary = "批量修改员工月度参保项目")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:update')")
     public CommonResult<Boolean> updateMonthEmployeeRecordList(
             @Valid @RequestBody HrmInsuranceMonthEmployeeRecordUpdateListReqVO reqVO) {
         monthEmployeeRecordService.updateMonthEmployeeRecordList(reqVO);
@@ -112,7 +112,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @PutMapping("/stop-list")
     @Operation(summary = "批量停止员工参保")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:update')")
     public CommonResult<Boolean> stopMonthEmployeeRecordList(
             @Valid @RequestBody HrmInsuranceMonthEmployeeRecordStopListReqVO reqVO) {
         monthEmployeeRecordService.stopMonthEmployeeRecordList(reqVO.getIds());
@@ -121,7 +121,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
 
     @PostMapping("/create-list")
     @Operation(summary = "添加参保人员")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:update')")
     public CommonResult<Boolean> createMonthEmployeeRecordList(
             @Valid @RequestBody HrmInsuranceMonthEmployeeRecordCreateListReqVO reqVO) {
         monthEmployeeRecordService.createMonthEmployeeRecordList(reqVO);
@@ -131,7 +131,7 @@ public class HrmInsuranceMonthEmployeeRecordController {
     @GetMapping("/uninsured-employee-list")
     @Operation(summary = "获得本月未参保员工")
     @Parameter(name = "monthRecordId", description = "社保表编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:insurance-month-record:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:insurance:month-record:query')")
     public CommonResult<List<HrmEmployeeRespVO>> getUninsuredEmployeeList(
             @RequestParam("monthRecordId") Long monthRecordId) {
         List<HrmEmployeeDO> employees = monthEmployeeRecordService.getUninsuredEmployeeList(monthRecordId);

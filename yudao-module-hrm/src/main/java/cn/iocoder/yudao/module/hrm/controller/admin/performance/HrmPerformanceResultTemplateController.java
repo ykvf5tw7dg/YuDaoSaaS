@@ -9,8 +9,8 @@ import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplate.HrmPerformanceResultTemplateSaveReqVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.HrmPerformanceResultTemplateDO;
-import cn.iocoder.yudao.module.hrm.service.performance.HrmPerformanceResultTemplateService;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceResultTemplateDO;
+import cn.iocoder.yudao.module.hrm.service.performance.config.HrmPerformanceResultTemplateService;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
 import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,7 +39,7 @@ import static java.util.Collections.singletonList;
 
 @Tag(name = "管理后台 - HRM 绩效结果模板")
 @RestController
-@RequestMapping("/hrm/performance-result-template")
+@RequestMapping("/hrm/performance/result-template")
 @Validated
 public class HrmPerformanceResultTemplateController {
 
@@ -51,7 +51,7 @@ public class HrmPerformanceResultTemplateController {
 
     @PostMapping("/create")
     @Operation(summary = "创建绩效结果模板")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:create')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:create')")
     public CommonResult<Long> createPerformanceResultTemplate(
             @Valid @RequestBody HrmPerformanceResultTemplateSaveReqVO createReqVO) {
         return success(resultTemplateService.createPerformanceResultTemplate(createReqVO));
@@ -59,7 +59,7 @@ public class HrmPerformanceResultTemplateController {
 
     @PutMapping("/update")
     @Operation(summary = "更新绩效结果模板")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:update')")
     public CommonResult<Boolean> updatePerformanceResultTemplate(
             @Valid @RequestBody HrmPerformanceResultTemplateSaveReqVO updateReqVO) {
         resultTemplateService.updatePerformanceResultTemplate(updateReqVO);
@@ -69,7 +69,7 @@ public class HrmPerformanceResultTemplateController {
     @DeleteMapping("/delete")
     @Operation(summary = "删除绩效结果模板")
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:delete')")
     public CommonResult<Boolean> deletePerformanceResultTemplate(@RequestParam("id") Long id) {
         resultTemplateService.deletePerformanceResultTemplate(id);
         return success(true);
@@ -78,7 +78,7 @@ public class HrmPerformanceResultTemplateController {
     @DeleteMapping("/delete-list")
     @Operation(summary = "批量删除绩效结果模板")
     @Parameter(name = "ids", description = "模板编号列表", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:delete')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:delete')")
     public CommonResult<Boolean> deletePerformanceResultTemplateList(@RequestParam("ids") List<Long> ids) {
         resultTemplateService.deletePerformanceResultTemplateList(ids);
         return success(true);
@@ -87,7 +87,7 @@ public class HrmPerformanceResultTemplateController {
     @GetMapping("/get")
     @Operation(summary = "获得绩效结果模板")
     @Parameter(name = "id", description = "模板编号", required = true, example = "1024")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:query')")
     public CommonResult<HrmPerformanceResultTemplateRespVO> getPerformanceResultTemplate(
             @RequestParam("id") Long id) {
         // 1. 获得结果模板
@@ -98,7 +98,7 @@ public class HrmPerformanceResultTemplateController {
 
     @GetMapping("/page")
     @Operation(summary = "获得绩效结果模板分页")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:query')")
     public CommonResult<PageResult<HrmPerformanceResultTemplateRespVO>> getPerformanceResultTemplatePage(
             @Validated HrmPerformanceResultTemplatePageReqVO pageReqVO) {
         PageResult<HrmPerformanceResultTemplateDO> pageResult =
@@ -113,7 +113,7 @@ public class HrmPerformanceResultTemplateController {
 
     @GetMapping("/simple-list")
     @Operation(summary = "获得绩效结果模板精简列表")
-    @PreAuthorize("@ss.hasPermission('hrm:performance-result-template:query')")
+    @PreAuthorize("@ss.hasPermission('hrm:performance:result-template:query')")
     public CommonResult<List<HrmPerformanceResultTemplateRespVO>> getPerformanceResultTemplateSimpleList(
             @RequestParam(value = "status", required = false) Integer status) {
         List<HrmPerformanceResultTemplateDO> templates =
