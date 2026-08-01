@@ -24,10 +24,12 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeNotifyRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
@@ -55,8 +57,12 @@ import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmploy
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
+import cn.iocoder.yudao.module.system.api.notify.dto.NotifySendSingleToUserReqDTO;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
 import com.mzt.logapi.context.LogRecordContext;
+import com.mzt.logapi.service.ILogRecordService;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
 import jakarta.annotation.Resource;
@@ -65,6 +71,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.validation.annotation.Validated;
 
@@ -85,12 +93,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static cn.hutool.core.util.ObjectUtil.defaultIfNull;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.afterNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.beforeOrEqualNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getYearsBetween;
 import static cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction.parseOption;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CREATE_USER_LIST_DUPLICATE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CREATE_USER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
@@ -107,6 +118,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_USER
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANNEL_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CREATE_FROM_USER_LIST_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CANCEL_QUIT_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CANCEL_QUIT_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_CONFIRM_ENTRY_SUB_TYPE;
@@ -132,6 +144,9 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_UPDATE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_ARCHIVE_FILL_MESSAGE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.EMPLOYEE_ARCHIVE_FILL;
+import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.EMPLOYEE_OPENED;
 
 /**
  * HRM 员工档案 Service 实现类
@@ -150,6 +165,10 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     private AdminUserApi adminUserApi;
     @Resource
     private DeptApi deptApi;
+    @Resource
+    private NotifyMessageSendApi notifyMessageSendApi;
+    @Resource
+    private ILogRecordService logRecordService;
 
     @Resource
     @Lazy // 延迟加载，避免循环依赖
@@ -272,19 +291,17 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (ObjUtil.notEqual(HrmEmployeeStatusEnum.PROBATION.getStatus(), employee.getStatus())) {
             throw exception(EMPLOYEE_CHANGE_STATUS_INVALID, HrmEmployeeChangeTypeEnum.REGULAR.getName());
         }
+        HrmEmployeeChangeRecordCreateReqVO changeRecord = fillUnchangedPositionFields(
+                BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordCreateReqVO.class), employee);
+        validatePositionChange(employee, HrmEmployeeChangeTypeEnum.REGULAR,
+                changeRecord.getNewDeptId(), changeRecord.getNewLeaderEmployeeId());
 
         // 2. 创建转正记录
-        HrmEmployeeChangeRecordCreateReqVO changeRecord = createEmployeeChangeRecord(
-                BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordCreateReqVO.class),
-                employee, HrmEmployeeChangeTypeEnum.REGULAR.getType());
+        createEmployeeChangeRecord(changeRecord, employee, HrmEmployeeChangeTypeEnum.REGULAR.getType());
 
         // 3. 立即应用已生效的转正
         if (beforeOrEqualNow(changeRecord.getEffectTime())) {
-            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
-                    .setRegularTime(changeRecord.getEffectTime())
-                    .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
-                    .setProbation(changeRecord.getProbation()));
+            applyEmployeeChange(BeanUtils.toBean(changeRecord, HrmEmployeeChangeRecordDO.class));
         }
 
         // 4. 记录操作日志上下文
@@ -380,17 +397,17 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (!HrmEmployeeStatusEnum.CONVERTIBLE_TO_FULL_TIME_STATUSES.contains(employee.getStatus())) {
             throw exception(EMPLOYEE_CHANGE_STATUS_INVALID, HrmEmployeeChangeTypeEnum.FULL_TIME.getName());
         }
+        HrmEmployeeChangeRecordCreateReqVO changeRecord = fillUnchangedPositionFields(
+                BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordCreateReqVO.class), employee);
+        validatePositionChange(employee, HrmEmployeeChangeTypeEnum.FULL_TIME,
+                changeRecord.getNewDeptId(), changeRecord.getNewLeaderEmployeeId());
 
         // 2. 创建转为全职记录
-        HrmEmployeeChangeRecordCreateReqVO changeRecord = createEmployeeChangeRecord(
-                BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordCreateReqVO.class),
-                employee, HrmEmployeeChangeTypeEnum.FULL_TIME.getType());
+        createEmployeeChangeRecord(changeRecord, employee, HrmEmployeeChangeTypeEnum.FULL_TIME.getType());
 
         // 3. 立即应用已生效的转为全职
         if (beforeOrEqualNow(changeRecord.getEffectTime())) {
-            employeeMapper.updateById(new HrmEmployeeDO().setId(employee.getId())
-                    .setType(HrmEmployeeTypeEnum.FORMAL.getType())
-                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+            applyEmployeeChange(BeanUtils.toBean(changeRecord, HrmEmployeeChangeRecordDO.class));
         }
 
         // 4. 记录操作日志上下文
@@ -401,11 +418,16 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Transactional(rollbackFor = Exception.class)
     public void applyEmployeeChange(HrmEmployeeChangeRecordDO changeRecord) {
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(changeRecord.getType())) {
+            HrmEmployeeDO employee = validateEmployeeExists(changeRecord.getEmployeeId());
+            fillUnchangedPositionFields(changeRecord, employee);
             employeeMapper.updateById(new HrmEmployeeDO().setId(changeRecord.getEmployeeId())
                     .setRegularTime(changeRecord.getEffectTime())
                     .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                     .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                     .setProbation(changeRecord.getProbation()));
+            employeeMapper.updatePositionById(changeRecord.getEmployeeId(), changeRecord.getNewDeptId(),
+                    changeRecord.getNewPostName(), changeRecord.getNewPostLevel(),
+                    changeRecord.getNewWorkAddress(), changeRecord.getNewLeaderEmployeeId());
             return;
         }
         if (ObjectUtils.equalsAny(changeRecord.getType(), HrmEmployeeChangeTypeEnum.TRANSFER.getType(),
@@ -416,9 +438,18 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             return;
         }
         if (HrmEmployeeChangeTypeEnum.FULL_TIME.getType().equals(changeRecord.getType())) {
+            HrmEmployeeDO employee = validateEmployeeExists(changeRecord.getEmployeeId());
+            fillUnchangedPositionFields(changeRecord, employee);
+            int probation = defaultIfNull(changeRecord.getProbation(), 0);
+            LocalDateTime regularTime = changeRecord.getEffectTime().plusMonths(probation);
             employeeMapper.updateById(new HrmEmployeeDO().setId(changeRecord.getEmployeeId())
                     .setType(HrmEmployeeTypeEnum.FORMAL.getType())
-                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
+                    .setStatus(probation == 0 ? HrmEmployeeStatusEnum.REGULAR.getStatus()
+                            : HrmEmployeeStatusEnum.PROBATION.getStatus())
+                    .setProbation(probation).setRegularTime(regularTime));
+            employeeMapper.updatePositionById(changeRecord.getEmployeeId(), changeRecord.getNewDeptId(),
+                    changeRecord.getNewPostName(), changeRecord.getNewPostLevel(),
+                    changeRecord.getNewWorkAddress(), changeRecord.getNewLeaderEmployeeId());
             return;
         }
         throw exception(EMPLOYEE_CHANGE_TYPE_INVALID, changeRecord.getType());
@@ -525,6 +556,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_CREATE_SUB_TYPE,
             bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_CREATE_SUCCESS)
     public Long createEmployee(HrmEmployeeSaveReqVO createReqVO) {
@@ -536,9 +568,103 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         HrmEmployeeDO employee = buildEmployee(createReqVO);
         employeeMapper.insert(employee);
 
-        // 3. 记录操作日志上下文
+        // 3. 事务提交后发送员工端开通通知
+        sendEmployeeOpenedMessage(Collections.singletonList(employee));
+
+        // 4. 记录操作日志上下文
         LogRecordContext.putVariable("employee", employee);
         return employee.getId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<Long> createEmployeeList(List<HrmEmployeeCreateFromUserReqVO> createReqVOList) {
+        // 1.1 校验后台用户，并一次性加载用户资料
+        Set<Long> userIds = new HashSet<>();
+        for (HrmEmployeeCreateFromUserReqVO employeeReqVO : createReqVOList) {
+            if (!userIds.add(employeeReqVO.getUserId())) {
+                throw exception(EMPLOYEE_CREATE_USER_LIST_DUPLICATE);
+            }
+        }
+        adminUserApi.validateUserList(userIds);
+        Map<Long, AdminUserRespDTO> userMap = convertMap(
+                adminUserApi.getUserList(userIds), AdminUserRespDTO::getId);
+        // 1.2 构建并校验全部员工档案，避免部分数据校验失败时已经执行写库
+        Set<String> jobNumbers = new HashSet<>();
+        Set<String> mobiles = new HashSet<>();
+        List<HrmEmployeeSaveReqVO> saveReqVOList = new ArrayList<>();
+        for (HrmEmployeeCreateFromUserReqVO employeeReqVO : createReqVOList) {
+            AdminUserRespDTO user = userMap.get(employeeReqVO.getUserId());
+            if (user == null) {
+                throw exception(EMPLOYEE_CREATE_USER_NOT_EXISTS);
+            }
+            HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(employeeReqVO, HrmEmployeeSaveReqVO.class)
+                    .setName(user.getNickname()).setEmail(user.getEmail())
+                    .setSex(user.getSex()).setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                    .setCompanyAgeStartTime(employeeReqVO.getEntryTime());
+            if (!jobNumbers.add(saveReqVO.getJobNumber())) {
+                throw exception(EMPLOYEE_JOB_NUMBER_DUPLICATE);
+            }
+            if (!mobiles.add(saveReqVO.getMobile())) {
+                throw exception(EMPLOYEE_MOBILE_DUPLICATE);
+            }
+            ValidationUtils.validate(saveReqVO);
+            employeeFieldConfigService.validateEmployeeCreateFields(
+                    saveReqVO, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+            validateEmployeeForCreateOrUpdate(null, saveReqVO);
+            saveReqVOList.add(saveReqVO);
+        }
+
+        // 2. 批量插入员工档案
+        List<HrmEmployeeDO> employees = convertList(saveReqVOList, this::buildEmployee);
+        employeeMapper.insertBatch(employees);
+
+        // 3. 事务提交后发送员工端开通通知，并按员工档案分别记录操作日志
+        sendEmployeeOpenedMessage(employees);
+        recordEmployeeCreatedLogs(employees);
+        return convertList(employees, HrmEmployeeDO::getId);
+    }
+
+    @Override
+    public List<Long> getBoundUserIdList() {
+        return convertList(employeeMapper.selectListWithUserId(), HrmEmployeeDO::getUserId);
+    }
+
+    @Override
+    public HrmEmployeeNotifyRespVO sendEmployeeProfileFillMessage(List<Long> employeeIds) {
+        // 1. 校验并加载员工
+        Set<Long> distinctEmployeeIds = new HashSet<>(employeeIds);
+        List<HrmEmployeeDO> employees = employeeMapper.selectByIds(distinctEmployeeIds);
+        if (employees.size() != distinctEmployeeIds.size()) {
+            throw exception(EMPLOYEE_NOT_EXISTS);
+        }
+
+        // 2. 向已经绑定后台账号的员工发送填写档案通知
+        int successCount = 0;
+        int skippedCount = 0;
+        int failureCount = 0;
+        List<HrmEmployeeDO> notifiedEmployees = new ArrayList<>();
+        for (HrmEmployeeDO employee : employees) {
+            if (employee.getUserId() == null) {
+                skippedCount++;
+                continue;
+            }
+            if (sendEmployeeMessage(employee, EMPLOYEE_ARCHIVE_FILL)) {
+                successCount++;
+                notifiedEmployees.add(employee);
+            } else {
+                failureCount++;
+            }
+        }
+        HrmEmployeeNotifyRespVO notifyResult = new HrmEmployeeNotifyRespVO()
+                .setSuccessCount(successCount).setSkippedCount(skippedCount).setFailureCount(failureCount);
+
+        // 3. 按员工档案分别记录操作日志，确保可在员工详情中查询
+        // TODO DONE @AI：只为通知发送成功的员工分别记录操作日志，跳过和失败均不记录。
+        recordEmployeeProfileFillMessageLogs(notifiedEmployees);
+
+        // 4. 返回通知结果
+        return notifyResult;
     }
 
     @Override
@@ -1127,6 +1253,89 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
     }
 
+    // TODO DONE @AI：业务方法名不携带 AfterCommit，事务提交后的执行策略由方法内部统一处理。
+    /**
+     * 在员工档案事务提交后发送员工端开通通知，避免回滚的数据产生误通知
+     *
+     * @param employees 已创建员工列表
+     */
+    private void sendEmployeeOpenedMessage(List<HrmEmployeeDO> employees) {
+        executeAfterCommit(() -> employees.forEach(employee -> {
+            if (employee.getUserId() != null) {
+                sendEmployeeMessage(employee, EMPLOYEE_OPENED);
+            }
+        }));
+    }
+
+    // TODO DONE @AI：业务方法名不携带 AfterCommit，事务提交后的执行策略由方法内部统一处理。
+    /**
+     * 在批量建档事务提交后，按员工档案分别记录操作日志
+     *
+     * @param employees 已创建员工列表
+     */
+    private void recordEmployeeCreatedLogs(List<HrmEmployeeDO> employees) {
+        executeAfterCommit(() -> employees.forEach(employee -> logRecordService.record(
+                com.mzt.logapi.beans.LogRecord.builder()
+                        .type(HRM_EMPLOYEE_TYPE).subType(HRM_EMPLOYEE_CREATE_FROM_USER_LIST_SUB_TYPE)
+                        .bizNo(String.valueOf(employee.getId()))
+                        .action("从后台用户创建了员工档案【" + employee.getName() + "】")
+                        .build())));
+    }
+
+    /**
+     * 按员工档案分别记录发送填写档案通知的操作日志
+     *
+     * @param employees 通知发送成功的员工列表
+     */
+    private void recordEmployeeProfileFillMessageLogs(List<HrmEmployeeDO> employees) {
+        employees.forEach(employee -> logRecordService.record(
+                com.mzt.logapi.beans.LogRecord.builder()
+                        .type(HRM_EMPLOYEE_TYPE).subType(HRM_EMPLOYEE_ARCHIVE_FILL_MESSAGE_SUB_TYPE)
+                        .bizNo(String.valueOf(employee.getId()))
+                        .action("向员工【" + employee.getName() + "】发送了填写档案通知")
+                        .build()));
+    }
+
+    /**
+     * 在当前事务提交后执行任务；无事务时立即执行
+     *
+     * @param task 待执行任务
+     */
+    private void executeAfterCommit(Runnable task) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            task.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
+            @Override
+            public void afterCommit() {
+                task.run();
+            }
+
+        });
+    }
+
+    /**
+     * 向员工绑定的后台账号发送站内信。消息失败不回滚员工业务。
+     *
+     * @param employee 员工
+     * @param templateCode 消息模板编码
+     * @return 是否发送成功
+     */
+    private boolean sendEmployeeMessage(HrmEmployeeDO employee, String templateCode) {
+        try {
+            notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
+                    .setUserId(employee.getUserId()).setTemplateCode(templateCode)
+                    .setTemplateParams(Collections.singletonMap("employeeName", employee.getName())));
+            return true;
+        } catch (RuntimeException ex) {
+            log.warn("[sendEmployeeMessage][employeeId({}) userId({}) templateCode({}) 发送失败]",
+                    employee.getId(), employee.getUserId(), templateCode, ex);
+            return false;
+        }
+    }
+
     private HrmEmployeeSalaryCardSaveReqVO buildImportedSalaryCard(
             Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
         if (StrUtil.isAllBlank(importEmployee.getBankCardNumber(), importEmployee.getBankName(),
@@ -1191,6 +1400,39 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setOldLeaderEmployeeId(employee.getLeaderEmployeeId());
         employeeChangeRecordService.createEmployeeChangeRecord(record);
         return record;
+    }
+
+    /**
+     * 将未填写的任职字段补充为员工当前值，避免转正、转全职误清空主档。
+     *
+     * @param record 异动请求
+     * @param employee 员工
+     * @return 补充后的异动请求
+     */
+    private HrmEmployeeChangeRecordCreateReqVO fillUnchangedPositionFields(
+            HrmEmployeeChangeRecordCreateReqVO record, HrmEmployeeDO employee) {
+        record.setNewDeptId(defaultIfNull(record.getNewDeptId(), employee.getDeptId()))
+                .setNewPostName(StrUtil.blankToDefault(record.getNewPostName(), employee.getPostName()))
+                .setNewPostLevel(StrUtil.blankToDefault(record.getNewPostLevel(), employee.getPostLevel()))
+                .setNewWorkAddress(StrUtil.blankToDefault(record.getNewWorkAddress(), employee.getWorkAddress()))
+                .setNewLeaderEmployeeId(defaultIfNull(
+                        record.getNewLeaderEmployeeId(), employee.getLeaderEmployeeId()));
+        return record;
+    }
+
+    /**
+     * 将历史异动记录中缺省的任职字段补充为员工当前值。
+     *
+     * @param record 异动记录
+     * @param employee 员工
+     */
+    private void fillUnchangedPositionFields(HrmEmployeeChangeRecordDO record, HrmEmployeeDO employee) {
+        record.setNewDeptId(defaultIfNull(record.getNewDeptId(), employee.getDeptId()))
+                .setNewPostName(StrUtil.blankToDefault(record.getNewPostName(), employee.getPostName()))
+                .setNewPostLevel(StrUtil.blankToDefault(record.getNewPostLevel(), employee.getPostLevel()))
+                .setNewWorkAddress(StrUtil.blankToDefault(record.getNewWorkAddress(), employee.getWorkAddress()))
+                .setNewLeaderEmployeeId(defaultIfNull(
+                        record.getNewLeaderEmployeeId(), employee.getLeaderEmployeeId()));
     }
 
     private void addStatusCount(Map<Integer, Long> countMap, Integer status, Long count) {

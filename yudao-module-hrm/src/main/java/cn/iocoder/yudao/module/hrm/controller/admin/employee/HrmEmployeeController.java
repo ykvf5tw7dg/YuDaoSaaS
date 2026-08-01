@@ -111,11 +111,11 @@ public class HrmEmployeeController {
     @PostMapping("/create-list")
     @Operation(summary = "从未建档后台用户批量创建员工档案")
     @PreAuthorize("@ss.hasPermission('hrm:employee:create')")
-    public CommonResult<List<Long>> createEmployeeListFromUsers(
+    public CommonResult<List<Long>> createEmployeeList(
             @RequestBody @NotEmpty(message = "待创建员工列表不能为空")
             @Size(max = 100, message = "单次最多创建 100 名员工")
             List<@Valid HrmEmployeeCreateFromUserReqVO> createReqVOList) {
-        return success(employeeService.createEmployeeListFromUsers(createReqVOList));
+        return success(employeeService.createEmployeeList(createReqVOList));
     }
 
     @GetMapping("/bound-user-id-list")

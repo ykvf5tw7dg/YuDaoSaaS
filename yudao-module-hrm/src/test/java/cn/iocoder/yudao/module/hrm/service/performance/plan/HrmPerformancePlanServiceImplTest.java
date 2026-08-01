@@ -47,6 +47,7 @@ import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServic
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -366,11 +367,14 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用
-        planService.terminatePerformancePlan(plan.getId());
+        planService.terminatePerformancePlan(1L, plan.getId());
 
         // 断言
-        assertNull(planMapper.selectById(plan.getId()));
-        verify(assessmentService).deletePerformanceAssessmentListByPlanId(plan.getId());
+        HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
+        assertEquals(HrmPerformancePlanStatusEnum.TERMINATED.getStatus(), updatedPlan.getStatus());
+        assertNull(updatedPlan.getOperationType());
+        assertNotNull(updatedPlan.getTerminateTime());
+        verify(assessmentService).terminatePerformanceAssessmentListByPlanId(plan.getId(), null);
     }
 
     @Test
@@ -381,9 +385,9 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         planMapper.insert(plan);
 
         // 调用，并断言异常
-        assertServiceException(() -> planService.terminatePerformancePlan(plan.getId()),
+        assertServiceException(() -> planService.terminatePerformancePlan(1L, plan.getId()),
                 PERFORMANCE_STAGE_ACTION_INVALID);
-        verify(assessmentService, never()).deletePerformanceAssessmentListByPlanId(plan.getId());
+        verify(assessmentService, never()).terminatePerformanceAssessmentListByPlanId(any(), any());
     }
 
     @Test

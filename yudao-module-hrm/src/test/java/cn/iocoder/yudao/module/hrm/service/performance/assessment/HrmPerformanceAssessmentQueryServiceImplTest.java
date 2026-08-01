@@ -160,9 +160,10 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         LocalDateTime beginTime = LocalDateTime.of(2026, 7, 1, 9, 0);
         HrmPerformanceAssessmentDO assessment = buildAssessment(
                 HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
-        HrmPerformanceAssessmentActionRecordDO joinAction = buildActionRecord(
-                HrmPerformanceAssessmentActionTypeEnum.JOIN_PLAN, null,
-                HrmPerformanceAssessmentActionTypeEnum.JOIN_PLAN.getTitle(), "已加入绩效考核", beginTime);
+        HrmPerformanceAssessmentActionRecordDO quotaAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.FILL_QUOTA, null,
+                HrmPerformanceAssessmentActionTypeEnum.FILL_QUOTA.getTitle(),
+                "填写并提交了绩效指标", beginTime);
         HrmPerformanceAssessmentActionRecordDO targetAction = buildActionRecord(
                 HrmPerformanceAssessmentActionTypeEnum.CONFIRM_TARGET, HANDLER_EMPLOYEE_ID,
                 "确认绩效目标", "确认了绩效目标，意见：目标合理", beginTime.plusDays(1));
@@ -172,11 +173,11 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         HrmPerformanceAssessmentActionRecordDO appealAction = buildActionRecord(
                 HrmPerformanceAssessmentActionTypeEnum.SUBMIT_APPEAL, null,
                 "提交绩效申诉", "提交了绩效申诉，原因：申请复核", beginTime.plusDays(3));
-        HrmPerformanceAssessmentActionRecordDO archiveAction = buildActionRecord(
-                HrmPerformanceAssessmentActionTypeEnum.ARCHIVE, null,
-                "绩效归档", "绩效考核已归档", beginTime.plusDays(5));
+        HrmPerformanceAssessmentActionRecordDO terminateAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.TERMINATE, null,
+                "终止绩效考核", "终止了绩效考核", beginTime.plusDays(5));
         when(assessmentActionRecordService.getPerformanceAssessmentActionRecordList(ASSESSMENT_ID))
-                .thenReturn(Arrays.asList(archiveAction, scoreAction, joinAction, appealAction, targetAction));
+                .thenReturn(Arrays.asList(terminateAction, scoreAction, quotaAction, appealAction, targetAction));
         when(employeeService.getEmployeeMap(any())).thenReturn(
                 Collections.singletonMap(HANDLER_EMPLOYEE_ID,
                         HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).name("李经理").build()));
@@ -187,11 +188,11 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
 
         // 断言
         assertEquals(5, records.size());
-        assertEquals("加入绩效计划", records.get(0).getTitle());
+        assertEquals("提交绩效指标", records.get(0).getTitle());
         assertEquals("确认绩效目标", records.get(1).getTitle());
         assertEquals("提交绩效评分", records.get(2).getTitle());
         assertEquals("提交绩效申诉", records.get(3).getTitle());
-        assertEquals("绩效归档", records.get(4).getTitle());
+        assertEquals("终止绩效考核", records.get(4).getTitle());
         assertEquals("ACTION", records.get(1).getSource());
         assertEquals("李经理", records.get(1).getOperatorName());
     }

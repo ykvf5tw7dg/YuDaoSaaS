@@ -13,7 +13,10 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerforma
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentAppealRecordMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.plan.HrmPerformancePlanMapper;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentProcessStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 /**
  * {@link HrmPerformanceAssessmentServiceImpl} 的单元测试类
@@ -56,6 +60,30 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
     private HrmPerformanceAssessmentReviewService assessmentReviewService;
     @MockitoBean
     private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
+
+    @Test
+    public void testTerminateAssessmentListByPlanId_success() {
+        // mock 数据
+        HrmPerformanceAssessmentDO assessment = HrmPerformanceAssessmentDO.builder()
+                .planId(1L).employeeId(100L)
+                .status(HrmPerformancePlanStatusEnum.RUNNING.getStatus())
+                .processStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
+                .stageType(HrmPerformanceStageTypeEnum.SELF_SCORE.getType()).build();
+        assessmentMapper.insert(assessment);
+
+        // 调用
+        assessmentService.terminatePerformanceAssessmentListByPlanId(1L, 300L);
+
+        // 断言
+        HrmPerformanceAssessmentDO updatedAssessment = assessmentMapper.selectById(assessment.getId());
+        assertEquals(HrmPerformancePlanStatusEnum.TERMINATED.getStatus(), updatedAssessment.getStatus());
+        assertEquals(HrmPerformanceAssessmentProcessStatusEnum.FINISHED.getStatus(),
+                updatedAssessment.getProcessStatus());
+        assertEquals(HrmPerformanceStageTypeEnum.SELF_SCORE.getType(), updatedAssessment.getStageType());
+        verify(assessmentActionRecordService).createPerformanceAssessmentActionRecord(
+                300L, assessment.getId(), null, HrmPerformanceAssessmentActionTypeEnum.TERMINATE,
+                null, null);
+    }
 
     @Test
     public void testGetAssessmentMap_success() {

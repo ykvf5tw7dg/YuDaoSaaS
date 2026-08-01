@@ -57,7 +57,7 @@ public class HrmPerformanceAssessmentActionRecordDO extends BaseDO {
      *
      * 枚举 {@link HrmPerformanceAssessmentActionTypeEnum}
      */
-    private String type;
+    private Integer type;
     /**
      * 动作标题
      */

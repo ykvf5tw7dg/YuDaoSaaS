@@ -144,7 +144,7 @@ public interface HrmEmployeeService {
      * @param createReqVOList 批量创建信息
      * @return 员工档案编号列表
      */
-    List<Long> createEmployeeListFromUsers(@Valid List<HrmEmployeeCreateFromUserReqVO> createReqVOList);
+    List<Long> createEmployeeList(@Valid List<HrmEmployeeCreateFromUserReqVO> createReqVOList);
 
     /**
      * 获得已经建立员工档案的后台用户编号列表

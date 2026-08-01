@@ -682,7 +682,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testCreateEmployeeListFromUsers_success() {
+    public void testCreateEmployeeList_success() {
         // mock 数据
         AdminUserRespDTO firstUser = randomPojo(AdminUserRespDTO.class, o -> o.setId(randomLongId())
                 .setNickname("张三").setMobile("15601691301").setEmail("zhangsan@example.com").setSex(1)
@@ -705,7 +705,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .thenReturn(asList(firstUser, secondUser));
 
         // 调用
-        List<Long> result = employeeService.createEmployeeListFromUsers(createReqVOList);
+        List<Long> result = employeeService.createEmployeeList(createReqVOList);
 
         // 断言
         assertEquals(2, result.size());
@@ -750,17 +750,12 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         verify(notifyMessageSendApi).sendSingleMessageToAdmin(argThat(message ->
                 successEmployee.getUserId().equals(message.getUserId())));
         ArgumentCaptor<LogRecord> logRecordCaptor = ArgumentCaptor.forClass(LogRecord.class);
-        verify(logRecordService, times(3)).record(logRecordCaptor.capture());
-        Map<String, LogRecord> logRecordMap = convertMap(logRecordCaptor.getAllValues(), LogRecord::getBizNo);
-        assertEquals(HRM_EMPLOYEE_TYPE,
-                logRecordMap.get(String.valueOf(successEmployee.getId())).getType());
-        assertEquals("向员工【" + successEmployee.getName() + "】发送了填写档案通知，结果：【成功】",
-                logRecordMap.get(String.valueOf(successEmployee.getId())).getAction());
-        assertEquals("向员工【" + skippedEmployee.getName()
-                        + "】发送了填写档案通知，结果：【跳过（未绑定后台账号）】",
-                logRecordMap.get(String.valueOf(skippedEmployee.getId())).getAction());
-        assertEquals("向员工【" + failureEmployee.getName() + "】发送了填写档案通知，结果：【失败】",
-                logRecordMap.get(String.valueOf(failureEmployee.getId())).getAction());
+        verify(logRecordService).record(logRecordCaptor.capture());
+        LogRecord logRecord = logRecordCaptor.getValue();
+        assertEquals(HRM_EMPLOYEE_TYPE, logRecord.getType());
+        assertEquals(String.valueOf(successEmployee.getId()), logRecord.getBizNo());
+        assertEquals("向员工【" + successEmployee.getName() + "】发送了填写档案通知",
+                logRecord.getAction());
     }
 
     @Test

@@ -309,9 +309,6 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                     .setStageSort(0).setScore(BigDecimal.ZERO).setCoefficient(BigDecimal.ONE)
                     .setAppealStatus(HrmPerformanceAppealStatusEnum.NONE.getStatus());
             assessmentMapper.insert(assessment);
-            assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                    null, assessment.getId(), null, HrmPerformanceAssessmentActionTypeEnum.JOIN_PLAN,
-                    null, null);
 
             // 3. 运行中的计划需要同步初始化指标
             if (Objects.equals(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())) {
@@ -487,9 +484,6 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
                     .setStageType(HrmPerformanceStageTypeEnum.ARCHIVED.getType())
                     .setArchiveTime(archiveTime);
             assessmentMapper.updateById(updateObj);
-            assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                    null, assessment.getId(), null, HrmPerformanceAssessmentActionTypeEnum.ARCHIVE,
-                    null, null);
         }
     }
 

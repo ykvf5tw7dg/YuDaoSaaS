@@ -563,17 +563,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // 3. 刷新绩效计划的完成状态
         refreshPlanCompletionState(assessment.getPlanId());
 
-        // 4. 追加绩效动作记录
-        assessmentActionRecordService.createPerformanceAssessmentActionRecord(
-                null, assessment.getId(), stage == null ? null : stage.getId(),
-                Boolean.TRUE.equals(plan.getResultAudit())
-                        ? HrmPerformanceAssessmentActionTypeEnum.START_RESULT_AUDIT
-                        : HrmPerformanceAssessmentActionTypeEnum.SKIP_RESULT_AUDIT,
-                null,
-                stage == null ? HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus()
-                        : stage.getStatus());
-
-        // 5. 返回下一个待处理阶段
+        // 4. 返回下一个待处理阶段
         return new HrmPortalPerformanceProcessRespVO().setId(assessmentId)
                 .setNextStageId(stage == null ? null : stage.getId());
     }
