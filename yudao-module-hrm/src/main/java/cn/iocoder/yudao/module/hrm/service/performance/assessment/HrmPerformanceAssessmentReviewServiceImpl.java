@@ -303,7 +303,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 throw exception(PERFORMANCE_DATA_ILLEGAL);
             }
         }
-        if (!requestQuotaMap.keySet().equals(oldQuotaMap.keySet())) {
+        if (ObjUtil.notEqual(requestQuotaMap.keySet(), oldQuotaMap.keySet())) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
@@ -431,7 +431,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             }
         }
         Set<Long> quotaIds = convertSet(quotas, HrmPerformanceAssessmentQuotaDO::getId);
-        if (!requestQuotaMap.keySet().equals(quotaIds)) {
+        if (ObjUtil.notEqual(requestQuotaMap.keySet(), quotaIds)) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
@@ -515,7 +515,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             throw exception(PERFORMANCE_REVIEW_STAGE_NO_PERMISSION);
         }
         validateReviewStage(assessment);
-        if (!Boolean.TRUE.equals(currentStage.getRejectAuthority())) {
+        if (ObjUtil.notEqual(Boolean.TRUE, currentStage.getRejectAuthority())) {
             throw exception(PERFORMANCE_REVIEW_STAGE_REJECT_INVALID);
         }
         HrmPerformanceAssessmentStageDO previousStage = CollUtil.getLast(filterList(reviewStages,
@@ -595,7 +595,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             }
         }
         Set<Long> quotaIds = convertSet(quotas, HrmPerformanceAssessmentQuotaDO::getId);
-        if (!requestQuotaMap.keySet().equals(quotaIds)) {
+        if (ObjUtil.notEqual(requestQuotaMap.keySet(), quotaIds)) {
             throw exception(PERFORMANCE_DATA_ILLEGAL);
         }
 
@@ -929,7 +929,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
     private void validateCustomQuota(HrmPortalPerformanceQuotaSaveReqVO request,
                                      HrmPerformanceAssessmentDimensionDO dimension) {
-        if (dimension == null || !Boolean.TRUE.equals(dimension.getAllowEdit())
+        if (dimension == null || ObjUtil.notEqual(Boolean.TRUE, dimension.getAllowEdit())
                 || request.getDimensionId() == null
                 || !StringUtils.hasText(request.getName())
                 || !StringUtils.hasText(request.getStandard())

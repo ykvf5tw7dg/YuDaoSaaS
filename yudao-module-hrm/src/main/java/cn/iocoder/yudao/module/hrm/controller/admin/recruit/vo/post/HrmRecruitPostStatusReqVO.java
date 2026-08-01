@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -29,7 +30,7 @@ public class HrmRecruitPostStatusReqVO {
     @AssertTrue(message = "停止招聘时，停止原因不能为空")
     @JsonIgnore
     public boolean isStopReasonValid() {
-        return !HrmRecruitPostStatusEnum.STOPPED.getStatus().equals(status)
+        return ObjUtil.notEqual(HrmRecruitPostStatusEnum.STOPPED.getStatus(), status)
                 || (stopReason != null && !stopReason.isBlank());
     }
 

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
 import cn.hutool.core.util.IdcardUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
@@ -151,33 +152,34 @@ public class HrmEmployeeSaveReqVO {
     @AssertTrue(message = "身份证号码格式不正确")
     @JsonIgnore
     public boolean isIdNumberValid() {
-        return !HrmEmployeeIdTypeEnum.ID_CARD.getType().equals(idType)
+        return ObjUtil.notEqual(HrmEmployeeIdTypeEnum.ID_CARD.getType(), idType)
                 || StrUtil.isBlank(idNumber) || IdcardUtil.isValidCard(idNumber);
     }
 
     @AssertTrue(message = "员工状态与聘用形式不匹配")
     @JsonIgnore
     public boolean isStatusValid() {
-        return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type)
+        return ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), type)
                 || status == null || HrmEmployeeStatusEnum.INFORMAL_STATUSES.contains(status);
     }
 
     @AssertTrue(message = "非正式员工状态不能为空")
     @JsonIgnore
     public boolean isStatusRequired() {
-        return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type) || status != null;
+        return ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), type) || status != null;
     }
 
     @AssertTrue(message = "在职员工工号不能为空")
     @JsonIgnore
     public boolean isJobNumberValid() {
-        return !HrmEmployeeEntryStatusEnum.ACTIVE.getStatus().equals(entryStatus) || StrUtil.isNotBlank(jobNumber);
+        return ObjUtil.notEqual(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus(), entryStatus)
+                || StrUtil.isNotBlank(jobNumber);
     }
 
     @AssertTrue(message = "正式员工试用期不能为空")
     @JsonIgnore
     public boolean isProbationValid() {
-        return !HrmEmployeeTypeEnum.FORMAL.getType().equals(type) || probation != null;
+        return ObjUtil.notEqual(HrmEmployeeTypeEnum.FORMAL.getType(), type) || probation != null;
     }
 
     @AssertTrue(message = "司龄起算时间不能晚于入职时间")

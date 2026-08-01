@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.portal.employee.vo.employee;
 
 import cn.hutool.core.util.IdcardUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
@@ -63,7 +64,7 @@ public class HrmPortalEmployeeUpdateReqVO {
     @AssertTrue(message = "身份证号码格式不正确")
     @JsonIgnore
     public boolean isIdNumberValid() {
-        return !HrmEmployeeIdTypeEnum.ID_CARD.getType().equals(idType)
+        return ObjUtil.notEqual(HrmEmployeeIdTypeEnum.ID_CARD.getType(), idType)
                 || StrUtil.isBlank(idNumber) || IdcardUtil.isValidCard(idNumber);
     }
 

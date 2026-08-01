@@ -232,7 +232,7 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
                 .validateRecruitCandidateExistsForUpdate(recruitInterview.getCandidateId());
         // 1.2 只有当前未完成面试允许登记完成结果
         validateCurrentInterview(recruitCandidate, recruitInterview);
-        if (notEqualsAny(recruitInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult())
+        if (ObjUtil.notEqual(recruitInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult())
                 || HrmRecruitInterviewResultEnum.UNFINISHED.getResult().equals(reqVO.getResult())) {
             throw exception(RECRUIT_INTERVIEW_RESULT_INVALID);
         }
@@ -278,10 +278,9 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
                                           HrmRecruitInterviewDO recruitInterview) {
         HrmRecruitInterviewDO latestInterview = recruitInterviewMapper
                 .selectLatestByCandidateId(recruitCandidate.getId());
-        // TODO @AI：notequals；
-        if (latestInterview == null || !Objects.equals(latestInterview.getId(), recruitInterview.getId())
-                || !Objects.equals(recruitCandidate.getStatus(), HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus())
-                || !Objects.equals(recruitCandidate.getStageNumber(), recruitInterview.getStageNumber())) {
+        if (latestInterview == null || ObjUtil.notEqual(latestInterview.getId(), recruitInterview.getId())
+                || ObjUtil.notEqual(recruitCandidate.getStatus(), HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus())
+                || ObjUtil.notEqual(recruitCandidate.getStageNumber(), recruitInterview.getStageNumber())) {
             throw exception(RECRUIT_INTERVIEW_NOT_CURRENT);
         }
     }

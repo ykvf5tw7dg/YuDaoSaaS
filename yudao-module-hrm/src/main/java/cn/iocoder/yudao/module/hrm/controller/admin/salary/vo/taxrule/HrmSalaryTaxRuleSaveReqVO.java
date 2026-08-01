@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.taxrule;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
@@ -64,7 +65,7 @@ public class HrmSalaryTaxRuleSaveReqVO {
     @AssertTrue(message = "工资薪金所得税的计税周期不能为空")
     @JsonIgnore
     public boolean isCycleTypeValid() {
-        return !SALARY.getType().equals(type) || cycleType != null;
+        return ObjUtil.notEqual(SALARY.getType(), type) || cycleType != null;
     }
 
 }

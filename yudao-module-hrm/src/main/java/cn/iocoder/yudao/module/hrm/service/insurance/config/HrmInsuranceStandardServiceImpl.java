@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.insurance.config;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
 import cn.hutool.http.HttpResponse;
@@ -146,7 +147,7 @@ public class HrmInsuranceStandardServiceImpl implements HrmInsuranceStandardServ
         List<HrmInsuranceStandardProjectRespVO> result = new ArrayList<>();
         for (Element row : Jsoup.parse(body).select("tr")) {
             Elements cells = row.children();
-            if (cells.size() < 7 || !"td".equals(cells.get(0).normalName())) {
+            if (cells.size() < 7 || ObjUtil.notEqual("td", cells.get(0).normalName())) {
                 continue;
             }
             HrmInsuranceProjectTypeEnum projectType = getProjectType(cells.get(0).text());

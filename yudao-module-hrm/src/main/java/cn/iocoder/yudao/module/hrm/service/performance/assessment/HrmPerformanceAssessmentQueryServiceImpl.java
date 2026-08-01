@@ -6,6 +6,7 @@ import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.MapUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentDimensionRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentQuotaRespVO;
@@ -543,8 +544,9 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         if (respVO.getCurrentStage() != null) {
             return respVO.getCurrentStage().getHandlerName();
         }
-        if (ObjUtil.notEqual(assessment.getStageType(), HrmPerformanceStageTypeEnum.FILL_QUOTA.getType())
-                && ObjUtil.notEqual(assessment.getStageType(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())) {
+        if (ObjectUtils.notEqualsAny(assessment.getStageType(),
+                HrmPerformanceStageTypeEnum.FILL_QUOTA.getType(),
+                HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())) {
             return null;
         }
         HrmEmployeeDO employee = employeeMap.get(assessment.getEmployeeId());

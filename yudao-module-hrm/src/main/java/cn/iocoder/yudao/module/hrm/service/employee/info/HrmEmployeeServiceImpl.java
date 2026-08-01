@@ -422,7 +422,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Transactional(rollbackFor = Exception.class)
     public boolean applyEmployeeChange(HrmEmployeeChangeRecordDO changeRecord) {
         // 1. 校验异动类型
-        if (!ObjectUtils.equalsAny(changeRecord.getType(), HrmEmployeeChangeTypeEnum.REGULAR.getType(),
+        if (ObjectUtils.notEqualsAny(changeRecord.getType(), HrmEmployeeChangeTypeEnum.REGULAR.getType(),
                 HrmEmployeeChangeTypeEnum.TRANSFER.getType(), HrmEmployeeChangeTypeEnum.PROMOTION.getType(),
                 HrmEmployeeChangeTypeEnum.DEMOTION.getType(), HrmEmployeeChangeTypeEnum.FULL_TIME.getType())) {
             throw exception(EMPLOYEE_CHANGE_TYPE_INVALID, changeRecord.getType());
@@ -434,14 +434,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
         HrmEmployeeDO employee = employeeMapper.selectById(changeRecord.getEmployeeId());
         if (employee == null || !HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())) {
-            employeeChangeRecordService.markEmployeeChangeRecordApplied(changeRecord.getId(), LocalDateTime.now());
+            employeeChangeRecordService.updateEmployeeChangeRecordAppliedTime(changeRecord.getId(), LocalDateTime.now());
             return false;
         }
 
         // 3. 按异动类型更新员工主档
         if (HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(changeRecord.getType())) {
             if (ObjUtil.notEqual(employee.getStatus(), HrmEmployeeStatusEnum.PROBATION.getStatus())) {
-                employeeChangeRecordService.markEmployeeChangeRecordApplied(changeRecord.getId(), LocalDateTime.now());
+                employeeChangeRecordService.updateEmployeeChangeRecordAppliedTime(
+                        changeRecord.getId(), LocalDateTime.now());
                 return false;
             }
             fillUnchangedPositionFields(changeRecord, employee);
@@ -458,7 +459,8 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                     changeRecord.getNewWorkAddress(), changeRecord.getNewLeaderEmployeeId());
         } else if (HrmEmployeeChangeTypeEnum.FULL_TIME.getType().equals(changeRecord.getType())) {
             if (!HrmEmployeeStatusEnum.CONVERTIBLE_TO_FULL_TIME_STATUSES.contains(employee.getStatus())) {
-                employeeChangeRecordService.markEmployeeChangeRecordApplied(changeRecord.getId(), LocalDateTime.now());
+                employeeChangeRecordService.updateEmployeeChangeRecordAppliedTime(
+                        changeRecord.getId(), LocalDateTime.now());
                 return false;
             }
             fillUnchangedPositionFields(changeRecord, employee);
@@ -475,7 +477,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         }
 
         // 4. 标记异动记录已实际生效
-        employeeChangeRecordService.markEmployeeChangeRecordApplied(changeRecord.getId(), LocalDateTime.now());
+        employeeChangeRecordService.updateEmployeeChangeRecordAppliedTime(changeRecord.getId(), LocalDateTime.now());
         return true;
     }
 
@@ -487,14 +489,14 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean applyEmployeeRegular(Long employeeId) {
-        // TODO @AI：注释说明下；
+        // 1. 只处理仍在职、处于试用期且转正时间已到的员工
         HrmEmployeeDO employee = employeeMapper.selectById(employeeId);
         if (employee == null || !HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(employee.getEntryStatus())
                 || ObjUtil.notEqual(employee.getStatus(), HrmEmployeeStatusEnum.PROBATION.getStatus())
                 || employee.getRegularTime() == null || afterNow(employee.getRegularTime())) {
             return false;
         }
-        // TODO @AI：注释说明下；
+        // 2. 将员工状态更新为正式
         employeeMapper.updateById(new HrmEmployeeDO().setId(employeeId)
                 .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
         return true;

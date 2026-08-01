@@ -2,10 +2,12 @@ package cn.iocoder.yudao.module.hrm.enums.employee.employment;
 
 import cn.hutool.core.util.ArrayUtil;
 import cn.iocoder.yudao.framework.common.core.ArrayValuable;
+import cn.iocoder.yudao.framework.common.util.collection.SetUtils;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * HRM 员工异动类型枚举
@@ -25,6 +27,12 @@ public enum HrmEmployeeChangeTypeEnum implements ArrayValuable<Integer> {
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmEmployeeChangeTypeEnum::getType).toArray(Integer[]::new);
+
+    /**
+     * 需要预约生效的异动类型集合
+     */
+    public static final Set<Integer> PENDING_EFFECT_TYPES = SetUtils.asSet(
+            REGULAR.getType(), TRANSFER.getType(), PROMOTION.getType(), DEMOTION.getType(), FULL_TIME.getType());
 
     /**
      * 类型

@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
+import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceAppealReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceConfirmReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.process.HrmPortalPerformanceHandleStageReqVO;
@@ -1116,9 +1117,8 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         List<HrmPerformanceAssessmentStageDO> stages =
                 assessmentStageMapper.selectListByAssessmentIdAndType(assessment.getId(), type);
         HrmPerformanceAssessmentStageDO stage = CollUtil.findOne(stages,
-                item -> Objects.equals(item.getStatus(),
-                        HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus())
-                        || Objects.equals(item.getStatus(),
+                item -> ObjectUtils.equalsAny(item.getStatus(),
+                        HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus()));
         if (stage == null) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
@@ -1277,14 +1277,14 @@ public class HrmPerformanceAssessmentProcessServiceImpl
     private boolean isInterviewReady(HrmPerformancePlanDO plan,
                                      List<HrmPerformanceAssessmentDO> assessments) {
         // 1. 校验计划启用结果确认
-        if (!Boolean.TRUE.equals(plan.getResultConfirmation())) {
+        if (ObjUtil.notEqual(Boolean.TRUE, plan.getResultConfirmation())) {
             return false;
         }
 
         // 2. 校验全部考核已完成结果审核并等待结果确认
         boolean assessmentReady = assessments.stream().allMatch(assessment ->
                 Objects.equals(assessment.getStageType(), HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType())
-                        && (!Boolean.TRUE.equals(plan.getResultAudit()) || Objects.equals(
+                        && (ObjUtil.notEqual(Boolean.TRUE, plan.getResultAudit()) || Objects.equals(
                         assessment.getResultAuditStatus(), HrmPerformanceResultAuditStatusEnum.PASS.getStatus())));
         if (!assessmentReady) {
             return false;

@@ -38,14 +38,13 @@ public interface HrmEmployeeChangeRecordService {
      */
     List<HrmEmployeeChangeRecordDO> getPendingEmployeeChangeRecordList(LocalDateTime deadlineTime);
 
-    // TODO @AI：不要用 mark；使用 update 更符合项目的习惯呀。
     /**
-     * 标记员工异动记录已生效
+     * 更新员工异动记录的实际生效时间
      *
      * @param id 异动记录编号
      * @param appliedTime 实际生效时间
      */
-    void markEmployeeChangeRecordApplied(Long id, LocalDateTime appliedTime);
+    void updateEmployeeChangeRecordAppliedTime(Long id, LocalDateTime appliedTime);
 
     /**
      * 获得指定员工和生效日期范围的异动记录列表

@@ -1,7 +1,5 @@
 package cn.iocoder.yudao.module.hrm.service.recruit.candidate;
 
-import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
-import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostService;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -22,6 +20,8 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.candidate.HrmRecruitCandida
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
+import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
+import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostService;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.service.impl.DiffParseFunction;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -39,6 +39,8 @@ import java.util.Map;
 import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
+import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.equalsAny;
+import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.notEqualsAny;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CANDIDATE_CONVERTED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_CONVERT_STATUS_INVALID;
@@ -120,8 +122,11 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     public void deleteRecruitCandidate(Long id) {
         // 1. 校验候选人是否存在
         HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExistsForUpdate(id);
-        // TODO @AI：notequals；
-        if (!HrmRecruitCandidateStatusEnum.DELETE_STATUSES.contains(recruitCandidate.getStatus())) {
+        if (notEqualsAny(recruitCandidate.getStatus(), HrmRecruitCandidateStatusEnum.NEW.getStatus(),
+                HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus(),
+                HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus(),
+                HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus(),
+                HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus())) {
             throw exception(RECRUIT_CANDIDATE_DELETE_STATUS_INVALID);
         }
         if (employeeService.getEmployeeByCandidateId(id) != null) {
@@ -220,22 +225,34 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
     }
 
-    // TODO @AI：方法注释；和内部注释下；
+    // TODO DONE @AI：补充状态机职责和分支语义，并用 equalsAny 合并目标状态判断。
+    /**
+     * 判断候选人是否允许从来源状态直接流转到目标状态
+     *
+     * 面试中、待入职和已入职等聚合动作必须走专用业务接口，不允许由通用状态接口跳转。
+     *
+     * @param sourceStatus 来源状态
+     * @param targetStatus 目标状态
+     * @return 是否允许流转
+     */
     private boolean isStatusTransitionAllowed(Integer sourceStatus, Integer targetStatus) {
+        // 新候选人允许通过初选，或不安排面试直接标记为面试通过
         if (Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus())) {
-            // TODO @AI：equals any；更简化下判断；
-            return Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())
-                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
+            return equalsAny(targetStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus(),
+                    HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
         }
+        // 初选通过允许退回新候选人，或不安排面试直接标记为面试通过
         if (Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())) {
-            return Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus())
-                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
+            return equalsAny(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus(),
+                    HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
         }
+        // 面试通过允许发送 Offer，或退回到前置筛选状态
         if (Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus())) {
-            return Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus())
-                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus())
-                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus());
+            return equalsAny(targetStatus, HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus(),
+                    HrmRecruitCandidateStatusEnum.NEW.getStatus(),
+                    HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus());
         }
+        // 已淘汰候选人只允许恢复为新候选人
         return Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus())
                 && Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus());
     }

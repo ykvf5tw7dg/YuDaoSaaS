@@ -364,7 +364,8 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         LocalDate lastMonth = LocalDate.now().minusMonths(1);
         HrmSalaryMonthRecordDO record = salaryMonthRecordService.getMonthRecordByYearMonth(
                 lastMonth.getYear(), lastMonth.getMonthValue());
-        if (record == null || !HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus().equals(record.getStatus())) {
+        if (record == null || ObjUtil.notEqual(HrmSalaryMonthRecordStatusEnum.HISTORY.getStatus(),
+                record.getStatus())) {
             fillSalaryDefaults(survey);
             return survey;
         }

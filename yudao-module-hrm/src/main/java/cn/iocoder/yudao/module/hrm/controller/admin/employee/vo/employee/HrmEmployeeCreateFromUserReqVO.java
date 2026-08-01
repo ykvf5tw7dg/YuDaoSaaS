@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.framework.common.validation.Mobile;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
@@ -81,19 +82,19 @@ public class HrmEmployeeCreateFromUserReqVO {
     @AssertTrue(message = "正式员工试用期不能为空")
     @JsonIgnore
     public boolean isProbationValid() {
-        return !HrmEmployeeTypeEnum.FORMAL.getType().equals(type) || probation != null;
+        return ObjUtil.notEqual(HrmEmployeeTypeEnum.FORMAL.getType(), type) || probation != null;
     }
 
     @AssertTrue(message = "非正式员工状态不能为空")
     @JsonIgnore
     public boolean isStatusRequired() {
-        return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type) || status != null;
+        return ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), type) || status != null;
     }
 
     @AssertTrue(message = "员工状态与聘用形式不匹配")
     @JsonIgnore
     public boolean isStatusValid() {
-        return !HrmEmployeeTypeEnum.INFORMAL.getType().equals(type)
+        return ObjUtil.notEqual(HrmEmployeeTypeEnum.INFORMAL.getType(), type)
                 || status == null || HrmEmployeeStatusEnum.INFORMAL_STATUSES.contains(status);
     }
 

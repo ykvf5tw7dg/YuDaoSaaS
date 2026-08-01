@@ -599,7 +599,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     }
 
     private boolean isSalaryTaxRule(HrmSalaryTaxRuleDO taxRule) {
-        return taxRule != null && !Boolean.FALSE.equals(taxRule.getTaxEnabled())
+        return taxRule != null && ObjectUtil.notEqual(Boolean.FALSE, taxRule.getTaxEnabled())
                 && (taxRule.getType() == null || Objects.equals(taxRule.getType(), SALARY.getType()));
     }
 

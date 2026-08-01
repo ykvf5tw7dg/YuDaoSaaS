@@ -29,11 +29,6 @@ public interface HrmEmployeeChangeRecordMapper extends BaseMapperX<HrmEmployeeCh
                 .orderByAsc(HrmEmployeeChangeRecordDO::getId));
     }
 
-    // TODO @AI：使用 update 接口，是不是就可以了呀？！
-    default void updateAppliedTimeById(Long id, LocalDateTime appliedTime) {
-        updateById(new HrmEmployeeChangeRecordDO().setId(id).setAppliedTime(appliedTime));
-    }
-
     default List<HrmEmployeeChangeRecordDO> selectListByEmployeeIdsAndEffectTimeBetween(Collection<Long> employeeIds,
                                                                                        LocalDateTime[] effectTimes) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeChangeRecordDO>()

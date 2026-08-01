@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.plan;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.object.ObjectUtils;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
@@ -318,7 +319,7 @@ public class HrmPerformancePlanSaveReqVO {
                 return true;
             }
             for (Dimension dimension : dimensions) {
-                if (dimension == null || !Boolean.FALSE.equals(dimension.getAllowEdit())
+                if (dimension == null || ObjUtil.notEqual(Boolean.FALSE, dimension.getAllowEdit())
                         || CollUtil.isEmpty(dimension.getQuotas())) {
                     continue;
                 }
@@ -343,7 +344,7 @@ public class HrmPerformancePlanSaveReqVO {
                 return true;
             }
             for (Dimension dimension : dimensions) {
-                if (dimension == null || !Boolean.TRUE.equals(dimension.getAllowEdit())
+                if (dimension == null || ObjUtil.notEqual(Boolean.TRUE, dimension.getAllowEdit())
                         || CollUtil.isEmpty(dimension.getQuotas())) {
                     continue;
                 }
@@ -514,19 +515,19 @@ public class HrmPerformancePlanSaveReqVO {
     @AssertTrue(message = "结果审核节点配置不正确")
     @JsonIgnore
     public boolean isResultAuditConfigValid() {
-        return !Boolean.TRUE.equals(resultAudit) || isHandlerStagesValid(resultAuditStages);
+        return ObjUtil.notEqual(Boolean.TRUE, resultAudit) || isHandlerStagesValid(resultAuditStages);
     }
 
     @AssertTrue(message = "申诉节点配置不正确")
     @JsonIgnore
     public boolean isResultConfirmationConfigValid() {
-        return !Boolean.TRUE.equals(resultConfirmation) || isHandlerStagesValid(appealStages);
+        return ObjUtil.notEqual(Boolean.TRUE, resultConfirmation) || isHandlerStagesValid(appealStages);
     }
 
     @AssertTrue(message = "同步到薪资时计薪月份不能为空")
     @JsonIgnore
     public boolean isSalaryConfigValid() {
-        return !Boolean.TRUE.equals(syncToSalary) || StrUtil.isNotBlank(paidForMonth);
+        return ObjUtil.notEqual(Boolean.TRUE, syncToSalary) || StrUtil.isNotBlank(paidForMonth);
     }
 
     private boolean isHandlerStagesValid(List<HandlerStage> stages) {

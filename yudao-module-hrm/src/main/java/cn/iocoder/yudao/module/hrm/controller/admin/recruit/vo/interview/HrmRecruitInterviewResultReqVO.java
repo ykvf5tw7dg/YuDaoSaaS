@@ -1,12 +1,14 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitInterviewResultEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
+
+import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.equalsAny;
 
 @Schema(description = "管理后台 - HRM 招聘面试结果 Request VO")
 @Data
@@ -31,10 +33,8 @@ public class HrmRecruitInterviewResultReqVO {
     @AssertTrue(message = "面试结果必须是通过、未通过或取消")
     @JsonIgnore
     public boolean isResultValid() {
-        // TODO @AI：是不是使用 equalsany 噢？进一步简化判断？这样 null 也可以被 any 进来；
-        return result == null || HrmRecruitInterviewResultEnum.PASS.getResult().equals(result)
-                || HrmRecruitInterviewResultEnum.NOT_PASS.getResult().equals(result)
-                || HrmRecruitInterviewResultEnum.CANCEL.getResult().equals(result);
+        return equalsAny(result, null, HrmRecruitInterviewResultEnum.PASS.getResult(),
+                HrmRecruitInterviewResultEnum.NOT_PASS.getResult(), HrmRecruitInterviewResultEnum.CANCEL.getResult());
     }
 
 }

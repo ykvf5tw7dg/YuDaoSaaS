@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceQuotaScoreTypeEnum;
@@ -119,7 +120,7 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
             return true;
         }
         for (Dimension dimension : dimensions) {
-            if (dimension == null || !Boolean.FALSE.equals(dimension.getAllowEdit())
+            if (dimension == null || ObjUtil.notEqual(Boolean.FALSE, dimension.getAllowEdit())
                     || CollUtil.isEmpty(dimension.getQuotas())) {
                 continue;
             }
@@ -144,7 +145,7 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
             return true;
         }
         for (Dimension dimension : dimensions) {
-            if (dimension == null || !Boolean.TRUE.equals(dimension.getAllowEdit())
+            if (dimension == null || ObjUtil.notEqual(Boolean.TRUE, dimension.getAllowEdit())
                     || CollUtil.isEmpty(dimension.getQuotas())) {
                 continue;
             }
