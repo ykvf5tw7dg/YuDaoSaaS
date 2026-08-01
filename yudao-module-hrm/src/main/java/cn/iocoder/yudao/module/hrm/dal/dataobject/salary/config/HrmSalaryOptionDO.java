@@ -42,6 +42,13 @@ public class HrmSalaryOptionDO extends BaseDO {
     public static final Integer ADJUSTABLE_CATEGORY_MAX_CODE = 90;
 
     /**
+     * 企业自定义薪资项编码起始值
+     *
+     * <p>预置目录编码均位于低位区间，自定义项使用独立高位区间，避免未来目录升级占用同一编码。</p>
+     */
+    public static final Integer CUSTOM_OPTION_CODE_BASE = 1_000_000_000;
+
+    /**
      * 薪资项编号
      */
     @TableId

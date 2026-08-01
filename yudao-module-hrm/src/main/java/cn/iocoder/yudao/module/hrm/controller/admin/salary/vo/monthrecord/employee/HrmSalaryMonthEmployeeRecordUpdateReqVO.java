@@ -12,12 +12,12 @@ import java.util.List;
 @Data
 public class HrmSalaryMonthEmployeeRecordUpdateReqVO {
 
-    @NotNull(message = "员工工资记录编号不能为空")
     @Schema(description = "员工月度工资记录编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @NotNull(message = "员工工资记录编号不能为空")
     private Long id;
 
-    @Valid
     @Schema(description = "薪资项值列表")
+    @Valid
     private List<HrmSalaryOptionValueVO> optionValues;
 
 }

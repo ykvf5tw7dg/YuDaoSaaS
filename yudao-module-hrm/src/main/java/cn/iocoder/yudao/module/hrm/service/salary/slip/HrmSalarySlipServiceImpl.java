@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.hrm.enums.salary.slip.HrmSalarySlipTemplateOption
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
@@ -38,6 +39,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_ALREADY_SENT;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.SALARY_SLIP_SENT;
 
 /**
@@ -66,7 +68,7 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
                 convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId));
         List<HrmSalarySlipTemplateDO.Option> templateOptions = template.getOptions();
 
-        // 2. 批量创建员工工资条
+        // 2. 构建员工工资条，并保证同一员工月记录只存在一张有效工资条
         List<HrmSalarySlipDO> salarySlips = convertList(employeeRecords, employeeRecord ->
                 HrmSalarySlipDO.builder()
                     .sendRecordId(sendRecordId).monthEmployeeRecordId(employeeRecord.getId())
@@ -74,7 +76,26 @@ public class HrmSalarySlipServiceImpl implements HrmSalarySlipService {
                     .month(employeeRecord.getMonth()).readStatus(HrmSalarySlipReadStatusEnum.UNREAD.getStatus())
                     .realPaySalary(employeeRecord.getRealPaySalary()).remark("")
                     .options(buildSalarySlipOptions(employeeRecord, template, templateOptions)).build());
-        salarySlipMapper.insertBatch(salarySlips);
+        Set<Long> sentRecordIds = getSentMonthEmployeeRecordIdSet(
+                convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getId));
+        if (CollUtil.isNotEmpty(sentRecordIds)) {
+            throw exception(SALARY_SLIP_ALREADY_SENT);
+        }
+        try {
+            for (HrmSalarySlipDO salarySlip : salarySlips) {
+                Long oldSlipId = salarySlipMapper.selectIdByMonthEmployeeRecordIdIncludeDeleted(
+                        salarySlip.getMonthEmployeeRecordId());
+                if (oldSlipId == null) {
+                    salarySlipMapper.insert(salarySlip);
+                    continue;
+                }
+                salarySlipMapper.updateDeletedFalseById(oldSlipId);
+                salarySlip.setId(oldSlipId);
+                salarySlipMapper.updateById(salarySlip);
+            }
+        } catch (DuplicateKeyException ex) {
+            throw exception(SALARY_SLIP_ALREADY_SENT);
+        }
 
         // 3. 逐个发送工资条通知
         for (HrmSalaryMonthEmployeeRecordDO employeeRecord : employeeRecords) {

@@ -23,8 +23,8 @@ public class HrmSalarySlipSendReqVO {
     @NotNull(message = "是否隐藏空值项不能为空")
     private Boolean hideEmpty;
 
-    @Valid
     @Schema(description = "工资条模板项列表")
+    @Valid
     private List<HrmSalarySlipTemplateOptionVO> options;
 
     @Schema(description = "是否发放全部筛选结果", requiredMode = Schema.RequiredMode.REQUIRED, example = "false")

@@ -22,11 +22,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collections;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_EMP_RECORD_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_EMPLOYEE_ACCOUNT_NOT_EXISTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -71,6 +73,9 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
         when(monthEmployeeRecordService.getMonthEmployeeRecordList(
                 any(HrmSalaryMonthEmployeeRecordListReqVO.class)))
                 .thenReturn(Collections.singletonList(employeeRecord));
+        when(employeeService.getEmployeeMap(Collections.singleton(employeeRecord.getEmployeeId())))
+                .thenReturn(Collections.singletonMap(employeeRecord.getEmployeeId(),
+                        new HrmEmployeeDO().setId(employeeRecord.getEmployeeId()).setUserId(10002L)));
         HrmSalarySlipSendReqVO reqVO = new HrmSalarySlipSendReqVO();
         reqVO.setMonthRecordId(monthRecord.getId());
         reqVO.setHideEmpty(false);
@@ -110,13 +115,68 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testSendSalarySlip_selectedEmployeeWithoutAccount() {
+        // mock 数据
+        HrmSalaryMonthRecordDO monthRecord = createMonthRecord(2026, 9, 1);
+        HrmSalaryMonthEmployeeRecordDO employeeRecord =
+                createMonthEmployeeRecord(monthRecord.getId(), 2101L);
+        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, null))
+                .thenReturn(new HrmSalarySlipTemplateDO().setHideEmpty(false).setOptions(Collections.emptyList()));
+        when(monthEmployeeRecordService.getMonthEmployeeRecordList(
+                any(HrmSalaryMonthEmployeeRecordListReqVO.class)))
+                .thenReturn(Collections.singletonList(employeeRecord));
+        when(employeeService.getEmployeeMap(Collections.singleton(employeeRecord.getEmployeeId())))
+                .thenReturn(Collections.singletonMap(employeeRecord.getEmployeeId(),
+                        new HrmEmployeeDO().setId(employeeRecord.getEmployeeId())));
+        HrmSalarySlipSendReqVO reqVO = new HrmSalarySlipSendReqVO()
+                .setMonthRecordId(monthRecord.getId()).setHideEmpty(false).setAll(false)
+                .setEmployeeIds(Collections.singletonList(employeeRecord.getEmployeeId()));
+
+        // 调用，并断言异常
+        assertServiceException(() -> salarySlipSendRecordService.sendSalarySlip(reqVO),
+                SALARY_SLIP_EMPLOYEE_ACCOUNT_NOT_EXISTS);
+    }
+
+    @Test
+    public void testSendSalarySlip_allSkipEmployeeWithoutAccount() {
+        // mock 数据
+        HrmSalaryMonthRecordDO monthRecord = createMonthRecord(2026, 9, 2);
+        HrmSalaryMonthEmployeeRecordDO boundEmployeeRecord =
+                createMonthEmployeeRecord(monthRecord.getId(), 2201L);
+        HrmSalaryMonthEmployeeRecordDO unboundEmployeeRecord =
+                createMonthEmployeeRecord(monthRecord.getId(), 2202L);
+        HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
+                .setHideEmpty(false).setOptions(Collections.emptyList());
+        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(salarySlipTemplateService.buildSalarySlipTemplateSnapshot(false, null)).thenReturn(template);
+        when(monthEmployeeRecordService.getMonthEmployeeRecordList(
+                any(HrmSalaryMonthEmployeeRecordListReqVO.class)))
+                .thenReturn(Arrays.asList(boundEmployeeRecord, unboundEmployeeRecord));
+        when(employeeService.getEmployeeMap(any())).thenReturn(Collections.singletonMap(
+                boundEmployeeRecord.getEmployeeId(), new HrmEmployeeDO()
+                        .setId(boundEmployeeRecord.getEmployeeId()).setUserId(12201L)));
+        HrmSalarySlipSendReqVO reqVO = new HrmSalarySlipSendReqVO()
+                .setMonthRecordId(monthRecord.getId()).setHideEmpty(false).setAll(true);
+
+        // 调用
+        Long sendRecordId = salarySlipSendRecordService.sendSalarySlip(reqVO);
+
+        // 断言
+        assertEquals(1, salarySlipSendRecordMapper.selectById(sendRecordId).getSendEmployeeCount());
+        verify(salarySlipService).createSalarySlipList(
+                sendRecordId, Collections.singletonList(boundEmployeeRecord), template);
+    }
+
+    @Test
     public void testSendSalarySlip_allFiltered_success() {
         // mock 数据
         HrmSalaryMonthRecordDO monthRecord = createMonthRecord(2026, 10, 2);
         HrmSalaryMonthEmployeeRecordDO employeeRecord =
                 createMonthEmployeeRecord(monthRecord.getId(), 2202L);
         HrmEmployeeDO employee = randomPojo(HrmEmployeeDO.class, o -> {
-            o.setId(employeeRecord.getEmployeeId()).setName("全部发放员工").setDeptId(200L);
+            o.setId(employeeRecord.getEmployeeId()).setUserId(12202L)
+                    .setName("全部发放员工").setDeptId(200L);
         });
         HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
                 .setHideEmpty(false).setOptions(Collections.emptyList());
@@ -127,6 +187,8 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
         when(monthEmployeeRecordService.getMonthEmployeeRecordList(
                 any(HrmSalaryMonthEmployeeRecordListReqVO.class)))
                 .thenReturn(Collections.singletonList(employeeRecord));
+        when(employeeService.getEmployeeMap(Collections.singleton(employeeRecord.getEmployeeId())))
+                .thenReturn(Collections.singletonMap(employeeRecord.getEmployeeId(), employee));
         HrmSalarySlipSendReqVO reqVO = new HrmSalarySlipSendReqVO();
         reqVO.setMonthRecordId(monthRecord.getId());
         reqVO.setHideEmpty(false);

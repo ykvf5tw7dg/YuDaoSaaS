@@ -42,6 +42,12 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
     }
 
     @Override
+    public boolean updateSalaryChangeRecordStatus(Long id, Integer oldStatus, Integer newStatus) {
+        return salaryChangeRecordMapper.updateByIdAndStatus(
+                new HrmSalaryChangeRecordDO().setId(id).setStatus(newStatus), oldStatus) > 0;
+    }
+
+    @Override
     public HrmSalaryChangeRecordDO validateSalaryChangeRecordExists(Long id) {
         HrmSalaryChangeRecordDO changeRecord = salaryChangeRecordMapper.selectById(id);
         if (changeRecord == null) {
@@ -88,8 +94,10 @@ public class HrmSalaryChangeRecordServiceImpl implements HrmSalaryChangeRecordSe
         }
 
         // 2. 取消定薪/调薪记录
-        salaryChangeRecordMapper.updateById(
-                new HrmSalaryChangeRecordDO().setId(id).setStatus(HrmSalaryChangeRecordStatusEnum.CANCELLED.getStatus()));
+        if (!updateSalaryChangeRecordStatus(id, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                HrmSalaryChangeRecordStatusEnum.CANCELLED.getStatus())) {
+            throw exception(SALARY_CHANGE_RECORD_STATUS_INVALID);
+        }
     }
 
     @Override

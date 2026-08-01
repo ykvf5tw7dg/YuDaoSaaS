@@ -92,6 +92,33 @@ public class HrmSalarySlipServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateSalarySlipList_restoreDeletedSlip() {
+        // mock 数据
+        HrmSalarySlipDO deletedSlip = createSalarySlip(1001L, 2001L, "历史工资条");
+        salarySlipMapper.deleteById(deletedSlip.getId());
+        HrmSalaryMonthEmployeeRecordDO employeeRecord = new HrmSalaryMonthEmployeeRecordDO()
+                .setId(deletedSlip.getMonthEmployeeRecordId()).setEmployeeId(deletedSlip.getEmployeeId())
+                .setYear(2026).setMonth(8).setRealPaySalary(new BigDecimal("8000.00"))
+                .setOptionValues(Collections.emptyList());
+        HrmEmployeeDO employee = new HrmEmployeeDO().setId(employeeRecord.getEmployeeId())
+                .setName("测试员工").setUserId(3001L);
+        when(employeeService.getEmployeeMap(Collections.singleton(employee.getId())))
+                .thenReturn(Collections.singletonMap(employee.getId(), employee));
+        HrmSalarySlipTemplateDO template = new HrmSalarySlipTemplateDO()
+                .setHideEmpty(false).setOptions(Collections.emptyList());
+
+        // 调用
+        salarySlipService.createSalarySlipList(
+                4001L, Collections.singletonList(employeeRecord), template);
+
+        // 断言
+        HrmSalarySlipDO restoredSlip = salarySlipMapper.selectById(deletedSlip.getId());
+        assertEquals(deletedSlip.getId(), restoredSlip.getId());
+        assertEquals(Long.valueOf(4001L), restoredSlip.getSendRecordId());
+        assertEquals(0, new BigDecimal("8000.00").compareTo(restoredSlip.getRealPaySalary()));
+    }
+
+    @Test
     public void testGetSalarySlipPage() {
         // mock 数据
         HrmSalarySlipDO matchedSlip = createSalarySlip(1001L, 2001L, "已确认无误");

@@ -66,6 +66,29 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testUpdateSalaryChangeRecordStatus_compareAndSet() {
+        // mock 数据
+        HrmSalaryChangeRecordDO changeRecord =
+                createSalaryChangeRecord(1001L, HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                        LocalDate.now().plusDays(1));
+        salaryChangeRecordMapper.insert(changeRecord);
+
+        // 调用
+        boolean firstUpdated = salaryChangeRecordService.updateSalaryChangeRecordStatus(
+                changeRecord.getId(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus());
+        boolean repeatedUpdated = salaryChangeRecordService.updateSalaryChangeRecordStatus(
+                changeRecord.getId(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus());
+
+        // 断言
+        assertTrue(firstUpdated);
+        assertFalse(repeatedUpdated);
+        assertEquals(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(),
+                salaryChangeRecordMapper.selectById(changeRecord.getId()).getStatus());
+    }
+
+    @Test
     public void testValidateSalaryChangeRecordExists_notExists() {
         // 准备参数
         Long id = randomLongId();

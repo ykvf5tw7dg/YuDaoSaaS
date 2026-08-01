@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.employee.HrmSalaryChangeRecordDO;
 import org.apache.ibatis.annotations.Mapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -52,6 +53,14 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
         return selectCount(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getStatus, status)
                 .le(HrmSalaryChangeRecordDO::getEffectTime, endTime));
+    }
+
+    // TODO DONE @AI：更新内容使用 DO 承载，Mapper 方法可复用于后续扩展字段。
+    default int updateByIdAndStatus(HrmSalaryChangeRecordDO updateObj, Integer status) {
+        return update(updateObj,
+                new LambdaUpdateWrapper<HrmSalaryChangeRecordDO>()
+                        .eq(HrmSalaryChangeRecordDO::getId, updateObj.getId())
+                        .eq(HrmSalaryChangeRecordDO::getStatus, status));
     }
 
 }

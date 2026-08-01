@@ -44,9 +44,9 @@ public class HrmAttendanceLeaveCreateReqVO {
     @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
+    @Schema(hidden = true)
     @AssertTrue(message = "请假结束时间必须晚于请假开始时间")
     @JsonIgnore
-    @Schema(hidden = true)
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || endTime.isAfter(startTime);
     }

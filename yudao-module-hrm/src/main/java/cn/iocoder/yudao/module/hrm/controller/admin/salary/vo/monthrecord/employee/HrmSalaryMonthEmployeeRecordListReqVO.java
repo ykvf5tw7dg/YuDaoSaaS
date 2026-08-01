@@ -13,8 +13,8 @@ import java.util.List;
 @Data
 public class HrmSalaryMonthEmployeeRecordListReqVO {
 
-    @NotNull(message = "工资表编号不能为空")
     @Schema(description = "工资表编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @NotNull(message = "工资表编号不能为空")
     private Long monthRecordId;
 
     @Schema(description = "员工编号", example = "1024")
@@ -29,8 +29,8 @@ public class HrmSalaryMonthEmployeeRecordListReqVO {
     @Schema(description = "部门编号", example = "100")
     private Long deptId;
 
-    @InEnum(value = HrmSalaryEmployeeChangeTypeEnum.class, message = "员工异动分类必须是 {value}")
     @Schema(description = "员工异动类型", example = "1")
+    @InEnum(value = HrmSalaryEmployeeChangeTypeEnum.class, message = "员工异动分类必须是 {value}")
     private Integer employeeChangeType;
 
     @Schema(hidden = true)

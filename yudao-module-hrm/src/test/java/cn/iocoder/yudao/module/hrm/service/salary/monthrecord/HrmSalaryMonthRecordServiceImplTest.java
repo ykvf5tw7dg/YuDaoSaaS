@@ -257,9 +257,6 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         monthRecordService.computeMonthRecord(monthRecord.getId());
 
         // 断言
-        verify(salaryEmployeeInfoService).applyDueSalaryChanges(LocalDate.now());
-        verify(monthEmployeeRecordService)
-                .deleteMonthEmployeeRecordListByMonthRecordId(monthRecord.getId());
         ArgumentCaptor<LocalDateTime[]> salaryTimesCaptor = ArgumentCaptor.forClass(LocalDateTime[].class);
         verify(salaryEmployeeInfoService).getEffectiveSalaryOptionList(eq(employee), salaryTimesCaptor.capture());
         LocalDateTime[] salaryTimes = salaryTimesCaptor.getValue();
@@ -269,7 +266,7 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         ArgumentCaptor<Collection<HrmSalaryMonthEmployeeRecordDO>> recordCaptor =
                 ArgumentCaptor.forClass(Collection.class);
         verify(monthEmployeeRecordService)
-                .createMonthEmployeeRecordList(recordCaptor.capture());
+                .saveMonthEmployeeRecordList(eq(monthRecord.getId()), recordCaptor.capture());
         assertEquals(1, recordCaptor.getValue().size());
         HrmSalaryMonthRecordDO result = monthRecordMapper.selectById(monthRecord.getId());
         assertEquals(HrmSalaryMonthRecordStatusEnum.COMPUTED.getStatus(), result.getStatus());

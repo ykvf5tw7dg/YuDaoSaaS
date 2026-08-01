@@ -22,12 +22,22 @@ import java.util.Map;
  */
 public interface HrmSalaryMonthEmployeeRecordService {
 
+    // TODO @AI：貌似没调用，是不是要清理了？
     /**
      * 创建员工月度工资记录
      *
      * @param employeeRecords 员工月度工资记录集合
      */
     void createMonthEmployeeRecordList(Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords);
+
+    /**
+     * 保存月度工资表的员工记录，并保持同一员工记录编号稳定
+     *
+     * @param monthRecordId 月度工资表编号
+     * @param employeeRecords 员工月度工资记录集合
+     */
+    void saveMonthEmployeeRecordList(
+            Long monthRecordId, Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords);
 
     /**
      * 批量计算员工月度工资

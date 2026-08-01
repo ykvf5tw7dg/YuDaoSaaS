@@ -154,7 +154,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         } else {
             // 删除后允许重新创建同年月工资表，复用原编号避免与唯一索引冲突
             monthRecord.setId(deletedMonthRecordId);
-            monthRecordMapper.restoreById(deletedMonthRecordId);
+            monthRecordMapper.updateDeletedFalseById(deletedMonthRecordId);
             monthRecordMapper.updateById(monthRecord);
         }
 
@@ -219,11 +219,10 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                                    List<Map<Integer, String>> attendanceRows,
                                    List<Map<Integer, String>> additionalDeductionRows,
                                    List<Map<Integer, String>> cumulativeTaxRows) {
-        // 1.1 校验工资表并应用已生效的调薪记录
+        // 1.1 校验工资表并构造计薪周期
         HrmSalaryMonthRecordDO monthRecord = validateMonthRecordEditable(id);
         LocalDateTime[] salaryTimes = LocalDateTimeUtils.getDateTimeRange(
                 monthRecord.getStartTime().toLocalDate(), monthRecord.getEndTime().toLocalDate());
-        salaryEmployeeInfoService.applyDueSalaryChanges(LocalDate.now());
         // 1.2 获得计薪周期内、且已分配薪资组的员工
         List<HrmEmployeeDO> payrollEmployees = getPayrollEmployeeList(monthRecord);
         Map<Long, HrmSalaryGroupDO> salaryGroupMap = salaryGroupService.getEmployeeSalaryGroupMap(payrollEmployees);
@@ -258,15 +257,12 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 convertSet(salaryGroupMap.values(), HrmSalaryGroupDO::getTaxRuleId));
         HrmSalaryTaxRuleDO defaultTaxRule = CollUtil.getFirst(salaryTaxRuleService.getSalaryTaxRuleList());
 
-        // 3. 清理旧核算结果
-        monthEmployeeRecordService.deleteMonthEmployeeRecordListByMonthRecordId(id);
-
-        // 4. 逐个员工核算工资
+        // 3. 逐个员工核算工资
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords = new ArrayList<>();
         Map<Long, List<HrmSalaryOptionValueVO>> employeeOptionValueMap = new LinkedHashMap<>();
         Map<Long, HrmSalaryTaxRuleDO> employeeTaxRuleMap = new LinkedHashMap<>();
         for (HrmEmployeeDO employee : payrollEmployees) {
-            // 4.1 获得本周期生效薪资；没有薪资档案时继承上月可维护薪资项
+            // 3.1 获得本周期生效薪资；没有薪资档案时继承上月可维护薪资项
             String jobNumber = employee.getJobNumber();
             List<HrmSalaryOptionValueVO> values = BeanUtils.toBean(
                     salaryEmployeeInfoService.getEffectiveSalaryOptionList(employee, salaryTimes),
@@ -278,11 +274,16 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 if (previousEmployeeRecord != null) {
                     values = convertList(previousEmployeeRecord.getOptionValues(),
                             optionValue -> new HrmSalaryOptionValueVO().setCode(optionValue.getCode()).setName(optionValue.getName()).setValue(optionValue.getValue()),
-                            optionValue -> optionMap.containsKey(optionValue.getCode()) && !HrmSalaryOptionCodeEnum.COMPUTED_CODES.contains(optionValue.getCode()));
+                            optionValue -> {
+                                HrmSalaryOptionDO option = optionMap.get(optionValue.getCode());
+                                return option != null && option.getParentCode() != null
+                                        && option.getParentCode() >= HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MIN_CODE
+                                        && option.getParentCode() <= HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MAX_CODE;
+                            });
                 }
             }
 
-            // 4.2 合并考勤、社保、专项附加扣除和累计个税数据
+            // 3.2 合并考勤、社保、专项附加扣除和累计个税数据
             AttendanceImportData attendanceData = syncAttendanceData
                     ? buildAttendanceData(attendanceMap.get(employee.getId()), optionMap)
                     : jobNumber == null ? null : attendanceImportMap.get(jobNumber);
@@ -297,7 +298,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 values = mergeOptionValues(values, cumulativeTaxImportMap.getOrDefault(jobNumber, Collections.emptyList()));
             }
 
-            // 4.3 构建员工月工资记录，并准备批量核算所需数据
+            // 3.3 构建员工月工资记录，并准备批量核算所需数据
             HrmSalaryGroupDO salaryGroup = salaryGroupMap.get(employee.getId());
             HrmSalaryTaxRuleDO taxRule = taxRuleMap.getOrDefault(salaryGroup.getTaxRuleId(), defaultTaxRule);
             BigDecimal salaryStandard = defaultIfNull(salaryGroup.getSalaryStandard(), HrmSalaryGroupDO.DEFAULT_SALARY_STANDARD);
@@ -310,14 +311,14 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
         }
         employeeRecords = monthEmployeeRecordService.calculateMonthEmployeeRecordList(
                 employeeRecords, employeeOptionValueMap, employeeTaxRuleMap);
-        monthEmployeeRecordService.createMonthEmployeeRecordList(employeeRecords);
+        monthEmployeeRecordService.saveMonthEmployeeRecordList(id, employeeRecords);
 
-        // 5. 更新工资表状态、表头和汇总
+        // 4. 更新工资表状态、表头和汇总
         monthRecordMapper.updateById(new HrmSalaryMonthRecordDO().setId(id).setStatus(HrmSalaryMonthRecordStatusEnum.COMPUTED.getStatus())
                 .setOptionHeaders(buildOptionHeaderList(salaryOptionService.getSalaryOptionList(false, true))));
         updateMonthRecordSummary(id);
 
-        // 6. 记录操作日志上下文
+        // 5. 记录操作日志上下文
         LogRecordContext.putVariable("salaryMonthRecord", monthRecord);
     }
 

@@ -29,15 +29,18 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_EMP_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_RECORD_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_SLIP_EMPLOYEE_ACCOUNT_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SLIP_DELETE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SLIP_DELETE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_SALARY_SLIP_SEND_SUB_TYPE;
@@ -72,7 +75,7 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
     @LogRecord(type = HRM_SALARY_SLIP_TYPE, subType = HRM_SALARY_SLIP_SEND_SUB_TYPE,
             bizNo = "{{#salarySlipSendRecord.id}}", success = HRM_SALARY_SLIP_SEND_SUCCESS)
     public Long sendSalarySlip(HrmSalarySlipSendReqVO reqVO) {
-        // 1. 校验月度工资表，并构建本次发放的工资条模板快照
+        // 1.1 校验月度工资表，并构建本次发放的工资条模板快照
         HrmSalaryMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(
                 reqVO.getMonthRecordId());
         if (Objects.equals(monthRecord.getStatus(), HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus())) {
@@ -80,8 +83,7 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
         }
         HrmSalarySlipTemplateDO template = salarySlipTemplateService.buildSalarySlipTemplateSnapshot(
                 reqVO.getHideEmpty(), reqVO.getOptions());
-
-        // 2. 筛选本次发放的员工月度工资记录
+        // 1.2  筛选本次发放的员工月度工资记录
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords;
         if (Boolean.TRUE.equals(reqVO.getAll())) {
             employeeRecords = getSalarySlipSendEmployeeRecordList(reqVO);
@@ -98,19 +100,32 @@ public class HrmSalarySlipSendRecordServiceImpl implements HrmSalarySlipSendReco
         if (CollUtil.isEmpty(employeeRecords)) {
             throw exception(SALARY_MONTH_EMP_RECORD_NOT_EXISTS);
         }
+        // 1.3 仅向已绑定后台账号的员工发放工资条
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
+                convertSet(employeeRecords, HrmSalaryMonthEmployeeRecordDO::getEmployeeId));
+        List<HrmSalaryMonthEmployeeRecordDO> sendableEmployeeRecords = filterList(
+                employeeRecords, employeeRecord -> {
+                    HrmEmployeeDO employee = employeeMap.get(employeeRecord.getEmployeeId());
+                    return employee != null && employee.getUserId() != null;
+                });
+        if (Boolean.FALSE.equals(reqVO.getAll()) && sendableEmployeeRecords.size() != employeeRecords.size()) {
+            throw exception(SALARY_SLIP_EMPLOYEE_ACCOUNT_NOT_EXISTS);
+        }
+        if (CollUtil.isEmpty(sendableEmployeeRecords)) {
+            throw exception(SALARY_SLIP_EMPLOYEE_ACCOUNT_NOT_EXISTS);
+        }
 
-        // 3. 创建工资条发放记录
+        // 2.1 创建工资条发放记录
         HrmSalarySlipSendRecordDO salarySlipSendRecord = HrmSalarySlipSendRecordDO.builder()
                 .monthRecordId(reqVO.getMonthRecordId()).employeeCount(monthRecord.getEmployeeCount())
-                .sendEmployeeCount(employeeRecords.size()).year(monthRecord.getYear())
+                .sendEmployeeCount(sendableEmployeeRecords.size()).year(monthRecord.getYear())
                 .month(monthRecord.getMonth()).build();
         salarySlipSendRecordMapper.insert(salarySlipSendRecord);
-
-        // 4. 创建员工工资条
+        // 2.2 创建员工工资条
         salarySlipService.createSalarySlipList(
-                salarySlipSendRecord.getId(), employeeRecords, template);
+                salarySlipSendRecord.getId(), sendableEmployeeRecords, template);
 
-        // 5. 记录操作日志上下文
+        // 3. 记录操作日志上下文
         LogRecordContext.putVariable("salarySlipSendRecord", salarySlipSendRecord);
         return salarySlipSendRecord.getId();
     }

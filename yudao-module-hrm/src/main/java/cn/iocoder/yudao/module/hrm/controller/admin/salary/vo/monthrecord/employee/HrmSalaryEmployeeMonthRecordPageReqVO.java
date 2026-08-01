@@ -13,12 +13,12 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 public class HrmSalaryEmployeeMonthRecordPageReqVO extends PageParam {
 
-    @NotNull(message = "员工编号不能为空")
     @Schema(description = "员工编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @InEnum(value = HrmSalaryMonthRecordStatusEnum.class, message = "月度工资表状态必须是 {value}")
     @Schema(description = "月度工资表状态", example = "10")
+    @InEnum(value = HrmSalaryMonthRecordStatusEnum.class, message = "月度工资表状态必须是 {value}")
     private Integer monthRecordStatus;
 
 }

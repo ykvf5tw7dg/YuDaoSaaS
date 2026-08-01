@@ -10,6 +10,9 @@ import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employ
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthEmployeeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.slip.HrmSalarySlipDO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.Collection;
 import java.util.List;
@@ -43,6 +46,21 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
         return selectList(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId);
     }
 
+    @Select("SELECT id FROM hrm_salary_month_employee_record "
+            + "WHERE month_record_id = #{monthRecordId} AND employee_id = #{employeeId} LIMIT 1")
+    Long selectIdByMonthRecordIdAndEmployeeIdIncludeDeleted(
+            @Param("monthRecordId") Long monthRecordId, @Param("employeeId") Long employeeId);
+
+    // TODO DONE @AI：恢复逻辑删除记录的方法统一使用 update 前缀。
+    /**
+     * 将指定员工月度工资记录更新为未删除
+     *
+     * @param id 员工月度工资记录编号
+     */
+    @Update("UPDATE hrm_salary_month_employee_record SET deleted = 0 "
+            + "WHERE id = #{id} AND deleted = 1")
+    void updateDeletedFalseById(Long id);
+
     default List<HrmSalaryMonthEmployeeRecordDO> selectList(Long monthRecordId, Collection<Long> employeeIds) {
         return selectList(new LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO>()
                 .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId)
@@ -72,6 +90,12 @@ public interface HrmSalaryMonthEmployeeRecordMapper extends BaseMapperX<HrmSalar
     default void deleteByMonthRecordId(Long monthRecordId) {
         delete(new LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO>()
                 .eq(HrmSalaryMonthEmployeeRecordDO::getMonthRecordId, monthRecordId));
+    }
+
+    // TODO @AI：应该已经有内置方法了么把。。。
+    default void deleteListByIds(Collection<Long> ids) {
+        delete(new LambdaQueryWrapperX<HrmSalaryMonthEmployeeRecordDO>()
+                .in(HrmSalaryMonthEmployeeRecordDO::getId, ids));
     }
 
     /**

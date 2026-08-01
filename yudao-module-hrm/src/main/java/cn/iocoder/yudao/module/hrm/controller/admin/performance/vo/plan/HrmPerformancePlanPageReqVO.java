@@ -16,12 +16,12 @@ public class HrmPerformancePlanPageReqVO extends PageParam {
     @Schema(description = "绩效计划名称", example = "2026 年第三季度绩效计划")
     private String name;
 
-    @InEnum(value = HrmPerformancePlanStatusEnum.class, message = "计划状态必须是 {value}")
     @Schema(description = "绩效计划状态", example = "1")
+    @InEnum(value = HrmPerformancePlanStatusEnum.class, message = "计划状态必须是 {value}")
     private Integer status;
 
-    @InEnum(value = HrmPerformanceStageTypeEnum.class, message = "阶段状态必须是 {value}")
     @Schema(description = "阶段状态", example = "2")
+    @InEnum(value = HrmPerformanceStageTypeEnum.class, message = "阶段状态必须是 {value}")
     private Integer stageType;
 
 }

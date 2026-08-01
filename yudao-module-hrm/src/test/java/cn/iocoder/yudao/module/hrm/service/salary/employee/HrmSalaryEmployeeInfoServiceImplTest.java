@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoImportRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.employeeinfo.HrmSalaryEmployeeInfoUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
@@ -16,6 +17,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMo
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.salary.employee.HrmSalaryEmployeeInfoMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryBatchAdjustTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeReasonEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordStatusEnum;
@@ -43,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -216,6 +219,64 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testUpdateSalaryEmployeeInfoList_percentPrecision() {
+        // mock 数据
+        mockSalaryOptions();
+        HrmEmployeeDO employee = mockEmployee(1L, HrmEmployeeStatusEnum.REGULAR.getStatus());
+        salaryEmployeeInfoMapper.insert(buildSalaryEmployeeInfo(employee.getId()));
+        when(employeeService.getEmployeeListByDeptIds(Collections.emptyList()))
+                .thenReturn(Collections.emptyList());
+        mockCreateChangeRecord();
+        // 准备参数
+        HrmSalaryEmployeeInfoUpdateListReqVO reqVO = new HrmSalaryEmployeeInfoUpdateListReqVO()
+                .setEmployeeIds(Collections.singletonList(employee.getId()))
+                .setDeptIds(Collections.emptyList())
+                .setType(HrmSalaryBatchAdjustTypeEnum.PERCENT.getType())
+                .setChangeReason(HrmSalaryChangeReasonEnum.PROMOTION.getReason())
+                .setEffectTime(LocalDate.now().atStartOfDay())
+                .setSalaryOptions(Collections.singletonList(
+                        optionValue(10101, "基本工资", new BigDecimal("2.5"))));
+
+        // 调用
+        salaryEmployeeInfoService.updateSalaryEmployeeInfoList(reqVO);
+
+        // 断言
+        HrmSalaryEmployeeInfoDO salaryEmployeeInfo = salaryEmployeeInfoMapper
+                .selectByEmployeeId(employee.getId());
+        assertAmount("10200.00", salaryEmployeeInfo.getRegularSalary());
+        assertAmount("8200.00", salaryEmployeeInfo.getSalaryOptions().get(0).getValue());
+    }
+
+    @Test
+    public void testUpdateSalaryEmployeeInfoList_smallPercentPrecision() {
+        // mock 数据
+        mockSalaryOptions();
+        HrmEmployeeDO employee = mockEmployee(1L, HrmEmployeeStatusEnum.REGULAR.getStatus());
+        salaryEmployeeInfoMapper.insert(buildSalaryEmployeeInfo(employee.getId()));
+        when(employeeService.getEmployeeListByDeptIds(Collections.emptyList()))
+                .thenReturn(Collections.emptyList());
+        mockCreateChangeRecord();
+        // 准备参数
+        HrmSalaryEmployeeInfoUpdateListReqVO reqVO = new HrmSalaryEmployeeInfoUpdateListReqVO()
+                .setEmployeeIds(Collections.singletonList(employee.getId()))
+                .setDeptIds(Collections.emptyList())
+                .setType(HrmSalaryBatchAdjustTypeEnum.PERCENT.getType())
+                .setChangeReason(HrmSalaryChangeReasonEnum.PROMOTION.getReason())
+                .setEffectTime(LocalDate.now().atStartOfDay())
+                .setSalaryOptions(Collections.singletonList(
+                        optionValue(10101, "基本工资", new BigDecimal("0.01"))));
+
+        // 调用
+        salaryEmployeeInfoService.updateSalaryEmployeeInfoList(reqVO);
+
+        // 断言
+        HrmSalaryEmployeeInfoDO salaryEmployeeInfo = salaryEmployeeInfoMapper
+                .selectByEmployeeId(employee.getId());
+        assertAmount("10000.80", salaryEmployeeInfo.getRegularSalary());
+        assertAmount("8000.80", salaryEmployeeInfo.getSalaryOptions().get(0).getValue());
+    }
+
+    @Test
     public void testUpdateSalaryEmployeeInfo_fixedSalaryWithAdjustment() {
         // mock 数据
         mockSalaryOptions();
@@ -312,6 +373,9 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
                 .status(HrmSalaryChangeRecordStatusEnum.PENDING.getStatus()).build();
         when(salaryChangeRecordService.getDueSalaryChangeRecordList(LocalDate.now()))
                 .thenReturn(Collections.singletonList(changeRecord));
+        when(salaryChangeRecordService.updateSalaryChangeRecordStatus(
+                changeRecord.getId(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())).thenReturn(true);
 
         // 调用
         List<Long> employeeIds =
@@ -321,8 +385,33 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
         assertEquals(Collections.singletonList(employeeId), employeeIds);
         assertAmount("11000.00", salaryEmployeeInfoMapper
                 .selectByEmployeeId(employeeId).getRegularSalary());
-        assertEquals(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), changeRecord.getStatus());
-        verify(salaryChangeRecordService).updateSalaryChangeRecord(changeRecord);
+        verify(salaryChangeRecordService).updateSalaryChangeRecordStatus(
+                changeRecord.getId(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus());
+        verify(salaryChangeRecordService, never()).updateSalaryChangeRecord(any());
+    }
+
+    @Test
+    public void testApplyDueSalaryChanges_statusChanged() {
+        // mock 数据
+        Long employeeId = 1L;
+        salaryEmployeeInfoMapper.insert(buildSalaryEmployeeInfo(employeeId));
+        HrmSalaryChangeRecordDO changeRecord = HrmSalaryChangeRecordDO.builder()
+                .id(99L).employeeId(employeeId)
+                .status(HrmSalaryChangeRecordStatusEnum.PENDING.getStatus()).build();
+        when(salaryChangeRecordService.getDueSalaryChangeRecordList(LocalDate.now()))
+                .thenReturn(Collections.singletonList(changeRecord));
+        when(salaryChangeRecordService.updateSalaryChangeRecordStatus(
+                changeRecord.getId(), HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())).thenReturn(false);
+
+        // 调用
+        List<Long> employeeIds = salaryEmployeeInfoService.applyDueSalaryChanges(LocalDate.now());
+
+        // 断言
+        assertTrue(employeeIds.isEmpty());
+        assertAmount("10000.00", salaryEmployeeInfoMapper
+                .selectByEmployeeId(employeeId).getRegularSalary());
     }
 
     @Test

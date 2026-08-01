@@ -24,8 +24,10 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MAX_CODE;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.ADJUSTABLE_CATEGORY_MIN_CODE;
+import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.CUSTOM_OPTION_CODE_BASE;
 import static cn.iocoder.yudao.module.hrm.dal.dataobject.salary.config.HrmSalaryOptionDO.ROOT_PARENT_CODE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_CATEGORY_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_CODE_OCCUPIED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_STANDARD_CANNOT_MODIFY;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
@@ -136,8 +138,15 @@ public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
         for (HrmSalaryOptionTemplateDO template : templates) {
             HrmSalaryOptionDO option = optionMap.get(template.getCode());
             if (option == null) {
+                HrmSalaryOptionDO occupiedOption = salaryOptionMapper.selectByCodeIncludeDeleted(template.getCode());
+                if (occupiedOption != null) {
+                    throw exception(SALARY_OPTION_CODE_OCCUPIED, template.getCode());
+                }
                 createOptions.add(buildSalaryOption(template).setEnabled(true).setVisible(template.getVisible()));
                 continue;
+            }
+            if (option.getTemplateId() == null && Boolean.FALSE.equals(option.getSystemFlag())) {
+                throw exception(SALARY_OPTION_CODE_OCCUPIED, template.getCode());
             }
             updateOptions.add(buildSalaryOption(template).setId(option.getId()));
         }
@@ -184,14 +193,16 @@ public class HrmSalaryOptionServiceImpl implements HrmSalaryOptionService {
     /**
      * 生成企业自定义薪资项编码
      *
-     * <p>分类行通过悲观锁串行生成编码；编码从“分类编码 * 1000 + 101”开始递增，并包含已逻辑删除记录，避免重复使用历史业务编码。</p>
+     * <p>分类行通过悲观锁串行生成编码；编码使用企业自定义高位区间，并包含已逻辑删除记录，
+     * 避免与现在或未来同步的标准目录编码发生碰撞。</p>
      *
      * @param parentCode 父薪资项编码
      * @return 自定义薪资项编码
      */
     private Integer generateCustomSalaryOptionCode(Integer parentCode) {
-        Integer maxCode = salaryOptionMapper.selectMaxCodeByParentCode(parentCode);
-        int firstCode = parentCode * 1000 + 101;
+        int firstCode = CUSTOM_OPTION_CODE_BASE + parentCode * 10_000 + 1;
+        Integer maxCode = salaryOptionMapper.selectMaxCodeByParentCodeAndCodeGreaterThanOrEqual(
+                parentCode, firstCode);
         return maxCode == null ? firstCode : Math.max(firstCode, maxCode + 1);
     }
 

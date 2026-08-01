@@ -14,6 +14,7 @@ import java.util.List;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_STANDARD_CANNOT_MODIFY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_OPTION_CODE_OCCUPIED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -47,7 +48,8 @@ public class HrmSalaryOptionServiceImplTest extends BaseDbUnitTest {
 
         // 断言
         HrmSalaryOptionDO option = salaryOptionMapper.selectById(id);
-        assertEquals(Integer.valueOf(30101), option.getCode());
+        assertEquals(Integer.valueOf(HrmSalaryOptionDO.CUSTOM_OPTION_CODE_BASE + 30 * 10_000 + 1),
+                option.getCode());
         assertEquals(Integer.valueOf(30), option.getParentCode());
         assertEquals("绩效奖金", option.getName());
         assertFalse(option.getSystemFlag());
@@ -72,7 +74,8 @@ public class HrmSalaryOptionServiceImplTest extends BaseDbUnitTest {
         Long id = salaryOptionService.createSalaryOption(createReqVO);
 
         // 断言
-        assertEquals(Integer.valueOf(30102), salaryOptionMapper.selectById(id).getCode());
+        assertEquals(Integer.valueOf(HrmSalaryOptionDO.CUSTOM_OPTION_CODE_BASE + 30 * 10_000 + 1),
+                salaryOptionMapper.selectById(id).getCode());
     }
 
     @Test
@@ -168,7 +171,7 @@ public class HrmSalaryOptionServiceImplTest extends BaseDbUnitTest {
         HrmSalaryOptionTemplateDO optionTemplate = createSalaryOptionTemplate(10101, 10, "基本工资");
         salaryOptionTemplateMapper.insert(optionTemplate);
         HrmSalaryOptionDO disabledOption = createSalaryOption(10101, 10, "旧基本工资", false)
-                .setEnabled(false).setVisible(false);
+                .setTemplateId(optionTemplate.getId()).setEnabled(false).setVisible(false);
         salaryOptionMapper.insert(disabledOption);
 
         // 调用
@@ -187,6 +190,17 @@ public class HrmSalaryOptionServiceImplTest extends BaseDbUnitTest {
         assertEquals(Integer.valueOf(10101), list.get(1).getCode());
         assertEquals(categoryTemplate.getId(), list.get(0).getTemplateId());
         assertEquals(optionTemplate.getId(), list.get(1).getTemplateId());
+    }
+
+    @Test
+    public void testSyncSalaryOption_customCodeOccupied() {
+        // mock 数据
+        salaryOptionTemplateMapper.insert(createSalaryOptionTemplate(10101, 10, "基本工资"));
+        salaryOptionMapper.insert(createSalaryOption(10101, 10, "租户自定义项", false));
+
+        // 调用，并断言异常
+        assertServiceException(() -> salaryOptionService.syncSalaryOption(),
+                SALARY_OPTION_CODE_OCCUPIED, 10101);
     }
 
     // ========== 随机对象 ==========

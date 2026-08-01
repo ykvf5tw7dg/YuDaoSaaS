@@ -16,6 +16,9 @@ public interface HrmSalaryOptionMapper extends BaseMapperX<HrmSalaryOptionDO> {
         return selectOne(HrmSalaryOptionDO::getCode, code);
     }
 
+    @Select("SELECT * FROM hrm_salary_option WHERE code = #{code} LIMIT 1")
+    HrmSalaryOptionDO selectByCodeIncludeDeleted(@Param("code") Integer code);
+
     default HrmSalaryOptionDO selectByCodeForUpdate(Integer code) {
         return selectOneForUpdate(HrmSalaryOptionDO::getCode, code);
     }
@@ -27,7 +30,9 @@ public interface HrmSalaryOptionMapper extends BaseMapperX<HrmSalaryOptionDO> {
                 .orderByAsc(HrmSalaryOptionDO::getCode));
     }
 
-    @Select("SELECT MAX(code) FROM hrm_salary_option WHERE parent_code = #{parentCode}")
-    Integer selectMaxCodeByParentCode(@Param("parentCode") Integer parentCode);
+    @Select("SELECT MAX(code) FROM hrm_salary_option "
+            + "WHERE parent_code = #{parentCode} AND code >= #{minCode}")
+    Integer selectMaxCodeByParentCodeAndCodeGreaterThanOrEqual(
+            @Param("parentCode") Integer parentCode, @Param("minCode") Integer minCode);
 
 }

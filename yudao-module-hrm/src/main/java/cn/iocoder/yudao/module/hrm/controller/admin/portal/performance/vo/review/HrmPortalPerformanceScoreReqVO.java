@@ -11,8 +11,8 @@ import java.util.List;
 @Data
 public class HrmPortalPerformanceScoreReqVO {
 
-    @NotNull(message = "员工绩效考核不能为空")
     @Schema(description = "员工绩效考核编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
+    @NotNull(message = "员工绩效考核不能为空")
     private Long assessmentId;
 
     @Schema(description = "评分阶段编号", example = "2048")
@@ -27,8 +27,8 @@ public class HrmPortalPerformanceScoreReqVO {
     @Schema(description = "评分人说明", example = "目标完成情况良好")
     private String reviewerComment;
 
-    @Valid
     @Schema(description = "指标列表")
+    @Valid
     private List<HrmPortalPerformanceQuotaSaveReqVO> quotas;
 
 }

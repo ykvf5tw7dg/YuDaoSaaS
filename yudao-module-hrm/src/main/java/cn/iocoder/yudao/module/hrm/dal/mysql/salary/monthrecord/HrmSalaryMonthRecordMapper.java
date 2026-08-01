@@ -26,12 +26,12 @@ public interface HrmSalaryMonthRecordMapper extends BaseMapperX<HrmSalaryMonthRe
     Long selectIdByYearMonthIncludeDeleted(@Param("year") Integer year, @Param("month") Integer month);
 
     /**
-     * 恢复已删除的月度工资表
+     * 将指定月度工资表更新为未删除
      *
      * @param id 月度工资表编号
      */
     @Update("UPDATE hrm_salary_month_record SET deleted = 0 WHERE id = #{id} AND deleted = 1")
-    void restoreById(Long id);
+    void updateDeletedFalseById(Long id);
 
     default HrmSalaryMonthRecordDO selectByYearMonth(Integer year, Integer month) {
         return selectOne(new LambdaQueryWrapperX<HrmSalaryMonthRecordDO>()

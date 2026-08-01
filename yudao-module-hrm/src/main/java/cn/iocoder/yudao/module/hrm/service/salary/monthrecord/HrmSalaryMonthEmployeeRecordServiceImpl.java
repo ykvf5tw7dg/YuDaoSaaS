@@ -34,6 +34,7 @@ import cn.iocoder.yudao.module.hrm.service.performance.plan.HrmPerformancePlanSe
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxRateEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
 import com.mzt.logapi.context.LogRecordContext;
 import com.mzt.logapi.starter.annotation.LogRecord;
@@ -118,6 +119,43 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             return;
         }
         monthEmployeeRecordMapper.insertBatch(employeeRecords);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveMonthEmployeeRecordList(
+            Long monthRecordId, Collection<HrmSalaryMonthEmployeeRecordDO> employeeRecords) {
+        // 1. 加载当前有效记录，保持重复核算时的业务编号稳定
+        Map<Long, HrmSalaryMonthEmployeeRecordDO> oldRecordMap = convertMap(
+                monthEmployeeRecordMapper.selectListByMonthRecordId(monthRecordId),
+                HrmSalaryMonthEmployeeRecordDO::getEmployeeId);
+
+        // 2. 更新已有记录；重新加入的员工恢复历史逻辑删除行；其余员工新增
+        // TODO @AI：是不是删除过的，都不用逻辑恢复噢？不要搞唯一索引，通过 selectlastone 之类的搞？其他模块也是，全部统一把，更符合芋道的代码风格；
+        Set<Long> retainedIds = new HashSet<>();
+        for (HrmSalaryMonthEmployeeRecordDO employeeRecord : employeeRecords) {
+            HrmSalaryMonthEmployeeRecordDO oldRecord = oldRecordMap.get(employeeRecord.getEmployeeId());
+            Long recordId = oldRecord == null
+                    ? monthEmployeeRecordMapper.selectIdByMonthRecordIdAndEmployeeIdIncludeDeleted(
+                            monthRecordId, employeeRecord.getEmployeeId())
+                    : oldRecord.getId();
+            if (recordId == null) {
+                monthEmployeeRecordMapper.insert(employeeRecord);
+                retainedIds.add(employeeRecord.getId());
+                continue;
+            }
+            monthEmployeeRecordMapper.updateDeletedFalseById(recordId);
+            employeeRecord.setId(recordId);
+            monthEmployeeRecordMapper.updateById(employeeRecord);
+            retainedIds.add(recordId);
+        }
+
+        // 3. 删除本次已不属于工资表范围的员工记录
+        Set<Long> removedIds = convertSet(oldRecordMap.values(), HrmSalaryMonthEmployeeRecordDO::getId);
+        removedIds.removeAll(retainedIds);
+        if (CollUtil.isNotEmpty(removedIds)) {
+            monthEmployeeRecordMapper.deleteListByIds(removedIds);
+        }
     }
 
     @Override
@@ -376,7 +414,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             taxable = BigDecimal.ZERO;
             personalTax = BigDecimal.ZERO;
         } else if (Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.REMUNERATION.getType())) {
-            taxable = calculateRemunerationTaxable(expected, taxRule.getDecimalScale());
+            taxable = calculateRemunerationTaxable(
+                    expected, nvl(taxRule.getThreshold()), taxRule.getDecimalScale());
             personalTax = calculateRemunerationTax(taxable, taxRule.getDecimalScale());
         } else {
             BigDecimal threshold = nvl(taxRule.getThreshold());
@@ -387,9 +426,10 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         BigDecimal realPay;
         if (taxRule == null || Boolean.FALSE.equals(taxRule.getTaxEnabled())
                 || Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.NONE.getType())) {
-            realPay = expected.subtract(baseAmounts.getCurrentSpecialDeduction());
+            realPay = expected.subtract(baseAmounts.getCurrentSpecialDeduction())
+                    .add(baseAmounts.getAfterTaxAdjustment());
         } else if (Objects.equals(taxRule.getType(), HrmSalaryTaxTypeEnum.REMUNERATION.getType())) {
-            realPay = expected.subtract(personalTax);
+            realPay = expected.subtract(personalTax).add(baseAmounts.getAfterTaxAdjustment());
         } else {
             realPay = expected.subtract(baseAmounts.getCurrentSpecialDeduction()).subtract(personalTax)
                     .add(baseAmounts.getAfterTaxAdjustment());
@@ -404,6 +444,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     private SalaryBaseAmounts calculateSalaryBaseAmounts(List<HrmSalaryOptionValueVO> values,
                                                          Map<Integer, HrmSalaryOptionDO> optionMap) {
         BigDecimal expected = BigDecimal.ZERO;
+        BigDecimal taxableExpected = BigDecimal.ZERO;
         BigDecimal currentSpecialDeduction = BigDecimal.ZERO;
         BigDecimal specialTaxSalary = BigDecimal.ZERO;
         BigDecimal afterTaxAdjustment = BigDecimal.ZERO;
@@ -416,7 +457,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
             if (Objects.equals(option.getParentCode(), WITHHOLDING_PARENT_CODE)) {
                 currentSpecialDeduction = currentSpecialDeduction.add(amount);
             }
-            if (Objects.equals(option.getParentCode(), SPECIAL_TAX_PARENT_CODE)) {
+            if (Objects.equals(option.getParentCode(), SPECIAL_TAX_PARENT_CODE)
+                    && Boolean.TRUE.equals(option.getTaxEnabled())) {
                 specialTaxSalary = specialTaxSalary.add(amount);
             }
             if (Objects.equals(option.getParentCode(), AFTER_TAX_ADD_PARENT_CODE)) {
@@ -426,12 +468,17 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                 afterTaxAdjustment = afterTaxAdjustment.subtract(amount);
             }
             if (EXPECTED_PAY_PARENT_CODES.contains(option.getParentCode())) {
-                expected = Objects.equals(option.getType(), HrmSalaryOptionTypeEnum.MINUS.getType())
-                        ? expected.subtract(amount) : expected.add(amount);
+                boolean minus = Objects.equals(option.getType(), HrmSalaryOptionTypeEnum.MINUS.getType());
+                expected = minus ? expected.subtract(amount) : expected.add(amount);
+                if (Boolean.TRUE.equals(option.getTaxEnabled())) {
+                    taxableExpected = minus ? taxableExpected.subtract(amount) : taxableExpected.add(amount);
+                }
             }
         }
-        BigDecimal taxableBeforeThreshold = expected.add(specialTaxSalary).subtract(currentSpecialDeduction);
-        return new SalaryBaseAmounts(expected, taxableBeforeThreshold,
+        BigDecimal taxableIncome = taxableExpected.add(specialTaxSalary);
+        BigDecimal taxableBeforeThreshold = taxableIncome
+                .subtract(currentSpecialDeduction);
+        return new SalaryBaseAmounts(expected, taxableIncome, taxableBeforeThreshold,
                 currentSpecialDeduction, afterTaxAdjustment);
     }
 
@@ -452,7 +499,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
                                                        SalaryBaseAmounts baseAmounts, BigDecimal threshold,
                                                        Integer decimalScale) {
         BigDecimal cumulativeIncome = getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_INCOME.getCode())
-                .add(baseAmounts.getExpectedPaySalary());
+                .add(baseAmounts.getTaxableIncome());
         BigDecimal cumulativeDeductExpense = getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_DEDUCT_EXPENSE.getCode())
                 .add(threshold);
         BigDecimal cumulativeSpecialDeduction = getOptionValue(values, HrmSalaryOptionCodeEnum.LAST_MONTH_CUMULATIVE_SPECIAL_DEDUCTION.getCode())
@@ -502,63 +549,34 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         if (taxable.signum() < 0) {
             return BigDecimal.ZERO.setScale(getTaxDecimalScale(decimalScale), RoundingMode.HALF_UP);
         }
-        int taxRate;
-        BigDecimal quickDeduction;
-        if (taxable.compareTo(BigDecimal.valueOf(36000)) <= 0) {
-            taxRate = 3;
-            quickDeduction = BigDecimal.ZERO;
-        } else if (taxable.compareTo(BigDecimal.valueOf(144000)) <= 0) {
-            taxRate = 10;
-            quickDeduction = BigDecimal.valueOf(2520);
-        } else if (taxable.compareTo(BigDecimal.valueOf(300000)) <= 0) {
-            taxRate = 20;
-            quickDeduction = BigDecimal.valueOf(16920);
-        } else if (taxable.compareTo(BigDecimal.valueOf(420000)) <= 0) {
-            taxRate = 25;
-            quickDeduction = BigDecimal.valueOf(31920);
-        } else if (taxable.compareTo(BigDecimal.valueOf(660000)) <= 0) {
-            taxRate = 30;
-            quickDeduction = BigDecimal.valueOf(52920);
-        } else if (taxable.compareTo(BigDecimal.valueOf(960000)) <= 0) {
-            taxRate = 35;
-            quickDeduction = BigDecimal.valueOf(85920);
-        } else {
-            taxRate = 45;
-            quickDeduction = BigDecimal.valueOf(181920);
-        }
-        return calculateTax(taxable, taxRate, quickDeduction, decimalScale);
+        HrmSalaryTaxRateEnum taxRate = HrmSalaryTaxRateEnum.valueOf(
+                HrmSalaryTaxTypeEnum.SALARY.getType(), taxable);
+        return calculateTax(taxable, taxRate, decimalScale);
     }
 
-    private BigDecimal calculateRemunerationTaxable(BigDecimal expected, Integer decimalScale) {
+    private BigDecimal calculateRemunerationTaxable(
+            BigDecimal expected, BigDecimal threshold, Integer decimalScale) {
         int scale = getTaxDecimalScale(decimalScale);
         if (expected.compareTo(BigDecimal.valueOf(4000)) <= 0) {
-            return expected.subtract(BigDecimal.valueOf(800)).setScale(scale, RoundingMode.HALF_UP);
+            return expected.subtract(threshold).max(BigDecimal.ZERO)
+                    .setScale(scale, RoundingMode.HALF_UP);
         }
-        return expected.multiply(BigDecimal.valueOf(0.8)).setScale(scale, RoundingMode.HALF_UP);
+        return expected.multiply(BigDecimal.valueOf(0.8)).max(BigDecimal.ZERO)
+                .setScale(scale, RoundingMode.HALF_UP);
     }
 
     private BigDecimal calculateRemunerationTax(BigDecimal taxable, Integer decimalScale) {
-        int taxRate;
-        BigDecimal quickDeduction;
-        if (taxable.compareTo(BigDecimal.valueOf(20000)) <= 0) {
-            taxRate = 20;
-            quickDeduction = BigDecimal.ZERO;
-        } else if (taxable.compareTo(BigDecimal.valueOf(50000)) <= 0) {
-            taxRate = 30;
-            quickDeduction = BigDecimal.valueOf(2000);
-        } else {
-            taxRate = 40;
-            quickDeduction = BigDecimal.valueOf(7000);
-        }
-        return calculateTax(taxable, taxRate, quickDeduction, decimalScale);
+        HrmSalaryTaxRateEnum taxRate = HrmSalaryTaxRateEnum.valueOf(
+                HrmSalaryTaxTypeEnum.REMUNERATION.getType(), taxable);
+        return calculateTax(taxable, taxRate, decimalScale);
     }
 
-    private BigDecimal calculateTax(BigDecimal taxable, int taxRate,
-                                    BigDecimal quickDeduction, Integer decimalScale) {
+    private BigDecimal calculateTax(BigDecimal taxable, HrmSalaryTaxRateEnum taxRate,
+                                    Integer decimalScale) {
         int scale = getTaxDecimalScale(decimalScale);
-        return taxable.multiply(BigDecimal.valueOf(taxRate))
+        return taxable.multiply(BigDecimal.valueOf(taxRate.getRate()))
                 .divide(BigDecimal.valueOf(100), scale, RoundingMode.UP)
-                .subtract(quickDeduction).setScale(scale, RoundingMode.HALF_UP);
+                .subtract(taxRate.getQuickDeduction()).setScale(scale, RoundingMode.HALF_UP);
     }
 
     private int getTaxDecimalScale(Integer decimalScale) {
@@ -849,6 +867,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     private static class SalaryBaseAmounts {
 
         private final BigDecimal expectedPaySalary;
+        private final BigDecimal taxableIncome;
         private final BigDecimal taxableBeforeThreshold;
         private final BigDecimal currentSpecialDeduction;
         private final BigDecimal afterTaxAdjustment;

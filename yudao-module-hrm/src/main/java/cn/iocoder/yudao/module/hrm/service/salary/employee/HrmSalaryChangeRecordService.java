@@ -29,6 +29,17 @@ public interface HrmSalaryChangeRecordService {
     void updateSalaryChangeRecord(HrmSalaryChangeRecordDO changeRecord);
 
     /**
+     * 按原状态更新定薪/调薪记录状态
+     *
+     * @param id 记录编号
+     * @param oldStatus 原状态
+     * @param newStatus 新状态
+     * @return 是否更新成功
+     */
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
+    boolean updateSalaryChangeRecordStatus(Long id, Integer oldStatus, Integer newStatus);
+
+    /**
      * 校验定薪/调薪记录是否存在
      *
      * @param id 记录编号

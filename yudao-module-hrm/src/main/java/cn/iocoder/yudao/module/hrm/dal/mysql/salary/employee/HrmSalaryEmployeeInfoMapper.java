@@ -15,7 +15,9 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 public interface HrmSalaryEmployeeInfoMapper extends BaseMapperX<HrmSalaryEmployeeInfoDO> {
 
     default HrmSalaryEmployeeInfoDO selectByEmployeeId(Long employeeId) {
-        return selectOne(HrmSalaryEmployeeInfoDO::getEmployeeId, employeeId);
+        return selectLastOne(new LambdaQueryWrapperX<HrmSalaryEmployeeInfoDO>()
+                .eq(HrmSalaryEmployeeInfoDO::getEmployeeId, employeeId)
+                .orderByAsc(HrmSalaryEmployeeInfoDO::getId));
     }
 
     default PageResult<HrmSalaryEmployeeInfoDO> selectPage(HrmSalaryEmployeeInfoPageReqVO reqVO) {

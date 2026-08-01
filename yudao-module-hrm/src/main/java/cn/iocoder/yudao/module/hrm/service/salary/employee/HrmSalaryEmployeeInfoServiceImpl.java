@@ -379,8 +379,13 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         List<HrmSalaryChangeRecordDO> changeRecords =
                 salaryChangeRecordService.getDueSalaryChangeRecordList(targetDate);
 
-        // 2. 逐条更新员工当前薪资和记录状态
+        // 2. 逐条抢占待生效记录，并更新员工当前薪资
         for (HrmSalaryChangeRecordDO changeRecord : changeRecords) {
+            if (!salaryChangeRecordService.updateSalaryChangeRecordStatus(changeRecord.getId(),
+                    HrmSalaryChangeRecordStatusEnum.PENDING.getStatus(),
+                    HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus())) {
+                continue;
+            }
             List<HrmSalaryOptionValueVO> salaryOptions = buildSalaryChangeRecordOptionValueVOList(
                     changeRecord.getSalaryOptions());
             List<HrmSalaryOptionValueVO> probationSalaryOptions =
@@ -390,8 +395,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             saveEffectiveSalaryEmployeeInfo(salaryEmployeeInfo, changeRecord.getEmployeeId(), changeRecord.getType(),
                     changeRecord.getReason(), changeRecord.getEffectTime(), changeRecord.getRemark(),
                     salaryOptions, probationSalaryOptions, optionMap);
-            changeRecord.setStatus(HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus());
-            salaryChangeRecordService.updateSalaryChangeRecord(changeRecord);
             employeeIds.add(changeRecord.getEmployeeId());
         }
         return employeeIds;
@@ -634,11 +637,13 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             BigDecimal oldValue = oldOption == null ? BigDecimal.ZERO
                     : defaultIfNull(oldOption.getValue(), BigDecimal.ZERO);
             BigDecimal adjustmentValue = defaultIfNull(adjustmentOption.getValue(), BigDecimal.ZERO);
-            BigDecimal newValue = Objects.equals(adjustmentType,
+            BigDecimal changeValue = Objects.equals(adjustmentType,
                     HrmSalaryBatchAdjustTypeEnum.PERCENT.getType())
-                    ? oldValue.add(oldValue.multiply(adjustmentValue.divide(
-                            BigDecimal.valueOf(100), 2, RoundingMode.UP)))
-                    : oldValue.add(adjustmentValue);
+                    ? oldValue.multiply(adjustmentValue)
+                            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+                    : adjustmentValue;
+            BigDecimal newValue = oldValue.add(changeValue).setScale(2, RoundingMode.HALF_UP);
+            validateSalaryOptionValue(newValue);
             HrmSalaryOptionValueVO newOption = new HrmSalaryOptionValueVO()
                     .setCode(adjustmentOption.getCode())
                     .setName(adjustmentOption.getName() != null ? adjustmentOption.getName()
@@ -741,11 +746,21 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         }
         return convertList(options, option -> {
                     HrmSalaryOptionDO optionDO = optionMap.get(option.getCode());
+                    if (optionDO == null) {
+                        throw exception(SALARY_DATA_ILLEGAL);
+                    }
+                    BigDecimal value = defaultIfNull(option.getValue(), BigDecimal.ZERO);
+                    validateSalaryOptionValue(value);
                     return new HrmSalaryOptionValueVO().setCode(option.getCode())
-                            .setName(option.getName() == null && optionDO != null
-                                    ? optionDO.getName() : option.getName())
-                            .setValue(defaultIfNull(option.getValue(), BigDecimal.ZERO));
+                            .setName(option.getName() == null ? optionDO.getName() : option.getName())
+                            .setValue(value.setScale(2, RoundingMode.HALF_UP));
                 }, option -> option.getCode() != null);
+    }
+
+    private void validateSalaryOptionValue(BigDecimal value) {
+        if (value.signum() < 0 || Math.max(value.stripTrailingZeros().scale(), 0) > 2) {
+            throw exception(SALARY_DATA_ILLEGAL);
+        }
     }
 
     @SuppressWarnings("DataFlowIssue")
