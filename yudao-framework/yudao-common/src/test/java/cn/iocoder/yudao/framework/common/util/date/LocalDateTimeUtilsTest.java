@@ -87,10 +87,14 @@ public class LocalDateTimeUtilsTest {
     public void testGetDayTime() {
         // 准备参数
         LocalDate date = LocalDate.of(2026, 7, 24);
+        LocalDateTime time = date.atTime(15, 30);
 
         // 调用，并断言
         assertEquals(LocalDateTime.of(2026, 7, 24, 0, 0),
                 LocalDateTimeUtils.getDayBeginTime(date));
+        assertEquals(LocalDateTime.of(2026, 7, 24, 0, 0),
+                LocalDateTimeUtils.getDayBeginTime(time));
+        assertNull(LocalDateTimeUtils.getDayBeginTime((LocalDateTime) null));
         assertEquals(LocalDateTime.of(date, LocalTime.MAX),
                 LocalDateTimeUtils.getDayEndTime(date));
     }
@@ -194,7 +198,7 @@ public class LocalDateTimeUtilsTest {
         result = LocalDateTimeUtils.subtractTimeRanges(
                 Collections.singletonList(sourceRange),
                 new TimeRange(date.atTime(18, 0), date.atTime(19, 0)));
-        // 断言：左闭右开范围不重叠，原时段保持不变
+        // 断言：两个时段仅首尾相接，没有正时长交集，原时段保持不变
         assertEquals(1, result.size());
         assertTimeRange(CollUtil.getFirst(result), date.atTime(9, 0), date.atTime(18, 0));
     }
@@ -239,7 +243,7 @@ public class LocalDateTimeUtilsTest {
         assertTimeRange(CollUtil.getFirst(result), date.atTime(10, 0), date.atTime(12, 0));
         assertTimeRange(result.get(1), date.atTime(13, 0), date.atTime(14, 0));
         assertTimeRange(result.get(2), date.atTime(17, 0), date.atTime(18, 0));
-        // 调用，并断言：左闭右开范围首尾相接时没有交集
+        // 调用，并断言：两个时段仅首尾相接时不生成零时长交集
         assertNull(LocalDateTimeUtils.intersectTimeRange(
                 new TimeRange(date.atTime(9, 0), date.atTime(10, 0)),
                 new TimeRange(date.atTime(10, 0), date.atTime(11, 0))));

@@ -40,6 +40,20 @@ public class CollectionUtils {
         return from.stream().mapToLong(valueFunc).sum();
     }
 
+    public static <T> long count(Collection<T> from, Predicate<T> predicate) {
+        if (CollUtil.isEmpty(from)) {
+            return 0L;
+        }
+        return from.stream().filter(predicate).count();
+    }
+
+    public static <T, R> long distinctCount(Collection<T> from, Function<T, R> keyMapper) {
+        if (CollUtil.isEmpty(from)) {
+            return 0L;
+        }
+        return from.stream().map(keyMapper).filter(Objects::nonNull).distinct().count();
+    }
+
     public static <T> List<T> filterList(Collection<T> from, Predicate<T> predicate) {
         if (CollUtil.isEmpty(from)) {
             return new ArrayList<>();
@@ -129,6 +143,15 @@ public class CollectionUtils {
             return new HashSet<>();
         }
         return from.stream().filter(filter).map(func).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    public static <T, U, S extends Set<U>> S convertSetBySupplier(
+            Collection<T> from, Function<T, U> func, Supplier<S> supplier) {
+        if (CollUtil.isEmpty(from)) {
+            return supplier.get();
+        }
+        return from.stream().map(func).filter(Objects::nonNull)
+                .collect(Collectors.toCollection(supplier));
     }
 
     public static <T, U> Set<U> convertLinkedSet(Collection<T> from, Function<T, U> func) {

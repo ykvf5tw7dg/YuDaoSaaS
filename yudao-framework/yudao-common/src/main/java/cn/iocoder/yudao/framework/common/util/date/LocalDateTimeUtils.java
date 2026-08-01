@@ -152,11 +152,11 @@ public class LocalDateTimeUtils {
     /**
      * 判断时间范围是否存在有效边界
      *
-     * @param timeRange 时间范围
+     * @param times 时间范围
      * @return 任一边界非空时返回 {@code true}
      */
-    public static boolean isTimeRangePresent(LocalDateTime[] timeRange) {
-        return ArrayUtils.get(timeRange, 0) != null || ArrayUtils.get(timeRange, 1) != null;
+    public static boolean isTimeRangePresent(LocalDateTime[] times) {
+        return ArrayUtils.get(times, 0) != null || ArrayUtils.get(times, 1) != null;
     }
 
     /**
@@ -457,6 +457,16 @@ public class LocalDateTimeUtils {
     }
 
     /**
+     * 获得指定时间所在日期的开始时间
+     *
+     * @param time 时间
+     * @return 当日开始时间；时间为空时返回 {@code null}
+     */
+    public static LocalDateTime getDayBeginTime(LocalDateTime time) {
+        return time == null ? null : getDayBeginTime(time.toLocalDate());
+    }
+
+    /**
      * 获得指定日期的结束时间
      *
      * @param date 日期
@@ -537,13 +547,13 @@ public class LocalDateTimeUtils {
     }
 
     /**
-     * 判断两个左闭右开的时间范围是否重叠
+     * 判断两个时间段是否存在正时长的重叠
      *
      * @param beginTime1 第一个范围的开始时间
      * @param endTime1 第一个范围的结束时间
      * @param beginTime2 第二个范围的开始时间
      * @param endTime2 第二个范围的结束时间
-     * @return 是否重叠
+     * @return 是否存在正时长的重叠
      */
     public static boolean isOverlap(LocalDateTime beginTime1, LocalDateTime endTime1,
                                     LocalDateTime beginTime2, LocalDateTime endTime2) {
