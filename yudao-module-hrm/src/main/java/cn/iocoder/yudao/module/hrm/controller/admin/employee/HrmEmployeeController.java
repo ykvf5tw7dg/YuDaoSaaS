@@ -128,7 +128,7 @@ public class HrmEmployeeController {
     @PostMapping("/send-profile-fill-message")
     @Operation(summary = "发送填写员工档案通知")
     @Parameter(name = "ids", description = "员工编号数组", required = true)
-    @PreAuthorize("@ss.hasPermission('hrm:employee:config:update')")
+    @PreAuthorize("@ss.hasPermission('hrm:employee:update')")
     public CommonResult<HrmEmployeeNotifyRespVO> sendEmployeeProfileFillMessage(
             @RequestParam("ids") @NotEmpty(message = "员工不能为空")
             @Size(max = 100, message = "单次最多通知 100 名员工") List<Long> ids) {

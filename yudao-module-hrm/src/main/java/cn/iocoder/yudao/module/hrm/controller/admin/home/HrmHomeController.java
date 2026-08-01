@@ -31,16 +31,16 @@ public class HrmHomeController {
     @Resource
     private HrmHomeService homeService;
 
-    // TODO @AI：url 还是层级太深了；hr-statistics-summary；类似这种；hr-calendar；个人的工作台那，也改下；
+    // TODO DONE @AI：HR、团队工作台接口已改为扁平 URL；个人工作台保留独立 portal/home 资源路径。
 
-    @GetMapping("/hr/statistics/summary")
+    @GetMapping("/hr-statistics-summary")
     @Operation(summary = "获得 HR 工作台统计")
     @PreAuthorize("@ss.hasPermission('hrm:home:hr-query')")
     public CommonResult<HrmHrHomeStatisticsRespVO> getHrHomeStatisticsSummary() {
         return success(homeService.getHrHomeStatisticsSummary());
     }
 
-    @GetMapping("/hr/calendar")
+    @GetMapping("/hr-calendar")
     @Operation(summary = "获得 HR 工作台日历")
     @PreAuthorize("@ss.hasPermission('hrm:home:hr-query')")
     public CommonResult<List<HrmHomeCalendarItemRespVO>> getHrHomeCalendar(
@@ -49,14 +49,14 @@ public class HrmHomeController {
         return success(homeService.getHrHomeCalendar(getLoginUserId(), startDate, endDate));
     }
 
-    @GetMapping("/team/statistics/summary")
+    @GetMapping("/team-statistics-summary")
     @Operation(summary = "获得团队工作台统计")
     @PreAuthorize("@ss.hasPermission('hrm:home:team-query')")
     public CommonResult<HrmTeamHomeStatisticsRespVO> getTeamHomeStatisticsSummary() {
         return success(homeService.getTeamHomeStatisticsSummary(getLoginUserId()));
     }
 
-    @GetMapping("/team/calendar")
+    @GetMapping("/team-calendar")
     @Operation(summary = "获得团队工作台日历")
     @PreAuthorize("@ss.hasPermission('hrm:home:team-query')")
     public CommonResult<List<HrmHomeCalendarItemRespVO>> getTeamHomeCalendar(

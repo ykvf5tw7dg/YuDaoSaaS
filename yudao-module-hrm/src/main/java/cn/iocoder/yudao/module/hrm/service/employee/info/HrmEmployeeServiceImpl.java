@@ -423,8 +423,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             employeeMapper.updateById(new HrmEmployeeDO().setId(changeRecord.getEmployeeId())
                     .setRegularTime(changeRecord.getEffectTime())
                     .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
-                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
-                    .setProbation(changeRecord.getProbation()));
+                    .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()));
             employeeMapper.updatePositionById(changeRecord.getEmployeeId(), changeRecord.getNewDeptId(),
                     changeRecord.getNewPostName(), changeRecord.getNewPostLevel(),
                     changeRecord.getNewWorkAddress(), changeRecord.getNewLeaderEmployeeId());
@@ -598,9 +597,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             if (user == null) {
                 throw exception(EMPLOYEE_CREATE_USER_NOT_EXISTS);
             }
-            HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(employeeReqVO, HrmEmployeeSaveReqVO.class)
-                    .setName(user.getNickname()).setEmail(user.getEmail())
-                    .setSex(user.getSex()).setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+            HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(employeeReqVO, HrmEmployeeSaveReqVO.class);
+            employeeFieldConfigService.validateEmployeeCreateFields(
+                    saveReqVO, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+            saveReqVO.setName(user.getNickname()).setEmail(user.getEmail()).setSex(user.getSex())
+                    .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                     .setCompanyAgeStartTime(employeeReqVO.getEntryTime());
             if (!jobNumbers.add(saveReqVO.getJobNumber())) {
                 throw exception(EMPLOYEE_JOB_NUMBER_DUPLICATE);
@@ -609,8 +610,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 throw exception(EMPLOYEE_MOBILE_DUPLICATE);
             }
             ValidationUtils.validate(saveReqVO);
-            employeeFieldConfigService.validateEmployeeCreateFields(
-                    saveReqVO, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
             validateEmployeeForCreateOrUpdate(null, saveReqVO);
             saveReqVOList.add(saveReqVO);
         }

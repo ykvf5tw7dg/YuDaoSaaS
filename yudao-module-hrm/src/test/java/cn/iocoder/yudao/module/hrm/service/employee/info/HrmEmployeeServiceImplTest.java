@@ -315,7 +315,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         LocalDateTime effectTime = LocalDate.now().atStartOfDay();
         HrmEmployeeRegularReqVO reqVO = new HrmEmployeeRegularReqVO();
-        reqVO.setEmployeeId(employee.getId()).setReason(1).setProbation(0).setEffectTime(effectTime)
+        reqVO.setEmployeeId(employee.getId()).setReason(1).setEffectTime(effectTime)
                 .setNewDeptId(20L).setNewPostName("技术经理").setNewPostLevel("P7")
                 .setNewWorkAddress("上海").setNewLeaderEmployeeId(leader.getId());
 
@@ -325,6 +325,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
         assertEquals(HrmEmployeeStatusEnum.REGULAR.getStatus(), dbEmployee.getStatus());
+        assertEquals(3, dbEmployee.getProbation());
         assertEquals(effectTime, dbEmployee.getRegularTime());
         assertEquals(20L, dbEmployee.getDeptId());
         assertEquals("技术经理", dbEmployee.getPostName());
@@ -703,6 +704,14 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         // mock 方法
         when(adminUserApi.getUserList(argThat(ids -> ids.containsAll(asList(firstUser.getId(), secondUser.getId())))))
                 .thenReturn(asList(firstUser, secondUser));
+        doAnswer(invocation -> {
+            HrmEmployeeSaveReqVO saveReqVO = invocation.getArgument(0);
+            assertNull(saveReqVO.getName());
+            assertNull(saveReqVO.getEmail());
+            assertNull(saveReqVO.getSex());
+            assertNull(saveReqVO.getCompanyAgeStartTime());
+            return null;
+        }).when(employeeFieldConfigService).validateEmployeeCreateFields(any(), any());
 
         // 调用
         List<Long> result = employeeService.createEmployeeList(createReqVOList);
@@ -712,6 +721,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals(2L, employeeMapper.selectCount());
         assertEquals("张三", employeeMapper.selectByUserId(firstUser.getId()).getName());
         assertEquals("李四", employeeMapper.selectByUserId(secondUser.getId()).getName());
+        assertEquals(firstReqVO.getEntryTime(),
+                employeeMapper.selectByUserId(firstUser.getId()).getCompanyAgeStartTime());
         verify(adminUserApi).validateUserList(argThat(ids ->
                 ids.containsAll(asList(firstUser.getId(), secondUser.getId()))));
         ArgumentCaptor<LogRecord> logRecordCaptor = ArgumentCaptor.forClass(LogRecord.class);

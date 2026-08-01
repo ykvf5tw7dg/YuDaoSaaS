@@ -58,8 +58,8 @@ public class HrmTeamHomeStatisticsRespVO {
     @Data
     public static class AnalysisItem {
 
-        // TODO @AI：null 表示未填写把。
-        @Schema(description = "分类类型；-1 表示未填写", example = "1")
+        // TODO DONE @AI：分类未填写时直接返回 null，不再额外约定 -1 哨兵值。
+        @Schema(description = "分类类型；null 表示未填写", example = "1")
         private Integer type;
 
         @Schema(description = "数量", example = "8")

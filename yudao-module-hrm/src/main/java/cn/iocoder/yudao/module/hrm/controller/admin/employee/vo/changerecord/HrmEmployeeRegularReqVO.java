@@ -3,8 +3,6 @@ package cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord;
 import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeReasonEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -23,11 +21,6 @@ public class HrmEmployeeRegularReqVO {
     @NotNull(message = "异动原因不能为空")
     @InEnum(value = HrmEmployeeChangeReasonEnum.class, message = "异动原因必须是 {value}")
     private Integer reason;
-
-    @Schema(description = "试用期，单位：月", example = "3")
-    @Min(value = 0, message = "试用期不能小于 0")
-    @Max(value = 6, message = "试用期不能超过 6 个月")
-    private Integer probation;
 
     @Schema(description = "新部门编号；未填写表示不变", example = "200")
     private Long newDeptId;

@@ -33,7 +33,9 @@ import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.home.HrmHomeAgeRangeEnum;
 import cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCompanyAgeRangeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
@@ -100,24 +102,7 @@ import static cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCand
 @Validated
 public class HrmHomeServiceImpl implements HrmHomeService {
 
-    private static final int ANALYSIS_TYPE_UNFILLED = -1;
-
-    // TODO @AI 枚举类？不然这里有点乱哈。
-    private static final int AGE_RANGE_UNDER_18 = 1;
-    private static final int AGE_RANGE_18_TO_25 = 2;
-    private static final int AGE_RANGE_26_TO_35 = 3;
-    private static final int AGE_RANGE_36_TO_45 = 4;
-    private static final int AGE_RANGE_46_TO_55 = 5;
-    private static final int AGE_RANGE_56_AND_ABOVE = 6;
-
-    // TODO @AI：枚举类？不然这里有点乱哈？
-    private static final int COMPANY_AGE_RANGE_WITHIN_3_MONTHS = 1;
-    private static final int COMPANY_AGE_RANGE_3_TO_6_MONTHS = 2;
-    private static final int COMPANY_AGE_RANGE_6_MONTHS_TO_1_YEAR = 3;
-    private static final int COMPANY_AGE_RANGE_1_TO_3_YEARS = 4;
-    private static final int COMPANY_AGE_RANGE_3_TO_5_YEARS = 5;
-    private static final int COMPANY_AGE_RANGE_5_TO_10_YEARS = 6;
-    private static final int COMPANY_AGE_RANGE_10_YEARS_AND_ABOVE = 7;
+    // TODO DONE @AI：年龄和司龄区间分别抽为枚举，避免工作台 Service 散落魔法值。
 
     /**
      * 首页日历面试时间格式
@@ -275,91 +260,60 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         for (HrmEmployeeStatusEnum status : HrmEmployeeStatusEnum.values()) {
             countMap.put(status.getStatus(), 0L);
         }
-        countMap.put(ANALYSIS_TYPE_UNFILLED, 0L);
+        countMap.put(null, 0L);
         for (HrmEmployeeDO employee : teamEmployees) {
-            countMap.merge(employee.getStatus() == null ? ANALYSIS_TYPE_UNFILLED : employee.getStatus(),
-                    1L, Long::sum);
+            countMap.merge(employee.getStatus(), 1L, Long::sum);
         }
         return countMap;
     }
 
     private Map<Integer, Long> buildSexCountMap(List<HrmEmployeeDO> teamEmployees) {
-        // TODO DONE @AI：返回性别整数值，由前端按字典格式化；一次性名称转换逻辑已合并。
-        // TODO @AI：枚举类？
+        // TODO DONE @AI：性别分类直接复用 System 的 SexEnum；未填写使用 null。
         Map<Integer, Long> countMap = new LinkedHashMap<>();
         countMap.put(SexEnum.MALE.getSex(), 0L);
         countMap.put(SexEnum.FEMALE.getSex(), 0L);
         countMap.put(SexEnum.UNKNOWN.getSex(), 0L);
-        countMap.put(ANALYSIS_TYPE_UNFILLED, 0L);
+        countMap.put(null, 0L);
         for (HrmEmployeeDO employee : teamEmployees) {
-            countMap.merge(employee.getSex() == null ? ANALYSIS_TYPE_UNFILLED : employee.getSex(),
-                    1L, Long::sum);
+            countMap.merge(employee.getSex(), 1L, Long::sum);
         }
         return countMap;
     }
 
     private Map<Integer, Long> buildAgeCountMap(List<HrmEmployeeDO> teamEmployees) {
-        // TODO DONE @AI：返回年龄区间整数值，并在当前方法内完成一次性分组计算。
+        // TODO DONE @AI：年龄区间改由 HrmHomeAgeRangeEnum 统一计算。
         Map<Integer, Long> countMap = new LinkedHashMap<>();
-        // TODO @AI：枚举类？
-
-        countMap.put(ANALYSIS_TYPE_UNFILLED, 0L);
-        countMap.put(AGE_RANGE_UNDER_18, 0L);
-        countMap.put(AGE_RANGE_18_TO_25, 0L);
-        countMap.put(AGE_RANGE_26_TO_35, 0L);
-        countMap.put(AGE_RANGE_36_TO_45, 0L);
-        countMap.put(AGE_RANGE_46_TO_55, 0L);
-        countMap.put(AGE_RANGE_56_AND_ABOVE, 0L);
+        countMap.put(null, 0L);
+        for (HrmHomeAgeRangeEnum range : HrmHomeAgeRangeEnum.values()) {
+            countMap.put(range.getType(), 0L);
+        }
         for (HrmEmployeeDO employee : teamEmployees) {
             Integer age = employee.getAge();
             if (employee.getBirthday() != null) {
                 age = LocalDateTimeUtils.getYearsBetween(employee.getBirthday().toLocalDate(), LocalDate.now());
             }
-            int type = ANALYSIS_TYPE_UNFILLED;
-            if (age != null && age >= 0) {
-                type = age <= 17 ? AGE_RANGE_UNDER_18
-                        : age <= 25 ? AGE_RANGE_18_TO_25
-                        : age <= 35 ? AGE_RANGE_26_TO_35
-                        : age <= 45 ? AGE_RANGE_36_TO_45
-                        : age <= 55 ? AGE_RANGE_46_TO_55 : AGE_RANGE_56_AND_ABOVE;
-            }
-            countMap.merge(type, 1L, Long::sum);
+            countMap.merge(HrmHomeAgeRangeEnum.getType(age), 1L, Long::sum);
         }
         return countMap;
     }
 
     private Map<Integer, Long> buildCompanyAgeCountMap(List<HrmEmployeeDO> teamEmployees) {
-        // TODO DONE @AI：返回司龄区间整数值，并在当前方法内完成一次性分组计算。
-        // TODO @AI：枚举类？
-
+        // TODO DONE @AI：司龄区间改由 HrmHomeCompanyAgeRangeEnum 统一计算。
         Map<Integer, Long> countMap = new LinkedHashMap<>();
-        countMap.put(ANALYSIS_TYPE_UNFILLED, 0L);
-        countMap.put(COMPANY_AGE_RANGE_WITHIN_3_MONTHS, 0L);
-        countMap.put(COMPANY_AGE_RANGE_3_TO_6_MONTHS, 0L);
-        countMap.put(COMPANY_AGE_RANGE_6_MONTHS_TO_1_YEAR, 0L);
-        countMap.put(COMPANY_AGE_RANGE_1_TO_3_YEARS, 0L);
-        countMap.put(COMPANY_AGE_RANGE_3_TO_5_YEARS, 0L);
-        countMap.put(COMPANY_AGE_RANGE_5_TO_10_YEARS, 0L);
-        countMap.put(COMPANY_AGE_RANGE_10_YEARS_AND_ABOVE, 0L);
+        countMap.put(null, 0L);
+        for (HrmHomeCompanyAgeRangeEnum range : HrmHomeCompanyAgeRangeEnum.values()) {
+            countMap.put(range.getType(), 0L);
+        }
         for (HrmEmployeeDO employee : teamEmployees) {
             long companyAgeDays = employee.getCompanyAgeStartTime() != null
                     ? ChronoUnit.DAYS.between(employee.getCompanyAgeStartTime().toLocalDate(), LocalDate.now())
                     : employee.getCompanyAge() == null ? -1L : employee.getCompanyAge() * 365L;
-            int type = companyAgeDays < 0 ? ANALYSIS_TYPE_UNFILLED
-                    : companyAgeDays <= 89 ? COMPANY_AGE_RANGE_WITHIN_3_MONTHS
-                    : companyAgeDays <= 179 ? COMPANY_AGE_RANGE_3_TO_6_MONTHS
-                    : companyAgeDays <= 364 ? COMPANY_AGE_RANGE_6_MONTHS_TO_1_YEAR
-                    : companyAgeDays <= 1094 ? COMPANY_AGE_RANGE_1_TO_3_YEARS
-                    : companyAgeDays <= 1824 ? COMPANY_AGE_RANGE_3_TO_5_YEARS
-                    : companyAgeDays <= 3649 ? COMPANY_AGE_RANGE_5_TO_10_YEARS
-                    : COMPANY_AGE_RANGE_10_YEARS_AND_ABOVE;
-            countMap.merge(type, 1L, Long::sum);
+            countMap.merge(HrmHomeCompanyAgeRangeEnum.getType(companyAgeDays), 1L, Long::sum);
         }
         return countMap;
     }
 
     private List<AnalysisItem> buildAnalysis(Map<Integer, Long> countMap) {
-        // TODO DONE @AI：使用 convertList 和链式 setter 构建分析项。
         return convertList(countMap.entrySet(), entry -> new AnalysisItem()
                 .setType(entry.getKey()).setCount(entry.getValue()));
     }

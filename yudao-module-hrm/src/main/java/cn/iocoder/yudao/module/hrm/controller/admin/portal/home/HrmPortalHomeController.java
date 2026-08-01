@@ -31,7 +31,7 @@ public class HrmPortalHomeController {
     @GetMapping("/calendar")
     @Operation(summary = "获得员工端首页日历")
     @PreAuthorize("@ss.hasPermission('hrm:portal:query')")
-    public CommonResult<List<HrmHomeCalendarItemRespVO>> getCalendar(
+    public CommonResult<List<HrmHomeCalendarItemRespVO>> getEmployeeHomeCalendar(
             @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
         return success(homeService.getEmployeeCalendar(getLoginUserId(), startDate, endDate));

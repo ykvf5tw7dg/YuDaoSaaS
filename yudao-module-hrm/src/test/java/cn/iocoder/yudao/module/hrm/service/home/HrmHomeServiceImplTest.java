@@ -159,8 +159,14 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         HrmTeamHomeStatisticsRespVO summary = homeService.getTeamHomeStatisticsSummary(100L);
 
         // 断言
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getStatusAnalysis(),
+                item -> item.getType() == null).getCount());
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getSexAnalysis(),
+                item -> item.getType() == null).getCount());
         assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getAgeAnalysis(),
-                item -> Integer.valueOf(-1).equals(item.getType())).getCount());
+                item -> item.getType() == null).getCount());
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getCompanyAgeAnalysis(),
+                item -> item.getType() == null).getCount());
     }
 
     @Test
