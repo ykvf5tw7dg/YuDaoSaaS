@@ -80,6 +80,8 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     private HrmPerformanceAssessmentQuotaScoreMapper assessmentQuotaScoreMapper;
     @Resource
     private HrmPerformanceAssessmentAppealRecordMapper assessmentAppealRecordMapper;
+    @Resource
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
 
     @Resource
     private HrmEmployeeService employeeService;
@@ -480,6 +482,7 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
         }
 
         // 2. 删除员工考核及其关联数据
+        assessmentActionRecordService.deletePerformanceAssessmentActionRecordList(assessmentIds);
         assessmentAppealRecordMapper.deleteByAssessmentIds(assessmentIds);
         assessmentStageMapper.deleteByAssessmentIds(assessmentIds);
         assessmentQuotaMapper.deleteByAssessmentIds(assessmentIds);

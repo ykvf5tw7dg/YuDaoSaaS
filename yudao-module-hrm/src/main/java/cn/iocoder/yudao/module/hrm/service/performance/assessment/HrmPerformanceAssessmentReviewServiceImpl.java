@@ -28,6 +28,7 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerforman
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentQuotaScoreMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentStageMapper;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentProcessStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
@@ -107,6 +108,8 @@ public class HrmPerformanceAssessmentReviewServiceImpl
     private HrmEmployeeService employeeService;
     @Resource
     private HrmPerformanceAssessmentProcessService assessmentProcessService;
+    @Resource
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
     @Resource
     private HrmPerformancePlanService planService;
 
@@ -324,7 +327,14 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         // 2. 校验当前用户是被考核员工
         validateOwnAssessment(userId, assessment);
         // 3. 填写指标并推进流程
-        fillQuotaInternal(assessment, reqVO);
+        HrmPerformanceAssessmentStageDO fillStage = fillQuotaInternal(assessment, reqVO);
+
+        // 4. 追加绩效动作记录
+        assessmentActionRecordService.createPerformanceAssessmentActionRecord(
+                userId, assessment.getId(), fillStage.getId(),
+                HrmPerformanceAssessmentActionTypeEnum.FILL_QUOTA,
+                "提交绩效指标", "填写并提交了绩效指标", null,
+                HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
     }
 
     /**
@@ -332,9 +342,11 @@ public class HrmPerformanceAssessmentReviewServiceImpl
      *
      * @param assessment 员工绩效考核
      * @param reqVO 指标信息
+     * @return 已完成的指标填写阶段
      */
-    private void fillQuotaInternal(HrmPerformanceAssessmentDO assessment,
-                                   HrmPortalPerformanceFillQuotaReqVO reqVO) {
+    private HrmPerformanceAssessmentStageDO fillQuotaInternal(
+            HrmPerformanceAssessmentDO assessment,
+            HrmPortalPerformanceFillQuotaReqVO reqVO) {
         // 1. 校验绩效计划和指标填写阶段
         HrmPerformancePlanDO plan = validatePerformancePlanExists(assessment.getPlanId());
         if (ObjUtil.notEqual(plan.getStatus(), HrmPerformancePlanStatusEnum.RUNNING.getStatus())
@@ -386,6 +398,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
 
         // 4. 刷新绩效计划的完成状态
         assessmentProcessService.refreshPlanCompletionState(assessment.getPlanId());
+        return fillStage;
     }
 
     @Override
@@ -533,6 +546,14 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         assessmentProcessService.notifyProcessResult(assessment,
                 Collections.singleton(previousStage.getHandlerEmployeeId()),
                 "考核评分", "已被驳回，请重新评分");
+
+        // 4. 追加绩效动作记录
+        assessmentActionRecordService.createPerformanceAssessmentActionRecord(
+                userId, assessment.getId(), previousStage.getId(),
+                HrmPerformanceAssessmentActionTypeEnum.REJECT_SCORE,
+                "驳回绩效评分", "驳回到【" + previousStage.getName()
+                        + "】，原因：" + reqVO.getReason(), null,
+                HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus());
     }
 
     /**
@@ -623,6 +644,15 @@ public class HrmPerformanceAssessmentReviewServiceImpl
                 .setSubmitTime(LocalDateTime.now())
                 .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
         assessmentStageMapper.updateById(reviewStage);
+        String actionContent = "填写并提交了评分，阶段得分：" + reviewStage.getScore();
+        if (StringUtils.hasText(stageComment)) {
+            actionContent += "，说明：" + stageComment;
+        }
+        assessmentActionRecordService.createPerformanceAssessmentActionRecord(
+                userId, assessment.getId(), reviewStage.getId(),
+                HrmPerformanceAssessmentActionTypeEnum.SCORE,
+                "提交绩效评分", actionContent, null,
+                HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
         assessment.setSelfComment(joinReviewComments(reviewStages, true))
                 .setReviewerComment(joinReviewComments(reviewStages, false));
 
@@ -640,7 +670,6 @@ public class HrmPerformanceAssessmentReviewServiceImpl
             assessmentProcessService.notifyPendingStage(assessment, nextStage);
             return new HrmPortalPerformanceProcessRespVO().setId(assessment.getId());
         }
-        // TODO DONE @AI：兼容已经激活的其他评分阶段，继续停留在评分流程，避免提前汇总结果。
         HrmPerformanceAssessmentStageDO pendingStage = CollUtil.findOne(reviewStages,
                 stage -> Objects.equals(stage.getStatus(),
                         HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus()));
@@ -884,6 +913,7 @@ public class HrmPerformanceAssessmentReviewServiceImpl
         return planService.validatePerformancePlanExists(id);
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     private boolean isStageHandler(Long userId, HrmPerformanceAssessmentStageDO stage) {
         HrmEmployeeDO employee = employeeService.getEmployeeByUserId(userId);
         return employee != null

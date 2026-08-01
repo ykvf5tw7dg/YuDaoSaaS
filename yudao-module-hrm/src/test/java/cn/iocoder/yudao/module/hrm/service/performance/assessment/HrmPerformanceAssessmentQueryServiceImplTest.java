@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentAppealRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentActionRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDimensionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentQuotaDO;
@@ -12,6 +13,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerf
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceReviewVisibleContentEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceStageTypeEnum;
@@ -67,6 +69,8 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
     private HrmEmployeeService employeeService;
     @Mock
     private DeptApi deptApi;
+    @Mock
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
 
     @Test
     public void testBuildAssessmentRespVO_enrichesRelatedData() {
@@ -219,6 +223,57 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         assertEquals(2, records.size());
         assertEquals("直属上级评分", records.get(1).getTitle());
         assertTrue(records.get(1).getContent().contains("驳回原因：评分依据不完整"));
+    }
+
+    @Test
+    public void testGetProcessRecordList_keepsRepeatedActionsAndFiles() {
+        // mock 数据
+        LocalDateTime createTime = LocalDateTime.of(2026, 7, 1, 9, 0);
+        HrmPerformanceAssessmentDO assessment = buildAssessment(
+                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType());
+        assessment.setCreateTime(createTime);
+        HrmPerformanceAssessmentStageDO reviewStage = buildStage(
+                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType(),
+                HrmPerformanceReviewVisibleContentEnum.ALL.getContent())
+                .setName("直属上级评分")
+                .setStatus(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus());
+        HrmPerformanceAssessmentActionRecordDO scoreAction =
+                new HrmPerformanceAssessmentActionRecordDO()
+                        .setAssessmentId(ASSESSMENT_ID).setStageId(STAGE_ID)
+                        .setEmployeeId(HANDLER_EMPLOYEE_ID)
+                        .setType(HrmPerformanceAssessmentActionTypeEnum.SCORE.getType())
+                        .setTitle("提交绩效评分").setContent("阶段得分：88")
+                        .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+        scoreAction.setCreateTime(createTime.plusDays(1));
+        HrmPerformanceAssessmentActionRecordDO rejectAction =
+                new HrmPerformanceAssessmentActionRecordDO()
+                        .setAssessmentId(ASSESSMENT_ID).setStageId(STAGE_ID)
+                        .setEmployeeId(HANDLER_EMPLOYEE_ID)
+                        .setType(HrmPerformanceAssessmentActionTypeEnum.REJECT_SCORE.getType())
+                        .setTitle("驳回绩效评分").setContent("评分依据不完整")
+                        .setFileUrls(Collections.singletonList("https://example.com/evidence.pdf"))
+                        .setStatus(HrmPerformanceAssessmentStageStatusEnum.REJECTED.getStatus());
+        rejectAction.setCreateTime(createTime.plusDays(2));
+        when(assessmentActionRecordService.getPerformanceAssessmentActionRecordList(ASSESSMENT_ID))
+                .thenReturn(Arrays.asList(scoreAction, rejectAction));
+        when(assessmentService.getPerformanceAssessmentStageList(any()))
+                .thenReturn(Collections.singletonList(reviewStage));
+        when(employeeService.getEmployeeMap(any())).thenReturn(
+                Collections.singletonMap(HANDLER_EMPLOYEE_ID,
+                        HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).name("李经理").build()));
+
+        // 调用
+        List<HrmPerformanceProcessRecordRespVO> records =
+                assessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment);
+
+        // 断言
+        assertEquals(3, records.size());
+        assertEquals("提交绩效评分", records.get(1).getTitle());
+        assertEquals("驳回绩效评分", records.get(2).getTitle());
+        assertEquals("ACTION", records.get(1).getSource());
+        assertEquals("李经理", records.get(2).getOperatorName());
+        assertEquals(Collections.singletonList("https://example.com/evidence.pdf"),
+                records.get(2).getFileUrls());
     }
 
     private void mockRelatedData(HrmPerformanceAssessmentStageDO stage) {

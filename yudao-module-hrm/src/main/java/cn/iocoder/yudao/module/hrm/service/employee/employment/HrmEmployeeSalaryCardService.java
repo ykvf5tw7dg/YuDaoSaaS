@@ -26,6 +26,13 @@ public interface HrmEmployeeSalaryCardService {
     Long saveSalaryCard(@Valid HrmEmployeeSalaryCardSaveReqVO reqVO);
 
     /**
+     * 删除员工工资卡
+     *
+     * @param employeeId 员工编号
+     */
+    void deleteSalaryCardByEmployeeId(Long employeeId);
+
+    /**
      * 校验员工工资卡是否存在
      *
      * @param id 工资卡编号

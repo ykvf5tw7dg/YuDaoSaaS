@@ -1,9 +1,12 @@
 package cn.iocoder.yudao.module.hrm.service.home;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.test.core.ut.BaseMockitoUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeCalendarItemRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmTeamHomeStatisticsRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeePersonalNoteDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
@@ -12,11 +15,15 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMo
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeSurveyTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeContractService;
+import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChangeRecordService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeePersonalNoteService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
@@ -61,6 +68,8 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
     @Mock
     private HrmEmployeeContractService employeeContractService;
     @Mock
+    private HrmEmployeeChangeRecordService employeeChangeRecordService;
+    @Mock
     private HrmEmployeeService employeeService;
     @Mock
     private HrmEmployeePersonalNoteService personalNoteService;
@@ -80,7 +89,112 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
     private DeptApi deptApi;
 
     @Test
-    public void testGetSummary() {
+    public void testGetTeamHomeStatisticsSummary() {
+        // mock 数据
+        LocalDate today = LocalDate.now();
+        HrmEmployeeDO leader = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("主管");
+        HrmEmployeeDO activeEmployee = new HrmEmployeeDO().setId(2L).setName("张三")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus()).setSex(1)
+                .setBirthday(today.minusYears(30).atStartOfDay())
+                .setCompanyAgeStartTime(today.minusYears(2).atStartOfDay())
+                .setEntryTime(today.atTime(9, 0));
+        HrmEmployeeDO pendingLeaveEmployee = new HrmEmployeeDO().setId(3L).setName("李四")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus()).setSex(2)
+                .setBirthday(today.minusYears(24).atStartOfDay())
+                .setCompanyAgeStartTime(today.minusMonths(4).atStartOfDay())
+                .setEntryTime(today.minusMonths(4).atStartOfDay());
+        HrmEmployeeDO leftEmployee = new HrmEmployeeDO().setId(4L).setName("王五")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
+                .setEntryTime(today.minusYears(3).atStartOfDay()).setLeaveTime(today.atTime(18, 0));
+        HrmEmployeeDO pendingEntryEmployee = new HrmEmployeeDO().setId(5L).setName("赵六")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())
+                .setEntryTime(today.atTime(9, 0));
+        List<HrmEmployeeDO> teamEmployees = Arrays.asList(
+                activeEmployee, pendingLeaveEmployee, leftEmployee, pendingEntryEmployee);
+        when(employeeService.getEmployeeByUserId(100L)).thenReturn(leader);
+        when(employeeService.getEmployeeListByLeaderEmployeeId(leader.getId())).thenReturn(teamEmployees);
+        when(employeeChangeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+                anyCollection(), any())).thenReturn(Collections.singletonList(
+                new HrmEmployeeChangeRecordDO().setEmployeeId(activeEmployee.getId())
+                        .setType(HrmEmployeeChangeTypeEnum.REGULAR.getType())
+                        .setEffectTime(today.atTime(10, 0))));
+
+        // 调用
+        HrmTeamHomeStatisticsRespVO summary = homeService.getTeamHomeStatisticsSummary(100L);
+
+        // 断言
+        assertEquals(leader.getId(), summary.getLeaderEmployeeId());
+        assertEquals(2L, summary.getTeamOverview().getEmployeeCount());
+        assertEquals(1L, summary.getTeamOverview().getEntryThisMonthCount());
+        assertEquals(1L, summary.getTeamOverview().getLeaveThisMonthCount());
+        assertEquals(1L, summary.getTeamOverview().getRegularThisMonthCount());
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getStatusAnalysis(),
+                item -> "正式".equals(item.getName())).getCount());
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getStatusAnalysis(),
+                item -> "试用".equals(item.getName())).getCount());
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getSexAnalysis(),
+                item -> "男".equals(item.getName())).getCount());
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getSexAnalysis(),
+                item -> "女".equals(item.getName())).getCount());
+    }
+
+    @Test
+    public void testGetTeamHomeStatisticsSummary_ageNotFilled() {
+        // mock 数据
+        HrmEmployeeDO leader = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("主管");
+        HrmEmployeeDO employee = new HrmEmployeeDO().setId(2L).setName("未填写年龄的员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+        when(employeeService.getEmployeeByUserId(100L)).thenReturn(leader);
+        when(employeeService.getEmployeeListByLeaderEmployeeId(leader.getId()))
+                .thenReturn(Collections.singletonList(employee));
+        when(employeeChangeRecordService.getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+                anyCollection(), any())).thenReturn(Collections.emptyList());
+
+        // 调用
+        HrmTeamHomeStatisticsRespVO summary = homeService.getTeamHomeStatisticsSummary(100L);
+
+        // 断言
+        assertEquals(1L, CollUtil.findOne(summary.getTeamSurvey().getAgeAnalysis(),
+                item -> "未填写".equals(item.getName())).getCount());
+    }
+
+    @Test
+    public void testGetTeamHomeCalendar() {
+        // mock 数据
+        LocalDate date = LocalDate.of(2026, 7, 30);
+        HrmEmployeeDO leader = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("主管");
+        HrmEmployeeDO teamEmployee = new HrmEmployeeDO().setId(2L).setName("张三")
+                .setBirthday(date.minusYears(28).atStartOfDay()).setAge(28)
+                .setEntryTime(date.atTime(9, 0));
+        HrmEmployeePersonalNoteDO personalNote = HrmEmployeePersonalNoteDO.builder()
+                .id(10L).employeeId(leader.getId()).content("团队周会")
+                .reminderTime(date.atTime(8, 30)).build();
+        when(employeeService.getEmployeeByUserId(100L)).thenReturn(leader);
+        when(employeeService.getEmployeeListByLeaderEmployeeId(leader.getId()))
+                .thenReturn(Collections.singletonList(teamEmployee));
+        when(personalNoteService.getPersonalNoteList(
+                eq(leader.getId()), aryEq(new LocalDateTime[]{
+                        date.atStartOfDay(), date.atTime(java.time.LocalTime.MAX)})))
+                .thenReturn(Collections.singletonList(personalNote));
+
+        // 调用
+        List<HrmHomeCalendarItemRespVO> items = homeService.getTeamHomeCalendar(100L, date, date);
+
+        // 断言
+        assertEquals(3, items.size());
+        assertTrue(items.stream().anyMatch(item -> personalNote.getId().equals(item.getPersonalNoteId())));
+        assertTrue(items.stream().anyMatch(item -> item.getType() == 2
+                && teamEmployee.getId().equals(item.getTypeId())));
+        assertTrue(items.stream().anyMatch(item -> item.getType() == 3
+                && teamEmployee.getId().equals(item.getTypeId())));
+    }
+
+    @Test
+    public void testGetHrHomeStatisticsSummary() {
         // mock 员工和待办数据
         when(employeeService.getEmployeeStatusCount(any())).thenReturn(Collections.singletonMap(
                 HrmEmployeeStatusTabEnum.ACTIVE.getStatus(), 2L));
@@ -140,7 +254,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         when(deptApi.getDeptMap(anyCollection())).thenReturn(deptMap);
 
         // 调用
-        HrmHomeStatisticsRespVO summary = homeService.getSummary();
+        HrmHrHomeStatisticsRespVO summary = homeService.getHrHomeStatisticsSummary();
 
         // 断言
         assertEquals(2L, summary.getEmployeeSurvey().getActiveCount());
@@ -204,7 +318,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
                 .thenReturn(Collections.singletonMap(candidate.getId(), candidate));
 
         // 调用
-        List<HrmHomeCalendarItemRespVO> items = homeService.getCalendar(100L, date, date);
+        List<HrmHomeCalendarItemRespVO> items = homeService.getHrHomeCalendar(100L, date, date);
 
         // 断言
         assertEquals(6, items.size());
@@ -243,7 +357,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
 
         // 调用
         List<HrmHomeCalendarItemRespVO> items =
-                homeService.getCalendar(100L, date, date.plusDays(1));
+                homeService.getHrHomeCalendar(100L, date, date.plusDays(1));
 
         // 断言
         assertEquals(2, items.size());

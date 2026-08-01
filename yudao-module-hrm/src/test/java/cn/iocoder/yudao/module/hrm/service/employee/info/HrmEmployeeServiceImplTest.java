@@ -10,7 +10,11 @@ import cn.iocoder.yudao.framework.common.util.collection.ArrayUtils;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeChangeRecordCreateReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeConvertToFullTimeReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeRegularReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeNotifyRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
@@ -43,8 +47,13 @@ import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmploy
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
+import cn.iocoder.yudao.module.system.api.notify.NotifyMessageSendApi;
 import cn.iocoder.yudao.module.system.api.user.AdminUserApi;
+import cn.iocoder.yudao.module.system.api.user.dto.AdminUserRespDTO;
+import com.mzt.logapi.beans.LogRecord;
+import com.mzt.logapi.service.ILogRecordService;
 import jakarta.annotation.Resource;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -61,6 +70,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.cloneIgnoreId;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
@@ -81,6 +91,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_QUIT
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_REHIRE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_USER_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANNEL_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_TYPE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
@@ -92,6 +103,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -123,6 +136,10 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
     @MockitoBean
     private AdminUserApi adminUserApi;
+    @MockitoBean
+    private NotifyMessageSendApi notifyMessageSendApi;
+    @MockitoBean
+    private ILogRecordService logRecordService;
     @MockitoBean
     private DeptApi deptApi;
     @MockitoBean
@@ -283,6 +300,73 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 employee.getDeptId().equals(record.getOldDeptId())
                         && employee.getPostName().equals(record.getOldPostName())
                         && reqVO.getEffectTime().equals(record.getEffectTime())));
+    }
+
+    @Test
+    public void testRegularEmployee_updatePosition() {
+        // mock 数据
+        HrmEmployeeDO leader = randomEmployeeDO();
+        employeeMapper.insert(leader);
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus()).setProbation(3)
+                .setDeptId(10L).setPostName("开发工程师").setPostLevel("P5")
+                .setWorkAddress("杭州").setLeaderEmployeeId(null));
+        employeeMapper.insert(employee);
+        // 准备参数
+        LocalDateTime effectTime = LocalDate.now().atStartOfDay();
+        HrmEmployeeRegularReqVO reqVO = new HrmEmployeeRegularReqVO();
+        reqVO.setEmployeeId(employee.getId()).setReason(1).setProbation(0).setEffectTime(effectTime)
+                .setNewDeptId(20L).setNewPostName("技术经理").setNewPostLevel("P7")
+                .setNewWorkAddress("上海").setNewLeaderEmployeeId(leader.getId());
+
+        // 调用
+        employeeService.regularEmployee(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeStatusEnum.REGULAR.getStatus(), dbEmployee.getStatus());
+        assertEquals(effectTime, dbEmployee.getRegularTime());
+        assertEquals(20L, dbEmployee.getDeptId());
+        assertEquals("技术经理", dbEmployee.getPostName());
+        assertEquals("P7", dbEmployee.getPostLevel());
+        assertEquals("上海", dbEmployee.getWorkAddress());
+        assertEquals(leader.getId(), dbEmployee.getLeaderEmployeeId());
+        verify(changeRecordService).createEmployeeChangeRecord(argThat(record ->
+                employee.getDeptId().equals(record.getOldDeptId())
+                        && reqVO.getNewDeptId().equals(record.getNewDeptId())
+                        && reqVO.getNewPostName().equals(record.getNewPostName())));
+    }
+
+    @Test
+    public void testConvertEmployeeToFullTime_withProbationAndPosition() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setType(HrmEmployeeTypeEnum.INFORMAL.getType())
+                .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus()).setProbation(0)
+                .setDeptId(10L).setPostName("实习开发").setPostLevel("实习")
+                .setWorkAddress("杭州").setLeaderEmployeeId(null));
+        employeeMapper.insert(employee);
+        // 准备参数
+        LocalDateTime effectTime = LocalDate.now().atStartOfDay();
+        HrmEmployeeConvertToFullTimeReqVO reqVO = new HrmEmployeeConvertToFullTimeReqVO();
+        reqVO.setEmployeeId(employee.getId()).setReason(1).setProbation(3).setEffectTime(effectTime)
+                .setNewDeptId(20L).setNewPostName("开发工程师").setNewPostLevel("P5")
+                .setNewWorkAddress("上海");
+
+        // 调用
+        employeeService.convertEmployeeToFullTime(reqVO);
+
+        // 断言
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeTypeEnum.FORMAL.getType(), dbEmployee.getType());
+        assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), dbEmployee.getStatus());
+        assertEquals(3, dbEmployee.getProbation());
+        assertEquals(effectTime.plusMonths(3), dbEmployee.getRegularTime());
+        assertEquals(20L, dbEmployee.getDeptId());
+        assertEquals("开发工程师", dbEmployee.getPostName());
+        verify(changeRecordService).createEmployeeChangeRecord(argThat(record ->
+                Integer.valueOf(3).equals(record.getProbation())
+                        && reqVO.getNewDeptId().equals(record.getNewDeptId())));
     }
 
     @Test
@@ -595,6 +679,88 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         verify(adminUserApi).validateUser(reqVO.getUserId());
         verify(deptApi).validateDeptList(singleton(reqVO.getDeptId()));
         verify(recruitChannelService).validateRecruitChannelExists(reqVO.getChannelId());
+    }
+
+    @Test
+    public void testCreateEmployeeListFromUsers_success() {
+        // mock 数据
+        AdminUserRespDTO firstUser = randomPojo(AdminUserRespDTO.class, o -> o.setId(randomLongId())
+                .setNickname("张三").setMobile("15601691301").setEmail("zhangsan@example.com").setSex(1)
+                .setDeptId(10L));
+        AdminUserRespDTO secondUser = randomPojo(AdminUserRespDTO.class, o -> o.setId(randomLongId())
+                .setNickname("李四").setMobile("15601691302").setEmail("lisi@example.com").setSex(2)
+                .setDeptId(20L));
+        // 准备参数
+        HrmEmployeeCreateFromUserReqVO firstReqVO = new HrmEmployeeCreateFromUserReqVO()
+                .setUserId(firstUser.getId()).setJobNumber("HRM-BATCH-001").setMobile(firstUser.getMobile())
+                .setDeptId(firstUser.getDeptId()).setType(HrmEmployeeTypeEnum.FORMAL.getType())
+                .setProbation(0).setEntryTime(LocalDate.now().atTime(9, 0));
+        HrmEmployeeCreateFromUserReqVO secondReqVO = new HrmEmployeeCreateFromUserReqVO()
+                .setUserId(secondUser.getId()).setJobNumber("HRM-BATCH-002").setMobile(secondUser.getMobile())
+                .setDeptId(secondUser.getDeptId()).setType(HrmEmployeeTypeEnum.INFORMAL.getType())
+                .setStatus(HrmEmployeeStatusEnum.INTERN.getStatus()).setEntryTime(LocalDate.now().atTime(9, 0));
+        List<HrmEmployeeCreateFromUserReqVO> createReqVOList = asList(firstReqVO, secondReqVO);
+        // mock 方法
+        when(adminUserApi.getUserList(argThat(ids -> ids.containsAll(asList(firstUser.getId(), secondUser.getId())))))
+                .thenReturn(asList(firstUser, secondUser));
+
+        // 调用
+        List<Long> result = employeeService.createEmployeeListFromUsers(createReqVOList);
+
+        // 断言
+        assertEquals(2, result.size());
+        assertEquals(2L, employeeMapper.selectCount());
+        assertEquals("张三", employeeMapper.selectByUserId(firstUser.getId()).getName());
+        assertEquals("李四", employeeMapper.selectByUserId(secondUser.getId()).getName());
+        verify(adminUserApi).validateUserList(argThat(ids ->
+                ids.containsAll(asList(firstUser.getId(), secondUser.getId()))));
+        ArgumentCaptor<LogRecord> logRecordCaptor = ArgumentCaptor.forClass(LogRecord.class);
+        verify(logRecordService, times(2)).record(logRecordCaptor.capture());
+        Map<String, LogRecord> logRecordMap = convertMap(logRecordCaptor.getAllValues(), LogRecord::getBizNo);
+        HrmEmployeeDO firstEmployee = employeeMapper.selectByUserId(firstUser.getId());
+        HrmEmployeeDO secondEmployee = employeeMapper.selectByUserId(secondUser.getId());
+        assertEquals("从后台用户创建了员工档案【张三】",
+                logRecordMap.get(String.valueOf(firstEmployee.getId())).getAction());
+        assertEquals("从后台用户创建了员工档案【李四】",
+                logRecordMap.get(String.valueOf(secondEmployee.getId())).getAction());
+    }
+
+    @Test
+    public void testSendEmployeeArchiveFillMessage_withSkippedAndFailure() {
+        // mock 数据
+        HrmEmployeeDO successEmployee = randomEmployeeDO(o -> o.setUserId(randomLongId()));
+        employeeMapper.insert(successEmployee);
+        HrmEmployeeDO skippedEmployee = randomEmployeeDO(o -> o.setUserId(null));
+        employeeMapper.insert(skippedEmployee);
+        HrmEmployeeDO failureEmployee = randomEmployeeDO(o -> o.setUserId(randomLongId()));
+        employeeMapper.insert(failureEmployee);
+        // 准备参数
+        List<Long> employeeIds = asList(successEmployee.getId(), skippedEmployee.getId(), failureEmployee.getId());
+        // mock 方法
+        doThrow(new IllegalStateException("template unavailable")).when(notifyMessageSendApi)
+                .sendSingleMessageToAdmin(argThat(message -> failureEmployee.getUserId().equals(message.getUserId())));
+
+        // 调用
+        HrmEmployeeNotifyRespVO result = employeeService.sendEmployeeArchiveFillMessage(employeeIds);
+
+        // 断言
+        assertEquals(1, result.getSuccessCount());
+        assertEquals(1, result.getSkippedCount());
+        assertEquals(1, result.getFailureCount());
+        verify(notifyMessageSendApi).sendSingleMessageToAdmin(argThat(message ->
+                successEmployee.getUserId().equals(message.getUserId())));
+        ArgumentCaptor<LogRecord> logRecordCaptor = ArgumentCaptor.forClass(LogRecord.class);
+        verify(logRecordService, times(3)).record(logRecordCaptor.capture());
+        Map<String, LogRecord> logRecordMap = convertMap(logRecordCaptor.getAllValues(), LogRecord::getBizNo);
+        assertEquals(HRM_EMPLOYEE_TYPE,
+                logRecordMap.get(String.valueOf(successEmployee.getId())).getType());
+        assertEquals("向员工【" + successEmployee.getName() + "】发送了填写档案通知，结果：【成功】",
+                logRecordMap.get(String.valueOf(successEmployee.getId())).getAction());
+        assertEquals("向员工【" + skippedEmployee.getName()
+                        + "】发送了填写档案通知，结果：【跳过（未绑定后台账号）】",
+                logRecordMap.get(String.valueOf(skippedEmployee.getId())).getAction());
+        assertEquals("向员工【" + failureEmployee.getName() + "】发送了填写档案通知，结果：【失败】",
+                logRecordMap.get(String.valueOf(failureEmployee.getId())).getAction());
     }
 
     @Test

@@ -7,15 +7,20 @@ import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeCalendarItemRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO.EmployeeSurvey;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO.RecruitSurvey;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO.SalaryDept;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO.SalarySurvey;
-import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHomeStatisticsRespVO.TodoSurvey;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmTeamHomeStatisticsRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmTeamHomeStatisticsRespVO.AnalysisItem;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmTeamHomeStatisticsRespVO.TeamOverview;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmTeamHomeStatisticsRespVO.TeamSurvey;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO.EmployeeSurvey;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO.RecruitSurvey;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO.SalaryDept;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO.SalarySurvey;
+import cn.iocoder.yudao.module.hrm.controller.admin.home.vo.HrmHrHomeStatisticsRespVO.TodoSurvey;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecruitCandidatePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeePersonalNoteDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
@@ -25,12 +30,16 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMo
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTodoTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.home.HrmHomeCalendarItemTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeContractService;
+import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChangeRecordService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeePersonalNoteService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
@@ -40,6 +49,7 @@ import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthEmpl
 import cn.iocoder.yudao.module.hrm.service.salary.monthrecord.HrmSalaryMonthRecordService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
 import cn.iocoder.yudao.module.system.api.dept.dto.DeptRespDTO;
+import cn.iocoder.yudao.module.system.enums.common.SexEnum;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -95,6 +105,8 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     @Resource
     private HrmEmployeeContractService employeeContractService;
     @Resource
+    private HrmEmployeeChangeRecordService employeeChangeRecordService;
+    @Resource
     private HrmEmployeeService employeeService;
     @Resource
     private HrmEmployeePersonalNoteService personalNoteService;
@@ -115,8 +127,9 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     private DeptApi deptApi;
 
     @Override
-    public HrmHomeStatisticsRespVO getSummary() {
-        HrmHomeStatisticsRespVO summary = new HrmHomeStatisticsRespVO();
+    public HrmHrHomeStatisticsRespVO getHrHomeStatisticsSummary() {
+        // TODO @AI：要不要补充个注释，类似下面的？
+        HrmHrHomeStatisticsRespVO summary = new HrmHrHomeStatisticsRespVO();
         EmployeeSurvey employeeSurvey = buildEmployeeSurvey();
         summary.setEmployeeSurvey(employeeSurvey);
         summary.setRecruitSurvey(buildRecruitSurvey());
@@ -126,10 +139,53 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     }
 
     @Override
-    public List<HrmHomeCalendarItemRespVO> getCalendar(
+    public HrmTeamHomeStatisticsRespVO getTeamHomeStatisticsSummary(Long loginUserId) {
+        // 1. 查询当前登录员工及其直属下属
+        HrmEmployeeDO loginEmployee = employeeService.getEmployeeByUserId(loginUserId);
+        List<HrmEmployeeDO> teamEmployees = loginEmployee == null ? Collections.emptyList()
+                : employeeService.getEmployeeListByLeaderEmployeeId(loginEmployee.getId());
+        // TODO @AI：collectionutils？
+        List<HrmEmployeeDO> activeTeamEmployees = teamEmployees.stream()
+                .filter(employee -> HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(
+                        employee.getEntryStatus()))
+                .collect(Collectors.toList());
+
+        // 2. 统计本月团队人数变动
+        HrmTeamHomeStatisticsRespVO summary = new HrmTeamHomeStatisticsRespVO();
+        summary.setLeaderEmployeeId(loginEmployee == null ? null : loginEmployee.getId());
+        summary.setTeamOverview(buildTeamOverview(teamEmployees, activeTeamEmployees));
+
+        // 3. 统计当前在职团队的人员结构
+        summary.setTeamSurvey(buildTeamSurvey(activeTeamEmployees));
+        return summary;
+    }
+
+    @Override
+    public List<HrmHomeCalendarItemRespVO> getHrHomeCalendar(
             Long loginUserId, LocalDate startDate, LocalDate endDate) {
         validateDateRange(startDate, endDate);
         return getCalendarItemList(loginUserId, startDate, endDate);
+    }
+
+    @Override
+    public List<HrmHomeCalendarItemRespVO> getTeamHomeCalendar(
+            Long loginUserId, LocalDate startDate, LocalDate endDate) {
+        // 1. 校验日期范围并查询当前登录员工
+        validateDateRange(startDate, endDate);
+        HrmEmployeeDO loginEmployee = employeeService.getEmployeeByUserId(loginUserId);
+        if (loginEmployee == null) {
+            return Collections.emptyList();
+        }
+
+        // 2. 收集本人备忘及直属下属的人事日历事项
+        List<HrmHomeCalendarItemRespVO> items = new ArrayList<>();
+        addPersonalNoteItems(items, loginEmployee, startDate, endDate);
+        addEmployeeItems(items, employeeService.getEmployeeListByLeaderEmployeeId(
+                loginEmployee.getId()), startDate, endDate);
+
+        // 3. 对日历事项稳定排序
+        sortCalendarItems(items);
+        return items;
     }
 
     @Override
@@ -144,7 +200,195 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         return items;
     }
 
-    // ==================== 管理端首页统计 ====================
+    // ==================== HR 工作台统计 ====================
+
+    // TODO @AI：搞个方法注释？方法内注释？
+    private TeamOverview buildTeamOverview(List<HrmEmployeeDO> teamEmployees,
+                                           List<HrmEmployeeDO> activeTeamEmployees) {
+        LocalDate now = LocalDate.now();
+        LocalDateTime[] monthTimes = LocalDateTimeUtils.getMonthDateTimeRange(
+                now.getYear(), now.getMonthValue());
+        TeamOverview overview = new TeamOverview();
+        overview.setEmployeeCount((long) activeTeamEmployees.size());
+        // TODO @AI：CollectionUtils sum？如果没有，要不搞个 count？
+        overview.setEntryThisMonthCount(teamEmployees.stream()
+                .filter(employee -> !HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus()
+                        .equals(employee.getEntryStatus()))
+                .filter(employee -> LocalDateTimeUtils.isBetween(
+                        monthTimes[0], monthTimes[1], employee.getEntryTime()))
+                .count());
+        // TODO @AI：CollectionUtils sum？如果没有，要不搞个 count？
+        overview.setLeaveThisMonthCount(teamEmployees.stream()
+                .filter(employee -> HrmEmployeeEntryStatusEnum.LEFT.getStatus()
+                        .equals(employee.getEntryStatus()))
+                .filter(employee -> LocalDateTimeUtils.isBetween(
+                        monthTimes[0], monthTimes[1], employee.getLeaveTime()))
+                .count());
+        if (CollUtil.isEmpty(teamEmployees)) {
+            overview.setRegularThisMonthCount(0L);
+            return overview;
+        }
+        List<HrmEmployeeChangeRecordDO> changeRecords = employeeChangeRecordService
+                .getEmployeeChangeRecordListByEmployeeIdsAndEffectTimeBetween(
+                        convertSet(teamEmployees, HrmEmployeeDO::getId), monthTimes);
+        // TODO @AI：CollectionUtils sum？如果没有，要不搞个 count？distinccount？
+        overview.setRegularThisMonthCount(changeRecords.stream()
+                .filter(record -> HrmEmployeeChangeTypeEnum.REGULAR.getType().equals(record.getType()))
+                .map(HrmEmployeeChangeRecordDO::getEmployeeId)
+                .distinct().count());
+        return overview;
+    }
+
+    private TeamSurvey buildTeamSurvey(List<HrmEmployeeDO> teamEmployees) {
+        TeamSurvey survey = new TeamSurvey();
+        survey.setStatusAnalysis(buildAnalysis(buildStatusCountMap(teamEmployees), teamEmployees.size()));
+        survey.setSexAnalysis(buildAnalysis(buildSexCountMap(teamEmployees), teamEmployees.size()));
+        survey.setAgeAnalysis(buildAnalysis(buildAgeCountMap(teamEmployees), teamEmployees.size()));
+        survey.setCompanyAgeAnalysis(buildAnalysis(
+                buildCompanyAgeCountMap(teamEmployees), teamEmployees.size()));
+        return survey;
+    }
+
+    private Map<String, Long> buildStatusCountMap(List<HrmEmployeeDO> teamEmployees) {
+        Map<String, Long> countMap = new LinkedHashMap<>();
+        for (HrmEmployeeStatusEnum status : HrmEmployeeStatusEnum.values()) {
+            countMap.put(status.getName(), 0L);
+        }
+        countMap.put("未填写", 0L);
+        for (HrmEmployeeDO employee : teamEmployees) {
+            HrmEmployeeStatusEnum status = HrmEmployeeStatusEnum.valueOf(employee.getStatus());
+            countMap.merge(status == null ? "未填写" : status.getName(), 1L, Long::sum);
+        }
+        return countMap;
+    }
+
+    // TODO @AI：要不使用 int；前端自己 format 哈？
+    // TODO @AI：另外，一次性的方法，getSexAnalysisName，可以融合进来。
+    private Map<String, Long> buildSexCountMap(List<HrmEmployeeDO> teamEmployees) {
+        Map<String, Long> countMap = new LinkedHashMap<>();
+        countMap.put("男", 0L);
+        countMap.put("女", 0L);
+        countMap.put("未知", 0L);
+        countMap.put("未填写", 0L);
+        for (HrmEmployeeDO employee : teamEmployees) {
+            countMap.merge(getSexAnalysisName(employee.getSex()), 1L, Long::sum);
+        }
+        return countMap;
+    }
+
+    // TODO @AI：要不使用 int；前端自己 format 哈？
+    private String getSexAnalysisName(Integer sex) {
+        if (sex == null) {
+            return "未填写";
+        }
+        if (SexEnum.MALE.getSex().equals(sex)) {
+            return "男";
+        }
+        return SexEnum.FEMALE.getSex().equals(sex) ? "女" : "未知";
+    }
+
+    // TODO @AI：要不按照 int 返回？然后前端自己按需聚合？也没差多少呀？
+    private Map<String, Long> buildAgeCountMap(List<HrmEmployeeDO> teamEmployees) {
+        Map<String, Long> countMap = new LinkedHashMap<>();
+        countMap.put("未填写", 0L);
+        countMap.put("17以下", 0L);
+        countMap.put("18-25", 0L);
+        countMap.put("26-35", 0L);
+        countMap.put("36-45", 0L);
+        countMap.put("46-55", 0L);
+        countMap.put("56以上", 0L);
+        for (HrmEmployeeDO employee : teamEmployees) {
+            countMap.merge(getAgeAnalysisName(employee), 1L, Long::sum);
+        }
+        return countMap;
+    }
+
+    // TODO @AI：一次性的方法，可以融合进去 buildAgeCountMap？
+    private String getAgeAnalysisName(HrmEmployeeDO employee) {
+        Integer age = employee.getAge();
+        if (employee.getBirthday() != null) {
+            age = LocalDateTimeUtils.getYearsBetween(
+                    employee.getBirthday().toLocalDate(), LocalDate.now());
+        }
+        if (age == null || age < 0) {
+            return "未填写";
+        }
+        if (age <= 17) {
+            return "17以下";
+        }
+        if (age <= 25) {
+            return "18-25";
+        }
+        if (age <= 35) {
+            return "26-35";
+        }
+        if (age <= 45) {
+            return "36-45";
+        }
+        return age <= 55 ? "46-55" : "56以上";
+    }
+
+    // TODO @AI：类似上面的想法？
+    private Map<String, Long> buildCompanyAgeCountMap(List<HrmEmployeeDO> teamEmployees) {
+        Map<String, Long> countMap = new LinkedHashMap<>();
+        countMap.put("未填写", 0L);
+        countMap.put("3个月内", 0L);
+        countMap.put("3-6个月", 0L);
+        countMap.put("6个月-1年", 0L);
+        countMap.put("1-3年", 0L);
+        countMap.put("3-5年", 0L);
+        countMap.put("5-10年", 0L);
+        countMap.put("10年以上", 0L);
+        for (HrmEmployeeDO employee : teamEmployees) {
+            countMap.merge(getCompanyAgeAnalysisName(employee), 1L, Long::sum);
+        }
+        return countMap;
+    }
+
+    // TODO @AI：类似上面的想法？
+    private String getCompanyAgeAnalysisName(HrmEmployeeDO employee) {
+        long companyAgeDays;
+        if (employee.getCompanyAgeStartTime() != null) {
+            companyAgeDays = ChronoUnit.DAYS.between(
+                    employee.getCompanyAgeStartTime().toLocalDate(), LocalDate.now());
+        } else {
+            companyAgeDays = employee.getCompanyAge() == null ? -1L : employee.getCompanyAge() * 365L;
+        }
+        if (companyAgeDays < 0) {
+            return "未填写";
+        }
+        if (companyAgeDays <= 89) {
+            return "3个月内";
+        }
+        if (companyAgeDays <= 179) {
+            return "3-6个月";
+        }
+        if (companyAgeDays <= 364) {
+            return "6个月-1年";
+        }
+        if (companyAgeDays <= 1094) {
+            return "1-3年";
+        }
+        if (companyAgeDays <= 1824) {
+            return "3-5年";
+        }
+        return companyAgeDays <= 3649 ? "5-10年" : "10年以上";
+    }
+
+    private List<AnalysisItem> buildAnalysis(Map<String, Long> countMap, int employeeCount) {
+        List<AnalysisItem> analysis = new ArrayList<>();
+        // TODO @AI：convertList？链式调用？
+        for (Map.Entry<String, Long> entry : countMap.entrySet()) {
+            AnalysisItem item = new AnalysisItem();
+            item.setName(entry.getKey());
+            item.setCount(entry.getValue());
+            item.setProportion(employeeCount == 0 ? BigDecimal.ZERO
+                    : BigDecimal.valueOf(entry.getValue()).divide(
+                            BigDecimal.valueOf(employeeCount), 2, RoundingMode.HALF_UP));
+            analysis.add(item);
+        }
+        return analysis;
+    }
 
     private EmployeeSurvey buildEmployeeSurvey() {
         EmployeeSurvey survey = new EmployeeSurvey();
@@ -311,7 +555,14 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     }
 
     private void addEmployeeItems(List<HrmHomeCalendarItemRespVO> items, LocalDate startDate, LocalDate endDate) {
-        for (HrmEmployeeDO employee : employeeService.getEmployeeList(new HrmEmployeeListReqVO())) {
+        addEmployeeItems(items, employeeService.getEmployeeList(new HrmEmployeeListReqVO()),
+                startDate, endDate);
+    }
+
+    private void addEmployeeItems(List<HrmHomeCalendarItemRespVO> items,
+                                  List<HrmEmployeeDO> employees,
+                                  LocalDate startDate, LocalDate endDate) {
+        for (HrmEmployeeDO employee : employees) {
             addBirthdayItems(items, employee, startDate, endDate);
             addEmployeeDateItem(items, ENTRY, employee, employee.getEntryTime(), startDate, endDate);
             addEmployeeDateItem(items, REGULAR, employee, employee.getRegularTime(), startDate, endDate);
@@ -378,10 +629,8 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         List<HrmAttendanceClockDO> attendanceClocks = attendanceClockService
                 .getAttendanceClockListByEmployeeIdAndClockTime(loginEmployee.getId(),
                         LocalDateTimeUtils.getDateTimeRange(startDate, endDate));
-        // TODO DONE @AI：CollectionUtils 增加可指定 Set 实现的 convertSet 重载，此处使用 TreeSet 去重并排序。
         Set<LocalDate> attendanceDates = convertSetBySupplier(attendanceClocks,
                 clock -> clock.getClockTime() == null ? null : clock.getClockTime().toLocalDate(), TreeSet::new);
-
         // 按去重且有序的打卡日期生成考勤事项
         attendanceDates.forEach(date -> items.add(buildCalendarItem(
                 ATTENDANCE, "考勤打卡", loginEmployee.getId(), date, date.atStartOfDay())));

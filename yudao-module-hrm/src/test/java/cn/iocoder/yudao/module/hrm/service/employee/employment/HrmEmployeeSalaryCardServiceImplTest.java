@@ -113,6 +113,37 @@ public class HrmEmployeeSalaryCardServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testDeleteSalaryCardByEmployeeId_success() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmEmployeeSalaryCardDO salaryCard = randomSalaryCardDO(employeeId);
+        salaryCardMapper.insert(salaryCard);
+        // mock 方法
+        when(employeeService.validateEmployeeExists(employeeId))
+                .thenReturn(randomPojo(HrmEmployeeDO.class, o -> o.setId(employeeId)));
+
+        // 调用
+        salaryCardService.deleteSalaryCardByEmployeeId(employeeId);
+
+        // 断言
+        assertEquals(0L, salaryCardMapper.selectCount());
+        verify(employeeService).validateEmployeeExists(employeeId);
+    }
+
+    @Test
+    public void testDeleteSalaryCardByEmployeeId_notExists() {
+        // 准备参数
+        Long employeeId = randomLongId();
+        // mock 方法
+        when(employeeService.validateEmployeeExists(employeeId))
+                .thenReturn(randomPojo(HrmEmployeeDO.class, o -> o.setId(employeeId)));
+
+        // 调用，并断言异常
+        assertServiceException(() -> salaryCardService.deleteSalaryCardByEmployeeId(employeeId),
+                EMPLOYEE_SALARY_CARD_NOT_EXISTS);
+    }
+
+    @Test
     public void testGetSalaryCardMap() {
         // mock 数据
         HrmEmployeeSalaryCardDO firstSalaryCard = randomSalaryCardDO(randomLongId());

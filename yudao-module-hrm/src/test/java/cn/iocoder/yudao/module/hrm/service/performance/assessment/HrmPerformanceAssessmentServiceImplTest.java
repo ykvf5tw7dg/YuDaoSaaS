@@ -54,6 +54,8 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
     private HrmPerformanceAssessmentProcessService assessmentProcessService;
     @MockitoBean
     private HrmPerformanceAssessmentReviewService assessmentReviewService;
+    @MockitoBean
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
 
     @Test
     public void testGetAssessmentMap_success() {

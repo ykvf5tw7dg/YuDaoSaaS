@@ -87,6 +87,8 @@ public class HrmPerformanceAssessmentReviewServiceImplTest extends BaseDbUnitTes
     private HrmPerformanceAssessmentProcessService processService;
     @MockitoBean
     private HrmPerformancePlanService planService;
+    @MockitoBean
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
 
     @Test
     public void testGetMyFillQuotaTaskPage_success() {

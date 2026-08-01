@@ -24,6 +24,8 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_RESO
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_SALARY_CARD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_SALARY_CARD_SAVE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_SALARY_CARD_SAVE_SUCCESS;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_SALARY_CARD_DELETE_SUB_TYPE;
+import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_SALARY_CARD_DELETE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_TYPE;
 
 /**
@@ -66,6 +68,24 @@ public class HrmEmployeeSalaryCardServiceImpl implements HrmEmployeeSalaryCardSe
                 ? new HrmEmployeeSalaryCardSaveReqVO()
                 : BeanUtils.toBean(oldSalaryCard, HrmEmployeeSalaryCardSaveReqVO.class));
         return salaryCard.getId();
+    }
+
+    @Override
+    @LogRecord(type = HRM_EMPLOYEE_TYPE, subType = HRM_EMPLOYEE_SALARY_CARD_DELETE_SUB_TYPE,
+            bizNo = "{{#employee.id}}", success = HRM_EMPLOYEE_SALARY_CARD_DELETE_SUCCESS)
+    public void deleteSalaryCardByEmployeeId(Long employeeId) {
+        // 1. 校验员工和工资卡存在
+        HrmEmployeeDO employee = employeeService.validateEmployeeExists(employeeId);
+        HrmEmployeeSalaryCardDO salaryCard = salaryCardMapper.selectByEmployeeId(employeeId);
+        if (salaryCard == null) {
+            throw exception(EMPLOYEE_SALARY_CARD_NOT_EXISTS);
+        }
+
+        // 2. 删除工资卡
+        salaryCardMapper.deleteById(salaryCard.getId());
+
+        // 3. 记录操作日志上下文
+        LogRecordContext.putVariable("employee", employee);
     }
 
     @Override

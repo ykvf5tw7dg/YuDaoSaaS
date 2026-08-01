@@ -6,9 +6,10 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
-@Schema(description = "管理后台 - HRM 首页统计 Response VO")
+// TODO DONE @AI：原 HrmHomeStatisticsRespVO 更名为 HrmHrHomeStatisticsRespVO，避免与团队工作台混淆。
+@Schema(description = "管理后台 - HRM HR 工作台统计 Response VO")
 @Data
-public class HrmHomeStatisticsRespVO {
+public class HrmHrHomeStatisticsRespVO {
 
     @Schema(description = "人事概况")
     private EmployeeSurvey employeeSurvey;
@@ -22,7 +23,7 @@ public class HrmHomeStatisticsRespVO {
     @Schema(description = "待办提醒")
     private TodoSurvey todoSurvey;
 
-    @Schema(description = "管理后台 - HRM 首页人事概况 Response VO")
+    @Schema(description = "管理后台 - HRM HR 工作台人事概况 Response VO")
     @Data
     public static class EmployeeSurvey {
 
@@ -49,7 +50,7 @@ public class HrmHomeStatisticsRespVO {
 
     }
 
-    @Schema(description = "管理后台 - HRM 首页招聘动态 Response VO")
+    @Schema(description = "管理后台 - HRM HR 工作台招聘动态 Response VO")
     @Data
     public static class RecruitSurvey {
 
@@ -67,7 +68,7 @@ public class HrmHomeStatisticsRespVO {
 
     }
 
-    @Schema(description = "管理后台 - HRM 首页上月薪资 Response VO")
+    @Schema(description = "管理后台 - HRM HR 工作台上月薪资 Response VO")
     @Data
     public static class SalarySurvey {
 
@@ -86,7 +87,7 @@ public class HrmHomeStatisticsRespVO {
 
     }
 
-    @Schema(description = "管理后台 - HRM 首页部门薪资占比 Response VO")
+    @Schema(description = "管理后台 - HRM HR 工作台部门薪资占比 Response VO")
     @Data
     public static class SalaryDept {
 
@@ -104,7 +105,7 @@ public class HrmHomeStatisticsRespVO {
 
     }
 
-    @Schema(description = "管理后台 - HRM 首页待办提醒 Response VO")
+    @Schema(description = "管理后台 - HRM HR 工作台待办提醒 Response VO")
     @Data
     public static class TodoSurvey {
 

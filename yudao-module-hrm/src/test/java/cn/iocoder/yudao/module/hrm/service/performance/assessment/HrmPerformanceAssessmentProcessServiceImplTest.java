@@ -105,6 +105,8 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
     private HrmPerformancePlanService planService;
     @MockitoBean
     private NotifyMessageSendApi notifyMessageSendApi;
+    @MockitoBean
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
 
     @Test
     public void testInitializeAssessmentStages_unboundEmployee_success() {

@@ -14,6 +14,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.Hr
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentStageRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceProcessRecordRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentActionRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDimensionDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDO;
@@ -22,6 +23,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerf
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceReviewVisibleContentEnum;
@@ -59,11 +61,14 @@ import static cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceS
 public class HrmPerformanceAssessmentQueryServiceImpl
         implements HrmPerformanceAssessmentQueryService {
 
+    private static final String PROCESS_RECORD_SOURCE_ACTION = "ACTION";
     private static final String PROCESS_RECORD_SOURCE_BUSINESS = "BUSINESS";
     private static final String PROCESS_RECORD_SOURCE_STAGE = "STAGE";
 
     @Resource
     private HrmPerformanceAssessmentService assessmentService;
+    @Resource
+    private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
     @Resource
     private HrmPerformancePlanService planService;
     @Resource
@@ -243,23 +248,32 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         return new PageResult<>(respVOList, pageResult.getTotal());
     }
 
+    // TODO @AI：有了 record 表后，是不是不用考拼接了？当然，不用考虑历史数据哈？还没上线呢。
     @Override
     public List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
             HrmPerformanceAssessmentDO assessment) {
         if (assessment == null) {
             return Collections.emptyList();
         }
-        // 1. 查询流程阶段和处理员工
+        // 1. 查询追加式动作记录、流程阶段和处理员工
+        List<HrmPerformanceAssessmentActionRecordDO> actionRecords = assessmentActionRecordService
+                .getPerformanceAssessmentActionRecordList(assessment.getId());
         List<HrmPerformanceAssessmentStageDO> assessmentStages =
                 assessmentService.getPerformanceAssessmentStageList(
                         Collections.singleton(assessment.getId()));
-        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
-                convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getHandlerEmployeeId));
+        Set<Long> employeeIds = convertSet(assessmentStages, HrmPerformanceAssessmentStageDO::getHandlerEmployeeId);
+        employeeIds.addAll(convertSet(actionRecords, HrmPerformanceAssessmentActionRecordDO::getEmployeeId));
+        Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(employeeIds);
 
-        // 2. 拼接阶段记录和业务记录
+        // 2. 拼接追加式动作、尚无动作快照的旧阶段和业务记录
         List<HrmPerformanceProcessRecordRespVO> records = new ArrayList<>();
-        addStageRecords(records, assessmentStages, employeeMap);
-        addBusinessRecords(records, assessment);
+        Set<Long> actionStageIds = convertSet(actionRecords,
+                HrmPerformanceAssessmentActionRecordDO::getStageId);
+        actionStageIds.remove(null);
+        addActionRecords(records, actionRecords, employeeMap);
+        addStageRecords(records, assessmentStages, employeeMap, actionStageIds);
+        addBusinessRecords(records, assessment,
+                convertSet(actionRecords, HrmPerformanceAssessmentActionRecordDO::getType));
         records.sort(Comparator.comparing(HrmPerformanceProcessRecordRespVO::getOperateTime,
                 Comparator.nullsLast(Comparator.naturalOrder())));
         return records;
@@ -272,18 +286,42 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     }
 
     /**
-     * 添加已经开始处理的绩效阶段记录
+     * 添加追加式绩效动作记录
+     *
+     * @param records 流程记录列表
+     * @param actionRecords 动作记录列表
+     * @param employeeMap 员工 Map
+     */
+    private void addActionRecords(
+            List<HrmPerformanceProcessRecordRespVO> records,
+            List<HrmPerformanceAssessmentActionRecordDO> actionRecords,
+            Map<Long, HrmEmployeeDO> employeeMap) {
+        for (HrmPerformanceAssessmentActionRecordDO actionRecord : actionRecords) {
+            records.add(new HrmPerformanceProcessRecordRespVO()
+                    .setTitle(actionRecord.getTitle())
+                    .setContent(StringUtils.hasText(actionRecord.getContent())
+                            ? actionRecord.getContent() : "-")
+                    .setSource(PROCESS_RECORD_SOURCE_ACTION).setStatus(actionRecord.getStatus())
+                    .setOperatorName(getEmployeeName(employeeMap, actionRecord.getEmployeeId()))
+                    .setOperateTime(actionRecord.getCreateTime()).setFileUrls(actionRecord.getFileUrls()));
+        }
+    }
+
+    /**
+     * 添加尚未由追加式动作表达的绩效阶段记录
      *
      * @param records 流程记录列表
      * @param assessmentStages 员工绩效考核阶段列表
      * @param employeeMap 员工 Map
+     * @param actionStageIds 已经存在动作快照的阶段编号集合
      */
     private void addStageRecords(
             List<HrmPerformanceProcessRecordRespVO> records,
             List<HrmPerformanceAssessmentStageDO> assessmentStages,
-            Map<Long, HrmEmployeeDO> employeeMap) {
+            Map<Long, HrmEmployeeDO> employeeMap,
+            Set<Long> actionStageIds) {
         for (HrmPerformanceAssessmentStageDO stage : assessmentStages) {
-            if (Objects.equals(stage.getStatus(),
+            if (actionStageIds.contains(stage.getId()) || Objects.equals(stage.getStatus(),
                     HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus())) {
                 continue;
             }
@@ -314,13 +352,16 @@ public class HrmPerformanceAssessmentQueryServiceImpl
      *
      * @param records 流程记录列表
      * @param assessment 员工绩效考核
+     * @param actionTypes 已记录的动作类型集合
      */
     private void addBusinessRecords(
             List<HrmPerformanceProcessRecordRespVO> records,
-            HrmPerformanceAssessmentDO assessment) {
+            HrmPerformanceAssessmentDO assessment,
+            Set<String> actionTypes) {
         records.add(buildBusinessRecord(
                 "加入绩效计划", "已加入绩效考核", null, assessment.getCreateTime()));
-        if (assessment.getAppealSubmitTime() != null) {
+        if (assessment.getAppealSubmitTime() != null
+                && !actionTypes.contains(HrmPerformanceAssessmentActionTypeEnum.SUBMIT_APPEAL.getType())) {
             records.add(buildBusinessRecord("提交绩效申诉", assessment.getAppealReason(),
                     null, assessment.getAppealSubmitTime()));
         }

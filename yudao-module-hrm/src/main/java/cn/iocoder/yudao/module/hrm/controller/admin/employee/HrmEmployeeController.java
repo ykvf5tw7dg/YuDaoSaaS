@@ -16,8 +16,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.HrmEmployeeTransferReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCancelQuitReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeConfirmEntryReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserListReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserListRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeCreateFromUserReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeDeptStatisticsRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportExcelVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeImportRespVO;
@@ -28,7 +27,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRehireReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSendArchiveFillReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeStatusCountRespVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeSalaryCardDO;
@@ -54,6 +52,7 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -109,13 +108,14 @@ public class HrmEmployeeController {
         return success(employeeService.createEmployee(createReqVO));
     }
 
-    // TODO @AI：是不是直接 create-list 就好了？它只是一个特殊的把？
-    @PostMapping("/create-from-user-list")
+    @PostMapping("/create-list")
     @Operation(summary = "从未建档后台用户批量创建员工档案")
     @PreAuthorize("@ss.hasPermission('hrm:employee:create')")
-    public CommonResult<HrmEmployeeCreateFromUserListRespVO> createEmployeeListFromUsers(
-            @Valid @RequestBody HrmEmployeeCreateFromUserListReqVO reqVO) {
-        return success(employeeService.createEmployeeListFromUsers(reqVO));
+    public CommonResult<List<Long>> createEmployeeListFromUsers(
+            @RequestBody @NotEmpty(message = "待创建员工列表不能为空")
+            @Size(max = 100, message = "单次最多创建 100 名员工")
+            List<@Valid HrmEmployeeCreateFromUserReqVO> createReqVOList) {
+        return success(employeeService.createEmployeeListFromUsers(createReqVOList));
     }
 
     @GetMapping("/bound-user-id-list")
@@ -125,12 +125,15 @@ public class HrmEmployeeController {
         return success(employeeService.getBoundUserIdList());
     }
 
+    // TODO @AI：感觉这个 url 有点怪，在想想；
     @PostMapping("/send-archive-fill-message")
     @Operation(summary = "发送填写员工档案通知")
+    @Parameter(name = "ids", description = "员工编号数组", required = true)
     @PreAuthorize("@ss.hasPermission('hrm:employee:config:update')")
     public CommonResult<HrmEmployeeNotifyRespVO> sendEmployeeArchiveFillMessage(
-            @Valid @RequestBody HrmEmployeeSendArchiveFillReqVO reqVO) {
-        return success(employeeService.sendEmployeeArchiveFillMessage(reqVO));
+            @RequestParam("ids") @NotEmpty(message = "员工不能为空")
+            @Size(max = 100, message = "单次最多通知 100 名员工") List<Long> ids) {
+        return success(employeeService.sendEmployeeArchiveFillMessage(ids));
     }
 
     @PutMapping("/update")
