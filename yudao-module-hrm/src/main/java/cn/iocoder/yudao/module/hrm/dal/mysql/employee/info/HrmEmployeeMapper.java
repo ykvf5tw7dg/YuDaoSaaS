@@ -229,12 +229,13 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
         return selectMaps(query);
     }
 
-    default List<HrmEmployeeDO> selectListByRegularDate(LocalDate regularDate) {
-        LocalDateTime[] dateTimes = LocalDateTimeUtils.getDateTimeRange(regularDate, regularDate);
+    default List<HrmEmployeeDO> selectListByRegularTimeBeforeOrEqual(LocalDateTime deadlineTime) {
         return selectList(new LambdaQueryWrapperX<HrmEmployeeDO>()
-                .betweenIfPresent(HrmEmployeeDO::getRegularTime, dateTimes)
-                .ne(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.REGULAR.getStatus())
-                .orderByDesc(HrmEmployeeDO::getId));
+                .le(HrmEmployeeDO::getRegularTime, deadlineTime)
+                .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES)
+                .eq(HrmEmployeeDO::getStatus, HrmEmployeeStatusEnum.PROBATION.getStatus())
+                .orderByAsc(HrmEmployeeDO::getRegularTime)
+                .orderByAsc(HrmEmployeeDO::getId));
     }
 
     /**

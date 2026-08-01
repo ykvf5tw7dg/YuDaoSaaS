@@ -74,6 +74,7 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
         LocalDate beginEffectTime = LocalDate.of(2026, 7, 1);
         HrmEmployeeChangeRecordDO firstRecord = randomChangeRecordDO(employeeId,
                 HrmEmployeeChangeTypeEnum.TRANSFER, beginEffectTime.plusDays(2));
+        firstRecord.setAppliedTime(beginEffectTime.plusDays(2).atStartOfDay());
         changeRecordMapper.insert(firstRecord);
         HrmEmployeeChangeRecordDO secondRecord = randomChangeRecordDO(employeeId,
                 HrmEmployeeChangeTypeEnum.PROMOTION, beginEffectTime.plusDays(10));
@@ -104,20 +105,22 @@ public class HrmEmployeeChangeRecordServiceImplTest extends BaseDbUnitTest {
                         Collections.emptyList(), new LocalDateTime[]{
                                 beginEffectTime.atStartOfDay(), beginEffectTime.plusMonths(1).atTime(23, 59, 59)});
         List<HrmEmployeeChangeRecordDO> effectTimeRecords =
-                changeRecordService.getEmployeeChangeRecordListByEffectTime(sameEffectTime);
+                changeRecordService.getPendingEmployeeChangeRecordList(sameEffectTime.atTime(23, 59, 59));
         // 断言
         assertEquals(5, employeeRecords.size());
         assertEquals(laterRecord.getId(), employeeRecords.get(0).getId());
         assertEquals(4, rangeRecords.size());
         assertEquals(0, emptyRecords.size());
-        assertEquals(earlierRecord.getId(), effectTimeRecords.get(0).getId());
-        assertEquals(laterRecord.getId(), effectTimeRecords.get(1).getId());
+        assertEquals(4, effectTimeRecords.size());
+        assertEquals(earlierRecord.getId(), effectTimeRecords.get(2).getId());
+        assertEquals(laterRecord.getId(), effectTimeRecords.get(3).getId());
     }
 
     private static HrmEmployeeChangeRecordDO randomChangeRecordDO(
             Long employeeId, HrmEmployeeChangeTypeEnum changeType, LocalDate effectTime) {
         return randomPojo(HrmEmployeeChangeRecordDO.class, o -> o.setId(null).setEmployeeId(employeeId)
-                .setType(changeType.getType()).setReason(1).setEffectTime(effectTime.atStartOfDay()).setDeleted(false));
+                .setType(changeType.getType()).setReason(1).setEffectTime(effectTime.atStartOfDay())
+                .setAppliedTime(null).setDeleted(false));
     }
 
 }

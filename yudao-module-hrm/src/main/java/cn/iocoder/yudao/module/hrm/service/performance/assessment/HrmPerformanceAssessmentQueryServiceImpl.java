@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerf
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentStageDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentStageStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceReviewVisibleContentEnum;
@@ -180,6 +181,11 @@ public class HrmPerformanceAssessmentQueryServiceImpl
             List<HrmPerformanceAssessmentAppealRecordDO> assessmentAppealRecords =
                     appealRecordMap.getOrDefault(respVO.getId(), Collections.emptyList());
             markStageAccess(respVO, currentEmployeeId, assessmentAppealRecords);
+            HrmPerformanceAssessmentStageRespVO viewerReviewStage = findReviewStageRespVOByHandler(
+                    respVO.getReviewStages(), currentEmployeeId);
+            if (viewerReviewStage != null) {
+                filterReviewVisibility(respVO, viewerReviewStage);
+            }
         }
         return result;
     }
@@ -246,12 +252,36 @@ public class HrmPerformanceAssessmentQueryServiceImpl
     @Override
     public List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
             HrmPerformanceAssessmentDO assessment) {
+        return getPerformanceAssessmentProcessRecordList(assessment, null, false);
+    }
+
+    @Override
+    public List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
+            HrmPerformanceAssessmentDO assessment, Long userId) {
+        return getPerformanceAssessmentProcessRecordList(assessment, userId, true);
+    }
+
+    private List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
+            HrmPerformanceAssessmentDO assessment, Long userId, boolean filterVisibility) {
         if (assessment == null) {
             return Collections.emptyList();
         }
         // 1. 查询追加式动作记录和操作员工
         List<HrmPerformanceAssessmentActionRecordDO> actionRecords = assessmentActionRecordService
                 .getPerformanceAssessmentActionRecordList(assessment.getId());
+        if (filterVisibility) {
+            HrmEmployeeDO currentEmployee = employeeService.getEmployeeByUserId(userId);
+            Long currentEmployeeId = currentEmployee == null ? null : currentEmployee.getId();
+            HrmPerformanceAssessmentStageDO viewerReviewStage = findReviewStageDOByHandler(
+                    assessmentService.getPerformanceAssessmentStageList(
+                            Collections.singleton(assessment.getId())), currentEmployeeId);
+            if (isReviewContentRestricted(viewerReviewStage)) {
+                actionRecords = filterList(actionRecords, actionRecord ->
+                        ObjUtil.notEqual(actionRecord.getType(),
+                                HrmPerformanceAssessmentActionTypeEnum.SCORE.getType())
+                                || Objects.equals(actionRecord.getEmployeeId(), currentEmployeeId));
+            }
+        }
         Map<Long, HrmEmployeeDO> employeeMap = employeeService.getEmployeeMap(
                 convertSet(actionRecords, HrmPerformanceAssessmentActionRecordDO::getEmployeeId));
 
@@ -474,9 +504,7 @@ public class HrmPerformanceAssessmentQueryServiceImpl
      */
     private void filterReviewVisibility(HrmPerformanceAssessmentRespVO respVO,
                                         HrmPerformanceAssessmentStageRespVO selectedStage) {
-        if (ObjUtil.notEqual(selectedStage.getStatus(),
-                HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())
-                || Objects.equals(selectedStage.getVisibleContent(),
+        if (Objects.equals(selectedStage.getVisibleContent(),
                 HrmPerformanceReviewVisibleContentEnum.ALL.getContent())) {
             return;
         }
@@ -484,6 +512,29 @@ public class HrmPerformanceAssessmentQueryServiceImpl
         respVO.setSelfComment(null).setReviewerComment(null);
         respVO.getQuotas().forEach(quota -> quota.setSelfScore(null).setReviewerScore(null)
                 .setFinalScore(null).setComment(null));
+    }
+
+    private HrmPerformanceAssessmentStageDO findReviewStageDOByHandler(
+            List<HrmPerformanceAssessmentStageDO> stages, Long employeeId) {
+        if (employeeId == null) {
+            return null;
+        }
+        return CollUtil.findOne(stages, stage -> REVIEW_TYPES.contains(stage.getType())
+                && Objects.equals(stage.getHandlerEmployeeId(), employeeId));
+    }
+
+    private HrmPerformanceAssessmentStageRespVO findReviewStageRespVOByHandler(
+            List<HrmPerformanceAssessmentStageRespVO> stages, Long employeeId) {
+        if (employeeId == null) {
+            return null;
+        }
+        return CollUtil.findOne(stages, stage -> REVIEW_TYPES.contains(stage.getType())
+                && Objects.equals(stage.getHandlerEmployeeId(), employeeId));
+    }
+
+    private boolean isReviewContentRestricted(HrmPerformanceAssessmentStageDO stage) {
+        return stage != null && Objects.equals(stage.getVisibleContent(),
+                HrmPerformanceReviewVisibleContentEnum.SELF.getContent());
     }
 
     private String resolveCurrentHandlerName(HrmPerformanceAssessmentRespVO respVO,

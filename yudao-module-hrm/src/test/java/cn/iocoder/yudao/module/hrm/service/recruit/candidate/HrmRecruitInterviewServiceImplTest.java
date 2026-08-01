@@ -33,6 +33,9 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.*;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_FINISHED;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_CURRENT;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_RESULT_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_STATE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.RECRUIT_INTERVIEW_ARRANGED;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
@@ -76,7 +79,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewSaveReqVO reqVO = randomRecruitInterviewSaveReqVO(o -> o
                 .setCandidateId(candidateId).setStageNumber(null));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(candidateId)))
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(candidateId)))
                 .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)
                         .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
         when(employeeService.getEmployeeMap(anyCollection())).thenReturn(emptyMap());
@@ -101,8 +104,9 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewSaveReqVO reqVO = randomRecruitInterviewSaveReqVO(o -> o
                 .setCandidateId(candidateId));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(candidateId))
-                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)));
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(candidateId))
+                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)
+                        .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
         doThrow(exception(EMPLOYEE_NOT_EXISTS)).when(employeeService)
                 .validateEmployeeListExists(anyCollection());
 
@@ -119,7 +123,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
                 .setCandidateId(candidateId).setInterviewEmployeeId(1L)
                 .setOtherInterviewEmployeeIds(asList(2L, 1L, 2L, 3L)));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(candidateId))
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(candidateId))
                 .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)
                         .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
         when(employeeService.getEmployeeMap(anyCollection())).thenReturn(emptyMap());
@@ -142,7 +146,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
                 .setCandidateId(candidateId).setInterviewEmployeeId(1L)
                 .setOtherInterviewEmployeeIds(null));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(candidateId))
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(candidateId))
                 .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)
                         .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
         when(employeeService.getEmployeeMap(anyCollection())).thenReturn(emptyMap());
@@ -157,6 +161,24 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testCreateRecruitInterview_candidateStateInvalid() {
+        // 准备参数
+        Long candidateId = randomLongId();
+        HrmRecruitInterviewSaveReqVO reqVO = randomRecruitInterviewSaveReqVO(o -> o
+                .setCandidateId(candidateId));
+        // mock 方法
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(candidateId))
+                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)
+                        .setStatus(HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus())));
+
+        // 调用，并断言异常
+        assertServiceException(() -> recruitInterviewService.createRecruitInterview(reqVO),
+                RECRUIT_INTERVIEW_STATE_INVALID);
+        assertEquals(0L, recruitInterviewMapper.selectCount());
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
     public void testUpdateRecruitInterview_success() {
         // mock 数据
         HrmRecruitInterviewDO dbInterview = randomRecruitInterviewDO(o -> o
@@ -167,8 +189,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
                 .setId(dbInterview.getId()).setCandidateId(dbInterview.getCandidateId())
                 .setStageNumber(randomInteger()));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(dbInterview.getCandidateId())))
-                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(dbInterview.getCandidateId())));
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(dbInterview.getCandidateId())))
+                .thenReturn(currentInterviewCandidate(dbInterview));
         when(employeeService.getEmployeeMap(anyCollection())).thenReturn(emptyMap());
 
         // 调用
@@ -180,7 +202,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         assertEquals(HrmRecruitInterviewResultEnum.UNFINISHED.getResult(), interview.getResult());
         assertNull(interview.getEvaluate());
         assertNull(interview.getCancelReason());
-        verify(recruitCandidateService).validateRecruitCandidateExists(dbInterview.getCandidateId());
+        verify(recruitCandidateService).validateRecruitCandidateExistsForUpdate(dbInterview.getCandidateId());
         verify(recruitCandidateService, never()).updateRecruitCandidateInterview(anyLong(), anyInt());
     }
 
@@ -195,8 +217,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewSaveReqVO reqVO = randomRecruitInterviewSaveReqVO(o -> o
                 .setId(dbInterview.getId()).setCandidateId(dbInterview.getCandidateId()));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(dbInterview.getCandidateId())))
-                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(dbInterview.getCandidateId())));
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(dbInterview.getCandidateId())))
+                .thenReturn(currentInterviewCandidate(dbInterview));
         when(employeeService.getEmployeeMap(anyCollection())).thenReturn(emptyMap());
 
         // 调用
@@ -222,8 +244,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewSaveReqVO reqVO = randomRecruitInterviewSaveReqVO(o -> o
                 .setId(dbInterview.getId()).setCandidateId(dbInterview.getCandidateId()));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(dbInterview.getCandidateId())))
-                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(dbInterview.getCandidateId())));
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(dbInterview.getCandidateId())))
+                .thenReturn(currentInterviewCandidate(dbInterview));
 
         // 调用，并断言异常
         assertServiceException(() -> recruitInterviewService.updateRecruitInterview(reqVO),
@@ -235,13 +257,16 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmRecruitInterviewDO dbInterview = randomRecruitInterviewDO();
         recruitInterviewMapper.insert(dbInterview);
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(dbInterview.getCandidateId()))
+                .thenReturn(currentInterviewCandidate(dbInterview));
 
         // 调用
         recruitInterviewService.deleteRecruitInterview(dbInterview.getId());
 
         // 断言
         assertNull(recruitInterviewMapper.selectById(dbInterview.getId()));
-        verifyNoInteractions(recruitCandidateService);
+        verify(recruitCandidateService).updateRecruitCandidateInterviewState(
+                dbInterview.getCandidateId(), HrmRecruitCandidateStatusEnum.NEW.getStatus(), 0);
     }
 
     @Test
@@ -349,6 +374,23 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testFinishCurrentRecruitInterviewForElimination_success() {
+        // mock 数据
+        HrmRecruitInterviewDO interview = randomRecruitInterviewDO();
+        recruitInterviewMapper.insert(interview);
+
+        // 调用
+        recruitInterviewService.finishCurrentRecruitInterviewForElimination(
+                interview.getCandidateId(), "专业能力不匹配");
+
+        // 断言
+        HrmRecruitInterviewDO dbInterview = recruitInterviewMapper.selectById(interview.getId());
+        assertEquals(HrmRecruitInterviewResultEnum.NOT_PASS.getResult(), dbInterview.getResult());
+        assertEquals("专业能力不匹配", dbInterview.getEvaluate());
+        assertNull(dbInterview.getCancelReason());
+    }
+
+    @Test
     public void testUpdateRecruitInterviewResult_pass() {
         testUpdateRecruitInterviewResult(HrmRecruitInterviewResultEnum.PASS.getResult(),
                 HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
@@ -368,8 +410,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitInterviewResultReqVO reqVO = randomPojo(HrmRecruitInterviewResultReqVO.class, o -> o
                 .setId(dbInterview.getId()).setResult(interviewResult));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(dbInterview.getCandidateId())))
-                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(dbInterview.getCandidateId())));
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(dbInterview.getCandidateId())))
+                .thenReturn(currentInterviewCandidate(dbInterview));
 
         // 调用
         recruitInterviewService.updateRecruitInterviewResult(reqVO);
@@ -391,8 +433,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
                 .setId(dbInterview.getId()).setResult(HrmRecruitInterviewResultEnum.CANCEL.getResult())
                 .setCancelReason(randomString()));
         // mock 方法
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(dbInterview.getCandidateId())))
-                .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(dbInterview.getCandidateId())));
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(dbInterview.getCandidateId())))
+                .thenReturn(currentInterviewCandidate(dbInterview));
 
         // 调用
         recruitInterviewService.updateRecruitInterviewResult(reqVO);
@@ -400,6 +442,49 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         // 断言
         HrmRecruitInterviewDO interview = recruitInterviewMapper.selectById(dbInterview.getId());
         assertPojoEquals(reqVO, interview);
+        verify(recruitCandidateService, never()).updateRecruitCandidateStatusByInterviewResult(anyLong(), anyInt());
+        verify(recruitCandidateService).updateRecruitCandidateInterviewState(
+                dbInterview.getCandidateId(), HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus(),
+                dbInterview.getStageNumber());
+    }
+
+    @Test
+    public void testUpdateRecruitInterviewResult_unfinishedResult() {
+        // mock 数据
+        HrmRecruitInterviewDO dbInterview = randomRecruitInterviewDO();
+        recruitInterviewMapper.insert(dbInterview);
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(dbInterview.getCandidateId())))
+                .thenReturn(currentInterviewCandidate(dbInterview));
+        // 准备参数
+        HrmRecruitInterviewResultReqVO reqVO = new HrmRecruitInterviewResultReqVO()
+                .setId(dbInterview.getId()).setResult(HrmRecruitInterviewResultEnum.UNFINISHED.getResult());
+
+        // 调用，并断言异常
+        assertServiceException(() -> recruitInterviewService.updateRecruitInterviewResult(reqVO),
+                RECRUIT_INTERVIEW_RESULT_INVALID);
+        verify(recruitCandidateService, never()).updateRecruitCandidateStatusByInterviewResult(anyLong(), anyInt());
+    }
+
+    @Test
+    public void testUpdateRecruitInterviewResult_historicalInterview() {
+        // mock 数据
+        Long candidateId = randomLongId();
+        HrmRecruitInterviewDO historicalInterview = randomRecruitInterviewDO(o -> o
+                .setCandidateId(candidateId).setStageNumber(1));
+        recruitInterviewMapper.insert(historicalInterview);
+        HrmRecruitInterviewDO currentInterview = randomRecruitInterviewDO(o -> o
+                .setCandidateId(candidateId).setStageNumber(2));
+        recruitInterviewMapper.insert(currentInterview);
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(candidateId))
+                .thenReturn(currentInterviewCandidate(currentInterview));
+        HrmRecruitInterviewResultReqVO reqVO = new HrmRecruitInterviewResultReqVO()
+                .setId(historicalInterview.getId()).setResult(HrmRecruitInterviewResultEnum.PASS.getResult());
+
+        // 调用、断言
+        assertServiceException(() -> recruitInterviewService.updateRecruitInterviewResult(reqVO),
+                RECRUIT_INTERVIEW_NOT_CURRENT);
+        assertEquals(HrmRecruitInterviewResultEnum.UNFINISHED.getResult(),
+                recruitInterviewMapper.selectById(historicalInterview.getId()).getResult());
         verify(recruitCandidateService, never()).updateRecruitCandidateStatusByInterviewResult(anyLong(), anyInt());
     }
 
@@ -414,7 +499,7 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         HrmRecruitCandidateDO candidate = randomPojo(HrmRecruitCandidateDO.class, o -> o
                 .setId(candidateId).setName(randomString())
                 .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus()));
-        when(recruitCandidateService.validateRecruitCandidateExists(eq(candidateId))).thenReturn(candidate);
+        when(recruitCandidateService.validateRecruitCandidateExistsForUpdate(eq(candidateId))).thenReturn(candidate);
         Map<Long, HrmEmployeeDO> employeeMap = new HashMap<>();
         employeeMap.put(1L, randomPojo(HrmEmployeeDO.class, o -> o.setId(1L).setUserId(11L)));
         employeeMap.put(2L, randomPojo(HrmEmployeeDO.class, o -> o.setId(2L).setUserId(12L)));
@@ -449,6 +534,13 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         Consumer<HrmRecruitInterviewSaveReqVO> consumer = o -> o.setId(null).setType(1).setStageNumber(null)
                 .setOtherInterviewEmployeeIds(singletonList(randomLongId()));
         return randomPojo(HrmRecruitInterviewSaveReqVO.class, ArrayUtils.append(consumer, consumers));
+    }
+
+    private static HrmRecruitCandidateDO currentInterviewCandidate(HrmRecruitInterviewDO interview) {
+        return randomPojo(HrmRecruitCandidateDO.class, candidate -> candidate
+                .setId(interview.getCandidateId())
+                .setStatus(HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus())
+                .setStageNumber(interview.getStageNumber()));
     }
 
 }

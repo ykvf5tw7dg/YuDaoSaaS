@@ -51,6 +51,32 @@ public enum HrmRecruitCandidateStatusEnum implements ArrayValuable<Integer> {
             INTERVIEW_PASS.getStatus(), OFFER_SENT.getStatus());
 
     /**
+     * 允许安排面试的候选人状态集合
+     */
+    public static final Set<Integer> INTERVIEW_ARRANGE_STATUSES = SetUtils.asSet(
+            NEW.getStatus(), PRIMARY_PASS.getStatus(), INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus());
+
+    /**
+     * 允许删除的候选人状态集合
+     */
+    public static final Set<Integer> DELETE_STATUSES = SetUtils.asSet(
+            NEW.getStatus(), PRIMARY_PASS.getStatus(), INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus(),
+            ELIMINATED.getStatus());
+
+    /**
+     * 允许淘汰的候选人状态集合
+     */
+    public static final Set<Integer> ELIMINATE_STATUSES = SetUtils.asSet(
+            NEW.getStatus(), PRIMARY_PASS.getStatus(), INTERVIEW.getStatus(), INTERVIEW_PASS.getStatus(),
+            OFFER_SENT.getStatus(), PENDING_ENTRY.getStatus());
+
+    /**
+     * 允许转为员工的候选人状态集合
+     */
+    public static final Set<Integer> CONVERT_EMPLOYEE_STATUSES = SetUtils.asSet(
+            INTERVIEW_PASS.getStatus(), OFFER_SENT.getStatus());
+
+    /**
      * 状态
      */
     private final Integer status;

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.service.recruit.candidate;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.interview.HrmRecruitInterviewResultReqVO;
@@ -32,6 +33,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -40,6 +42,9 @@ import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.notEqual
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_CANCEL_REASON_REQUIRED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_FINISHED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_NOT_CURRENT;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_RESULT_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_STATE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.RECRUIT_INTERVIEW_ARRANGED;
 
@@ -70,7 +75,8 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     public Long createRecruitInterview(HrmRecruitInterviewSaveReqVO createReqVO) {
         // 1. 校验候选人和面试官存在
         HrmRecruitCandidateDO recruitCandidate = recruitCandidateService
-                .validateRecruitCandidateExists(createReqVO.getCandidateId());
+                .validateRecruitCandidateExistsForUpdate(createReqVO.getCandidateId());
+        validateCandidateCanArrangeInterview(recruitCandidate);
         validateInterviewEmployees(createReqVO);
 
         // 2. 创建面试记录。候选人仍在当前面试轮次时，复用最近一条记录
@@ -79,6 +85,11 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
                 .selectLatestByCandidateId(createReqVO.getCandidateId());
         if (latestInterview != null && HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus()
                 .equals(recruitCandidate.getStatus())) {
+            validateCurrentInterview(recruitCandidate, latestInterview);
+            if (notEqualsAny(latestInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult(),
+                    HrmRecruitInterviewResultEnum.CANCEL.getResult())) {
+                throw exception(RECRUIT_INTERVIEW_STATE_INVALID);
+            }
             recruitInterview.setId(latestInterview.getId()).setCandidateId(latestInterview.getCandidateId())
                     .setStageNumber(latestInterview.getStageNumber())
                     .setResult(HrmRecruitInterviewResultEnum.UNFINISHED.getResult());
@@ -110,7 +121,8 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         // 1.1 校验面试记录、候选人和面试官是否存在
         HrmRecruitInterviewDO recruitInterview = validateRecruitInterviewExists(updateReqVO.getId());
         HrmRecruitCandidateDO recruitCandidate = recruitCandidateService
-                .validateRecruitCandidateExists(recruitInterview.getCandidateId());
+                .validateRecruitCandidateExistsForUpdate(recruitInterview.getCandidateId());
+        validateCurrentInterview(recruitCandidate, recruitInterview);
         validateInterviewEmployees(updateReqVO);
         // 1.2 已完成的历史面试不允许再修改安排
         if (notEqualsAny(recruitInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult(),
@@ -140,12 +152,27 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteRecruitInterview(Long id) {
-        // 1. 校验面试记录是否存在
-        validateRecruitInterviewExists(id);
+        // 1. 校验面试记录和候选人
+        HrmRecruitInterviewDO recruitInterview = validateRecruitInterviewExists(id);
+        HrmRecruitCandidateDO recruitCandidate = recruitCandidateService
+                .validateRecruitCandidateExistsForUpdate(recruitInterview.getCandidateId());
+        HrmRecruitInterviewDO latestInterview = recruitInterviewMapper
+                .selectLatestByCandidateId(recruitInterview.getCandidateId());
+        boolean currentInterview = latestInterview != null && Objects.equals(latestInterview.getId(), id);
+        if (currentInterview) {
+            validateCurrentInterview(recruitCandidate, recruitInterview);
+        }
 
         // 2. 删除面试记录
         recruitInterviewMapper.deleteById(id);
+
+        // 3. 删除当前面试时，根据剩余最近一轮修复候选人状态和轮次
+        if (currentInterview) {
+            repairCandidateInterviewState(recruitCandidate.getId(),
+                    recruitInterviewMapper.selectLatestByCandidateId(recruitCandidate.getId()));
+        }
     }
 
     @Override
@@ -178,6 +205,23 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
     }
 
     @Override
+    public void finishCurrentRecruitInterviewForElimination(Long candidateId, String eliminateReason) {
+        HrmRecruitInterviewDO latestInterview = recruitInterviewMapper.selectLatestByCandidateId(candidateId);
+        if (latestInterview == null) {
+            throw exception(RECRUIT_INTERVIEW_STATE_INVALID);
+        }
+        if (Objects.equals(latestInterview.getResult(), HrmRecruitInterviewResultEnum.CANCEL.getResult())) {
+            return;
+        }
+        if (ObjUtil.notEqual(latestInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult())) {
+            throw exception(RECRUIT_INTERVIEW_STATE_INVALID);
+        }
+        recruitInterviewMapper.updateRecruitInterviewResult(new HrmRecruitInterviewDO()
+                .setId(latestInterview.getId()).setResult(HrmRecruitInterviewResultEnum.NOT_PASS.getResult())
+                .setEvaluate(eliminateReason));
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_RECRUIT_CANDIDATE_TYPE, subType = HRM_RECRUIT_CANDIDATE_INTERVIEW_RESULT_SUB_TYPE,
             bizNo = "{{#recruitInterview.candidateId}}", success = HRM_RECRUIT_CANDIDATE_INTERVIEW_RESULT_SUCCESS)
@@ -185,8 +229,14 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         // 1.1 校验面试记录、候选人是否存在
         HrmRecruitInterviewDO recruitInterview = validateRecruitInterviewExists(reqVO.getId());
         HrmRecruitCandidateDO recruitCandidate = recruitCandidateService
-                .validateRecruitCandidateExists(recruitInterview.getCandidateId());
-        // 1.2 校验取消原因
+                .validateRecruitCandidateExistsForUpdate(recruitInterview.getCandidateId());
+        // 1.2 只有当前未完成面试允许登记完成结果
+        validateCurrentInterview(recruitCandidate, recruitInterview);
+        if (notEqualsAny(recruitInterview.getResult(), HrmRecruitInterviewResultEnum.UNFINISHED.getResult())
+                || HrmRecruitInterviewResultEnum.UNFINISHED.getResult().equals(reqVO.getResult())) {
+            throw exception(RECRUIT_INTERVIEW_RESULT_INVALID);
+        }
+        // 1.3 校验取消原因
         if (HrmRecruitInterviewResultEnum.CANCEL.getResult().equals(reqVO.getResult())
                 && StrUtil.isBlank(reqVO.getCancelReason())) {
             throw exception(RECRUIT_INTERVIEW_CANCEL_REASON_REQUIRED);
@@ -198,7 +248,7 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         reqVO.setCancelReason(cancel ? reqVO.getCancelReason() : null);
         recruitInterviewMapper.updateRecruitInterviewResult(BeanUtils.toBean(reqVO, HrmRecruitInterviewDO.class));
 
-        // 3. 根据面试结果更新候选人状态。取消面试不改变候选人的当前状态和轮次
+        // 3. 根据面试结果更新候选人状态；取消时仅刷新最后处理时间
         Integer candidateStatus = null;
         if (HrmRecruitInterviewResultEnum.PASS.getResult().equals(reqVO.getResult())) {
             candidateStatus = HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus();
@@ -208,11 +258,48 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         if (candidateStatus != null) {
             recruitCandidateService.updateRecruitCandidateStatusByInterviewResult(
                     recruitInterview.getCandidateId(), candidateStatus);
+        } else {
+            recruitCandidateService.updateRecruitCandidateInterviewState(recruitCandidate.getId(),
+                    recruitCandidate.getStatus(), recruitCandidate.getStageNumber());
         }
 
         // 4. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
         LogRecordContext.putVariable("recruitInterview", recruitInterview);
+    }
+
+    private void validateCandidateCanArrangeInterview(HrmRecruitCandidateDO recruitCandidate) {
+        if (!HrmRecruitCandidateStatusEnum.INTERVIEW_ARRANGE_STATUSES.contains(recruitCandidate.getStatus())) {
+            throw exception(RECRUIT_INTERVIEW_STATE_INVALID);
+        }
+    }
+
+    private void validateCurrentInterview(HrmRecruitCandidateDO recruitCandidate,
+                                          HrmRecruitInterviewDO recruitInterview) {
+        HrmRecruitInterviewDO latestInterview = recruitInterviewMapper
+                .selectLatestByCandidateId(recruitCandidate.getId());
+        // TODO @AI：notequals；
+        if (latestInterview == null || !Objects.equals(latestInterview.getId(), recruitInterview.getId())
+                || !Objects.equals(recruitCandidate.getStatus(), HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus())
+                || !Objects.equals(recruitCandidate.getStageNumber(), recruitInterview.getStageNumber())) {
+            throw exception(RECRUIT_INTERVIEW_NOT_CURRENT);
+        }
+    }
+
+    private void repairCandidateInterviewState(Long candidateId, HrmRecruitInterviewDO latestInterview) {
+        if (latestInterview == null) {
+            recruitCandidateService.updateRecruitCandidateInterviewState(
+                    candidateId, HrmRecruitCandidateStatusEnum.NEW.getStatus(), 0);
+            return;
+        }
+        Integer status = HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus();
+        if (Objects.equals(latestInterview.getResult(), HrmRecruitInterviewResultEnum.PASS.getResult())) {
+            status = HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus();
+        } else if (Objects.equals(latestInterview.getResult(), HrmRecruitInterviewResultEnum.NOT_PASS.getResult())) {
+            status = HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus();
+        }
+        recruitCandidateService.updateRecruitCandidateInterviewState(
+                candidateId, status, latestInterview.getStageNumber());
     }
 
     private HrmRecruitInterviewDO validateRecruitInterviewExists(Long id) {

@@ -37,6 +37,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.experience.HrmEmployeeEducatio
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeIdTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeImportDuplicateStrategyEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeSurveyTypeEnum;
@@ -54,6 +55,7 @@ import com.mzt.logapi.beans.LogRecord;
 import com.mzt.logapi.service.ILogRecordService;
 import jakarta.annotation.Resource;
 import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -82,6 +84,7 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomString
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_NUMBER_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_MOBILE_DUPLICATE;
@@ -97,6 +100,7 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,6 +108,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -157,6 +162,14 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     @MockitoBean
     private HrmRecruitCandidateService recruitCandidateService;
 
+    @BeforeEach
+    public void setUpChangeRecordService() {
+        lenient().when(changeRecordService.createEmployeeChangeRecord(any())).thenAnswer(invocation -> {
+            HrmEmployeeChangeRecordCreateReqVO reqVO = invocation.getArgument(0);
+            return BeanUtils.toBean(reqVO, HrmEmployeeChangeRecordDO.class).setId(randomLongId());
+        });
+    }
+
     @Test
     public void testConfirmEmployeeEntry_success() {
         // mock 数据
@@ -192,9 +205,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertNull(dbEmployee.getLeaderEmployeeId());
         assertNull(dbEmployee.getRegularTime());
         assertNull(dbEmployee.getLeaveTime());
-        verify(recruitCandidateService).updateRecruitCandidateStatus(argThat(reqVO ->
-                candidateId.equals(reqVO.getId())
-                        && HrmRecruitCandidateStatusEnum.JOINED.getStatus().equals(reqVO.getStatus())));
+        verify(recruitCandidateService).confirmRecruitCandidateEntry(
+                candidateId, dbEmployee.getEntryTime());
     }
 
     @Test
@@ -275,7 +287,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
             HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
             assertEquals(10L, dbEmployee.getDeptId());
             assertEquals("开发工程师", dbEmployee.getPostName());
-            return null;
+            HrmEmployeeChangeRecordCreateReqVO record = invocation.getArgument(0);
+            return BeanUtils.toBean(record, HrmEmployeeChangeRecordDO.class).setId(randomLongId());
         }).when(changeRecordService).createEmployeeChangeRecord(argThat(record ->
                 employee.getId().equals(record.getEmployeeId())));
         // 准备参数
@@ -428,7 +441,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testApplyEmployeeRegular_success() {
         // mock 数据
-        LocalDateTime regularTime = LocalDate.now().atTime(10, 0);
+        LocalDateTime regularTime = LocalDateTime.now().minusMinutes(1);
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
                 .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())
                 .setRegularTime(regularTime));
@@ -436,8 +449,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         List<HrmEmployeeDO> regularEmployees =
-                employeeService.getEmployeeListByRegularDate(regularTime.toLocalDate());
-        employeeService.applyEmployeeRegular(employee.getId());
+                employeeService.getDueRegularEmployeeList(LocalDateTime.now());
+        assertTrue(employeeService.applyEmployeeRegular(employee.getId()));
 
         // 断言
         assertEquals(1, regularEmployees.size());
@@ -454,7 +467,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus())
                 .setCompanyAgeStartTime(effectTime.minusYears(3).atStartOfDay()));
         employeeMapper.insert(employee);
-        LocalDateTime planQuitTime = effectTime.atTime(18, 30);
+        LocalDateTime planQuitTime = LocalDateTime.now().minusMinutes(1);
         HrmEmployeeQuitInfoDO quitInfo = HrmEmployeeQuitInfoDO.builder()
                 .employeeId(employee.getId()).planQuitTime(planQuitTime).build();
 
@@ -467,6 +480,25 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), leftEmployee.getEntryStatus());
         assertEquals(planQuitTime, leftEmployee.getLeaveTime());
         assertEquals(3, leftEmployee.getCompanyAge());
+    }
+
+    @Test
+    public void testApplyEmployeeRegular_leftEmployee_doesNotRevive() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus())
+                .setStatus(HrmEmployeeStatusEnum.PROBATION.getStatus())
+                .setRegularTime(LocalDateTime.now().minusDays(1)));
+        employeeMapper.insert(employee);
+
+        // 调用
+        boolean result = employeeService.applyEmployeeRegular(employee.getId());
+
+        // 断言
+        assertFalse(result);
+        HrmEmployeeDO dbEmployee = employeeMapper.selectById(employee.getId());
+        assertEquals(HrmEmployeeEntryStatusEnum.LEFT.getStatus(), dbEmployee.getEntryStatus());
+        assertEquals(HrmEmployeeStatusEnum.PROBATION.getStatus(), dbEmployee.getStatus());
     }
 
     @Test
@@ -1083,7 +1115,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                         .setJobNumber("IMPORT003").setMobile("15601691502")));
 
         // 调用
-        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees, true);
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees,
+                HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
 
         // 断言
         assertEquals(singletonList("IMPORT002"), respVO.getCreateJobNumbers());
@@ -1118,12 +1151,46 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setName("不允许更新").setJobNumber("IMPORT004").setMobile("15601691504")));
 
         // 调用
-        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees, false);
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(importEmployees,
+                HrmEmployeeImportDuplicateStrategyEnum.FAIL.getStrategy());
 
         // 断言
         assertTrue(respVO.getCreateJobNumbers().isEmpty());
         assertTrue(respVO.getUpdateJobNumbers().isEmpty());
         assertEquals("员工档案已存在", respVO.getFailureJobNumbers().get("IMPORT004"));
+    }
+
+    @Test
+    public void testImportEmployeeList_skipExistingEmployee() {
+        // mock 数据
+        HrmEmployeeDO existingEmployee = randomEmployeeDO(o -> o.setName("已存在员工")
+                .setJobNumber("IMPORT_SKIP").setMobile("15601691510"));
+        employeeMapper.insert(existingEmployee);
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("应跳过员工").setJobNumber("IMPORT_SKIP").setMobile("15601691510"));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(singletonList(importEmployee),
+                HrmEmployeeImportDuplicateStrategyEnum.SKIP.getStrategy());
+
+        // 断言
+        assertEquals(singletonList("IMPORT_SKIP"), respVO.getSkipJobNumbers());
+        assertTrue(respVO.getCreateJobNumbers().isEmpty());
+        assertTrue(respVO.getUpdateJobNumbers().isEmpty());
+        assertTrue(respVO.getFailureJobNumbers().isEmpty());
+        assertEquals("已存在员工", employeeMapper.selectById(existingEmployee.getId()).getName());
+    }
+
+    @Test
+    public void testImportEmployeeList_duplicateStrategyInvalid() {
+        // 准备参数
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("导入员工").setJobNumber("IMPORT_INVALID").setMobile("15601691511"));
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.importEmployeeList(singletonList(importEmployee), 99),
+                EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID);
     }
 
     @Test
@@ -1139,7 +1206,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
-                singletonList(importEmployee), true);
+                singletonList(importEmployee), HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
 
         // 断言
         assertNull(employeeMapper.selectByJobNumber("IMPORT005"));
@@ -1159,7 +1226,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
-                singletonList(importEmployee), true);
+                singletonList(importEmployee), HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
 
         // 断言
         assertEquals(singletonList("IMPORT006"), respVO.getCreateJobNumbers());
@@ -1183,7 +1250,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
-                singletonList(importEmployee), true);
+                singletonList(importEmployee), HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
 
         // 断言
         assertEquals(singletonList("IMPORT007"), respVO.getCreateJobNumbers());
@@ -1207,7 +1274,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
-                singletonList(importEmployee), true);
+                singletonList(importEmployee), HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
 
         // 断言
         assertNull(employeeMapper.selectByJobNumber("IMPORT008"));
@@ -1223,7 +1290,7 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用
         HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
-                singletonList(importEmployee), true);
+                singletonList(importEmployee), HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
 
         // 断言
         assertNull(employeeMapper.selectByJobNumber("IMPORT009"));
@@ -1233,7 +1300,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     @Test
     public void testImportEmployeeList_empty() {
         // 调用，并断言异常
-        assertServiceException(() -> employeeService.importEmployeeList(emptyList(), true),
+        assertServiceException(() -> employeeService.importEmployeeList(emptyList(),
+                        HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy()),
                 EMPLOYEE_IMPORT_LIST_IS_EMPTY);
     }
 

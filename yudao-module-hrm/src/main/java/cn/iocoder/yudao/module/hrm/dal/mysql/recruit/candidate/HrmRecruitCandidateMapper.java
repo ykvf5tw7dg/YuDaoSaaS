@@ -25,6 +25,13 @@ import java.util.Map;
 @Mapper
 public interface HrmRecruitCandidateMapper extends BaseMapperX<HrmRecruitCandidateDO> {
 
+    default HrmRecruitCandidateDO selectByIdForUpdate(Long id) {
+        // TODO @AI：是不是用这个呀？return selectOneForUpdate()
+        return selectOne(new LambdaQueryWrapperX<HrmRecruitCandidateDO>()
+                .eq(HrmRecruitCandidateDO::getId, id)
+                .last("FOR UPDATE"));
+    }
+
     default PageResult<HrmRecruitCandidateDO> selectPage(HrmRecruitCandidatePageReqVO reqVO) {
         MPJLambdaWrapperX<HrmRecruitCandidateDO> query = buildQueryWrapper(reqVO)
                 .selectAll(HrmRecruitCandidateDO.class)

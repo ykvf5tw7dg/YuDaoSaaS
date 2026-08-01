@@ -4,7 +4,6 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.changerecord.Hrm
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
 import jakarta.validation.Valid;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -21,7 +20,7 @@ public interface HrmEmployeeChangeRecordService {
      *
      * @param createReqVO 异动记录
      */
-    void createEmployeeChangeRecord(@Valid HrmEmployeeChangeRecordCreateReqVO createReqVO);
+    HrmEmployeeChangeRecordDO createEmployeeChangeRecord(@Valid HrmEmployeeChangeRecordCreateReqVO createReqVO);
 
     /**
      * 获得员工的异动记录列表
@@ -32,12 +31,21 @@ public interface HrmEmployeeChangeRecordService {
     List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEmployeeId(Long employeeId);
 
     /**
-     * 获得指定生效日期的异动记录列表
+     * 获得到期且尚未生效的异动记录列表
      *
-     * @param effectTime 生效日期
+     * @param deadlineTime 截止时间
      * @return 异动记录列表
      */
-    List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEffectTime(LocalDate effectTime);
+    List<HrmEmployeeChangeRecordDO> getPendingEmployeeChangeRecordList(LocalDateTime deadlineTime);
+
+    // TODO @AI：不要用 mark；使用 update 更符合项目的习惯呀。
+    /**
+     * 标记员工异动记录已生效
+     *
+     * @param id 异动记录编号
+     * @param appliedTime 实际生效时间
+     */
+    void markEmployeeChangeRecordApplied(Long id, LocalDateTime appliedTime);
 
     /**
      * 获得指定员工和生效日期范围的异动记录列表

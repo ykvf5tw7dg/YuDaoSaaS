@@ -9,7 +9,6 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
@@ -32,12 +31,20 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
     private HrmEmployeeChangeRecordMapper changeRecordMapper;
 
     @Override
-    public void createEmployeeChangeRecord(HrmEmployeeChangeRecordCreateReqVO createReqVO) {
+    public HrmEmployeeChangeRecordDO createEmployeeChangeRecord(HrmEmployeeChangeRecordCreateReqVO createReqVO) {
         // 转正、调岗、晋升、降级和转全职按自然日生效；再入职保留实际入职时间
+        // TODO @AI：ObjUtil notequalas；
+        // TODO @AI：枚举不要静态导入，看不清晰；
         if (!REHIRE.getType().equals(createReqVO.getType())) {
             createReqVO.setEffectTime(getDayBeginTime(createReqVO.getEffectTime()));
         }
-        changeRecordMapper.insert(BeanUtils.toBean(createReqVO, HrmEmployeeChangeRecordDO.class));
+        HrmEmployeeChangeRecordDO changeRecord = BeanUtils.toBean(createReqVO, HrmEmployeeChangeRecordDO.class);
+        // TODO @AI：这个判断，能不能用下面的 pending status 包含，和不包含哈？
+        if (REHIRE.getType().equals(changeRecord.getType())) {
+            changeRecord.setAppliedTime(LocalDateTime.now());
+        }
+        changeRecordMapper.insert(changeRecord);
+        return changeRecord;
     }
 
     @Override
@@ -46,9 +53,15 @@ public class HrmEmployeeChangeRecordServiceImpl implements HrmEmployeeChangeReco
     }
 
     @Override
-    public List<HrmEmployeeChangeRecordDO> getEmployeeChangeRecordListByEffectTime(LocalDate effectTime) {
-        return changeRecordMapper.selectListByEffectTimeAndTypeIn(effectTime, asList(
+    public List<HrmEmployeeChangeRecordDO> getPendingEmployeeChangeRecordList(LocalDateTime deadlineTime) {
+        // TODO @AI：REGULAR.getType(), TRANSFER.getType(), PROMOTION.getType(), DEMOTION.getType(), FULL_TIME.getType()) 要不要放到枚举里？
+        return changeRecordMapper.selectListByAppliedTimeNullAndEffectTimeBeforeOrEqual(deadlineTime, asList(
                 REGULAR.getType(), TRANSFER.getType(), PROMOTION.getType(), DEMOTION.getType(), FULL_TIME.getType()));
+    }
+
+    @Override
+    public void markEmployeeChangeRecordApplied(Long id, LocalDateTime appliedTime) {
+        changeRecordMapper.updateAppliedTimeById(id, appliedTime);
     }
 
     @Override

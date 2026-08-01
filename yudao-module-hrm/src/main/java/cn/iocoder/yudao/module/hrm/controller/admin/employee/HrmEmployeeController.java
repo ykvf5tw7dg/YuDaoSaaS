@@ -302,16 +302,16 @@ public class HrmEmployeeController {
     @Operation(summary = "导入员工档案")
     @Parameters({
             @Parameter(name = "file", description = "Excel 文件", required = true),
-            @Parameter(name = "updateSupport", description = "是否支持更新，默认为 false", example = "true")
+            @Parameter(name = "duplicateStrategy", description = "重复员工处理策略：1 跳过，2 覆盖，3 判失败", example = "3")
     })
     @PreAuthorize("@ss.hasPermission('hrm:employee:import')")
     @ApiAccessLog(operateType = IMPORT)
-    public CommonResult<HrmEmployeeImportRespVO> importExcel(@RequestParam("file") MultipartFile file,
-                                                             @RequestParam(value = "updateSupport", required = false,
-                                                                     defaultValue = "false") Boolean updateSupport)
+    public CommonResult<HrmEmployeeImportRespVO> importExcel(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "duplicateStrategy", required = false, defaultValue = "3") Integer duplicateStrategy)
             throws Exception {
         List<HrmEmployeeImportExcelVO> list = ExcelUtils.read(file, HrmEmployeeImportExcelVO.class);
-        return success(employeeService.importEmployeeList(list, updateSupport));
+        return success(employeeService.importEmployeeList(list, duplicateStrategy));
     }
 
     @GetMapping("/status-count")

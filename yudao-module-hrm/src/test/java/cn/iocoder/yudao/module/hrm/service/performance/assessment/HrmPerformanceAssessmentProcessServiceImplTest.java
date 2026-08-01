@@ -52,6 +52,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -59,10 +60,12 @@ import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServic
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_NO_PERMISSION;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_HANDLER_USER_NOT_BOUND;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_TARGET_CONFIRM_NO_PERMISSION;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT;
 import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_TASK_PENDING;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -109,7 +112,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
     private HrmPerformanceAssessmentActionRecordService assessmentActionRecordService;
 
     @Test
-    public void testInitializeAssessmentStages_unboundEmployee_success() {
+    public void testInitializeAssessmentStages_unboundEmployee_fail() {
         // mock 数据
         HrmPerformancePlanDO plan = randomPlan()
                 .setReviewStages(Collections.singletonList(ReviewStage.builder()
@@ -127,16 +130,14 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
         when(employeeService.validateEmployeeExists(EMPLOYEE_ID)).thenReturn(
                 HrmEmployeeDO.builder().id(EMPLOYEE_ID).name("测试员工").userId(null).build());
 
-        // 调用
-        processService.initializeAssessmentStages(plan, assessment);
+        when(employeeService.getEmployeeMap(Collections.singleton(EMPLOYEE_ID))).thenReturn(
+                Collections.singletonMap(EMPLOYEE_ID,
+                        HrmEmployeeDO.builder().id(EMPLOYEE_ID).name("测试员工").userId(null).build()));
 
-        // 断言
-        List<HrmPerformanceAssessmentStageDO> stages =
-                assessmentStageMapper.selectListByAssessmentId(assessment.getId());
-        assertEquals(2, stages.size());
-        assertEquals(HrmPerformanceStageTypeEnum.SELF_SCORE.getType(), stages.get(0).getType());
-        assertEquals(EMPLOYEE_ID, stages.get(0).getHandlerEmployeeId());
-        assertEquals(HrmPerformanceStageTypeEnum.END.getType(), stages.get(1).getType());
+        // 调用、断言
+        assertServiceException(() -> processService.initializeAssessmentStages(plan, assessment),
+                PERFORMANCE_STAGE_HANDLER_USER_NOT_BOUND, "测试员工");
+        assertTrue(assessmentStageMapper.selectListByAssessmentId(assessment.getId()).isEmpty());
     }
 
     @Test
@@ -170,6 +171,12 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
                 .name("测试上级").build();
         when(employeeService.validateEmployeeExists(EMPLOYEE_ID)).thenReturn(employee);
         when(employeeService.getEmployee(LEADER_EMPLOYEE_ID)).thenReturn(leader);
+        employee.setUserId(EMPLOYEE_USER_ID);
+        leader.setUserId(HANDLER_USER_ID);
+        Map<Long, HrmEmployeeDO> employeeMap = new HashMap<>();
+        employeeMap.put(EMPLOYEE_ID, employee);
+        employeeMap.put(LEADER_EMPLOYEE_ID, leader);
+        when(employeeService.getEmployeeMap(any())).thenReturn(employeeMap);
 
         // 调用
         processService.initializeAssessmentStages(plan, assessment);
@@ -801,6 +808,7 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
                 processService.getAppealTimeoutStageList(LocalDateTime.now());
         assertEquals(1, timeoutStages.size());
         assertTrue(processService.processAppealTimeout(fixture.appealStage.getId()));
+        assertFalse(processService.processAppealTimeout(fixture.appealStage.getId()));
 
         // 断言
         HrmPerformanceAssessmentDO updated =

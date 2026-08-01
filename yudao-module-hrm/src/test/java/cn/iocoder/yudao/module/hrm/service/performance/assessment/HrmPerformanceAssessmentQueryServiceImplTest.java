@@ -155,6 +155,33 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
     }
 
     @Test
+    public void testBuildProcessAssessmentRespVO_completedSelfVisibility_hidesOtherReviewContent() {
+        // mock 数据
+        HrmPerformanceAssessmentDO assessment = buildAssessment(
+                HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
+        assessment.setSelfComment("历史自评").setReviewerComment("历史他评");
+        HrmPerformanceAssessmentStageDO stage = buildStage(
+                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType(),
+                HrmPerformanceReviewVisibleContentEnum.SELF.getContent())
+                .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+        mockRelatedData(stage);
+        when(employeeService.getEmployeeByUserId(HANDLER_USER_ID)).thenReturn(
+                HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).userId(HANDLER_USER_ID).build());
+
+        // 调用
+        HrmPerformanceAssessmentRespVO respVO =
+                assessmentQueryService.getPerformanceAssessmentProcessRespVO(assessment, HANDLER_USER_ID);
+
+        // 断言
+        assertEquals(1, respVO.getReviewStages().size());
+        assertEquals(STAGE_ID, respVO.getReviewStages().get(0).getId());
+        assertNull(respVO.getSelfComment());
+        assertNull(respVO.getReviewerComment());
+        assertNull(respVO.getQuotas().get(0).getReviewerScore());
+        assertNull(respVO.getQuotas().get(0).getFinalScore());
+    }
+
+    @Test
     public void testGetProcessRecordList_mergeAndSort() {
         // mock 数据
         LocalDateTime beginTime = LocalDateTime.of(2026, 7, 1, 9, 0);
@@ -264,6 +291,41 @@ public class HrmPerformanceAssessmentQueryServiceImplTest {
         assertEquals("李经理", records.get(1).getOperatorName());
         assertEquals(Collections.singletonList("https://example.com/evidence.pdf"),
                 records.get(1).getFileUrls());
+    }
+
+    @Test
+    public void testGetProcessRecordList_selfVisibility_hidesOtherReviewerScoreAction() {
+        // mock 数据
+        HrmPerformanceAssessmentDO assessment = buildAssessment(
+                HrmPerformanceStageTypeEnum.RESULT_CONFIRM.getType());
+        HrmPerformanceAssessmentStageDO viewerStage = buildStage(
+                HrmPerformanceStageTypeEnum.OTHER_SCORE.getType(),
+                HrmPerformanceReviewVisibleContentEnum.SELF.getContent())
+                .setStatus(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+        HrmPerformanceAssessmentActionRecordDO ownScoreAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.SCORE, HANDLER_EMPLOYEE_ID,
+                "提交绩效评分", "阶段得分：88", LocalDateTime.now().minusDays(1));
+        HrmPerformanceAssessmentActionRecordDO otherScoreAction = buildActionRecord(
+                HrmPerformanceAssessmentActionTypeEnum.SCORE, 99L,
+                "提交绩效评分", "阶段得分：96，评语：表现优秀", LocalDateTime.now());
+        when(assessmentActionRecordService.getPerformanceAssessmentActionRecordList(ASSESSMENT_ID))
+                .thenReturn(Arrays.asList(ownScoreAction, otherScoreAction));
+        when(employeeService.getEmployeeByUserId(HANDLER_USER_ID)).thenReturn(
+                HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).userId(HANDLER_USER_ID).build());
+        when(assessmentService.getPerformanceAssessmentStageList(any()))
+                .thenReturn(Collections.singletonList(viewerStage));
+        when(employeeService.getEmployeeMap(any())).thenReturn(Collections.singletonMap(
+                HANDLER_EMPLOYEE_ID,
+                HrmEmployeeDO.builder().id(HANDLER_EMPLOYEE_ID).name("李经理").build()));
+
+        // 调用
+        List<HrmPerformanceProcessRecordRespVO> records = assessmentQueryService
+                .getPerformanceAssessmentProcessRecordList(assessment, HANDLER_USER_ID);
+
+        // 断言
+        assertEquals(1, records.size());
+        assertEquals("阶段得分：88", records.get(0).getContent());
+        assertEquals("李经理", records.get(0).getOperatorName());
     }
 
     private HrmPerformanceAssessmentActionRecordDO buildActionRecord(

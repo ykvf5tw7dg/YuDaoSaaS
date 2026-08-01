@@ -91,6 +91,14 @@ public interface HrmRecruitInterviewService {
     void deleteRecruitInterviewByCandidateId(Long candidateId);
 
     /**
+     * 淘汰候选人时结束当前面试
+     *
+     * @param candidateId 候选人编号
+     * @param eliminateReason 淘汰原因
+     */
+    void finishCurrentRecruitInterviewForElimination(Long candidateId, String eliminateReason);
+
+    /**
      * 更新招聘面试结果
      *
      * @param reqVO 招聘面试结果信息

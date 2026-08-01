@@ -190,8 +190,9 @@ public class HrmPortalPerformanceAssessmentController {
     public CommonResult<List<HrmPerformanceProcessRecordRespVO>> getPerformanceAssessmentProcessRecordList(
             @RequestParam("id") Long id,
             @RequestParam(value = "stageId", required = false) Long stageId) {
-        HrmPerformanceAssessmentDO assessment = validateReadablePerformanceAssessment(getLoginUserId(), id, stageId);
-        return success(performanceAssessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment));
+        Long loginUserId = getLoginUserId();
+        HrmPerformanceAssessmentDO assessment = validateReadablePerformanceAssessment(loginUserId, id, stageId);
+        return success(performanceAssessmentQueryService.getPerformanceAssessmentProcessRecordList(assessment, loginUserId));
     }
 
     @PutMapping("/fill-quota")

@@ -95,7 +95,7 @@ public class HrmEmployeeQuitInfoServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testGetQuitInfoListByPlanQuitDate() {
+    public void testGetDueQuitInfoList() {
         // mock 数据
         LocalDate planQuitDate = LocalDate.of(2026, 8, 1);
         HrmEmployeeQuitInfoDO firstRecord = randomQuitInfoDO(randomLongId(), planQuitDate.atTime(9, 30));
@@ -105,11 +105,11 @@ public class HrmEmployeeQuitInfoServiceImplTest extends BaseDbUnitTest {
         quitInfoMapper.insert(randomQuitInfoDO(randomLongId(), planQuitDate.plusDays(1).atStartOfDay()));
 
         // 调用
-        List<HrmEmployeeQuitInfoDO> result = quitInfoService.getQuitInfoListByPlanQuitDate(planQuitDate);
+        List<HrmEmployeeQuitInfoDO> result = quitInfoService.getDueQuitInfoList(planQuitDate.atTime(18, 45));
         // 断言
         assertEquals(2, result.size());
-        assertEquals(secondRecord.getId(), result.get(0).getId());
-        assertEquals(firstRecord.getId(), result.get(1).getId());
+        assertEquals(firstRecord.getId(), result.get(0).getId());
+        assertEquals(secondRecord.getId(), result.get(1).getId());
     }
 
     private static HrmEmployeeQuitInfoDO randomQuitInfoDO(Long employeeId, LocalDateTime planQuitTime) {

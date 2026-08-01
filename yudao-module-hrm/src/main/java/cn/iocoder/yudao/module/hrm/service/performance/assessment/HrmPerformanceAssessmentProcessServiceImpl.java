@@ -71,6 +71,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_P
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_REVIEW_STAGE_CONFIG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_REVIEW_STAGE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_HANDLER_USER_NOT_BOUND;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_NO_PERMISSION;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_TARGET_CONFIRM_CONFIG_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_TARGET_CONFIRM_NO_PERMISSION;
@@ -141,7 +142,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // 重要：收集所有阶段，统一设置阶段顺序后批量插入，避免阶段顺序不一致导致的流程异常。
         List<HrmPerformanceAssessmentStageDO> stages = new ArrayList<>();
 
-        // 2. 初始化指标制定、目标确认阶段
+        // 2.1 初始化指标制定、目标确认阶段
         if (Objects.equals(plan.getQuotaSettingType(), HrmPerformanceQuotaSettingTypeEnum.EMPLOYEE.getType())) {
             stages.add(buildAssessmentStage(assessment.getId(), HrmPerformanceStageTypeEnum.FILL_QUOTA,
                     employee.getId()));
@@ -154,8 +155,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             stages.add(buildAssessmentStage(assessment.getId(), HrmPerformanceStageTypeEnum.TARGET_CONFIRM,
                     handler.getId()));
         }
-
-        // 3. 初始化评分阶段。无法解析的评分人权重合并到相邻可执行阶段
+        // 2.2 初始化评分阶段。无法解析的评分人权重合并到相邻可执行阶段
         List<HrmPerformanceAssessmentStageDO> reviewStages = new ArrayList<>();
         BigDecimal carriedWeight = BigDecimal.ZERO;
         for (ReviewStage planStage : plan.getReviewStages()) {
@@ -201,8 +201,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             lastStage.setWeight(lastStage.getWeight().add(carriedWeight));
         }
         stages.addAll(reviewStages);
-
-        // 4. 初始化结果审核、结果确认、申诉和结束阶段
+        // 2.3 初始化结果审核、结果确认、申诉和结束阶段
         if (Boolean.TRUE.equals(plan.getResultAudit())) {
             addHandlerStages(stages, plan.getResultAuditStages(), assessment, employee,
                     HrmPerformanceStageTypeEnum.RESULT_AUDIT);
@@ -215,7 +214,18 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
         stages.add(buildAssessmentStage(assessment.getId(), HrmPerformanceStageTypeEnum.END, null));
 
-        // 5. 统一设置阶段顺序并批量插入
+        // 3.1 校验所有必办节点处理人均已绑定后台账号
+        Set<Long> handlerEmployeeIds = convertSet(stages,
+                HrmPerformanceAssessmentStageDO::getHandlerEmployeeId, Objects::nonNull);
+        Map<Long, HrmEmployeeDO> handlerEmployeeMap = employeeService.getEmployeeMap(handlerEmployeeIds);
+        for (Long handlerEmployeeId : handlerEmployeeIds) {
+            HrmEmployeeDO handler = handlerEmployeeMap.get(handlerEmployeeId);
+            if (handler == null || handler.getUserId() == null) {
+                throw exception(PERFORMANCE_STAGE_HANDLER_USER_NOT_BOUND,
+                        handler == null ? handlerEmployeeId : handler.getName());
+            }
+        }
+        // 3.2 统一设置阶段顺序并批量插入
         for (int i = 0; i < stages.size(); i++) {
             stages.get(i).setSort(i + 1);
         }

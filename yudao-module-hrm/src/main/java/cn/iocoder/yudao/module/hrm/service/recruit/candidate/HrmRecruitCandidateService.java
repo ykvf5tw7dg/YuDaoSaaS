@@ -89,6 +89,14 @@ public interface HrmRecruitCandidateService {
     HrmRecruitCandidateDO validateRecruitCandidateExists(Long id);
 
     /**
+     * 锁定并校验招聘候选人是否存在
+     *
+     * @param id 候选人编号
+     * @return 候选人
+     */
+    HrmRecruitCandidateDO validateRecruitCandidateExistsForUpdate(Long id);
+
+    /**
      * 更新招聘候选人的面试状态和轮次
      *
      * @param id 候选人编号
@@ -105,11 +113,28 @@ public interface HrmRecruitCandidateService {
     void updateRecruitCandidateStatusByInterviewResult(Long id, Integer status);
 
     /**
+     * 修复删除面试后的候选人状态和轮次
+     *
+     * @param id 候选人编号
+     * @param status 候选人状态
+     * @param stageNumber 面试轮次
+     */
+    void updateRecruitCandidateInterviewState(Long id, Integer status, Integer stageNumber);
+
+    /**
      * 更新招聘候选人状态
      *
      * @param reqVO 候选人状态信息
      */
     void updateRecruitCandidateStatus(HrmRecruitCandidateUpdateStatusReqVO reqVO);
+
+    /**
+     * 确认招聘候选人入职
+     *
+     * @param id 候选人编号
+     * @param entryTime 实际入职时间
+     */
+    void confirmRecruitCandidateEntry(Long id, LocalDateTime entryTime);
 
     /**
      * 更新招聘候选人的招聘职位

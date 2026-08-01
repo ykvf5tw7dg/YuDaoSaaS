@@ -18,6 +18,9 @@ public class HrmEmployeeImportRespVO {
     @Schema(description = "更新成功的工号数组", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<String> updateJobNumbers;
 
+    @Schema(description = "因重复而跳过的工号数组", requiredMode = Schema.RequiredMode.REQUIRED)
+    private List<String> skipJobNumbers;
+
     @Schema(description = "导入失败的员工集合，key 为工号或行号，value 为失败原因", requiredMode = Schema.RequiredMode.REQUIRED)
     private Map<String, String> failureJobNumbers;
 

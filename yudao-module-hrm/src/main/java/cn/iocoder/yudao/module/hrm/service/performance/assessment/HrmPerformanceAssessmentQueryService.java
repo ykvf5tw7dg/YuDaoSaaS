@@ -105,6 +105,16 @@ public interface HrmPerformanceAssessmentQueryService {
             HrmPerformanceAssessmentDO assessment);
 
     /**
+     * 获得员工端可见的绩效流程记录列表
+     *
+     * @param assessment 员工绩效考核
+     * @param userId 用户编号
+     * @return 绩效流程记录列表
+     */
+    List<HrmPerformanceProcessRecordRespVO> getPerformanceAssessmentProcessRecordList(
+            HrmPerformanceAssessmentDO assessment, Long userId);
+
+    /**
      * 获得员工绩效档案分页响应
      *
      * @param pageResult 员工分页

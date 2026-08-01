@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -54,12 +53,6 @@ public class HrmRecruitCandidateSaveReqVO {
     @NotNull(message = "应聘职位不能为空")
     @DiffLogField(name = "应聘职位")
     private Long postId;
-
-    @Schema(description = "面试轮次", requiredMode = Schema.RequiredMode.REQUIRED, example = "0")
-    @NotNull(message = "面试轮次不能为空")
-    @PositiveOrZero(message = "面试轮次不能小于 0")
-    @DiffLogField(name = "面试轮次")
-    private Integer stageNumber;
 
     @Schema(description = "工作年限", example = "5")
     @Min(value = 0, message = "工作年限不能小于 0")

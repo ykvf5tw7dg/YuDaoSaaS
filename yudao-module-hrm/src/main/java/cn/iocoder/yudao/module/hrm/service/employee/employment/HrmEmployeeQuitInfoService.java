@@ -4,7 +4,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmpl
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
 import jakarta.validation.Valid;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -47,11 +47,11 @@ public interface HrmEmployeeQuitInfoService {
     HrmEmployeeQuitInfoDO validateQuitInfoByEmployeeId(Long employeeId);
 
     /**
-     * 获得计划离职日期对应的离职信息列表
+     * 获得到期的离职信息列表
      *
-     * @param planQuitDate 计划离职日期
+     * @param deadlineTime 截止时间
      * @return 离职信息列表
      */
-    List<HrmEmployeeQuitInfoDO> getQuitInfoListByPlanQuitDate(LocalDate planQuitDate);
+    List<HrmEmployeeQuitInfoDO> getDueQuitInfoList(LocalDateTime deadlineTime);
 
 }

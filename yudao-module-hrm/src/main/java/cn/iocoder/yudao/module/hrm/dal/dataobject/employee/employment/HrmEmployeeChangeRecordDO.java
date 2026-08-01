@@ -112,6 +112,10 @@ public class HrmEmployeeChangeRecordDO extends BaseDO {
      */
     private LocalDateTime effectTime;
     /**
+     * 实际生效时间
+     */
+    private LocalDateTime appliedTime;
+    /**
      * 备注
      */
     private String remark;

@@ -15,6 +15,8 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_USER_DUPLICATE = new ErrorCode(1_050_100_002, "系统用户已绑定员工档案");
     ErrorCode EMPLOYEE_MOBILE_DUPLICATE = new ErrorCode(1_050_100_003, "手机号已绑定员工档案");
     ErrorCode EMPLOYEE_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_100_006, "导入员工档案数据不能为空");
+    ErrorCode EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID =
+            new ErrorCode(1_050_100_033, "员工导入重复数据处理策略不合法");
     ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人");
 
     // ========== 员工生命周期 1-050-100-004 ==========
@@ -65,12 +67,28 @@ public interface ErrorCodeConstants {
 
     // ========== 招聘候选人 1-050-200-001 ==========
     ErrorCode RECRUIT_CANDIDATE_NOT_EXISTS = new ErrorCode(1_050_200_001, "招聘候选人不存在");
+    ErrorCode RECRUIT_CANDIDATE_STATUS_TRANSITION_INVALID =
+            new ErrorCode(1_050_200_011, "候选人当前状态不允许流转到【{}】");
+    ErrorCode RECRUIT_CANDIDATE_HAS_EMPLOYEE =
+            new ErrorCode(1_050_200_012, "候选人已生成员工档案，不能删除");
+    ErrorCode RECRUIT_CANDIDATE_DELETE_STATUS_INVALID =
+            new ErrorCode(1_050_200_016, "候选人当前状态不允许删除");
+    ErrorCode RECRUIT_CANDIDATE_CONVERT_STATUS_INVALID =
+            new ErrorCode(1_050_200_017, "候选人当前状态不允许转为员工");
+    ErrorCode RECRUIT_CANDIDATE_ELIMINATE_STATUS_INVALID =
+            new ErrorCode(1_050_200_018, "候选人当前状态不允许淘汰");
 
     // ========== 招聘面试 1-050-200-002 ==========
     ErrorCode RECRUIT_INTERVIEW_NOT_EXISTS = new ErrorCode(1_050_200_002, "招聘面试不存在");
     ErrorCode RECRUIT_INTERVIEW_FINISHED = new ErrorCode(1_050_200_009, "已完成的招聘面试不允许修改安排");
     ErrorCode RECRUIT_INTERVIEW_CANCEL_REASON_REQUIRED =
             new ErrorCode(1_050_200_010, "取消面试时必须填写取消原因");
+    ErrorCode RECRUIT_INTERVIEW_STATE_INVALID =
+            new ErrorCode(1_050_200_013, "候选人当前状态不允许安排或修改面试");
+    ErrorCode RECRUIT_INTERVIEW_NOT_CURRENT =
+            new ErrorCode(1_050_200_014, "只能操作候选人当前轮次的面试");
+    ErrorCode RECRUIT_INTERVIEW_RESULT_INVALID =
+            new ErrorCode(1_050_200_015, "当前面试状态或面试结果不允许提交");
 
     // ========== 招聘渠道 1-050-200-003 ==========
     ErrorCode RECRUIT_CHANNEL_NOT_EXISTS = new ErrorCode(1_050_200_003, "招聘渠道不存在");
@@ -215,6 +233,8 @@ public interface ErrorCodeConstants {
             new ErrorCode(1_050_600_024, "绩效流程配置不合法");
     ErrorCode PERFORMANCE_STAGE_NO_PERMISSION =
             new ErrorCode(1_050_600_025, "当前用户不是该绩效阶段的处理人");
+    ErrorCode PERFORMANCE_STAGE_HANDLER_USER_NOT_BOUND =
+            new ErrorCode(1_050_600_026, "绩效必办节点处理人【{}】未绑定后台账号");
 
     // ========== 绩效评分阶段 1-050-600-011 ==========
     ErrorCode PERFORMANCE_REVIEW_STAGE_CONFIG_INVALID = new ErrorCode(1_050_600_011, "绩效评分流程配置不合法");

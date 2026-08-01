@@ -199,6 +199,7 @@ CREATE TABLE IF NOT EXISTS "hrm_employee_change_record" (
     "new_leader_employee_id" bigint DEFAULT NULL,
     "probation" int DEFAULT NULL,
     "effect_time" timestamp DEFAULT NULL,
+    "applied_time" timestamp DEFAULT NULL,
     "remark" varchar(500) DEFAULT NULL,
     "creator" varchar(64) DEFAULT '',
     "create_time" timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,

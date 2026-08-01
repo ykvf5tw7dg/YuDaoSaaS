@@ -23,7 +23,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
 import jakarta.validation.Valid;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -91,22 +91,22 @@ public interface HrmEmployeeService {
      *
      * @param changeRecord 异动记录
      */
-    void applyEmployeeChange(HrmEmployeeChangeRecordDO changeRecord);
+    boolean applyEmployeeChange(HrmEmployeeChangeRecordDO changeRecord);
 
     /**
-     * 获得指定转正日期的员工列表
+     * 获得到期且仍处于试用期的员工列表
      *
-     * @param regularDate 转正日期
+     * @param deadlineTime 截止时间
      * @return 员工列表
      */
-    List<HrmEmployeeDO> getEmployeeListByRegularDate(LocalDate regularDate);
+    List<HrmEmployeeDO> getDueRegularEmployeeList(LocalDateTime deadlineTime);
 
     /**
      * 应用一名员工的到期转正
      *
      * @param employeeId 员工编号
      */
-    void applyEmployeeRegular(Long employeeId);
+    boolean applyEmployeeRegular(Long employeeId);
 
     /**
      * 应用一名员工的到期离职
@@ -317,10 +317,11 @@ public interface HrmEmployeeService {
      * 导入员工档案
      *
      * @param importEmployees 导入员工列表
-     * @param updateSupport 是否更新已存在的员工
+     * @param duplicateStrategy 重复员工处理策略
      * @return 导入结果
      */
-    HrmEmployeeImportRespVO importEmployeeList(List<HrmEmployeeImportExcelVO> importEmployees, boolean updateSupport);
+    HrmEmployeeImportRespVO importEmployeeList(List<HrmEmployeeImportExcelVO> importEmployees,
+                                               Integer duplicateStrategy);
 
     /**
      * 获得员工状态数量

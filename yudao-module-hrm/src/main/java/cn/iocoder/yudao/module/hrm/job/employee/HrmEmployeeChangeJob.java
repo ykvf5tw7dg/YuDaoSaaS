@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.hrm.job.employee;
 
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.quartz.core.handler.JobHandler;
 import cn.iocoder.yudao.framework.tenant.core.job.TenantJob;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
@@ -10,9 +11,11 @@ import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChange
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeQuitInfoService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -23,6 +26,7 @@ import java.util.Set;
  * @author 芋道源码
  */
 @Component
+@Slf4j
 public class HrmEmployeeChangeJob implements JobHandler {
 
     @Resource
@@ -32,42 +36,68 @@ public class HrmEmployeeChangeJob implements JobHandler {
     @Resource
     private HrmEmployeeQuitInfoService employeeQuitInfoService;
 
+    // TODO @AI：目前注释，是 [] 需要带上的，你对齐下；
     @Override
     @TenantJob
     public String execute(String param) {
-        LocalDate targetDate = StrUtil.isBlank(param) ? LocalDate.now() : LocalDate.parse(param);
+        LocalDateTime deadlineTime = StrUtil.isBlank(param) ? LocalDateTime.now()
+                : LocalDateTimeUtils.getDayEndTime(LocalDate.parse(param));
         Set<Long> affectedEmployeeIds = new HashSet<>();
 
-        // 1. 逐条应用员工异动记录
+        // 1. 逐条应用到期且尚未生效的员工异动记录
         List<HrmEmployeeChangeRecordDO> changeRecords =
-                employeeChangeRecordService.getEmployeeChangeRecordListByEffectTime(targetDate);
-        changeRecords.forEach(changeRecord -> {
-            employeeService.applyEmployeeChange(changeRecord);
-            affectedEmployeeIds.add(changeRecord.getEmployeeId());
-        });
+                employeeChangeRecordService.getPendingEmployeeChangeRecordList(deadlineTime);
+        int changeSuccessCount = 0;
+        int failureCount = 0;
+        for (HrmEmployeeChangeRecordDO changeRecord : changeRecords) {
+            try {
+                if (employeeService.applyEmployeeChange(changeRecord)) {
+                    affectedEmployeeIds.add(changeRecord.getEmployeeId());
+                    changeSuccessCount++;
+                }
+            } catch (RuntimeException ex) {
+                failureCount++;
+                log.error("应用员工异动记录失败，changeRecordId={}", changeRecord.getId(), ex);
+            }
+        }
 
         // 2. 逐个应用到期转正
-        List<HrmEmployeeDO> regularEmployees = employeeService.getEmployeeListByRegularDate(targetDate);
-        regularEmployees.forEach(employee -> {
-            employeeService.applyEmployeeRegular(employee.getId());
-            affectedEmployeeIds.add(employee.getId());
-        });
+        List<HrmEmployeeDO> regularEmployees = employeeService.getDueRegularEmployeeList(deadlineTime);
+        int regularEmployeeCount = 0;
+        for (HrmEmployeeDO employee : regularEmployees) {
+            try {
+                if (employeeService.applyEmployeeRegular(employee.getId())) {
+                    affectedEmployeeIds.add(employee.getId());
+                    regularEmployeeCount++;
+                }
+            } catch (RuntimeException ex) {
+                failureCount++;
+                log.error("应用员工转正失败，employeeId={}", employee.getId(), ex);
+            }
+        }
 
         // 3. 逐个应用到期离职
         List<HrmEmployeeQuitInfoDO> quitInfos =
-                employeeQuitInfoService.getQuitInfoListByPlanQuitDate(targetDate);
+                employeeQuitInfoService.getDueQuitInfoList(deadlineTime);
         int quitEmployeeCount = 0;
         for (HrmEmployeeQuitInfoDO quitInfo : quitInfos) {
-            if (employeeService.applyEmployeeQuit(quitInfo)) {
-                affectedEmployeeIds.add(quitInfo.getEmployeeId());
-                quitEmployeeCount++;
+            try {
+                if (employeeService.applyEmployeeQuit(quitInfo)) {
+                    affectedEmployeeIds.add(quitInfo.getEmployeeId());
+                    quitEmployeeCount++;
+                }
+            } catch (RuntimeException ex) {
+                failureCount++;
+                log.error("应用员工离职失败，quitInfoId={}", quitInfo.getId(), ex);
             }
         }
 
         // 4. 返回执行结果
-        return String.format("HRM 员工异动生效：日期 %s，异动 %s 条，转正 %s 人，离职 %s 人，影响员工 %s 人",
-                targetDate, changeRecords.size(), regularEmployees.size(),
-                quitEmployeeCount, affectedEmployeeIds.size());
+        return String.format("HRM 员工异动生效：截止 %s，异动 %s/%s 条，转正 %s/%s 人，离职 %s/%s 人，"
+                        + "失败 %s 条，影响员工 %s 人",
+                deadlineTime, changeSuccessCount, changeRecords.size(), regularEmployeeCount,
+                regularEmployees.size(), quitEmployeeCount, quitInfos.size(), failureCount,
+                affectedEmployeeIds.size());
     }
 
 }

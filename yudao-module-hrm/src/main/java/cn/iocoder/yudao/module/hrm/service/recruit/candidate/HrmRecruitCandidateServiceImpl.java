@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.service.recruit.candidate;
 import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.hrm.service.recruit.post.HrmRecruitPostService;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
@@ -35,10 +36,16 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CANDIDATE_CONVERTED;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_CONVERT_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_DELETE_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_ELIMINATE_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_HAS_EMPLOYEE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CANDIDATE_STATUS_TRANSITION_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
 
 /**
@@ -76,7 +83,8 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
 
         // 2. 创建候选人，初始状态由后端统一设置
         HrmRecruitCandidateDO recruitCandidate = BeanUtils.toBean(createReqVO, HrmRecruitCandidateDO.class)
-                .setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus()).setStatusUpdateTime(LocalDateTime.now());
+                .setStatus(HrmRecruitCandidateStatusEnum.NEW.getStatus()).setStageNumber(0)
+                .setStatusUpdateTime(LocalDateTime.now());
         recruitCandidateMapper.insert(recruitCandidate);
 
         // 3. 记录操作日志上下文
@@ -111,7 +119,14 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#id}}", success = HRM_RECRUIT_CANDIDATE_DELETE_SUCCESS)
     public void deleteRecruitCandidate(Long id) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(id);
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExistsForUpdate(id);
+        // TODO @AI：notequals；
+        if (!HrmRecruitCandidateStatusEnum.DELETE_STATUSES.contains(recruitCandidate.getStatus())) {
+            throw exception(RECRUIT_CANDIDATE_DELETE_STATUS_INVALID);
+        }
+        if (employeeService.getEmployeeByCandidateId(id) != null) {
+            throw exception(RECRUIT_CANDIDATE_HAS_EMPLOYEE);
+        }
 
         // 2.1 删除候选人的面试记录
         recruitInterviewService.deleteRecruitInterviewByCandidateId(id);
@@ -125,6 +140,15 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     @Override
     public HrmRecruitCandidateDO getRecruitCandidate(Long id) {
         return recruitCandidateMapper.selectById(id);
+    }
+
+    @Override
+    public HrmRecruitCandidateDO validateRecruitCandidateExistsForUpdate(Long id) {
+        HrmRecruitCandidateDO recruitCandidate = recruitCandidateMapper.selectByIdForUpdate(id);
+        if (recruitCandidate == null) {
+            throw exception(RECRUIT_CANDIDATE_NOT_EXISTS);
+        }
+        return recruitCandidate;
     }
 
     @Override
@@ -162,11 +186,28 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
     }
 
     @Override
+    public void updateRecruitCandidateInterviewState(Long id, Integer status, Integer stageNumber) {
+        validateRecruitCandidateExists(id);
+        recruitCandidateMapper.updateById(new HrmRecruitCandidateDO().setId(id)
+                .setStatus(status).setStageNumber(stageNumber).setStatusUpdateTime(LocalDateTime.now()));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_RECRUIT_CANDIDATE_TYPE, subType = HRM_RECRUIT_CANDIDATE_UPDATE_STATUS_SUB_TYPE,
             bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_UPDATE_STATUS_SUCCESS)
     public void updateRecruitCandidateStatus(HrmRecruitCandidateUpdateStatusReqVO reqVO) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExistsForUpdate(reqVO.getId());
+        if (Objects.equals(recruitCandidate.getStatus(), reqVO.getStatus())) {
+            LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
+            return;
+        }
+        if (!isStatusTransitionAllowed(recruitCandidate.getStatus(), reqVO.getStatus())) {
+            HrmRecruitCandidateStatusEnum targetStatus = HrmRecruitCandidateStatusEnum.valueOf(reqVO.getStatus());
+            throw exception(RECRUIT_CANDIDATE_STATUS_TRANSITION_INVALID,
+                    targetStatus == null ? reqVO.getStatus() : targetStatus.getName());
+        }
 
         // 2. 更新候选人状态
         LocalDateTime currentTime = LocalDateTime.now();
@@ -177,6 +218,43 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
 
         // 3. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
+    }
+
+    // TODO @AI：方法注释；和内部注释下；
+    private boolean isStatusTransitionAllowed(Integer sourceStatus, Integer targetStatus) {
+        if (Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus())) {
+            // TODO @AI：equals any；更简化下判断；
+            return Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())
+                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
+        }
+        if (Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())) {
+            return Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus())
+                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus());
+        }
+        if (Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.INTERVIEW_PASS.getStatus())) {
+            return Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.OFFER_SENT.getStatus())
+                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus())
+                    || Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus());
+        }
+        return Objects.equals(sourceStatus, HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus())
+                && Objects.equals(targetStatus, HrmRecruitCandidateStatusEnum.NEW.getStatus());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void confirmRecruitCandidateEntry(Long id, LocalDateTime entryTime) {
+        // 1. 校验候选人处于待入职状态
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExistsForUpdate(id);
+        if (ObjUtil.notEqual(recruitCandidate.getStatus(),
+                HrmRecruitCandidateStatusEnum.PENDING_ENTRY.getStatus())) {
+            throw exception(RECRUIT_CANDIDATE_STATUS_TRANSITION_INVALID,
+                    HrmRecruitCandidateStatusEnum.JOINED.getName());
+        }
+
+        // 2. 确认候选人已入职
+        recruitCandidateMapper.updateById(new HrmRecruitCandidateDO().setId(id)
+                .setStatus(HrmRecruitCandidateStatusEnum.JOINED.getStatus()).setEntryTime(entryTime)
+                .setStatusUpdateTime(LocalDateTime.now()));
     }
 
     @Override
@@ -226,21 +304,30 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#reqVO.id}}", success = HRM_RECRUIT_CANDIDATE_ELIMINATE_SUCCESS)
     public void eliminateRecruitCandidate(HrmRecruitCandidateUpdateEliminateReqVO reqVO) {
         // 1. 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExistsForUpdate(reqVO.getId());
+        if (!HrmRecruitCandidateStatusEnum.ELIMINATE_STATUSES.contains(recruitCandidate.getStatus())) {
+            throw exception(RECRUIT_CANDIDATE_ELIMINATE_STATUS_INVALID);
+        }
 
-        // 2.1 查询已生成的员工档案
+        // 2. 正在面试时同步结束当前面试，避免候选人状态与面试结果矛盾
+        if (Objects.equals(recruitCandidate.getStatus(), HrmRecruitCandidateStatusEnum.INTERVIEW.getStatus())) {
+            recruitInterviewService.finishCurrentRecruitInterviewForElimination(
+                    recruitCandidate.getId(), reqVO.getEliminate());
+        }
+
+        // 3.1 查询已生成的员工档案
         HrmEmployeeDO employee = employeeService.getEmployeeByCandidateId(recruitCandidate.getId());
-        // 2.2 删除已生成的员工档案
+        // 3.2 删除已生成的员工档案
         if (employee != null) {
             employeeService.deleteEmployee(employee.getId());
         }
-        // 3. 淘汰候选人
+        // 4. 淘汰候选人
         recruitCandidateMapper.updateById(new HrmRecruitCandidateDO()
                 .setId(recruitCandidate.getId()).setEliminate(reqVO.getEliminate()).setRemark(reqVO.getRemark())
                 .setStatus(HrmRecruitCandidateStatusEnum.ELIMINATED.getStatus())
                 .setStatusUpdateTime(LocalDateTime.now()));
 
-        // 4. 记录操作日志上下文
+        // 5. 记录操作日志上下文
         LogRecordContext.putVariable("recruitCandidate", recruitCandidate);
     }
 
@@ -250,7 +337,10 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
             bizNo = "{{#reqVO.candidateId}}", success = HRM_RECRUIT_CANDIDATE_CONVERT_EMPLOYEE_SUCCESS)
     public Long convertRecruitCandidateToEmployee(HrmRecruitCandidateEntryReqVO reqVO) {
         // 1.1 校验候选人是否存在
-        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExists(reqVO.getCandidateId());
+        HrmRecruitCandidateDO recruitCandidate = validateRecruitCandidateExistsForUpdate(reqVO.getCandidateId());
+        if (!HrmRecruitCandidateStatusEnum.CONVERT_EMPLOYEE_STATUSES.contains(recruitCandidate.getStatus())) {
+            throw exception(RECRUIT_CANDIDATE_CONVERT_STATUS_INVALID);
+        }
         // 1.2 校验候选人是否已转为员工
         if (employeeService.getEmployeeByCandidateId(recruitCandidate.getId()) != null) {
             throw exception(EMPLOYEE_CANDIDATE_CONVERTED);

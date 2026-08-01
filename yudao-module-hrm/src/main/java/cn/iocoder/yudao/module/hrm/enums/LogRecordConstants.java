@@ -215,7 +215,8 @@ public interface LogRecordConstants {
     String HRM_RECRUIT_CANDIDATE_UPDATE_INTERVIEW_SUCCESS = "更改了招聘候选人"
             + "【{{#recruitCandidate.name}}】第【{{#recruitInterview.stageNumber}}】轮面试安排: {_DIFF{#updateReqVO}}";
     String HRM_RECRUIT_CANDIDATE_INTERVIEW_RESULT_SUB_TYPE =
-            "{{#reqVO.result == 2 ? '面试通过' : (#reqVO.result == 3 ? '面试未通过' : '取消面试')}}";
+            "{{#reqVO.result == 2 ? '面试通过' : (#reqVO.result == 3 ? '面试未通过' : "
+                    + "(#reqVO.result == 4 ? '取消面试' : '登记面试结果'))}}";
     String HRM_RECRUIT_CANDIDATE_INTERVIEW_RESULT_SUCCESS = "将招聘候选人【{{#recruitCandidate.name}}】第"
             + "【{{#recruitInterview.stageNumber}}】轮面试结果设置为"
             + "【{getRecruitInterviewResultName{#reqVO.result}}】"
