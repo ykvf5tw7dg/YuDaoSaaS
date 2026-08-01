@@ -20,7 +20,7 @@ public interface HrmPerformanceAssessmentTemplateMapper extends BaseMapperX<HrmP
     }
 
     default HrmPerformanceAssessmentTemplateDO selectByName(String name) {
-        return selectOne(HrmPerformanceAssessmentTemplateDO::getName, name);
+        return selectFirstOne(HrmPerformanceAssessmentTemplateDO::getName, name);
     }
 
     default List<HrmPerformanceAssessmentTemplateDO> selectListByStatus(Integer status) {

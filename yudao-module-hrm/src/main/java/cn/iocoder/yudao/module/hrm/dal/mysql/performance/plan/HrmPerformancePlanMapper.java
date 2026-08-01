@@ -32,15 +32,7 @@ public interface HrmPerformancePlanMapper extends BaseMapperX<HrmPerformancePlan
     }
 
     default HrmPerformancePlanDO selectByName(String name) {
-        return selectOne(HrmPerformancePlanDO::getName, name);
-    }
-
-    default long selectCountByAssessmentTemplateId(Long assessmentTemplateId) {
-        return selectCount(HrmPerformancePlanDO::getAssessmentTemplateId, assessmentTemplateId);
-    }
-
-    default long selectCountByResultTemplateId(Long resultTemplateId) {
-        return selectCount(HrmPerformancePlanDO::getResultTemplateId, resultTemplateId);
+        return selectFirstOne(HrmPerformancePlanDO::getName, name);
     }
 
     default List<HrmPerformancePlanDO> selectListByPaidForMonth(String paidForMonth) {

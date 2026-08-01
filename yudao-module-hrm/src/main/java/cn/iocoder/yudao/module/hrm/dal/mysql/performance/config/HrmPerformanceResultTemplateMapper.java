@@ -19,7 +19,7 @@ public interface HrmPerformanceResultTemplateMapper extends BaseMapperX<HrmPerfo
     }
 
     default HrmPerformanceResultTemplateDO selectByName(String name) {
-        return selectOne(HrmPerformanceResultTemplateDO::getName, name);
+        return selectFirstOne(HrmPerformanceResultTemplateDO::getName, name);
     }
 
     default List<HrmPerformanceResultTemplateDO> selectListByStatus(Integer status) {

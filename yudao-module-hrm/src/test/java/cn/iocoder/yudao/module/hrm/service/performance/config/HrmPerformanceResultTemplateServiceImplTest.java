@@ -48,6 +48,11 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
     private HrmPerformancePlanService performancePlanService;
 
     @Test
+    public void testGetResultTemplate_notExists() {
+        assertNull(resultTemplateService.getPerformanceResultTemplate(1L));
+    }
+
+    @Test
     public void testCreateResultTemplate_success() {
         // 准备参数
         HrmPerformanceResultTemplateSaveReqVO createReqVO = randomResultTemplateSaveReqVO("默认等级模板");

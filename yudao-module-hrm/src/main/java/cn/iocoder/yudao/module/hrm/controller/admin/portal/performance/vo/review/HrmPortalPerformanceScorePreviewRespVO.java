@@ -15,10 +15,10 @@ public class HrmPortalPerformanceScorePreviewRespVO {
     @Schema(description = "阶段结果等级")
     private String stageResultLevel;
 
-    @Schema(description = "预计得分")
-    private BigDecimal projectedScore;
+    @Schema(description = "当前累计得分")
+    private BigDecimal cumulativeScore;
 
-    @Schema(description = "预计结果等级")
-    private String projectedResultLevel;
+    @Schema(description = "当前累计结果等级；全部评分阶段完成时返回")
+    private String cumulativeResultLevel;
 
 }

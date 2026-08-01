@@ -185,14 +185,15 @@ public class HrmPerformancePlanController {
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformancePlanResultLevelCountRespVO>> getPerformancePlanLevelCount(
             @RequestParam("planId") Long planId) {
-        performancePlanService.validatePerformancePlanExists(planId);
+        HrmPerformancePlanDO plan = performancePlanService.validatePerformancePlanExists(planId);
         // 1.1 查询绩效计划的员工考核
         List<HrmPerformanceAssessmentDO> assessments =
                 performanceAssessmentService.getPerformanceAssessmentListByPlanId(planId);
-        // 1.2 按结果等级统计
-        Map<String, Long> levelCountMap = convertMap(
-                filterList(assessments, assessment -> StrUtil.isNotBlank(assessment.getResultLevel())),
-                HrmPerformanceAssessmentDO::getResultLevel, assessment -> 1L, Long::sum, LinkedHashMap::new);
+        // 1.2 按结果模板顺序初始化全部等级，再累计实际人数
+        Map<String, Long> levelCountMap = new LinkedHashMap<>();
+        plan.getResultConfig().getLevels().forEach(level -> levelCountMap.put(level.getName(), 0L));
+        filterList(assessments, assessment -> StrUtil.isNotBlank(assessment.getResultLevel()))
+                .forEach(assessment -> levelCountMap.merge(assessment.getResultLevel(), 1L, Long::sum));
         // 2. 转换响应
         return success(convertList(levelCountMap.entrySet(), entry -> new HrmPerformancePlanResultLevelCountRespVO()
                 .setLevelName(entry.getKey()).setCount(entry.getValue())));
@@ -219,7 +220,7 @@ public class HrmPerformancePlanController {
         Map<Long, HrmPerformancePlanDO> planMap = convertMap(plans, HrmPerformancePlanDO::getId);
         return BeanUtils.toBean(plans, HrmPerformancePlanRespVO.class, respVO -> {
             HrmPerformancePlanDO plan = planMap.get(respVO.getId());
-            // 排除员工只用于计划内部维护，不返回给前端编辑
+            // 排除员工范围只用于计划内部维护，不返回给前端编辑
             respVO.setScopes(filterList(respVO.getScopes(), scope -> ObjUtil.notEqual(scope.getType(),
                     HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType())));
             if (plan.getAssessmentConfig() != null) {

@@ -1,9 +1,11 @@
 package cn.iocoder.yudao.module.hrm.service.performance.assessment;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDimensionDO;
@@ -122,6 +124,15 @@ public interface HrmPerformanceAssessmentService {
      */
     PageResult<HrmPerformanceAssessmentDO> getPerformanceAssessmentArchivePage(
             HrmPerformanceArchivePageReqVO reqVO);
+
+    /**
+     * 获得存在归档绩效的员工分页
+     *
+     * @param reqVO 分页查询
+     * @return 员工分页
+     */
+    PageResult<HrmEmployeeDO> getPerformanceArchiveEmployeePage(
+            HrmPerformanceArchiveEmployeePageReqVO reqVO);
 
     /**
      * 获得绩效归档记录

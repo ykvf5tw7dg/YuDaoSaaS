@@ -1,13 +1,16 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment;
 
 import cn.hutool.core.map.MapUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanStatusEnum;
@@ -132,13 +135,31 @@ public interface HrmPerformanceAssessmentMapper extends BaseMapperX<HrmPerforman
                 .orderByDesc(HrmPerformanceAssessmentDO::getId));
     }
 
+    default PageResult<HrmEmployeeDO> selectArchiveEmployeePage(
+            HrmPerformanceArchiveEmployeePageReqVO reqVO, Integer status) {
+        MPJLambdaWrapperX<HrmPerformanceAssessmentDO> query = new MPJLambdaWrapperX<>();
+        query.selectAll(HrmEmployeeDO.class)
+                .innerJoin(HrmEmployeeDO.class,
+                        HrmEmployeeDO::getId, HrmPerformanceAssessmentDO::getEmployeeId)
+                .eq(HrmPerformanceAssessmentDO::getStatus, status)
+                .orderByDesc(HrmEmployeeDO::getId);
+        query.distinct();
+        if (StrUtil.isNotBlank(reqVO.getSearch())) {
+            query.and(wrapper -> wrapper.like(HrmEmployeeDO::getName, reqVO.getSearch())
+                    .or().like(HrmEmployeeDO::getJobNumber, reqVO.getSearch()));
+        }
+        return selectJoinPage(reqVO, HrmEmployeeDO.class, query);
+    }
+
     @SuppressWarnings("UnusedReturnValue")
     default int updateResultToClearById(Long id) {
         return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentDO>()
                 .eq(HrmPerformanceAssessmentDO::getId, id)
                 .set(HrmPerformanceAssessmentDO::getScore, null)
                 .set(HrmPerformanceAssessmentDO::getResultLevel, null)
-                .set(HrmPerformanceAssessmentDO::getCoefficient, BigDecimal.ONE));
+                .set(HrmPerformanceAssessmentDO::getCoefficient, BigDecimal.ONE)
+                .set(HrmPerformanceAssessmentDO::getSelfComment, null)
+                .set(HrmPerformanceAssessmentDO::getReviewerComment, null));
     }
 
     @SuppressWarnings("UnusedReturnValue")

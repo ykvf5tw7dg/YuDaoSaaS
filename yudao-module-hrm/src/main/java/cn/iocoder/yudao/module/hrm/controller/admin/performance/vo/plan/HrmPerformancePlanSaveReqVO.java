@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealTimeoutActionEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceCycleTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformancePlanScopeTypeEnum;
+import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceQuarterEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceQuotaSettingTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceRaterTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.plan.HrmPerformanceReviewScoringTypeEnum;
@@ -35,6 +36,9 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Year;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -65,6 +69,7 @@ public class HrmPerformancePlanSaveReqVO {
     private String cycle;
 
     @Schema(description = "季度", example = "3")
+    @InEnum(value = HrmPerformanceQuarterEnum.class, message = "季度必须是 {value}")
     private Integer quarter;
 
     @Schema(description = "开始日期")
@@ -253,6 +258,7 @@ public class HrmPerformancePlanSaveReqVO {
         @Schema(description = "分数上限", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
         @NotNull(message = "分数上限不能为空")
         @DecimalMin(value = "0", message = "分数上限不能小于 0")
+        @DecimalMax(value = "100", message = "分数上限不能大于 100")
         private BigDecimal upperLimitScore;
 
         @Schema(description = "考核维度配置", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -525,10 +531,68 @@ public class HrmPerformancePlanSaveReqVO {
         return ObjUtil.notEqual(Boolean.TRUE, resultConfirmation) || isHandlerStagesValid(appealStages);
     }
 
-    @AssertTrue(message = "同步到薪资时计薪月份不能为空")
+    @AssertTrue(message = "计薪月份配置不正确")
     @JsonIgnore
     public boolean isSalaryConfigValid() {
-        return ObjUtil.notEqual(Boolean.TRUE, syncToSalary) || StrUtil.isNotBlank(paidForMonth);
+        if (!Boolean.TRUE.equals(syncToSalary)) {
+            return true;
+        }
+        if (StrUtil.isBlank(paidForMonth)) {
+            return false;
+        }
+        try {
+            YearMonth.parse(paidForMonth);
+            return true;
+        } catch (DateTimeParseException ignored) {
+            return false;
+        }
+    }
+
+    @AssertTrue(message = "考核周期、季度和起止时间配置不正确")
+    @JsonIgnore
+    public boolean isCycleConfigValid() {
+        if (cycleType == null) {
+            return true;
+        }
+        if (startTime == null || endTime == null || endTime.isBefore(startTime)) {
+            return false;
+        }
+        if (Objects.equals(cycleType, HrmPerformanceCycleTypeEnum.OTHER.getType())) {
+            return StrUtil.isNotBlank(cycle) && quarter == null;
+        }
+        try {
+            if (Objects.equals(cycleType, HrmPerformanceCycleTypeEnum.MONTH.getType())) {
+                YearMonth month = YearMonth.parse(cycle);
+                return quarter == null && startTime.toLocalDate().equals(month.atDay(1))
+                        && endTime.toLocalDate().equals(month.atEndOfMonth());
+            }
+            Year year = Year.parse(cycle);
+            int beginMonth = 1;
+            int endMonth = 12;
+            if (Objects.equals(cycleType, HrmPerformanceCycleTypeEnum.QUARTER.getType())) {
+                if (HrmPerformanceQuarterEnum.valueOf(quarter) == null) {
+                    return false;
+                }
+                beginMonth = (quarter - 1) * 3 + 1;
+                endMonth = beginMonth + 2;
+            } else if (Objects.equals(cycleType,
+                    HrmPerformanceCycleTypeEnum.FIRST_HALF_YEAR.getType())) {
+                endMonth = 6;
+            } else if (Objects.equals(cycleType,
+                    HrmPerformanceCycleTypeEnum.SECOND_HALF_YEAR.getType())) {
+                beginMonth = 7;
+            }
+            if (!Objects.equals(cycleType, HrmPerformanceCycleTypeEnum.QUARTER.getType())
+                    && quarter != null) {
+                return false;
+            }
+            YearMonth beginYearMonth = year.atMonth(beginMonth);
+            YearMonth endYearMonth = year.atMonth(endMonth);
+            return startTime.toLocalDate().equals(beginYearMonth.atDay(1))
+                    && endTime.toLocalDate().equals(endYearMonth.atEndOfMonth());
+        } catch (DateTimeParseException | NullPointerException ignored) {
+            return false;
+        }
     }
 
     private boolean isHandlerStagesValid(List<HandlerStage> stages) {
@@ -585,7 +649,6 @@ public class HrmPerformancePlanSaveReqVO {
         if (Objects.equals(stage.getType(), HrmPerformanceRaterTypeEnum.SPECIFIED.getType())) {
             return stage.getEmployeeId() == null ? null : stage.getType() + ":" + stage.getEmployeeId();
         }
-        // TODO DONE @AI：使用 ObjectUtils.equalsAny 统一判断按层级区分的处理人类型。
         if (ObjectUtils.equalsAny(stage.getType(), HrmPerformanceRaterTypeEnum.SUPERIOR.getType(),
                 HrmPerformanceRaterTypeEnum.DEPT_LEADER.getType())) {
             return stage.getLevel() == null ? null : stage.getType() + ":" + stage.getLevel();

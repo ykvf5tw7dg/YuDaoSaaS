@@ -538,6 +538,39 @@ public class HrmPerformanceAssessmentProcessServiceImplTest extends BaseDbUnitTe
     }
 
     @Test
+    public void testStartResultAudit_preservesProcessedAuditStage() {
+        // mock 数据
+        HrmPerformancePlanDO plan = randomPlan();
+        plan.setResultAudit(true);
+        mockPlan(plan);
+        HrmPerformanceAssessmentDO assessment = randomAssessment(
+                plan.getId(), HrmPerformanceStageTypeEnum.OTHER_SCORE.getType());
+        assessmentMapper.insert(assessment);
+        HrmPerformanceAssessmentStageDO processedStage = randomStage(
+                assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType(),
+                "一级结果审核", 2001L, 4,
+                HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus());
+        assessmentStageMapper.insert(processedStage);
+        HrmPerformanceAssessmentStageDO resumeStage = randomStage(
+                assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType(),
+                "二级结果审核", HANDLER_USER_ID, 5,
+                HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus());
+        assessmentStageMapper.insert(resumeStage);
+        when(employeeService.getEmployee(HANDLER_USER_ID))
+                .thenReturn(new HrmEmployeeDO().setId(HANDLER_USER_ID).setUserId(HANDLER_USER_ID));
+
+        // 调用
+        HrmPortalPerformanceProcessRespVO result = processService.startResultAudit(assessment.getId());
+
+        // 断言
+        assertEquals(HrmPerformanceAssessmentStageStatusEnum.PROCESSED.getStatus(),
+                assessmentStageMapper.selectById(processedStage.getId()).getStatus());
+        assertEquals(HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus(),
+                assessmentStageMapper.selectById(resumeStage.getId()).getStatus());
+        assertEquals(resumeStage.getId(), result.getNextStageId());
+    }
+
+    @Test
     public void testStartResultAudit_withoutAuditAndResultConfirmationCompletesEndStage() {
         // mock 数据
         HrmPerformancePlanDO plan = randomPlan();

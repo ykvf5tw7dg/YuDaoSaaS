@@ -33,6 +33,7 @@ public interface HrmPerformanceAssessmentStageMapper
                 .orderByAsc(HrmPerformanceAssessmentStageDO::getId));
     }
 
+    // TODO DONE @AI：阶段列表依赖考核、阶段顺序，保留显式稳定排序，不改用无排序的父方法。
     default List<HrmPerformanceAssessmentStageDO> selectListByAssessmentIds(
             Collection<Long> assessmentIds) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentStageDO>()
@@ -150,6 +151,20 @@ public interface HrmPerformanceAssessmentStageMapper
         return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
                 .eq(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId)
                 .eq(HrmPerformanceAssessmentStageDO::getType, type)
+                .set(HrmPerformanceAssessmentStageDO::getStatus, status)
+                .set(HrmPerformanceAssessmentStageDO::getComment, null)
+                .set(HrmPerformanceAssessmentStageDO::getRejectReason, null)
+                .set(HrmPerformanceAssessmentStageDO::getSubmitTime, null)
+                .set(HrmPerformanceAssessmentStageDO::getDeadlineTime, null));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateToResetByAssessmentIdAndTypeAndSortGreaterThanOrEqual(
+            Long assessmentId, Integer type, Integer sort, Integer status) {
+        return update(new LambdaUpdateWrapper<HrmPerformanceAssessmentStageDO>()
+                .eq(HrmPerformanceAssessmentStageDO::getAssessmentId, assessmentId)
+                .eq(HrmPerformanceAssessmentStageDO::getType, type)
+                .ge(HrmPerformanceAssessmentStageDO::getSort, sort)
                 .set(HrmPerformanceAssessmentStageDO::getStatus, status)
                 .set(HrmPerformanceAssessmentStageDO::getComment, null)
                 .set(HrmPerformanceAssessmentStageDO::getRejectReason, null)

@@ -552,7 +552,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(assessmentId);
         HrmPerformancePlanDO plan = validatePlanRunning(assessment);
         LocalDateTime currentTime = LocalDateTime.now();
-        resetProcessStages(assessmentId, HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
+        // 结果审核驳回重评时保留已通过的前置审核节点，只激活首个未处理节点。
         assessment.setStatus(HrmPerformancePlanStatusEnum.RUNNING.getStatus())
                 .setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType())
@@ -627,7 +627,8 @@ public class HrmPerformanceAssessmentProcessServiceImpl
             condition = "{{#_ret}}")
     public boolean processAppealTimeout(Long stageId) {
         // 1.1 校验申诉阶段仍处于待处理状态
-        HrmPerformanceAssessmentStageDO stage = assessmentStageMapper.selectById(stageId);
+        HrmPerformanceAssessmentStageDO stage = assessmentStageMapper.selectOneForUpdate(
+                HrmPerformanceAssessmentStageDO::getId, stageId);
         if (stage == null
                 || ObjUtil.notEqual(stage.getType(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType())
                 || ObjUtil.notEqual(stage.getStatus(),
@@ -702,7 +703,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                     .setResultAuditTime(currentTime).setResultAuditReason(comment);
             clearFinalResult(assessment);
             List<HrmPerformanceAssessmentStageDO> reopenStages =
-                    reopenReviewStages(assessment, reviewStageIds);
+                    reopenReviewStages(assessment, reviewStageIds, stage.getSort());
             notifyProcessResult(assessment, convertSet(reopenStages,
                             HrmPerformanceAssessmentStageDO::getHandlerEmployeeId,
                             reviewStage -> reviewStage.getHandlerEmployeeId() != null),
@@ -793,7 +794,7 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 assessment.setAppealStatus(HrmPerformanceAppealStatusEnum.PASS.getStatus())
                         .setAppealTime(currentTime).setAppealComment(comment);
                 clearFinalResult(assessment);
-                reopenReviewStages(assessment, completeAppealRecords(assessment.getId()));
+                reopenReviewStages(assessment, completeAppealRecords(assessment.getId()), null);
                 notifyProcessResult(assessment, Collections.singleton(assessment.getEmployeeId()),
                         "绩效申诉", "已通过，相关评分将重新处理");
             }
@@ -845,10 +846,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
      *
      * @param assessment 员工绩效考核
      * @param selectedStageIds 指定评分阶段编号列表
+     * @param resultAuditResumeSort 结果审核恢复层级；为空时重新开始结果审核
      * @return 重新打开的评分阶段列表
      */
     private List<HrmPerformanceAssessmentStageDO> reopenReviewStages(
-            HrmPerformanceAssessmentDO assessment, List<Long> selectedStageIds) {
+            HrmPerformanceAssessmentDO assessment, List<Long> selectedStageIds,
+            Integer resultAuditResumeSort) {
         // 1. 获得明确选择的已完成评分阶段
         List<HrmPerformanceAssessmentStageDO> reviewStages = assessmentStageMapper.selectListByAssessmentIdAndTypes(
                 assessment.getId(), HrmPerformanceStageTypeEnum.REVIEW_TYPES);
@@ -876,7 +879,13 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         }
 
         // 3. 重置后续流程阶段，并以首个重新评分阶段作为当前阶段
-        resetProcessStages(assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
+        if (resultAuditResumeSort == null) {
+            resetProcessStages(assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType());
+        } else {
+            assessmentStageMapper.updateToResetByAssessmentIdAndTypeAndSortGreaterThanOrEqual(
+                    assessment.getId(), HrmPerformanceStageTypeEnum.RESULT_AUDIT.getType(),
+                    resultAuditResumeSort, HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus());
+        }
         resetProcessStages(assessment.getId(), HrmPerformanceStageTypeEnum.APPEAL_CONFIRM.getType());
         assessment.setProcessStatus(HrmPerformanceAssessmentProcessStatusEnum.PROCESSING.getStatus())
                 .setStageSort(firstStage.getSort()).setStageType(firstStage.getType());
@@ -922,11 +931,12 @@ public class HrmPerformanceAssessmentProcessServiceImpl
      */
     private void clearFinalResult(HrmPerformanceAssessmentDO assessment) {
         // 1. 同步清空内存中的最终结果
-        assessment.setScore(null).setResultLevel(null).setCoefficient(BigDecimal.ONE);
+        assessment.setScore(null).setResultLevel(null).setCoefficient(BigDecimal.ONE)
+                .setSelfComment(null).setReviewerComment(null);
 
         // 2. 清空员工绩效考核和指标结果
         assessmentMapper.updateResultToClearById(assessment.getId());
-        assessmentQuotaMapper.updateFinalScoreToNullByAssessmentId(assessment.getId());
+        assessmentQuotaMapper.updateReviewScoreToNullByAssessmentId(assessment.getId());
     }
 
     /**
@@ -1185,7 +1195,15 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         if (stage == null) {
             throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
         }
-        return stage;
+        HrmPerformanceAssessmentStageDO lockedStage = assessmentStageMapper.selectOneForUpdate(
+                HrmPerformanceAssessmentStageDO::getId, stage.getId());
+        if (lockedStage == null || ObjUtil.notEqual(lockedStage.getAssessmentId(), assessmentId)
+                || ObjUtil.notEqual(lockedStage.getType(), type)
+                || ObjUtil.notEqual(lockedStage.getStatus(),
+                HrmPerformanceAssessmentStageStatusEnum.PENDING.getStatus())) {
+            throw exception(PERFORMANCE_STAGE_ACTION_INVALID);
+        }
+        return lockedStage;
     }
 
     private void validateStageHandler(Long userId, HrmPerformanceAssessmentStageDO stage) {

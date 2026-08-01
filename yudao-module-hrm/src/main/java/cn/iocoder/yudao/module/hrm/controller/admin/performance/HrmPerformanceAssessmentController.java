@@ -1,11 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.performance;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
-import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
-import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeeRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
@@ -39,7 +36,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -144,19 +140,8 @@ public class HrmPerformanceAssessmentController {
     @PreAuthorize("@ss.hasPermission('hrm:performance:archive:query')")
     public CommonResult<PageResult<HrmPerformanceArchiveEmployeeRespVO>> getPerformanceArchiveEmployeePage(
             @Validated HrmPerformanceArchiveEmployeePageReqVO reqVO) {
-        // 1. 查询存在归档考核的员工
-        List<HrmPerformanceAssessmentDO> assessments =
-                performanceAssessmentService.getPerformanceAssessmentListByStatus(
-                        HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
-        List<Long> employeeIds = new ArrayList<>(
-                convertSet(assessments, HrmPerformanceAssessmentDO::getEmployeeId));
-        if (CollUtil.isEmpty(employeeIds)) {
-            return success(PageResult.empty());
-        }
-        // 2. 查询员工分页
-        HrmEmployeePageReqVO employeeReqVO = BeanUtils.toBean(reqVO, HrmEmployeePageReqVO.class)
-                .setIds(employeeIds);
-        PageResult<HrmEmployeeDO> pageResult = employeeService.getEmployeePage(employeeReqVO);
+        PageResult<HrmEmployeeDO> pageResult =
+                performanceAssessmentService.getPerformanceArchiveEmployeePage(reqVO);
         return success(performanceAssessmentQueryService.getPerformanceArchiveEmployeeRespVOPage(pageResult));
     }
 

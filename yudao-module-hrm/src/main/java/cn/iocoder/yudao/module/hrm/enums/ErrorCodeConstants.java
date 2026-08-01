@@ -232,6 +232,8 @@ public interface ErrorCodeConstants {
     // ========== 员工绩效考核 1-050-600-006 ==========
     ErrorCode PERFORMANCE_ASSESSMENT_NOT_EXISTS = new ErrorCode(1_050_600_006, "员工绩效考核不存在");
     ErrorCode PERFORMANCE_DATA_ILLEGAL = new ErrorCode(1_050_600_007, "绩效数据不合法");
+    ErrorCode PERFORMANCE_RESULT_LEVEL_NOT_MATCH =
+            new ErrorCode(1_050_600_028, "绩效总分未匹配到结果等级，请检查绩效结果模板");
 
     // ========== 绩效流程 1-050-600-008 ==========
     ErrorCode PERFORMANCE_STAGE_ACTION_INVALID = new ErrorCode(1_050_600_008, "当前绩效阶段不允许执行该操作");

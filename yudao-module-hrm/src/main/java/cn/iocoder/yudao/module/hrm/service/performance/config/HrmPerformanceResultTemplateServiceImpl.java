@@ -103,6 +103,7 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
 
     @Override
     public HrmPerformanceResultTemplateDO getPerformanceResultTemplate(Long id) {
+        // TODO DONE @AI：get 查询保持聚焦，不存在时返回空，由需要强校验的业务调用 validate 方法。
         return resultTemplateMapper.selectById(id);
     }
 

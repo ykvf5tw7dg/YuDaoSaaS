@@ -32,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -40,15 +42,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.time.LocalDateTime;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.filterList;
 import static cn.iocoder.yudao.framework.common.util.object.ObjectUtils.notEqualsAny;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STARTED_CANNOT_MODIFY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_PLAN_STATUS_NOT_ALLOW_DELETE;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_STAGE_ACTION_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_ARCHIVE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_PLAN_ARCHIVE_SUCCESS;
@@ -104,14 +107,19 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         HrmPerformanceResultTemplateDO resultTemplate =
                 performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
+        validatePlanScoreRange(assessmentTemplate);
 
         // 2. 创建绩效计划
-        reqVO.getAssessmentConfig().setName(assessmentTemplate.getName());
-        reqVO.getResultConfig().setName(resultTemplate.getName());
         HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
+                .setAssessmentConfig(BeanUtils.toBean(assessmentTemplate,
+                        HrmPerformanceAssessmentTemplateDO.AssessmentConfig.class))
+                .setResultConfig(BeanUtils.toBean(resultTemplate, HrmPerformancePlanDO.ResultConfig.class))
                 .setStatus(HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus())
                 .setStageType(HrmPerformanceStageTypeEnum.NOT_STARTED.getType())
                 .setOperationType(null);
+        if (!Boolean.TRUE.equals(plan.getSyncToSalary())) {
+            plan.setPaidForMonth(null);
+        }
         performancePlanMapper.insert(plan);
 
         // 3. 创建员工绩效考核
@@ -128,27 +136,31 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_UPDATE_SUCCESS)
     public void updatePerformancePlan(HrmPerformancePlanSaveReqVO reqVO) {
         // 1. 校验计划配置
-        HrmPerformancePlanDO oldPlan = validatePlanEditable(reqVO.getId());
+        HrmPerformancePlanDO oldPlan = performancePlanMapper.selectOneForUpdate(
+                HrmPerformancePlanDO::getId, reqVO.getId());
+        validatePlanEditable(oldPlan);
         validateNameUnique(reqVO.getId(), reqVO.getName());
         HrmPerformanceAssessmentTemplateDO assessmentTemplate = performanceAssessmentTemplateService
                 .validatePerformanceAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
         HrmPerformanceResultTemplateDO resultTemplate =
                 performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
+        validatePlanScoreRange(assessmentTemplate);
 
         // 2. 更新绩效计划，并保留内部维护的排除员工范围
-        reqVO.getAssessmentConfig().setName(assessmentTemplate.getName());
-        reqVO.getResultConfig().setName(resultTemplate.getName());
         HrmPerformancePlanDO plan = BeanUtils.toBean(reqVO, HrmPerformancePlanDO.class)
+                .setAssessmentConfig(BeanUtils.toBean(assessmentTemplate,
+                        HrmPerformanceAssessmentTemplateDO.AssessmentConfig.class))
+                .setResultConfig(BeanUtils.toBean(resultTemplate, HrmPerformancePlanDO.ResultConfig.class))
                 .setStatus(oldPlan.getStatus()).setStageType(oldPlan.getStageType())
                 .setOperationType(oldPlan.getOperationType());
-        // 排除范围不由计划表单提交，需要从原计划合并到本次更新数据
-        List<Scope> scopes = new ArrayList<>(plan.getScopes());
-        Scope excludedScope = CollUtil.findOne(oldPlan.getScopes(),
-                scope -> Objects.equals(scope.getType(), HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType()));
-        if (excludedScope != null) {
-            scopes.add(excludedScope);
+        if (!Boolean.TRUE.equals(plan.getSyncToSalary())) {
+            plan.setPaidForMonth(null);
         }
+        // 排除员工范围不由计划表单提交，需要从原计划合并到本次更新数据
+        List<Scope> scopes = new ArrayList<>(plan.getScopes());
+        scopes.addAll(filterList(oldPlan.getScopes(), scope -> Objects.equals(scope.getType(),
+                HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType())));
         plan.setScopes(scopes);
         performancePlanMapper.updateById(plan);
 
@@ -204,11 +216,13 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     public void addPerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO) {
         // 1. 校验计划和员工
-        HrmPerformancePlanDO plan = validatePlanEditable(reqVO.getPlanId());
+        HrmPerformancePlanDO plan = performancePlanMapper.selectOneForUpdate(
+                HrmPerformancePlanDO::getId, reqVO.getPlanId());
+        validatePlanEditable(plan);
         employeeService.validateEmployeeListExists(reqVO.getEmployeeIds());
 
-        // 2. 从排除范围移除员工
-        updatePlanExcludedEmployeeIds(plan, reqVO.getEmployeeIds(), false);
+        // 2. 将手工加入员工写入普通员工范围，并从排除范围移除
+        updatePlanEmployeeScope(plan, reqVO.getEmployeeIds(), true);
 
         // 3. 添加员工绩效考核
         performanceAssessmentService.addPerformanceAssessmentList(plan, reqVO.getEmployeeIds());
@@ -218,14 +232,16 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     @Transactional(rollbackFor = Exception.class)
     public void removePerformancePlanEmployees(HrmPerformanceAssessmentBatchReqVO reqVO) {
         // 1. 校验计划和员工
-        HrmPerformancePlanDO plan = validatePlanEditable(reqVO.getPlanId());
+        HrmPerformancePlanDO plan = performancePlanMapper.selectOneForUpdate(
+                HrmPerformancePlanDO::getId, reqVO.getPlanId());
+        validatePlanEditable(plan);
         if (CollUtil.isEmpty(reqVO.getEmployeeIds())) {
             return;
         }
         employeeService.validateEmployeeListExists(reqVO.getEmployeeIds());
 
-        // 2. 记录排除范围
-        updatePlanExcludedEmployeeIds(plan, reqVO.getEmployeeIds(), true);
+        // 2. 从普通员工范围移除，并记录排除员工
+        updatePlanEmployeeScope(plan, reqVO.getEmployeeIds(), false);
 
         // 3. 删除员工绩效考核
         performanceAssessmentService.deletePerformanceAssessmentList(plan.getId(), reqVO.getEmployeeIds());
@@ -237,7 +253,9 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
             bizNo = "{{#performancePlan.id}}", success = HRM_PERFORMANCE_PLAN_START_SUCCESS)
     public void startPerformancePlan(Long id) {
         // 1. 校验计划并补齐参评员工
-        HrmPerformancePlanDO plan = validatePlanEditable(id);
+        HrmPerformancePlanDO plan = performancePlanMapper.selectOneForUpdate(
+                HrmPerformancePlanDO::getId, id);
+        validatePlanEditable(plan);
         performanceAssessmentService.addPerformanceAssessmentList(plan, resolvePlanScopeEmployeeIds(plan));
 
         // 2. 启动员工绩效考核
@@ -339,12 +357,14 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
 
     @Override
     public long getPerformancePlanCountByAssessmentTemplateId(Long assessmentTemplateId) {
-        return performancePlanMapper.selectCountByAssessmentTemplateId(assessmentTemplateId);
+        return performancePlanMapper.selectCount(
+                HrmPerformancePlanDO::getAssessmentTemplateId, assessmentTemplateId);
     }
 
     @Override
     public long getPerformancePlanCountByResultTemplateId(Long resultTemplateId) {
-        return performancePlanMapper.selectCountByResultTemplateId(resultTemplateId);
+        return performancePlanMapper.selectCount(
+                HrmPerformancePlanDO::getResultTemplateId, resultTemplateId);
     }
 
     @Override
@@ -423,41 +443,60 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
     }
 
     /**
-     * 更新计划排除员工范围
+     * 更新计划手工加入、排除的员工范围
      *
      * @param plan 绩效计划
      * @param employeeIds 员工编号集合
-     * @param add 是否添加
+     * @param include 是否额外加入计划
      */
-    private void updatePlanExcludedEmployeeIds(
-            HrmPerformancePlanDO plan, Collection<Long> employeeIds, boolean add) {
+    // TODO DONE @AI：对齐悟空 addAppraisalEmployee，将手工加入员工写入普通员工范围。
+    private void updatePlanEmployeeScope(
+            HrmPerformancePlanDO plan, Collection<Long> employeeIds, boolean include) {
         if (CollUtil.isEmpty(employeeIds)) {
             return;
         }
 
-        // 1. 获得当前排除员工
+        // 1. 获得当前普通员工范围和排除员工范围
         List<Scope> scopes = new ArrayList<>(plan.getScopes());
-        Scope exclusionScope = CollUtil.findOne(scopes,
+        Scope employeeScope = CollUtil.findOne(scopes,
+                scope -> Objects.equals(scope.getType(), HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType()));
+        Scope excludedScope = CollUtil.findOne(scopes,
                 scope -> Objects.equals(scope.getType(), HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType()));
+        Set<Long> directEmployeeIds = new LinkedHashSet<>();
         Set<Long> excludedEmployeeIds = new LinkedHashSet<>();
-        if (exclusionScope != null && CollUtil.isNotEmpty(exclusionScope.getEmployeeIds())) {
-            excludedEmployeeIds.addAll(exclusionScope.getEmployeeIds());
+        if (employeeScope != null && CollUtil.isNotEmpty(employeeScope.getEmployeeIds())) {
+            directEmployeeIds.addAll(employeeScope.getEmployeeIds());
+        }
+        if (excludedScope != null && CollUtil.isNotEmpty(excludedScope.getEmployeeIds())) {
+            excludedEmployeeIds.addAll(excludedScope.getEmployeeIds());
         }
 
-        // 2. 添加或者移除排除员工
-        if (add) {
-            excludedEmployeeIds.addAll(employeeIds);
-        } else {
+        // 2. 更新普通员工范围和排除员工范围
+        if (include) {
+            directEmployeeIds.addAll(employeeIds);
             excludedEmployeeIds.removeAll(employeeIds);
+        } else {
+            directEmployeeIds.removeAll(employeeIds);
+            excludedEmployeeIds.addAll(employeeIds);
         }
-        if (exclusionScope == null && CollUtil.isNotEmpty(excludedEmployeeIds)) {
-            exclusionScope = new Scope().setType(HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType());
-            scopes.add(exclusionScope);
+        if (employeeScope == null && CollUtil.isNotEmpty(directEmployeeIds)) {
+            employeeScope = new Scope().setType(HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType());
+            scopes.add(employeeScope);
         }
-        if (exclusionScope != null) {
-            exclusionScope.setEmployeeIds(new ArrayList<>(excludedEmployeeIds));
+        if (employeeScope != null) {
+            employeeScope.setEmployeeIds(new ArrayList<>(directEmployeeIds));
+            if (CollUtil.isEmpty(directEmployeeIds) && CollUtil.isEmpty(employeeScope.getDeptIds())) {
+                scopes.remove(employeeScope);
+            }
+        }
+        if (excludedScope == null && CollUtil.isNotEmpty(excludedEmployeeIds)) {
+            excludedScope = new Scope().setType(HrmPerformancePlanScopeTypeEnum.EXCLUDED_EMPLOYEE.getType());
+            scopes.add(excludedScope);
+        }
+        if (excludedScope != null) {
+            excludedScope.setEmployeeIds(new ArrayList<>(excludedEmployeeIds));
             if (CollUtil.isEmpty(excludedEmployeeIds)) {
-                scopes.remove(exclusionScope);
+                scopes.remove(excludedScope);
             }
         }
 
@@ -516,19 +555,28 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         }
     }
 
+    // TODO @AI：注释
     /**
      * 校验绩效计划可以编辑
      *
      * @param id 绩效计划编号
      * @return 绩效计划
      */
-    private HrmPerformancePlanDO validatePlanEditable(Long id) {
-        HrmPerformancePlanDO plan = validatePerformancePlanExists(id);
+    private void validatePlanEditable(HrmPerformancePlanDO plan) {
+        if (plan == null) {
+            throw exception(PERFORMANCE_PLAN_NOT_EXISTS);
+        }
         if (notEqualsAny(plan.getStatus(),
                 HrmPerformancePlanStatusEnum.DRAFT.getStatus(), HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus())) {
             throw exception(PERFORMANCE_PLAN_STARTED_CANNOT_MODIFY);
         }
-        return plan;
+    }
+
+    private void validatePlanScoreRange(HrmPerformanceAssessmentTemplateDO assessmentTemplate) {
+        if (assessmentTemplate.getUpperLimitScore() == null
+                || assessmentTemplate.getUpperLimitScore().compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw exception(PERFORMANCE_DATA_ILLEGAL);
+        }
     }
 
     private void validateNameUnique(Long id, String name) {

@@ -45,6 +45,7 @@ import java.util.List;
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertServiceException;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_REVIEW_STAGE_NO_PERMISSION;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_RESULT_LEVEL_NOT_MATCH;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -171,8 +172,8 @@ public class HrmPerformanceAssessmentReviewServiceImplTest extends BaseDbUnitTes
         // 断言
         assertEquals(new BigDecimal("80.00"), preview.getStageScore());
         assertEquals("B", preview.getStageResultLevel());
-        assertEquals(new BigDecimal("80.00"), preview.getProjectedScore());
-        assertEquals("B", preview.getProjectedResultLevel());
+        assertEquals(new BigDecimal("80.00"), preview.getCumulativeScore());
+        assertEquals("B", preview.getCumulativeResultLevel());
         assertTrue(assessmentQuotaScoreMapper.selectListByAssessmentStageIds(
                 Collections.singleton(fixture.reviewStage.getId())).isEmpty());
         HrmPerformanceAssessmentQuotaDO quota = assessmentQuotaMapper.selectById(fixture.quota.getId());
@@ -215,7 +216,52 @@ public class HrmPerformanceAssessmentReviewServiceImplTest extends BaseDbUnitTes
 
         // 断言
         assertEquals("B", preview.getStageResultLevel());
-        assertEquals("B", preview.getProjectedResultLevel());
+        assertEquals("B", preview.getCumulativeResultLevel());
+    }
+
+    @Test
+    public void testPreviewScore_multipleStages_hidesCumulativeLevel() {
+        // mock 数据
+        PreviewFixture fixture = createPreviewFixture();
+        fixture.reviewStage.setWeight(new BigDecimal("50"));
+        assessmentStageMapper.updateById(fixture.reviewStage);
+        assessmentStageMapper.insert(new HrmPerformanceAssessmentStageDO()
+                .setAssessmentId(fixture.assessment.getId()).setName("直属上级评分")
+                .setType(HrmPerformanceStageTypeEnum.OTHER_SCORE.getType())
+                .setRaterType(HrmPerformanceRaterTypeEnum.SUPERIOR.getType()).setHandlerEmployeeId(201L)
+                .setWeight(new BigDecimal("50"))
+                .setStatus(HrmPerformanceAssessmentStageStatusEnum.NOT_PROCESSED.getStatus()).setSort(2));
+        HrmPortalPerformanceQuotaSaveReqVO quotaReqVO = new HrmPortalPerformanceQuotaSaveReqVO()
+                .setId(fixture.quota.getId()).setSelfScore(new BigDecimal("80"));
+        HrmPortalPerformanceScoreReqVO reqVO = new HrmPortalPerformanceScoreReqVO()
+                .setAssessmentId(fixture.assessment.getId()).setReviewStageId(fixture.reviewStage.getId())
+                .setQuotas(Collections.singletonList(quotaReqVO));
+
+        // 调用
+        HrmPortalPerformanceScorePreviewRespVO preview = reviewService.previewScore(1001L, reqVO);
+
+        // 断言
+        assertEquals(new BigDecimal("40.00"), preview.getCumulativeScore());
+        assertNull(preview.getCumulativeResultLevel());
+    }
+
+    @Test
+    public void testScoreAssessment_resultLevelNotMatch() {
+        // mock 数据
+        PreviewFixture fixture = createPreviewFixture();
+        fixture.plan.setResultConfig(ResultConfig.builder().name("不完整结果模板")
+                .levels(Collections.singletonList(Level.builder().name("A")
+                        .minScore(new BigDecimal("90")).maxScore(new BigDecimal("100"))
+                        .coefficient(BigDecimal.ONE).build())).build());
+        HrmPortalPerformanceQuotaSaveReqVO quotaReqVO = new HrmPortalPerformanceQuotaSaveReqVO()
+                .setId(fixture.quota.getId()).setSelfScore(new BigDecimal("80"));
+        HrmPortalPerformanceScoreReqVO reqVO = new HrmPortalPerformanceScoreReqVO()
+                .setAssessmentId(fixture.assessment.getId()).setReviewStageId(fixture.reviewStage.getId())
+                .setQuotas(Collections.singletonList(quotaReqVO));
+
+        // 调用，并断言未命中等级时不保存空结果
+        assertServiceException(() -> reviewService.scoreAssessment(1001L, reqVO),
+                PERFORMANCE_RESULT_LEVEL_NOT_MATCH);
     }
 
     @Test

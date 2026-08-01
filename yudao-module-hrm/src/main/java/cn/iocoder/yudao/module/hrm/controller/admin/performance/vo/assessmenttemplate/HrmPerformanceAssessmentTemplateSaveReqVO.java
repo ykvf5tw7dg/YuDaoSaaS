@@ -53,6 +53,7 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
     @Schema(description = "分数上限", requiredMode = Schema.RequiredMode.REQUIRED, example = "100")
     @NotNull(message = "分数上限不能为空")
     @DecimalMin(value = "0", message = "分数上限不能小于 0")
+    @DecimalMax(value = "100", message = "分数上限不能大于 100")
     private BigDecimal upperLimitScore;
 
     @Schema(description = "考核维度列表", requiredMode = Schema.RequiredMode.REQUIRED)

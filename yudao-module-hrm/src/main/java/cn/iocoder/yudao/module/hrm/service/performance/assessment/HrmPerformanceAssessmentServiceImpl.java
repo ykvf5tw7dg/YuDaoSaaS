@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchivePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceAssessmentPageReqVO;
@@ -171,6 +172,13 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
     public PageResult<HrmPerformanceAssessmentDO> getPerformanceAssessmentArchivePage(
             HrmPerformanceArchivePageReqVO reqVO) {
         return assessmentMapper.selectPageByStatus(
+                reqVO, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
+    }
+
+    @Override
+    public PageResult<HrmEmployeeDO> getPerformanceArchiveEmployeePage(
+            HrmPerformanceArchiveEmployeePageReqVO reqVO) {
+        return assessmentMapper.selectArchiveEmployeePage(
                 reqVO, HrmPerformancePlanStatusEnum.ARCHIVED.getStatus());
     }
 

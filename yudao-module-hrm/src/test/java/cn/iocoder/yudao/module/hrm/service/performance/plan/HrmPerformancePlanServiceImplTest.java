@@ -52,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -98,7 +99,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         assertEquals(true, plan.getResultAudit());
         assertEquals(true, plan.getResultConfirmation());
         assertEquals("季度考核模板", plan.getAssessmentConfig().getName());
-        assertEquals("计划专用业绩",
+        assertEquals("业绩",
                 CollUtil.getFirst(plan.getAssessmentConfig().getDimensions()).getName());
         assertEquals("季度结果模板", plan.getResultConfig().getName());
         verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
@@ -220,6 +221,33 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         verify(employeeService).validateEmployeeListExists(reqVO.getEmployeeIds());
         verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())), eq(reqVO.getEmployeeIds()));
+    }
+
+    @Test
+    public void testAddAssessments_persistsIncludedEmployeeForStart() {
+        // mock 数据
+        HrmPerformancePlanDO plan = buildPlan(
+                "待添加范围外员工计划", HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus(), 200L);
+        planMapper.insert(plan);
+        when(assessmentService.startPerformanceAssessmentList(any(HrmPerformancePlanDO.class)))
+                .thenReturn(HrmPerformanceStageTypeEnum.EXECUTING.getType());
+        HrmPerformanceAssessmentBatchReqVO reqVO = new HrmPerformanceAssessmentBatchReqVO()
+                .setPlanId(plan.getId()).setEmployeeIds(Collections.singletonList(201L));
+
+        // 调用
+        planService.addPerformancePlanEmployees(reqVO);
+
+        // 断言额外员工已写入普通员工范围，不依赖当前考核明细反推范围
+        HrmPerformancePlanDO updatedPlan = planMapper.selectById(plan.getId());
+        Scope employeeScope = CollUtil.findOne(updatedPlan.getScopes(), scope -> Objects.equals(
+                scope.getType(), HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType()));
+        assertEquals(Arrays.asList(200L, 201L), employeeScope.getEmployeeIds());
+        clearInvocations(assessmentService);
+
+        // 再次调用启动计划，并断言范围包含原范围和额外员工
+        planService.startPerformancePlan(plan.getId());
+        verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
+                Objects.equals(plan.getId(), actualPlan.getId())), eq(Arrays.asList(200L, 201L)));
     }
 
     @Test

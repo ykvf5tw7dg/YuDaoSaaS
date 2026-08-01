@@ -2,8 +2,10 @@ package cn.iocoder.yudao.module.hrm.service.performance.assessment;
 
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceArchiveEmployeePageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessment.HrmPerformanceAssessmentPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.assessment.HrmPortalPerformanceAssessmentPageReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerformanceAssessmentAppealRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.plan.HrmPerformancePlanDO;
@@ -12,6 +14,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.assessment.HrmPerf
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceResultTemplateDO.Level;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentAppealRecordMapper;
+import cn.iocoder.yudao.module.hrm.dal.mysql.employee.info.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.plan.HrmPerformancePlanMapper;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentActionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAssessmentProcessStatusEnum;
@@ -51,6 +54,8 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
     private HrmPerformanceAssessmentMapper assessmentMapper;
     @Resource
     private HrmPerformanceAssessmentAppealRecordMapper assessmentAppealRecordMapper;
+    @Resource
+    private HrmEmployeeMapper employeeMapper;
 
     @MockitoBean
     private HrmEmployeeService employeeService;
@@ -198,6 +203,40 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertEquals(1L, countMap.get(HrmPerformancePlanStatusEnum.RUNNING.getStatus()));
         assertEquals(1L, countMap.get(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus()));
+    }
+
+    @Test
+    public void testGetArchiveEmployeePage_distinctAndSearch() {
+        // mock 数据
+        HrmEmployeeDO matchedEmployee = HrmEmployeeDO.builder()
+                .name("研发员工").jobNumber("DEV-001").build();
+        employeeMapper.insert(matchedEmployee);
+        HrmEmployeeDO unmatchedEmployee = HrmEmployeeDO.builder()
+                .name("销售员工").jobNumber("SALE-001").build();
+        employeeMapper.insert(unmatchedEmployee);
+        assessmentMapper.insert(HrmPerformanceAssessmentDO.builder()
+                .planId(1L).employeeId(matchedEmployee.getId())
+                .status(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus()).build());
+        assessmentMapper.insert(HrmPerformanceAssessmentDO.builder()
+                .planId(2L).employeeId(matchedEmployee.getId())
+                .status(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus()).build());
+        assessmentMapper.insert(HrmPerformanceAssessmentDO.builder()
+                .planId(3L).employeeId(unmatchedEmployee.getId())
+                .status(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus()).build());
+
+        // 准备参数
+        HrmPerformanceArchiveEmployeePageReqVO reqVO = new HrmPerformanceArchiveEmployeePageReqVO();
+        reqVO.setPageNo(1);
+        reqVO.setPageSize(10);
+        reqVO.setSearch("DEV-001");
+
+        // 调用
+        PageResult<HrmEmployeeDO> pageResult =
+                assessmentService.getPerformanceArchiveEmployeePage(reqVO);
+
+        // 断言
+        assertEquals(1L, pageResult.getTotal());
+        assertEquals(matchedEmployee.getId(), pageResult.getList().get(0).getId());
     }
 
     @Test
