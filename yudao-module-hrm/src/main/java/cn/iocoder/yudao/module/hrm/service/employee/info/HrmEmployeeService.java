@@ -243,6 +243,14 @@ public interface HrmEmployeeService {
     void validateEmployeeListExists(Collection<Long> ids);
 
     /**
+     * 校验员工档案是否都处于指定入职状态
+     *
+     * @param ids 员工档案编号集合
+     * @param entryStatus 入职状态
+     */
+    void validateEmployeeListByEntryStatus(Collection<Long> ids, Integer entryStatus);
+
+    /**
      * 获得招聘候选人对应的员工
      *
      * @param candidateId 招聘候选人编号

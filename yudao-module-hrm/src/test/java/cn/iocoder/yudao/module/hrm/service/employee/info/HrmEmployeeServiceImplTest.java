@@ -83,6 +83,7 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomString;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_TOO_LARGE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
@@ -980,6 +981,31 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
 
         // 调用，并断言异常
         assertServiceException(() -> employeeService.createEmployee(reqVO), EMPLOYEE_USER_DUPLICATE);
+    }
+
+    @Test
+    public void testValidateEmployeeListByEntryStatus_success() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
+        employeeMapper.insert(employee);
+
+        // 调用
+        employeeService.validateEmployeeListByEntryStatus(
+                singleton(employee.getId()), HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+    }
+
+    @Test
+    public void testValidateEmployeeListByEntryStatus_invalid() {
+        // mock 数据
+        HrmEmployeeDO employee = randomEmployeeDO(o -> o.setName("已离职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus()));
+        employeeMapper.insert(employee);
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.validateEmployeeListByEntryStatus(
+                        singleton(employee.getId()), HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()),
+                EMPLOYEE_ENTRY_STATUS_INVALID, employee.getName());
     }
 
     @Test

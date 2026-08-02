@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPo
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.post.HrmRecruitPostMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -41,6 +42,7 @@ import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -83,8 +85,9 @@ public class HrmRecruitPostServiceImplTest extends BaseDbUnitTest {
         assertEquals(HrmRecruitPostStatusEnum.RECRUITING.getStatus(), recruitPost.getStatus());
         verify(recruitPostTypeService).validateRecruitPostTypeExists(reqVO.getPostTypeId());
         verify(deptApi).validateDeptList(singleton(reqVO.getDeptId()));
-        verify(employeeService).validateEmployeeListExists(
-                new HashSet<>(asList(reqVO.getOwnerEmployeeId(), 201L, 202L)));
+        verify(employeeService).validateEmployeeListByEntryStatus(
+                new HashSet<>(asList(reqVO.getOwnerEmployeeId(), 201L, 202L)),
+                HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
     }
 
     @Test
@@ -106,7 +109,8 @@ public class HrmRecruitPostServiceImplTest extends BaseDbUnitTest {
         HrmRecruitPostSaveReqVO reqVO = randomRecruitPostSaveReqVO();
         // mock 方法
         doThrow(exception(EMPLOYEE_NOT_EXISTS)).when(employeeService)
-                .validateEmployeeListExists(anyCollection());
+                .validateEmployeeListByEntryStatus(anyCollection(),
+                        eq(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
 
         // 调用，并断言异常
         assertServiceException(() -> recruitPostService.createRecruitPost(reqVO), EMPLOYEE_NOT_EXISTS);

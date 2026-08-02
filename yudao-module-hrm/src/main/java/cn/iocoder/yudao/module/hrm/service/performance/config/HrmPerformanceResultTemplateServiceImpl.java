@@ -56,14 +56,10 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     public void updatePerformanceResultTemplate(HrmPerformanceResultTemplateSaveReqVO updateReqVO) {
         // 1.1 校验结果模板存在
         validatePerformanceResultTemplateExists(updateReqVO.getId());
-        // 1.2 校验结果模板未被绩效计划使用
-        if (performancePlanService.getPerformancePlanCountByResultTemplateId(updateReqVO.getId()) > 0) {
-            throw exception(PERFORMANCE_DATA_ILLEGAL);
-        }
-        // 1.3 校验结果模板名称唯一
+        // 1.2 校验结果模板名称唯一
         validateResultTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
-        // 2. 更新结果模板
+        // 2. 更新结果模板；绩效计划保存配置快照，不受模板后续修改影响
         HrmPerformanceResultTemplateDO template = BeanUtils.toBean(
                 updateReqVO, HrmPerformanceResultTemplateDO.class);
         resultTemplateMapper.updateById(template);

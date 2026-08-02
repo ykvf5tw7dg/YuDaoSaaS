@@ -123,14 +123,18 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
         // mock 数据
         Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
-        when(performancePlanService.getPerformancePlanCountByAssessmentTemplateId(templateId)).thenReturn(1L);
         // 准备参数
         HrmPerformanceAssessmentTemplateSaveReqVO reqVO =
                 createAssessmentTemplateReqVO("年度考核模板").setId(templateId);
 
-        // 调用，并断言异常
-        assertServiceException(() -> assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO),
-                PERFORMANCE_DATA_ILLEGAL);
+        // mock 方法：模拟模板已经被计划引用
+        when(performancePlanService.getPerformancePlanCountByAssessmentTemplateId(templateId)).thenReturn(1L);
+
+        // 调用
+        assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO);
+
+        // 断言：计划使用配置快照，模板被引用后仍可更新
+        assertEquals(reqVO.getName(), assessmentTemplateMapper.selectById(templateId).getName());
     }
 
     @Test

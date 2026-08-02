@@ -60,14 +60,10 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     public void updatePerformanceAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO) {
         // 1.1 校验模板存在
         validatePerformanceAssessmentTemplateExists(updateReqVO.getId());
-        // 1.2 校验模板未被绩效计划使用
-        if (performancePlanService.getPerformancePlanCountByAssessmentTemplateId(updateReqVO.getId()) > 0) {
-            throw exception(PERFORMANCE_DATA_ILLEGAL);
-        }
-        // 1.3 校验模板名称唯一
+        // 1.2 校验模板名称唯一
         validateAssessmentTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
-        // 2. 更新考核模板
+        // 2. 更新考核模板；绩效计划保存配置快照，不受模板后续修改影响
         HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(
                 updateReqVO, HrmPerformanceAssessmentTemplateDO.class);
         normalizeAssessmentTemplate(template);

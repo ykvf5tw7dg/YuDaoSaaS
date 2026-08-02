@@ -9,6 +9,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPo
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostStatusReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.post.HrmRecruitPostDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.post.HrmRecruitPostMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.post.HrmRecruitPostStatusEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -151,7 +152,8 @@ public class HrmRecruitPostServiceImpl implements HrmRecruitPostService {
         // 2. 校验招聘负责人和面试官存在
         Set<Long> employeeIds = new HashSet<>(CollUtil.emptyIfNull(reqVO.getInterviewEmployeeIds()));
         CollectionUtils.addIfNotNull(employeeIds, reqVO.getOwnerEmployeeId());
-        employeeService.validateEmployeeListExists(employeeIds);
+        employeeService.validateEmployeeListByEntryStatus(
+                employeeIds, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
     }
 
 }

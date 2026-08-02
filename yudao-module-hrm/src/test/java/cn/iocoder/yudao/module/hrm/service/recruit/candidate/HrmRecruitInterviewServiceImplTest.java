@@ -8,6 +8,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitInterviewDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.candidate.HrmRecruitInterviewMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitInterviewResultEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
@@ -94,7 +95,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         assertEquals(firstInterview.getStageNumber() + 1, interview.getStageNumber());
         assertEquals(HrmRecruitInterviewResultEnum.UNFINISHED.getResult(), interview.getResult());
         verify(recruitCandidateService).updateRecruitCandidateInterview(candidateId, 2);
-        verify(employeeService).validateEmployeeListExists(anyCollection());
+        verify(employeeService).validateEmployeeListByEntryStatus(
+                anyCollection(), eq(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
     }
 
     @Test
@@ -108,7 +110,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
                 .thenReturn(randomPojo(HrmRecruitCandidateDO.class, o -> o.setId(candidateId)
                         .setStatus(HrmRecruitCandidateStatusEnum.PRIMARY_PASS.getStatus())));
         doThrow(exception(EMPLOYEE_NOT_EXISTS)).when(employeeService)
-                .validateEmployeeListExists(anyCollection());
+                .validateEmployeeListByEntryStatus(anyCollection(),
+                        eq(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
 
         // 调用，并断言异常
         assertServiceException(() -> recruitInterviewService.createRecruitInterview(reqVO), EMPLOYEE_NOT_EXISTS);
@@ -134,8 +137,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertEquals(asList(2L, 3L),
                 recruitInterviewMapper.selectById(interviewId).getOtherInterviewEmployeeIds());
-        verify(employeeService).validateEmployeeListExists(
-                new HashSet<>(asList(1L, 2L, 3L)));
+        verify(employeeService).validateEmployeeListByEntryStatus(
+                new HashSet<>(asList(1L, 2L, 3L)), HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
     }
 
     @Test
@@ -157,7 +160,8 @@ public class HrmRecruitInterviewServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertEquals(emptyList(),
                 recruitInterviewMapper.selectById(interviewId).getOtherInterviewEmployeeIds());
-        verify(employeeService).validateEmployeeListExists(singleton(1L));
+        verify(employeeService).validateEmployeeListByEntryStatus(
+                singleton(1L), HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
     }
 
     @Test

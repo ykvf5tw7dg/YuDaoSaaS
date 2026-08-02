@@ -151,13 +151,14 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
         HrmPerformanceResultTemplateSaveReqVO updateReqVO = randomResultTemplateSaveReqVO("新等级模板");
         updateReqVO.setId(template.getId());
 
-        // mock 方法
+        // mock 方法：模拟模板已经被计划引用
         when(performancePlanService.getPerformancePlanCountByResultTemplateId(template.getId())).thenReturn(1L);
 
-        // 调用，并断言异常
-        assertServiceException(() -> resultTemplateService.updatePerformanceResultTemplate(updateReqVO),
-                PERFORMANCE_DATA_ILLEGAL);
-        assertEquals(template.getName(), resultTemplateMapper.selectById(template.getId()).getName());
+        // 调用
+        resultTemplateService.updatePerformanceResultTemplate(updateReqVO);
+
+        // 断言：计划使用配置快照，模板被引用后仍可更新
+        assertEquals(updateReqVO.getName(), resultTemplateMapper.selectById(template.getId()).getName());
     }
 
     @Test

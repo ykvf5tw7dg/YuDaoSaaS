@@ -20,6 +20,7 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_IMPORT_LIST_TOO_LARGE =
             new ErrorCode(1_050_100_036, "员工导入最多支持 {} 条数据");
     ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人或下属");
+    ErrorCode EMPLOYEE_ENTRY_STATUS_INVALID = new ErrorCode(1_050_100_037, "员工【{}】不是在职状态");
 
     // ========== 员工生命周期 1-050-100-004 ==========
     ErrorCode EMPLOYEE_CANDIDATE_CONVERTED = new ErrorCode(1_050_100_005, "招聘候选人已转为员工档案");

@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitInterviewDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.candidate.HrmRecruitInterviewMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitInterviewResultEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
@@ -319,7 +320,8 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         // 2. 一次性校验全部面试官员工档案存在
         Set<Long> employeeIds = new HashSet<>(otherEmployeeIds);
         employeeIds.add(reqVO.getInterviewEmployeeId());
-        employeeService.validateEmployeeListExists(employeeIds);
+        employeeService.validateEmployeeListByEntryStatus(
+                employeeIds, HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
     }
 
     private void sendRecruitInterviewArrangedMessage(HrmRecruitCandidateDO recruitCandidate,

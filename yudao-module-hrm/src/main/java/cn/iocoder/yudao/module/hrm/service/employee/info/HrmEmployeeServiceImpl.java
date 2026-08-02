@@ -103,6 +103,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CREA
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CREATE_USER_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_TOO_LARGE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
@@ -801,6 +802,23 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         Set<Long> employeeIds = new HashSet<>(ids);
         if (getEmployeeListByIds(employeeIds).size() != employeeIds.size()) {
             throw exception(EMPLOYEE_NOT_EXISTS);
+        }
+    }
+
+    @Override
+    public void validateEmployeeListByEntryStatus(Collection<Long> ids, Integer entryStatus) {
+        if (CollUtil.isEmpty(ids)) {
+            return;
+        }
+        Set<Long> employeeIds = new HashSet<>(ids);
+        List<HrmEmployeeDO> employees = getEmployeeListByIds(employeeIds);
+        if (employees.size() != employeeIds.size()) {
+            throw exception(EMPLOYEE_NOT_EXISTS);
+        }
+        HrmEmployeeDO invalidEmployee = CollUtil.findOne(employees,
+                employee -> ObjUtil.notEqual(employee.getEntryStatus(), entryStatus));
+        if (invalidEmployee != null) {
+            throw exception(EMPLOYEE_ENTRY_STATUS_INVALID, invalidEmployee.getName());
         }
     }
 
