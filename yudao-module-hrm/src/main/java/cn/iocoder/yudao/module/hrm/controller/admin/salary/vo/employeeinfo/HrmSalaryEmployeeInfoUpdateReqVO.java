@@ -7,6 +7,7 @@ import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryChangeRecordTy
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -44,6 +45,7 @@ public class HrmSalaryEmployeeInfoUpdateReqVO {
     private BigDecimal probationBeforeTotal;
 
     @Schema(description = "备注", example = "年度调薪")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
     @Schema(description = "薪资项列表")

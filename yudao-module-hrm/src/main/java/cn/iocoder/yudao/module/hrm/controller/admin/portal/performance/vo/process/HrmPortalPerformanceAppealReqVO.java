@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.proce
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -18,6 +19,7 @@ public class HrmPortalPerformanceAppealReqVO {
     @Schema(description = "申诉原因", requiredMode = Schema.RequiredMode.REQUIRED,
             example = "实际完成结果与评分依据不一致")
     @NotBlank(message = "申诉原因不能为空")
+    @Size(max = 500, message = "申诉原因不能超过 500 个字符")
     private String appealReason;
 
     @Schema(description = "申诉附件地址列表", example = "[https://example.com/appeal.pdf]")

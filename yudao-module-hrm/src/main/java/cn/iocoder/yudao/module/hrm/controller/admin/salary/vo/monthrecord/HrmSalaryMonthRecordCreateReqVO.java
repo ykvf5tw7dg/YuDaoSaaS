@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -25,6 +26,7 @@ public class HrmSalaryMonthRecordCreateReqVO {
     private Integer month;
 
     @Schema(description = "标题", example = "2026 年 7 月工资表")
+    @Size(max = 128, message = "标题不能超过 128 个字符")
     private String title;
 
     @Schema(description = "开始日期")

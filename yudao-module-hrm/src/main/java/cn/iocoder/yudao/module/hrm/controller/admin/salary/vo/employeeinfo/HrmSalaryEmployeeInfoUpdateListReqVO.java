@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -41,6 +42,7 @@ public class HrmSalaryEmployeeInfoUpdateListReqVO {
     private LocalDateTime effectTime;
 
     @Schema(description = "备注", example = "年度统一调薪")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
     @Schema(description = "薪资项列表", requiredMode = Schema.RequiredMode.REQUIRED)

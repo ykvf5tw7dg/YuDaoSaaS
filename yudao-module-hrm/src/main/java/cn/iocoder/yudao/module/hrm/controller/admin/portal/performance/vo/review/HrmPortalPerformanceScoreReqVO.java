@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.controller.admin.portal.performance.vo.revie
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -19,12 +20,15 @@ public class HrmPortalPerformanceScoreReqVO {
     private Long reviewStageId;
 
     @Schema(description = "说明", example = "本阶段评分完成")
+    @Size(max = 2000, message = "说明不能超过 2000 个字符")
     private String comment;
 
     @Schema(description = "自评说明", example = "已完成本季度目标")
+    @Size(max = 2000, message = "自评说明不能超过 2000 个字符")
     private String selfComment;
 
     @Schema(description = "评分人说明", example = "目标完成情况良好")
+    @Size(max = 2000, message = "评分人说明不能超过 2000 个字符")
     private String reviewerComment;
 
     @Schema(description = "指标列表")

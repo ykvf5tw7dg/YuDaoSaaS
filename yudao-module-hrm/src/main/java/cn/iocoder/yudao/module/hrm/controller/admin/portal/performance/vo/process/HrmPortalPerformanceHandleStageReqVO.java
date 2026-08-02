@@ -4,6 +4,7 @@ import cn.iocoder.yudao.framework.common.validation.InEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceConfirmationResultEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -26,6 +27,7 @@ public class HrmPortalPerformanceHandleStageReqVO {
     private Integer pass;
 
     @Schema(description = "处理意见", example = "审核通过")
+    @Size(max = 500, message = "处理意见不能超过 500 个字符")
     private String comment;
 
     @Schema(description = "退回评分阶段编号列表", example = "[1024, 1025]")

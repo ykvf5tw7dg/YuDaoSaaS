@@ -17,6 +17,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -35,9 +36,11 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
 
     @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "季度绩效模板")
     @NotBlank(message = "模板名称不能为空")
+    @Size(max = 50, message = "模板名称不能超过 50 个字符")
     private String name;
 
     @Schema(description = "模板说明", example = "适用于季度绩效考核")
+    @Size(max = 200, message = "模板说明不能超过 200 个字符")
     private String illustrate;
 
     @Schema(description = "计分方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
@@ -170,6 +173,7 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
 
         @Schema(description = "维度名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "工作业绩")
         @NotBlank(message = "维度名称不能为空")
+        @Size(max = 50, message = "维度名称不能超过 50 个字符")
         private String name;
 
         @Schema(description = "指标类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
@@ -184,6 +188,7 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
         private BigDecimal weight;
 
         @Schema(description = "备注", example = "核心业绩指标")
+        @Size(max = 200, message = "维度备注不能超过 200 个字符")
         private String remark;
 
         @Schema(description = "是否允许员工编辑", requiredMode = Schema.RequiredMode.REQUIRED, example = "true")
@@ -202,13 +207,16 @@ public class HrmPerformanceAssessmentTemplateSaveReqVO {
 
         @Schema(description = "指标名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "销售目标达成率")
         @NotBlank(message = "指标名称不能为空")
+        @Size(max = 50, message = "指标名称不能超过 50 个字符")
         private String name;
 
         @Schema(description = "指标说明", example = "按季度销售目标计算")
+        @Size(max = 200, message = "指标说明不能超过 200 个字符")
         private String illustrate;
 
         @Schema(description = "评分标准", requiredMode = Schema.RequiredMode.REQUIRED, example = "完成率达到 100% 得满分")
         @NotBlank(message = "评分标准不能为空")
+        @Size(max = 200, message = "评分标准不能超过 200 个字符")
         private String standard;
 
         @Schema(description = "指标权重", requiredMode = Schema.RequiredMode.REQUIRED, example = "50")
