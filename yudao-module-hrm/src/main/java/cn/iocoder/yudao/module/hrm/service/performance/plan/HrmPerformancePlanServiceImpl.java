@@ -555,12 +555,11 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         }
     }
 
-    // TODO @AI：注释
+    // TODO DONE @AI：已补充绩效计划可编辑校验的方法说明。
     /**
      * 校验绩效计划可以编辑
      *
-     * @param id 绩效计划编号
-     * @return 绩效计划
+     * @param plan 绩效计划
      */
     private void validatePlanEditable(HrmPerformancePlanDO plan) {
         if (plan == null) {

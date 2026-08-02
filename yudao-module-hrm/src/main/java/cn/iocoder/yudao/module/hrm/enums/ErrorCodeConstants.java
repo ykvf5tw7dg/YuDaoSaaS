@@ -112,6 +112,8 @@ public interface ErrorCodeConstants {
     ErrorCode ATTENDANCE_CLOCK_NOT_EXISTS = new ErrorCode(1_050_300_003, "打卡记录不存在");
     ErrorCode ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN = new ErrorCode(1_050_300_028,
             "只有手工录入的打卡记录可以修改或删除");
+    ErrorCode ATTENDANCE_CLOCK_TIME_INVALID = new ErrorCode(1_050_300_033,
+            "应打卡时间或实际打卡时间不在员工班次窗口内");
 
     // ========== 考勤节假日 1-050-300-006 ==========
     ErrorCode ATTENDANCE_HOLIDAY_NOT_EXISTS = new ErrorCode(1_050_300_006, "考勤节假日不存在");

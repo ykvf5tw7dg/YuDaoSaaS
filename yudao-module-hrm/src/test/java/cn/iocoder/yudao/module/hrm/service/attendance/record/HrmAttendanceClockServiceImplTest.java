@@ -5,6 +5,7 @@ import cn.iocoder.yudao.framework.common.exception.ServiceException;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.record.HrmAttendanceClockMapper;
@@ -17,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -52,10 +54,9 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         HrmEmployeeDO employee = createEmployee(10L, "手工打卡员工", 210L);
         when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(attendanceGroupService.getEmployeeAttendanceShift(any(), any())).thenReturn(createShift());
         HrmAttendanceClockSaveReqVO createReqVO = createClockReqVO(employee.getId(),
                 LocalDateTime.of(2026, 7, 18, 9, 10), LocalDateTime.of(2026, 7, 18, 9, 0), 1);
-        createReqVO.setSourceType(HrmAttendanceClockSourceEnum.MOBILE.getSource());
-        createReqVO.setStatus(HrmAttendanceClockStatusEnum.MISS_CARD.getStatus());
 
         // 调用
         Long manualId = attendanceClockService.createAttendanceClock(createReqVO);
@@ -146,6 +147,7 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
         // mock 数据
         HrmEmployeeDO employee = createEmployee(40L, "批量删除员工", 410L);
         when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(attendanceGroupService.getEmployeeAttendanceShift(any(), any())).thenReturn(createShift());
         LocalDateTime attendanceTime = LocalDateTime.of(2026, 7, 11, 9, 0);
         Long firstId = attendanceClockService.createAttendanceClock(createClockReqVO(employee.getId(),
                 attendanceTime, attendanceTime, 1));
@@ -164,6 +166,51 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
         assertThrows(ServiceException.class, () -> attendanceClockService.deleteAttendanceClockList(
                 Arrays.asList(retainedId, Long.MAX_VALUE)));
         assertNotNull(attendanceClockMapper.selectById(retainedId));
+    }
+
+    @Test
+    public void testCreate_validatesShiftClockWindow() {
+        // mock 数据
+        HrmEmployeeDO employee = createEmployee(50L, "班次窗口员工", 510L);
+        when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(attendanceGroupService.getEmployeeAttendanceShift(any(), any())).thenReturn(createShift());
+
+        // 准备参数：伪造应打卡时间
+        HrmAttendanceClockSaveReqVO invalidScheduledTimeReqVO = createClockReqVO(employee.getId(),
+                LocalDateTime.of(2026, 7, 18, 9, 30), LocalDateTime.of(2026, 7, 18, 9, 30), 1);
+        // 准备参数：实际打卡时间早于允许窗口
+        HrmAttendanceClockSaveReqVO invalidClockTimeReqVO = createClockReqVO(employee.getId(),
+                LocalDateTime.of(2026, 7, 18, 7, 59), LocalDateTime.of(2026, 7, 18, 9, 0), 1);
+
+        // 调用、断言
+        assertThrows(ServiceException.class,
+                () -> attendanceClockService.createAttendanceClock(invalidScheduledTimeReqVO));
+        assertThrows(ServiceException.class,
+                () -> attendanceClockService.createAttendanceClock(invalidClockTimeReqVO));
+        Long boundaryClockId = attendanceClockService.createAttendanceClock(createClockReqVO(employee.getId(),
+                LocalDateTime.of(2026, 7, 18, 8, 0), LocalDateTime.of(2026, 7, 18, 9, 0), 1));
+        assertNotNull(attendanceClockMapper.selectById(boundaryClockId));
+    }
+
+    @Test
+    public void testCreate_supportsCrossDayShiftClockWindow() {
+        // mock 数据
+        HrmEmployeeDO employee = createEmployee(60L, "跨日班次员工", 610L);
+        when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        HrmAttendanceGroupDO.Shift shift = createShift()
+                .setStartTime(LocalTime.of(22, 0)).setEndTime(LocalTime.of(6, 0))
+                .setClockInStartTime(LocalTime.of(20, 0)).setClockInEndTime(LocalTime.of(23, 0))
+                .setClockOutStartTime(LocalTime.of(5, 0)).setClockOutEndTime(LocalTime.of(8, 0));
+        when(attendanceGroupService.getEmployeeAttendanceShift(any(), any())).thenReturn(shift);
+
+        // 调用：7 月 18 日夜班的下班卡发生在次日
+        Long clockId = attendanceClockService.createAttendanceClock(createClockReqVO(employee.getId(),
+                LocalDateTime.of(2026, 7, 19, 6, 30), LocalDateTime.of(2026, 7, 19, 6, 0), 2));
+
+        // 断言
+        HrmAttendanceClockDO clock = attendanceClockMapper.selectById(clockId);
+        assertNotNull(clock);
+        assertEquals(HrmAttendanceClockStatusEnum.NORMAL.getStatus(), clock.getStatus());
     }
 
     // ========== 随机对象 ==========
@@ -191,6 +238,16 @@ public class HrmAttendanceClockServiceImplTest extends BaseDbUnitTest {
         reqVO.setType(clockType);
         reqVO.setAddress("总部");
         return reqVO;
+    }
+
+    private HrmAttendanceGroupDO.Shift createShift() {
+        return HrmAttendanceGroupDO.Shift.builder()
+                .weeks(Arrays.asList(1, 2, 3, 4, 5))
+                .startTime(LocalTime.of(9, 0)).endTime(LocalTime.of(18, 0))
+                .clockInStartTime(LocalTime.of(8, 0)).clockInEndTime(LocalTime.of(10, 0))
+                .clockOutStartTime(LocalTime.of(17, 0)).clockOutEndTime(LocalTime.of(19, 0))
+                .restStartTime(LocalTime.of(12, 0)).restEndTime(LocalTime.of(13, 0))
+                .excludeRestTime(true).build();
     }
 
 }

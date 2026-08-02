@@ -22,7 +22,6 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomPojo;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_DATE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_HOLIDAY_NOT_EXISTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
@@ -202,10 +201,10 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
                         LocalDateTime.of(2026, 10, 8, 0, 0)});
 
         // 断言
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
         assertEquals(firstHoliday.getId(), result.get(0).getId());
         assertEquals(secondHoliday.getId(), result.get(1).getId());
-        assertFalse(result.stream().anyMatch(holiday -> endBoundaryHoliday.getId().equals(holiday.getId())));
+        assertEquals(endBoundaryHoliday.getId(), result.get(2).getId());
     }
 
     @Test
@@ -214,6 +213,9 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
         HrmAttendanceHolidayDO selectedHoliday = randomAttendanceHoliday(
                 LocalDateTime.of(2026, 10, 2, 9, 0), 2);
         attendanceHolidayMapper.insert(selectedHoliday);
+        HrmAttendanceHolidayDO latestHoliday = randomAttendanceHoliday(
+                LocalDateTime.of(2026, 10, 2, 18, 0), 1);
+        attendanceHolidayMapper.insert(latestHoliday);
         attendanceHolidayMapper.insert(randomAttendanceHoliday(
                 LocalDateTime.of(2026, 10, 8, 9, 0), 1));
 
@@ -223,8 +225,11 @@ public class HrmAttendanceHolidayServiceImplTest extends BaseDbUnitTest {
                         LocalDate.of(2026, 10, 8).atStartOfDay()});
 
         // 断言
-        assertEquals(1, result.size());
-        assertEquals(selectedHoliday.getId(), result.get(LocalDate.of(2026, 10, 2)).getId());
+        assertEquals(2, result.size());
+        assertEquals(latestHoliday.getId(), result.get(LocalDate.of(2026, 10, 2)).getId());
+        assertEquals(LocalDate.of(2026, 10, 8), result.get(LocalDate.of(2026, 10, 8)).getDate().toLocalDate());
+        assertEquals(latestHoliday.getId(), attendanceHolidayService.checkAttendanceHoliday(
+                LocalDateTime.of(2026, 10, 2, 23, 59)).getId());
     }
 
     // ========== 随机对象 ==========

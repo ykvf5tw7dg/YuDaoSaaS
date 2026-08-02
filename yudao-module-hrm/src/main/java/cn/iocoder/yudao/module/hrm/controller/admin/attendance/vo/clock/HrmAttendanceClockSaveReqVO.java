@@ -1,9 +1,6 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock;
 
 import cn.iocoder.yudao.framework.common.validation.InEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockSourceEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStageEnum;
-import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
@@ -35,18 +32,6 @@ public class HrmAttendanceClockSaveReqVO {
     @Schema(description = "应打卡时间", requiredMode = Schema.RequiredMode.REQUIRED)
     @NotNull(message = "应打卡时间不能为空")
     private LocalDateTime attendanceTime;
-
-    @Schema(description = "打卡来源", example = "2")
-    @InEnum(value = HrmAttendanceClockSourceEnum.class, message = "打卡来源必须是 {value}")
-    private Integer sourceType;
-
-    @Schema(description = "打卡状态", example = "1")
-    @InEnum(value = HrmAttendanceClockStatusEnum.class, message = "打卡状态必须是 {value}")
-    private Integer status;
-
-    @Schema(description = "打卡阶段", example = "1")
-    @InEnum(value = HrmAttendanceClockStageEnum.class, message = "打卡阶段必须是 {value}")
-    private Integer stage;
 
     @Schema(description = "打卡地址", example = "总部大楼")
     private String address;

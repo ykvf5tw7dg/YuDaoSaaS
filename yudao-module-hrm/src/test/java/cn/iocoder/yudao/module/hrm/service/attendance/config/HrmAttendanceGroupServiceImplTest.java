@@ -70,8 +70,10 @@ public class HrmAttendanceGroupServiceImplTest extends BaseMockitoUnitTest {
         when(employeeService.getEmployeeMap(Arrays.asList(1L, 2L, 3L))).thenReturn(employeeMap);
         when(attendanceGroupMapper.selectListOrderByDefaultStatusAndId())
                 .thenReturn(Arrays.asList(defaultGroup, directGroup, deptGroup));
-        when(deptApi.getParentDeptList(20L))
-                .thenReturn(Collections.singletonList(new DeptRespDTO().setId(10L)));
+        when(deptApi.getParentDeptList(10L)).thenReturn(Collections.emptyList());
+        when(deptApi.getParentDeptList(20L)).thenReturn(Collections.singletonList(
+                new DeptRespDTO().setId(10L)));
+        when(deptApi.getParentDeptList(30L)).thenReturn(Collections.emptyList());
 
         // 调用
         Map<Long, HrmAttendanceGroupDO> result =
@@ -81,6 +83,8 @@ public class HrmAttendanceGroupServiceImplTest extends BaseMockitoUnitTest {
         assertEquals(directGroup, result.get(directEmployee.getId()));
         assertEquals(deptGroup, result.get(deptEmployee.getId()));
         assertEquals(defaultGroup, result.get(defaultEmployee.getId()));
+        verify(deptApi, times(3)).getParentDeptList(any());
+        verify(deptApi, never()).getDeptList(anyCollection());
     }
 
     @Test

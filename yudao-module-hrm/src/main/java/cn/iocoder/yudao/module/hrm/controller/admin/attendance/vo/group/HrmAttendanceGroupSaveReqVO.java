@@ -1,6 +1,8 @@
 package cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.group;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.TimeRange;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
@@ -97,6 +99,58 @@ public class HrmAttendanceGroupSaveReqVO {
         Set<Integer> weeks = new HashSet<>();
         return shifts.stream().allMatch(shift -> shift != null && CollUtil.isNotEmpty(shift.getWeeks())
                 && shift.getWeeks().stream().allMatch(weeks::add));
+    }
+
+    @AssertTrue(message = "班次上下班、打卡窗口或休息时间配置不正确")
+    @JsonIgnore
+    public boolean isShiftTimeValid() {
+        if (CollUtil.isEmpty(shifts)) {
+            return true;
+        }
+        return shifts.stream().allMatch(this::isShiftTimeValid);
+    }
+
+    private boolean isShiftTimeValid(HrmAttendanceGroupDO.Shift shift) {
+        if (shift == null || shift.getStartTime() == null || shift.getEndTime() == null
+                || shift.getClockInStartTime() == null || shift.getClockInEndTime() == null
+                || shift.getClockOutStartTime() == null || shift.getClockOutEndTime() == null
+                || shift.getRestStartTime() == null || shift.getRestEndTime() == null
+                || shift.getExcludeRestTime() == null) {
+            // 交由内嵌字段的 @NotNull 输出具体校验错误
+            return true;
+        }
+        if (shift.getStartTime().equals(shift.getEndTime())
+                || shift.getClockInStartTime().equals(shift.getClockInEndTime())
+                || shift.getClockOutStartTime().equals(shift.getClockOutEndTime())) {
+            return false;
+        }
+        LocalDate attendanceDate = LocalDate.of(2000, 1, 3);
+        TimeRange shiftTimeRange = CollUtil.getFirst(LocalDateTimeUtils.buildDailyTimeRanges(
+                attendanceDate, attendanceDate, shift.getStartTime(), shift.getEndTime()));
+        return LocalDateTimeUtils.findDailyTimeRange(
+                attendanceDate, shift.getClockInStartTime(), shift.getClockInEndTime(),
+                shiftTimeRange.getStartTime()) != null
+                && LocalDateTimeUtils.findDailyTimeRange(
+                        attendanceDate, shift.getClockOutStartTime(), shift.getClockOutEndTime(),
+                        shiftTimeRange.getEndTime()) != null
+                && isRestTimeValid(attendanceDate, shift, shiftTimeRange);
+    }
+
+    private boolean isRestTimeValid(LocalDate attendanceDate, HrmAttendanceGroupDO.Shift shift,
+                                    TimeRange shiftTimeRange) {
+        if (Boolean.FALSE.equals(shift.getExcludeRestTime())) {
+            return true;
+        }
+        if (shift.getRestStartTime().equals(shift.getRestEndTime())) {
+            return false;
+        }
+        List<TimeRange> restTimeRanges = LocalDateTimeUtils.buildDailyTimeRanges(
+                attendanceDate.minusDays(1), attendanceDate.plusDays(1),
+                shift.getRestStartTime(), shift.getRestEndTime());
+        return CollUtil.findOne(restTimeRanges, restTimeRange ->
+                LocalDateTimeUtils.isAfterOrEqual(restTimeRange.getStartTime(), shiftTimeRange.getStartTime())
+                        && LocalDateTimeUtils.isBeforeOrEqual(
+                        restTimeRange.getEndTime(), shiftTimeRange.getEndTime())) != null;
     }
 
     @AssertTrue(message = "特殊日期不能重复")

@@ -44,10 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -149,27 +146,27 @@ public class HrmAttendanceClockController {
 
     private HrmAttendanceClockShiftRespVO buildAttendanceClockShiftRespVO(
             HrmAttendanceClockShiftReqVO reqVO, HrmAttendanceGroupDO.Shift shift) {
+        if (shift.getStartTime() == null || shift.getEndTime() == null
+                || shift.getClockInStartTime() == null || shift.getClockInEndTime() == null
+                || shift.getClockOutStartTime() == null || shift.getClockOutEndTime() == null) {
+            return null;
+        }
         LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
         TimeRange shiftTimeRange = CollUtil.getFirst(LocalDateTimeUtils.buildDailyTimeRanges(
                 attendanceDate, attendanceDate, shift.getStartTime(), shift.getEndTime()));
-        TimeRange clockInTimeRange = getClockTimeRange(attendanceDate, shift.getClockInStartTime(),
+        TimeRange clockInTimeRange = LocalDateTimeUtils.findDailyTimeRange(
+                attendanceDate, shift.getClockInStartTime(),
                 shift.getClockInEndTime(), shiftTimeRange.getStartTime());
-        TimeRange clockOutTimeRange = getClockTimeRange(attendanceDate, shift.getClockOutStartTime(),
+        TimeRange clockOutTimeRange = LocalDateTimeUtils.findDailyTimeRange(
+                attendanceDate, shift.getClockOutStartTime(),
                 shift.getClockOutEndTime(), shiftTimeRange.getEndTime());
+        if (clockInTimeRange == null || clockOutTimeRange == null) {
+            return null;
+        }
         return new HrmAttendanceClockShiftRespVO()
                 .setStartTime(shiftTimeRange.getStartTime()).setEndTime(shiftTimeRange.getEndTime())
                 .setClockInStartTime(clockInTimeRange.getStartTime()).setClockInEndTime(clockInTimeRange.getEndTime())
                 .setClockOutStartTime(clockOutTimeRange.getStartTime()).setClockOutEndTime(clockOutTimeRange.getEndTime());
-    }
-
-    private TimeRange getClockTimeRange(
-            LocalDate attendanceDate, LocalTime beginTime, LocalTime endTime, LocalDateTime scheduledTime) {
-        // 打卡时间窗口允许跨日，统一生成考勤日前后相邻日期的候选范围
-        List<TimeRange> timeRanges = LocalDateTimeUtils.buildDailyTimeRanges(
-                attendanceDate.minusDays(1), attendanceDate.plusDays(1), beginTime, endTime);
-        // 选择包含应打卡时间的实际日期范围
-        return CollUtil.findOne(timeRanges, timeRange -> LocalDateTimeUtils.isBetween(
-                timeRange.getStartTime(), timeRange.getEndTime(), scheduledTime));
     }
 
     private List<HrmAttendanceClockRespVO> buildAttendanceClockRespVOList(List<HrmAttendanceClockDO> clocks) {
@@ -182,7 +179,6 @@ public class HrmAttendanceClockController {
         Map<Long, DeptRespDTO> deptMap = deptApi.getDeptMap(convertSet(employeeMap.values(), HrmEmployeeDO::getDeptId));
 
         // 2. 拼接响应
-        clocks.sort(Comparator.comparing(HrmAttendanceClockDO::getClockTime));
         return BeanUtils.toBean(clocks, HrmAttendanceClockRespVO.class, respVO -> {
             MapUtils.findAndThen(employeeMap, respVO.getEmployeeId(), employee -> {
                 respVO.setEmployeeName(employee.getName()).setJobNumber(employee.getJobNumber())

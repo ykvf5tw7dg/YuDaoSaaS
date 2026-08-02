@@ -25,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -156,8 +157,10 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
         }
 
         // 2. 匹配员工考勤组
+        Map<Long, List<Long>> deptHierarchyMap = buildDeptHierarchyMap(
+                Collections.singleton(employee.getDeptId()));
         return matchAttendanceGroup(employee,
-                attendanceGroupMapper.selectListOrderByDefaultStatusAndId(), new HashMap<>());
+                attendanceGroupMapper.selectListOrderByDefaultStatusAndId(), deptHierarchyMap);
     }
 
     @Override
@@ -171,8 +174,10 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
             return Collections.emptyMap();
         }
         // 2. 匹配员工考勤组
+        Map<Long, List<Long>> deptHierarchyMap = buildDeptHierarchyMap(
+                convertSet(employeeMap.values(), HrmEmployeeDO::getDeptId));
         return matchAttendanceGroupMap(employeeMap,
-                attendanceGroupMapper.selectListOrderByDefaultStatusAndId());
+                attendanceGroupMapper.selectListOrderByDefaultStatusAndId(), deptHierarchyMap);
     }
 
     @Override
@@ -349,11 +354,6 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     private Map<Long, HrmAttendanceGroupDO> matchAttendanceGroupMap(
-            Map<Long, HrmEmployeeDO> employeeMap, List<HrmAttendanceGroupDO> groupList) {
-        return matchAttendanceGroupMap(employeeMap, groupList, new HashMap<>());
-    }
-
-    private Map<Long, HrmAttendanceGroupDO> matchAttendanceGroupMap(
             Map<Long, HrmEmployeeDO> employeeMap, List<HrmAttendanceGroupDO> groupList,
             Map<Long, List<Long>> deptHierarchyMap) {
         Map<Long, HrmAttendanceGroupDO> result = new HashMap<>();
@@ -381,8 +381,8 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
 
         // 2. 其次按当前部门到父部门的顺序匹配
         if (employee.getDeptId() != null) {
-            List<Long> deptHierarchy = deptHierarchyMap.computeIfAbsent(
-                    employee.getDeptId(), this::getDeptHierarchy);
+            List<Long> deptHierarchy = deptHierarchyMap.getOrDefault(
+                    employee.getDeptId(), Collections.singletonList(employee.getDeptId()));
             for (Long deptId : deptHierarchy) {
                 for (HrmAttendanceGroupDO group : groups) {
                     if (CollUtil.contains(group.getDeptIds(), deptId)) {
@@ -397,15 +397,25 @@ public class HrmAttendanceGroupServiceImpl implements HrmAttendanceGroupService 
     }
 
     /**
-     * 获得指定部门及其全部父部门编号：按当前部门、直属父部门到根部门的顺序返回
+     * 批量构造部门自身到根部门的层级编号
      *
-     * @param deptId 部门编号
-     * @return 部门层级编号列表
+     * @param deptIds 部门编号集合
+     * @return 部门层级 Map
      */
-    private List<Long> getDeptHierarchy(Long deptId) {
-        List<Long> deptIds = convertList(deptApi.getParentDeptList(deptId), DeptRespDTO::getId);
-        deptIds.add(0, deptId);
-        return deptIds;
+    private Map<Long, List<Long>> buildDeptHierarchyMap(Collection<Long> deptIds) {
+        Set<Long> validDeptIds = convertSet(deptIds);
+        validDeptIds.removeIf(deptId -> deptId <= 0);
+        if (CollUtil.isEmpty(validDeptIds)) {
+            return Collections.emptyMap();
+        }
+
+        Map<Long, List<Long>> result = new HashMap<>();
+        for (Long deptId : validDeptIds) {
+            List<Long> hierarchy = new ArrayList<>(Collections.singletonList(deptId));
+            hierarchy.addAll(convertList(deptApi.getParentDeptList(deptId), DeptRespDTO::getId));
+            result.put(deptId, hierarchy);
+        }
+        return result;
     }
 
 }

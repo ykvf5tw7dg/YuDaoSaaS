@@ -1,13 +1,23 @@
 package cn.iocoder.yudao.module.hrm.service.attendance.statistics;
 
 import cn.iocoder.yudao.framework.test.core.ut.BaseMockitoUnitTest;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
-import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceLeaveDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.enums.attendance.config.HrmAttendanceLateEarlyDeductMethodEnum;
+import cn.iocoder.yudao.module.hrm.enums.attendance.statistics.HrmAttendanceResultEnum;
+import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceGroupService;
+import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceHolidayService;
+import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
+import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceLeaveService;
+import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
+import org.mockito.Mock;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +27,8 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
 /**
  * {@link HrmAttendanceStatisticsServiceImpl} 的单元测试类
@@ -27,6 +39,110 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
 
     @InjectMocks
     private HrmAttendanceStatisticsServiceImpl attendanceStatisticsService;
+
+    @Mock
+    private HrmAttendanceClockService attendanceClockService;
+    @Mock
+    private HrmEmployeeService employeeService;
+    @Mock
+    private HrmAttendanceLeaveService attendanceLeaveService;
+    @Mock
+    private HrmAttendanceGroupService attendanceGroupService;
+    @Mock
+    private HrmAttendanceHolidayService attendanceHolidayService;
+
+    @Test
+    public void testGetAttendanceDailyDetail_distinguishesRestAndNotScheduled() {
+        // mock 数据
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 12);
+        HrmEmployeeDO employee = new HrmEmployeeDO().setId(1L).setName("张三");
+        HrmAttendanceGroupDO attendanceGroup = new HrmAttendanceGroupDO().setId(10L);
+        when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTime(any(), any()))
+                .thenReturn(Collections.emptyList());
+        when(attendanceLeaveService.getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(any(), any()))
+                .thenReturn(Collections.emptyList());
+        when(attendanceHolidayService.getAttendanceHolidayMap(any())).thenReturn(Collections.emptyMap());
+        when(attendanceGroupService.getMyAttendanceGroup(employee.getId()))
+                .thenReturn(attendanceGroup)
+                .thenReturn(null);
+        when(attendanceGroupService.getAttendanceGroupShiftMap(any(), any(), any()))
+                .thenReturn(Collections.singletonMap(attendanceDate, null));
+        HrmAttendanceDailyDetailReqVO reqVO = new HrmAttendanceDailyDetailReqVO()
+                .setEmployeeId(employee.getId()).setAttendanceTime(attendanceDate.atStartOfDay());
+
+        // 调用
+        HrmAttendanceDailyDetailRespVO restResult = attendanceStatisticsService.getAttendanceDailyDetail(reqVO);
+        HrmAttendanceDailyDetailRespVO notScheduledResult =
+                attendanceStatisticsService.getAttendanceDailyDetail(reqVO);
+
+        // 断言
+        assertEquals(HrmAttendanceResultEnum.REST.getFormat(), restResult.getAttendanceResult());
+        assertEquals(HrmAttendanceResultEnum.NOT_SCHEDULED.getFormat(), notScheduledResult.getAttendanceResult());
+    }
+
+    @Test
+    public void testCalculateAttendanceDay_ignoresLegacyMultipleStages() {
+        // 准备参数
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 12);
+        HrmAttendanceClockDO firstStageClock = clock(attendanceDate.atTime(9, 0), 1);
+        HrmAttendanceClockDO legacySecondStageClock = clock(attendanceDate.atTime(12, 0), 1).setStage(2);
+
+        // 调用
+        HrmAttendanceStatisticsServiceImpl.AttendanceDayCalculation result =
+                attendanceStatisticsService.calculateAttendanceDay(attendanceDate, null,
+                        Arrays.asList(firstStageClock, legacySecondStageClock), Collections.emptyList(), null);
+
+        // 断言
+        assertEquals(1, result.getActualClockCount());
+    }
+
+    @Test
+    public void testCalculateAttendanceDay_doesNotMissCardBeforeClosedClockDeadline() {
+        // 准备参数
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 8);
+
+        // 调用：打卡窗口结束边界仍允许打卡
+        HrmAttendanceStatisticsServiceImpl.AttendanceDayCalculation result =
+                attendanceStatisticsService.calculateAttendanceDay(attendanceDate, standardShift(),
+                        Collections.emptyList(), Collections.emptyList(), attendanceDate.atTime(9, 30));
+
+        // 断言
+        assertEquals(0, result.getMisscardCount());
+        assertEquals(HrmAttendanceResultEnum.PENDING_CLOCK.getFormat(), result.getAttendanceResult());
+    }
+
+    @Test
+    public void testCalculateAttendanceDay_marksMissCardAfterClockDeadline() {
+        // 准备参数
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 8);
+
+        // 调用
+        HrmAttendanceStatisticsServiceImpl.AttendanceDayCalculation result =
+                attendanceStatisticsService.calculateAttendanceDay(attendanceDate, standardShift(),
+                        Collections.emptyList(), Collections.emptyList(),
+                        attendanceDate.atTime(9, 30, 0, 1));
+
+        // 断言
+        assertEquals(1, result.getMisscardCount());
+        assertEquals("缺卡 1 次", result.getAttendanceResult());
+    }
+
+    @Test
+    public void testCalculateAttendanceDay_doesNotSettleBeforeClosedOffDutyDeadline() {
+        // 准备参数
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 8);
+
+        // 调用：已有上班卡，但下班打卡窗口尚未结束
+        HrmAttendanceStatisticsServiceImpl.AttendanceDayCalculation result =
+                attendanceStatisticsService.calculateAttendanceDay(attendanceDate, standardShift(),
+                        Collections.singletonList(clock(attendanceDate.atTime(9, 0), 1)),
+                        Collections.emptyList(), attendanceDate.atTime(18, 30));
+
+        // 断言
+        assertEquals(0, result.getMisscardCount());
+        assertEquals(HrmAttendanceResultEnum.PENDING_CLOCK.getFormat(), result.getAttendanceResult());
+    }
 
     @Test
     public void testCalculateAttendanceDay_partialMorningLeave() {
@@ -193,6 +309,8 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
     private static HrmAttendanceGroupDO.Shift standardShift() {
         return HrmAttendanceGroupDO.Shift.builder()
                 .startTime(LocalTime.of(9, 0)).endTime(LocalTime.of(18, 0))
+                .clockInStartTime(LocalTime.of(8, 0)).clockInEndTime(LocalTime.of(9, 30))
+                .clockOutStartTime(LocalTime.of(17, 30)).clockOutEndTime(LocalTime.of(18, 30))
                 .excludeRestTime(true).restStartTime(LocalTime.of(12, 0)).restEndTime(LocalTime.of(13, 0)).build();
     }
 

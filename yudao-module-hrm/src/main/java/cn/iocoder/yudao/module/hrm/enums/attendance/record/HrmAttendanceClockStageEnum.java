@@ -16,9 +16,7 @@ import java.util.Arrays;
 @AllArgsConstructor
 public enum HrmAttendanceClockStageEnum implements ArrayValuable<Integer> {
 
-    FIRST(1, "第一段"),
-    SECOND(2, "第二段"),
-    THIRD(3, "第三段");
+    FIRST(1, "第一段");
 
     public static final Integer[] ARRAYS = Arrays.stream(values())
             .map(HrmAttendanceClockStageEnum::getStage).toArray(Integer[]::new);

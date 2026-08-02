@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -288,6 +289,28 @@ public class LocalDateTimeUtilsTest {
         // 调用，并断言：开始日期晚于结束日期
         assertTrue(LocalDateTimeUtils.buildDailyTimeRanges(
                 endDate, beginDate, LocalTime.of(9, 0), LocalTime.of(18, 0)).isEmpty());
+    }
+
+    @Test
+    public void testFindDailyTimeRange() {
+        // 准备参数
+        LocalDate date = LocalDate.of(2026, 7, 8);
+
+        // 调用，并断言普通时间范围的左右边界
+        TimeRange result = LocalDateTimeUtils.findDailyTimeRange(
+                date, LocalTime.of(8, 0), LocalTime.of(10, 0), date.atTime(8, 0));
+        assertEquals(date.atTime(8, 0), result.getStartTime());
+        assertEquals(date.atTime(10, 0), result.getEndTime());
+        assertNotNull(LocalDateTimeUtils.findDailyTimeRange(
+                date, LocalTime.of(8, 0), LocalTime.of(10, 0), date.atTime(10, 0)));
+
+        // 调用，并断言跨日时间范围
+        result = LocalDateTimeUtils.findDailyTimeRange(
+                date, LocalTime.of(20, 0), LocalTime.of(6, 0), date.plusDays(1).atTime(5, 0));
+        assertEquals(date.atTime(20, 0), result.getStartTime());
+        assertEquals(date.plusDays(1).atTime(6, 0), result.getEndTime());
+        assertNull(LocalDateTimeUtils.findDailyTimeRange(
+                date, LocalTime.of(8, 0), LocalTime.of(10, 0), date.atTime(12, 0)));
     }
 
     private static void assertTimeRange(TimeRange timeRange,

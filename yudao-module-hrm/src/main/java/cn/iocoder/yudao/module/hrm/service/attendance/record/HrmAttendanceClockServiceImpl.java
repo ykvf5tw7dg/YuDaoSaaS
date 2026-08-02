@@ -4,10 +4,13 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
+import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.TimeRange;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.clock.HrmAttendanceClockSaveReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.attendance.record.HrmAttendanceClockMapper;
@@ -15,13 +18,17 @@ import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockSou
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStageEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.attendance.record.HrmAttendanceClockTypeEnum;
+import cn.iocoder.yudao.module.hrm.service.attendance.config.HrmAttendanceGroupService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -32,6 +39,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NON_MANUAL_MODIFY_FORBIDDEN;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_NOT_EXISTS;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.ATTENDANCE_CLOCK_TIME_INVALID;
 
 /**
  * HRM 考勤打卡 Service 实现类
@@ -46,15 +54,18 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     private HrmAttendanceClockMapper attendanceClockMapper;
     @Resource
     private HrmEmployeeService employeeService;
+    @Resource
+    private HrmAttendanceGroupService attendanceGroupService;
 
     @Override
     public Long createAttendanceClock(HrmAttendanceClockSaveReqVO createReqVO) {
-        // 1. 校验员工存在
+        // 1.1 校验员工存在
         employeeService.validateEmployeeExists(createReqVO.getEmployeeId());
+        // 1.2 校验应打卡时间和实际打卡时间位于员工班次窗口内
+        validateAttendanceClockTime(createReqVO);
 
         // 2. 创建手工打卡记录，来源和状态均由后端确定
-        HrmAttendanceClockDO clock = BeanUtils.toBean(createReqVO, HrmAttendanceClockDO.class)
-                .setSourceType(HrmAttendanceClockSourceEnum.MANUAL.getSource()).setStatus(null);
+        HrmAttendanceClockDO clock = BeanUtils.toBean(createReqVO, HrmAttendanceClockDO.class);
         fillAttendanceClockDefaultValue(clock);
         attendanceClockMapper.insert(clock);
         return clock.getId();
@@ -67,10 +78,11 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
         validateAttendanceClockManual(oldClock);
         // 1.2 校验员工存在
         employeeService.validateEmployeeExists(updateReqVO.getEmployeeId());
+        // 1.3 校验应打卡时间和实际打卡时间位于员工班次窗口内
+        validateAttendanceClockTime(updateReqVO);
 
         // 2. 更新手工打卡记录，重新计算状态
-        HrmAttendanceClockDO clock = BeanUtils.toBean(updateReqVO, HrmAttendanceClockDO.class)
-                .setSourceType(HrmAttendanceClockSourceEnum.MANUAL.getSource()).setStatus(null);
+        HrmAttendanceClockDO clock = BeanUtils.toBean(updateReqVO, HrmAttendanceClockDO.class);
         fillAttendanceClockDefaultValue(clock);
         attendanceClockMapper.updateById(clock);
     }
@@ -158,15 +170,54 @@ public class HrmAttendanceClockServiceImpl implements HrmAttendanceClockService 
     }
 
     private void fillAttendanceClockDefaultValue(HrmAttendanceClockDO clock) {
-        if (clock.getSourceType() == null) {
-            clock.setSourceType(HrmAttendanceClockSourceEnum.MANUAL.getSource());
+        clock.setSourceType(HrmAttendanceClockSourceEnum.MANUAL.getSource())
+                .setStage(HrmAttendanceClockStageEnum.FIRST.getStage())
+                .setStatus(calculateClockStatus(clock));
+    }
+
+    /**
+     * 校验管理员补录的打卡时间
+     *
+     * @param reqVO 打卡信息
+     */
+    private void validateAttendanceClockTime(HrmAttendanceClockSaveReqVO reqVO) {
+        LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
+        List<LocalDate> candidateDates = Arrays.asList(attendanceDate, attendanceDate.minusDays(1));
+        boolean valid = candidateDates.stream().anyMatch(candidateDate ->
+                isAttendanceClockTimeValid(reqVO, candidateDate));
+        if (!valid) {
+            throw exception(ATTENDANCE_CLOCK_TIME_INVALID);
         }
-        if (clock.getStage() == null) {
-            clock.setStage(HrmAttendanceClockStageEnum.FIRST.getStage());
+    }
+
+    // TODO DONE @AI：已补充打卡时间有效性校验的方法说明。
+    /**
+     * 校验打卡时间是否匹配员工当日班次及打卡时间段
+     *
+     * @param reqVO 打卡保存参数
+     * @param attendanceDate 考勤日期
+     * @return 是否有效
+     */
+    private boolean isAttendanceClockTimeValid(
+            HrmAttendanceClockSaveReqVO reqVO, LocalDate attendanceDate) {
+        HrmAttendanceGroupDO.Shift shift = attendanceGroupService.getEmployeeAttendanceShift(
+                reqVO.getEmployeeId(), attendanceDate.atStartOfDay());
+        if (shift == null || shift.getStartTime() == null || shift.getEndTime() == null) {
+            return false;
         }
-        if (clock.getStatus() == null) {
-            clock.setStatus(calculateClockStatus(clock));
+        TimeRange shiftTimeRange = CollUtil.getFirst(LocalDateTimeUtils.buildDailyTimeRanges(
+                attendanceDate, attendanceDate, shift.getStartTime(), shift.getEndTime()));
+        boolean onDuty = ObjUtil.equals(reqVO.getType(), HrmAttendanceClockTypeEnum.ON_DUTY.getType());
+        LocalDateTime scheduledTime = onDuty ? shiftTimeRange.getStartTime() : shiftTimeRange.getEndTime();
+        if (ObjUtil.notEqual(reqVO.getAttendanceTime(), scheduledTime)) {
+            return false;
         }
+        LocalTime clockBeginTime = onDuty ? shift.getClockInStartTime() : shift.getClockOutStartTime();
+        LocalTime clockEndTime = onDuty ? shift.getClockInEndTime() : shift.getClockOutEndTime();
+        TimeRange clockTimeRange = LocalDateTimeUtils.findDailyTimeRange(
+                attendanceDate, clockBeginTime, clockEndTime, scheduledTime);
+        return clockTimeRange != null && LocalDateTimeUtils.isBetween(
+                clockTimeRange.getStartTime(), clockTimeRange.getEndTime(), reqVO.getClockTime());
     }
 
     /**

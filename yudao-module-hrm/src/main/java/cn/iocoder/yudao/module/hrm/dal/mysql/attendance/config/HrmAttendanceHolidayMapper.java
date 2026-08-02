@@ -22,13 +22,16 @@ public interface HrmAttendanceHolidayMapper extends BaseMapperX<HrmAttendanceHol
     }
 
     default HrmAttendanceHolidayDO selectByDate(LocalDateTime date) {
-        return selectOne(HrmAttendanceHolidayDO::getDate, date);
+        return selectLastOne(new LambdaQueryWrapperX<HrmAttendanceHolidayDO>()
+                .eq(HrmAttendanceHolidayDO::getDate, date)
+                .orderByAsc(HrmAttendanceHolidayDO::getId));
     }
 
     default List<HrmAttendanceHolidayDO> selectListByDateRange(LocalDateTime[] dateTimes) {
         return selectList(new LambdaQueryWrapperX<HrmAttendanceHolidayDO>()
                 .betweenIfPresent(HrmAttendanceHolidayDO::getDate, dateTimes)
-                .orderByAsc(HrmAttendanceHolidayDO::getDate));
+                .orderByAsc(HrmAttendanceHolidayDO::getDate)
+                .orderByDesc(HrmAttendanceHolidayDO::getId));
     }
 
 }

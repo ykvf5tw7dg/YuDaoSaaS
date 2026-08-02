@@ -333,6 +333,29 @@ public class LocalDateTimeUtils {
     }
 
     /**
+     * 查找包含指定时刻的每日时间范围
+     *
+     * 每日时间范围允许跨天，因此会同时检查基准日期的前一天、当天和后一天。
+     * 范围匹配使用左右闭区间。
+     *
+     * @param date 基准日期
+     * @param beginTime 每日开始时刻
+     * @param endTime 每日结束时刻
+     * @param time 指定时刻
+     * @return 包含指定时刻的时间范围；不存在时返回 {@code null}
+     */
+    public static TimeRange findDailyTimeRange(
+            LocalDate date, LocalTime beginTime, LocalTime endTime, LocalDateTime time) {
+        if (date == null || time == null) {
+            return null;
+        }
+        List<TimeRange> timeRanges = buildDailyTimeRanges(
+                date.minusDays(1), date.plusDays(1), beginTime, endTime);
+        return CollUtil.findOne(timeRanges, timeRange -> isBetween(
+                timeRange.getStartTime(), timeRange.getEndTime(), time));
+    }
+
+    /**
      * 将 Unix 秒时间戳转换为默认时区的本地时间
      *
      * @param epochSecond Unix 秒时间戳
