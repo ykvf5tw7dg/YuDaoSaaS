@@ -525,6 +525,7 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
         recruitCandidateMapper.insert(dbCandidate);
         // 准备参数
         HrmRecruitCandidateEntryReqVO reqVO = randomRecruitCandidateEntryReqVO(dbCandidate.getId());
+        reqVO.setChannelId(20L);
         Long employeeId = randomLongId();
         // mock 方法
         when(recruitPostService.validateRecruitPostExists(eq(recruitPost.getId()))).thenReturn(recruitPost);
@@ -545,7 +546,7 @@ public class HrmRecruitCandidateServiceImplTest extends BaseDbUnitTest {
         assertEquals(reqVO.getDeptId(), employeeReqVO.getDeptId());
         assertEquals(reqVO.getPostName(), employeeReqVO.getPostName());
         assertEquals(reqVO.getWorkCity(), employeeReqVO.getWorkCity());
-        assertEquals(reqVO.getChannelId(), employeeReqVO.getChannelId());
+        assertEquals(dbCandidate.getChannelId(), employeeReqVO.getChannelId());
         assertEquals(dbCandidate.getId(), employeeReqVO.getCandidateId());
         assertNull(employeeReqVO.getId());
         HrmRecruitCandidateDO candidate = recruitCandidateMapper.selectById(dbCandidate.getId());

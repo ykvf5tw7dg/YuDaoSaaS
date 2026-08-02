@@ -365,7 +365,8 @@ public class HrmRecruitCandidateServiceImpl implements HrmRecruitCandidateServic
 
         // 2. 创建员工
         HrmEmployeeSaveReqVO employeeReqVO = BeanUtils.toBean(reqVO, HrmEmployeeSaveReqVO.class)
-                .setId(null).setCandidateId(recruitCandidate.getId());
+                .setId(null).setCandidateId(recruitCandidate.getId())
+                .setChannelId(recruitCandidate.getChannelId());
         Long employeeId = employeeService.createEmployee(employeeReqVO);
 
         // 3. 更新候选人的入职状态
