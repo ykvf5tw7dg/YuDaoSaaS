@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -64,10 +65,12 @@ public class HrmRecruitPostSaveReqVO {
     private Integer educationRequire;
 
     @Schema(description = "最低薪资", example = "20000")
+    @Digits(integer = 8, fraction = 2, message = "最低薪资最多 8 位整数和 2 位小数")
     @DiffLogField(name = "最低薪资")
     private BigDecimal minSalary;
 
     @Schema(description = "最高薪资", example = "30000")
+    @Digits(integer = 8, fraction = 2, message = "最高薪资最多 8 位整数和 2 位小数")
     @DiffLogField(name = "最高薪资")
     private BigDecimal maxSalary;
 
@@ -96,6 +99,7 @@ public class HrmRecruitPostSaveReqVO {
     private List<Long> interviewEmployeeIds;
 
     @Schema(description = "职位描述", example = "负责核心业务系统设计与开发")
+    @Size(max = 4000, message = "职位描述不能超过 4000 个字符")
     @DiffLogField(name = "职位描述")
     private String description;
 

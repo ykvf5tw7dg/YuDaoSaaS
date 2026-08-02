@@ -19,6 +19,7 @@ public class HrmAttendanceLeaveCreateReqVO {
 
     @Schema(description = "请假类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "事假")
     @NotBlank(message = "请假类型不能为空")
+    @Size(max = 64, message = "请假类型不能超过 64 个字符")
     private String type;
 
     @Schema(description = "请假开始时间", requiredMode = Schema.RequiredMode.REQUIRED)

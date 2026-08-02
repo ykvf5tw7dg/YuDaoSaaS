@@ -58,6 +58,7 @@ public class HrmPerformancePlanSaveReqVO {
     @Schema(description = "绩效计划名称", requiredMode = Schema.RequiredMode.REQUIRED,
             example = "2026 年第三季度绩效计划")
     @NotBlank(message = "计划名称不能为空")
+    @Size(max = 50, message = "计划名称不能超过 50 个字符")
     private String name;
 
     @Schema(description = "考核周期类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
@@ -66,6 +67,7 @@ public class HrmPerformancePlanSaveReqVO {
     private Integer cycleType;
 
     @Schema(description = "考核周期", example = "2026-08")
+    @Size(max = 255, message = "考核周期不能超过 255 个字符")
     private String cycle;
 
     @Schema(description = "季度", example = "3")
@@ -79,6 +81,7 @@ public class HrmPerformancePlanSaveReqVO {
     private LocalDateTime endTime;
 
     @Schema(description = "考核说明", example = "2026 年第三季度绩效考核")
+    @Size(max = 200, message = "考核说明不能超过 200 个字符")
     private String description;
 
     @Schema(description = "考评范围列表", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -155,6 +158,7 @@ public class HrmPerformancePlanSaveReqVO {
     private Boolean syncToSalary;
 
     @Schema(description = "计薪月份", example = "2026-09")
+    @Size(max = 20, message = "计薪月份不能超过 20 个字符")
     private String paidForMonth;
 
     @Schema(description = "管理后台 - HRM 绩效计划考评范围")
@@ -205,6 +209,7 @@ public class HrmPerformancePlanSaveReqVO {
 
         @Schema(description = "评分阶段名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "直属上级评分")
         @NotBlank(message = "评分阶段名称不能为空")
+        @Size(max = 50, message = "评分阶段名称不能超过 50 个字符")
         private String name;
 
         @Schema(description = "评分人", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -243,6 +248,7 @@ public class HrmPerformancePlanSaveReqVO {
 
         @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "季度绩效模板")
         @NotBlank(message = "模板名称不能为空")
+        @Size(max = 50, message = "模板名称不能超过 50 个字符")
         private String name;
 
         @Schema(description = "计分方式", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
@@ -380,6 +386,7 @@ public class HrmPerformancePlanSaveReqVO {
 
         @Schema(description = "模板名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "绩效结果模板")
         @NotBlank(message = "结果模板名称不能为空")
+        @Size(max = 255, message = "结果模板名称不能超过 255 个字符")
         private String name;
 
         @Schema(description = "结果等级配置", requiredMode = Schema.RequiredMode.REQUIRED)
