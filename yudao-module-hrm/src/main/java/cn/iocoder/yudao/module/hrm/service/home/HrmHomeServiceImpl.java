@@ -517,17 +517,19 @@ public class HrmHomeServiceImpl implements HrmHomeService {
         if (employee.getBirthday() == null) {
             return;
         }
-        MonthDay employeeBirthday = MonthDay.from(employee.getBirthday());
+        LocalDate birthDate = employee.getBirthday().toLocalDate();
+        MonthDay employeeBirthday = MonthDay.from(birthDate);
         for (int year = startDate.getYear(); year <= endDate.getYear(); year++) {
             if (!employeeBirthday.isValidYear(year)) {
                 continue;
             }
             LocalDate birthdayDate = employeeBirthday.atYear(year);
-            if (birthdayDate.isBefore(startDate) || birthdayDate.isAfter(endDate)) {
+            if (birthdayDate.isBefore(birthDate)
+                    || birthdayDate.isBefore(startDate) || birthdayDate.isAfter(endDate)) {
                 continue;
             }
             String content = employee.getName()
-                    + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");
+                    + LocalDateTimeUtils.getYearsBetween(birthDate, birthdayDate) + "岁生日";
             items.add(buildCalendarItem(HrmHomeCalendarItemTypeEnum.BIRTHDAY, content,
                     employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
         }

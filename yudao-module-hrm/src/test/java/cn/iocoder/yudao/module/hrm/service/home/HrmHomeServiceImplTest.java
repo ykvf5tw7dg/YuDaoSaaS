@@ -412,6 +412,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         HrmEmployeeDO loginEmployee = new HrmEmployeeDO().setId(1L).setUserId(100L).setName("张三");
         HrmEmployeeDO birthdayEmployee = new HrmEmployeeDO().setId(2L).setName("李四")
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
+                .setAge(20)
                 .setBirthday(LocalDate.of(1990, 1, 1).atStartOfDay());
         when(employeeService.getEmployeeByUserId(100L)).thenReturn(loginEmployee);
         when(personalNoteService.getPersonalNoteList(eq(loginEmployee.getId()), any()))
@@ -429,6 +430,7 @@ public class HrmHomeServiceImplTest extends BaseMockitoUnitTest {
         // 断言
         assertEquals(1, items.size());
         assertEquals(HrmHomeCalendarItemTypeEnum.BIRTHDAY.getType(), items.get(0).getType());
+        assertEquals("李四37岁生日", items.get(0).getContent());
         assertEquals(endDate, items.get(0).getDate());
     }
 
