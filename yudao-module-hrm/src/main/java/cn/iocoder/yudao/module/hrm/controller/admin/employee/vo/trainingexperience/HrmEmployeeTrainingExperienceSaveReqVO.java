@@ -26,11 +26,12 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
 
     @Schema(description = "培训课程", requiredMode = Schema.RequiredMode.REQUIRED, example = "项目管理")
     @NotBlank(message = "培训课程不能为空")
-    @Size(max = 255, message = "培训课程长度不能超过 255 个字符")
+    @Size(max = 128, message = "培训课程长度不能超过 128 个字符")
     @DiffLogField(name = "培训课程")
     private String course;
 
     @Schema(description = "培训机构名称", example = "内部学院")
+    @Size(max = 128, message = "培训机构名称长度不能超过 128 个字符")
     @DiffLogField(name = "培训机构名称")
     private String organizationName;
 
@@ -43,18 +44,22 @@ public class HrmEmployeeTrainingExperienceSaveReqVO {
     private LocalDateTime endTime;
 
     @Schema(description = "培训时长", example = "16 小时")
+    @Size(max = 64, message = "培训时长长度不能超过 64 个字符")
     @DiffLogField(name = "培训时长")
     private String duration;
 
     @Schema(description = "培训成绩", example = "优秀")
+    @Size(max = 64, message = "培训成绩长度不能超过 64 个字符")
     @DiffLogField(name = "培训成绩")
     private String result;
 
     @Schema(description = "培训证书名称", example = "PMP")
+    @Size(max = 128, message = "培训证书名称长度不能超过 128 个字符")
     @DiffLogField(name = "培训证书名称")
     private String certificateName;
 
     @Schema(description = "备注", example = "公司内部培训")
+    @Size(max = 500, message = "备注长度不能超过 500 个字符")
     @DiffLogField(name = "备注")
     private String remark;
 
