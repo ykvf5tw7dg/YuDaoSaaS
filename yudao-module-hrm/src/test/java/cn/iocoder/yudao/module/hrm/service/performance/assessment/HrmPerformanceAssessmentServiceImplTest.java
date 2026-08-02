@@ -240,6 +240,25 @@ public class HrmPerformanceAssessmentServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetPerformanceAssessmentArchive() {
+        // mock 数据
+        HrmPerformanceAssessmentDO archivedAssessment = HrmPerformanceAssessmentDO.builder()
+                .planId(1L).employeeId(100L)
+                .status(HrmPerformancePlanStatusEnum.ARCHIVED.getStatus()).build();
+        assessmentMapper.insert(archivedAssessment);
+        HrmPerformanceAssessmentDO runningAssessment = HrmPerformanceAssessmentDO.builder()
+                .planId(2L).employeeId(100L)
+                .status(HrmPerformancePlanStatusEnum.RUNNING.getStatus()).build();
+        assessmentMapper.insert(runningAssessment);
+
+        // 调用，并断言
+        assertEquals(archivedAssessment.getId(),
+                assessmentService.getPerformanceAssessmentArchive(archivedAssessment.getId()).getId());
+        assertNull(assessmentService.getPerformanceAssessmentArchive(runningAssessment.getId()));
+        assertNull(assessmentService.getPerformanceAssessmentArchive(9999L));
+    }
+
+    @Test
     public void testDeleteArchiveRecordsByEmployeeIds_onlyDeletesArchivedRecords() {
         // mock 数据
         HrmPerformanceAssessmentDO archivedAssessment = HrmPerformanceAssessmentDO.builder()

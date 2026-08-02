@@ -55,7 +55,6 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomLongId
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_CONFIG_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_CANNOT_DELETE_ONLY;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_EXISTS;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_NOT_LATEST;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.SALARY_MONTH_RECORD_STATUS_INVALID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -478,9 +477,8 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
         // 准备参数
         Long monthRecordId = randomLongId();
 
-        // 调用，并断言异常
-        assertServiceException(() -> monthRecordService.getPayrollReadiness(monthRecordId),
-                SALARY_MONTH_RECORD_NOT_EXISTS);
+        // 调用，并断言
+        assertNull(monthRecordService.getPayrollReadiness(monthRecordId));
     }
 
     @Test

@@ -259,7 +259,7 @@ public class HrmInsuranceMonthEmployeeRecordServiceImplTest extends BaseDbUnitTe
                 .setEntryTime(LocalDateTime.of(2026, 1, 1, 0, 0));
         HrmEmployeeDO pendingEmployee = new HrmEmployeeDO().setId(1002L)
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus());
-        when(monthRecordService.validateMonthRecordExists(monthRecordId)).thenReturn(monthRecord);
+        when(monthRecordService.getMonthRecord(monthRecordId)).thenReturn(monthRecord);
         when(employeeService.getEmployeeList(any(HrmEmployeeListReqVO.class)))
                 .thenReturn(Arrays.asList(activeEmployee, pendingEmployee));
         HrmInsuranceEmployeeInfoDO employeeInfo = new HrmInsuranceEmployeeInfoDO()
@@ -276,6 +276,15 @@ public class HrmInsuranceMonthEmployeeRecordServiceImplTest extends BaseDbUnitTe
         // 断言
         assertEquals(1, employees.size());
         assertEquals(activeEmployee.getId(), employees.get(0).getId());
+    }
+
+    @Test
+    public void testGetUninsuredEmployeeList_monthRecordNotExists() {
+        // 调用
+        List<HrmEmployeeDO> employees = monthEmployeeRecordService.getUninsuredEmployeeList(3001L);
+
+        // 断言
+        assertTrue(employees.isEmpty());
     }
 
     @Test

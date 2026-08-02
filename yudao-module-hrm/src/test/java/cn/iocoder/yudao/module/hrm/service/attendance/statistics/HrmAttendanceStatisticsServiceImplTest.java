@@ -33,6 +33,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -126,7 +127,7 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
         LocalDate attendanceDate = LocalDate.of(2026, 7, 12);
         HrmEmployeeDO employee = new HrmEmployeeDO().setId(1L).setName("张三");
         HrmAttendanceGroupDO attendanceGroup = new HrmAttendanceGroupDO().setId(10L);
-        when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(employeeService.getEmployee(employee.getId())).thenReturn(employee);
         when(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTime(any(), any()))
                 .thenReturn(Collections.emptyList());
         when(attendanceLeaveService.getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(any(), any()))
@@ -162,7 +163,7 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
                 .setAttendanceTime(attendanceDate.plusDays(1).atTime(6, 0));
         HrmAttendanceLeaveDO leave = leave(
                 attendanceDate.atTime(22, 0), attendanceDate.plusDays(1).atTime(3, 0));
-        when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(employeeService.getEmployee(employee.getId())).thenReturn(employee);
         when(attendanceGroupService.getMyAttendanceGroup(employee.getId())).thenReturn(attendanceGroup);
         when(attendanceHolidayService.getAttendanceHolidayMap(any())).thenReturn(Collections.emptyMap());
         when(attendanceGroupService.getAttendanceGroupShiftMap(any(), any(), any()))
@@ -203,6 +204,17 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
 
         // 断言
         assertEquals(attendanceDate, result);
+    }
+
+    @Test
+    public void testGetAttendanceDetail_employeeNotExists() {
+        // 准备参数
+        HrmAttendanceDailyDetailReqVO dailyReqVO = new HrmAttendanceDailyDetailReqVO()
+                .setEmployeeId(1L).setAttendanceTime(LocalDateTime.of(2026, 8, 1, 0, 0));
+
+        // 调用，并断言
+        assertNull(attendanceStatisticsService.getAttendanceDailyDetail(dailyReqVO));
+        assertNull(attendanceStatisticsService.getAttendanceMonthDetail(1L, 2026, 8));
     }
 
     @Test

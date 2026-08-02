@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.option.HrmSalaryOptionValueVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryEmployeeMonthRecordPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordUpdateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryPerformanceCoefficientReqVO;
@@ -48,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
@@ -340,7 +342,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
         monthEmployeeRecordMapper.insert(matchedRecord);
         monthEmployeeRecordMapper.insert(anotherRecord);
         HrmSalaryMonthRecordDO monthRecord = randomMonthRecord(2001L);
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.getMonthRecord(monthRecord.getId())).thenReturn(monthRecord);
         Map<Long, HrmEmployeeDO> employeeMap = new HashMap<>();
         employeeMap.put(matchedRecord.getEmployeeId(), new HrmEmployeeDO().setId(matchedRecord.getEmployeeId())
                 .setName("张三").setJobNumber("HRM-001").setDeptId(3001L).setPostName("开发工程师"));
@@ -366,7 +368,7 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
     public void testGetMonthEmployeeChangeCount() {
         // mock 数据
         HrmSalaryMonthRecordDO monthRecord = randomMonthRecord(2001L);
-        when(monthRecordService.validateMonthRecordExists(monthRecord.getId())).thenReturn(monthRecord);
+        when(monthRecordService.getMonthRecord(monthRecord.getId())).thenReturn(monthRecord);
         List<HrmSalaryMonthEmployeeRecordDO> employeeRecords = Arrays.asList(
                 randomMonthEmployeeRecord(monthRecord.getId(), 1001L),
                 randomMonthEmployeeRecord(monthRecord.getId(), 1002L),
@@ -402,6 +404,20 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
         assertEquals(1L, countMap.get(HrmSalaryEmployeeChangeTypeEnum.LEAVE.getType()));
         assertEquals(1L, countMap.get(HrmSalaryEmployeeChangeTypeEnum.REGULAR.getType()));
         assertEquals(1L, countMap.get(HrmSalaryEmployeeChangeTypeEnum.TRANSFER.getType()));
+    }
+
+    @Test
+    public void testGetMonthEmployeeRecord_monthRecordNotExists() {
+        // 准备参数
+        HrmSalaryMonthEmployeeRecordPageReqVO pageReqVO = new HrmSalaryMonthEmployeeRecordPageReqVO();
+        pageReqVO.setMonthRecordId(2001L);
+        HrmSalaryMonthEmployeeRecordListReqVO listReqVO = new HrmSalaryMonthEmployeeRecordListReqVO();
+        listReqVO.setMonthRecordId(2001L);
+
+        // 调用，并断言
+        assertEquals(0L, monthEmployeeRecordService.getMonthEmployeeRecordPage(pageReqVO).getTotal());
+        assertTrue(monthEmployeeRecordService.getMonthEmployeeRecordList(listReqVO).isEmpty());
+        assertTrue(monthEmployeeRecordService.getMonthEmployeeChangeCount(pageReqVO).isEmpty());
     }
 
     @Test

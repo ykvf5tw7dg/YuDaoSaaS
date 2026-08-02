@@ -91,7 +91,7 @@ public class HrmPerformanceResultTemplateController {
     public CommonResult<HrmPerformanceResultTemplateRespVO> getPerformanceResultTemplate(
             @RequestParam("id") Long id) {
         // 1. 获得结果模板
-        HrmPerformanceResultTemplateDO template = resultTemplateService.validatePerformanceResultTemplateExists(id);
+        HrmPerformanceResultTemplateDO template = resultTemplateService.getPerformanceResultTemplate(id);
         // 2. 拼接数据
         return success(buildResultTemplateRespVO(template));
     }

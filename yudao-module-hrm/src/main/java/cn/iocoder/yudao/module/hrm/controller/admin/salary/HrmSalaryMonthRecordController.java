@@ -139,24 +139,28 @@ public class HrmSalaryMonthRecordController {
         if (monthRecordId == null) {
             data = buildImportTemplateData(employees, 8);
         } else {
-            HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.validateMonthRecordExists(monthRecordId);
-            Map<Long, HrmAttendanceMonthRecordRespVO> attendanceMap = convertMap(
-                    attendanceStatisticsService.getAttendanceMonthRecordList(monthRecord.getYear(),
-                            monthRecord.getMonth(), convertList(employees, HrmEmployeeDO::getId)),
-                    HrmAttendanceMonthRecordRespVO::getEmployeeId);
-            data = convertList(employees, employee -> {
-                List<Object> row = buildImportEmployeeRow(employee);
-                HrmAttendanceMonthRecordRespVO attendance = attendanceMap.get(employee.getId());
-                row.add(BigDecimal.ZERO);
-                row.add(attendance == null ? BigDecimal.ZERO : attendance.getLateDeductAmount());
-                row.add(attendance == null ? BigDecimal.ZERO : attendance.getEarlyDeductAmount());
-                row.add(attendance == null ? BigDecimal.ZERO : attendance.getAbsenteeismDeductAmount());
-                row.add(BigDecimal.ZERO);
-                row.add(attendance == null ? BigDecimal.ZERO : attendance.getMisscardDeductAmount());
-                row.add(BigDecimal.ZERO);
-                row.add(attendance == null ? BigDecimal.ZERO : attendance.getActualDays());
-                return row;
-            });
+            HrmSalaryMonthRecordDO monthRecord = salaryMonthRecordService.getMonthRecord(monthRecordId);
+            if (monthRecord == null) {
+                data = buildImportTemplateData(employees, 8);
+            } else {
+                Map<Long, HrmAttendanceMonthRecordRespVO> attendanceMap = convertMap(
+                        attendanceStatisticsService.getAttendanceMonthRecordList(monthRecord.getYear(),
+                                monthRecord.getMonth(), convertList(employees, HrmEmployeeDO::getId)),
+                        HrmAttendanceMonthRecordRespVO::getEmployeeId);
+                data = convertList(employees, employee -> {
+                    List<Object> row = buildImportEmployeeRow(employee);
+                    HrmAttendanceMonthRecordRespVO attendance = attendanceMap.get(employee.getId());
+                    row.add(BigDecimal.ZERO);
+                    row.add(attendance == null ? BigDecimal.ZERO : attendance.getLateDeductAmount());
+                    row.add(attendance == null ? BigDecimal.ZERO : attendance.getEarlyDeductAmount());
+                    row.add(attendance == null ? BigDecimal.ZERO : attendance.getAbsenteeismDeductAmount());
+                    row.add(BigDecimal.ZERO);
+                    row.add(attendance == null ? BigDecimal.ZERO : attendance.getMisscardDeductAmount());
+                    row.add(BigDecimal.ZERO);
+                    row.add(attendance == null ? BigDecimal.ZERO : attendance.getActualDays());
+                    return row;
+                });
+            }
         }
         List<List<String>> head = buildImportHead(Arrays.asList(
                 "加班工资", "迟到扣款", "早退扣款", "旷工扣款", "假期扣款",
@@ -238,6 +242,9 @@ public class HrmSalaryMonthRecordController {
             @RequestParam(value = "monthRecordId", required = false) Long monthRecordId) {
         HrmSalaryPayrollReadinessRespVO readiness =
                 salaryMonthRecordService.getPayrollReadiness(monthRecordId);
+        if (readiness == null) {
+            return success(null);
+        }
         fillPayrollReadinessEmployeeDeptName(readiness.getNoSalaryEmployees());
         fillPayrollReadinessEmployeeDeptName(readiness.getNoSalaryGroupEmployees());
         return success(readiness);
@@ -281,7 +288,7 @@ public class HrmSalaryMonthRecordController {
         // 1. 获得指定或最近月度工资表
         HrmSalaryMonthRecordDO monthRecord = monthRecordId == null
                 ? salaryMonthRecordService.getLastMonthRecord()
-                : salaryMonthRecordService.validateMonthRecordExists(monthRecordId);
+                : salaryMonthRecordService.getMonthRecord(monthRecordId);
         if (monthRecord == null) {
             return Collections.emptyList();
         }

@@ -263,9 +263,11 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     @Override
     public PageResult<HrmSalaryMonthEmployeeRecordDO> getMonthEmployeeRecordPage(
             HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
-        // 1.1 校验月度工资表存在
-        HrmSalaryMonthRecordDO monthRecord = monthRecordService
-                .validateMonthRecordExists(reqVO.getMonthRecordId());
+        // 1.1 获得月度工资表
+        HrmSalaryMonthRecordDO monthRecord = monthRecordService.getMonthRecord(reqVO.getMonthRecordId());
+        if (monthRecord == null) {
+            return PageResult.empty();
+        }
         // 1.2 获得符合员工信息和异动条件的员工编号
         Set<Long> employeeIds = reqVO.getEmployeeIds() == null
                 ? resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord, true)
@@ -286,9 +288,11 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
     @Override
     public List<HrmSalaryMonthEmployeeRecordDO> getMonthEmployeeRecordList(
             HrmSalaryMonthEmployeeRecordListReqVO reqVO) {
-        // 1.1 校验月度工资表存在
-        HrmSalaryMonthRecordDO monthRecord = monthRecordService
-                .validateMonthRecordExists(reqVO.getMonthRecordId());
+        // 1.1 获得月度工资表
+        HrmSalaryMonthRecordDO monthRecord = monthRecordService.getMonthRecord(reqVO.getMonthRecordId());
+        if (monthRecord == null) {
+            return Collections.emptyList();
+        }
         // 1.2 获得符合员工信息和异动条件的员工编号
         Set<Long> employeeIds = reqVO.getEmployeeIds() == null
                 ? resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord)
@@ -337,9 +341,11 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
 
     @Override
     public Map<Integer, Long> getMonthEmployeeChangeCount(HrmSalaryMonthEmployeeRecordPageReqVO reqVO) {
-        // 1.1 校验月度工资表存在
-        HrmSalaryMonthRecordDO monthRecord = monthRecordService
-                .validateMonthRecordExists(reqVO.getMonthRecordId());
+        // 1.1 获得月度工资表
+        HrmSalaryMonthRecordDO monthRecord = monthRecordService.getMonthRecord(reqVO.getMonthRecordId());
+        if (monthRecord == null) {
+            return Collections.emptyMap();
+        }
         // 1.2 按其他查询条件筛选员工
         Set<Long> employeeIds = resolveMonthEmployeeRecordEmployeeIds(reqVO, monthRecord, false);
         if (employeeIds == null) {

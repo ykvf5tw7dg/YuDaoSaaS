@@ -296,7 +296,10 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     @Override
     public List<HrmEmployeeDO> getUninsuredEmployeeList(Long monthRecordId) {
         // 1. 获得月表和当前正常参保员工
-        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.validateMonthRecordExists(monthRecordId);
+        HrmInsuranceMonthRecordDO monthRecord = monthRecordService.getMonthRecord(monthRecordId);
+        if (monthRecord == null) {
+            return Collections.emptyList();
+        }
         Set<Long> insuredEmployeeIds = convertSet(
                 monthEmployeeRecordMapper.selectListByMonthRecordIdAndStatus(
                         monthRecordId, HrmInsuranceEmployeeStatusEnum.NORMAL.getStatus()),

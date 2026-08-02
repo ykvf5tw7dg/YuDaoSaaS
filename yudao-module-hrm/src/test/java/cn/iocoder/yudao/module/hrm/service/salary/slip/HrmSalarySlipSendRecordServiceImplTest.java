@@ -7,6 +7,7 @@ import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.employee.HrmSalaryMonthEmployeeRecordListReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendRecordPageReqVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendEmployeeReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.slip.sendrecord.HrmSalarySlipSendReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.salary.monthrecord.HrmSalaryMonthEmployeeRecordDO;
@@ -241,6 +242,20 @@ public class HrmSalarySlipSendRecordServiceImplTest extends BaseDbUnitTest {
         // 断言
         assertEquals(1L, pageResult.getTotal());
         assertEquals(matchedRecord.getId(), pageResult.getList().get(0).getId());
+    }
+
+    @Test
+    public void testGetSalarySlipSendEmployeePage_monthRecordNotExists() {
+        // 准备参数
+        HrmSalarySlipSendEmployeeReqVO reqVO = new HrmSalarySlipSendEmployeeReqVO();
+        reqVO.setMonthRecordId(1001L);
+
+        // 调用
+        PageResult<HrmSalaryMonthEmployeeRecordDO> pageResult =
+                salarySlipSendRecordService.getSalarySlipSendEmployeePage(reqVO);
+
+        // 断言
+        assertEquals(0L, pageResult.getTotal());
     }
 
     // ========== 随机对象 ==========

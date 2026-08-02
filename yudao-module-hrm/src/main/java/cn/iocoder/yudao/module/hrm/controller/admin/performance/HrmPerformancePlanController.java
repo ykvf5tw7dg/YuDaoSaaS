@@ -185,7 +185,10 @@ public class HrmPerformancePlanController {
     @PreAuthorize("@ss.hasPermission('hrm:performance:plan:query')")
     public CommonResult<List<HrmPerformancePlanResultLevelCountRespVO>> getPerformancePlanLevelCount(
             @RequestParam("planId") Long planId) {
-        HrmPerformancePlanDO plan = performancePlanService.validatePerformancePlanExists(planId);
+        HrmPerformancePlanDO plan = performancePlanService.getPerformancePlan(planId);
+        if (plan == null) {
+            return success(Collections.emptyList());
+        }
         // 1.1 查询绩效计划的员工考核
         List<HrmPerformanceAssessmentDO> assessments =
                 performanceAssessmentService.getPerformanceAssessmentListByPlanId(planId);

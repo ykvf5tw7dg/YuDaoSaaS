@@ -359,9 +359,9 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
     public HrmSalaryPayrollReadinessRespVO getPayrollReadiness(Long monthRecordId) {
         // 1. 获得月度工资表和计薪周期内的员工
         HrmSalaryMonthRecordDO monthRecord = monthRecordId == null ? monthRecordMapper.selectLast()
-                : validateMonthRecordExists(monthRecordId);
+                : monthRecordMapper.selectById(monthRecordId);
         if (monthRecord == null) {
-            throw exception(SALARY_MONTH_RECORD_NOT_EXISTS);
+            return null;
         }
         List<HrmEmployeeDO> validEmployees = getPayrollEmployeeList(monthRecord);
 

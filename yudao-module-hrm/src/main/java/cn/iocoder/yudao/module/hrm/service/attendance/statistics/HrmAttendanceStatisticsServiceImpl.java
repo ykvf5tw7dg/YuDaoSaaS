@@ -89,7 +89,10 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     @Override
     public HrmAttendanceDailyDetailRespVO getAttendanceDailyDetail(HrmAttendanceDailyDetailReqVO reqVO) {
         // 1.1 查询员工
-        HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
+        HrmEmployeeDO employee = employeeService.getEmployee(reqVO.getEmployeeId());
+        if (employee == null) {
+            return null;
+        }
         LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
         // 1.2 查询员工考勤组和相邻两日班次，用于识别跨日班次的业务日期
         HrmAttendanceGroupDO attendanceGroup = attendanceGroupService.getMyAttendanceGroup(employee.getId());
@@ -191,7 +194,10 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     public HrmAttendanceMonthDetailRespVO getAttendanceMonthDetail(
             Long employeeId, Integer year, Integer month) {
         // 1.1 查询员工
-        HrmEmployeeDO employee = employeeService.validateEmployeeExists(employeeId);
+        HrmEmployeeDO employee = employeeService.getEmployee(employeeId);
+        if (employee == null) {
+            return null;
+        }
         // 1.2 查询员工当月的考勤关联数据
         AttendanceMonthData monthData =
                 getAttendanceMonthData(year, month, Collections.singletonList(employee));

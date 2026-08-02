@@ -184,9 +184,10 @@ public class HrmPerformanceAssessmentServiceImpl implements HrmPerformanceAssess
 
     @Override
     public HrmPerformanceAssessmentDO getPerformanceAssessmentArchive(Long id) {
-        HrmPerformanceAssessmentDO assessment = validatePerformanceAssessmentExists(id);
-        if (ObjUtil.notEqual(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
-            throw exception(PERFORMANCE_ASSESSMENT_NOT_EXISTS);
+        HrmPerformanceAssessmentDO assessment = assessmentMapper.selectById(id);
+        if (assessment == null
+                || ObjUtil.notEqual(assessment.getStatus(), HrmPerformancePlanStatusEnum.ARCHIVED.getStatus())) {
+            return null;
         }
         return assessment;
     }
