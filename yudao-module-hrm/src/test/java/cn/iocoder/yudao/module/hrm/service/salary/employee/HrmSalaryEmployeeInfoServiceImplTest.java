@@ -455,7 +455,6 @@ public class HrmSalaryEmployeeInfoServiceImplTest extends BaseDbUnitTest {
                 .setEmployeeId(employeeId).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType())
                 .setChangeReason(HrmSalaryChangeReasonEnum.ENTRY_SALARY.getReason())
                 .setEffectTime(LocalDate.of(2026, 7, 1).atStartOfDay())
-                .setBeforeTotal(BigDecimal.ZERO).setProbationBeforeTotal(BigDecimal.ZERO)
                 .setSalaryOptions(Arrays.asList(
                         optionValue(10101, "基本工资", regularBase),
                         optionValue(10102, "岗位工资", regularPost)))

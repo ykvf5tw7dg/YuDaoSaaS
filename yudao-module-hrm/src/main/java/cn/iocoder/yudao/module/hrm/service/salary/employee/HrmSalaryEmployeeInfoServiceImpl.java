@@ -309,7 +309,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
         // 1. 校验导入数据并加载薪资项
         validateImportRows(rows);
         List<HrmSalaryOptionDO> options = getSalaryImportOptionList();
-        Map<Integer, HrmSalaryOptionDO> optionMap = getSalaryOptionMap();
 
         // 2. 逐行解析并保存调薪结果
         HrmSalaryEmployeeInfoImportRespVO respVO = buildSalaryEmployeeInfoImportRespVO();
@@ -338,10 +337,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
                         .setEmployeeId(employee.getId()).setRecordType(HrmSalaryChangeRecordTypeEnum.SALARY_ADJUSTMENT.getType())
                         .setChangeReason(parseSalaryChangeReason(getCell(row, 5)))
                         .setEffectTime(parseDate(getCell(row, 4), null, true, "生效日期").atStartOfDay())
-                        .setBeforeTotal(sumOptionValues(readBeforeOptionValues(
-                                row, regularStartIndex, options, regularBeforeValueMap), optionMap))
-                        .setProbationBeforeTotal(sumOptionValues(readBeforeOptionValues(
-                                row, probationStartIndex, options, probationBeforeValueMap), optionMap))
                         .setSalaryOptions(salaryOptions).setProbationSalaryOptions(probationSalaryOptions)
                         .setRemark(getCell(row, regularStartIndex + options.size() * 2));
                 getSelf().updateSalaryEmployeeInfo(updateReqVO);
@@ -711,18 +706,6 @@ public class HrmSalaryEmployeeInfoServiceImpl implements HrmSalaryEmployeeInfoSe
             int index = changeImport ? startIndex + i * 2 + 1 : startIndex + i;
             BigDecimal defaultValue = defaultValueMap.getOrDefault(option.getCode(), BigDecimal.ZERO);
             values.add(optionValue(option, parseAmount(getCell(row, index), defaultValue)));
-        }
-        return values;
-    }
-
-    private List<HrmSalaryOptionValueVO> readBeforeOptionValues(Map<Integer, String> row, int startIndex,
-                                                                List<HrmSalaryOptionDO> options,
-                                                                Map<Integer, BigDecimal> defaultValueMap) {
-        List<HrmSalaryOptionValueVO> values = new ArrayList<>();
-        for (int i = 0; i < options.size(); i++) {
-            HrmSalaryOptionDO option = options.get(i);
-            BigDecimal defaultValue = defaultValueMap.getOrDefault(option.getCode(), BigDecimal.ZERO);
-            values.add(optionValue(option, parseAmount(getCell(row, startIndex + i * 2), defaultValue)));
         }
         return values;
     }

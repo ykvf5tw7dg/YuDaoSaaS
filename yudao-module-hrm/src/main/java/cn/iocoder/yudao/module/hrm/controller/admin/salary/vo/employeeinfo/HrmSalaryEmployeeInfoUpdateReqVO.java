@@ -10,7 +10,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -37,12 +36,6 @@ public class HrmSalaryEmployeeInfoUpdateReqVO {
 
     @Schema(description = "生效日期")
     private LocalDateTime effectTime;
-
-    @Schema(description = "调整前正式工资", example = "20000")
-    private BigDecimal beforeTotal;
-
-    @Schema(description = "调整前试用期工资", example = "18000")
-    private BigDecimal probationBeforeTotal;
 
     @Schema(description = "备注", example = "年度调薪")
     @Size(max = 500, message = "备注不能超过 500 个字符")
