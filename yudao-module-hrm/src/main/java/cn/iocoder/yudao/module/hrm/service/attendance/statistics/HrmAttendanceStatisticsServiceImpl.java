@@ -47,6 +47,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -90,19 +91,24 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         // 1.1 查询员工
         HrmEmployeeDO employee = employeeService.validateEmployeeExists(reqVO.getEmployeeId());
         LocalDate attendanceDate = reqVO.getAttendanceTime().toLocalDate();
-        // 1.2 查询打卡记录
-        List<HrmAttendanceClockDO> clockList = getEmployeeClockListForAttendanceTimes(
-                employee.getId(), LocalDateTimeUtils.getDateTimeRange(
-                        attendanceDate, attendanceDate));
-        // 1.3 查询员工考勤组和当日班次
+        // 1.2 查询员工考勤组和相邻两日班次，用于识别跨日班次的业务日期
         HrmAttendanceGroupDO attendanceGroup = attendanceGroupService.getMyAttendanceGroup(employee.getId());
-        HrmAttendanceGroupDO.Shift shift = getEmployeeShift(attendanceGroup, attendanceDate);
-        // 1.4 查询有效请假记录
+        Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap = getEmployeeShiftMap(
+                attendanceGroup, attendanceDate.minusDays(1), attendanceDate);
+        HrmAttendanceGroupDO.Shift shift = shiftMap.get(attendanceDate);
+        // 1.3 查询并归集当前业务日的打卡记录
+        List<HrmAttendanceClockDO> clockList = getDateClockListMap(
+                getEmployeeClockListForAttendanceTimes(employee.getId(),
+                        LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate)), shiftMap)
+                .getOrDefault(attendanceDate, Collections.emptyList());
+        // 1.4 查询覆盖当前班次的有效请假记录
+        TimeRange shiftTimeRange = buildShiftTimeRange(attendanceDate, shift);
+        LocalDateTime[] leaveTimes = shiftTimeRange == null
+                ? LocalDateTimeUtils.getDateTimeRange(attendanceDate, attendanceDate)
+                : new LocalDateTime[]{shiftTimeRange.getStartTime(), shiftTimeRange.getEndTime()};
         List<HrmAttendanceLeaveDO> leaveList = attendanceLeaveService
                 .getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
-                        Collections.singleton(employee.getId()),
-                        LocalDateTimeUtils.getDateTimeRange(
-                                attendanceDate, attendanceDate));
+                        Collections.singleton(employee.getId()), leaveTimes);
 
         // 2. 计算单日考勤明细
         return buildDailyDetail(employee, attendanceDate, clockList,
@@ -210,30 +216,32 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     // ==================== 排班解析 ====================
 
     /**
-     * 获得员工指定日期的有效班次
+     * 获得员工指定日期范围的有效班次
      *
      * @param attendanceGroup 考勤组
-     * @param attendanceDate 考勤日期
-     * @return 有效班次
+     * @param beginDate 开始日期
+     * @param endDate 结束日期
+     * @return 日期对应班次 Map
      */
-    private HrmAttendanceGroupDO.Shift getEmployeeShift(
-            HrmAttendanceGroupDO attendanceGroup, LocalDate attendanceDate) {
+    private Map<LocalDate, HrmAttendanceGroupDO.Shift> getEmployeeShiftMap(
+            HrmAttendanceGroupDO attendanceGroup, LocalDate beginDate, LocalDate endDate) {
         if (attendanceGroup == null) {
-            return null;
+            return Collections.emptyMap();
         }
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap = attendanceHolidayService
                 .getAttendanceHolidayMap(LocalDateTimeUtils.getDateTimeRange(
-                        attendanceDate, attendanceDate));
-        Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap =
-                attendanceGroupService.getAttendanceGroupShiftMap(
-                        attendanceGroup, Collections.singletonList(attendanceDate), holidayMap);
-        return shiftMap.get(attendanceDate);
+                        beginDate, endDate));
+        return attendanceGroupService.getAttendanceGroupShiftMap(attendanceGroup,
+                LocalDateTimeUtils.getDateList(beginDate,
+                        Math.toIntExact(ChronoUnit.DAYS.between(beginDate, endDate)) + 1),
+                holidayMap);
     }
 
     private List<HrmAttendanceDailyDetailRespVO> buildMonthDailyDetails(
             HrmEmployeeDO employee, AttendanceMonthData monthData) {
         Map<LocalDate, List<HrmAttendanceClockDO>> dateClockListMap =
-                getDateClockListMap(monthData.getEmployeeClockList(employee.getId()));
+                getDateClockListMap(monthData.getEmployeeClockList(employee.getId()),
+                        monthData.getEmployeeShiftMap(employee.getId()));
         Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap =
                 monthData.getEmployeeShiftMap(employee.getId());
         List<HrmAttendanceLeaveDO> leaveList = monthData.getEmployeeLeaveList(employee.getId());
@@ -421,7 +429,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
     }
 
     private TimeRange buildShiftTimeRange(LocalDate attendanceDate, HrmAttendanceGroupDO.Shift shift) {
-        if (shift.getStartTime() == null || shift.getEndTime() == null) {
+        if (shift == null || shift.getStartTime() == null || shift.getEndTime() == null) {
             return null;
         }
         LocalDateTime startTime = attendanceDate.atTime(shift.getStartTime());
@@ -630,8 +638,9 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
             HrmEmployeeDO employee, AttendanceMonthData monthData) {
         // 1. 归集员工当月打卡、班次和请假数据，逐日计算应出勤日结果
         List<HrmAttendanceClockDO> clockList = monthData.getEmployeeClockList(employee.getId());
-        Map<LocalDate, List<HrmAttendanceClockDO>> dateClockListMap = getDateClockListMap(clockList);
         Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap = monthData.getEmployeeShiftMap(employee.getId());
+        Map<LocalDate, List<HrmAttendanceClockDO>> dateClockListMap =
+                getDateClockListMap(clockList, shiftMap);
         List<HrmAttendanceLeaveDO> leaveList = monthData.getEmployeeLeaveList(employee.getId());
         List<LocalDate> scheduledDateList = filterList(monthData.getAttendanceDateList(),
                 attendanceDate -> isScheduledWorkday(employee, attendanceDate, shiftMap.get(attendanceDate))
@@ -763,6 +772,8 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         LocalDate monthEndDate = monthTimes[1].toLocalDate();
         List<LocalDate> attendanceDateList = LocalDateTimeUtils.getDateList(
                 monthBeginDate, monthBeginDate.lengthOfMonth());
+        List<LocalDate> shiftAttendanceDateList = LocalDateTimeUtils.getDateList(
+                monthBeginDate.minusDays(1), monthBeginDate.lengthOfMonth() + 1);
         List<Long> employeeIds = convertList(employeeList, HrmEmployeeDO::getId);
 
         // 1. 批量查询月度考勤关联数据
@@ -773,11 +784,11 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         Map<LocalDate, HrmAttendanceHolidayDO> holidayMap =
                 attendanceHolidayService.getAttendanceHolidayMap(
                         LocalDateTimeUtils.getDateTimeRange(
-                                monthBeginDate, monthEndDate));
+                                monthBeginDate.minusDays(1), monthEndDate));
         List<HrmAttendanceLeaveDO> leaveList = attendanceLeaveService
                 .getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
                         employeeIds, LocalDateTimeUtils.getDateTimeRange(
-                                monthBeginDate, monthEndDate));
+                                monthBeginDate, monthEndDate.plusDays(1)));
 
         // 2.1 按考勤组解析班次，同一考勤组只计算一次
         Map<Long, HrmAttendanceGroupDO> attendanceGroupMap = convertMap(
@@ -785,7 +796,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         Map<Long, Map<LocalDate, HrmAttendanceGroupDO.Shift>> attendanceGroupShiftMap = convertMap(
                 attendanceGroupMap.values(), HrmAttendanceGroupDO::getId,
                 attendanceGroup -> attendanceGroupService.getAttendanceGroupShiftMap(
-                        attendanceGroup, attendanceDateList, holidayMap));
+                        attendanceGroup, shiftAttendanceDateList, holidayMap));
         // 2.2 按员工归集打卡、班次和请假数据
         Map<Long, Map<LocalDate, HrmAttendanceGroupDO.Shift>> employeeShiftMap = convertMap(
                 employeeList, HrmEmployeeDO::getId, employee -> {
@@ -793,8 +804,13 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                     return attendanceGroup == null ? Collections.emptyMap()
                             : attendanceGroupShiftMap.get(attendanceGroup.getId());
                 });
-        Map<Long, List<HrmAttendanceClockDO>> employeeClockListMap =
+        Map<Long, List<HrmAttendanceClockDO>> rawEmployeeClockListMap =
                 convertMultiMap(clockList, HrmAttendanceClockDO::getEmployeeId);
+        Map<Long, List<HrmAttendanceClockDO>> employeeClockListMap = convertMap(
+                employeeList, HrmEmployeeDO::getId, employee -> filterList(
+                        rawEmployeeClockListMap.getOrDefault(employee.getId(), Collections.emptyList()),
+                        clock -> isAttendanceDateInRange(clock, employeeShiftMap.get(employee.getId()),
+                                monthBeginDate, monthEndDate)));
         Map<Long, List<HrmAttendanceLeaveDO>> employeeLeaveListMap =
                 convertMultiMap(leaveList, HrmAttendanceLeaveDO::getEmployeeId);
         return new AttendanceMonthData(year, month, calculationTime,
@@ -848,41 +864,80 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
             Long employeeId, LocalDateTime[] attendanceTimes) {
         LocalDate beginDate = attendanceTimes[0].toLocalDate();
         LocalDate endDate = attendanceTimes[1].toLocalDate();
-        List<HrmAttendanceClockDO> clockList =
-                attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTime(employeeId,
-                        LocalDateTimeUtils.getDateTimeRange(
-                                beginDate.minusDays(1), endDate.plusDays(1)));
-        return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
+        return attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTime(employeeId,
+                LocalDateTimeUtils.getDateTimeRange(
+                        beginDate.minusDays(1), endDate.plusDays(1)));
     }
 
     private List<HrmAttendanceClockDO> getEmployeeClockListForAttendanceTimes(
             List<Long> employeeIds, LocalDateTime[] attendanceTimes) {
         LocalDate beginDate = attendanceTimes[0].toLocalDate();
         LocalDate endDate = attendanceTimes[1].toLocalDate();
-        List<HrmAttendanceClockDO> clockList =
-                attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTime(employeeIds,
-                        LocalDateTimeUtils.getDateTimeRange(
-                                beginDate.minusDays(1), endDate.plusDays(1)));
-        return filterList(clockList, clock -> isAttendanceDateInRange(clock, beginDate, endDate));
+        return attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTime(employeeIds,
+                LocalDateTimeUtils.getDateTimeRange(
+                        beginDate.minusDays(1), endDate.plusDays(1)));
     }
 
     private Map<LocalDate, List<HrmAttendanceClockDO>> getDateClockListMap(
-            List<HrmAttendanceClockDO> clockList) {
-        List<HrmAttendanceClockDO> validClockList =
-                filterList(clockList, clock -> getAttendanceDate(clock) != null);
-        return convertMultiMap(validClockList, this::getAttendanceDate);
-    }
-
-    private boolean isAttendanceDateInRange(HrmAttendanceClockDO clock, LocalDate beginDate, LocalDate endDate) {
-        LocalDate attendanceDate = getAttendanceDate(clock);
-        return LocalDateTimeUtils.isBetween(beginDate, endDate, attendanceDate);
-    }
-
-    private LocalDate getAttendanceDate(HrmAttendanceClockDO clock) {
-        if (clock.getAttendanceTime() != null) {
-            return clock.getAttendanceTime().toLocalDate();
+            List<HrmAttendanceClockDO> clockList,
+            Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap) {
+        Map<LocalDate, List<HrmAttendanceClockDO>> result = new LinkedHashMap<>();
+        for (HrmAttendanceClockDO clock : clockList) {
+            LocalDate attendanceDate = getAttendanceDate(clock, shiftMap);
+            if (attendanceDate != null) {
+                result.computeIfAbsent(attendanceDate, key -> new ArrayList<>()).add(clock);
+            }
         }
-        return clock.getClockTime() == null ? null : clock.getClockTime().toLocalDate();
+        return result;
+    }
+
+    private boolean isAttendanceDateInRange(
+            HrmAttendanceClockDO clock, Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap,
+            LocalDate beginDate, LocalDate endDate) {
+        LocalDate attendanceDate = getAttendanceDate(clock, shiftMap);
+        return attendanceDate != null && LocalDateTimeUtils.isBetween(beginDate, endDate, attendanceDate);
+    }
+
+    /**
+     * 根据应打卡时间和班次计算打卡所属业务日期
+     *
+     * @param clock 打卡记录
+     * @param shiftMap 日期对应班次 Map
+     * @return 打卡所属业务日期
+     */
+    @VisibleForTesting
+    LocalDate getAttendanceDate(HrmAttendanceClockDO clock,
+                                Map<LocalDate, HrmAttendanceGroupDO.Shift> shiftMap) {
+        if (clock.getAttendanceTime() == null) {
+            return clock.getClockTime() == null ? null : clock.getClockTime().toLocalDate();
+        }
+        LocalDate attendanceDate = clock.getAttendanceTime().toLocalDate();
+        if (isScheduledClockTime(clock, attendanceDate, shiftMap.get(attendanceDate))) {
+            return attendanceDate;
+        }
+        LocalDate previousAttendanceDate = attendanceDate.minusDays(1);
+        if (isScheduledClockTime(clock, previousAttendanceDate, shiftMap.get(previousAttendanceDate))) {
+            return previousAttendanceDate;
+        }
+        return attendanceDate;
+    }
+
+    private boolean isScheduledClockTime(
+            HrmAttendanceClockDO clock, LocalDate attendanceDate,
+            HrmAttendanceGroupDO.Shift shift) {
+        TimeRange shiftTimeRange = buildShiftTimeRange(attendanceDate, shift);
+        if (shiftTimeRange == null) {
+            return false;
+        }
+        LocalDateTime scheduledTime;
+        if (Objects.equals(clock.getType(), HrmAttendanceClockTypeEnum.ON_DUTY.getType())) {
+            scheduledTime = shiftTimeRange.getStartTime();
+        } else if (Objects.equals(clock.getType(), HrmAttendanceClockTypeEnum.OFF_DUTY.getType())) {
+            scheduledTime = shiftTimeRange.getEndTime();
+        } else {
+            return false;
+        }
+        return Objects.equals(clock.getAttendanceTime(), scheduledTime);
     }
 
     private boolean isScheduledWorkday(HrmEmployeeDO employee, LocalDate attendanceDate,

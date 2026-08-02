@@ -16,6 +16,7 @@ import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockS
 import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceLeaveService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 
@@ -28,6 +29,7 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -79,6 +81,76 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
         // 断言
         assertEquals(HrmAttendanceResultEnum.REST.getFormat(), restResult.getAttendanceResult());
         assertEquals(HrmAttendanceResultEnum.NOT_SCHEDULED.getFormat(), notScheduledResult.getAttendanceResult());
+    }
+
+    @Test
+    public void testGetAttendanceDailyDetail_includesCrossDayClockAndLeave() {
+        // mock 数据
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 31);
+        HrmEmployeeDO employee = new HrmEmployeeDO().setId(1L).setName("张三");
+        HrmAttendanceGroupDO attendanceGroup = new HrmAttendanceGroupDO().setId(10L);
+        HrmAttendanceGroupDO.Shift shift = HrmAttendanceGroupDO.Shift.builder()
+                .startTime(LocalTime.of(22, 0)).endTime(LocalTime.of(6, 0)).build();
+        HrmAttendanceClockDO offDutyClock = clock(attendanceDate.plusDays(1).atTime(6, 0), 2)
+                .setAttendanceTime(attendanceDate.plusDays(1).atTime(6, 0));
+        HrmAttendanceLeaveDO leave = leave(
+                attendanceDate.atTime(22, 0), attendanceDate.plusDays(1).atTime(3, 0));
+        when(employeeService.validateEmployeeExists(employee.getId())).thenReturn(employee);
+        when(attendanceGroupService.getMyAttendanceGroup(employee.getId())).thenReturn(attendanceGroup);
+        when(attendanceHolidayService.getAttendanceHolidayMap(any())).thenReturn(Collections.emptyMap());
+        when(attendanceGroupService.getAttendanceGroupShiftMap(any(), any(), any()))
+                .thenReturn(Collections.singletonMap(attendanceDate, shift));
+        when(attendanceClockService.getAttendanceClockListByEmployeeIdAndClockTime(any(), any()))
+                .thenReturn(Collections.singletonList(offDutyClock));
+        when(attendanceLeaveService.getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(any(), any()))
+                .thenReturn(Collections.singletonList(leave));
+        HrmAttendanceDailyDetailReqVO reqVO = new HrmAttendanceDailyDetailReqVO()
+                .setEmployeeId(employee.getId()).setAttendanceTime(attendanceDate.atStartOfDay());
+
+        // 调用
+        HrmAttendanceDailyDetailRespVO result = attendanceStatisticsService.getAttendanceDailyDetail(reqVO);
+
+        // 断言
+        assertEquals(1, result.getClockCount());
+        assertEquals(300, result.getLeaveMinutes());
+        assertDecimal("0.63", result.getLeaveDays());
+        ArgumentCaptor<LocalDateTime[]> leaveTimesCaptor = ArgumentCaptor.forClass(LocalDateTime[].class);
+        verify(attendanceLeaveService).getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(
+                any(), leaveTimesCaptor.capture());
+        assertEquals(attendanceDate.atTime(22, 0), leaveTimesCaptor.getValue()[0]);
+        assertEquals(attendanceDate.plusDays(1).atTime(6, 0), leaveTimesCaptor.getValue()[1]);
+    }
+
+    @Test
+    public void testGetAttendanceDate_crossDayOffDutyBelongsToShiftBeginDate() {
+        // 准备参数
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 31);
+        HrmAttendanceGroupDO.Shift shift = HrmAttendanceGroupDO.Shift.builder()
+                .startTime(LocalTime.of(22, 0)).endTime(LocalTime.of(6, 0)).build();
+        HrmAttendanceClockDO clock = clock(attendanceDate.plusDays(1).atTime(6, 0), 2)
+                .setAttendanceTime(attendanceDate.plusDays(1).atTime(6, 0));
+
+        // 调用
+        LocalDate result = attendanceStatisticsService.getAttendanceDate(
+                clock, Collections.singletonMap(attendanceDate, shift));
+
+        // 断言
+        assertEquals(attendanceDate, result);
+    }
+
+    @Test
+    public void testGetAttendanceDate_normalOffDutyKeepsNaturalDate() {
+        // 准备参数
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 31);
+        HrmAttendanceClockDO clock = clock(attendanceDate.atTime(18, 0), 2)
+                .setAttendanceTime(attendanceDate.atTime(18, 0));
+
+        // 调用
+        LocalDate result = attendanceStatisticsService.getAttendanceDate(
+                clock, Collections.singletonMap(attendanceDate, standardShift()));
+
+        // 断言
+        assertEquals(attendanceDate, result);
     }
 
     @Test
