@@ -15,6 +15,7 @@ public interface HrmPerformanceResultTemplateMapper extends BaseMapperX<HrmPerfo
     default PageResult<HrmPerformanceResultTemplateDO> selectPage(HrmPerformanceResultTemplatePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceResultTemplateDO>()
                 .likeIfPresent(HrmPerformanceResultTemplateDO::getName, reqVO.getName())
+                .orderByDesc(HrmPerformanceResultTemplateDO::getUpdateTime)
                 .orderByDesc(HrmPerformanceResultTemplateDO::getId));
     }
 
@@ -25,6 +26,7 @@ public interface HrmPerformanceResultTemplateMapper extends BaseMapperX<HrmPerfo
     default List<HrmPerformanceResultTemplateDO> selectListByStatus(Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceResultTemplateDO>()
                 .eqIfPresent(HrmPerformanceResultTemplateDO::getStatus, status)
+                .orderByDesc(HrmPerformanceResultTemplateDO::getUpdateTime)
                 .orderByDesc(HrmPerformanceResultTemplateDO::getId));
     }
 

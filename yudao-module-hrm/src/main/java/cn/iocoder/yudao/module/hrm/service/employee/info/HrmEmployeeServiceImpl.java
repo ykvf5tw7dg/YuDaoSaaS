@@ -104,6 +104,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CREA
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_TOO_LARGE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_NUMBER_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
@@ -861,6 +862,9 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         // 1. 参数校验
         if (CollUtil.isEmpty(importEmployees)) {
             throw exception(EMPLOYEE_IMPORT_LIST_IS_EMPTY);
+        }
+        if (importEmployees.size() > MAX_IMPORT_EMPLOYEE_COUNT) {
+            throw exception(EMPLOYEE_IMPORT_LIST_TOO_LARGE, MAX_IMPORT_EMPLOYEE_COUNT);
         }
         HrmEmployeeImportDuplicateStrategyEnum strategy =
                 HrmEmployeeImportDuplicateStrategyEnum.valueOf(duplicateStrategy);

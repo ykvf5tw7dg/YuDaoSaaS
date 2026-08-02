@@ -8,12 +8,14 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttem
 import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.assessmenttemplate.HrmPerformanceAssessmentTemplateSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceAssessmentTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.config.HrmPerformanceAssessmentTemplateMapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -187,10 +189,12 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
     @Test
     public void testGetAssessmentTemplatePage() {
         // mock 数据
-        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
+        Long oldTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("年度考核模板"));
-        assessmentTemplateService.createPerformanceAssessmentTemplate(
-                createAssessmentTemplateReqVO("季度考核模板"));
+        Long newTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
+                createAssessmentTemplateReqVO("年度管理层考核模板"));
+        updateAssessmentTemplateTime(oldTemplateId, LocalDateTime.of(2026, 1, 1, 0, 0));
+        updateAssessmentTemplateTime(newTemplateId, LocalDateTime.of(2027, 1, 1, 0, 0));
         // 准备参数
         HrmPerformanceAssessmentTemplatePageReqVO pageReqVO = new HrmPerformanceAssessmentTemplatePageReqVO();
         pageReqVO.setName("年度");
@@ -200,19 +204,24 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
                 assessmentTemplateService.getPerformanceAssessmentTemplatePage(pageReqVO);
 
         // 断言
-        assertEquals(1, pageResult.getTotal());
-        assertEquals(templateId, pageResult.getList().get(0).getId());
+        assertEquals(2, pageResult.getTotal());
+        assertEquals(newTemplateId, pageResult.getList().get(0).getId());
+        assertEquals(oldTemplateId, pageResult.getList().get(1).getId());
     }
 
     @Test
     public void testGetAssessmentTemplateListByStatus() {
         // mock 数据
-        assessmentTemplateService.createPerformanceAssessmentTemplate(
+        Long oldTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("季度考核模板"));
+        Long newTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
+                createAssessmentTemplateReqVO("年度考核模板"));
         Long disabledTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("停用模板"));
         assessmentTemplateMapper.updateById(new HrmPerformanceAssessmentTemplateDO()
                 .setId(disabledTemplateId).setStatus(CommonStatusEnum.DISABLE.getStatus()));
+        updateAssessmentTemplateTime(oldTemplateId, LocalDateTime.of(2026, 1, 1, 0, 0));
+        updateAssessmentTemplateTime(newTemplateId, LocalDateTime.of(2027, 1, 1, 0, 0));
 
         // 调用
         List<HrmPerformanceAssessmentTemplateDO> templates =
@@ -220,11 +229,18 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
                         CommonStatusEnum.ENABLE.getStatus());
 
         // 断言
-        assertEquals(1, templates.size());
-        assertEquals("季度考核模板", templates.get(0).getName());
+        assertEquals(2, templates.size());
+        assertEquals(newTemplateId, templates.get(0).getId());
+        assertEquals(oldTemplateId, templates.get(1).getId());
     }
 
     // ========== 随机对象 ==========
+
+    private void updateAssessmentTemplateTime(Long id, LocalDateTime updateTime) {
+        assessmentTemplateMapper.update(null, new LambdaUpdateWrapper<HrmPerformanceAssessmentTemplateDO>()
+                .set(HrmPerformanceAssessmentTemplateDO::getUpdateTime, updateTime)
+                .eq(HrmPerformanceAssessmentTemplateDO::getId, id));
+    }
 
     private HrmPerformanceAssessmentTemplateSaveReqVO createAssessmentTemplateReqVO(String name) {
         return randomPojo(HrmPerformanceAssessmentTemplateSaveReqVO.class, reqVO -> reqVO.setId(null)

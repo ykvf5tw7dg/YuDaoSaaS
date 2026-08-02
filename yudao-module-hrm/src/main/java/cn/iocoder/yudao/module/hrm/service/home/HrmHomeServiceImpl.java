@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.candidate.HrmRecr
 import cn.iocoder.yudao.module.hrm.controller.admin.recruit.vo.post.HrmRecruitPostPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeePersonalNoteDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
@@ -42,6 +43,7 @@ import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecord
 import cn.iocoder.yudao.module.hrm.service.attendance.record.HrmAttendanceClockService;
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeContractService;
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChangeRecordService;
+import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeQuitInfoService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeePersonalNoteService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
@@ -77,6 +79,7 @@ import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSetBySupplier;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.count;
@@ -103,6 +106,8 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     private HrmEmployeeContractService employeeContractService;
     @Resource
     private HrmEmployeeChangeRecordService employeeChangeRecordService;
+    @Resource
+    private HrmEmployeeQuitInfoService employeeQuitInfoService;
     @Resource
     private HrmEmployeeService employeeService;
     @Resource
@@ -478,11 +483,31 @@ public class HrmHomeServiceImpl implements HrmHomeService {
     private void addEmployeeItems(List<HrmHomeCalendarItemRespVO> items,
                                   List<HrmEmployeeDO> employees,
                                   LocalDate startDate, LocalDate endDate) {
+        Set<Long> pendingLeaveEmployeeIds = convertSet(filterList(employees, employee ->
+                        HrmEmployeeEntryStatusEnum.PENDING_LEAVE.getStatus().equals(employee.getEntryStatus())),
+                HrmEmployeeDO::getId);
+        Map<Long, HrmEmployeeQuitInfoDO> quitInfoMap = CollUtil.isEmpty(pendingLeaveEmployeeIds)
+                ? Collections.emptyMap()
+                : convertMap(employeeQuitInfoService.getQuitInfoListByEmployeeIds(pendingLeaveEmployeeIds),
+                        HrmEmployeeQuitInfoDO::getEmployeeId);
         for (HrmEmployeeDO employee : employees) {
-            addBirthdayItems(items, employee, startDate, endDate);
-            addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.ENTRY, employee, employee.getEntryTime(), startDate, endDate);
-            addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.REGULAR, employee, employee.getRegularTime(), startDate, endDate);
-            addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.LEAVE, employee, employee.getLeaveTime(), startDate, endDate);
+            Integer entryStatus = employee.getEntryStatus();
+            if (!HrmEmployeeEntryStatusEnum.LEFT.getStatus().equals(entryStatus)) {
+                addBirthdayItems(items, employee, startDate, endDate);
+            }
+            if (HrmEmployeeEntryStatusEnum.PENDING_ENTRY.getStatus().equals(entryStatus)) {
+                addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.ENTRY,
+                        employee, employee.getEntryTime(), startDate, endDate);
+            }
+            if (HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES.contains(entryStatus)) {
+                addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.REGULAR,
+                        employee, employee.getRegularTime(), startDate, endDate);
+            }
+            HrmEmployeeQuitInfoDO quitInfo = quitInfoMap.get(employee.getId());
+            if (quitInfo != null) {
+                addEmployeeDateItem(items, HrmHomeCalendarItemTypeEnum.LEAVE,
+                        employee, quitInfo.getPlanQuitTime(), startDate, endDate);
+            }
         }
     }
 
@@ -493,13 +518,18 @@ public class HrmHomeServiceImpl implements HrmHomeService {
             return;
         }
         MonthDay employeeBirthday = MonthDay.from(employee.getBirthday());
-        int dateCount = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
-        for (int i = 0; i < dateCount; i++) {
-            LocalDate birthdayDate = startDate.plusDays(i);
-            if (employeeBirthday.equals(MonthDay.from(birthdayDate))) {
-                String content = employee.getName() + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");
-                items.add(buildCalendarItem(HrmHomeCalendarItemTypeEnum.BIRTHDAY, content, employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
+        for (int year = startDate.getYear(); year <= endDate.getYear(); year++) {
+            if (!employeeBirthday.isValidYear(year)) {
+                continue;
             }
+            LocalDate birthdayDate = employeeBirthday.atYear(year);
+            if (birthdayDate.isBefore(startDate) || birthdayDate.isAfter(endDate)) {
+                continue;
+            }
+            String content = employee.getName()
+                    + (employee.getAge() == null ? "生日" : employee.getAge() + "岁生日");
+            items.add(buildCalendarItem(HrmHomeCalendarItemTypeEnum.BIRTHDAY, content,
+                    employee.getId(), birthdayDate, birthdayDate.atStartOfDay()));
         }
     }
 

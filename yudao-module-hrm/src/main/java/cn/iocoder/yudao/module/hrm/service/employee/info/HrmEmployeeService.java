@@ -38,6 +38,11 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 public interface HrmEmployeeService {
 
     /**
+     * 员工单次导入数量上限
+     */
+    int MAX_IMPORT_EMPLOYEE_COUNT = 10_000;
+
+    /**
      * 确认员工入职
      *
      * @param reqVO 员工固定字段

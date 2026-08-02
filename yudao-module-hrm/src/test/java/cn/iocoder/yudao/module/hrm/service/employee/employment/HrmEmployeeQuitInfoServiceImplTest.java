@@ -10,6 +10,8 @@ import org.springframework.context.annotation.Import;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.test.core.util.AssertUtils.assertPojoEquals;
@@ -110,6 +112,24 @@ public class HrmEmployeeQuitInfoServiceImplTest extends BaseDbUnitTest {
         assertEquals(2, result.size());
         assertEquals(firstRecord.getId(), result.get(0).getId());
         assertEquals(secondRecord.getId(), result.get(1).getId());
+    }
+
+    @Test
+    public void testGetQuitInfoListByEmployeeIds() {
+        // mock 数据
+        HrmEmployeeQuitInfoDO quitInfo = randomQuitInfoDO(
+                randomLongId(), LocalDateTime.now().plusDays(10));
+        quitInfoMapper.insert(quitInfo);
+        quitInfoMapper.insert(randomQuitInfoDO(randomLongId(), LocalDateTime.now().plusDays(20)));
+
+        // 调用
+        List<HrmEmployeeQuitInfoDO> result = quitInfoService.getQuitInfoListByEmployeeIds(
+                Arrays.asList(quitInfo.getEmployeeId(), randomLongId()));
+
+        // 断言
+        assertEquals(1, result.size());
+        assertEquals(quitInfo.getId(), result.get(0).getId());
+        assertEquals(Collections.emptyList(), quitInfoService.getQuitInfoListByEmployeeIds(Collections.emptyList()));
     }
 
     private static HrmEmployeeQuitInfoDO randomQuitInfoDO(Long employeeId, LocalDateTime planQuitTime) {

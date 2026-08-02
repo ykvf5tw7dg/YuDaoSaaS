@@ -5,6 +5,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmploye
 import jakarta.validation.Valid;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -36,6 +37,14 @@ public interface HrmEmployeeQuitInfoService {
      * @return 离职信息
      */
     HrmEmployeeQuitInfoDO getQuitInfoByEmployeeId(Long employeeId);
+
+    /**
+     * 获得员工离职信息列表
+     *
+     * @param employeeIds 员工编号集合
+     * @return 员工离职信息列表
+     */
+    List<HrmEmployeeQuitInfoDO> getQuitInfoListByEmployeeIds(Collection<Long> employeeIds);
 
     /**
      * 校验员工离职信息是否存在

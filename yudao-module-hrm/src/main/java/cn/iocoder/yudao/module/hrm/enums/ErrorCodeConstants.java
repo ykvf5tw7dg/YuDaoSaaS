@@ -17,6 +17,8 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_100_006, "导入员工档案数据不能为空");
     ErrorCode EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID =
             new ErrorCode(1_050_100_033, "员工导入重复数据处理策略不合法");
+    ErrorCode EMPLOYEE_IMPORT_LIST_TOO_LARGE =
+            new ErrorCode(1_050_100_036, "员工导入最多支持 {} 条数据");
     ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人或下属");
 
     // ========== 员工生命周期 1-050-100-004 ==========

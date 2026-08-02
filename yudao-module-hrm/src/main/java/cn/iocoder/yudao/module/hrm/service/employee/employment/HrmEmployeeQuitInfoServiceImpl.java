@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.employee.employment;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.quitinfo.HrmEmployeeQuitInfoSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
@@ -9,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
@@ -45,6 +48,14 @@ public class HrmEmployeeQuitInfoServiceImpl implements HrmEmployeeQuitInfoServic
     @Override
     public HrmEmployeeQuitInfoDO getQuitInfoByEmployeeId(Long employeeId) {
         return quitInfoMapper.selectByEmployeeId(employeeId);
+    }
+
+    @Override
+    public List<HrmEmployeeQuitInfoDO> getQuitInfoListByEmployeeIds(Collection<Long> employeeIds) {
+        if (CollUtil.isEmpty(employeeIds)) {
+            return Collections.emptyList();
+        }
+        return quitInfoMapper.selectListByEmployeeIds(employeeIds);
     }
 
     @Override

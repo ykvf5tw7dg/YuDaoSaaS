@@ -16,6 +16,7 @@ public interface HrmPerformanceAssessmentTemplateMapper extends BaseMapperX<HrmP
             HrmPerformanceAssessmentTemplatePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceAssessmentTemplateDO>()
                 .likeIfPresent(HrmPerformanceAssessmentTemplateDO::getName, reqVO.getName())
+                .orderByDesc(HrmPerformanceAssessmentTemplateDO::getUpdateTime)
                 .orderByDesc(HrmPerformanceAssessmentTemplateDO::getId));
     }
 
@@ -26,6 +27,7 @@ public interface HrmPerformanceAssessmentTemplateMapper extends BaseMapperX<HrmP
     default List<HrmPerformanceAssessmentTemplateDO> selectListByStatus(Integer status) {
         return selectList(new LambdaQueryWrapperX<HrmPerformanceAssessmentTemplateDO>()
                 .eq(HrmPerformanceAssessmentTemplateDO::getStatus, status)
+                .orderByDesc(HrmPerformanceAssessmentTemplateDO::getUpdateTime)
                 .orderByDesc(HrmPerformanceAssessmentTemplateDO::getId));
     }
 

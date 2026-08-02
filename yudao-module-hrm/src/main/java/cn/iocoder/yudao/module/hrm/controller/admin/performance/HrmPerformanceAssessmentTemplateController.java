@@ -92,7 +92,7 @@ public class HrmPerformanceAssessmentTemplateController {
             @RequestParam("id") Long id) {
         // 1. 获得考核模板
         HrmPerformanceAssessmentTemplateDO template =
-                assessmentTemplateService.getPerformanceAssessmentTemplate(id);
+                assessmentTemplateService.validatePerformanceAssessmentTemplateExists(id);
         // 2. 拼接数据
         return success(buildAssessmentTemplateRespVO(template));
     }

@@ -84,6 +84,7 @@ import static cn.iocoder.yudao.framework.test.core.util.RandomUtils.randomString
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_TOO_LARGE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_NUMBER_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
@@ -97,6 +98,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_TYPE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static java.util.Collections.nCopies;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -1344,6 +1346,17 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertServiceException(() -> employeeService.importEmployeeList(emptyList(),
                         HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy()),
                 EMPLOYEE_IMPORT_LIST_IS_EMPTY);
+    }
+
+    @Test
+    public void testImportEmployeeList_tooLarge() {
+        // 准备参数
+        List<HrmEmployeeImportExcelVO> importEmployees = nCopies(10_001, randomEmployeeImportExcelVO());
+
+        // 调用，并断言异常
+        assertServiceException(() -> employeeService.importEmployeeList(importEmployees,
+                        HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy()),
+                EMPLOYEE_IMPORT_LIST_TOO_LARGE, 10_000);
     }
 
     @Test

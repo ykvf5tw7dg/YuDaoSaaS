@@ -10,12 +10,14 @@ import cn.iocoder.yudao.module.hrm.controller.admin.performance.vo.resulttemplat
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceResultTemplateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.performance.config.HrmPerformanceResultTemplateDO.Level;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.config.HrmPerformanceResultTemplateMapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -259,6 +261,8 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
         HrmPerformanceResultTemplateDO disableTemplate = randomResultTemplateDO(
                 "停用等级模板", CommonStatusEnum.DISABLE.getStatus());
         resultTemplateMapper.insert(disableTemplate);
+        updateResultTemplateTime(enableTemplate.getId(), LocalDateTime.of(2027, 1, 1, 0, 0));
+        updateResultTemplateTime(disableTemplate.getId(), LocalDateTime.of(2026, 1, 1, 0, 0));
 
         // 调用
         List<HrmPerformanceResultTemplateDO> enableTemplates =
@@ -270,9 +274,16 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
         assertEquals(1, enableTemplates.size());
         assertEquals(enableTemplate.getId(), getFirst(enableTemplates).getId());
         assertEquals(2, allTemplates.size());
+        assertEquals(enableTemplate.getId(), getFirst(allTemplates).getId());
     }
 
     // ========== 随机对象 ==========
+
+    private void updateResultTemplateTime(Long id, LocalDateTime updateTime) {
+        resultTemplateMapper.update(null, new LambdaUpdateWrapper<HrmPerformanceResultTemplateDO>()
+                .set(HrmPerformanceResultTemplateDO::getUpdateTime, updateTime)
+                .eq(HrmPerformanceResultTemplateDO::getId, id));
+    }
 
     private HrmPerformanceResultTemplateSaveReqVO randomResultTemplateSaveReqVO(String name) {
         return randomPojo(HrmPerformanceResultTemplateSaveReqVO.class, reqVO -> reqVO.setId(null)

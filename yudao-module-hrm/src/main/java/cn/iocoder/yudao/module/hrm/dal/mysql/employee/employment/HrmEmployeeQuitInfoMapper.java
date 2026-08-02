@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmploye
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Mapper
@@ -13,6 +14,10 @@ public interface HrmEmployeeQuitInfoMapper extends BaseMapperX<HrmEmployeeQuitIn
 
     default HrmEmployeeQuitInfoDO selectByEmployeeId(Long employeeId) {
         return selectOne(HrmEmployeeQuitInfoDO::getEmployeeId, employeeId);
+    }
+
+    default List<HrmEmployeeQuitInfoDO> selectListByEmployeeIds(Collection<Long> employeeIds) {
+        return selectList(HrmEmployeeQuitInfoDO::getEmployeeId, employeeIds);
     }
 
     default void deleteByEmployeeId(Long employeeId) {

@@ -329,7 +329,8 @@ public class HrmEmployeeController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "duplicateStrategy", required = false, defaultValue = "3") Integer duplicateStrategy)
             throws Exception {
-        List<HrmEmployeeImportExcelVO> list = ExcelUtils.read(file, HrmEmployeeImportExcelVO.class);
+        List<HrmEmployeeImportExcelVO> list = ExcelUtils.read(
+                file, HrmEmployeeImportExcelVO.class, HrmEmployeeService.MAX_IMPORT_EMPLOYEE_COUNT + 1);
         return success(employeeService.importEmployeeList(list, duplicateStrategy));
     }
 

@@ -1,7 +1,9 @@
 package cn.iocoder.yudao.framework.excel.core.util;
 
 import cn.idev.excel.FastExcelFactory;
+import cn.idev.excel.context.AnalysisContext;
 import cn.idev.excel.converters.longconverter.LongStringConverter;
+import cn.idev.excel.read.listener.ReadListener;
 import cn.iocoder.yudao.framework.common.util.http.HttpUtils;
 import cn.iocoder.yudao.framework.excel.core.handler.ColumnWidthMatchStyleStrategy;
 import cn.iocoder.yudao.framework.excel.core.handler.SelectSheetWriteHandler;
@@ -10,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -78,6 +81,45 @@ public class ExcelUtils {
                     .autoCloseStream(false) // 不要自动关闭，交给 Servlet 自己处理
                     .doReadAllSync();
         }
+    }
+
+    /**
+     * 读取指定数量以内的 Excel 数据，达到上限后停止继续解析。
+     *
+     * @param file Excel 文件，可为空
+     * @param head Excel 表头类型
+     * @param maxRowCount 最大读取行数
+     * @return Excel 数据
+     */
+    public static <T> List<T> read(MultipartFile file, Class<T> head, int maxRowCount) throws IOException {
+        if (file == null || file.isEmpty()) {
+            return Collections.emptyList();
+        }
+        if (maxRowCount <= 0) {
+            throw new IllegalArgumentException("maxRowCount must be greater than 0");
+        }
+        List<T> rows = new ArrayList<>(Math.min(maxRowCount, 1024));
+        try (InputStream inputStream = file.getInputStream()) {
+            FastExcelFactory.read(inputStream, head, new ReadListener<T>() {
+
+                @Override
+                public void invoke(T data, AnalysisContext context) {
+                    rows.add(data);
+                }
+
+                @Override
+                public void doAfterAllAnalysed(AnalysisContext context) {
+                    // 无需处理
+                }
+
+                @Override
+                public boolean hasNext(AnalysisContext context) {
+                    return rows.size() < maxRowCount;
+                }
+
+            }).autoCloseStream(false).doReadAll();
+        }
+        return rows;
     }
 
     /**
