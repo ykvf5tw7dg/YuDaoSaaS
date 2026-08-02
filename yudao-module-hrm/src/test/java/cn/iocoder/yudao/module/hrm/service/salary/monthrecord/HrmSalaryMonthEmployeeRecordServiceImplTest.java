@@ -244,6 +244,34 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
     }
 
     @Test
+    public void testCalculateMonthEmployeeRecord_negativePersonalTaxRefund() {
+        // mock 数据
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Collections.singletonList(
+                salaryOption(10101, 10, "基本工资", true, true)));
+        HrmSalaryMonthEmployeeRecordDO employeeRecord = randomMonthEmployeeRecord(2001L, 1001L);
+        Map<Long, List<HrmSalaryOptionValueVO>> employeeOptionValueMap = Collections.singletonMap(
+                employeeRecord.getEmployeeId(), Arrays.asList(
+                        salaryOptionValue(10101, "基本工资", "1000"),
+                        salaryOptionValue(HrmSalaryOptionCodeEnum.LAST_MONTH_PREPAID_TAX.getCode(),
+                                "累计已预缴税额", "100")));
+        HrmSalaryTaxRuleDO taxRule = HrmSalaryTaxRuleDO.builder()
+                .type(HrmSalaryTaxTypeEnum.SALARY.getType()).taxEnabled(true)
+                .threshold(new BigDecimal("5000.00")).decimalScale(2)
+                .cycleType(HrmSalaryTaxCycleTypeEnum.JANUARY_TO_DECEMBER.getType()).build();
+
+        // 调用
+        monthEmployeeRecordService.calculateMonthEmployeeRecordList(
+                Collections.singletonList(employeeRecord), employeeOptionValueMap,
+                Collections.singletonMap(employeeRecord.getEmployeeId(), taxRule));
+
+        // 断言
+        assertAmount("1000.00", employeeRecord.getExpectedPaySalary());
+        assertAmount("0.00", employeeRecord.getTaxableSalary());
+        assertAmount("-100.00", employeeRecord.getPersonalTax());
+        assertAmount("1100.00", employeeRecord.getRealPaySalary());
+    }
+
+    @Test
     public void testCalculateMonthEmployeeRecord_naturalYearReset() {
         // mock 数据
         when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Collections.singletonList(
@@ -351,7 +379,9 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
     public void testGetPerformanceCoefficientMap() {
         // mock 方法
         when(performancePlanService.getPerformancePlanListByPaidForMonth("2026-07"))
-                .thenReturn(Collections.singletonList(new HrmPerformancePlanDO().setId(2001L)));
+                .thenReturn(Arrays.asList(
+                        new HrmPerformancePlanDO().setId(2001L).setSyncToSalary(true),
+                        new HrmPerformancePlanDO().setId(2002L).setSyncToSalary(false)));
         when(performanceAssessmentService.getPerformanceArchiveEmployeeCoefficientMap(
                 eq(Collections.singleton(2001L)), anyCollection()))
                 .thenReturn(Collections.singletonMap(1001L, BigDecimal.valueOf(1.1)));

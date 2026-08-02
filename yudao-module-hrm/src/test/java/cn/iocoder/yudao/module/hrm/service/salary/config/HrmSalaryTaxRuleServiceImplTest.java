@@ -75,10 +75,11 @@ public class HrmSalaryTaxRuleServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testUpdateSalaryTaxRule_success() {
+    public void testUpdateSalaryTaxRule_usedSuccess() {
         // mock 数据
         HrmSalaryTaxRuleDO dbSalaryTaxRule = randomSalaryTaxRuleDO();
         salaryTaxRuleMapper.insert(dbSalaryTaxRule);
+        when(salaryGroupService.getSalaryGroupCountByTaxRuleId(dbSalaryTaxRule.getId())).thenReturn(1L);
         // 准备参数
         HrmSalaryTaxRuleSaveReqVO reqVO = randomSalaryTaxRuleSaveReqVO(o -> o
                 .setId(dbSalaryTaxRule.getId()).setType(HrmSalaryTaxTypeEnum.NONE.getType()).setTaxEnabled(false)

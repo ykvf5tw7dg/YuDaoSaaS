@@ -750,7 +750,7 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         }
         switch (methodEnum) {
             case FIXED_MONTH:
-                return count > 0 ? priceScale(deductMoney) : BigDecimal.ZERO;
+                return priceScale(deductMoney);
             case BY_MINUTE:
                 return multiplyDeductMoney(deductMoney, BigDecimal.valueOf(minutes));
             case BY_COUNT:

@@ -849,7 +849,8 @@ public class HrmSalaryMonthEmployeeRecordServiceImpl implements HrmSalaryMonthEm
         List<HrmPerformancePlanDO> performancePlans = performancePlanService.getPerformancePlanListByPaidForMonth(
                 String.format("%d-%02d", year, month));
         return performanceAssessmentService.getPerformanceArchiveEmployeeCoefficientMap(
-                convertSet(performancePlans, HrmPerformancePlanDO::getId), employeeIds);
+                convertSet(performancePlans, HrmPerformancePlanDO::getId,
+                        plan -> Boolean.TRUE.equals(plan.getSyncToSalary())), employeeIds);
     }
 
     private static BigDecimal nvl(BigDecimal value) {

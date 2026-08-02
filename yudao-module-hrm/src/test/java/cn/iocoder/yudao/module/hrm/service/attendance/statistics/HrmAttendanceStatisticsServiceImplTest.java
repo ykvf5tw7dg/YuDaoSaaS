@@ -388,7 +388,7 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
     }
 
     @Test
-    public void testSetAttendanceDeductAmounts_fixedMonth() {
+    public void testSetAttendanceDeductAmounts_fixedMonthWithoutEarlyEvent() {
         // 准备参数
         HrmAttendanceMonthRecordRespVO respVO = new HrmAttendanceMonthRecordRespVO()
                 .setLateCount(1).setLateMinute(5)
@@ -408,8 +408,8 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
 
         // 断言
         assertDecimal("30.00", respVO.getLateDeductAmount());
-        assertDecimal("0", respVO.getEarlyDeductAmount());
-        assertDecimal("30.00", respVO.getAttendanceDeductAmount());
+        assertDecimal("20.00", respVO.getEarlyDeductAmount());
+        assertDecimal("50.00", respVO.getAttendanceDeductAmount());
     }
 
     private static HrmAttendanceGroupDO.Shift standardShift() {
