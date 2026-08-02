@@ -102,6 +102,8 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         assertEquals("业绩",
                 CollUtil.getFirst(plan.getAssessmentConfig().getDimensions()).getName());
         assertEquals("季度结果模板", plan.getResultConfig().getName());
+        verify(assessmentTemplateService).validatePerformanceAssessmentTemplateEnabled(
+                reqVO.getAssessmentTemplateId());
         verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(planId, actualPlan.getId())), eq(Collections.singletonList(200L)));
     }
@@ -147,6 +149,29 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 Objects.equals(plan.getId(), actualPlan.getId())
                         && Objects.equals(plan.getName(), actualPlan.getName())),
                 eq(Arrays.asList(200L, 201L)));
+    }
+
+    @Test
+    public void testUpdatePlan_changeAssessmentTemplate() {
+        // mock 数据
+        HrmPerformancePlanDO dbPlan = buildPlan(
+                "季度绩效计划", HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus(), 200L);
+        planMapper.insert(dbPlan);
+        HrmPerformanceAssessmentTemplateDO newTemplate = buildAssessmentTemplate().setId(101L);
+        when(assessmentTemplateService.validatePerformanceAssessmentTemplateEnabled(newTemplate.getId()))
+                .thenReturn(newTemplate);
+        // 准备参数
+        HrmPerformancePlanSaveReqVO reqVO =
+                buildPlanSaveReqVO("年度绩效计划", 200L).setId(dbPlan.getId())
+                        .setAssessmentTemplateId(newTemplate.getId());
+
+        // 调用
+        planService.updatePerformancePlan(reqVO);
+
+        // 断言
+        HrmPerformancePlanDO plan = planMapper.selectById(dbPlan.getId());
+        assertEquals(newTemplate.getId(), plan.getAssessmentTemplateId());
+        verify(assessmentTemplateService).validatePerformanceAssessmentTemplateEnabled(newTemplate.getId());
     }
 
     @Test
@@ -447,6 +472,8 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
     private HrmPerformancePlanSaveReqVO buildPlanSaveReqVO(String name, Long... employeeIds) {
         HrmPerformanceAssessmentTemplateDO template = buildAssessmentTemplate();
         when(assessmentTemplateService.validatePerformanceAssessmentTemplateExists(template.getId()))
+                .thenReturn(template);
+        when(assessmentTemplateService.validatePerformanceAssessmentTemplateEnabled(template.getId()))
                 .thenReturn(template);
         HrmPerformanceResultTemplateDO resultTemplate = buildResultTemplate();
         when(resultTemplateService.validatePerformanceResultTemplateExists(resultTemplate.getId()))

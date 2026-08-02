@@ -59,15 +59,23 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     @Transactional(rollbackFor = Exception.class)
     public void updatePerformanceAssessmentTemplate(HrmPerformanceAssessmentTemplateSaveReqVO updateReqVO) {
         // 1.1 校验模板存在
-        validatePerformanceAssessmentTemplateExists(updateReqVO.getId());
+        HrmPerformanceAssessmentTemplateDO oldTemplate =
+                validatePerformanceAssessmentTemplateEnabled(updateReqVO.getId());
         // 1.2 校验模板名称唯一
         validateAssessmentTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
-        // 2. 更新考核模板；绩效计划保存配置快照，不受模板后续修改影响
+        // 2. 停用旧模板，避免修改已被绩效计划引用的模板版本
+        assessmentTemplateMapper.updateById(new HrmPerformanceAssessmentTemplateDO()
+                .setId(oldTemplate.getId()).setStatus(CommonStatusEnum.DISABLE.getStatus()));
+
+        // 3. 创建新版本，既有绩效计划继续引用旧模板编号
         HrmPerformanceAssessmentTemplateDO template = BeanUtils.toBean(
-                updateReqVO, HrmPerformanceAssessmentTemplateDO.class);
+                updateReqVO, HrmPerformanceAssessmentTemplateDO.class)
+                .setId(null).setStatus(CommonStatusEnum.ENABLE.getStatus());
+        template.setCreator(oldTemplate.getCreator());
+        template.setCreateTime(oldTemplate.getCreateTime());
         normalizeAssessmentTemplate(template);
-        assessmentTemplateMapper.updateById(template);
+        assessmentTemplateMapper.insert(template);
     }
 
     @Override
@@ -123,6 +131,15 @@ public class HrmPerformanceAssessmentTemplateServiceImpl implements HrmPerforman
     public HrmPerformanceAssessmentTemplateDO validatePerformanceAssessmentTemplateExists(Long id) {
         HrmPerformanceAssessmentTemplateDO template = assessmentTemplateMapper.selectById(id);
         if (template == null) {
+            throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
+        }
+        return template;
+    }
+
+    @Override
+    public HrmPerformanceAssessmentTemplateDO validatePerformanceAssessmentTemplateEnabled(Long id) {
+        HrmPerformanceAssessmentTemplateDO template = validatePerformanceAssessmentTemplateExists(id);
+        if (ObjectUtil.notEqual(template.getStatus(), CommonStatusEnum.ENABLE.getStatus())) {
             throw exception(PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
         }
         return template;

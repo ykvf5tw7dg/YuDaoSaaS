@@ -77,4 +77,12 @@ public interface HrmPerformanceAssessmentTemplateService {
      */
     HrmPerformanceAssessmentTemplateDO validatePerformanceAssessmentTemplateExists(Long id);
 
+    /**
+     * 校验绩效考核模板有效
+     *
+     * @param id 模板编号
+     * @return 绩效考核模板
+     */
+    HrmPerformanceAssessmentTemplateDO validatePerformanceAssessmentTemplateEnabled(Long id);
+
 }

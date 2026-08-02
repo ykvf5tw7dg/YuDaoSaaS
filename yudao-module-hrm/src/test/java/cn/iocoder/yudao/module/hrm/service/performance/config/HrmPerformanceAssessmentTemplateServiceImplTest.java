@@ -28,6 +28,7 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_A
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_DATA_ILLEGAL;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
@@ -99,8 +100,14 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
         assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO);
 
         // 断言
-        HrmPerformanceAssessmentTemplateDO template = assessmentTemplateMapper.selectById(templateId);
+        HrmPerformanceAssessmentTemplateDO oldTemplate = assessmentTemplateMapper.selectById(templateId);
+        assertEquals(CommonStatusEnum.DISABLE.getStatus(), oldTemplate.getStatus());
+        assertEquals("季度考核模板", oldTemplate.getName());
+        HrmPerformanceAssessmentTemplateDO template = assessmentTemplateMapper.selectByName(reqVO.getName());
+        assertNotNull(template);
+        assertNotEquals(templateId, template.getId());
         assertEquals(reqVO.getName(), template.getName());
+        assertEquals(CommonStatusEnum.ENABLE.getStatus(), template.getStatus());
         assertEquals(1, template.getDimensions().size());
         assertEquals(2, template.getDimensions().get(0).getQuotas().size());
         assertEquals(1, template.getDimensionCount());
@@ -112,6 +119,22 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
         // 准备参数
         HrmPerformanceAssessmentTemplateSaveReqVO reqVO =
                 createAssessmentTemplateReqVO("年度考核模板").setId(randomLongId());
+
+        // 调用，并断言异常
+        assertServiceException(() -> assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO),
+                PERFORMANCE_ASSESSMENT_TEMPLATE_NOT_EXISTS);
+    }
+
+    @Test
+    public void testUpdateAssessmentTemplate_disabled() {
+        // mock 数据
+        Long templateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
+                createAssessmentTemplateReqVO("季度考核模板"));
+        assessmentTemplateMapper.updateById(new HrmPerformanceAssessmentTemplateDO()
+                .setId(templateId).setStatus(CommonStatusEnum.DISABLE.getStatus()));
+        // 准备参数
+        HrmPerformanceAssessmentTemplateSaveReqVO reqVO =
+                createAssessmentTemplateReqVO("年度考核模板").setId(templateId);
 
         // 调用，并断言异常
         assertServiceException(() -> assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO),
@@ -133,8 +156,14 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
         // 调用
         assessmentTemplateService.updatePerformanceAssessmentTemplate(reqVO);
 
-        // 断言：计划使用配置快照，模板被引用后仍可更新
-        assertEquals(reqVO.getName(), assessmentTemplateMapper.selectById(templateId).getName());
+        // 断言：既有计划继续引用旧版本，新版本使用新的模板编号
+        HrmPerformanceAssessmentTemplateDO oldTemplate = assessmentTemplateMapper.selectById(templateId);
+        assertEquals("季度考核模板", oldTemplate.getName());
+        assertEquals(CommonStatusEnum.DISABLE.getStatus(), oldTemplate.getStatus());
+        HrmPerformanceAssessmentTemplateDO newTemplate = assessmentTemplateMapper.selectByName(reqVO.getName());
+        assertNotNull(newTemplate);
+        assertNotEquals(templateId, newTemplate.getId());
+        assertEquals(CommonStatusEnum.ENABLE.getStatus(), newTemplate.getStatus());
     }
 
     @Test
@@ -197,6 +226,10 @@ public class HrmPerformanceAssessmentTemplateServiceImplTest extends BaseDbUnitT
                 createAssessmentTemplateReqVO("年度考核模板"));
         Long newTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
                 createAssessmentTemplateReqVO("年度管理层考核模板"));
+        Long disabledTemplateId = assessmentTemplateService.createPerformanceAssessmentTemplate(
+                createAssessmentTemplateReqVO("已停用年度模板"));
+        assessmentTemplateMapper.updateById(new HrmPerformanceAssessmentTemplateDO()
+                .setId(disabledTemplateId).setStatus(CommonStatusEnum.DISABLE.getStatus()));
         updateAssessmentTemplateTime(oldTemplateId, LocalDateTime.of(2026, 1, 1, 0, 0));
         updateAssessmentTemplateTime(newTemplateId, LocalDateTime.of(2027, 1, 1, 0, 0));
         // 准备参数

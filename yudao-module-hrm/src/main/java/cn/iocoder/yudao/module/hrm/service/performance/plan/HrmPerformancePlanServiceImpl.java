@@ -103,7 +103,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         // 1. 校验计划配置
         validateNameUnique(null, reqVO.getName());
         HrmPerformanceAssessmentTemplateDO assessmentTemplate = performanceAssessmentTemplateService
-                .validatePerformanceAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
+                .validatePerformanceAssessmentTemplateEnabled(reqVO.getAssessmentTemplateId());
         HrmPerformanceResultTemplateDO resultTemplate =
                 performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
@@ -140,8 +140,14 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
                 HrmPerformancePlanDO::getId, reqVO.getId());
         validatePlanEditable(oldPlan);
         validateNameUnique(reqVO.getId(), reqVO.getName());
-        HrmPerformanceAssessmentTemplateDO assessmentTemplate = performanceAssessmentTemplateService
-                .validatePerformanceAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
+        HrmPerformanceAssessmentTemplateDO assessmentTemplate;
+        if (Objects.equals(oldPlan.getAssessmentTemplateId(), reqVO.getAssessmentTemplateId())) {
+            assessmentTemplate = performanceAssessmentTemplateService
+                    .validatePerformanceAssessmentTemplateExists(reqVO.getAssessmentTemplateId());
+        } else {
+            assessmentTemplate = performanceAssessmentTemplateService
+                    .validatePerformanceAssessmentTemplateEnabled(reqVO.getAssessmentTemplateId());
+        }
         HrmPerformanceResultTemplateDO resultTemplate =
                 performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
