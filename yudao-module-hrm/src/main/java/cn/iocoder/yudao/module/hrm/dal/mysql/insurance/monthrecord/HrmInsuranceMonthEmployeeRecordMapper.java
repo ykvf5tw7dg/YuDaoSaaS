@@ -8,6 +8,7 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.monthrecord.employee.HrmInsuranceMonthEmployeeRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
@@ -83,6 +84,12 @@ public interface HrmInsuranceMonthEmployeeRecordMapper extends BaseMapperX<HrmIn
         return CollectionUtils.convertMap(result,
                 record -> MapUtil.getLong(record, "schemeId"),
                 record -> MapUtil.getLong(record, "count"));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateBySchemeId(Long schemeId, HrmInsuranceMonthEmployeeRecordDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<HrmInsuranceMonthEmployeeRecordDO>()
+                .eq(HrmInsuranceMonthEmployeeRecordDO::getSchemeId, schemeId));
     }
 
     default void deleteByMonthRecordId(Long monthRecordId) {

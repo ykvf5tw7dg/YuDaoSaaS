@@ -53,16 +53,25 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updatePerformanceResultTemplate(HrmPerformanceResultTemplateSaveReqVO updateReqVO) {
         // 1.1 校验结果模板存在
-        validatePerformanceResultTemplateExists(updateReqVO.getId());
+        HrmPerformanceResultTemplateDO oldTemplate =
+                validatePerformanceResultTemplateEnabled(updateReqVO.getId());
         // 1.2 校验结果模板名称唯一
         validateResultTemplateNameUnique(updateReqVO.getId(), updateReqVO.getName());
 
-        // 2. 更新结果模板；绩效计划保存配置快照，不受模板后续修改影响
+        // 2. 停用旧模板，避免修改已被绩效计划引用的模板版本
+        resultTemplateMapper.updateById(new HrmPerformanceResultTemplateDO()
+                .setId(oldTemplate.getId()).setStatus(CommonStatusEnum.DISABLE.getStatus()));
+
+        // 3. 创建新版本，既有绩效计划继续引用旧模板编号和结果配置快照
         HrmPerformanceResultTemplateDO template = BeanUtils.toBean(
-                updateReqVO, HrmPerformanceResultTemplateDO.class);
-        resultTemplateMapper.updateById(template);
+                updateReqVO, HrmPerformanceResultTemplateDO.class)
+                .setId(null).setStatus(CommonStatusEnum.ENABLE.getStatus());
+        template.setCreator(oldTemplate.getCreator());
+        template.setCreateTime(oldTemplate.getCreateTime());
+        resultTemplateMapper.insert(template);
     }
 
     @Override
@@ -118,6 +127,15 @@ public class HrmPerformanceResultTemplateServiceImpl implements HrmPerformanceRe
     public HrmPerformanceResultTemplateDO validatePerformanceResultTemplateExists(Long id) {
         HrmPerformanceResultTemplateDO template = resultTemplateMapper.selectById(id);
         if (template == null) {
+            throw exception(PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS);
+        }
+        return template;
+    }
+
+    @Override
+    public HrmPerformanceResultTemplateDO validatePerformanceResultTemplateEnabled(Long id) {
+        HrmPerformanceResultTemplateDO template = validatePerformanceResultTemplateExists(id);
+        if (ObjectUtil.notEqual(template.getStatus(), CommonStatusEnum.ENABLE.getStatus())) {
             throw exception(PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS);
         }
         return template;

@@ -106,6 +106,14 @@ public interface HrmInsuranceMonthEmployeeRecordService {
     Map<Long, Long> getMonthEmployeeRecordCountMapBySchemeIds(Collection<Long> schemeIds);
 
     /**
+     * 将指定社保方案下的月度员工记录迁移到新方案
+     *
+     * @param schemeId 旧社保方案编号
+     * @param newSchemeId 新社保方案编号
+     */
+    void updateInsuranceMonthEmployeeRecordSchemeIdBySchemeId(Long schemeId, Long newSchemeId);
+
+    /**
      * 获得指定月度社保表的未参保员工列表
      *
      * @param monthRecordId 月度社保表编号

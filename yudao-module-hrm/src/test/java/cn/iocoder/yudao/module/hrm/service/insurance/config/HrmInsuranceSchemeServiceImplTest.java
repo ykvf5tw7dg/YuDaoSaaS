@@ -29,8 +29,10 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCH
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_PROJECT_TYPE_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_SCHEME_USED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -96,19 +98,31 @@ public class HrmInsuranceSchemeServiceImplTest extends BaseDbUnitTest {
         insuranceSchemeService.updateScheme(reqVO);
 
         // 断言
+        assertNull(insuranceSchemeMapper.selectById(schemeId));
+        assertNull(insuranceSchemeProjectMapper.selectById(retainedProjectId));
+        assertNull(insuranceSchemeProjectMapper.selectById(deletedProjectId));
+        HrmInsuranceSchemeDO newScheme = insuranceSchemeMapper.selectByName(reqVO.getName());
+        assertNotNull(newScheme);
+        assertNotEquals(schemeId, newScheme.getId());
         List<HrmInsuranceSchemeProjectDO> updatedProjects =
-                insuranceSchemeProjectMapper.selectListBySchemeId(schemeId);
+                insuranceSchemeProjectMapper.selectListBySchemeId(newScheme.getId());
         assertEquals(2, updatedProjects.size());
-        HrmInsuranceSchemeProjectDO amountProject = insuranceSchemeProjectMapper.selectById(retainedProjectId);
+        HrmInsuranceSchemeProjectDO amountProject = CollUtil.findOne(updatedProjects,
+                project -> HrmInsuranceProjectTypeEnum.PENSION_INSURANCE.getType().equals(project.getType()));
+        assertNotNull(amountProject);
+        assertNotEquals(retainedProjectId, amountProject.getId());
         assertAmount(900, amountProject.getCorporateAmount());
         assertAmount(300, amountProject.getPersonalAmount());
         HrmInsuranceSchemeProjectDO createdProject = CollUtil.findOne(updatedProjects,
                 project -> HrmInsuranceProjectTypeEnum.MEDICAL_INSURANCE.getType().equals(project.getType()));
         assertNotNull(createdProject);
         assertAmount(500, createdProject.getCorporateAmount());
-        assertNull(insuranceSchemeProjectMapper.selectById(deletedProjectId));
         assertEquals(HrmInsuranceSchemeTypeEnum.AMOUNT.getType(),
-                insuranceSchemeMapper.selectById(schemeId).getType());
+                newScheme.getType());
+        verify(insuranceEmployeeInfoService).updateInsuranceEmployeeInfoSchemeIdBySchemeId(
+                schemeId, newScheme.getId());
+        verify(insuranceMonthEmployeeRecordService).updateInsuranceMonthEmployeeRecordSchemeIdBySchemeId(
+                schemeId, newScheme.getId());
     }
 
     @Test

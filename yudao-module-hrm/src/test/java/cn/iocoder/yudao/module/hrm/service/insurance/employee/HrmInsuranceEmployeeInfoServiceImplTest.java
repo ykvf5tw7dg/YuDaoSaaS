@@ -256,6 +256,30 @@ public class HrmInsuranceEmployeeInfoServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testUpdateInsuranceEmployeeInfoSchemeIdBySchemeId() {
+        // mock 数据
+        Long oldSchemeId = randomLongId();
+        HrmInsuranceEmployeeInfoDO migratedEmployeeInfo = randomInsuranceEmployeeInfoDO(randomLongId())
+                .setSchemeId(oldSchemeId);
+        insuranceEmployeeInfoMapper.insert(migratedEmployeeInfo);
+        HrmInsuranceEmployeeInfoDO retainedEmployeeInfo = randomInsuranceEmployeeInfoDO(randomLongId())
+                .setSchemeId(randomLongId());
+        insuranceEmployeeInfoMapper.insert(retainedEmployeeInfo);
+        // 准备参数
+        Long newSchemeId = randomLongId();
+
+        // 调用
+        insuranceEmployeeInfoService.updateInsuranceEmployeeInfoSchemeIdBySchemeId(
+                oldSchemeId, newSchemeId);
+
+        // 断言
+        assertEquals(newSchemeId, insuranceEmployeeInfoMapper.selectById(migratedEmployeeInfo.getId())
+                .getSchemeId());
+        assertEquals(retainedEmployeeInfo.getSchemeId(),
+                insuranceEmployeeInfoMapper.selectById(retainedEmployeeInfo.getId()).getSchemeId());
+    }
+
+    @Test
     public void testUpdateEmployeeScheme_employeeStatusIllegal() {
         // 准备参数
         Long employeeId = randomLongId();

@@ -33,8 +33,6 @@ import java.util.Set;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMultiMap;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.diffList;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceMultiplyPercent;
 import static cn.iocoder.yudao.framework.common.util.number.MoneyUtils.priceScale;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.INSURANCE_DATA_ILLEGAL;
@@ -98,38 +96,31 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(type = HRM_INSURANCE_SCHEME_TYPE, subType = HRM_INSURANCE_SCHEME_UPDATE_SUB_TYPE,
-            bizNo = "{{#reqVO.id}}", success = HRM_INSURANCE_SCHEME_UPDATE_SUCCESS)
+            bizNo = "{{#insuranceScheme.id}}", success = HRM_INSURANCE_SCHEME_UPDATE_SUCCESS)
     public void updateScheme(HrmInsuranceSchemeSaveReqVO reqVO) {
         // 1. 校验社保方案
-        validateSchemeExistsForUpdate(reqVO.getId());
+        HrmInsuranceSchemeDO oldScheme = validateSchemeExistsForUpdate(reqVO.getId());
         validateNameUnique(reqVO.getId(), reqVO.getName());
         validateSchemeProjects(reqVO.getProjectList());
         Integer cityAreaId = validateAndGetCityAreaId(reqVO.getAreaId());
 
-        // 2.1 更新社保方案
+        // 2.1 删除旧方案及项目，避免修改员工和月度记录已经使用的方案版本
+        insuranceSchemeProjectMapper.deleteBySchemeId(oldScheme.getId());
+        insuranceSchemeMapper.deleteById(oldScheme.getId());
+        // 2.2 创建新方案及项目
         HrmInsuranceSchemeDO scheme = BeanUtils.toBean(reqVO, HrmInsuranceSchemeDO.class)
-                .setAreaId(cityAreaId);
-        insuranceSchemeMapper.updateById(scheme);
-        // 2.2 更新社保方案项目
-        List<HrmInsuranceSchemeProjectDO> oldProjects =
-                insuranceSchemeProjectMapper.selectListBySchemeId(reqVO.getId());
-        List<HrmInsuranceSchemeProjectDO> newProjects = convertList(reqVO.getProjectList(),
-                project -> buildSchemeProjectDO(reqVO.getId(), reqVO.getType(), project));
-        List<List<HrmInsuranceSchemeProjectDO>> diffProjects = diffList(oldProjects, newProjects,
-                (oldProject, newProject) -> ObjectUtil.equal(oldProject.getId(), newProject.getId()));
-        if (CollUtil.isNotEmpty(diffProjects.get(0))) {
-            diffProjects.get(0).forEach(project -> project.setId(null));
-            insuranceSchemeProjectMapper.insertBatch(diffProjects.get(0));
-        }
-        if (CollUtil.isNotEmpty(diffProjects.get(1))) {
-            insuranceSchemeProjectMapper.updateBatch(diffProjects.get(1));
-        }
-        if (CollUtil.isNotEmpty(diffProjects.get(2))) {
-            insuranceSchemeProjectMapper.deleteByIds(
-                    convertSet(diffProjects.get(2), HrmInsuranceSchemeProjectDO::getId));
-        }
+                .setId(null).setAreaId(cityAreaId);
+        insuranceSchemeMapper.insert(scheme);
+        insuranceSchemeProjectMapper.insertBatch(convertList(reqVO.getProjectList(),
+                project -> buildSchemeProjectDO(scheme.getId(), reqVO.getType(), project).setId(null)));
 
-        // 3. 记录操作日志上下文
+        // 3. 将员工和月度记录迁移到新方案，历史月度金额及项目快照保持不变
+        insuranceEmployeeInfoService.updateInsuranceEmployeeInfoSchemeIdBySchemeId(
+                oldScheme.getId(), scheme.getId());
+        insuranceMonthEmployeeRecordService.updateInsuranceMonthEmployeeRecordSchemeIdBySchemeId(
+                oldScheme.getId(), scheme.getId());
+
+        // 4. 记录操作日志上下文
         LogRecordContext.putVariable("insuranceScheme", scheme);
     }
 

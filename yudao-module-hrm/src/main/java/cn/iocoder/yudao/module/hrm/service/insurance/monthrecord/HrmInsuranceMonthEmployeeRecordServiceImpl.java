@@ -195,7 +195,7 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
 
         // 2. 更新员工月记录和当前参保方案
         updateSingleMonthEmployeeRecord(employeeRecord, scheme,
-                buildProjectsFromUpdateReqVO(scheme, reqVO.getProjects()));
+                buildProjectsFromUpdateReqVO(employeeRecord, scheme, reqVO.getProjects()));
 
         // 3. 更新月表汇总
         monthRecordService.updateMonthRecordSummary(employeeRecord.getMonthRecordId());
@@ -294,6 +294,12 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     }
 
     @Override
+    public void updateInsuranceMonthEmployeeRecordSchemeIdBySchemeId(Long schemeId, Long newSchemeId) {
+        monthEmployeeRecordMapper.updateBySchemeId(schemeId,
+                new HrmInsuranceMonthEmployeeRecordDO().setSchemeId(newSchemeId));
+    }
+
+    @Override
     public List<HrmEmployeeDO> getUninsuredEmployeeList(Long monthRecordId) {
         // 1. 获得月表和当前正常参保员工
         HrmInsuranceMonthRecordDO monthRecord = monthRecordService.getMonthRecord(monthRecordId);
@@ -380,7 +386,8 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
     }
 
     private List<Project> buildProjectsFromUpdateReqVO(
-            HrmInsuranceSchemeDO scheme, List<HrmInsuranceMonthEmployeeProjectUpdateReqVO> projectUpdates) {
+            HrmInsuranceMonthEmployeeRecordDO employeeRecord, HrmInsuranceSchemeDO scheme,
+            List<HrmInsuranceMonthEmployeeProjectUpdateReqVO> projectUpdates) {
         // 1. 校验请求项目编号不重复
         Map<Long, HrmInsuranceMonthEmployeeProjectUpdateReqVO> updateMap = new LinkedHashMap<>();
         for (HrmInsuranceMonthEmployeeProjectUpdateReqVO projectUpdate : projectUpdates) {
@@ -388,13 +395,17 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
                 throw exception(INSURANCE_DATA_ILLEGAL);
             }
         }
-        // 2. 加载方案项目，并校验请求项目均属于当前方案
-        List<Project> projects = buildProjectsFromScheme(
-                insuranceSchemeService.getSchemeProjectList(scheme.getId()), scheme.getType());
+        // 2. 未切换方案时沿用月度快照；切换方案时加载新方案项目
+        List<Project> projects = Objects.equals(employeeRecord.getSchemeId(), scheme.getId())
+                && CollUtil.isNotEmpty(employeeRecord.getProjects())
+                ? convertList(employeeRecord.getProjects(), project -> BeanUtils.toBean(project, Project.class))
+                : buildProjectsFromScheme(insuranceSchemeService.getSchemeProjectList(scheme.getId()),
+                        scheme.getType());
+        // 3. 校验请求项目均属于月度快照或新方案
         if (!convertSet(projects, Project::getSchemeProjectId).containsAll(updateMap.keySet())) {
             throw exception(INSURANCE_DATA_ILLEGAL);
         }
-        // 3. 使用请求数据覆盖可编辑金额并重新计算
+        // 4. 使用请求数据覆盖可编辑金额并重新计算
         for (Project project : projects) {
             HrmInsuranceMonthEmployeeProjectUpdateReqVO projectUpdate =
                     updateMap.get(project.getSchemeProjectId());

@@ -77,4 +77,12 @@ public interface HrmPerformanceResultTemplateService {
      */
     HrmPerformanceResultTemplateDO validatePerformanceResultTemplateExists(Long id);
 
+    /**
+     * 校验绩效结果模板已启用
+     *
+     * @param id 模板编号
+     * @return 绩效结果模板
+     */
+    HrmPerformanceResultTemplateDO validatePerformanceResultTemplateEnabled(Long id);
+
 }

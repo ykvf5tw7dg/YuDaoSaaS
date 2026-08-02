@@ -92,6 +92,14 @@ public interface HrmInsuranceEmployeeInfoService {
     void updateEmployeeScheme(Long employeeId, Long schemeId);
 
     /**
+     * 将指定社保方案下的员工参保信息迁移到新方案
+     *
+     * @param schemeId 旧社保方案编号
+     * @param newSchemeId 新社保方案编号
+     */
+    void updateInsuranceEmployeeInfoSchemeIdBySchemeId(Long schemeId, Long newSchemeId);
+
+    /**
      * 在员工尚未设置社保起缴月份时进行回填
      *
      * @param employeeId 员工编号

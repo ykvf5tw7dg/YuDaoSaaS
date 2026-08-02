@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.dal.mysql.performance.config;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -15,12 +16,14 @@ public interface HrmPerformanceResultTemplateMapper extends BaseMapperX<HrmPerfo
     default PageResult<HrmPerformanceResultTemplateDO> selectPage(HrmPerformanceResultTemplatePageReqVO reqVO) {
         return selectPage(reqVO, new LambdaQueryWrapperX<HrmPerformanceResultTemplateDO>()
                 .likeIfPresent(HrmPerformanceResultTemplateDO::getName, reqVO.getName())
+                .eq(HrmPerformanceResultTemplateDO::getStatus, CommonStatusEnum.ENABLE.getStatus())
                 .orderByDesc(HrmPerformanceResultTemplateDO::getUpdateTime)
                 .orderByDesc(HrmPerformanceResultTemplateDO::getId));
     }
 
     default HrmPerformanceResultTemplateDO selectByName(String name) {
-        return selectFirstOne(HrmPerformanceResultTemplateDO::getName, name);
+        return selectFirstOne(HrmPerformanceResultTemplateDO::getName, name,
+                HrmPerformanceResultTemplateDO::getStatus, CommonStatusEnum.ENABLE.getStatus());
     }
 
     default List<HrmPerformanceResultTemplateDO> selectListByStatus(Integer status) {

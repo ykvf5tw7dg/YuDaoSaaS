@@ -105,7 +105,7 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
         HrmPerformanceAssessmentTemplateDO assessmentTemplate = performanceAssessmentTemplateService
                 .validatePerformanceAssessmentTemplateEnabled(reqVO.getAssessmentTemplateId());
         HrmPerformanceResultTemplateDO resultTemplate =
-                performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
+                performanceResultTemplateService.validatePerformanceResultTemplateEnabled(reqVO.getResultTemplateId());
         validatePlanReferences(reqVO);
         validatePlanScoreRange(assessmentTemplate);
 
@@ -148,8 +148,14 @@ public class HrmPerformancePlanServiceImpl implements HrmPerformancePlanService 
             assessmentTemplate = performanceAssessmentTemplateService
                     .validatePerformanceAssessmentTemplateEnabled(reqVO.getAssessmentTemplateId());
         }
-        HrmPerformanceResultTemplateDO resultTemplate =
-                performanceResultTemplateService.validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
+        HrmPerformanceResultTemplateDO resultTemplate;
+        if (Objects.equals(oldPlan.getResultTemplateId(), reqVO.getResultTemplateId())) {
+            resultTemplate = performanceResultTemplateService
+                    .validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
+        } else {
+            resultTemplate = performanceResultTemplateService
+                    .validatePerformanceResultTemplateEnabled(reqVO.getResultTemplateId());
+        }
         validatePlanReferences(reqVO);
         validatePlanScoreRange(assessmentTemplate);
 

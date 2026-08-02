@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.hrm.service.insurance.monthrecord;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
@@ -12,6 +13,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceS
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeProjectDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.employee.HrmInsuranceEmployeeInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO.Project;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordMapper;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
@@ -393,6 +395,87 @@ public class HrmInsuranceMonthEmployeeRecordServiceImplTest extends BaseDbUnitTe
         // 断言
         assertEquals(1, recordMap.size());
         assertTrue(recordMap.containsKey(normalRecord.getEmployeeId()));
+    }
+
+    @Test
+    public void testUpdateInsuranceMonthEmployeeRecordSchemeIdBySchemeId_keepsSnapshot() {
+        // mock 数据
+        Long oldSchemeId = 2001L;
+        List<Project> projects = Collections.singletonList(Project.builder()
+                .schemeProjectId(4001L).type(1).name("养老保险")
+                .baseAmount(BigDecimal.valueOf(10000))
+                .corporateAmount(BigDecimal.valueOf(1600))
+                .personalAmount(BigDecimal.valueOf(800)).build());
+        HrmInsuranceMonthEmployeeRecordDO migratedRecord = randomEmployeeRecord(3001L, 1001L)
+                .setSchemeId(oldSchemeId).setProjects(projects);
+        monthEmployeeRecordMapper.insert(migratedRecord);
+        HrmInsuranceMonthEmployeeRecordDO retainedRecord = randomEmployeeRecord(3001L, 1002L)
+                .setSchemeId(2002L);
+        monthEmployeeRecordMapper.insert(retainedRecord);
+        // 准备参数
+        Long newSchemeId = 2003L;
+
+        // 调用
+        monthEmployeeRecordService.updateInsuranceMonthEmployeeRecordSchemeIdBySchemeId(
+                oldSchemeId, newSchemeId);
+
+        // 断言
+        HrmInsuranceMonthEmployeeRecordDO dbMigratedRecord =
+                monthEmployeeRecordMapper.selectById(migratedRecord.getId());
+        assertEquals(newSchemeId, dbMigratedRecord.getSchemeId());
+        assertEquals(projects, dbMigratedRecord.getProjects());
+        assertEquals(0, migratedRecord.getPersonalInsuranceAmount()
+                .compareTo(dbMigratedRecord.getPersonalInsuranceAmount()));
+        assertEquals(0, migratedRecord.getCorporateInsuranceAmount()
+                .compareTo(dbMigratedRecord.getCorporateInsuranceAmount()));
+        assertEquals(retainedRecord.getSchemeId(),
+                monthEmployeeRecordMapper.selectById(retainedRecord.getId()).getSchemeId());
+    }
+
+    @Test
+    public void testUpdateMonthEmployeeRecord_afterSchemeVersioning() {
+        // mock 数据
+        Long oldSchemeId = 2001L;
+        Long newSchemeId = 2002L;
+        HrmInsuranceMonthEmployeeRecordDO employeeRecord = randomEmployeeRecord(3001L, 1001L)
+                .setSchemeId(oldSchemeId)
+                .setProjects(Collections.singletonList(Project.builder()
+                        .schemeProjectId(4001L).type(1).name("养老保险")
+                        .corporateAmount(BigDecimal.valueOf(600))
+                        .personalAmount(BigDecimal.valueOf(300)).build()));
+        monthEmployeeRecordMapper.insert(employeeRecord);
+        monthEmployeeRecordService.updateInsuranceMonthEmployeeRecordSchemeIdBySchemeId(
+                oldSchemeId, newSchemeId);
+        HrmInsuranceMonthRecordDO monthRecord = new HrmInsuranceMonthRecordDO().setId(3001L);
+        HrmInsuranceSchemeDO scheme = new HrmInsuranceSchemeDO().setId(newSchemeId)
+                .setType(HrmInsuranceSchemeTypeEnum.AMOUNT.getType());
+        when(monthRecordService.validateMonthRecordEditableForUpdate(monthRecord.getId())).thenReturn(monthRecord);
+        when(insuranceSchemeService.validateSchemeExists(newSchemeId)).thenReturn(scheme);
+        when(employeeService.getEmployee(employeeRecord.getEmployeeId())).thenReturn(new HrmEmployeeDO()
+                .setId(employeeRecord.getEmployeeId()).setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus()));
+        // 准备参数
+        HrmInsuranceMonthEmployeeRecordUpdateReqVO reqVO =
+                new HrmInsuranceMonthEmployeeRecordUpdateReqVO()
+                        .setId(employeeRecord.getId()).setSchemeId(newSchemeId)
+                        .setProjects(Collections.singletonList(
+                                new HrmInsuranceMonthEmployeeProjectUpdateReqVO()
+                                        .setSchemeProjectId(4001L)
+                                        .setCorporateAmount(BigDecimal.valueOf(900))
+                                        .setPersonalAmount(BigDecimal.valueOf(400))));
+
+        // 调用
+        monthEmployeeRecordService.updateMonthEmployeeRecord(reqVO);
+
+        // 断言
+        HrmInsuranceMonthEmployeeRecordDO dbEmployeeRecord =
+                monthEmployeeRecordMapper.selectById(employeeRecord.getId());
+        Project project = CollUtil.getFirst(dbEmployeeRecord.getProjects());
+        assertEquals(4001L, project.getSchemeProjectId());
+        assertEquals(0, BigDecimal.valueOf(900).compareTo(
+                project.getCorporateAmount()));
+        assertEquals(0, BigDecimal.valueOf(400).compareTo(
+                project.getPersonalAmount()));
     }
 
     // ========== 随机对象 ==========

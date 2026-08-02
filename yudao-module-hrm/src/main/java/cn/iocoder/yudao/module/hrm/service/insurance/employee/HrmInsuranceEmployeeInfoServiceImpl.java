@@ -180,6 +180,12 @@ public class HrmInsuranceEmployeeInfoServiceImpl implements HrmInsuranceEmployee
     }
 
     @Override
+    public void updateInsuranceEmployeeInfoSchemeIdBySchemeId(Long schemeId, Long newSchemeId) {
+        insuranceEmployeeInfoMapper.updateBySchemeId(schemeId,
+                new HrmInsuranceEmployeeInfoDO().setSchemeId(newSchemeId));
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateSocialSecurityStartMonthIfAbsent(Long employeeId, LocalDateTime startMonth) {
         // 1. 锁定员工，并检查起缴月份

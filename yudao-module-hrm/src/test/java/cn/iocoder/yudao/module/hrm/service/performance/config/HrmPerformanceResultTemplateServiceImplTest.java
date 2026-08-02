@@ -29,6 +29,8 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_D
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_RESULT_TEMPLATE_NAME_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.when;
 
@@ -103,10 +105,14 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
         resultTemplateService.updatePerformanceResultTemplate(updateReqVO);
 
         // 断言
-        HrmPerformanceResultTemplateDO updateTemplate = resultTemplateMapper.selectById(template.getId());
-        assertEquals(updateReqVO.getName(), updateTemplate.getName());
-        assertEquals(BeanUtils.toBean(updateReqVO.getLevels(), Level.class), updateTemplate.getLevels());
-        assertEquals(CommonStatusEnum.ENABLE.getStatus(), updateTemplate.getStatus());
+        HrmPerformanceResultTemplateDO oldTemplate = resultTemplateMapper.selectById(template.getId());
+        assertEquals(CommonStatusEnum.DISABLE.getStatus(), oldTemplate.getStatus());
+        assertEquals("默认等级模板", oldTemplate.getName());
+        HrmPerformanceResultTemplateDO newTemplate = resultTemplateMapper.selectByName(updateReqVO.getName());
+        assertNotNull(newTemplate);
+        assertNotEquals(template.getId(), newTemplate.getId());
+        assertEquals(BeanUtils.toBean(updateReqVO.getLevels(), Level.class), newTemplate.getLevels());
+        assertEquals(CommonStatusEnum.ENABLE.getStatus(), newTemplate.getStatus());
     }
 
     @Test
@@ -141,24 +147,18 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
     }
 
     @Test
-    public void testUpdateResultTemplate_usedByPlan() {
+    public void testUpdateResultTemplate_disabled() {
         // mock 数据
         HrmPerformanceResultTemplateDO template = randomResultTemplateDO(
-                "默认等级模板", CommonStatusEnum.ENABLE.getStatus());
+                "默认等级模板", CommonStatusEnum.DISABLE.getStatus());
         resultTemplateMapper.insert(template);
-
         // 准备参数
         HrmPerformanceResultTemplateSaveReqVO updateReqVO = randomResultTemplateSaveReqVO("新等级模板");
         updateReqVO.setId(template.getId());
 
-        // mock 方法：模拟模板已经被计划引用
-        when(performancePlanService.getPerformancePlanCountByResultTemplateId(template.getId())).thenReturn(1L);
-
-        // 调用
-        resultTemplateService.updatePerformanceResultTemplate(updateReqVO);
-
-        // 断言：计划使用配置快照，模板被引用后仍可更新
-        assertEquals(updateReqVO.getName(), resultTemplateMapper.selectById(template.getId()).getName());
+        // 调用，并断言异常
+        assertServiceException(() -> resultTemplateService.updatePerformanceResultTemplate(updateReqVO),
+                PERFORMANCE_RESULT_TEMPLATE_NOT_EXISTS);
     }
 
     @Test
@@ -237,7 +237,7 @@ public class HrmPerformanceResultTemplateServiceImplTest extends BaseDbUnitTest 
                 "季度等级模板", CommonStatusEnum.ENABLE.getStatus());
         resultTemplateMapper.insert(template01);
         HrmPerformanceResultTemplateDO template02 = randomResultTemplateDO(
-                "年度等级模板", CommonStatusEnum.ENABLE.getStatus());
+                "季度停用等级模板", CommonStatusEnum.DISABLE.getStatus());
         resultTemplateMapper.insert(template02);
 
         // 准备参数

@@ -104,6 +104,8 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         assertEquals("季度结果模板", plan.getResultConfig().getName());
         verify(assessmentTemplateService).validatePerformanceAssessmentTemplateEnabled(
                 reqVO.getAssessmentTemplateId());
+        verify(resultTemplateService).validatePerformanceResultTemplateEnabled(
+                reqVO.getResultTemplateId());
         verify(assessmentService).addPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(planId, actualPlan.getId())), eq(Collections.singletonList(200L)));
     }
@@ -145,6 +147,7 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         HrmPerformancePlanDO plan = planMapper.selectById(dbPlan.getId());
         assertEquals(reqVO.getName(), plan.getName());
         assertEquals(dbPlan.getStatus(), plan.getStatus());
+        verify(resultTemplateService).validatePerformanceResultTemplateExists(reqVO.getResultTemplateId());
         verify(assessmentService).syncPerformanceAssessmentList(argThat(actualPlan ->
                 Objects.equals(plan.getId(), actualPlan.getId())
                         && Objects.equals(plan.getName(), actualPlan.getName())),
@@ -172,6 +175,29 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
         HrmPerformancePlanDO plan = planMapper.selectById(dbPlan.getId());
         assertEquals(newTemplate.getId(), plan.getAssessmentTemplateId());
         verify(assessmentTemplateService).validatePerformanceAssessmentTemplateEnabled(newTemplate.getId());
+    }
+
+    @Test
+    public void testUpdatePlan_changeResultTemplate() {
+        // mock 数据
+        HrmPerformancePlanDO dbPlan = buildPlan(
+                "季度绩效计划", HrmPerformancePlanStatusEnum.NOT_STARTED.getStatus(), 200L);
+        planMapper.insert(dbPlan);
+        HrmPerformanceResultTemplateDO newTemplate = buildResultTemplate().setId(201L);
+        when(resultTemplateService.validatePerformanceResultTemplateEnabled(newTemplate.getId()))
+                .thenReturn(newTemplate);
+        // 准备参数
+        HrmPerformancePlanSaveReqVO reqVO =
+                buildPlanSaveReqVO("年度绩效计划", 200L).setId(dbPlan.getId())
+                        .setResultTemplateId(newTemplate.getId());
+
+        // 调用
+        planService.updatePerformancePlan(reqVO);
+
+        // 断言
+        HrmPerformancePlanDO plan = planMapper.selectById(dbPlan.getId());
+        assertEquals(newTemplate.getId(), plan.getResultTemplateId());
+        verify(resultTemplateService).validatePerformanceResultTemplateEnabled(newTemplate.getId());
     }
 
     @Test
@@ -477,6 +503,8 @@ public class HrmPerformancePlanServiceImplTest extends BaseDbUnitTest {
                 .thenReturn(template);
         HrmPerformanceResultTemplateDO resultTemplate = buildResultTemplate();
         when(resultTemplateService.validatePerformanceResultTemplateExists(resultTemplate.getId()))
+                .thenReturn(resultTemplate);
+        when(resultTemplateService.validatePerformanceResultTemplateEnabled(resultTemplate.getId()))
                 .thenReturn(resultTemplate);
         HrmPerformancePlanSaveReqVO.Scope scope = new HrmPerformancePlanSaveReqVO.Scope()
                 .setType(HrmPerformancePlanScopeTypeEnum.EMPLOYEE_DEPT.getType())

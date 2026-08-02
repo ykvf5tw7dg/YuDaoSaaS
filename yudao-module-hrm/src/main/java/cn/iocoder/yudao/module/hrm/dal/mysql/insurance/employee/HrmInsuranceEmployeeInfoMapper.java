@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.hrm.dal.mysql.insurance.employee;
 import cn.iocoder.yudao.framework.mybatis.core.mapper.BaseMapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.employee.HrmInsuranceEmployeeInfoDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.Collection;
@@ -26,6 +27,12 @@ public interface HrmInsuranceEmployeeInfoMapper extends BaseMapperX<HrmInsurance
     default List<HrmInsuranceEmployeeInfoDO> selectListByIdDesc() {
         return selectList(new LambdaQueryWrapperX<HrmInsuranceEmployeeInfoDO>()
                 .orderByDesc(HrmInsuranceEmployeeInfoDO::getId));
+    }
+
+    @SuppressWarnings("UnusedReturnValue")
+    default int updateBySchemeId(Long schemeId, HrmInsuranceEmployeeInfoDO updateObj) {
+        return update(updateObj, new LambdaUpdateWrapper<HrmInsuranceEmployeeInfoDO>()
+                .eq(HrmInsuranceEmployeeInfoDO::getSchemeId, schemeId));
     }
 
 }
