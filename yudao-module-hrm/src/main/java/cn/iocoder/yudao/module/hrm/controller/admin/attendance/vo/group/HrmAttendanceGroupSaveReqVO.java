@@ -12,6 +12,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -32,6 +33,7 @@ public class HrmAttendanceGroupSaveReqVO {
 
     @Schema(description = "名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "总部考勤组")
     @NotBlank(message = "考勤组名称不能为空")
+    @Size(max = 50, message = "考勤组名称不能超过 50 个字符")
     @DiffLogField(name = "考勤组名称")
     private String name;
 
