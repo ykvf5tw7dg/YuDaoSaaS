@@ -113,6 +113,26 @@ public class HrmSalaryChangeRecordServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetSalarySetRecordByEmployeeId_duplicateReturnsLatest() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmSalaryChangeRecordDO firstRecord = createSalaryChangeRecord(
+                employeeId, HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), LocalDate.now().minusDays(1));
+        firstRecord.setType(HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType());
+        salaryChangeRecordMapper.insert(firstRecord);
+        HrmSalaryChangeRecordDO latestRecord = createSalaryChangeRecord(
+                employeeId, HrmSalaryChangeRecordStatusEnum.EFFECTIVE.getStatus(), LocalDate.now());
+        latestRecord.setType(HrmSalaryChangeRecordTypeEnum.SALARY_SET.getType());
+        salaryChangeRecordMapper.insert(latestRecord);
+
+        // 调用
+        HrmSalaryChangeRecordDO result = salaryChangeRecordService.getSalarySetRecordByEmployeeId(employeeId);
+
+        // 断言
+        assertEquals(latestRecord.getId(), result.getId());
+    }
+
+    @Test
     public void testGetDueSalaryChangeCount() {
         // mock 数据
         HrmSalaryChangeRecordDO dueRecord =

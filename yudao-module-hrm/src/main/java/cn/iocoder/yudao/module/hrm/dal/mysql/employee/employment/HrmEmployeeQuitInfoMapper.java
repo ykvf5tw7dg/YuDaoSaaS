@@ -13,7 +13,9 @@ import java.util.List;
 public interface HrmEmployeeQuitInfoMapper extends BaseMapperX<HrmEmployeeQuitInfoDO> {
 
     default HrmEmployeeQuitInfoDO selectByEmployeeId(Long employeeId) {
-        return selectOne(HrmEmployeeQuitInfoDO::getEmployeeId, employeeId);
+        return selectLastOne(new LambdaQueryWrapperX<HrmEmployeeQuitInfoDO>()
+                .eq(HrmEmployeeQuitInfoDO::getEmployeeId, employeeId)
+                .orderByAsc(HrmEmployeeQuitInfoDO::getId));
     }
 
     default List<HrmEmployeeQuitInfoDO> selectListByEmployeeIds(Collection<Long> employeeIds) {

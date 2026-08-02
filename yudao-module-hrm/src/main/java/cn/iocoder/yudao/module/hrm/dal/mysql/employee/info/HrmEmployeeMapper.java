@@ -56,7 +56,9 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     default HrmEmployeeDO selectByJobNumber(String jobNumber) {
-        return selectOne(HrmEmployeeDO::getJobNumber, jobNumber);
+        return selectLastOne(new LambdaQueryWrapperX<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getJobNumber, jobNumber)
+                .orderByAsc(HrmEmployeeDO::getId));
     }
 
     default List<HrmEmployeeDO> selectListByEntryStatus(Collection<Integer> entryStatuses) {
@@ -79,7 +81,9 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     default HrmEmployeeDO selectByUserId(Long userId) {
-        return selectOne(HrmEmployeeDO::getUserId, userId);
+        return selectLastOne(new LambdaQueryWrapperX<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getUserId, userId)
+                .orderByAsc(HrmEmployeeDO::getId));
     }
 
     default List<HrmEmployeeDO> selectListWithUserId() {
@@ -89,11 +93,15 @@ public interface HrmEmployeeMapper extends BaseMapperX<HrmEmployeeDO> {
     }
 
     default HrmEmployeeDO selectByMobile(String mobile) {
-        return selectOne(HrmEmployeeDO::getMobile, mobile);
+        return selectLastOne(new LambdaQueryWrapperX<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getMobile, mobile)
+                .orderByAsc(HrmEmployeeDO::getId));
     }
 
     default HrmEmployeeDO selectByCandidateId(Long candidateId) {
-        return selectOne(HrmEmployeeDO::getCandidateId, candidateId);
+        return selectLastOne(new LambdaQueryWrapperX<HrmEmployeeDO>()
+                .eq(HrmEmployeeDO::getCandidateId, candidateId)
+                .orderByAsc(HrmEmployeeDO::getId));
     }
 
     default List<HrmEmployeeDO> selectListByCandidateIds(Collection<Long> candidateIds) {

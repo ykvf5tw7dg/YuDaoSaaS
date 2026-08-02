@@ -97,6 +97,24 @@ public class HrmEmployeeQuitInfoServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testValidateQuitInfoByEmployeeId_duplicateReturnsLatest() {
+        // mock 数据
+        Long employeeId = randomLongId();
+        HrmEmployeeQuitInfoDO firstQuitInfo = randomQuitInfoDO(
+                employeeId, LocalDateTime.now().plusDays(10));
+        quitInfoMapper.insert(firstQuitInfo);
+        HrmEmployeeQuitInfoDO latestQuitInfo = randomQuitInfoDO(
+                employeeId, LocalDateTime.now().plusDays(20));
+        quitInfoMapper.insert(latestQuitInfo);
+
+        // 调用
+        HrmEmployeeQuitInfoDO result = quitInfoService.validateQuitInfoByEmployeeId(employeeId);
+
+        // 断言
+        assertEquals(latestQuitInfo.getId(), result.getId());
+    }
+
+    @Test
     public void testGetDueQuitInfoList() {
         // mock 数据
         LocalDate planQuitDate = LocalDate.of(2026, 8, 1);

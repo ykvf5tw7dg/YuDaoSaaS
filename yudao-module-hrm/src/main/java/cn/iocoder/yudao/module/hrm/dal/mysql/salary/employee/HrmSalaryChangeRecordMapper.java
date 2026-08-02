@@ -20,9 +20,10 @@ public interface HrmSalaryChangeRecordMapper extends BaseMapperX<HrmSalaryChange
     }
 
     default HrmSalaryChangeRecordDO selectByEmployeeIdAndType(Long employeeId, Integer type) {
-        return selectOne(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
+        return selectLastOne(new LambdaQueryWrapperX<HrmSalaryChangeRecordDO>()
                 .eq(HrmSalaryChangeRecordDO::getEmployeeId, employeeId)
-                .eq(HrmSalaryChangeRecordDO::getType, type));
+                .eq(HrmSalaryChangeRecordDO::getType, type)
+                .orderByAsc(HrmSalaryChangeRecordDO::getId));
     }
 
     default Long selectCountByEmployeeIdAndStatus(Long employeeId, Integer status, Long excludeId) {

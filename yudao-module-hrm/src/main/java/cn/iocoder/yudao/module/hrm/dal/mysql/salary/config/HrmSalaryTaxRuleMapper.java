@@ -11,7 +11,7 @@ import java.util.List;
 public interface HrmSalaryTaxRuleMapper extends BaseMapperX<HrmSalaryTaxRuleDO> {
 
     default HrmSalaryTaxRuleDO selectByName(String name) {
-        return selectOne(HrmSalaryTaxRuleDO::getName, name);
+        return selectFirstOne(HrmSalaryTaxRuleDO::getName, name);
     }
 
     default List<HrmSalaryTaxRuleDO> selectList() {

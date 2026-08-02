@@ -25,7 +25,7 @@ public interface HrmSalaryGroupMapper extends BaseMapperX<HrmSalaryGroupDO> {
     }
 
     default HrmSalaryGroupDO selectByName(String name) {
-        return selectOne(HrmSalaryGroupDO::getName, name);
+        return selectFirstOne(HrmSalaryGroupDO::getName, name);
     }
 
     default List<HrmSalaryGroupDO> selectListByIdDesc() {

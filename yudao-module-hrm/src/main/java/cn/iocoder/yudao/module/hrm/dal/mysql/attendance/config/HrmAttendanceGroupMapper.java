@@ -20,8 +20,7 @@ public interface HrmAttendanceGroupMapper extends BaseMapperX<HrmAttendanceGroup
     }
 
     default HrmAttendanceGroupDO selectByName(String name) {
-        return selectOne(new LambdaQueryWrapperX<HrmAttendanceGroupDO>()
-                .eq(HrmAttendanceGroupDO::getName, name));
+        return selectFirstOne(HrmAttendanceGroupDO::getName, name);
     }
 
     default List<HrmAttendanceGroupDO> selectListOrderByDefaultStatusAndId() {

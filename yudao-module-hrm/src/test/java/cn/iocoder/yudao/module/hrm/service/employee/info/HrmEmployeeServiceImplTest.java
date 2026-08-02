@@ -984,6 +984,25 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testGetEmployeeByBusinessKey_duplicateReturnsLatest() {
+        // mock 数据
+        Long userId = randomLongId();
+        Long candidateId = randomLongId();
+        String jobNumber = "HRM-DUPLICATE";
+        HrmEmployeeDO firstEmployee = randomEmployeeDO(o -> o.setUserId(userId)
+                .setCandidateId(candidateId).setJobNumber(jobNumber));
+        employeeMapper.insert(firstEmployee);
+        HrmEmployeeDO latestEmployee = randomEmployeeDO(o -> o.setUserId(userId)
+                .setCandidateId(candidateId).setJobNumber(jobNumber));
+        employeeMapper.insert(latestEmployee);
+
+        // 调用，并断言
+        assertEquals(latestEmployee.getId(), employeeService.getEmployeeByUserId(userId).getId());
+        assertEquals(latestEmployee.getId(), employeeService.getEmployeeByJobNumber(jobNumber).getId());
+        assertEquals(latestEmployee.getId(), employeeService.getEmployeeByCandidateId(candidateId).getId());
+    }
+
+    @Test
     public void testValidateEmployeeListByEntryStatus_success() {
         // mock 数据
         HrmEmployeeDO employee = randomEmployeeDO(o -> o
