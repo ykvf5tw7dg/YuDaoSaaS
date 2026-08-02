@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -22,15 +24,19 @@ public class HrmEmployeeCertificateSaveReqVO {
     @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @Schema(description = "证书名称", example = "高级工程师")
+    @Schema(description = "证书名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "高级工程师")
+    @NotBlank(message = "证书名称不能为空")
+    @Size(max = 255, message = "证书名称长度不能超过 255 个字符")
     @DiffLogField(name = "证书名称")
     private String name;
 
     @Schema(description = "证书级别", example = "高级")
+    @Size(max = 255, message = "证书级别长度不能超过 255 个字符")
     @DiffLogField(name = "证书级别")
     private String level;
 
     @Schema(description = "证书编号", example = "CERT-001")
+    @Size(max = 255, message = "证书编号长度不能超过 255 个字符")
     @DiffLogField(name = "证书编号")
     private String no;
 
@@ -43,6 +49,7 @@ public class HrmEmployeeCertificateSaveReqVO {
     private LocalDateTime endTime;
 
     @Schema(description = "发证机构", example = "人社局")
+    @Size(max = 255, message = "发证机构长度不能超过 255 个字符")
     @DiffLogField(name = "发证机构")
     private String issuingAuthority;
 
@@ -51,6 +58,7 @@ public class HrmEmployeeCertificateSaveReqVO {
     private LocalDateTime issuingTime;
 
     @Schema(description = "备注", example = "专业技术资格证书")
+    @Size(max = 500, message = "备注长度不能超过 500 个字符")
     @DiffLogField(name = "备注")
     private String remark;
 

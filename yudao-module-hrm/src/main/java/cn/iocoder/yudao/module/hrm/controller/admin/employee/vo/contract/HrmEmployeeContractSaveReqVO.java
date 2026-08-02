@@ -10,6 +10,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ public class HrmEmployeeContractSaveReqVO {
     private Long employeeId;
 
     @Schema(description = "合同编号", example = "HT-2026-001")
+    @Size(max = 128, message = "合同编号长度不能超过 128 个字符")
     @DiffLogField(name = "合同编号")
     private String no;
 
@@ -61,6 +63,7 @@ public class HrmEmployeeContractSaveReqVO {
     private Integer status;
 
     @Schema(description = "签约公司", example = "示例科技有限公司")
+    @Size(max = 255, message = "签约公司长度不能超过 255 个字符")
     @DiffLogField(name = "签约公司")
     private String signCompany;
 
@@ -70,6 +73,7 @@ public class HrmEmployeeContractSaveReqVO {
     private LocalDateTime signTime;
 
     @Schema(description = "备注", example = "首次签订劳动合同")
+    @Size(max = 500, message = "备注长度不能超过 500 个字符")
     @DiffLogField(name = "备注")
     private String remark;
 

@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -22,15 +24,20 @@ public class HrmEmployeeEducationExperienceSaveReqVO {
     @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @Schema(description = "学历", example = "8")
+    @Schema(description = "学历", requiredMode = Schema.RequiredMode.REQUIRED, example = "8")
+    @NotNull(message = "学历不能为空")
     @DiffLogField(name = "学历")
     private Integer education;
 
-    @Schema(description = "毕业院校", example = "浙江大学")
+    @Schema(description = "毕业院校", requiredMode = Schema.RequiredMode.REQUIRED, example = "浙江大学")
+    @NotBlank(message = "毕业院校不能为空")
+    @Size(max = 255, message = "毕业院校长度不能超过 255 个字符")
     @DiffLogField(name = "毕业院校")
     private String graduateSchool;
 
-    @Schema(description = "专业", example = "软件工程")
+    @Schema(description = "专业", requiredMode = Schema.RequiredMode.REQUIRED, example = "软件工程")
+    @NotBlank(message = "专业不能为空")
+    @Size(max = 255, message = "专业长度不能超过 255 个字符")
     @DiffLogField(name = "专业")
     private String major;
 

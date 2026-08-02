@@ -4,7 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.mzt.logapi.starter.annotation.DiffLogField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -22,11 +24,15 @@ public class HrmEmployeeWorkExperienceSaveReqVO {
     @NotNull(message = "员工编号不能为空")
     private Long employeeId;
 
-    @Schema(description = "工作单位", example = "示例科技")
+    @Schema(description = "工作单位", requiredMode = Schema.RequiredMode.REQUIRED, example = "示例科技")
+    @NotBlank(message = "工作单位不能为空")
+    @Size(max = 255, message = "工作单位长度不能超过 255 个字符")
     @DiffLogField(name = "工作单位")
     private String workUnit;
 
-    @Schema(description = "职务", example = "开发工程师")
+    @Schema(description = "职务", requiredMode = Schema.RequiredMode.REQUIRED, example = "开发工程师")
+    @NotBlank(message = "职务不能为空")
+    @Size(max = 255, message = "职务长度不能超过 255 个字符")
     @DiffLogField(name = "职务")
     private String postName;
 
@@ -39,18 +45,22 @@ public class HrmEmployeeWorkExperienceSaveReqVO {
     private LocalDateTime endTime;
 
     @Schema(description = "离职原因", example = "职业发展")
+    @Size(max = 1024, message = "离职原因长度不能超过 1024 个字符")
     @DiffLogField(name = "离职原因")
     private String reason;
 
     @Schema(description = "证明人", example = "李四")
+    @Size(max = 255, message = "证明人长度不能超过 255 个字符")
     @DiffLogField(name = "证明人")
     private String witnessName;
 
     @Schema(description = "证明人手机号", example = "15601691301")
+    @Size(max = 32, message = "证明人手机号长度不能超过 32 个字符")
     @DiffLogField(name = "证明人手机号")
     private String witnessPhone;
 
     @Schema(description = "工作备注", example = "负责核心业务研发")
+    @Size(max = 500, message = "工作备注长度不能超过 500 个字符")
     @DiffLogField(name = "工作备注")
     private String remark;
 
