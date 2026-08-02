@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -34,9 +35,11 @@ public class HrmEmployeeSaveReqVO {
 
     @Schema(description = "员工姓名", requiredMode = Schema.RequiredMode.REQUIRED, example = "张三")
     @NotBlank(message = "员工姓名不能为空")
+    @Size(max = 255, message = "员工姓名不能超过 255 个字符")
     private String name;
 
     @Schema(description = "工号", example = "HRM001")
+    @Size(max = 64, message = "工号不能超过 64 个字符")
     private String jobNumber;
 
     @Schema(description = "系统用户编号", example = "1024")
@@ -48,9 +51,11 @@ public class HrmEmployeeSaveReqVO {
     private String mobile;
 
     @Schema(description = "国家地区", example = "中国")
+    @Size(max = 64, message = "国家地区不能超过 64 个字符")
     private String country;
 
     @Schema(description = "民族", example = "汉族")
+    @Size(max = 64, message = "民族不能超过 64 个字符")
     private String nation;
 
     @Schema(description = "证件类型", example = "1")
@@ -58,6 +63,7 @@ public class HrmEmployeeSaveReqVO {
     private Integer idType;
 
     @Schema(description = "证件号码", example = "310101199001011234")
+    @Size(max = 255, message = "证件号码不能超过 255 个字符")
     private String idNumber;
 
     @Schema(description = "性别", example = "1")
@@ -65,9 +71,11 @@ public class HrmEmployeeSaveReqVO {
 
     @Schema(description = "邮箱", example = "hrm@example.com")
     @Email(message = "邮箱格式不正确")
+    @Size(max = 255, message = "邮箱不能超过 255 个字符")
     private String email;
 
     @Schema(description = "籍贯", example = "浙江杭州")
+    @Size(max = 128, message = "籍贯不能超过 128 个字符")
     private String nativePlace;
 
     @Schema(description = "出生时间")
@@ -78,6 +86,7 @@ public class HrmEmployeeSaveReqVO {
     private Integer age;
 
     @Schema(description = "户籍地址", example = "杭州市西湖区")
+    @Size(max = 255, message = "户籍地址不能超过 255 个字符")
     private String address;
 
     @Schema(description = "最高学历", example = "8")
@@ -120,18 +129,23 @@ public class HrmEmployeeSaveReqVO {
     private LocalDateTime leaveTime;
 
     @Schema(description = "职位名称", example = "Java 工程师")
+    @Size(max = 255, message = "职位名称不能超过 255 个字符")
     private String postName;
 
     @Schema(description = "岗位职级", example = "P6")
+    @Size(max = 255, message = "岗位职级不能超过 255 个字符")
     private String postLevel;
 
     @Schema(description = "工作城市", example = "上海")
+    @Size(max = 64, message = "工作城市不能超过 64 个字符")
     private String workCity;
 
     @Schema(description = "工作地址", example = "浦东新区")
+    @Size(max = 255, message = "工作地址不能超过 255 个字符")
     private String workAddress;
 
     @Schema(description = "工作详细地址", example = "张江高科 1 号楼")
+    @Size(max = 255, message = "工作详细地址不能超过 255 个字符")
     private String workDetailAddress;
 
     @Schema(description = "招聘渠道编号", example = "10")
@@ -147,6 +161,7 @@ public class HrmEmployeeSaveReqVO {
     private Long candidateId;
 
     @Schema(description = "备注", example = "首批迁移员工")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
     @AssertTrue(message = "身份证号码格式不正确")

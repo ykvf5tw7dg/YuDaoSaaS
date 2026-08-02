@@ -27,7 +27,7 @@ public class HrmEmployeeCreateFromUserReqVO {
 
     @Schema(description = "工号", requiredMode = Schema.RequiredMode.REQUIRED, example = "HRM001")
     @NotBlank(message = "工号不能为空")
-    @Size(max = 100, message = "工号不能超过 100 个字符")
+    @Size(max = 64, message = "工号不能超过 64 个字符")
     private String jobNumber;
 
     @Schema(description = "员工手机号", requiredMode = Schema.RequiredMode.REQUIRED, example = "15601691300")
@@ -68,7 +68,7 @@ public class HrmEmployeeCreateFromUserReqVO {
     private String postLevel;
 
     @Schema(description = "工作城市", example = "杭州")
-    @Size(max = 100, message = "工作城市不能超过 100 个字符")
+    @Size(max = 64, message = "工作城市不能超过 64 个字符")
     private String workCity;
 
     @Schema(description = "工作地点", example = "西湖区")
