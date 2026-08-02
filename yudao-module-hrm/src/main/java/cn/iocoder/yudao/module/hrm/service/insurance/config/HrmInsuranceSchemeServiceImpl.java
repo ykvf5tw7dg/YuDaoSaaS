@@ -160,6 +160,11 @@ public class HrmInsuranceSchemeServiceImpl implements HrmInsuranceSchemeService 
     }
 
     @Override
+    public HrmInsuranceSchemeDO getSchemeByName(String name) {
+        return insuranceSchemeMapper.selectByName(name);
+    }
+
+    @Override
     public HrmInsuranceSchemeDO validateSchemeExists(Long id) {
         HrmInsuranceSchemeDO scheme = insuranceSchemeMapper.selectById(id);
         if (scheme == null) {

@@ -27,6 +27,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmpl
 import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeSaveReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.config.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.employment.HrmEmployeeChangeRecordMapper;
@@ -45,6 +46,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTodoTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmRecruitChannelExcelColumnSelectFunction;
 import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -85,7 +87,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHAN
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CONFIRM_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_TOO_LARGE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_NUMBER_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
@@ -99,7 +100,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_CHANN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_TYPE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
-import static java.util.Collections.nCopies;
 import static java.util.Collections.singleton;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -162,6 +162,8 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     private HrmEmployeeSalaryCardService employeeSalaryCardService;
     @MockitoBean
     private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
+    @MockitoBean
+    private HrmInsuranceSchemeService insuranceSchemeService;
     @MockitoBean
     private HrmRecruitCandidateService recruitCandidateService;
 
@@ -1322,6 +1324,38 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testImportEmployeeList_resolvesBusinessReferences() {
+        // mock 数据
+        HrmEmployeeDO leader = randomEmployeeDO(o -> o.setJobNumber("LEADER001"));
+        employeeMapper.insert(leader);
+        AdminUserRespDTO user = new AdminUserRespDTO();
+        user.setId(20L);
+        user.setMobile("15601691600");
+        when(adminUserApi.getUserByMobile(user.getMobile())).thenReturn(user);
+        HrmInsuranceSchemeDO scheme = randomPojo(HrmInsuranceSchemeDO.class,
+                o -> o.setId(30L).setName("杭州标准方案"));
+        when(insuranceSchemeService.getSchemeByName(scheme.getName())).thenReturn(scheme);
+        HrmEmployeeImportExcelVO importEmployee = randomEmployeeImportExcelVO(o -> o
+                .setName("业务键员工").setJobNumber("IMPORT_BUSINESS_KEY").setMobile("15601691601")
+                .setDeptId(10L).setLeaderJobNumber(leader.getJobNumber())
+                .setUserMobile(user.getMobile()).setSchemeName(scheme.getName())
+                .setFirstSocialSecurity(false).setFirstAccumulationFund(false));
+
+        // 调用
+        HrmEmployeeImportRespVO respVO = employeeService.importEmployeeList(
+                singletonList(importEmployee), HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy());
+
+        // 断言
+        assertTrue(respVO.getFailureJobNumbers().isEmpty());
+        HrmEmployeeDO employee = employeeMapper.selectByJobNumber(importEmployee.getJobNumber());
+        assertEquals(importEmployee.getDeptId(), employee.getDeptId());
+        assertEquals(leader.getId(), employee.getLeaderEmployeeId());
+        assertEquals(user.getId(), employee.getUserId());
+        verify(insuranceEmployeeInfoService).saveInsuranceEmployeeInfo(argThat(reqVO ->
+                employee.getId().equals(reqVO.getEmployeeId()) && scheme.getId().equals(reqVO.getSchemeId())));
+    }
+
+    @Test
     public void testImportEmployeeList_resolveRecruitChannelOptionWithDuplicateNames() {
         // mock 数据
         HrmRecruitChannelDO firstChannel = randomPojo(HrmRecruitChannelDO.class,
@@ -1391,17 +1425,6 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
         assertServiceException(() -> employeeService.importEmployeeList(emptyList(),
                         HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy()),
                 EMPLOYEE_IMPORT_LIST_IS_EMPTY);
-    }
-
-    @Test
-    public void testImportEmployeeList_tooLarge() {
-        // 准备参数
-        List<HrmEmployeeImportExcelVO> importEmployees = nCopies(10_001, randomEmployeeImportExcelVO());
-
-        // 调用，并断言异常
-        assertServiceException(() -> employeeService.importEmployeeList(importEmployees,
-                        HrmEmployeeImportDuplicateStrategyEnum.UPDATE.getStrategy()),
-                EMPLOYEE_IMPORT_LIST_TOO_LARGE, 10_000);
     }
 
     @Test
@@ -1670,17 +1693,17 @@ public class HrmEmployeeServiceImplTest extends BaseDbUnitTest {
                 .setBirthday(LocalDate.now().minusYears(30).atStartOfDay())
                 .setAddress("杭州市西湖区")
                 .setHighestEducation(HrmEmployeeEducationEnum.BACHELOR.getEducation())
-                .setDeptId(null).setLeaderEmployeeId(null).setPostName(randomString()).setPostLevel("P6")
+                .setDeptId(null).setLeaderJobNumber(null).setPostName(randomString()).setPostLevel("P6")
                 .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                 .setStatus(HrmEmployeeStatusEnum.REGULAR.getStatus())
                 .setType(HrmEmployeeTypeEnum.FORMAL.getType())
                 .setEntryTime(LocalDate.now().minusMonths(1).atStartOfDay()).setProbation(0)
                 .setRegularTime(null).setLeaveTime(null).setWorkCity("杭州").setWorkAddress("西湖区")
                 .setWorkDetailAddress("文三路").setChannelName(null).setCompanyAgeStartTime(null)
-                .setUserId(null).setBankCardNumber(null).setBankAreaId(null).setBankName(null)
+                .setUserMobile(null).setBankCardNumber(null).setBankAreaId(null).setBankName(null)
                 .setBankBranchName(null).setFirstSocialSecurity(null).setFirstAccumulationFund(null)
                 .setSocialSecurityNumber(null).setAccumulationFundNumber(null)
-                .setSocialSecurityStartMonth(null).setSchemeId(null).setRemark(randomString());
+                .setSocialSecurityStartMonth(null).setSchemeName(null).setRemark(randomString());
         return randomPojo(HrmEmployeeImportExcelVO.class, ArrayUtils.append(consumer, consumers));
     }
 

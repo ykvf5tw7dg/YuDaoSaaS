@@ -4,6 +4,7 @@ import cn.idev.excel.annotation.ExcelIgnoreUnannotated;
 import cn.idev.excel.annotation.ExcelProperty;
 import cn.iocoder.yudao.framework.excel.core.annotations.ExcelColumnSelect;
 import cn.iocoder.yudao.framework.excel.core.annotations.DictFormat;
+import cn.iocoder.yudao.framework.excel.core.convert.AreaConvert;
 import cn.iocoder.yudao.framework.excel.core.convert.DictConvert;
 import cn.iocoder.yudao.module.hrm.enums.DictTypeConstants;
 import cn.iocoder.yudao.module.hrm.framework.excel.core.HrmEmployeeProbationExcelColumnSelectFunction;
@@ -86,9 +87,9 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "部门编号")
     private Long deptId;
 
-    @ExcelProperty("直属上级员工编号")
-    @Schema(description = "直属上级员工编号")
-    private Long leaderEmployeeId;
+    @ExcelProperty("直属上级工号")
+    @Schema(description = "直属上级工号")
+    private String leaderJobNumber;
 
     @ExcelProperty("职位名称")
     @Schema(description = "职位名称")
@@ -154,16 +155,16 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "司龄起算时间")
     private LocalDateTime companyAgeStartTime;
 
-    @ExcelProperty("绑定用户编号")
-    @Schema(description = "绑定用户编号")
-    private Long userId;
+    @ExcelProperty("绑定用户手机号")
+    @Schema(description = "绑定后台用户的手机号")
+    private String userMobile;
 
     @ExcelProperty("银行卡号")
     @Schema(description = "银行卡号")
     private String bankCardNumber;
 
-    @ExcelProperty("开户地区编号")
-    @Schema(description = "开户地区编号")
+    @ExcelProperty(value = "开户地区", converter = AreaConvert.class)
+    @Schema(description = "开户地区")
     private Integer bankAreaId;
 
     @ExcelProperty("银行名称")
@@ -198,9 +199,9 @@ public class HrmEmployeeImportExcelVO {
     @Schema(description = "社保起缴月份")
     private LocalDateTime socialSecurityStartMonth;
 
-    @ExcelProperty("参保方案编号")
-    @Schema(description = "参保方案编号")
-    private Long schemeId;
+    @ExcelProperty("参保方案名称")
+    @Schema(description = "参保方案名称")
+    private String schemeName;
 
     @ExcelProperty("备注")
     @Schema(description = "备注")

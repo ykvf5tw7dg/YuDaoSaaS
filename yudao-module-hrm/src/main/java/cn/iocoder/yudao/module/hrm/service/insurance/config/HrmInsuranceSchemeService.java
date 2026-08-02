@@ -48,6 +48,14 @@ public interface HrmInsuranceSchemeService {
     HrmInsuranceSchemeDO getScheme(Long id);
 
     /**
+     * 根据名称获得社保方案
+     *
+     * @param name 方案名称
+     * @return 社保方案
+     */
+    HrmInsuranceSchemeDO getSchemeByName(String name);
+
+    /**
      * 校验社保方案是否存在
      *
      * @param id 社保方案编号

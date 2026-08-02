@@ -40,6 +40,7 @@ import cn.iocoder.yudao.module.hrm.controller.admin.insurance.vo.employeeinfo.Hr
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeChangeRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
+import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.config.HrmInsuranceSchemeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.config.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.info.HrmEmployeeMapper;
 import cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants;
@@ -54,6 +55,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusTabEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeSurveyTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.insurance.employee.HrmInsuranceEmployeeInfoService;
+import cn.iocoder.yudao.module.hrm.service.insurance.config.HrmInsuranceSchemeService;
 import cn.iocoder.yudao.module.hrm.service.recruit.candidate.HrmRecruitCandidateService;
 import cn.iocoder.yudao.module.hrm.service.recruit.config.HrmRecruitChannelService;
 import cn.iocoder.yudao.module.system.api.dept.DeptApi;
@@ -92,8 +94,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static cn.hutool.core.util.ObjectUtil.defaultIfNull;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
-import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
+import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.afterNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.beforeOrEqualNow;
 import static cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils.getDayBeginTime;
@@ -106,8 +108,8 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHAN
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_CHANGE_TYPE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_ENTRY_STATUS_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_IS_EMPTY;
-import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_LIST_TOO_LARGE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID;
+import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_IMPORT_REFERENCE_NOT_EXISTS;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_JOB_NUMBER_DUPLICATE;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_LEADER_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.EMPLOYEE_MOBILE_DUPLICATE;
@@ -186,6 +188,9 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private HrmInsuranceEmployeeInfoService insuranceEmployeeInfoService;
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
+    private HrmInsuranceSchemeService insuranceSchemeService;
     @Resource
     @Lazy // 延迟加载，避免循环依赖
     private HrmRecruitCandidateService recruitCandidateService;
@@ -880,9 +885,6 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         if (CollUtil.isEmpty(importEmployees)) {
             throw exception(EMPLOYEE_IMPORT_LIST_IS_EMPTY);
         }
-        if (importEmployees.size() > MAX_IMPORT_EMPLOYEE_COUNT) {
-            throw exception(EMPLOYEE_IMPORT_LIST_TOO_LARGE, MAX_IMPORT_EMPLOYEE_COUNT);
-        }
         HrmEmployeeImportDuplicateStrategyEnum strategy =
                 HrmEmployeeImportDuplicateStrategyEnum.valueOf(duplicateStrategy);
         if (strategy == null) {
@@ -902,25 +904,26 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
             String employeeLabel = getImportEmployeeLabel(importEmployee, currentIndex);
             String failureKey = getImportFailureKey(employeeLabel, currentIndex);
             HrmEmployeeSaveReqVO saveReqVO = BeanUtils.toBean(importEmployee, HrmEmployeeSaveReqVO.class);
-            if (StrUtil.isNotBlank(importEmployee.getChannelName())) {
-                HrmRecruitChannelDO recruitChannel = parseOption(
-                        recruitChannels, importEmployee.getChannelName());
-                if (recruitChannel == null) {
-                    respVO.getFailureJobNumbers().put(failureKey, RECRUIT_CHANNEL_NOT_EXISTS.getMsg());
-                    return;
-                }
-                saveReqVO.setChannelId(recruitChannel.getId());
-            }
-            // 2.1 校验员工、工资卡和社保字段
+            Long schemeId;
+            // 2.1 将 Excel 业务键解析为内部关联编号，并校验员工、工资卡和社保字段
             try {
+                schemeId = resolveImportedEmployeeRelations(importEmployee, saveReqVO);
+                if (StrUtil.isNotBlank(importEmployee.getChannelName())) {
+                    HrmRecruitChannelDO recruitChannel = parseOption(
+                            recruitChannels, importEmployee.getChannelName());
+                    if (recruitChannel == null) {
+                        throw exception(RECRUIT_CHANNEL_NOT_EXISTS);
+                    }
+                    saveReqVO.setChannelId(recruitChannel.getId());
+                }
                 ValidationUtils.validate(saveReqVO);
-                validateImportedEmployeeResources(importEmployee);
-            } catch (ConstraintViolationException ex) {
+                validateImportedEmployeeResources(importEmployee, schemeId);
+            } catch (ConstraintViolationException | ServiceException ex) {
                 respVO.getFailureJobNumbers().put(failureKey, ex.getMessage());
                 return;
             }
 
-            HrmEmployeeDO existEmployee = getImportExistEmployee(importEmployee);
+            HrmEmployeeDO existEmployee = getImportExistEmployee(saveReqVO);
             // 2.2 根据重复策略处理已经存在的员工
             if (existEmployee != null) {
                 if (strategy == HrmEmployeeImportDuplicateStrategyEnum.SKIP) {
@@ -946,7 +949,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                     } else {
                         employeeMapper.updateById(importedEmployee);
                     }
-                    saveImportedEmployeeResources(importedEmployee.getId(), importEmployee);
+                    saveImportedEmployeeResources(importedEmployee.getId(), importEmployee, schemeId);
                 });
                 if (existEmployee == null) {
                     respVO.getCreateJobNumbers().add(employeeLabel);
@@ -1308,14 +1311,15 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
      * 校验导入的工资卡和社保字段组
      *
      * @param importEmployee 导入员工
+     * @param schemeId 社保方案编号
      */
-    private void validateImportedEmployeeResources(HrmEmployeeImportExcelVO importEmployee) {
+    private void validateImportedEmployeeResources(HrmEmployeeImportExcelVO importEmployee, Long schemeId) {
         HrmEmployeeSalaryCardSaveReqVO salaryCard = buildImportedSalaryCard(0L, importEmployee);
         if (salaryCard != null) {
             ValidationUtils.validate(salaryCard);
         }
         HrmInsuranceEmployeeInfoSaveReqVO insuranceEmployeeInfo =
-                buildImportedInsuranceEmployeeInfo(0L, importEmployee);
+                buildImportedInsuranceEmployeeInfo(0L, importEmployee, schemeId);
         if (insuranceEmployeeInfo != null) {
             ValidationUtils.validate(insuranceEmployeeInfo);
         }
@@ -1326,14 +1330,16 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
      *
      * @param employeeId 员工编号
      * @param importEmployee 导入员工
+     * @param schemeId 社保方案编号
      */
-    private void saveImportedEmployeeResources(Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
+    private void saveImportedEmployeeResources(
+            Long employeeId, HrmEmployeeImportExcelVO importEmployee, Long schemeId) {
         HrmEmployeeSalaryCardSaveReqVO salaryCard = buildImportedSalaryCard(employeeId, importEmployee);
         if (salaryCard != null) {
             employeeSalaryCardService.saveSalaryCard(salaryCard);
         }
         HrmInsuranceEmployeeInfoSaveReqVO insuranceEmployeeInfo =
-                buildImportedInsuranceEmployeeInfo(employeeId, importEmployee);
+                buildImportedInsuranceEmployeeInfo(employeeId, importEmployee, schemeId);
         if (insuranceEmployeeInfo != null) {
             insuranceEmployeeInfoService.saveInsuranceEmployeeInfo(insuranceEmployeeInfo);
         }
@@ -1432,11 +1438,11 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     }
 
     private HrmInsuranceEmployeeInfoSaveReqVO buildImportedInsuranceEmployeeInfo(
-            Long employeeId, HrmEmployeeImportExcelVO importEmployee) {
+            Long employeeId, HrmEmployeeImportExcelVO importEmployee, Long schemeId) {
         if (importEmployee.getFirstSocialSecurity() == null && importEmployee.getFirstAccumulationFund() == null
                 && StrUtil.isAllBlank(importEmployee.getSocialSecurityNumber(),
                 importEmployee.getAccumulationFundNumber())
-                && importEmployee.getSocialSecurityStartMonth() == null && importEmployee.getSchemeId() == null) {
+                && importEmployee.getSocialSecurityStartMonth() == null && schemeId == null) {
             return null;
         }
         return new HrmInsuranceEmployeeInfoSaveReqVO().setEmployeeId(employeeId)
@@ -1445,7 +1451,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 .setSocialSecurityNumber(importEmployee.getSocialSecurityNumber())
                 .setAccumulationFundNumber(importEmployee.getAccumulationFundNumber())
                 .setSocialSecurityStartMonth(importEmployee.getSocialSecurityStartMonth())
-                .setSchemeId(importEmployee.getSchemeId());
+                .setSchemeId(schemeId);
     }
 
     /**
@@ -1522,12 +1528,53 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         countMap.put(status, countMap.getOrDefault(status, 0L) + count);
     }
 
+    /**
+     * 将导入模板中的业务键解析为员工档案关联编号
+     *
+     * @param importEmployee 导入员工
+     * @param saveReqVO 员工保存参数
+     * @return 社保方案编号
+     */
+    private Long resolveImportedEmployeeRelations(HrmEmployeeImportExcelVO importEmployee,
+                                                  HrmEmployeeSaveReqVO saveReqVO) {
+        // 1. 根据直属上级工号解析员工编号
+        if (StrUtil.isNotBlank(importEmployee.getLeaderJobNumber())) {
+            String leaderJobNumber = StrUtil.trim(importEmployee.getLeaderJobNumber());
+            HrmEmployeeDO leaderEmployee = employeeMapper.selectByJobNumber(leaderJobNumber);
+            if (leaderEmployee == null) {
+                throw exception(EMPLOYEE_IMPORT_REFERENCE_NOT_EXISTS, "直属上级工号", leaderJobNumber);
+            }
+            saveReqVO.setLeaderEmployeeId(leaderEmployee.getId());
+        }
+
+        // 2. 根据后台用户手机号解析绑定用户编号
+        if (StrUtil.isNotBlank(importEmployee.getUserMobile())) {
+            String userMobile = StrUtil.trim(importEmployee.getUserMobile());
+            AdminUserRespDTO user = adminUserApi.getUserByMobile(userMobile);
+            if (user == null) {
+                throw exception(EMPLOYEE_IMPORT_REFERENCE_NOT_EXISTS, "绑定用户手机号", userMobile);
+            }
+            saveReqVO.setUserId(user.getId());
+        }
+
+        // 3. 根据社保方案名称解析方案编号
+        if (StrUtil.isBlank(importEmployee.getSchemeName())) {
+            return null;
+        }
+        String schemeName = StrUtil.trim(importEmployee.getSchemeName());
+        HrmInsuranceSchemeDO scheme = insuranceSchemeService.getSchemeByName(schemeName);
+        if (scheme == null) {
+            throw exception(EMPLOYEE_IMPORT_REFERENCE_NOT_EXISTS, "参保方案名称", schemeName);
+        }
+        return scheme.getId();
+    }
+
     private String getImportEmployeeLabel(HrmEmployeeImportExcelVO importEmployee, int index) {
         if (StrUtil.isNotBlank(importEmployee.getJobNumber())) {
             return importEmployee.getJobNumber();
         }
-        if (importEmployee.getUserId() != null) {
-            return "用户 " + importEmployee.getUserId();
+        if (StrUtil.isNotBlank(importEmployee.getUserMobile())) {
+            return "用户 " + importEmployee.getUserMobile();
         }
         return "第 " + (index + 1) + " 行";
     }
@@ -1537,12 +1584,12 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
         return rowLabel.equals(employeeLabel) ? rowLabel : rowLabel + "（" + employeeLabel + "）";
     }
 
-    private HrmEmployeeDO getImportExistEmployee(HrmEmployeeImportExcelVO importEmployee) {
-        if (StrUtil.isNotBlank(importEmployee.getJobNumber())) {
-            return employeeMapper.selectByJobNumber(importEmployee.getJobNumber());
+    private HrmEmployeeDO getImportExistEmployee(HrmEmployeeSaveReqVO saveReqVO) {
+        if (StrUtil.isNotBlank(saveReqVO.getJobNumber())) {
+            return employeeMapper.selectByJobNumber(saveReqVO.getJobNumber());
         }
-        if (importEmployee.getUserId() != null) {
-            return employeeMapper.selectByUserId(importEmployee.getUserId());
+        if (saveReqVO.getUserId() != null) {
+            return employeeMapper.selectByUserId(saveReqVO.getUserId());
         }
         return null;
     }

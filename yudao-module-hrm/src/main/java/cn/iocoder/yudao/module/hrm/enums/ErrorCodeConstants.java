@@ -17,11 +17,10 @@ public interface ErrorCodeConstants {
     ErrorCode EMPLOYEE_IMPORT_LIST_IS_EMPTY = new ErrorCode(1_050_100_006, "导入员工档案数据不能为空");
     ErrorCode EMPLOYEE_IMPORT_DUPLICATE_STRATEGY_INVALID =
             new ErrorCode(1_050_100_033, "员工导入重复数据处理策略不合法");
-    ErrorCode EMPLOYEE_IMPORT_LIST_TOO_LARGE =
-            new ErrorCode(1_050_100_036, "员工导入最多支持 {} 条数据");
     ErrorCode EMPLOYEE_LEADER_INVALID = new ErrorCode(1_050_100_014, "直属上级不能是员工本人或下属");
     ErrorCode EMPLOYEE_ENTRY_STATUS_INVALID = new ErrorCode(1_050_100_037, "员工【{}】不是在职状态");
-
+    ErrorCode EMPLOYEE_IMPORT_REFERENCE_NOT_EXISTS =
+            new ErrorCode(1_050_100_038, "导入字段【{}】的值【{}】不存在");
     // ========== 员工生命周期 1-050-100-004 ==========
     ErrorCode EMPLOYEE_CANDIDATE_CONVERTED = new ErrorCode(1_050_100_005, "招聘候选人已转为员工档案");
     ErrorCode EMPLOYEE_REHIRE_STATUS_INVALID = new ErrorCode(1_050_100_007, "只有已离职员工可以办理再入职");

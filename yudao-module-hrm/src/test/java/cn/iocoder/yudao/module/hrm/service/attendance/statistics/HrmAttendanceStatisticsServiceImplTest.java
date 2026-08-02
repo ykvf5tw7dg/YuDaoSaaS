@@ -1,9 +1,12 @@
 package cn.iocoder.yudao.module.hrm.service.attendance.statistics;
 
 import cn.iocoder.yudao.framework.test.core.ut.BaseMockitoUnitTest;
+import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceDailyDetailRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
+import cn.iocoder.yudao.module.hrm.controller.admin.employee.vo.employee.HrmEmployeeListReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.config.HrmAttendanceGroupDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceClockDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceLeaveDO;
@@ -24,8 +27,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -52,6 +57,35 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
     private HrmAttendanceGroupService attendanceGroupService;
     @Mock
     private HrmAttendanceHolidayService attendanceHolidayService;
+
+    @Test
+    public void testGetAttendanceMonthRecordPage_fullAttendanceFilterUsesMemoryPage() {
+        // mock 数据
+        List<HrmEmployeeDO> employees = new ArrayList<>();
+        for (long id = 1L; id <= 201L; id++) {
+            employees.add(new HrmEmployeeDO().setId(id).setName("员工" + id)
+                    .setEntryTime(LocalDateTime.of(2026, 1, 1, 9, 0)));
+        }
+        when(employeeService.getEmployeeList(any(HrmEmployeeListReqVO.class))).thenReturn(employees);
+        when(attendanceGroupService.getAttendanceGroupMap(any())).thenReturn(Collections.emptyMap());
+        when(attendanceHolidayService.getAttendanceHolidayMap(any())).thenReturn(Collections.emptyMap());
+        when(attendanceLeaveService.getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(any(), any()))
+                .thenReturn(Collections.emptyList());
+        HrmAttendanceMonthRecordPageReqVO reqVO = new HrmAttendanceMonthRecordPageReqVO();
+        reqVO.setYear(2026).setMonth(7).setFullAttendance(false);
+        reqVO.setPageNo(2).setPageSize(10);
+
+        // 调用
+        PageResult<HrmAttendanceMonthRecordRespVO> result =
+                attendanceStatisticsService.getAttendanceMonthRecordPage(reqVO);
+
+        // 断言
+        assertEquals(201L, result.getTotal());
+        assertEquals(10, result.getList().size());
+        assertEquals(11L, result.getList().get(0).getEmployeeId());
+        assertEquals(20L, result.getList().get(9).getEmployeeId());
+        verify(employeeService).getEmployeeList(any(HrmEmployeeListReqVO.class));
+    }
 
     @Test
     public void testGetAttendanceDailyDetail_distinguishesRestAndNotScheduled() {

@@ -299,7 +299,8 @@ public class HrmEmployeeController {
                         .sex(1).email("hrm@example.com").nativePlace("浙江杭州")
                         .birthday(LocalDateTime.of(1990, 1, 1, 0, 0))
                         .address("杭州市西湖区").highestEducation(8)
-                        .deptId(100L).leaderEmployeeId(1L).postName("Java 工程师").postLevel("P6")
+                        .deptId(1L).leaderJobNumber("HRM000")
+                        .postName("Java 工程师").postLevel("P6")
                         .entryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus())
                         .status(HrmEmployeeStatusEnum.REGULAR.getStatus())
                         .type(HrmEmployeeTypeEnum.FORMAL.getType()).probation(3)
@@ -307,11 +308,13 @@ public class HrmEmployeeController {
                         .regularTime(LocalDateTime.of(2026, 10, 9, 9, 0))
                         .workCity("杭州").workAddress("西湖区").workDetailAddress("文三路")
                         .companyAgeStartTime(LocalDateTime.of(2026, 7, 9, 9, 0))
+                        .userMobile("15601691301")
                         .bankCardNumber("622202600001").bankAreaId(330100).bankName("招商银行")
                         .bankBranchName("杭州高新支行").firstSocialSecurity(false)
                         .firstAccumulationFund(false).socialSecurityNumber("SB20260001")
                         .accumulationFundNumber("GJJ20260001")
                         .socialSecurityStartMonth(LocalDateTime.of(2026, 7, 1, 0, 0))
+                        .schemeName("杭州标准参保方案")
                         .remark("示例员工").build()
         );
         ExcelUtils.write(response, "员工档案导入模板.xlsx", "员工列表", HrmEmployeeImportExcelVO.class, list);
@@ -329,8 +332,7 @@ public class HrmEmployeeController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "duplicateStrategy", required = false, defaultValue = "3") Integer duplicateStrategy)
             throws Exception {
-        List<HrmEmployeeImportExcelVO> list = ExcelUtils.read(
-                file, HrmEmployeeImportExcelVO.class, HrmEmployeeService.MAX_IMPORT_EMPLOYEE_COUNT + 1);
+        List<HrmEmployeeImportExcelVO> list = ExcelUtils.read(file, HrmEmployeeImportExcelVO.class);
         return success(employeeService.importEmployeeList(list, duplicateStrategy));
     }
 

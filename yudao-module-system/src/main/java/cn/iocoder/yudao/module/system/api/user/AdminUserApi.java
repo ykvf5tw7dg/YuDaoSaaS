@@ -25,6 +25,14 @@ public interface AdminUserApi {
     AdminUserRespDTO getUser(Long id);
 
     /**
+     * 通过手机号查询用户
+     *
+     * @param mobile 手机号
+     * @return 用户对象信息
+     */
+    AdminUserRespDTO getUserByMobile(String mobile);
+
+    /**
      * 通过用户 ID 查询用户下属
      *
      * @param id 用户编号
