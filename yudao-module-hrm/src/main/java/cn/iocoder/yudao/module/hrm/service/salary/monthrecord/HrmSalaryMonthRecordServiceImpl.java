@@ -528,7 +528,7 @@ public class HrmSalaryMonthRecordServiceImpl implements HrmSalaryMonthRecordServ
                 importOptionValue(HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL.getCode(), optionMap,
                         defaultIfNull(attendance.getAttendanceDeductAmount(), BigDecimal.ZERO)));
         return new AttendanceImportData(
-                defaultIfNull(attendance.getActualWorkDays(), BigDecimal.ZERO), optionValues);
+                defaultIfNull(attendance.getActualDays(), BigDecimal.ZERO), optionValues);
     }
 
     private List<HrmSalaryOptionValueVO> buildInsuranceOptionValues(

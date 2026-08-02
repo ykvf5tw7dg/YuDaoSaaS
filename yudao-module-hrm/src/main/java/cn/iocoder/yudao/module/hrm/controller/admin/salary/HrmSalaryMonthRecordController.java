@@ -154,7 +154,7 @@ public class HrmSalaryMonthRecordController {
                 row.add(BigDecimal.ZERO);
                 row.add(attendance == null ? BigDecimal.ZERO : attendance.getMisscardDeductAmount());
                 row.add(BigDecimal.ZERO);
-                row.add(attendance == null ? BigDecimal.ZERO : attendance.getActualWorkDays());
+                row.add(attendance == null ? BigDecimal.ZERO : attendance.getActualDays());
                 return row;
             });
         }

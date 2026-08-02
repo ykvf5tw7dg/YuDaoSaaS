@@ -1,13 +1,10 @@
 package cn.iocoder.yudao.module.hrm.service.salary.monthrecord;
 
-import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryConfigService;
-import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryGroupService;
-import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryOptionService;
-import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryTaxRuleService;
-import cn.iocoder.yudao.module.hrm.service.salary.employee.HrmSalaryEmployeeInfoService;
+import cn.hutool.core.collection.CollUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
 import cn.iocoder.yudao.framework.test.core.ut.BaseDbUnitTest;
+import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.statistics.HrmAttendanceMonthRecordRespVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordCreateReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryMonthRecordPageReqVO;
 import cn.iocoder.yudao.module.hrm.controller.admin.salary.vo.monthrecord.HrmSalaryPayrollReadinessRespVO;
@@ -25,12 +22,18 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.salary.monthrecord.HrmSalaryMonthRe
 import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
 import cn.iocoder.yudao.module.hrm.service.attendance.statistics.HrmAttendanceStatisticsService;
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChangeRecordService;
 import cn.iocoder.yudao.module.hrm.service.employee.info.HrmEmployeeService;
 import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordService;
 import cn.iocoder.yudao.module.hrm.service.insurance.monthrecord.HrmInsuranceMonthRecordService;
 import cn.iocoder.yudao.module.hrm.enums.salary.monthrecord.HrmSalaryMonthRecordStatusEnum;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryConfigService;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryGroupService;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryOptionService;
+import cn.iocoder.yudao.module.hrm.service.salary.config.HrmSalaryTaxRuleService;
+import cn.iocoder.yudao.module.hrm.service.salary.employee.HrmSalaryEmployeeInfoService;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -300,6 +303,63 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
+    public void testComputeMonthRecord_syncAttendanceData() {
+        // mock 数据
+        HrmSalaryMonthRecordDO monthRecord =
+                buildMonthRecord(2026, 7, HrmSalaryMonthRecordStatusEnum.UNCOMPUTED.getStatus());
+        monthRecordMapper.insert(monthRecord);
+        HrmEmployeeDO employee = buildActiveEmployee(1L, "NO-001");
+        when(employeeService.getEmployeeList(any())).thenReturn(Collections.singletonList(employee));
+        HrmSalaryGroupDO salaryGroup = HrmSalaryGroupDO.builder()
+                .id(10L).taxRuleId(20L).salaryStandard(new BigDecimal("21.75")).build();
+        when(salaryGroupService.getEmployeeSalaryGroupMap(any()))
+                .thenReturn(Collections.singletonMap(employee.getId(), salaryGroup));
+        when(salaryTaxRuleService.getSalaryTaxRuleMap(anyCollection())).thenReturn(Collections.emptyMap());
+        when(salaryTaxRuleService.getSalaryTaxRuleList()).thenReturn(Collections.emptyList());
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Collections.emptyList());
+        when(salaryOptionService.getSalaryOptionList(false, true)).thenReturn(Collections.emptyList());
+        when(salaryEmployeeInfoService.getEffectiveSalaryOptionList(
+                eq(employee), any(LocalDateTime[].class))).thenReturn(Collections.emptyList());
+        HrmAttendanceMonthRecordRespVO attendance = new HrmAttendanceMonthRecordRespVO()
+                .setEmployeeId(employee.getId()).setActualDays(new BigDecimal("20.50"))
+                .setLateDeductAmount(new BigDecimal("10.00"))
+                .setEarlyDeductAmount(new BigDecimal("20.00"))
+                .setAbsenteeismDeductAmount(new BigDecimal("30.00"))
+                .setMisscardDeductAmount(new BigDecimal("40.00"))
+                .setAttendanceDeductAmount(new BigDecimal("100.00"));
+        when(attendanceStatisticsService.getAttendanceMonthRecordMap(
+                2026, 7, Collections.singletonList(employee.getId())))
+                .thenReturn(Collections.singletonMap(employee.getId(), attendance));
+        when(monthEmployeeRecordService.calculateMonthEmployeeRecordList(any(), any(), any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(monthEmployeeRecordService.getMonthEmployeeRecordListByMonthRecordId(monthRecord.getId()))
+                .thenReturn(Collections.emptyList());
+        when(monthEmployeeRecordService.getMonthOptionSummary(any())).thenReturn(Collections.emptyList());
+
+        // 调用
+        monthRecordService.computeMonthRecord(monthRecord.getId(), false, true,
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+
+        // 断言
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<HrmSalaryMonthEmployeeRecordDO>> employeeRecordsCaptor =
+                ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<Long, List<HrmSalaryOptionValueVO>>> optionValueMapCaptor =
+                ArgumentCaptor.forClass(Map.class);
+        verify(monthEmployeeRecordService).calculateMonthEmployeeRecordList(
+                employeeRecordsCaptor.capture(), optionValueMapCaptor.capture(), any());
+        assertAmount("20.50", CollUtil.getFirst(employeeRecordsCaptor.getValue()).getActualWorkDay());
+        List<HrmSalaryOptionValueVO> optionValues = optionValueMapCaptor.getValue().get(employee.getId());
+        assertOptionAmount("10.00", optionValues, HrmSalaryOptionCodeEnum.LATE_DEDUCTION);
+        assertOptionAmount("20.00", optionValues, HrmSalaryOptionCodeEnum.EARLY_DEDUCTION);
+        assertOptionAmount("30.00", optionValues, HrmSalaryOptionCodeEnum.ABSENTEEISM_DEDUCTION);
+        assertOptionAmount("0.00", optionValues, HrmSalaryOptionCodeEnum.LEAVE_DEDUCTION);
+        assertOptionAmount("40.00", optionValues, HrmSalaryOptionCodeEnum.MISSING_CARD_DEDUCTION);
+        assertOptionAmount("100.00", optionValues, HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL);
+    }
+
+    @Test
     public void testGetPayrollEmployeeList() {
         // mock 数据
         HrmSalaryMonthRecordDO monthRecord =
@@ -498,6 +558,14 @@ public class HrmSalaryMonthRecordServiceImplTest extends BaseDbUnitTest {
 
     private static void assertAmount(String expected, BigDecimal actual) {
         assertEquals(0, new BigDecimal(expected).compareTo(actual));
+    }
+
+    private static void assertOptionAmount(
+            String expected, List<HrmSalaryOptionValueVO> optionValues, HrmSalaryOptionCodeEnum optionCode) {
+        HrmSalaryOptionValueVO optionValue = CollUtil.findOne(optionValues,
+                value -> optionCode.getCode().equals(value.getCode()));
+        assertNotNull(optionValue);
+        assertAmount(expected, optionValue.getValue());
     }
 
 }

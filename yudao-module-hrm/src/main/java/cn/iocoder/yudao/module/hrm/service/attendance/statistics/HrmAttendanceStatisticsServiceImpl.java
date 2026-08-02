@@ -662,9 +662,6 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         respVO.setAttendanceGroupName(attendanceGroup == null ? null : attendanceGroup.getName());
         respVO.setYear(monthData.getYear()).setMonth(monthData.getMonth());
         respVO.setAttendDays(scheduledDateList.size());
-        respVO.setActualDays((int) dayCalculationList.stream()
-                .filter(calculation -> calculation.getActualClockCount() > 0)
-                .count());
         // 3. 汇总迟到、早退、缺卡、旷工和请假结果
         if (CollUtil.isEmpty(dayCalculationList)) {
             respVO.setLateCount(countClockByStatus(clockList, HrmAttendanceClockStatusEnum.LATE.getStatus()));
@@ -692,15 +689,15 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
                 dayCalculationList, AttendanceDayCalculation::getLeaveMinutes, Integer::sum, 0));
         respVO.setLeaveDays(sumDays(dayCalculationList, AttendanceDayCalculation::getLeaveDays));
 
-        // 4. 计算计薪出勤、考勤扣款和全勤结果
-        respVO.setActualWorkDays(BigDecimal.valueOf(respVO.getAttendDays())
+        // 4. 计算实际出勤、考勤扣款和全勤结果
+        respVO.setActualDays(BigDecimal.valueOf(respVO.getAttendDays())
                 .subtract(respVO.getLeaveDays())
                 .subtract(respVO.getAbsenteeismDays())
                 .max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP));
         setAttendanceDeductAmounts(respVO, monthData.getEmployeeDeductRule(employee.getId()));
         respVO.setFullAttendance(respVO.getAttendDays() > 0
-                && respVO.getActualDays() >= respVO.getAttendDays()
+                && respVO.getActualDays().compareTo(BigDecimal.valueOf(respVO.getAttendDays())) >= 0
                 && respVO.getLateCount() == 0 && respVO.getEarlyCount() == 0
                 && respVO.getMisscardCount() == 0
                 && respVO.getLeaveDays().compareTo(BigDecimal.ZERO) == 0

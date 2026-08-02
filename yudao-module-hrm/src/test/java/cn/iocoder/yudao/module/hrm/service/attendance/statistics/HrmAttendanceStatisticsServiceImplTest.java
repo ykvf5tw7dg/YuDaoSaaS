@@ -88,6 +88,39 @@ public class HrmAttendanceStatisticsServiceImplTest extends BaseMockitoUnitTest 
     }
 
     @Test
+    public void testGetAttendanceMonthRecordList_actualDaysUsesNetWorkDays() {
+        // mock 数据
+        LocalDate attendanceDate = LocalDate.of(2026, 7, 8);
+        HrmEmployeeDO employee = new HrmEmployeeDO().setId(1L).setName("张三")
+                .setEntryTime(LocalDate.of(2026, 1, 1).atStartOfDay());
+        HrmAttendanceGroupDO attendanceGroup = new HrmAttendanceGroupDO().setId(10L);
+        when(employeeService.getEmployeeMap(any()))
+                .thenReturn(Collections.singletonMap(employee.getId(), employee));
+        when(attendanceGroupService.getAttendanceGroupMap(Collections.singletonList(employee.getId())))
+                .thenReturn(Collections.singletonMap(employee.getId(), attendanceGroup));
+        when(attendanceGroupService.getAttendanceGroupShiftMap(any(), any(), any()))
+                .thenReturn(Collections.singletonMap(attendanceDate, standardShift()));
+        when(attendanceHolidayService.getAttendanceHolidayMap(any())).thenReturn(Collections.emptyMap());
+        when(attendanceClockService.getAttendanceClockListByEmployeeIdsAndClockTime(any(), any()))
+                .thenReturn(Collections.singletonList(
+                        clock(attendanceDate.atTime(18, 0), 2).setEmployeeId(employee.getId())));
+        when(attendanceLeaveService.getEffectiveAttendanceLeaveListByEmployeeIdsAndTimeRange(any(), any()))
+                .thenReturn(Collections.singletonList(
+                        leave(attendanceDate.atTime(9, 0), attendanceDate.atTime(13, 0))
+                                .setEmployeeId(employee.getId())));
+
+        // 调用
+        List<HrmAttendanceMonthRecordRespVO> result = attendanceStatisticsService
+                .getAttendanceMonthRecordList(2026, 7, Collections.singletonList(employee.getId()));
+
+        // 断言
+        assertEquals(1, result.size());
+        assertEquals(1, result.get(0).getAttendDays());
+        assertDecimal("0.38", result.get(0).getLeaveDays());
+        assertDecimal("0.62", result.get(0).getActualDays());
+    }
+
+    @Test
     public void testGetAttendanceDailyDetail_distinguishesRestAndNotScheduled() {
         // mock 数据
         LocalDate attendanceDate = LocalDate.of(2026, 7, 12);

@@ -62,65 +62,61 @@ public class HrmAttendanceMonthRecordRespVO {
 
     @ExcelProperty(value = "实际出勤天数", index = 8)
     @Schema(description = "实际出勤天数")
-    private Integer actualDays;
+    private BigDecimal actualDays;
 
-    @ExcelProperty(value = "计薪出勤天数", index = 9)
-    @Schema(description = "计薪出勤天数")
-    private BigDecimal actualWorkDays;
-
-    @ExcelProperty(value = "迟到时长（分钟）", index = 10)
+    @ExcelProperty(value = "迟到时长（分钟）", index = 9)
     @Schema(description = "迟到时长（分钟）")
     private Integer lateMinute;
 
-    @ExcelProperty(value = "迟到次数", index = 11)
+    @ExcelProperty(value = "迟到次数", index = 10)
     @Schema(description = "迟到次数")
     private Integer lateCount;
 
-    @ExcelProperty(value = "早退时长（分钟）", index = 12)
+    @ExcelProperty(value = "早退时长（分钟）", index = 11)
     @Schema(description = "早退时长（分钟）")
     private Integer earlyMinute;
 
-    @ExcelProperty(value = "早退次数", index = 13)
+    @ExcelProperty(value = "早退次数", index = 12)
     @Schema(description = "早退次数")
     private Integer earlyCount;
 
-    @ExcelProperty(value = "缺卡次数", index = 14)
+    @ExcelProperty(value = "缺卡次数", index = 13)
     @Schema(description = "缺卡次数")
     private Integer misscardCount;
 
-    @ExcelProperty(value = "旷工天数", index = 15)
+    @ExcelProperty(value = "旷工天数", index = 14)
     @Schema(description = "旷工天数")
     private BigDecimal absenteeismDays;
 
-    @ExcelProperty(value = "旷工时长（分钟）", index = 16)
+    @ExcelProperty(value = "旷工时长（分钟）", index = 15)
     @Schema(description = "旷工时长（分钟）")
     private Integer absenteeismMinutes;
 
-    @ExcelProperty(value = "请假天数", index = 17)
+    @ExcelProperty(value = "请假天数", index = 16)
     @Schema(description = "请假天数")
     private BigDecimal leaveDays;
 
-    @ExcelProperty(value = "请假时长（分钟）", index = 18)
+    @ExcelProperty(value = "请假时长（分钟）", index = 17)
     @Schema(description = "请假时长（分钟）")
     private Integer leaveMinutes;
 
-    @ExcelProperty(value = "迟到扣款", index = 19)
+    @ExcelProperty(value = "迟到扣款", index = 18)
     @Schema(description = "迟到扣款")
     private BigDecimal lateDeductAmount;
 
-    @ExcelProperty(value = "早退扣款", index = 20)
+    @ExcelProperty(value = "早退扣款", index = 19)
     @Schema(description = "早退扣款")
     private BigDecimal earlyDeductAmount;
 
-    @ExcelProperty(value = "缺卡扣款", index = 21)
+    @ExcelProperty(value = "缺卡扣款", index = 20)
     @Schema(description = "缺卡扣款")
     private BigDecimal misscardDeductAmount;
 
-    @ExcelProperty(value = "旷工扣款", index = 22)
+    @ExcelProperty(value = "旷工扣款", index = 21)
     @Schema(description = "旷工扣款")
     private BigDecimal absenteeismDeductAmount;
 
-    @ExcelProperty(value = "考勤扣款合计", index = 23)
+    @ExcelProperty(value = "考勤扣款合计", index = 22)
     @Schema(description = "考勤扣款合计")
     private BigDecimal attendanceDeductAmount;
 

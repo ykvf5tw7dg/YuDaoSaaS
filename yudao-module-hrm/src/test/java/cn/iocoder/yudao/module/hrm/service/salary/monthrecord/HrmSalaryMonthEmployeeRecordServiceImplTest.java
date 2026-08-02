@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.salary.monthrecord.HrmSalaryMonthEm
 import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.employee.HrmSalaryEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionCodeEnum;
+import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryOptionTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxCycleTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.salary.config.HrmSalaryTaxTypeEnum;
 import cn.iocoder.yudao.module.hrm.service.employee.employment.HrmEmployeeChangeRecordService;
@@ -269,6 +270,34 @@ public class HrmSalaryMonthEmployeeRecordServiceImplTest extends BaseDbUnitTest 
         assertAmount("0.00", employeeRecord.getTaxableSalary());
         assertAmount("-100.00", employeeRecord.getPersonalTax());
         assertAmount("1100.00", employeeRecord.getRealPaySalary());
+    }
+
+    @Test
+    public void testCalculateMonthEmployeeRecord_attendanceDeductionReducesSalary() {
+        // mock 数据
+        HrmSalaryOptionDO attendanceDeductionOption = salaryOption(
+                HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL.getCode(), 200,
+                "考勤扣款合计", true, false).setType(HrmSalaryOptionTypeEnum.MINUS.getType());
+        when(salaryOptionService.getSalaryOptionList(false)).thenReturn(Arrays.asList(
+                salaryOption(10101, 10, "基本工资", true, true), attendanceDeductionOption));
+        HrmSalaryMonthEmployeeRecordDO employeeRecord = randomMonthEmployeeRecord(2001L, 1001L);
+        Map<Long, List<HrmSalaryOptionValueVO>> employeeOptionValueMap = Collections.singletonMap(
+                employeeRecord.getEmployeeId(), Arrays.asList(
+                        salaryOptionValue(10101, "基本工资", "1000"),
+                        salaryOptionValue(HrmSalaryOptionCodeEnum.ATTENDANCE_DEDUCTION_TOTAL.getCode(),
+                                "考勤扣款合计", "100")));
+        HrmSalaryTaxRuleDO taxRule = HrmSalaryTaxRuleDO.builder()
+                .type(HrmSalaryTaxTypeEnum.NONE.getType()).taxEnabled(false).decimalScale(2).build();
+
+        // 调用
+        monthEmployeeRecordService.calculateMonthEmployeeRecordList(
+                Collections.singletonList(employeeRecord), employeeOptionValueMap,
+                Collections.singletonMap(employeeRecord.getEmployeeId(), taxRule));
+
+        // 断言
+        assertAmount("900.00", employeeRecord.getExpectedPaySalary());
+        assertAmount("0.00", employeeRecord.getPersonalTax());
+        assertAmount("900.00", employeeRecord.getRealPaySalary());
     }
 
     @Test
