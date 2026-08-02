@@ -7,6 +7,8 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmploye
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.employment.HrmEmployeeContractMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.info.HrmEmployeeMapper;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeContractStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Import;
@@ -151,14 +153,36 @@ public class HrmEmployeeContractServiceImplTest extends BaseDbUnitTest {
     public void testGetExpireEmployeeCountInMonth() {
         // mock 数据
         LocalDate monthStartDate = LocalDate.of(2026, 8, 1);
-        HrmEmployeeDO employee = new HrmEmployeeDO().setName("在职员工");
+        HrmEmployeeDO employee = new HrmEmployeeDO().setName("在职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
         employeeMapper.insert(employee);
         contractMapper.insert(randomContractDO(employee.getId(), 20)
                 .setEndTime(monthStartDate.plusDays(5).atTime(18, 0)));
         contractMapper.insert(randomContractDO(employee.getId(), 10)
                 .setEndTime(monthStartDate.plusDays(20).atTime(18, 0)));
+        // 测试关闭提醒不计入
+        HrmEmployeeDO remindDisabledEmployee = new HrmEmployeeDO().setName("关闭提醒员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+        employeeMapper.insert(remindDisabledEmployee);
+        contractMapper.insert(randomContractDO(remindDisabledEmployee.getId(), 1)
+                .setExpireRemind(false)
+                .setEndTime(monthStartDate.plusDays(8).atTime(18, 0)));
+        // 测试已到期合同不计入
+        HrmEmployeeDO expiredContractEmployee = new HrmEmployeeDO().setName("合同已到期员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
+        employeeMapper.insert(expiredContractEmployee);
+        contractMapper.insert(randomContractDO(expiredContractEmployee.getId(), 1)
+                .setStatus(HrmEmployeeContractStatusEnum.EXPIRED.getStatus())
+                .setEndTime(monthStartDate.plusDays(9).atTime(18, 0)));
+        // 测试离职员工不计入
+        HrmEmployeeDO leftEmployee = new HrmEmployeeDO().setName("离职员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.LEFT.getStatus());
+        employeeMapper.insert(leftEmployee);
+        contractMapper.insert(randomContractDO(leftEmployee.getId(), 1)
+                .setEndTime(monthStartDate.plusDays(10).atTime(18, 0)));
         // 测试已删除员工不计入到期合同人数
-        HrmEmployeeDO deletedEmployee = new HrmEmployeeDO().setName("已删除员工");
+        HrmEmployeeDO deletedEmployee = new HrmEmployeeDO().setName("已删除员工")
+                .setEntryStatus(HrmEmployeeEntryStatusEnum.ACTIVE.getStatus());
         employeeMapper.insert(deletedEmployee);
         contractMapper.insert(randomContractDO(deletedEmployee.getId(), 1)
                 .setEndTime(monthStartDate.plusDays(10).atTime(18, 0)));

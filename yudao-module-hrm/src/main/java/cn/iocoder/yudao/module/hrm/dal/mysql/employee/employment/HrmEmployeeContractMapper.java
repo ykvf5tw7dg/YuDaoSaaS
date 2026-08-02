@@ -7,6 +7,8 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.query.MPJLambdaWrapperX;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeContractDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
+import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeContractStatusEnum;
+import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -28,7 +30,11 @@ public interface HrmEmployeeContractMapper extends BaseMapperX<HrmEmployeeContra
         MPJLambdaWrapperX<HrmEmployeeContractDO> query = new MPJLambdaWrapperX<>();
         query.innerJoin(HrmEmployeeDO.class, HrmEmployeeDO::getId,
                 HrmEmployeeContractDO::getEmployeeId);
-        query.betweenIfPresent(HrmEmployeeContractDO::getEndTime, endTimes);
+        query.eq(HrmEmployeeContractDO::getExpireRemind, true)
+                .eq(HrmEmployeeContractDO::getStatus,
+                        HrmEmployeeContractStatusEnum.IN_PROGRESS.getStatus())
+                .in(HrmEmployeeDO::getEntryStatus, HrmEmployeeEntryStatusEnum.ACTIVE_STATUSES)
+                .betweenIfPresent(HrmEmployeeContractDO::getEndTime, endTimes);
         query.selectFunc("COUNT(DISTINCT %s)",
                 arg -> arg.accept(HrmEmployeeContractDO::getEmployeeId), "count");
         List<Map<String, Object>> result = selectMaps(query);
