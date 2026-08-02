@@ -75,6 +75,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         assertEquals(employee.getId(), attendanceLeave.getEmployeeId());
         assertEquals(BpmProcessInstanceStatusEnum.RUNNING.getStatus(), attendanceLeave.getApprovalStatus());
         assertEquals("leave-process", attendanceLeave.getProcessInstanceId());
+        verify(employeeService).validateEmployeeExistsForUpdate(employee.getId());
     }
 
     @Test

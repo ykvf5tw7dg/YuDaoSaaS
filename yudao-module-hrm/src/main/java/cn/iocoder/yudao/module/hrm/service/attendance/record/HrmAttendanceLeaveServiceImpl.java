@@ -59,7 +59,9 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     public Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO) {
         // 1.1 校验当前用户已关联员工
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(userId);
-        // 1.2 校验请假时间未与审批中、已通过的申请重叠
+        // 1.2 锁定员工，避免同一员工并发创建重叠请假
+        employeeService.validateEmployeeExistsForUpdate(employee.getId());
+        // 1.3 校验请假时间未与审批中、已通过的申请重叠
         Long conflictCount = attendanceLeaveMapper.selectCountByEmployeeIdAndTimeRangeAndApprovalStatusIn(
                 employee.getId(), new LocalDateTime[]{reqVO.getStartTime(), reqVO.getEndTime()},
                 Arrays.asList(BpmProcessInstanceStatusEnum.RUNNING.getStatus(), BpmProcessInstanceStatusEnum.APPROVE.getStatus()));
