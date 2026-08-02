@@ -45,6 +45,7 @@ public class HrmEmployeeRegularReqVO {
     private LocalDateTime effectTime;
 
     @Schema(description = "备注", example = "试用期考核通过")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
 }

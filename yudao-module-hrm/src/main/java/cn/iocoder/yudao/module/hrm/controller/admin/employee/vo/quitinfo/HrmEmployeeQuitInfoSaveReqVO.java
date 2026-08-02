@@ -6,6 +6,7 @@ import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeQuitType
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -40,6 +41,7 @@ public class HrmEmployeeQuitInfoSaveReqVO {
     private Integer reason;
 
     @Schema(description = "备注", example = "个人原因离职")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
     @Schema(description = "离职前员工状态", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")

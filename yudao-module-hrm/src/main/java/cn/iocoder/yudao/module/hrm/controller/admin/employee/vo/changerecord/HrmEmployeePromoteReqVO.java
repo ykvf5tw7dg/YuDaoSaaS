@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -27,12 +28,15 @@ public class HrmEmployeePromoteReqVO {
     private Long newDeptId;
 
     @Schema(description = "新岗位名称", example = "高级 Java 工程师")
+    @Size(max = 255, message = "新岗位名称不能超过 255 个字符")
     private String newPostName;
 
     @Schema(description = "新职级", example = "P6")
+    @Size(max = 255, message = "新职级不能超过 255 个字符")
     private String newPostLevel;
 
     @Schema(description = "新工作地点", example = "上海")
+    @Size(max = 255, message = "新工作地点不能超过 255 个字符")
     private String newWorkAddress;
 
     @Schema(description = "新直属上级员工编号", example = "3")
@@ -43,6 +47,7 @@ public class HrmEmployeePromoteReqVO {
     private LocalDateTime effectTime;
 
     @Schema(description = "备注", example = "年度晋升")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
     @AssertTrue(message = "晋升原因不合法")

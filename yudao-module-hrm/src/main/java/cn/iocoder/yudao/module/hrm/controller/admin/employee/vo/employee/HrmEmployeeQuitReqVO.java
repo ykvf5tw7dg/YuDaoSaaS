@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -44,6 +45,7 @@ public class HrmEmployeeQuitReqVO {
     private Integer reason;
 
     @Schema(description = "备注", example = "个人原因离职")
+    @Size(max = 500, message = "备注不能超过 500 个字符")
     private String remark;
 
     @AssertTrue(message = "申请离职时间不能晚于计划离职时间")
