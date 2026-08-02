@@ -187,10 +187,11 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
             return;
         }
 
-        // 2. 更新请假审批结果
-        attendanceLeaveMapper.updateById(new HrmAttendanceLeaveDO().setId(id)
-                .setProcessInstanceId(processInstanceId).setApprovalStatus(status)
-                .setApprovalTime(LocalDateTime.now()).setApprovalReason(reason));
+        // 2. 仅允许当前审批中的流程写入一次终态
+        attendanceLeaveMapper.updateApprovalResultByIdAndProcessInstanceIdAndApprovalStatus(
+                new HrmAttendanceLeaveDO().setId(id).setProcessInstanceId(processInstanceId)
+                        .setApprovalStatus(status).setApprovalTime(LocalDateTime.now()).setApprovalReason(reason),
+                processInstanceId, BpmProcessInstanceStatusEnum.RUNNING.getStatus());
     }
 
     private HrmAttendanceLeaveDO validateAttendanceLeaveExists(Long id) {

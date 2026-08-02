@@ -147,6 +147,14 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         assertEquals(BpmProcessInstanceStatusEnum.APPROVE.getStatus(), result.getApprovalStatus());
         assertEquals("同意", result.getApprovalReason());
         assertNotNull(result.getApprovalTime());
+
+        // 重复终态回调不能覆盖首次审批结果
+        attendanceLeaveService.updateLeaveApprovalStatus(
+                attendanceLeave.getId(), "leave-process",
+                BpmProcessInstanceStatusEnum.REJECT.getStatus(), "驳回");
+        result = attendanceLeaveMapper.selectById(attendanceLeave.getId());
+        assertEquals(BpmProcessInstanceStatusEnum.APPROVE.getStatus(), result.getApprovalStatus());
+        assertEquals("同意", result.getApprovalReason());
     }
 
     @Test

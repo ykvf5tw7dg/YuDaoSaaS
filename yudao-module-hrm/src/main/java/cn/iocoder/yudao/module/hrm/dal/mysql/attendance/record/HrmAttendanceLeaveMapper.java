@@ -6,6 +6,7 @@ import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.framework.mybatis.core.util.MyBatisUtils;
 import cn.iocoder.yudao.module.hrm.controller.admin.attendance.vo.leave.HrmAttendanceLeavePageReqVO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.attendance.record.HrmAttendanceLeaveDO;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.apache.ibatis.annotations.Mapper;
 
 import java.time.LocalDateTime;
@@ -67,6 +68,15 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
                 .closedRangeOverlapIfPresent(HrmAttendanceLeaveDO::getStartTime,
                         HrmAttendanceLeaveDO::getEndTime, leaveTimes)
                 .in(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatuses));
+    }
+
+    default int updateApprovalResultByIdAndProcessInstanceIdAndApprovalStatus(
+            HrmAttendanceLeaveDO updateObj, String processInstanceId, Integer approvalStatus) {
+        return update(updateObj, new LambdaUpdateWrapper<HrmAttendanceLeaveDO>()
+                .eq(HrmAttendanceLeaveDO::getId, updateObj.getId())
+                .and(wrapper -> wrapper.isNull(HrmAttendanceLeaveDO::getProcessInstanceId)
+                        .or().eq(HrmAttendanceLeaveDO::getProcessInstanceId, processInstanceId))
+                .eq(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatus));
     }
 
 }
