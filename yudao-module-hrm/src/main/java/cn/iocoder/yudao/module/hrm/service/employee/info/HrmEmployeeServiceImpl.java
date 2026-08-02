@@ -42,6 +42,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.employment.HrmEmployeeQuitInfoDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.config.HrmRecruitChannelDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.employee.info.HrmEmployeeMapper;
+import cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants;
 import cn.iocoder.yudao.module.hrm.enums.employee.config.HrmEmployeeArchiveFieldEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.employment.HrmEmployeeChangeTypeEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
@@ -147,8 +148,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_EMPLOYEE_ARCHIVE_FILL_MESSAGE_SUB_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.EMPLOYEE_ARCHIVE_FILL;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.EMPLOYEE_OPENED;
 
 /**
  * HRM 员工档案 Service 实现类
@@ -687,7 +686,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
                 skippedCount++;
                 continue;
             }
-            if (sendEmployeeMessage(employee, EMPLOYEE_ARCHIVE_FILL)) {
+            if (sendEmployeeMessage(employee, MessageTemplateConstants.EMPLOYEE_ARCHIVE_FILL)) {
                 successCount++;
                 notifiedEmployees.add(employee);
             } else {
@@ -1348,7 +1347,7 @@ public class HrmEmployeeServiceImpl implements HrmEmployeeService {
     private void sendEmployeeOpenedMessage(List<HrmEmployeeDO> employees) {
         executeAfterCommit(() -> employees.forEach(employee -> {
             if (employee.getUserId() != null) {
-                sendEmployeeMessage(employee, EMPLOYEE_OPENED);
+                sendEmployeeMessage(employee, MessageTemplateConstants.EMPLOYEE_OPENED);
             }
         }));
     }

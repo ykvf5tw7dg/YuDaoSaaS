@@ -23,6 +23,7 @@ import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerforman
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentQuotaMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentQuotaScoreMapper;
 import cn.iocoder.yudao.module.hrm.dal.mysql.performance.assessment.HrmPerformanceAssessmentStageMapper;
+import cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealRecordStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.performance.assessment.HrmPerformanceAppealTimeoutActionEnum;
@@ -89,8 +90,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMAN
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_RESULT_AUDIT_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_RESULT_AUDIT_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_PERFORMANCE_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.PERFORMANCE_TASK_PENDING;
 
 /**
  * HRM 绩效流程 Service 实现类
@@ -349,7 +348,8 @@ public class HrmPerformanceAssessmentProcessServiceImpl
         // TODO DONE @芋艿：通知模板保留员工绩效入口，接收人进入页面后按待办页签处理。
         templateParams.put("route", "/hrm/portal/performance/assessment");
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
-                .setUserId(handler.getUserId()).setTemplateCode(PERFORMANCE_TASK_PENDING)
+                .setUserId(handler.getUserId())
+                .setTemplateCode(MessageTemplateConstants.PERFORMANCE_TASK_PENDING)
                 .setTemplateParams(templateParams));
     }
 
@@ -384,7 +384,8 @@ public class HrmPerformanceAssessmentProcessServiceImpl
                 continue;
             }
             notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
-                    .setUserId(employee.getUserId()).setTemplateCode(PERFORMANCE_PROCESS_RESULT)
+                    .setUserId(employee.getUserId())
+                    .setTemplateCode(MessageTemplateConstants.PERFORMANCE_PROCESS_RESULT)
                     .setTemplateParams(templateParams));
         }
     }

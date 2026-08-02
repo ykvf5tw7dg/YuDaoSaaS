@@ -10,6 +10,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.employee.info.HrmEmployeeDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitCandidateDO;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.recruit.candidate.HrmRecruitInterviewDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.recruit.candidate.HrmRecruitInterviewMapper;
+import cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitCandidateStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.recruit.candidate.HrmRecruitInterviewResultEnum;
@@ -47,7 +48,6 @@ import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTER
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_RESULT_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.ErrorCodeConstants.RECRUIT_INTERVIEW_STATE_INVALID;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.*;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.RECRUIT_INTERVIEW_ARRANGED;
 
 /**
  * 招聘面试 Service 实现类
@@ -350,7 +350,7 @@ public class HrmRecruitInterviewServiceImpl implements HrmRecruitInterviewServic
         templateParams.put("stageNumber", recruitInterview.getStageNumber());
         templateParams.put("interviewTime", INTERVIEW_TIME_FORMATTER.format(recruitInterview.getInterviewTime()));
         userIds.forEach(userId -> notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
-                .setUserId(userId).setTemplateCode(RECRUIT_INTERVIEW_ARRANGED)
+                .setUserId(userId).setTemplateCode(MessageTemplateConstants.RECRUIT_INTERVIEW_ARRANGED)
                 .setTemplateParams(templateParams)));
     }
 

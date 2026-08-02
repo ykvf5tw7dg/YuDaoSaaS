@@ -18,6 +18,7 @@ import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsur
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordDO.Project;
 import cn.iocoder.yudao.module.hrm.dal.dataobject.insurance.monthrecord.HrmInsuranceMonthRecordDO;
 import cn.iocoder.yudao.module.hrm.dal.mysql.insurance.monthrecord.HrmInsuranceMonthEmployeeRecordMapper;
+import cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeEntryStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.employee.info.HrmEmployeeStatusEnum;
 import cn.iocoder.yudao.module.hrm.enums.insurance.config.HrmInsuranceProjectTypeEnum;
@@ -67,7 +68,6 @@ import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUB_TYPE;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_EMPLOYEE_UPDATE_SUCCESS;
 import static cn.iocoder.yudao.module.hrm.enums.LogRecordConstants.HRM_INSURANCE_MONTH_TYPE;
-import static cn.iocoder.yudao.module.hrm.enums.MessageTemplateConstants.INSURANCE_MONTH_RECORD_CREATED;
 
 /**
  * HRM 员工月度社保 Service 实现类
@@ -521,7 +521,8 @@ public class HrmInsuranceMonthEmployeeRecordServiceImpl implements HrmInsuranceM
         templateParams.put("month", monthRecord.getMonth());
         templateParams.put("route", "/hrm/portal/insurance/record");
         notifyMessageSendApi.sendSingleMessageToAdmin(new NotifySendSingleToUserReqDTO()
-                .setUserId(employee.getUserId()).setTemplateCode(INSURANCE_MONTH_RECORD_CREATED)
+                .setUserId(employee.getUserId())
+                .setTemplateCode(MessageTemplateConstants.INSURANCE_MONTH_RECORD_CREATED)
                 .setTemplateParams(templateParams));
     }
 
