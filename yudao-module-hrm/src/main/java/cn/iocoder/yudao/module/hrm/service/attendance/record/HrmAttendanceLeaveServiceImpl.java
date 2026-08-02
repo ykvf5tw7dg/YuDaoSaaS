@@ -56,7 +56,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
     @Override
     @SuppressWarnings("ExtractMethodRecommender")
     @Transactional(rollbackFor = Exception.class)
-    public Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO) {
+    public Long createLeave(Long userId, HrmAttendanceLeaveCreateReqVO reqVO) {
         // 1.1 校验当前用户已关联员工
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(userId);
         // 1.2 锁定员工，避免同一员工并发创建重叠请假
@@ -96,7 +96,7 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void cancelLeaveApplication(Long userId, HrmAttendanceLeaveCancelReqVO reqVO) {
+    public void cancelLeave(Long userId, HrmAttendanceLeaveCancelReqVO reqVO) {
         // 1. 校验请假申请属于当前员工，且处于审批中
         HrmEmployeeDO employee = employeeService.validateEmployeeBySelf(userId);
         HrmAttendanceLeaveDO attendanceLeave = validateAttendanceLeaveExists(reqVO.getId());
@@ -189,9 +189,9 @@ public class HrmAttendanceLeaveServiceImpl implements HrmAttendanceLeaveService 
 
         // 2. 仅允许当前审批中的流程写入一次终态
         attendanceLeaveMapper.updateApprovalResultByIdAndProcessInstanceIdAndApprovalStatus(
-                new HrmAttendanceLeaveDO().setId(id).setProcessInstanceId(processInstanceId)
-                        .setApprovalStatus(status).setApprovalTime(LocalDateTime.now()).setApprovalReason(reason),
-                processInstanceId, BpmProcessInstanceStatusEnum.RUNNING.getStatus());
+                id, processInstanceId, BpmProcessInstanceStatusEnum.RUNNING.getStatus(),
+                new HrmAttendanceLeaveDO().setProcessInstanceId(processInstanceId)
+                        .setApprovalStatus(status).setApprovalTime(LocalDateTime.now()).setApprovalReason(reason));
     }
 
     private HrmAttendanceLeaveDO validateAttendanceLeaveExists(Long id) {

@@ -47,7 +47,7 @@ public class HrmPortalAttendanceLeaveController {
     @PreAuthorize("@ss.hasPermission('hrm:portal:attendance:leave')")
     public CommonResult<Long> createAttendanceLeave(
             @Valid @RequestBody HrmAttendanceLeaveCreateReqVO reqVO) {
-        return success(attendanceLeaveService.createLeaveApplication(getLoginUserId(), reqVO));
+        return success(attendanceLeaveService.createLeave(getLoginUserId(), reqVO));
     }
 
     @PutMapping("/cancel")
@@ -56,7 +56,7 @@ public class HrmPortalAttendanceLeaveController {
     public CommonResult<Boolean> cancelAttendanceLeave(
             @Valid @RequestBody HrmAttendanceLeaveCancelReqVO reqVO) {
         // TODO DONE @AI：取消是命令操作，无需 Bean 转换；记录查询和归属校验由 Service 统一完成。
-        attendanceLeaveService.cancelLeaveApplication(getLoginUserId(), reqVO);
+        attendanceLeaveService.cancelLeave(getLoginUserId(), reqVO);
         return success(true);
     }
 

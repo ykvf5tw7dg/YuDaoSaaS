@@ -922,6 +922,14 @@ public class HrmAttendanceStatisticsServiceImpl implements HrmAttendanceStatisti
         return attendanceDate;
     }
 
+    /**
+     * 判断打卡记录的应打卡时间是否属于指定业务日期的班次
+     *
+     * @param clock 打卡记录
+     * @param attendanceDate 考勤业务日期
+     * @param shift 班次
+     * @return 是否属于指定业务日期的班次
+     */
     private boolean isScheduledClockTime(
             HrmAttendanceClockDO clock, LocalDate attendanceDate,
             HrmAttendanceGroupDO.Shift shift) {

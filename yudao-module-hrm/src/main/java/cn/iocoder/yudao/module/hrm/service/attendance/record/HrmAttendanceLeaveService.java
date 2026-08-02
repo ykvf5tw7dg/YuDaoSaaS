@@ -24,7 +24,7 @@ public interface HrmAttendanceLeaveService {
      * @param reqVO 请假申请信息
      * @return 请假记录编号
      */
-    Long createLeaveApplication(Long userId, HrmAttendanceLeaveCreateReqVO reqVO);
+    Long createLeave(Long userId, HrmAttendanceLeaveCreateReqVO reqVO);
 
     /**
      * 取消员工请假申请
@@ -32,7 +32,7 @@ public interface HrmAttendanceLeaveService {
      * @param userId 用户编号
      * @param reqVO 取消申请信息
      */
-    void cancelLeaveApplication(Long userId, HrmAttendanceLeaveCancelReqVO reqVO);
+    void cancelLeave(Long userId, HrmAttendanceLeaveCancelReqVO reqVO);
 
     /**
      * 获得当前员工的请假列表

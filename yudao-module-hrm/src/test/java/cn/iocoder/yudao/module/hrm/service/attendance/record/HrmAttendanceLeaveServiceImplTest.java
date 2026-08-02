@@ -50,7 +50,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
     private BpmProcessInstanceApi processInstanceApi;
 
     @Test
-    public void testCreateLeaveApplication_success() {
+    public void testCreateLeave_success() {
         // mock 数据
         Long userId = randomLongId();
         HrmEmployeeDO employee = new HrmEmployeeDO().setId(randomLongId())
@@ -67,7 +67,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         reqVO.setReason("个人事务");
 
         // 调用
-        Long id = attendanceLeaveService.createLeaveApplication(userId, reqVO);
+        Long id = attendanceLeaveService.createLeave(userId, reqVO);
 
         // 断言
         HrmAttendanceLeaveDO attendanceLeave = attendanceLeaveMapper.selectById(id);
@@ -79,7 +79,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
     }
 
     @Test
-    public void testCreateLeaveApplication_timeConflict() {
+    public void testCreateLeave_timeConflict() {
         // mock 数据
         Long userId = randomLongId();
         HrmEmployeeDO employee = new HrmEmployeeDO().setId(randomLongId())
@@ -94,15 +94,15 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         reqVO.setEndTime(LocalDateTime.of(2026, 8, 1, 18, 0));
         reqVO.setDay(new BigDecimal("1.00"));
         reqVO.setReason("个人事务");
-        attendanceLeaveService.createLeaveApplication(userId, reqVO);
+        attendanceLeaveService.createLeave(userId, reqVO);
 
         // 调用，并断言异常
-        assertServiceException(() -> attendanceLeaveService.createLeaveApplication(userId, reqVO),
+        assertServiceException(() -> attendanceLeaveService.createLeave(userId, reqVO),
                 ATTENDANCE_LEAVE_TIME_CONFLICT);
     }
 
     @Test
-    public void testCancelLeaveApplication_success() {
+    public void testCancelLeave_success() {
         // mock 数据
         Long userId = randomLongId();
         Long employeeId = randomLongId();
@@ -118,7 +118,7 @@ public class HrmAttendanceLeaveServiceImplTest extends BaseDbUnitTest {
         reqVO.setReason("行程取消");
 
         // 调用
-        attendanceLeaveService.cancelLeaveApplication(userId, reqVO);
+        attendanceLeaveService.cancelLeave(userId, reqVO);
 
         // 断言
         verify(processInstanceApi).cancelProcessInstanceByStartUser(

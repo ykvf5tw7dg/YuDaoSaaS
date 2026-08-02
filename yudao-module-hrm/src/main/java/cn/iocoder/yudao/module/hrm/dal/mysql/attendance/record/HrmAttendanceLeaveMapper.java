@@ -70,10 +70,19 @@ public interface HrmAttendanceLeaveMapper extends BaseMapperX<HrmAttendanceLeave
                 .in(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatuses));
     }
 
+    /**
+     * 在指定请假记录和审批流程处于指定状态时，更新审批结果
+     *
+     * @param id 请假记录编号
+     * @param processInstanceId 流程实例编号
+     * @param approvalStatus 审批状态
+     * @param updateObj 更新对象
+     * @return 更新条数
+     */
     default int updateApprovalResultByIdAndProcessInstanceIdAndApprovalStatus(
-            HrmAttendanceLeaveDO updateObj, String processInstanceId, Integer approvalStatus) {
+            Long id, String processInstanceId, Integer approvalStatus, HrmAttendanceLeaveDO updateObj) {
         return update(updateObj, new LambdaUpdateWrapper<HrmAttendanceLeaveDO>()
-                .eq(HrmAttendanceLeaveDO::getId, updateObj.getId())
+                .eq(HrmAttendanceLeaveDO::getId, id)
                 .and(wrapper -> wrapper.isNull(HrmAttendanceLeaveDO::getProcessInstanceId)
                         .or().eq(HrmAttendanceLeaveDO::getProcessInstanceId, processInstanceId))
                 .eq(HrmAttendanceLeaveDO::getApprovalStatus, approvalStatus));
