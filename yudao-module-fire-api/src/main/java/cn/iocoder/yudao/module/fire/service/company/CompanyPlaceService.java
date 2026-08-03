@@ -61,4 +61,12 @@ public interface CompanyPlaceService {
      */
     List<CompanyPlaceDO> getCompanyPlaceListByCompanyId(Long companyId);
 
+    /**
+     * 获得场所列表（按 id 批量查询，用于按勾选导出）
+     *
+     * @param ids 编号列表
+     * @return 场所列表
+     */
+    List<CompanyPlaceDO> getCompanyPlaceListByIds(List<Long> ids);
+
 }

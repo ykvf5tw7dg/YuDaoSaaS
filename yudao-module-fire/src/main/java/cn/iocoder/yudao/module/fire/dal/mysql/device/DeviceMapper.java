@@ -25,6 +25,7 @@ public interface DeviceMapper extends BaseMapperX<DeviceDO> {
                 .likeIfPresent(DeviceDO::getEnterpriseName, reqVO.getEnterpriseName())
                 .eqIfPresent(DeviceDO::getPlace, reqVO.getPlace())
                 .eqIfPresent(DeviceDO::getTypeNo, reqVO.getTypeNo())
+                .eqIfPresent(DeviceDO::getDeviceTypeCode, reqVO.getDeviceTypeCode())
                 .eqIfPresent(DeviceDO::getDeviceType, reqVO.getDeviceType())
                 .eqIfPresent(DeviceDO::getDeviceModel, reqVO.getDeviceModel())
                 .likeIfPresent(DeviceDO::getDeviceName, reqVO.getDeviceName())

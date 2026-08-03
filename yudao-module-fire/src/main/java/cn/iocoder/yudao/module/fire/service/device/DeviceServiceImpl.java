@@ -129,4 +129,12 @@ public class DeviceServiceImpl implements DeviceService {
         return deviceMapper.selectStatistics(fireDeviceProperties.getDefaultProductKey(), enterpriseName);
     }
 
+    @Override
+    public List<DeviceDO> getDeviceListByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return deviceMapper.selectBatchIds(ids);
+    }
+
 }

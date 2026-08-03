@@ -82,4 +82,12 @@ public class IotCardServiceImpl implements IotCardService {
         return iotCardMapper.selectPage(pageReqVO);
     }
 
+    @Override
+    public List<IotCardDO> getIotCardListByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return iotCardMapper.selectBatchIds(ids);
+    }
+
 }

@@ -36,7 +36,6 @@
             <artifactId>yudao-module-iot-core</artifactId>
             <version>${revision}</version>
         </dependency>
-
         <!-- 业务组件 -->
         <dependency>
             <groupId>cn.iocoder.boot</groupId>
@@ -50,7 +49,6 @@
             <groupId>cn.iocoder.boot</groupId>
             <artifactId>yudao-spring-boot-starter-biz-ip</artifactId>
         </dependency>
-
         <!-- Web 相关 -->
         <dependency>
             <groupId>cn.iocoder.boot</groupId>

@@ -90,4 +90,8 @@ public class CompanySaveReqVO {
     private String phone;
 
     private String password;
+
+    @Schema(description = "所属运营商租户ID（创建企业时由前端选择，不传则取当前租户）", example = "1")
+    private Long operatorTenantId;
+
 }

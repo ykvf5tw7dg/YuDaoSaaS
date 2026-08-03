@@ -101,9 +101,16 @@ public class DeviceController {
     @PreAuthorize("@ss.hasPermission('fire:device:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportDeviceExcel(@Valid DevicePageReqVO pageReqVO,
+              @RequestParam(value = "ids", required = false) List<Long> ids,
               HttpServletResponse response) throws IOException {
-        pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<DeviceDO> list = deviceService.getDevicePage(pageReqVO).getList();
+        // 勾选了行：按勾选的 id 导出；否则按查询条件导出
+        List<DeviceDO> list;
+        if (ids != null && !ids.isEmpty()) {
+            list = deviceService.getDeviceListByIds(ids);
+        } else {
+            pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+            list = deviceService.getDevicePage(pageReqVO).getList();
+        }
         ExcelUtils.write(response, "消防设备.xls", "数据", DeviceRespVO.class,
                         convertToRespVOList(list));
     }

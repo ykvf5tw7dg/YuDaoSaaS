@@ -25,6 +25,9 @@ public class DevicePageReqVO extends PageParam {
     @Schema(description = "类型编号")
     private String typeNo;
 
+    @Schema(description = "设备类型编码（二级分类码）")
+    private String deviceTypeCode;
+
     @Schema(description = "设备类型")
     private String deviceType;
 

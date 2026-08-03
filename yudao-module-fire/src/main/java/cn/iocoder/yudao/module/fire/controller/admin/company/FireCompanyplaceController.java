@@ -109,10 +109,18 @@ public class FireCompanyplaceController {
     @Operation(summary = "导出场所 Excel")
     @PreAuthorize("@ss.hasPermission('fire:companyplace:export')")
     @ApiAccessLog(operateType = EXPORT)
-    public void exportCompanyplaceExcel(@Valid CompanyPlacePageReqVO exportReqVO, HttpServletResponse response) throws IOException {
-        exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        PageResult<CompanyPlaceDO> pageResult = companyPlaceService.getCompanyPlacePage(exportReqVO);
-        List<CompanyPlaceRespVO> list = BeanUtils.toBean(pageResult.getList(), CompanyPlaceRespVO.class);
+    public void exportCompanyplaceExcel(@Valid CompanyPlacePageReqVO exportReqVO,
+                                        @RequestParam(value = "ids", required = false) List<Long> ids,
+                                        HttpServletResponse response) throws IOException {
+        // 勾选了行：按勾选的 id 导出；否则按查询条件导出
+        List<CompanyPlaceDO> placeList;
+        if (ids != null && !ids.isEmpty()) {
+            placeList = companyPlaceService.getCompanyPlaceListByIds(ids);
+        } else {
+            exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+            placeList = companyPlaceService.getCompanyPlacePage(exportReqVO).getList();
+        }
+        List<CompanyPlaceRespVO> list = BeanUtils.toBean(placeList, CompanyPlaceRespVO.class);
         list.forEach(vo -> {
             CompanyDO company = companyService.getCompany(vo.getCompanyId());
             if (company != null) {

@@ -10,6 +10,9 @@ import cn.iocoder.yudao.module.fire.dal.dataobject.company.CompanyDO;
 import cn.iocoder.yudao.module.fire.dal.dataobject.company.CompanyPlaceDO;
 import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyMapper;
 import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyPlaceMapper;
+import cn.iocoder.yudao.module.fire.dal.mysql.device.DeviceMapper;
+import cn.iocoder.yudao.module.fire.dal.dataobject.device.DeviceDO;
+import cn.iocoder.yudao.framework.mybatis.core.query.LambdaQueryWrapperX;
 import cn.iocoder.yudao.module.system.dal.dataobject.tenant.TenantDO;
 import cn.iocoder.yudao.module.system.dal.mysql.tenant.TenantMapper;
 import cn.iocoder.yudao.module.fire.enums.CompanyErrorCodeConstants;
@@ -34,6 +37,8 @@ public class CompanyPlaceServiceImpl implements CompanyPlaceService {
     private CompanyPlaceMapper companyPlaceMapper;
     @Resource
     private CompanyMapper companyMapper;
+    @Resource
+    private DeviceMapper deviceMapper;
     @Resource
     private TenantMapper tenantMapper;
 
@@ -86,6 +91,13 @@ public class CompanyPlaceServiceImpl implements CompanyPlaceService {
         if (place == null) {
             throw exception(CompanyErrorCodeConstants.COMPANY_PLACE_NOT_EXISTS);
         }
+        // 校验：场所下有设备则不能删除（设备通过 企业ID + 场所名称 关联，iot_device 无 placeId 字段）
+        Long deviceCount = deviceMapper.selectCount(new LambdaQueryWrapperX<DeviceDO>()
+                .eq(DeviceDO::getEnterpriseId, place.getCompanyId())
+                .eq(DeviceDO::getPlace, place.getName()));
+        if (deviceCount != null && deviceCount > 0) {
+            throw exception(CompanyErrorCodeConstants.COMPANY_PLACE_HAS_DEVICE);
+        }
         companyPlaceMapper.deleteById(id);
     }
 
@@ -115,6 +127,14 @@ public class CompanyPlaceServiceImpl implements CompanyPlaceService {
     @Override
     public List<CompanyPlaceDO> getCompanyPlaceListByCompanyId(Long companyId) {
         return companyPlaceMapper.selectList(CompanyPlaceDO::getCompanyId, companyId);
+    }
+
+    @Override
+    public List<CompanyPlaceDO> getCompanyPlaceListByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return companyPlaceMapper.selectBatchIds(ids);
     }
 
 }

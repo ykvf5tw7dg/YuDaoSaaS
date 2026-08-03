@@ -60,6 +60,14 @@ public interface DeviceService {
     PageResult<DeviceDO> getDevicePage(DevicePageReqVO pageReqVO);
 
     /**
+     * 获得消防设备列表（按 id 批量查询，用于按勾选导出）
+     *
+     * @param ids 编号列表
+     * @return 消防设备列表
+     */
+    List<DeviceDO> getDeviceListByIds(List<Long> ids);
+
+    /**
      * 获得消防设备统计（全量，不受分页限制）
      *
      * @param enterpriseName 企业名称（可选，用于左侧树过滤）

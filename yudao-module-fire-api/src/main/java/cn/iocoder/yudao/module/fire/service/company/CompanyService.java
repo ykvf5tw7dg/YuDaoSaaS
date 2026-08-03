@@ -59,6 +59,14 @@ public interface CompanyService {
     PageResult<CompanyDO> getCompanyPage(CompanyPageReqVO pageReqVO);
 
     /**
+     * 获得企业列表（按 id 批量查询，用于按勾选导出）
+     *
+     * @param ids 编号列表
+     * @return 企业列表
+     */
+    List<CompanyDO> getCompanyListByIds(List<Long> ids);
+
+    /**
      * 检查账号是否可用（全局查重，忽略租户隔离）
      *
      * @param username 账号

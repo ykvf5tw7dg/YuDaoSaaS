@@ -59,4 +59,12 @@ public interface IotCardService {
      */
     PageResult<IotCardDO> getIotCardPage(IotCardPageReqVO pageReqVO);
 
+    /**
+     * 获得物联网卡列表（按 id 批量查询，用于按勾选导出）
+     *
+     * @param ids 编号列表
+     * @return 物联网卡列表
+     */
+    List<IotCardDO> getIotCardListByIds(List<Long> ids);
+
 }

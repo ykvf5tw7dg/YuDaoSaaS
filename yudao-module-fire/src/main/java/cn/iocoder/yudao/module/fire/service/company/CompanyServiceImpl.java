@@ -11,6 +11,7 @@ import cn.iocoder.yudao.framework.tenant.core.util.TenantUtils;
 import cn.iocoder.yudao.module.fire.controller.admin.company.vo.CompanyPageReqVO;
 import cn.iocoder.yudao.module.fire.controller.admin.company.vo.CompanySaveReqVO;
 import cn.iocoder.yudao.module.fire.dal.dataobject.company.CompanyDO;
+import cn.iocoder.yudao.module.fire.dal.dataobject.company.CompanyPlaceDO;
 import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyMapper;
 import cn.iocoder.yudao.module.fire.dal.mysql.company.CompanyPlaceMapper;
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.role.RoleSaveReqVO;
@@ -70,7 +71,9 @@ public class CompanyServiceImpl implements CompanyService {
     @DSTransactional
     public Long createCompany(CompanySaveReqVO createReqVO) {
         // 1. 校验当前租户为运营商类型（tenant_type = '1'）
-        Long operatorTenantId = TenantContextHolder.getTenantId();
+        Long operatorTenantId = createReqVO.getOperatorTenantId() != null
+                ? createReqVO.getOperatorTenantId()
+                : TenantContextHolder.getTenantId();
         TenantDO operatorTenant = tenantMapper.selectById(operatorTenantId);
         Assert.notNull(operatorTenant, "当前租户不存在");
         if (!"1".equals(operatorTenant.getTenantType())) {
@@ -166,10 +169,19 @@ public class CompanyServiceImpl implements CompanyService {
             throw exception(CompanyErrorCodeConstants.COMPANY_NOT_EXISTS);
         }
         CompanyDO updateObj = BeanUtils.toBean(updateReqVO, CompanyDO.class);
+        // 账号不可修改：账号真正存储在 system_user，company 表仅缓存，这里强制保持原账号避免脱节
+        updateObj.setUserName(company.getUserName());
         if (updateReqVO.getStatus() != null) {
             updateObj.setStatus(updateReqVO.getStatus());
         }
         companyMapper.updateById(updateObj);
+        // 密码非空则重置：账号密码真正在 system_user，需切换到企业租户上下文执行
+        if (StrUtil.isNotBlank(updateReqVO.getPassword())
+                && company.getUserId() != null
+                && StrUtil.isNotBlank(company.getTenantId())) {
+            TenantUtils.execute(Long.valueOf(company.getTenantId()), () ->
+                    userService.updateUserPassword(company.getUserId(), updateReqVO.getPassword()));
+        }
     }
 
     @Override
@@ -178,7 +190,20 @@ public class CompanyServiceImpl implements CompanyService {
         if (company == null) {
             throw exception(CompanyErrorCodeConstants.COMPANY_NOT_EXISTS);
         }
+        // 校验：企业下有场所则不能删除
+        List<CompanyPlaceDO> places = companyPlaceMapper.selectList(CompanyPlaceDO::getCompanyId, id);
+        if (!places.isEmpty()) {
+            throw exception(CompanyErrorCodeConstants.COMPANY_HAS_PLACE);
+        }
         companyMapper.deleteById(id);
+    }
+
+    @Override
+    public List<CompanyDO> getCompanyListByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return companyMapper.selectBatchIds(ids);
     }
 
     @Override

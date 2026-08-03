@@ -93,9 +93,16 @@ public class IotCardController {
     @PreAuthorize("@ss.hasPermission('fire:iot-card:export')")
     @ApiAccessLog(operateType = EXPORT)
     public void exportIotCardExcel(@Valid IotCardPageReqVO pageReqVO,
+              @RequestParam(value = "ids", required = false) List<Long> ids,
               HttpServletResponse response) throws IOException {
-        pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<IotCardDO> list = iotCardService.getIotCardPage(pageReqVO).getList();
+        // 勾选了行：按勾选的 id 导出；否则按查询条件导出
+        List<IotCardDO> list;
+        if (ids != null && !ids.isEmpty()) {
+            list = iotCardService.getIotCardListByIds(ids);
+        } else {
+            pageReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+            list = iotCardService.getIotCardPage(pageReqVO).getList();
+        }
         // 导出 Excel
         ExcelUtils.write(response, "物联网卡.xls", "数据", IotCardRespVO.class,
                         BeanUtils.toBean(list, IotCardRespVO.class));

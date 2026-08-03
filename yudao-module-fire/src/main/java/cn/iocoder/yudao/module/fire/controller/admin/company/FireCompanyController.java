@@ -113,9 +113,17 @@ public class FireCompanyController {
     @Operation(summary = "导出企业 Excel")
     @PreAuthorize("@ss.hasPermission('fire:company:export')")
     @ApiAccessLog(operateType = EXPORT)
-    public void exportCompanyExcel(@Valid CompanyPageReqVO exportReqVO, HttpServletResponse response) throws IOException {
-        exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
-        List<CompanyDO> list = companyService.getCompanyPage(exportReqVO).getList();
+    public void exportCompanyExcel(@Valid CompanyPageReqVO exportReqVO,
+                                   @RequestParam(value = "ids", required = false) List<Long> ids,
+                                   HttpServletResponse response) throws IOException {
+        // 勾选了行：按勾选的 id 导出；否则按查询条件导出
+        List<CompanyDO> list;
+        if (ids != null && !ids.isEmpty()) {
+            list = companyService.getCompanyListByIds(ids);
+        } else {
+            exportReqVO.setPageSize(PageParam.PAGE_SIZE_NONE);
+            list = companyService.getCompanyPage(exportReqVO).getList();
+        }
         ExcelUtils.write(response, "企业.xls", "数据", CompanyRespVO.class,
                 BeanUtils.toBean(list, CompanyRespVO.class));
     }
